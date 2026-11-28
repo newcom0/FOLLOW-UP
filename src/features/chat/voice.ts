@@ -108,7 +108,8 @@ export const voiceOf = (m: Pick<Message, "files">): (Attachment & { voice: NonNu
   m.files.find((f): f is Attachment & { voice: NonNullable<Attachment["voice"]> } => !!f.voice);
 
 /** A short line for a message where its text would go (the chat list, a reply): its text, or what it carries. */
-export function messageSummary(m: Pick<Message, "body" | "files">, tr: (ar: string, en: string) => string) {
+export function messageSummary(m: Pick<Message, "body" | "files" | "deleted">, tr: (ar: string, en: string) => string) {
+  if (m.deleted) return tr("حُذفت هذه الرسالة", "This message was deleted");
   if (m.body) return m.body;
   const voice = voiceOf(m);
   if (voice) return `${tr("رسالة صوتية", "Voice message")} (${clock(voice.voice.duration_s)})`;

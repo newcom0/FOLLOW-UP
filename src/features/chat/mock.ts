@@ -8,8 +8,9 @@ import { requireAction, requireFeature } from "@/mock/site";
 import { ApiError, NETWORK_ERROR } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import type { ChatApi } from "./api";
-import { CHAT_LIMITS as L, canCreateGroupChat, canManageGroupChat, chatKey, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect } from "./rules";
-import type { ChatKey, Conversation, Message } from "./types";
+import { isImage } from "@/features/attachments";
+import { CHAT_LIMITS as L, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
+import type { ChatKey, Conversation, Message, Shared } from "./types";
 
 /** The chat's members, if this person is one of them. Not a member answers like a chat that doesn't exist. */
 function membersFor(user: User, key: ChatKey) {
@@ -24,11 +25,25 @@ const withFiles = (m: Omit<Message, "files">): Message => ({
   files: getDb().attachments.filter((a) => a.owner_type === "message" && a.owner_id === m.id),
 });
 
+/** The messages of a chat this person sees: not the ones they deleted for themself. */
+function visible(key: ChatKey, userId: number) {
+  const db = getDb();
+  const hidden = new Set(db.chat_hidden.filter((h) => h.user_id === userId).map((h) => h.message_id));
+  return db.messages.filter((m) => m.chat === key && !hidden.has(m.id));
+}
+
+/** A message of a chat this person is in (404 otherwise, like a chat that doesn't exist). */
+function messageFor(user: User, id: number) {
+  const m = getDb().messages.find((x) => x.id === id);
+  if (!m || !chatMembers(m.chat)?.includes(user.id)) return fail(404, "NOT_FOUND", "لم يُعثر على الرسالة.", "Message not found.");
+  return m;
+}
+
 function conversation(key: ChatKey, userId: number): Conversation {
   const db = getDb();
   const { kind, id } = parseKey(key)!;
   const members = chatMembers(key)!;
-  const messages = db.messages.filter((m) => m.chat === key);
+  const messages = visible(key, userId);
   const lastRead = db.chat_reads.find((r) => r.chat === key && r.user_id === userId)?.last_id ?? 0;
   const last = messages.at(-1);
   let title = "";
@@ -77,8 +92,9 @@ export const chatMock: ChatApi = {
   },
 
   async messages(key, page) {
-    membersFor(currentUser(), key);
-    let list = getDb().messages.filter((m) => m.chat === key);
+    const user = currentUser();
+    membersFor(user, key);
+    let list = visible(key, user.id);
     // A page: the messages older than `before`, then the newest `limit` of those (still oldest first).
     if (page?.before) list = list.filter((m) => m.id < page.before!);
     if (page?.limit) list = list.slice(-Math.max(1, Math.min(page.limit, 100)));
@@ -180,6 +196,65 @@ export const chatMock: ChatApi = {
     if (others) group.member_ids = [group.created_by, ...others];
     commit();
     return wait(conversation(key, user.id));
+  },
+
+  async react(messageId, emoji) {
+    const user = currentUser();
+    requireFeature(user, "chat");
+    const m = messageFor(user, messageId);
+    if (m.deleted) invalid("emoji", "لا يُتفاعل مع رسالة محذوفة.", "You can't react to a deleted message.");
+    if (emoji !== null && !isOneEmoji(emoji)) invalid("emoji", "اختر رمزاً تعبيرياً واحداً.", "Choose one emoji.");
+    // One reaction per person: theirs is taken away first, then the new one (if any) is added.
+    const rest = (m.reactions ?? []).map((x) => ({ ...x, user_ids: x.user_ids.filter((id) => id !== user.id) })).filter((x) => x.user_ids.length);
+    if (emoji) {
+      const same = rest.find((x) => x.emoji === emoji);
+      if (same) same.user_ids.push(user.id);
+      else rest.push({ emoji, user_ids: [user.id] });
+    }
+    m.reactions = rest.length ? rest : undefined;
+    commit();
+    return wait(withFiles(m));
+  },
+
+  async hideMessage(messageId) {
+    const user = currentUser();
+    const m = messageFor(user, messageId);
+    const db = getDb();
+    if (!db.chat_hidden.some((h) => h.user_id === user.id && h.message_id === m.id)) db.chat_hidden.push({ user_id: user.id, message_id: m.id });
+    commit({ own: true });
+    return wait(undefined);
+  },
+
+  async deleteMessage(messageId) {
+    const user = currentUser();
+    const m = messageFor(user, messageId);
+    const parsed = parseKey(m.chat);
+    const group = parsed?.kind === "group" ? getDb().groups.find((g) => g.id === parsed.id) : undefined;
+    if (!group || !canDeleteForEveryone(user, { kind: "group", created_by: group.created_by })) {
+      return fail(403, "FORBIDDEN", "لا يحذف الرسالة للجميع إلا مدير المجموعة أو المدير التنفيذي. يمكنك حذفها عندك فقط.", "Only the group's manager or the CEO deletes a message for everyone. You can delete it for yourself.");
+    }
+    // It stays in place as "deleted": its text, mentions, reactions and files go.
+    const db = getDb();
+    Object.assign(m, { body: "", mentions: [], reactions: undefined, deleted: true });
+    db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && a.owner_id === m.id));
+    commit();
+    return wait(withFiles(m));
+  },
+
+  async shared(key, from) {
+    const user = currentUser();
+    membersFor(user, key);
+    const out: Shared = { media: [], files: [], links: [] };
+    for (const m of visible(key, user.id).reverse()) {
+      if (m.deleted || (from && m.author_id !== from)) continue;
+      const base = { message_id: m.id, author_id: m.author_id, created_at: m.created_at };
+      for (const f of withFiles(m).files) {
+        if (f.voice) continue;
+        (isImage(f.mime) ? out.media : out.files).push({ ...base, file: f });
+      }
+      for (const part of splitLinks(m.body)) if (typeof part !== "string") out.links.push({ ...base, ...part });
+    }
+    return wait(out);
   },
 
   async leaveGroup(key) {

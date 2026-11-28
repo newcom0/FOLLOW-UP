@@ -41,6 +41,40 @@ export interface Message {
   created_at: string;
   /** Images and files sent with the message. */
   files: Attachment[];
+  /** Emoji people reacted with: one per person (a new one replaces theirs), the first used first. */
+  reactions?: Reaction[];
+  /** Deleted for everyone by the group's manager: it stays in place as "deleted", with no text, files or reactions. */
+  deleted?: boolean;
+}
+
+/** One emoji on a message and who reacted with it. */
+export interface Reaction {
+  emoji: string;
+  user_ids: number[];
+}
+
+/** A picture or file sent in a chat, with the message it came with (for the chat's "shared" lists). */
+export interface SharedFile {
+  file: Attachment;
+  message_id: number;
+  author_id: number;
+  created_at: string;
+}
+
+/** A web address written in a chat's message. */
+export interface SharedLink {
+  link: string;
+  href: string;
+  message_id: number;
+  author_id: number;
+  created_at: string;
+}
+
+/** Everything shared in a chat, newest first: pictures (and GIFs), other files, and links. Voice messages are not in it. */
+export interface Shared {
+  media: SharedFile[];
+  files: SharedFile[];
+  links: SharedLink[];
 }
 
 export interface MessageInput {

@@ -1,0 +1,135 @@
+import { ExternalLink, FileText } from "lucide-react";
+import { useState } from "react";
+import { ImageViewer, sizeText } from "@/features/attachments";
+import type { User } from "@/shared/api/types";
+import { useFmt } from "@/shared/lib/i18n";
+import { stableUrl } from "@/shared/lib/stable-url";
+import { useLoad } from "@/shared/lib/use-load";
+import { Avatar, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
+import { chatApi } from "../api";
+import type { ChatKey, Shared } from "../types";
+
+export type SharedKind = keyof Shared;
+
+/**
+ * What was shared in a chat, like WhatsApp's and Telegram's "media, files and links": the pictures (a grid that opens
+ * in the viewer), the other files (to download), or the links (to open), newest first, from everyone or from one person.
+ */
+export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; kind: SharedKind; from?: number; people: Map<number, User> }) {
+  const { tr, lang, dateTime, ago } = useFmt();
+  const load = useLoad(() => chatApi.shared(chatKey, from), [chatKey, from]);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const nameOf = (id: number) => {
+    const u = people.get(id);
+    return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-";
+  };
+
+  if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
+  if (!load.data)
+    return (
+      <LoadingBlock className="grid grid-cols-3 gap-1.5">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} className="aspect-square rounded-lg" />
+        ))}
+      </LoadingBlock>
+    );
+
+  const list = load.data[kind];
+  if (!list.length) {
+    const what = { media: tr("صور", "pictures"), files: tr("ملفات", "files"), links: tr("روابط", "links") }[kind];
+    return (
+      <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+        {from ? tr(`لا ${what} من ${nameOf(from)} في هذه المحادثة.`, `No ${what} from ${nameOf(from)} in this chat.`) : tr(`لا ${what} في هذه المحادثة بعد.`, `No ${what} in this chat yet.`)}
+      </p>
+    );
+  }
+
+  if (kind === "media") {
+    const media = load.data.media;
+    return (
+      <>
+        <ul aria-label={tr("الصور", "Pictures")} className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+          {media.map((x, i) => (
+            <li key={x.file.id}>
+              <button
+                type="button"
+                onClick={() => setViewing(i)}
+                aria-label={tr(`اعرض الصورة ${x.file.name}، من ${nameOf(x.author_id)}`, `View the picture ${x.file.name}, from ${nameOf(x.author_id)}`)}
+                className="group relative block aspect-square w-full overflow-hidden rounded-lg border border-line bg-card-2"
+              >
+                {/* A user's file (a data: link in the demo, a short-lived link later): next/image can't optimise those. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={stableUrl(x.file.url)} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                {x.file.mime === "image/gif" && <span className="absolute end-1 bottom-1 rounded bg-black/60 px-1 text-[10px] font-bold text-white">GIF</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <ImageViewer
+          images={media.map((x) => ({ id: x.file.id, url: stableUrl(x.file.url), name: x.file.name, size: x.file.size, caption: `${nameOf(x.author_id)} · ${dateTime(x.created_at)}` }))}
+          index={viewing}
+          onIndex={setViewing}
+          onClose={() => setViewing(null)}
+        />
+      </>
+    );
+  }
+
+  if (kind === "files") {
+    return (
+      <ul aria-label={tr("الملفات", "Files")} className="flex flex-col overflow-hidden rounded-xl border border-line">
+        {load.data.files.map((x) => (
+          <li key={x.file.id} className="border-b border-line last:border-b-0">
+            {/* The whole row downloads the file. */}
+            <a href={stableUrl(x.file.url)} download={x.file.name} className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2">
+              <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-chip text-muted">
+                <FileText size={17} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span dir="auto" className="truncate text-sm font-medium">
+                  {x.file.name}
+                </span>
+                <span className="truncate text-xs text-muted">
+                  {sizeText(x.file.size, lang)} · {nameOf(x.author_id)} · {ago(x.created_at)}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <ul aria-label={tr("الروابط", "Links")} className="flex flex-col overflow-hidden rounded-xl border border-line">
+      {load.data.links.map((x, i) => {
+        const author = people.get(x.author_id);
+        let host = x.href;
+        try {
+          host = new URL(x.href).hostname.replace(/^www\./, "");
+        } catch {
+          // Shown as written.
+        }
+        return (
+          <li key={`${x.message_id}-${i}`} className="border-b border-line last:border-b-0">
+            <a href={x.href} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2">
+              <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-sm font-bold text-accent-ink uppercase">
+                {host.charAt(0)}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span dir="ltr" className="truncate text-start text-sm font-medium text-accent-ink">
+                  {x.link}
+                </span>
+                <span className="flex items-center gap-1.5 truncate text-xs text-muted">
+                  {author && <Avatar user={author} size="sm" className="size-4 text-[8px]" />}
+                  {nameOf(x.author_id)} · {ago(x.created_at)}
+                </span>
+              </span>
+              <ExternalLink size={14} aria-hidden="true" className="shrink-0 text-faint" />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

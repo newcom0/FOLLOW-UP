@@ -1,23 +1,55 @@
 import { arN, W } from "@/shared/lib/count-words";
 import { ArrowLeft, FolderKanban, MessagesSquare, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import type { Role, User } from "@/shared/api/types";
 import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { roleName } from "@/shared/lib/site";
+import { cn } from "@/shared/lib/utils";
 import { Avatar, Dialog, MaybeLink } from "@/shared/ui";
+import { ChatShared, type SharedKind } from "./chat-shared";
 import { parseKey } from "../rules";
 import type { Conversation } from "../types";
+
+type Tab = "members" | SharedKind;
 
 // Who comes first in the list: the people who lead, then the rest.
 const ORDER: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "admin"];
 
 /**
  * The chat's details, opened from its header (its name or the faces): what kind of chat it is, the way to its project,
- * team or person, and every member with their job. A member's row opens their page when the reader may see it.
+ * team or person, and four tabs: every member with their job (a row opens their page when the reader may see it), and
+ * what was shared in the chat (pictures, files, links), from everyone or from one person. A person's picture in a
+ * message opens it on their pictures, like WhatsApp and Telegram.
  */
-export function ChatInfo({ open, onClose, chat, title, kindLabel, people, me }: { open: boolean; onClose: () => void; chat: Conversation; title: string; kindLabel: string; people: Map<number, User>; me: User }) {
+export function ChatInfo({
+  onClose,
+  chat,
+  title,
+  kindLabel,
+  people,
+  me,
+  start,
+}: {
+  onClose: () => void;
+  chat: Conversation;
+  title: string;
+  kindLabel: string;
+  people: Map<number, User>;
+  me: User;
+  /** The tab it opens on, and the person whose things it shows (from a picture in a message). */
+  start?: { tab?: Tab; from?: number };
+}) {
   const { tr, lang } = useFmt();
+  const [tab, setTab] = useState<Tab>(start?.tab ?? "members");
+  const [from, setFrom] = useState<number | undefined>(start?.from);
+  const TABS: { key: Tab; label: string }[] = [
+    { key: "members", label: tr("الأعضاء", "Members") },
+    { key: "media", label: tr("الصور", "Pictures") },
+    { key: "files", label: tr("الملفات", "Files") },
+    { key: "links", label: tr("الروابط", "Links") },
+  ];
   const members = chat.member_ids
     .flatMap((id) => people.get(id) ?? [])
     .sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.name.localeCompare(b.name, "ar"));
@@ -34,7 +66,7 @@ export function ChatInfo({ open, onClose, chat, title, kindLabel, people, me }: 
           : null;
 
   return (
-    <Dialog open={open} onClose={onClose} title={tr("معلومات المحادثة", "About this chat")}>
+    <Dialog open onClose={onClose} title={tr("معلومات المحادثة", "About this chat")}>
       <div className="flex flex-col gap-5">
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
@@ -57,10 +89,39 @@ export function ChatInfo({ open, onClose, chat, title, kindLabel, people, me }: 
           )}
         </div>
 
-        <section aria-labelledby="chat-members-title" className="flex flex-col gap-2">
-          <h3 id="chat-members-title" className="text-sm font-semibold">
-            {tr("الأعضاء", "Members")}
-          </h3>
+        <div role="tablist" aria-label={tr("أقسام المحادثة", "Chat sections")} className="flex gap-1 rounded-xl bg-chip p-1">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              id={`chat-tab-${t.key}`}
+              aria-selected={tab === t.key}
+              aria-controls="chat-tab-panel"
+              onClick={() => setTab(t.key)}
+              className={cn("flex-1 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors", tab === t.key ? "bg-card text-text shadow-sm" : "text-muted hover:text-text")}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <section id="chat-tab-panel" role="tabpanel" aria-labelledby={`chat-tab-${tab}`} className="flex min-h-48 flex-col gap-3">
+          {tab !== "members" && members.length > 2 && (
+            <label className="flex items-center gap-2 text-sm">
+              <span className="text-muted">{tr("من:", "From:")}</span>
+              <select value={from ?? ""} onChange={(e) => setFrom(e.target.value ? Number(e.target.value) : undefined)} className="h-9 flex-1 rounded-lg border border-line bg-card px-2 text-sm outline-none focus:border-accent">
+                <option value="">{tr("الجميع", "Everyone")}</option>
+                {members.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.id === me.id ? tr("أنا", "Me") : lang === "en" && u.name_en ? u.name_en : u.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {tab !== "members" && <ChatShared chatKey={chat.key} kind={tab} from={from} people={people} />}
+          {tab === "members" && (
           <ul className="flex max-h-[50vh] flex-col overflow-y-auto rounded-xl border border-line">
             {members.map((u) => {
               const name = lang === "en" && u.name_en ? u.name_en : u.name;
@@ -86,6 +147,7 @@ export function ChatInfo({ open, onClose, chat, title, kindLabel, people, me }: 
               );
             })}
           </ul>
+          )}
         </section>
       </div>
     </Dialog>

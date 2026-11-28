@@ -332,3 +332,60 @@ describe("searching the chat list", () => {
     expect(chatMatches(direct, "  ", people, 1)).toBe(true);
   });
 });
+
+describe("reactions, deleting and what was shared", () => {
+  // g-1: Huda (3) made it, with the CEO (1), Ahmed (2) and Mustafa (4). Message 9 is Mustafa's, with 👍 from Huda and Ahmed.
+  it("one reaction per person: a new emoji replaces theirs, the same one again (null) takes it away", async () => {
+    as(1);
+    let m = await api.react(9, "❤️");
+    expect(m.reactions).toEqual([{ emoji: "👍", user_ids: [3, 2] }, { emoji: "❤️", user_ids: [1] }]);
+    m = await api.react(9, "👍");
+    expect(m.reactions).toEqual([{ emoji: "👍", user_ids: [3, 2, 1] }]);
+    m = await api.react(9, null);
+    expect(m.reactions).toEqual([{ emoji: "👍", user_ids: [3, 2] }]);
+    expect((await fails(api.react(9, "hello")))?.status).toBe(422);
+    expect((await fails(api.react(9, "👍👍")))?.status).toBe(422);
+    as(5); // not in the group
+    expect((await fails(api.react(9, "👍")))?.status).toBe(404);
+  });
+
+  it("anyone deletes a message for themself only; the others still see it", async () => {
+    as(2);
+    await api.hideMessage(9);
+    expect((await api.messages("g-1")).map((m) => m.id)).not.toContain(9);
+    as(1);
+    expect((await api.messages("g-1")).map((m) => m.id)).toContain(9);
+  });
+
+  it("only the group's manager (and the CEO) delete for everyone: the message stays as deleted, with no text, files or reactions", async () => {
+    as(2); // Ahmed is in the group but doesn't manage it
+    expect((await fails(api.deleteMessage(9)))?.status).toBe(403);
+    expect((await fails(api.deleteMessage(1)))?.status).toBe(403); // a project chat: nobody deletes for everyone there
+    as(1);
+    expect((await fails(api.deleteMessage(1)))?.status).toBe(403); // not even the CEO, outside a group
+    as(3);
+    const m = await api.deleteMessage(9);
+    expect(m).toMatchObject({ id: 9, body: "", deleted: true, files: [] });
+    expect(m.reactions).toBeUndefined();
+    as(4);
+    expect((await api.messages("g-1")).find((x) => x.id === 9)).toMatchObject({ deleted: true, body: "" });
+    expect((await fails(api.react(9, "👍")))?.status).toBe(422);
+  });
+
+  it("the shared lists: pictures, files and links, newest first, from everyone or one person", async () => {
+    as(5);
+    const sent = await api.send("p-1", { body: "التصميم https://example.com/a وأيضاً www.example.org." });
+    await attachmentsMock.upload({ type: "message", id: sent.id }, new File([Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0))], "a.png", { type: "image/png" }));
+    await attachmentsMock.upload({ type: "message", id: sent.id }, new File(["plan"], "plan.txt", { type: "text/plain" }));
+    const all = await api.shared("p-1");
+    expect(all.links.map((l) => l.href)).toEqual(["https://example.com/a", "https://www.example.org"]);
+    expect(all.media.map((x) => x.file.name)).toEqual(["a.png"]);
+    expect(all.files.map((x) => x.file.name)).toEqual(["plan.txt"]);
+    expect(all.media[0]).toMatchObject({ message_id: sent.id, author_id: 5 });
+    const fromAhmed = await api.shared("p-1", 2);
+    expect(fromAhmed.links).toEqual([]);
+    expect(fromAhmed.media).toEqual([]);
+    as(8); // the admin isn't in project 1's chat
+    expect((await fails(api.shared("p-1")))?.status).toBe(404);
+  });
+});

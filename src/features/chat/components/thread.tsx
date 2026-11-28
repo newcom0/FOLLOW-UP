@@ -5,7 +5,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
-import { ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
+import { Button, Dialog, ErrorBox, errorText, LoadingBlock, Skeleton } from "@/shared/ui";
 import { chatApi } from "../api";
 import type { ChatKey, Message } from "../types";
 import { canWriteInDirect } from "../rules";
@@ -52,7 +52,23 @@ function merge(older: Message[], latest: Message[]) {
  * - Only this list scrolls, never the page around it (sending a message used to move the whole page).
  * - Opening the chat (and every new message while it is open) marks it as read.
  */
-export function Thread({ chatKey, people, members, me }: { chatKey: ChatKey; people: Map<number, User>; members: User[]; me: User }) {
+export function Thread({
+  chatKey,
+  people,
+  members,
+  me,
+  canDeleteAll = false,
+  onShowFrom,
+}: {
+  chatKey: ChatKey;
+  people: Map<number, User>;
+  members: User[];
+  me: User;
+  /** This person manages the group: they may delete any message for everyone. */
+  canDeleteAll?: boolean;
+  /** Show what a person shared in this chat (their picture in a message). */
+  onShowFrom?: (authorId: number) => void;
+}) {
   const { tr, lang } = useFmt();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
   usePoll(load.reload, POLL_MS);
@@ -78,11 +94,66 @@ export function Thread({ chatKey, people, members, me }: { chatKey: ChatKey; peo
       if (reply) setReplyTo(reply);
     },
   };
+  // A message changed here (a reaction, deleted for everyone): shown at once, until the next refresh brings the server's
+  // copy. `done`: the server has answered, so the next refresh has it.
+  const [patched, setPatched] = useState<Record<number, { m: Message; done: boolean }>>({});
+  // Deleted for me: gone from this list at once.
+  const [gone, setGone] = useState<number[]>([]);
+  const [deleting, setDeleting] = useState<Message | null>(null);
+  const [problem, setProblem] = useState<string>();
   const latest = load.data;
+  const [seenLatest, setSeenLatest] = useState(latest);
+  if (latest !== seenLatest) {
+    setSeenLatest(latest);
+    setPatched((now) => Object.fromEntries(Object.entries(now).filter(([, v]) => !v.done)));
+  }
+  /** The server's copy of a changed message, put everywhere this list keeps one (older pages aren't refreshed). */
+  const put = (m: Message) => {
+    setOlder((list) => list.map((x) => (x.id === m.id ? m : x)));
+    setSent((list) => list.map((x) => (x.id === m.id ? m : x)));
+    setPatched((now) => ({ ...now, [m.id]: { m, done: true } }));
+  };
+  const react = async (m: Message, emoji: string | null) => {
+    // At once: my reaction moves to the new emoji (or goes).
+    const rest = (m.reactions ?? []).map((x) => ({ ...x, user_ids: x.user_ids.filter((id) => id !== me.id) })).filter((x) => x.user_ids.length);
+    if (emoji) {
+      const same = rest.find((x) => x.emoji === emoji);
+      if (same) same.user_ids = [...same.user_ids, me.id];
+      else rest.push({ emoji, user_ids: [me.id] });
+    }
+    setPatched((now) => ({ ...now, [m.id]: { m: { ...m, reactions: rest.length ? rest : undefined }, done: false } }));
+    setProblem(undefined);
+    try {
+      put(await chatApi.react(m.id, emoji));
+    } catch (e) {
+      setPatched((now) => Object.fromEntries(Object.entries(now).filter(([id]) => Number(id) !== m.id)));
+      setProblem(errorText(e, tr));
+    }
+  };
+  const hideForMe = async (m: Message) => {
+    setDeleting(null);
+    setGone((list) => [...list, m.id]);
+    try {
+      await chatApi.hideMessage(m.id);
+    } catch (e) {
+      setGone((list) => list.filter((id) => id !== m.id));
+      setProblem(errorText(e, tr));
+    }
+  };
+  const deleteForAll = async (m: Message) => {
+    setDeleting(null);
+    try {
+      put(await chatApi.deleteMessage(m.id));
+    } catch (e) {
+      setProblem(errorText(e, tr));
+    }
+  };
   // The server's newest page wins over our own copy of a sent message (it may have its files by then). Both lists keep
   // each message's chat, so another chat opened meanwhile never shows them.
   const here = (m: Message) => m.chat === chatKey;
-  const messages = latest ? [...merge(older, [...sent.filter(here), ...latest]), ...pending.filter(here)] : undefined;
+  const messages = latest
+    ? [...merge(older, [...sent.filter(here), ...latest]), ...pending.filter(here)].filter((m) => !gone.includes(m.id)).map((m) => patched[m.id]?.m ?? m)
+    : undefined;
   const loaded = messages !== undefined;
   const hasOlder = !!latest && !noOlder && (older.length > 0 || latest.length >= PAGE);
   const lastId = messages?.at(-1)?.id;
@@ -243,6 +314,9 @@ export function Thread({ chatKey, people, members, me }: { chatKey: ChatKey; peo
                 mine={m.author_id === me.id}
                 me={me.id}
                 onReply={m.id > 0 ? setReplyTo : undefined}
+                onReact={m.id > 0 ? react : undefined}
+                onDelete={m.id > 0 ? setDeleting : undefined}
+                onShowFrom={onShowFrom}
                 onJump={jumpTo}
                 flash={flash === m.id}
               />
@@ -250,6 +324,46 @@ export function Thread({ chatKey, people, members, me }: { chatKey: ChatKey; peo
           </ol>
         )}
       </div>
+      {problem && (
+        <p role="alert" className="flex items-center justify-between gap-2 border-t border-line bg-danger/5 px-4 py-2 text-xs text-danger">
+          {problem}
+          <button type="button" onClick={() => setProblem(undefined)} className="font-medium underline">
+            {tr("حسناً", "OK")}
+          </button>
+        </p>
+      )}
+      {/* Delete: for me (it stays for the others), or, for the group's manager, for everyone (it shows as deleted). */}
+      <Dialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title={tr("حذف الرسالة", "Delete the message")}
+        footer={
+          deleting && (
+            <>
+              <Button variant="ghost" onClick={() => setDeleting(null)}>
+                {tr("إلغاء", "Cancel")}
+              </Button>
+              <Button variant="secondary" onClick={() => hideForMe(deleting)}>
+                {tr("احذف عندي", "Delete for me")}
+              </Button>
+              {canDeleteAll && !deleting.deleted && (
+                <Button onClick={() => deleteForAll(deleting)} className="bg-danger text-white hover:bg-danger/90">
+                  {tr("احذف للجميع", "Delete for everyone")}
+                </Button>
+              )}
+            </>
+          )
+        }
+      >
+        <p className="text-sm leading-relaxed text-muted">
+          {canDeleteAll && !deleting?.deleted
+            ? tr(
+                "«احذف عندي» يخفيها من محادثتك فقط. «احذف للجميع» يحذف نصها وملفاتها عند كل الأعضاء، وتبقى مكانها عبارة «حُذفت»، ولا يمكن التراجع عن ذلك.",
+                "Delete for me hides it from your chat only. Delete for everyone removes its text and files for every member, leaving \"deleted\" in its place, and can't be undone.",
+              )
+            : tr("ستختفي الرسالة من محادثتك فقط، وتبقى عند الآخرين.", "The message goes from your chat only; the others still see it.")}
+        </p>
+      </Dialog>
       {unseen > 0 && (
         <button
           type="button"

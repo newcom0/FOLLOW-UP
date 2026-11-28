@@ -124,6 +124,8 @@ export interface MockDb {
   messages: Omit<Message, "files">[];
   /** The last message each person has read in each chat. */
   chat_reads: { chat: string; user_id: number; last_id: number }[];
+  /** Messages a person deleted for themself only ("delete for me"). */
+  chat_hidden: { user_id: number; message_id: number }[];
   templates: ProjectTemplate[];
   /** The review criteria (set and approved by the CEO) and the performance reviews. */
   criteria: Criteria;
@@ -433,7 +435,7 @@ export function seed(now = new Date()): MockDb {
     msg("p-1", 2, "ممتاز. @سارة علي هل يمكنك تجربتها على اللوحة اليوم؟", at(0, 10), { mentions: [5] }),
     msg("g-1", 3, "أنشأت هذه المجموعة لمتابعة إطلاق منصة الحجز. سأرسل ملخص التقدم هنا كل أحد.", at(1, 8, 30)),
     msg("g-1", 2, "شكراً هدى. الدورة الحالية تنتهي الخميس، والتأخير الوحيد في ربط اللوحة.", at(1, 9, 15)),
-    msg("g-1", 4, "أنهى الفريق نقاط الاتصال، وبقيت التجربة على الهاتف.", at(1, 13)),
+    msg("g-1", 4, "أنهى الفريق نقاط الاتصال، وبقيت التجربة على الهاتف.", at(1, 13), { reactions: [{ emoji: "👍", user_ids: [3, 2] }] }),
     msg("g-1", 1, "جيد. أريد ملخصاً قصيراً قبل اجتماع الإدارة يوم الأحد.", at(0, 8, 45)),
   ];
   const chat_reads = [
@@ -642,7 +644,7 @@ export function seed(now = new Date()): MockDb {
   return {
     monitor_notes, ratings,
     users, projects, sprints, tasks, comments, events, project_events, notifications, notification_prefs: {}, attachments,
-    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, messages, chat_reads, templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
+    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, messages, chat_reads, chat_hidden: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
     seq: {

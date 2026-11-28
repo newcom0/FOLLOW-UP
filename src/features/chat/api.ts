@@ -1,7 +1,7 @@
 // The internal chat. Pages call `chatApi`; the .env switch decides if it is the real server or the demo backend
 // (./mock.ts). Both follow `ChatApi`. Files go through the attachments feature (owner type "message").
 import { http, lazyApi } from "@/shared/api";
-import type { ChatKey, Conversation, GroupChange, GroupInput, Message, MessageInput, MessagePage } from "./types";
+import type { ChatKey, Conversation, GroupChange, GroupInput, Message, MessageInput, MessagePage, Shared } from "./types";
 
 export interface ChatApi {
   /** This person's chats: their projects, their team, their private chats; the latest message first. */
@@ -22,6 +22,14 @@ export interface ChatApi {
   updateGroup(key: ChatKey, change: GroupChange): Promise<Conversation>;
   /** This person leaves the group (any member). */
   leaveGroup(key: ChatKey): Promise<void>;
+  /** This person's reaction to a message: an emoji (it replaces theirs), or null to take theirs away. The changed message. */
+  react(messageId: number, emoji: string | null): Promise<Message>;
+  /** Delete a message for this person only: it stays for everyone else. */
+  hideMessage(messageId: number): Promise<void>;
+  /** Delete a message for everyone (a group's manager only). The message as it is now ("deleted"). */
+  deleteMessage(messageId: number): Promise<Message>;
+  /** The pictures, files and links shared in a chat, newest first (optionally only what one person sent). */
+  shared(key: ChatKey, from?: number): Promise<Shared>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -35,6 +43,10 @@ export const chatHttp: ChatApi = {
   createGroup: (input) => data(http.post<Conversation>("/chats/groups", input)),
   updateGroup: (key, change) => data(http.patch<Conversation>(`/chats/${key}`, change)),
   leaveGroup: (key) => data(http.post<void>(`/chats/${key}/leave`)),
+  react: (id, emoji) => data(http.put<Message>(`/messages/${id}/reaction`, { emoji })),
+  hideMessage: (id) => data(http.post<void>(`/messages/${id}/hide`)),
+  deleteMessage: (id) => data(http.delete<Message>(`/messages/${id}`)),
+  shared: (key, from) => data(http.get<Shared>(`/chats/${key}/shared`, { params: from ? { from } : undefined })),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

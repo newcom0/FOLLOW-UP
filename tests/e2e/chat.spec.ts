@@ -410,3 +410,93 @@ test("a GIF dropped anywhere on the chat (as Windows' Win + . panel does) is att
   await expect(messages.getByRole("button", { name: "اعرض الصورة DespicableMeMinionsGIF.gif" })).toBeVisible();
   await expect(messages.getByRole("button", { name: "اعرض الصورة MonkeyMetalGIF.gif" })).toBeVisible();
 });
+
+test("reactions: six quick emoji or any other, one per person, pressing yours takes it away", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/p-1");
+  const messages = page.getByRole("list", { name: "الرسائل" });
+  const msg = messages.getByRole("listitem").filter({ hasText: "صباح الخير. نبدأ اليوم الدورة 4" });
+  await msg.getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
+  await msg.getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();
+  const mine = msg.getByRole("list", { name: "التفاعلات" }).getByRole("button", { name: /^👍 (1|١): أنت$/ });
+  await expect(mine).toHaveAttribute("aria-pressed", "true");
+
+  // Another emoji replaces it (one per person), from the full list.
+  await msg.getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
+  await msg.getByRole("button", { name: "رمز آخر" }).click();
+  const all = page.getByRole("dialog", { name: "تفاعل برمز" });
+  await all.getByRole("tab", { name: "قلوب ورموز" }).click();
+  await all.getByRole("button", { name: "🔥", exact: true }).click();
+  await expect(all).toBeHidden();
+  await expect(msg.getByRole("button", { name: /^🔥 (1|١): أنت$/ })).toBeVisible();
+  await expect(msg.getByRole("button", { name: /^👍/ })).toHaveCount(0);
+
+  // It stays after a reload (the server has it), and pressing it takes it away.
+  await page.reload();
+  await msg.getByRole("button", { name: /^🔥/ }).click();
+  await expect(msg.getByRole("list", { name: "التفاعلات" })).toHaveCount(0);
+});
+
+test("delete: anyone for themself only; the group's manager (and the CEO) also for everyone, which leaves it as deleted", async ({ page }) => {
+  // Sara deletes Ahmed's message in the project chat: gone for her only (no "for everyone" outside a group she manages).
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/p-1");
+  const messages = page.getByRole("list", { name: "الرسائل" });
+  const text = "تمام. سأراجع نقاط الاتصال مع علي قبل الظهر.";
+  // The first one: the reply under it quotes the same text.
+  await messages.getByRole("listitem").filter({ hasText: text }).first().getByRole("button", { name: "خيارات الرسالة" }).click();
+  await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
+  const ask = page.getByRole("dialog", { name: "حذف الرسالة" });
+  await expect(ask.getByRole("button", { name: "احذف للجميع" })).toHaveCount(0);
+  await ask.getByRole("button", { name: "احذف عندي" }).click();
+  await expect(messages.getByText(text)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("list", { name: "الرسائل" }).getByText("صباح الخير")).toBeVisible();
+  await expect(page.getByRole("list", { name: "الرسائل" }).getByText(text)).toHaveCount(0);
+  await signOut(page);
+
+  // Huda made the group: she deletes Mustafa's message for everyone.
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/chat/g-1");
+  const groupText = "أنهى الفريق نقاط الاتصال، وبقيت التجربة على الهاتف.";
+  await page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: groupText }).getByRole("button", { name: "خيارات الرسالة" }).click();
+  await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
+  await page.getByRole("dialog", { name: "حذف الرسالة" }).getByRole("button", { name: "احذف للجميع" }).click();
+  await expect(page.getByRole("list", { name: "الرسائل" }).getByText(groupText)).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "الرسائل" }).getByText("حُذفت هذه الرسالة")).toBeVisible();
+  await signOut(page);
+
+  // Ahmed is in the group but doesn't manage it: deleted for him too, and he can only delete for himself.
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/g-1");
+  await expect(page.getByRole("list", { name: "الرسائل" }).getByText("حُذفت هذه الرسالة")).toBeVisible();
+  await page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "جيد. أريد ملخصاً" }).getByRole("button", { name: "خيارات الرسالة" }).click();
+  await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
+  await expect(page.getByRole("dialog", { name: "حذف الرسالة" }).getByRole("button", { name: "احذف للجميع" })).toHaveCount(0);
+});
+
+test("a person's picture in a message shows what they shared: pictures, files and links, like WhatsApp", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/p-1");
+  await page.locator('input[type="file"]').first().setInputFiles([
+    { name: "واجهة.png", mimeType: "image/png", buffer: PNG },
+    { name: "الخطة.txt", mimeType: "text/plain", buffer: Buffer.from("خطة") },
+  ]);
+  await page.getByLabel("اكتب رسالة").fill("التصميم هنا https://example.com/design");
+  await page.getByRole("button", { name: "أرسل" }).click();
+  const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "التصميم هنا" });
+  await expect(sent.getByRole("button", { name: "اعرض الصورة واجهة.png" })).toBeVisible();
+
+  await sent.getByRole("button", { name: "مشاركات سارة علي في المحادثة" }).click();
+  const info = page.getByRole("dialog", { name: "معلومات المحادثة" });
+  await expect(info.getByRole("tab", { name: "الصور" })).toHaveAttribute("aria-selected", "true");
+  await expect(info.getByLabel("من:")).toHaveValue(/\d+/);
+  await expect(info.getByRole("button", { name: /اعرض الصورة واجهة\.png، من سارة علي/ })).toBeVisible();
+  await info.getByRole("tab", { name: "الملفات" }).click();
+  await expect(info.getByRole("link", { name: /الخطة\.txt/ })).toHaveAttribute("download", "الخطة.txt");
+  await info.getByRole("tab", { name: "الروابط" }).click();
+  await expect(info.getByRole("link", { name: /https:\/\/example\.com\/design/ })).toHaveAttribute("target", "_blank");
+  // From Ahmed: he sent no links in this chat.
+  await info.getByLabel("من:").selectOption({ label: "أحمد كريم" });
+  await expect(info.getByText("لا روابط من أحمد كريم في هذه المحادثة.")).toBeVisible();
+});

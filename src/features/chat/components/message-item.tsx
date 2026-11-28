@@ -1,20 +1,50 @@
-import { FileText, Reply } from "lucide-react";
+import { Ban, Copy, FileText, MoreHorizontal, Plus, Reply, SmilePlus, Trash2 } from "lucide-react";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { copyImage } from "@/shared/lib/clipboard";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ImageViewer, isImage } from "@/features/attachments";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, PersonName } from "@/shared/ui";
-import { onlyEmoji, splitLinks, splitMentions } from "../rules";
+import { Avatar, Dialog, PersonName } from "@/shared/ui";
+import { onlyEmoji, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
+import { EmojiPanel } from "./emoji-picker";
 import { VoiceNote } from "./voice-note";
+
+/** Closes a small menu on a press outside it or on Escape (the focus goes back to the button that opened it). */
+function useDismiss(open: boolean, close: () => void, box: React.RefObject<HTMLElement | null>) {
+  const done = useRef(close);
+  useEffect(() => {
+    done.current = close;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) done.current();
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      done.current();
+      box.current?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open, box]);
+}
+
+const actionBtn = "flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted hover:bg-chip hover:text-text focus-visible:opacity-100";
 
 /**
  * One message: who wrote it and when, the message it answers (a click jumps to it), the text with @mentions in colour,
- * its voice recording (a player), and its images and files. "رد" starts an answer to it.
+ * its voice recording (a player), its images and files, and the emoji people reacted with. Beside it: react (six quick
+ * emoji, or any), "رد" to answer it, and more (copy the text, delete). The author's picture shows what they shared.
  */
 export function MessageItem({
   m,
@@ -25,6 +55,9 @@ export function MessageItem({
   onReply,
   onJump,
   flash,
+  onReact,
+  onDelete,
+  onShowFrom,
 }: {
   m: Message;
   replied?: Message;
@@ -38,8 +71,36 @@ export function MessageItem({
   flash?: boolean;
   /** Missing while the message is still on its way: it can be answered once the server has it. */
   onReply?: (m: Message) => void;
+  /** React with an emoji, or null to take one's reaction away (missing while the message is on its way). */
+  onReact?: (m: Message, emoji: string | null) => void;
+  /** Ask how to delete it: for me, or for everyone (missing while the message is on its way). */
+  onDelete?: (m: Message) => void;
+  /** Show the pictures, files and links this person sent in the chat. */
+  onShowFrom?: (authorId: number) => void;
 }) {
-  const { tr, lang, dateTime } = useFmt();
+  const { tr, lang, dateTime, num } = useFmt();
+  const [reacting, setReacting] = useState(false);
+  const [allEmoji, setAllEmoji] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const actions = useRef<HTMLDivElement>(null);
+  // The bar and the menu open above the message, or below it when the top of the list leaves no room (the first message).
+  const [below, setBelow] = useState(false);
+  const roomAbove = () => {
+    const el = actions.current;
+    const list = el?.closest(".overflow-y-auto");
+    if (el && list) setBelow(el.getBoundingClientRect().top - list.getBoundingClientRect().top < 64);
+  };
+  useDismiss(reacting || menu, () => {
+    setReacting(false);
+    setMenu(false);
+  }, actions);
+  const react = (emoji: string | null) => {
+    setReacting(false);
+    setAllEmoji(false);
+    onReact?.(m, emoji);
+  };
+  const myReaction = m.reactions?.find((x) => x.user_ids.includes(me))?.emoji;
   const nameOf = (id: number) => {
     const u = people.get(id);
     return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-";
@@ -55,7 +116,15 @@ export function MessageItem({
 
   return (
     <li id={`msg-${m.id}`} className={cn("group flex gap-2.5 rounded-lg px-2 py-1.5 transition-colors duration-700 target:bg-accent-soft hover:bg-card-2", flash && "bg-accent-soft")}>
-      {author && <Avatar user={author} size="sm" />}
+      {author &&
+        (onShowFrom ? (
+          // The picture opens what this person shared in the chat (pictures, files, links), like WhatsApp and Telegram.
+          <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className="self-start rounded-full transition-transform hover:scale-105">
+            <Avatar user={author} size="sm" />
+          </button>
+        ) : (
+          <Avatar user={author} size="sm" />
+        ))}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
           <b className={cn("font-semibold", mine && "text-accent")}>{author ? <PersonName person={author} /> : nameOf(m.author_id)}</b>
@@ -82,6 +151,12 @@ export function MessageItem({
               )}
             </span>
           </button>
+        )}
+        {m.deleted && (
+          <p className="flex items-center gap-1.5 text-sm text-muted italic">
+            <Ban size={14} aria-hidden="true" />
+            {tr("حُذفت هذه الرسالة", "This message was deleted")}
+          </p>
         )}
         {m.body && (
           // A message of one to three emoji only is shown large, like in other chat apps.
@@ -172,18 +247,149 @@ export function MessageItem({
             ))}
           </ul>
         )}
+        {!!m.reactions?.length && (
+          <ul aria-label={tr("التفاعلات", "Reactions")} className="flex flex-wrap gap-1">
+            {m.reactions.map((x) => {
+              const minePick = x.user_ids.includes(me);
+              const names = x.user_ids.map((id) => (id === me ? tr("أنت", "you") : nameOf(id))).join(tr("، ", ", "));
+              return (
+                <li key={x.emoji}>
+                  <button
+                    type="button"
+                    onClick={() => react(minePick ? null : x.emoji)}
+                    disabled={!onReact}
+                    aria-pressed={minePick}
+                    title={names}
+                    aria-label={tr(`${x.emoji} ${num(x.user_ids.length)}: ${names}`, `${x.emoji} ${x.user_ids.length}: ${names}`)}
+                    className={cn(
+                      "flex h-7 items-center gap-1 rounded-full border px-2 transition-colors",
+                      minePick ? "border-accent/60 bg-accent-soft text-accent-ink" : "border-line bg-card hover:border-accent/60",
+                    )}
+                  >
+                    <span aria-hidden="true" className="text-[15px] leading-none">
+                      {x.emoji}
+                    </span>
+                    <span aria-hidden="true" className="text-xs font-semibold tabular-nums">
+                      {num(x.user_ids.length)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
-      <button
-        type="button"
-        onClick={() => onReply?.(m)}
-        // Kept in place while the message is on its way, so nothing moves when it arrives.
-        disabled={!onReply}
-        aria-label={tr(`ردّ على رسالة ${nameOf(m.author_id)}`, `Reply to ${nameOf(m.author_id)}`)}
-        className={cn("flex h-7 shrink-0 items-center gap-1 self-start rounded-md px-2 text-xs text-muted hover:bg-chip hover:text-text focus-visible:opacity-100", !onReply && "invisible")}
-      >
-        <Reply size={13} aria-hidden="true" className="rtl:-scale-x-100" />
-        {tr("رد", "Reply")}
-      </button>
+      <div ref={actions} className="relative flex shrink-0 items-start gap-0.5 self-start">
+        {!m.deleted && (
+          <button
+            type="button"
+            onClick={() => {
+              setMenu(false);
+              roomAbove();
+              setReacting(!reacting);
+            }}
+            disabled={!onReact}
+            aria-expanded={reacting}
+            aria-label={tr(`تفاعل مع رسالة ${nameOf(m.author_id)}`, `React to ${nameOf(m.author_id)}'s message`)}
+            className={cn(actionBtn, !onReact && "invisible")}
+          >
+            <SmilePlus size={14} aria-hidden="true" />
+          </button>
+        )}
+        {reacting && (
+          <div role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute end-0 z-20 flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+            {QUICK_REACTIONS.map((e) => (
+              <button
+                key={e}
+                type="button"
+                onClick={() => react(myReaction === e ? null : e)}
+                aria-label={e}
+                aria-pressed={myReaction === e}
+                className={cn("flex size-9 items-center justify-center rounded-full text-xl transition-colors hover:bg-chip", myReaction === e && "bg-accent-soft")}
+              >
+                {e}
+              </button>
+            ))}
+            <button type="button" onClick={() => setAllEmoji(true)} aria-label={tr("رمز آخر", "Another emoji")} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-chip hover:text-text">
+              <Plus size={17} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {allEmoji && (
+          <Dialog open onClose={() => setAllEmoji(false)} title={tr("تفاعل برمز", "React with an emoji")}>
+            <div className="-mx-1 overflow-hidden rounded-xl border border-line">
+              <EmojiPanel onPick={(e) => react(e)} />
+            </div>
+          </Dialog>
+        )}
+        {!m.deleted && (
+          <button
+            type="button"
+            onClick={() => onReply?.(m)}
+            // Kept in place while the message is on its way, so nothing moves when it arrives.
+            disabled={!onReply}
+            aria-label={tr(`ردّ على رسالة ${nameOf(m.author_id)}`, `Reply to ${nameOf(m.author_id)}`)}
+            className={cn(actionBtn, "px-2", !onReply && "invisible")}
+          >
+            <Reply size={13} aria-hidden="true" className="rtl:-scale-x-100" />
+            <span className="max-sm:sr-only">{tr("رد", "Reply")}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setReacting(false);
+            roomAbove();
+            setMenu(!menu);
+          }}
+          disabled={!onDelete}
+          aria-expanded={menu}
+          aria-haspopup="menu"
+          aria-label={tr("خيارات الرسالة", "Message options")}
+          className={cn(actionBtn, !onDelete && "invisible")}
+        >
+          <MoreHorizontal size={15} aria-hidden="true" />
+        </button>
+        {menu && (
+          <div role="menu" aria-label={tr("خيارات الرسالة", "Message options")} className={cn("absolute end-0 z-20 flex w-44 flex-col rounded-xl border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+            {m.body && !m.deleted && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  navigator.clipboard?.writeText(m.body).then(
+                    () => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1500);
+                    },
+                    () => {},
+                  );
+                  setMenu(false);
+                }}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-chip"
+              >
+                <Copy size={15} aria-hidden="true" className="text-muted" />
+                {tr("انسخ النص", "Copy the text")}
+              </button>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenu(false);
+                onDelete?.(m);
+              }}
+              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm text-danger hover:bg-danger/10"
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              {tr("احذف الرسالة…", "Delete the message…")}
+            </button>
+          </div>
+        )}
+        <span role="status" className="sr-only">
+          {copied ? tr("نُسخ النص", "Text copied") : ""}
+        </span>
+      </div>
     </li>
   );
 }
