@@ -46,6 +46,8 @@ interface Props {
   user: User;
   today: string;
   reload: () => void;
+  /** The board's filter (a person, late…) narrowed `tasks`: an empty timeline says so instead of "no tasks yet". */
+  narrowed?: boolean;
 }
 
 /**
@@ -56,7 +58,7 @@ interface Props {
  * or one of its ends to change the start or the due day (with a mouse; on a phone the bars only open their task).
  * In Arabic the time runs from right to left, like the text.
  */
-export function Timeline({ project, tasks, users, sprints, user, today, reload }: Props) {
+export function Timeline({ project, tasks, users, sprints, user, today, reload, narrowed }: Props) {
   const { tr, lang, day } = useFmt();
   const rtl = lang === "ar";
   const toast = useToast();
@@ -71,7 +73,6 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload }
   }, [tasks, pending]);
 
   const [groupBy, setGroupBy] = useState<GroupBy>(project.phases.length ? "phase" : "person");
-  const [people, setPeople] = useState<number[]>([]);
   const [closed, setClosed] = useState<string[]>([]);
   const bars = useMemo(() => new Map(shown.map((t) => [t.id, barOf(project, t, today)])), [shown, project, today]);
   const range = useMemo(() => timelineRange(project, [...bars.values()].filter((b): b is Bar => !!b), sprints, today), [project, bars, sprints, today]);
@@ -106,7 +107,8 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload }
   const x = (d: string) => dayX(range.from, d, dw);
 
   const members = users.filter((u) => project.member_ids.includes(u.id) || tasks.some((t) => t.assignee_id === u.id));
-  const filtered = people.length ? shown.filter((t) => people.includes(t.assignee_id ?? -1)) : shown;
+  // Who: the board's team faces above choose a person (?assignee=), for every view at once.
+  const filtered = shown;
   const groups = groupTasks(filtered, groupBy, project, sprints, members);
   const undated = filtered.filter((t) => !bars.get(t.id)).length;
 
@@ -184,6 +186,9 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload }
   // On opening and on each zoom, today is in view (a third of the way in, so the coming days show).
   useLayoutEffect(() => toToday(false), [zoom, rtl]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (!tasks.length && narrowed) {
+    return <Empty title={tr("لا مهام تطابق هذا العرض", "No tasks match this view")} body={tr("أزل شيئاً من العرض فوق اللوحة لترى مهاماً أكثر.", "Remove something from the view above the board to see more tasks.")} />;
+  }
   if (!tasks.length) {
     return <Empty title={tr("لا مهام بعد", "No tasks yet")} body={tr("أضف مهاماً بمواعيد بدء وتسليم لتظهر على الجدول الزمني.", "Add tasks with start and due days to see them on the timeline.")} />;
   }
@@ -234,30 +239,6 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload }
               <option value="none">{tr("بلا تجميع", "Nothing")}</option>
             </Select>
           </label>
-          {/* Who: press people to see only their tasks (press again to show everyone). */}
-          <div role="group" aria-label={tr("عرض مهام أشخاص", "Show people's tasks")} className="flex items-center gap-1">
-            {members.map((u) => {
-              const on = people.includes(u.id);
-              return (
-                <button
-                  key={u.id}
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={tr(`مهام ${nameOf(u)}`, `${nameOf(u)}'s tasks`)}
-                  title={nameOf(u)}
-                  onClick={() => setPeople(on ? people.filter((p) => p !== u.id) : [...people, u.id])}
-                  className={cn("rounded-full p-0.5 ring-2 transition-[box-shadow,opacity]", on ? "ring-accent" : "ring-transparent hover:ring-line-strong", people.length && !on && "opacity-50")}
-                >
-                  <Avatar user={u} size="sm" />
-                </button>
-              );
-            })}
-            {people.length > 0 && (
-              <button type="button" onClick={() => setPeople([])} className="ms-1 rounded-md px-2 py-1 text-[13px] text-accent-ink hover:bg-chip">
-                {tr("الكل", "Everyone")}
-              </button>
-            )}
-          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" size="sm" pill onClick={() => toToday()}>
@@ -553,7 +534,7 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload }
               })}
             </svg>
           )}
-          {!rows.length && <p className="px-4 py-10 text-center text-sm text-muted">{tr("لا مهام لهؤلاء الأشخاص.", "No tasks for these people.")}</p>}
+          {!rows.length && <p className="px-4 py-10 text-center text-sm text-muted">{tr("لا مهام تطابق هذا العرض.", "No tasks match this view.")}</p>}
         </div>
       </div>
 

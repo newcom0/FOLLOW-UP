@@ -34,7 +34,7 @@ export function AnnouncementPage() {
 }
 
 function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
-  const { tr, lang, dateTime, num } = useFmt();
+  const { tr, dateTime, num } = useFmt();
   const user = useUser();
   const toast = useToast();
   const router = useRouter();
@@ -42,7 +42,6 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
   usePageTitle(a.title);
   const people = new Map(users.map((u) => [u.id, u]));
   const author = people.get(a.author_id);
-  const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
 
   // Opening the announcement is "seeing" it (once; the server ignores a second time).
   useEffect(() => {
@@ -73,7 +72,7 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
           </h1>
           <p className="flex items-center gap-2 text-sm text-muted">
             {author && <Avatar user={author} size="sm" />}
-            {nameOf(author)} · <time dateTime={a.created_at}>{dateTime(a.created_at)}</time>
+            {author ? <PersonName person={author} className="hover:text-text" /> : "-"} · <time dateTime={a.created_at}>{dateTime(a.created_at)}</time>
           </p>
         </div>
         {a.body && (

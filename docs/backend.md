@@ -530,7 +530,7 @@ a kind the person turned off isn't sent (unless it is required). Each person rea
 | `bug_status` | a bug moves (data: `bug_status`, the send-back reason as `note`) | its reporter, its developer, the project's PM |
 | `bug_late` | the expected fix day has passed and the bug isn't closed (a daily reminder, like `task_overdue`) | the developer and the PM, once per bug and day |
 | `github_pr_merged` | a pull request that mentions your task is merged (data: `note` = "repo #n") | the task's assignee |
-| `team_joined` | you are put in a team or made its leader (data: `note` = the team's name) | that person |
+| `team_joined` | you are put in a team or made its leader (`team_id`, so the notification opens the team, 29 November 2026; data: `note` = the team's name) | that person |
 | `account_locked` | an account locks after wrong passwords (data: `note` = the person's name) | every active admin |
 | `review_final` | a performance review of you is made final (data: `note` = the period) | the reviewed person |
 | `dependency_done` | the last unfinished task another task waited for is done (`task_id` = the waiting task; data: `note` = the finished task's code) | the waiting task's assignee |

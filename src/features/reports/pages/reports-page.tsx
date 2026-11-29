@@ -14,6 +14,7 @@ import { Button, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, PrintButton, Pr
 import { reportsApi } from "../api";
 import { velocity } from "../compute";
 import { canSeeReports } from "../rules";
+import { boardHref } from "@/shared/lib/board-link";
 
 type Tab = "projects" | "people" | "sprints";
 const TAB_KEYS = ["projects", "people", "sprints"] as const;
@@ -158,8 +159,24 @@ export function ReportsPage() {
                     <td className={cn(td, "num")}>
                       {num(p.done)}/{num(p.total)}
                     </td>
-                    <td className={cn(td, "num", p.late > 0 && "font-semibold text-danger")}>{num(p.late)}</td>
-                    <td className={cn(td, "num")}>{num(p.blocked)}</td>
+                    <td className={cn(td, "num", p.late > 0 && "font-semibold text-danger")}>
+                      {p.late > 0 ? (
+                        <Link href={boardHref(p.id, { show: "late" })} className="relative z-10 underline decoration-danger/40 underline-offset-2 hover:decoration-danger" aria-label={tr(`المتأخرة في ${projectName(p)}: ${num(p.late)}`, `Late in ${projectName(p)}: ${p.late}`)}>
+                          {num(p.late)}
+                        </Link>
+                      ) : (
+                        num(p.late)
+                      )}
+                    </td>
+                    <td className={cn(td, "num")}>
+                      {p.blocked > 0 ? (
+                        <Link href={boardHref(p.id, { show: "blocked" })} className="relative z-10 underline decoration-line-strong underline-offset-2 hover:decoration-text" aria-label={tr(`المتوقفة في ${projectName(p)}: ${num(p.blocked)}`, `Blocked in ${projectName(p)}: ${p.blocked}`)}>
+                          {num(p.blocked)}
+                        </Link>
+                      ) : (
+                        num(p.blocked)
+                      )}
+                    </td>
                     <td className={td}>
                       <span className="flex min-w-48 items-center gap-2">
                         <ProgressBar value={p.ratio} planned={p.planned_ratio} label={tr(`إنجاز ${projectName(p)}`, `${projectName(p)} progress`)} className="flex-1" />
@@ -218,7 +235,15 @@ export function ReportsPage() {
                           {nameOf(r.user_id)}
                         </MaybeLink>
                       </td>
-                      <td className={td}>{teamName(r.team_id)}</td>
+                      <td className={td}>
+                        {r.team_id ? (
+                          <Link href={`/teams/${r.team_id}`} className="relative z-10 hover:underline">
+                            {teamName(r.team_id)}
+                          </Link>
+                        ) : (
+                          teamName(r.team_id)
+                        )}
+                      </td>
                       <td className={cn(td, "num")}>{num(r.open)}</td>
                       <td className={cn(td, "num")}>{num(r.done)}</td>
                       <td className={cn(td, "num", r.late > 0 && "font-semibold text-danger")}>{num(r.late)}</td>
@@ -252,10 +277,10 @@ export function ReportsPage() {
               </div>
               <ul aria-label={tr("الدورات: المخطط والمنجز", "Sprints: planned and done")} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
                 {sprintRows.map((s) => (
-                  // Each sprint opens its project's board.
+                  // Each sprint opens its project's board on that sprint.
                   <li key={s.sprint_id} className="relative flex flex-col gap-1.5 rounded-lg p-1 hover:bg-card-2">
                     <div className="flex flex-wrap justify-between gap-2 text-sm">
-                      <Link href={`/projects/${chosen.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
+                      <Link href={boardHref(chosen.id, { sprint: s.sprint_id })} className="font-medium after:absolute after:inset-0 hover:underline">
                         {s.name} {s.closed && <span className="text-xs text-faint">{tr("(منتهية)", "(ended)")}</span>}
                       </Link>
                       <span className="text-xs text-muted">

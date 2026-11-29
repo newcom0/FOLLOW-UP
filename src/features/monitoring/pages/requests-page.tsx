@@ -143,7 +143,7 @@ export function RequestsPage() {
           <ul aria-label={tr("طلباتي", "My requests")} className="flex flex-col gap-3">
             {mine.map((n) => (
               <li key={n.id}>
-                <NoteCard note={n} />
+                <NoteCard note={n} open={opened === n.id} onToggle={() => setOpened(opened === n.id ? null : n.id)} />
               </li>
             ))}
           </ul>

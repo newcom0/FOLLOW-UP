@@ -22,6 +22,7 @@ import { TaskForm } from "../components/task-form";
 import { useMoveTask } from "../hooks/use-move-task";
 import { canApprove, canComment, canManageTasks, canMoveTask, statusOf } from "../rules";
 import type { Task, TaskComment, TaskEvent } from "../types";
+import { boardHref } from "@/shared/lib/board-link";
 
 interface Loaded {
   task: Task;
@@ -179,7 +180,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
                   onAdded={reload}
                 />
               ) : (
-                <History events={history} project={project} people={people} />
+                <History events={history} project={project} people={people} tasks={projectTasks} sprints={sprints} />
               )}
             </div>
           </section>
@@ -228,7 +229,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
               <>
                 <dt className="text-muted">{tr("المرحلة", "Phase")}</dt>
                 <dd>
-                  <Link href={`/projects/${project.id}`} className="hover:underline">
+                  <Link href={boardHref(project.id, { phase: phase.id })} className="hover:underline">
                     {phase.name}
                   </Link>
                 </dd>
@@ -238,16 +239,25 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
               <>
                 <dt className="text-muted">{tr("الدورة", "Sprint")}</dt>
                 <dd>
-                  <Link href={`/projects/${project.id}`} className="hover:underline">
+                  <Link href={boardHref(project.id, { sprint: sprint.id })} className="hover:underline">
                     {sprint.name}
                   </Link>
                 </dd>
               </>
             )}
             <dt className="text-muted">{tr("البدء", "Start")}</dt>
-            <dd>{day(task.start)}</dd>
+            {/* The days open the project's timeline, to see this task among the others. */}
+            <dd>
+              <Link href={boardHref(project.id, { view: "timeline" })} className="hover:underline" title={tr("على الجدول الزمني", "On the timeline")}>
+                {day(task.start)}
+              </Link>
+            </dd>
             <dt className="text-muted">{tr("التسليم", "Due")}</dt>
-            <dd className={late > 0 ? "font-medium text-danger" : undefined}>{day(task.due)}</dd>
+            <dd className={late > 0 ? "font-medium text-danger" : undefined}>
+              <Link href={boardHref(project.id, { view: "timeline" })} className="hover:underline" title={tr("على الجدول الزمني", "On the timeline")}>
+                {day(task.due)}
+              </Link>
+            </dd>
             <dt className="text-muted">{tr("أنشأها", "Created by")}</dt>
             <dd>{creator ? <PersonName person={creator} projects={[project]} /> : "-"}</dd>
             <dt className="text-muted">{tr("آخر تحديث", "Updated")}</dt>

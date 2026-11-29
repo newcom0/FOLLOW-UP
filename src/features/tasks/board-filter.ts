@@ -1,0 +1,37 @@
+// What the project board shows when it was opened from a count, a person or a phase (?show=late&assignee=5&phase=2).
+// Pure functions, tested in tests/unit/board-filter.test.ts. The links are built by boardHref (shared/lib/board-link.ts).
+import { isDone, keysOfTone, lateDays, type Project } from "@/features/projects";
+import type { BoardShow } from "@/shared/lib/board-link";
+import type { Task } from "./types";
+
+export interface BoardFilter {
+  show: BoardShow;
+  /** A person's id, or 0 for everyone. */
+  assignee: number;
+  /** "" = every phase, "none" = no phase, or a phase id. */
+  phase: string;
+}
+
+export const NO_FILTER: BoardFilter = { show: "", assignee: 0, phase: "" };
+
+export const isFiltered = (f: BoardFilter) => !!f.show || !!f.assignee || !!f.phase;
+
+/** Whether a task fits the filter. Each part narrows the list; an empty part keeps everything. */
+export function fitsFilter(project: Pick<Project, "statuses">, task: Task, f: BoardFilter, today: string) {
+  if (f.assignee && task.assignee_id !== f.assignee) return false;
+  if (f.phase && (f.phase === "none" ? !!task.phase_id : String(task.phase_id) !== f.phase)) return false;
+  switch (f.show) {
+    case "open":
+      return !isDone(project, task);
+    case "late":
+      return lateDays(project, task, today) > 0;
+    case "blocked":
+      return keysOfTone(project, "blocked").has(task.status);
+    case "review":
+      return keysOfTone(project, "review").has(task.status);
+    default:
+      return true;
+  }
+}
+
+export const filterTasks = (project: Pick<Project, "statuses">, tasks: Task[], f: BoardFilter, today: string) => tasks.filter((t) => fitsFilter(project, t, f, today));

@@ -86,7 +86,7 @@ function joinLead(team: Team, leadId: number | null | undefined, actorId: number
   const lead = getDb().users.find((u) => u.id === leadId)!;
   if (lead.team_id !== team.id) {
     lead.team_id = team.id;
-    notify([lead.id], "team_joined", { actor_id: actorId, data: { note: team.name } });
+    notify([lead.id], "team_joined", { actor_id: actorId, team_id: team.id, data: { note: team.name } });
   }
 }
 
@@ -129,7 +129,7 @@ export const adminMock: AdminApi = {
       ...(user.custom_role ? [{ field: "custom_role", to: roleLabel(user.custom_role) }] : []),
       ...(user.team_id ? [{ field: "team", to: teamName(user.team_id) }] : []),
     ]);
-    if (user.team_id) notify([user.id], "team_joined", { actor_id: actor.id, data: { note: teamName(user.team_id) } });
+    if (user.team_id) notify([user.id], "team_joined", { actor_id: actor.id, team_id: user.team_id, data: { note: teamName(user.team_id) } });
     commit();
     return wait(user);
   },
@@ -190,7 +190,7 @@ export const adminMock: AdminApi = {
     if (patch.team_id !== undefined && (patch.team_id ?? undefined) !== user.team_id) {
       changes.push({ field: "team", from: teamName(user.team_id), to: teamName(patch.team_id ?? undefined) });
       user.team_id = patch.team_id ?? undefined;
-      if (user.team_id) notify([user.id], "team_joined", { actor_id: actor.id, data: { note: teamName(user.team_id) } });
+      if (user.team_id) notify([user.id], "team_joined", { actor_id: actor.id, team_id: user.team_id, data: { note: teamName(user.team_id) } });
     }
     // The birth date is personal: the audit log says it changed, never the dates themselves.
     if (patch.birth_date !== undefined && (patch.birth_date || undefined) !== user.birth_date) {
@@ -402,7 +402,7 @@ export const adminMock: AdminApi = {
         ...(team ? [{ field: "team", to: team.name }] : []),
         { field: "source", to: "import" },
       ]);
-      if (team) notify([user.id], "team_joined", { actor_id: actor.id, data: { note: team.name } });
+      if (team) notify([user.id], "team_joined", { actor_id: actor.id, team_id: team.id, data: { note: team.name } });
     }
     const skipped = checks.length - created;
     audit(actor.id, "users_imported", { type: "import", label: `${created} / ${checks.length}` }, [

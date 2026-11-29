@@ -1,9 +1,37 @@
+import Link from "next/link";
 import { Avatar, PRIORITY, PersonName } from "@/shared/ui";
-import type { Project } from "@/features/projects";
+import type { Project, Sprint } from "@/features/projects";
+import { boardHref } from "@/shared/lib/board-link";
 import type { Priority, User } from "@/shared/api/types";
 import { useFmt, type Fmt } from "@/shared/lib/i18n";
 import { statusOf } from "../rules";
-import type { TaskEvent } from "../types";
+import type { Task, TaskEvent } from "../types";
+
+/**
+ * What a history line points at, as a link at its end: the person it was given to, the task it waits for, its phase or
+ * its sprint. The words stay in eventText; this only says where a press goes.
+ */
+function eventTarget(e: TaskEvent, project: Pick<Project, "id">, people: Map<number, User>, tasks: Pick<Task, "id" | "code">[], sprints: Pick<Sprint, "id" | "name">[]) {
+  switch (e.kind) {
+    case "assignee": {
+      const u = e.to ? people.get(Number(e.to)) : undefined;
+      return u ? { person: u } : undefined;
+    }
+    case "dependency_added":
+    case "dependency_removed": {
+      const code = e.kind === "dependency_added" ? e.to : e.from;
+      const t = tasks.find((x) => x.code === code);
+      return t ? { href: `/tasks/${t.id}` } : undefined;
+    }
+    case "phase":
+      return e.to ? { href: boardHref(project.id, { phase: Number(e.to) }) } : undefined;
+    case "sprint": {
+      const sp = sprints.find((x) => x.name === (e.to ?? e.from));
+      return sp ? { href: boardHref(project.id, { sprint: sp.id }) } : undefined;
+    }
+  }
+  return undefined;
+}
 
 /** One history line in words: "نقلها من «قيد التنفيذ» إلى «قيد المراجعة»". */
 function eventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "phases">, people: Map<number, User>) {
@@ -65,7 +93,20 @@ function eventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "
 }
 
 /** The task's history, newest first. Read-only: nobody can edit or hide a line (the brief). */
-export function History({ events, project, people }: { events: TaskEvent[]; project: Project; people: Map<number, User> }) {
+export function History({
+  events,
+  project,
+  people,
+  tasks = [],
+  sprints = [],
+}: {
+  events: TaskEvent[];
+  project: Project;
+  people: Map<number, User>;
+  /** The project's tasks and sprints, so "waits for TSK-…" and a sprint's name open them. */
+  tasks?: Pick<Task, "id" | "code">[];
+  sprints?: Pick<Sprint, "id" | "name">[];
+}) {
   const fmt = useFmt();
   const list = [...events].sort((a, b) => b.at.localeCompare(a.at));
 
@@ -79,7 +120,7 @@ export function History({ events, project, people }: { events: TaskEvent[]; proj
             {actor && <Avatar user={actor} size="sm" className="mt-0.5" />}
             <div className="flex min-w-0 flex-col gap-0.5 text-sm">
               <p>
-                <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b> {eventText(e, fmt, project, people)}
+                <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b> <EventLine e={e} text={eventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks, sprints)} project={project} />
               </p>
               {e.note && <p className="text-[13px] text-muted">«{e.note}»</p>}
               <time dateTime={e.at} title={fmt.dateTime(e.at)} className="text-xs text-faint">
@@ -90,5 +131,44 @@ export function History({ events, project, people }: { events: TaskEvent[]; proj
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * The line's words, with the part it points at as a link: the person's name, or the last «…» / task code in the
+ * sentence. When nothing can be linked, the words as they are.
+ */
+function EventLine({ e, text, target, project }: { e: TaskEvent; text: string; target?: { person?: User; href?: string }; project: Project }) {
+  if (!target) return <>{text}</>;
+  if (target.person) {
+    const { name, name_en } = target.person;
+    const at = [name_en, name].filter(Boolean).map((n) => text.lastIndexOf(n!)).find((i) => i >= 0) ?? -1;
+    if (at < 0) return <>{text}</>;
+    const shown = text.startsWith(name, at) ? name : name_en!;
+    return (
+      <>
+        {text.slice(0, at)}
+        <PersonName person={target.person} projects={[project]} className="font-medium">
+          {shown}
+        </PersonName>
+        {text.slice(at + shown.length)}
+      </>
+    );
+  }
+  // The linked part: a task code ("TSK-109"), else the last quoted name («…» or "…").
+  const code = e.kind === "dependency_added" ? e.to : e.kind === "dependency_removed" ? e.from : undefined;
+  const m = code && text.includes(code) ? { index: text.lastIndexOf(code), part: code } : (() => {
+    const q = [...text.matchAll(/«[^»]+»|"[^"]+"/g)].at(-1);
+    return q ? { index: q.index!, part: q[0] } : undefined;
+  })();
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, m.index)}
+      <Link href={target.href!} className="font-medium text-accent-ink hover:underline" dir={code ? "ltr" : undefined}>
+        {m.part}
+      </Link>
+      {text.slice(m.index + m.part.length)}
+    </>
   );
 }

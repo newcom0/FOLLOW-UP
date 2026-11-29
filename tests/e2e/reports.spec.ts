@@ -103,7 +103,7 @@ test("reports: by project, by team and person (filter), by sprint with velocity;
   await signInAs(page, /أحمد كريم/);
   await page.goto("/reports");
   const projects = page.getByRole("table", { name: "تقرير المشاريع" });
-  await expect(projects.getByRole("link", { name: "منصة الحجز الإلكتروني" })).toBeVisible();
+  await expect(projects.getByRole("link", { name: "منصة الحجز الإلكتروني", exact: true })).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "نزّل الجدول (CSV)" }).click();
   expect((await download).suggestedFilename()).toBe("projects-report.csv");

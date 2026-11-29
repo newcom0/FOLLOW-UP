@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Avatar, Button, Field, Textarea, errorText, useToast, PersonName } from "@/shared/ui";
+import { Avatar, Button, Field, Textarea, errorText, useToast, PersonName, Mention } from "@/shared/ui";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { mentionQuery, splitMentions } from "@/shared/lib/mentions";
@@ -113,9 +113,7 @@ export function Comments({
                       typeof part === "string" ? (
                         part
                       ) : (
-                        <span key={i} className="rounded bg-accent-soft px-0.5 font-medium text-accent-ink">
-                          @{part.mention}
-                        </span>
+                        <Mention key={i} name={part.mention} people={people} />
                       ),
                     )}
                   </p>

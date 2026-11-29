@@ -14,6 +14,7 @@ export { ProgressBar } from "./progress";
 export { Stat } from "./stat";
 export { MaybeLink } from "./maybe-link";
 export { PersonName } from "./person-name";
+export { Mention } from "./mention";
 export { LoadingRing, Reveal } from "./motion";
 export { BrandMark } from "./brand-mark";
 export { Greeting, greetingFor } from "./greeting";

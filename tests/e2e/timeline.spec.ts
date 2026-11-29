@@ -40,7 +40,7 @@ test("who: rows by person, and only the chosen people's tasks", async ({ page })
   await expect(page.getByRole("button", { name: "مهام سارة علي" })).toHaveAttribute("aria-pressed", "true");
   await expect(timeline.getByRole("link", { name: /^TSK-118،/ })).toBeVisible(); // Sara's
   await expect(timeline.getByRole("link", { name: /^TSK-104،/ })).toHaveCount(0); // Mustafa's
-  await page.getByRole("button", { name: "الكل" }).click();
+  await page.getByRole("button", { name: "اعرض كل المهام" }).click();
   await expect(timeline.getByRole("link", { name: /^TSK-104،/ })).toBeVisible();
 });
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { cn, initialOf } from "@/shared/lib/utils";
@@ -56,15 +57,25 @@ export function Avatar({ user, size = "md", className }: { user: Person; size?: 
   );
 }
 
-/** Several people, overlapping. Shows up to `max`, then "+N". */
-export function AvatarStack({ users, max = 5 }: { users: Person[]; max?: number }) {
+/**
+ * Several people, overlapping. Shows up to `max`, then "+N". With `hrefOf`, each face opens that person's page (when
+ * there is one for this viewer), above any link that covers the row it sits in.
+ */
+export function AvatarStack<P extends Person>({ users, max = 5, hrefOf }: { users: P[]; max?: number; hrefOf?: (u: P) => string | undefined }) {
   const shown = users.slice(0, max);
   const more = users.length - shown.length;
   return (
     <div className="flex items-center">
-      {shown.map((u) => (
-        <Avatar key={u.id} user={u} className="-ms-1.5 border-2 border-bg first:ms-0" />
-      ))}
+      {shown.map((u) => {
+        const href = hrefOf?.(u);
+        return href ? (
+          <Link key={u.id} href={href} className="relative z-10 -ms-1.5 rounded-full transition-transform first:ms-0 hover:z-20 hover:-translate-y-0.5 focus-visible:z-20">
+            <Avatar user={u} className="border-2 border-bg" />
+          </Link>
+        ) : (
+          <Avatar key={u.id} user={u} className="-ms-1.5 border-2 border-bg first:ms-0" />
+        );
+      })}
       {more > 0 && <span className="-ms-1.5 inline-flex size-8 items-center justify-center rounded-full border-2 border-bg bg-chip text-xs font-semibold">+{more}</span>}
     </div>
   );

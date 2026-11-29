@@ -6,7 +6,7 @@ import { ImageViewer, isImage } from "@/features/attachments";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, PersonName } from "@/shared/ui";
+import { Avatar, Dialog, PersonName, Mention } from "@/shared/ui";
 import { onlyEmoji, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
@@ -176,9 +176,7 @@ export function MessageItem({
                   )}
                 </Fragment>
               ) : (
-                <span key={i} className="rounded bg-accent-soft px-0.5 font-medium text-accent-ink">
-                  @{part.mention}
-                </span>
+                <Mention key={i} name={part.mention} people={people} />
               ),
             )}
           </p>
