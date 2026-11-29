@@ -169,7 +169,15 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="p-4">
               {tab === "comments" ? (
-                <Comments taskId={task.id} comments={comments} people={people} canWrite={canComment(user, project)} onAdded={reload} />
+                <Comments
+                  taskId={task.id}
+                  comments={comments}
+                  people={people}
+                  me={user.id}
+                  mentionable={[project.pm_id, ...project.member_ids].flatMap((id) => people.get(id) ?? []).filter((u, i, all) => u.active && all.findIndex((x) => x.id === u.id) === i)}
+                  canWrite={canComment(user, project)}
+                  onAdded={reload}
+                />
               ) : (
                 <History events={history} project={project} people={people} />
               )}

@@ -18,7 +18,8 @@ export interface TasksApi {
   /** Approve a completion request, or send it back with a note (`note` required to send back). */
   decideCompletion(id: number, decision: { approve: boolean; note?: string }): Promise<Task>;
   comments(taskId: number): Promise<TaskComment[]>;
-  addComment(taskId: number, body: string): Promise<TaskComment>;
+  /** A comment; `mentions`: the people called with @ in it (the server keeps only people who can see the task). */
+  addComment(taskId: number, body: string, mentions?: number[]): Promise<TaskComment>;
   history(taskId: number): Promise<TaskEvent[]>;
 }
 
@@ -34,7 +35,7 @@ export const tasksHttp: TasksApi = {
   moveTask: (id, move) => data(http.post<MoveResult>(`/tasks/${id}/status`, move)),
   decideCompletion: (id, decision) => data(http.post<Task>(`/tasks/${id}/approval`, decision)),
   comments: (taskId) => data(http.get<TaskComment[]>(`/tasks/${taskId}/comments`)),
-  addComment: (taskId, body) => data(http.post<TaskComment>(`/tasks/${taskId}/comments`, { body })),
+  addComment: (taskId, body, mentions) => data(http.post<TaskComment>(`/tasks/${taskId}/comments`, { body, mentions })),
   history: (taskId) => data(http.get<TaskEvent[]>(`/tasks/${taskId}/history`)),
 };
 

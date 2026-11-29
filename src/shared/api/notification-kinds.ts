@@ -5,6 +5,7 @@ export type NotificationKind =
   | "task_assigned"
   | "task_status"
   | "task_comment"
+  | "task_mention"
   | "task_due_changed"
   | "task_due_soon"
   | "task_overdue"
@@ -35,6 +36,7 @@ export const NOTIFICATION_KINDS: NotificationKind[] = [
   "task_assigned",
   "task_status",
   "task_comment",
+  "task_mention",
   "task_due_changed",
   "task_due_soon",
   "task_overdue",

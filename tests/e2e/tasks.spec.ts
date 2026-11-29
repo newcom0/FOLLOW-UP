@@ -161,3 +161,34 @@ test("a new task can be given to anyone in the company; someone outside the proj
   await page.getByRole("button", { name: /أضف|احفظ/ }).last().click();
   await expect(page.getByText("مراجعة تصميم شاشة الطلبات").first()).toBeVisible();
 });
+
+// The client, 29 November 2026: a task's comments reach the bell. Whoever is called with @ is "mentioned"; the rest of
+// the project hears about the comment.
+test("a comment with @: the mentioned person and the project's members get it in the bell, and it opens the task", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  await card(page, "TSK-097").click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+  const taskUrl = page.url();
+  const box = page.getByLabel("أضف تعليقاً");
+  await box.fill("وصلت الصلاحية. ");
+  await box.pressSequentially("@سا");
+  await page.getByRole("listbox", { name: "اختر من تذكره" }).getByRole("button", { name: /سارة علي/ }).click();
+  await box.pressSequentially("راجعيها اليوم");
+  await page.getByRole("button", { name: "أرسل التعليق" }).click();
+  const comment = page.getByRole("tabpanel").getByRole("listitem").filter({ hasText: "راجعيها اليوم" });
+  await expect(comment.getByText("@سارة علي")).toHaveClass(/text-accent-ink/);
+  await signOut(page);
+
+  await signInAs(page, /سارة علي/);
+  await page.getByRole("button", { name: /^الإشعارات/ }).click();
+  const bell = page.getByRole("dialog", { name: "آخر الإشعارات" });
+  await bell.getByRole("link", { name: /أحمد كريم ذكرك في تعليق على TSK-097: «وصلت الصلاحية\. @سارة علي راجعيها اليوم»/ }).click();
+  await expect(page).toHaveURL(taskUrl);
+  await signOut(page);
+
+  // Mustafa is in the project but wasn't called: he hears about the comment.
+  await signInAs(page, /مصطفى جواد/);
+  await page.getByRole("button", { name: /^الإشعارات/ }).click();
+  await expect(page.getByRole("dialog", { name: "آخر الإشعارات" }).getByRole("link", { name: /أحمد كريم علّق على TSK-097: «وصلت الصلاحية/ })).toBeVisible();
+});

@@ -68,13 +68,39 @@ describe("tasks", () => {
     expect(getDb().notifications.at(-1)!.data).toMatchObject({ decision: "rejected", note: "أضف صورة الإعلان" });
   });
 
-  it("a comment reaches the assignee, the PM and earlier commenters, not the writer", async () => {
+  it("a comment reaches the task's creator, assignee, project members, PM and earlier commenters, once each, not the writer", async () => {
     as(6);
-    await tasks.addComment(idOf("TSK-097"), "وصلت الصلاحية.");
-    // TSK-097: assignee 4 (who also commented), PM 2 (who also commented).
+    const task = getDb().tasks.find((t) => t.id === idOf("TSK-097"))!;
+    const project = getDb().projects.find((p) => p.id === task.project_id)!;
+    await tasks.addComment(task.id, "وصلت الصلاحية.");
+    // TSK-097: assignee 4 (who also commented), PM 2 (who also commented); every other member hears too.
     expect(newFor(4)).toEqual(["task_comment"]);
     expect(newFor(2)).toEqual(["task_comment"]);
+    for (const id of project.member_ids.filter((m) => m !== 6)) expect(newFor(id)).toEqual(["task_comment"]);
     expect(newFor(6)).toEqual([]);
+    expect(getDb().notifications.at(-1)?.data.note).toBe("وصلت الصلاحية.");
+  });
+
+  it("a comment that calls someone with @: they get 'mentioned you' (not both), only if they can see the task", async () => {
+    as(6);
+    const task = getDb().tasks.find((t) => t.id === idOf("TSK-097"))!;
+    const project = getDb().projects.find((p) => p.id === task.project_id)!;
+    const member = project.member_ids.find((m) => m !== 6 && m !== task.assignee_id && m !== project.pm_id)!;
+    const outsider = getDb().users.find((u) => u.active && !project.member_ids.includes(u.id) && u.id !== project.pm_id)!;
+    const c = await tasks.addComment(task.id, "راجعها من فضلك", [member, outsider.id, 6]);
+    expect(c.mentions).toEqual([member]);
+    expect(newFor(member)).toEqual(["task_mention"]);
+    expect(newFor(outsider.id)).toEqual([]);
+    expect(newFor(6)).toEqual([]);
+  });
+
+  it("the task's creator hears about comments even when not in the project any more", async () => {
+    as(2);
+    const task = getDb().tasks.find((t) => t.id === idOf("TSK-097"))!;
+    task.created_by = 3;
+    as(6);
+    await tasks.addComment(task.id, "تم.");
+    expect(newFor(3)).toEqual(["task_comment"]);
   });
 
   it("a changed due day reaches the assignee", async () => {
