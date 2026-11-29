@@ -87,6 +87,7 @@ export const FEATURES: { key: FeatureKey; ar: string; en: string; hint_ar: strin
   { key: "chat", ar: "المحادثات", en: "Chat", hint_ar: "صفحة المحادثات كلها: المشاريع والفرق والخاصة والمجموعات.", hint_en: "The whole chat page: project, team, private and group chats." },
   { key: "group_chats", ar: "مجموعات المحادثة", en: "Group chats", hint_ar: "إنشاء مجموعات جديدة. المجموعات الموجودة تبقى.", hint_en: "Making new groups. Existing groups stay." },
   { key: "voice_messages", ar: "الرسائل الصوتية", en: "Voice messages", hint_ar: "تسجيل رسائل صوتية في المحادثات. المرسلة من قبل تبقى وتُسمع.", hint_en: "Recording voice messages in chats. Ones already sent stay and play." },
+  { key: "gifs", ar: "صور GIF المتحركة", en: "GIFs", hint_ar: "البحث عن صور GIF وإرسالها في المحادثات. المرسلة من قبل تبقى.", hint_en: "Searching for GIFs and sending them in chats. Ones already sent stay." },
   { key: "bugs", ar: "الأخطاء البرمجية", en: "Bugs", hint_ar: "صفحة المشكلات وتسجيل مشكلة جديدة.", hint_en: "The bugs page and reporting a new bug." },
   { key: "reviews", ar: "تقييمات الأداء", en: "Performance reviews", hint_ar: "صفحة الأداء وكتابة التقييمات.", hint_en: "The performance page and writing reviews." },
   { key: "announcements", ar: "الإعلانات", en: "Announcements", hint_ar: "صفحة الإعلانات ونشر إعلان جديد.", hint_en: "The announcements page and posting a new one." },

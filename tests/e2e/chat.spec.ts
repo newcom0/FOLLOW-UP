@@ -500,3 +500,22 @@ test("a person's picture in a message shows what they shared: pictures, files an
   await info.getByLabel("من:").selectOption({ label: "أحمد كريم" });
   await expect(info.getByText("لا روابط من أحمد كريم في هذه المحادثة.")).toBeVisible();
 });
+
+test("GIF search: the popular ones, a search, and a press sends it at once", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/p-1");
+  await page.getByRole("button", { name: "أضف صورة GIF متحركة" }).click();
+  const panel = page.getByRole("dialog", { name: "صور GIF" });
+  await expect(panel.getByText("الأكثر استخداماً")).toBeVisible();
+  await expect(panel.getByRole("list", { name: "صور GIF" }).getByRole("button")).toHaveCount(8);
+  await panel.getByRole("button", { name: "المزيد" }).click();
+  await expect(panel.getByRole("list", { name: "صور GIF" }).getByRole("button")).toHaveCount(12);
+  await panel.getByLabel("ابحث عن صورة GIF").fill("شكرا");
+  await expect(panel.getByText("نتائج «شكرا»")).toBeVisible();
+  await panel.getByRole("button", { name: "أرسل «شكراً»" }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("list", { name: "الرسائل" }).getByRole("button", { name: "اعرض الصورة شكراً.gif" })).toBeVisible();
+  // "From your device" is still there for a GIF file.
+  await page.getByRole("button", { name: "أضف صورة GIF متحركة" }).click();
+  await expect(panel.getByRole("button", { name: "من جهازك" })).toBeVisible();
+});

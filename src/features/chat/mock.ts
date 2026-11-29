@@ -11,6 +11,8 @@ import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
 import { CHAT_LIMITS as L, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
 import type { ChatKey, Conversation, Message, Shared } from "./types";
+import { DEMO_GIFS } from "./gifs-demo";
+import { matches } from "@/shared/lib/utils";
 
 /** The chat's members, if this person is one of them. Not a member answers like a chat that doesn't exist. */
 function membersFor(user: User, key: ChatKey) {
@@ -255,6 +257,31 @@ export const chatMock: ChatApi = {
       for (const part of splitLinks(m.body)) if (typeof part !== "string") out.links.push({ ...base, ...part });
     }
     return wait(out);
+  },
+
+  async gifs(q, pos) {
+    const user = currentUser();
+    requireFeature(user, "chat");
+    requireFeature(user, "gifs");
+    const found = DEMO_GIFS.filter((g) => matches(q, g.title, g.title_en));
+    // Pages of 8, so "more" can be tried in the demo too.
+    const from = Number(pos) || 0;
+    const items = found.slice(from, from + 8).map((g) => ({ id: g.id, title: g.title, preview_url: g.preview_url, width: g.width, height: g.height }));
+    return wait({ items, next: from + 8 < found.length ? String(from + 8) : undefined });
+  },
+
+  async sendGif(messageId, gifId) {
+    const user = currentUser();
+    requireFeature(user, "gifs");
+    const m = messageFor(user, messageId);
+    if (m.author_id !== user.id) fail(403, "FORBIDDEN", "تُرفق الصورة برسالتك أنت فقط.", "You can attach a GIF to your own message only.");
+    const gif = DEMO_GIFS.find((g) => g.id === gifId);
+    if (!gif) return invalid("gif_id", "لم يُعثر على هذه الصورة.", "That GIF wasn't found.");
+    const db = getDb();
+    const attachment = { id: ++db.seq.attachment, owner_type: "message" as const, owner_id: m.id, name: `${gif.title}.gif`, size: gif.preview_url.length, mime: "image/gif", url: gif.preview_url, uploaded_by: user.id, at: nowIso() };
+    db.attachments.push(attachment);
+    commit();
+    return wait(attachment);
   },
 
   async leaveGroup(key) {

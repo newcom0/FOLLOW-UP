@@ -1,7 +1,8 @@
 // The internal chat. Pages call `chatApi`; the .env switch decides if it is the real server or the demo backend
 // (./mock.ts). Both follow `ChatApi`. Files go through the attachments feature (owner type "message").
 import { http, lazyApi } from "@/shared/api";
-import type { ChatKey, Conversation, GroupChange, GroupInput, Message, MessageInput, MessagePage, Shared } from "./types";
+import type { Attachment } from "@/features/attachments";
+import type { ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, Shared } from "./types";
 
 export interface ChatApi {
   /** This person's chats: their projects, their team, their private chats; the latest message first. */
@@ -30,6 +31,10 @@ export interface ChatApi {
   deleteMessage(messageId: number): Promise<Message>;
   /** The pictures, files and links shared in a chat, newest first (optionally only what one person sent). */
   shared(key: ChatKey, from?: number): Promise<Shared>;
+  /** GIFs: the ones matching `q`, or the popular ones when `q` is empty; `pos` is a page's `next`. */
+  gifs(q: string, pos?: string): Promise<GifPage>;
+  /** Attach a GIF from the search to a message (the server downloads and keeps it). Only the message's writer. */
+  sendGif(messageId: number, gifId: string): Promise<Attachment>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -47,6 +52,8 @@ export const chatHttp: ChatApi = {
   hideMessage: (id) => data(http.post<void>(`/messages/${id}/hide`)),
   deleteMessage: (id) => data(http.delete<Message>(`/messages/${id}`)),
   shared: (key, from) => data(http.get<Shared>(`/chats/${key}/shared`, { params: from ? { from } : undefined })),
+  gifs: (q, pos) => data(http.get<GifPage>(q.trim() ? "/gifs/search" : "/gifs/trending", { params: { q: q.trim() || undefined, limit: 24, pos } })),
+  sendGif: (id, gifId) => data(http.post<Attachment>(`/messages/${id}/gif`, { gif_id: gifId })),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

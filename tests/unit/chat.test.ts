@@ -389,3 +389,22 @@ describe("reactions, deleting and what was shared", () => {
     expect((await fails(api.shared("p-1")))?.status).toBe(404);
   });
 });
+
+describe("GIF search (the demo's own GIFs; GIPHY on the real server)", () => {
+  it("the popular ones a page at a time, a search in Arabic or English, and sending one to your own message", async () => {
+    as(5);
+    const first = await api.gifs("");
+    expect(first.items).toHaveLength(8);
+    expect(first.next).toBe("8");
+    expect((await api.gifs("", first.next)).items).toHaveLength(4);
+    expect((await api.gifs("شكرا")).items.map((g) => g.title)).toEqual(["شكراً"]);
+    expect((await api.gifs("applause")).items.map((g) => g.title)).toEqual(["تصفيق"]);
+    const m = await api.send("p-1", { body: "" });
+    const file = await api.sendGif(m.id, "demo-1");
+    expect(file).toMatchObject({ owner_type: "message", owner_id: m.id, mime: "image/gif", name: "تصفيق.gif" });
+    expect((await api.messages("p-1")).find((x) => x.id === m.id)?.files).toHaveLength(1);
+    expect((await fails(api.sendGif(m.id, "nope")))?.status).toBe(422);
+    as(2); // not his message
+    expect((await fails(api.sendGif(m.id, "demo-2")))?.status).toBe(403);
+  });
+});

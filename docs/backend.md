@@ -802,6 +802,25 @@ like Telegram or WhatsApp"):** `GET /chats/:key/shared?from=<user id>` → `Shar
   opens as `https://www.…`; nothing but http and https.
 - *Later, if a chat gets very long:* `?kind=media&before=<message id>&limit=60` pages. The site shows everything it gets.
 
+**GIF search (the client, 28 November 2026; GIPHY, because Google closed the Tenor API):** the key stays on the server
+(`GIF_API_KEY`), never in the browser. Built by the server on 28 November 2026.
+
+| Call | Answer | Who |
+|---|---|---|
+| `GET /gifs/trending?limit=24&pos=` | `GifPage` `{items: [{id, title, preview_url, width, height}], next?}` | signed-in, feature `gifs` on |
+| `GET /gifs/search?q=&limit=24&pos=` | the same | the same |
+| `POST /messages/:id/gif` `{gif_id}` | **201** the `Attachment` (`mime: "image/gif"`) | the message's writer (403), a member (404) |
+
+- The site asks `trending` when the search box is empty, `search` otherwise, and `pos` = the last page's `next`.
+- Safest content (`rating=g`), `lang=ar` for Arabic. Sending downloads a rendition under 10 MB and keeps it like an
+  uploaded file, so the chat keeps it if GIPHY removes it. The site sends a GIF as a message of its own: `POST
+  /chats/:key/messages {body: "", reply_to?}`, then this call.
+- No key, or GIPHY down → **503** `GIFS_UNAVAILABLE`: the panel says so and still offers "from your device". An unknown
+  `gif_id` → 422 on `gif_id`. Feature `gifs` off → 403 `FEATURE_OFF` (the CEO is exempt); the site then shows only the
+  "GIF from your device" button.
+- `preview_url` is GIPHY's own small preview, loaded from GIPHY by the viewer's browser; the panel shows "Powered by
+  GIPHY" (its terms). *The demo* has a dozen moving pictures of its own (`src/features/chat/gifs-demo.ts`).
+
 **Live (22 November 2026: "people see the message without refreshing"):** the site reloads the open chat when data
 changes in this browser, and, for other people's messages, **asks again while the chat is shown**: `GET /chats/:key/messages`
 every **3 seconds** and `GET /chats` every **10 seconds**, only while the tab is visible (and at once when it is shown again).
