@@ -247,6 +247,12 @@ export function seed(now = new Date()): MockDb {
     return x.toISOString();
   };
 
+  // How many days each task runs before its due day (so the timeline shows real plans, not equal bars).
+  const LENGTH: Record<string, number> = {
+    "TSK-118": 5, "TSK-121": 4, "TSK-115": 6, "TSK-104": 10, "TSK-109": 9, "TSK-099": 8, "TSK-092": 7, "TSK-085": 12,
+    "TSK-088": 9, "TSK-097": 11, "TSK-201": 12, "TSK-202": 10, "TSK-203": 14, "TSK-204": 6, "TSK-301": 8, "TSK-302": 10,
+  };
+
   let id = 0;
   const task = (
     project_id: number, code: string, title: string, status: string, priority: Priority,
@@ -254,7 +260,7 @@ export function seed(now = new Date()): MockDb {
   ): Task => ({
     id: ++id, code, project_id, title, status, priority, assignee_id,
     description: DESCRIPTIONS[code] ?? "",
-    sprint_id: project_id === 1 ? 1 : undefined, start: d(due - 7), due: d(due),
+    sprint_id: project_id === 1 ? 1 : undefined, start: d(due - (LENGTH[code] ?? 7)), due: d(due),
     subtasks_done: sub[0], subtasks_total: sub[1], blocked_reason,
     created_by: projects.find((p) => p.id === project_id)!.pm_id, created_at: at(9),
     updated_at: at(1),
