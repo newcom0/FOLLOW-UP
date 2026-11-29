@@ -71,7 +71,7 @@ export function NoteCard({
   // Notes are read by their writer and the CEO; the CEO and M&E may open anyone's work and every project.
   const viewer = useSession()?.user;
   const opensAll = !!viewer && (isCeo(viewer) || viewer.role === "monitor");
-  const aboutHref = !opensAll || !note.about.id ? undefined : note.about.type === "project" ? `/projects/${note.about.id}` : note.about.type === "person" ? `/performance/${note.about.id}` : note.about.type === "team" ? `/reports?tab=people&team=${note.about.id}` : undefined;
+  const aboutHref = !opensAll || !note.about.id ? undefined : note.about.type === "project" ? `/projects/${note.about.id}` : note.about.type === "person" ? `/performance/${note.about.id}` : note.about.type === "team" ? `/teams/${note.about.id}` : undefined;
   // Above the card's own button (which covers the card), so these links get the click.
   const inner = "relative z-10";
   const box = useRef<HTMLElement>(null);

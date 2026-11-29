@@ -86,7 +86,7 @@ export function DashboardPage() {
         <CeoHero
           user={user}
           numbers={[
-            { label: tr("مشاريع نشطة", "Active"), value: num(t.projects.active), href: "/" },
+            { label: tr("مشاريع نشطة", "Active"), value: num(t.projects.active), href: "/?show=active" },
             { label: tr("الإنجاز", "Progress"), value: pct(t.ratio), href: "/reports" },
             { label: tr("مهام متأخرة", "Late"), value: num(t.tasks.late), alert: t.tasks.late > 0, href: "#attention-title" },
           ]}
@@ -130,14 +130,15 @@ export function DashboardPage() {
       {!monitor && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat
-            href="/"
+            href="/?show=active"
             label={tr("المشاريع النشطة", "Active projects")}
             value={num(t.projects.active)}
             note={tr(`مكتملة ${num(t.projects.done)} · متوقفة ${num(t.projects.paused)} · مخطط لها ${num(t.projects.planned)}`, `${t.projects.done} done · ${t.projects.paused} paused · ${t.projects.planned} planned`)}
           />
           <Stat href="/reports" label={tr("الإنجاز الكلي", "Overall progress")} value={pct(t.ratio)} note={tr(`${num(t.tasks.done)} من ${arN(t.tasks.total, G.task)}`, `${t.tasks.done} of ${t.tasks.total} tasks`)} />
           <Stat
-            href="/reports"
+            // The projects with late or blocked tasks; each card's "2 late" then opens those tasks.
+            href="/?show=attention"
             label={tr("مهام متأخرة", "Late tasks")}
             value={num(t.tasks.late)}
             danger={t.tasks.late > 0}

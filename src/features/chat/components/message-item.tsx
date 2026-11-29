@@ -3,6 +3,8 @@ import { stableUrl } from "@/shared/lib/stable-url";
 import { copyImage } from "@/shared/lib/clipboard";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ImageViewer, isImage } from "@/features/attachments";
+import { CodeLink } from "@/features/search";
+import { splitCodes } from "@/shared/lib/codes";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -167,7 +169,8 @@ export function MessageItem({
                 <Fragment key={i}>
                   {splitLinks(part).map((bit, j) =>
                   typeof bit === "string" ? (
-                    bit
+                    // "TSK-104", "BUG-3", "PRJ-1" in the text open what they name.
+                    splitCodes(bit).map((c, k) => (typeof c === "string" ? c : <CodeLink key={`${i}-${j}-${k}`} {...c} />))
                   ) : (
                     <a key={`${i}-${j}`} href={bit.href} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="font-medium break-all text-accent-ink underline decoration-accent/40 underline-offset-2 hover:decoration-accent">
                       {bit.link}

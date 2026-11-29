@@ -133,3 +133,10 @@ export function activeNavKey(path: string) {
   if (path === "/" || path.startsWith("/projects") || path.startsWith("/tasks")) return "projects";
   return NAV.find((n) => n.href !== "/" && path.startsWith(n.href))?.key;
 }
+
+/**
+ * The team page (name, leader, members): management, monitoring, PMs and the admin see every team; others their own.
+ * Here (not in the ratings feature) because quick search finds teams too, and features may not import each other in a loop.
+ */
+export const canSeeTeam = (user: Pick<User, "id" | "role" | "team_id">, team: { id: number }) =>
+  isCeo(user) || ["monitor", "pm", "admin"].includes(user.role) || (!!user.team_id && user.team_id === team.id);

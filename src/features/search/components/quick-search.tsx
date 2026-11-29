@@ -1,4 +1,4 @@
-import { Bug, CornerDownLeft, FolderKanban, LayoutGrid, Megaphone, Search, SquareCheckBig, User as UserIcon, X } from "lucide-react";
+import { Bug, CornerDownLeft, FolderKanban, LayoutGrid, Megaphone, Search, SquareCheckBig, User as UserIcon, UsersRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { navFor, personHref } from "@/shared/lib/access";
@@ -7,6 +7,7 @@ import { useUser } from "@/shared/lib/session";
 import { cn, matches } from "@/shared/lib/utils";
 import { searchApi } from "../api";
 import type { SearchHit, SearchKind } from "../types";
+import { useManagedProjects } from "@/shared/lib/managed-projects";
 
 interface Row {
   key: string;
@@ -17,7 +18,7 @@ interface Row {
   href: string;
 }
 
-const ICON = { page: LayoutGrid, project: FolderKanban, task: SquareCheckBig, bug: Bug, announcement: Megaphone, person: UserIcon };
+const ICON = { page: LayoutGrid, project: FolderKanban, task: SquareCheckBig, bug: Bug, announcement: Megaphone, person: UserIcon, team: UsersRound };
 const GROUP = {
   page: { ar: "الصفحات", en: "Pages" },
   project: { ar: "المشاريع", en: "Projects" },
@@ -25,8 +26,9 @@ const GROUP = {
   bug: { ar: "الأخطاء البرمجية", en: "Bugs" },
   announcement: { ar: "الإعلانات", en: "Announcements" },
   person: { ar: "الأشخاص", en: "People" },
+  team: { ar: "الفرق", en: "Teams" },
 };
-const HREF: Record<Exclude<SearchKind, "person">, string> = { project: "/projects/", task: "/tasks/", bug: "/bugs/", announcement: "/announcements/" };
+const HREF: Record<Exclude<SearchKind, "person">, string> = { project: "/projects/", task: "/tasks/", bug: "/bugs/", announcement: "/announcements/", team: "/teams/" };
 
 /**
  * Quick search: a button in the top bar, and Ctrl+K (⌘K) or "/" anywhere. Type to jump to a page, a project, a task, a
@@ -35,6 +37,7 @@ const HREF: Record<Exclude<SearchKind, "person">, string> = { project: "/project
 export function QuickSearch() {
   const { tr, lang } = useFmt();
   const user = useUser();
+  const managed = useManagedProjects();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -100,7 +103,7 @@ export function QuickSearch() {
     .slice(0, q ? 5 : 8)
     .map((n) => ({ key: `page-${n.key}`, group: "page", title: tr(n.ar, n.en), href: n.href }));
   const found: Row[] = (q.trim().length >= 2 ? hits : []).flatMap((h): Row[] => {
-    const href = h.kind === "person" ? personHref(user, { id: h.id, role: h.role, team_id: h.team_id }) : HREF[h.kind] + h.id;
+    const href = h.kind === "person" ? personHref(user, { id: h.id, role: h.role, team_id: h.team_id }, managed) : HREF[h.kind] + h.id;
     if (!href) return []; // A person whose work this viewer may not open.
     const context = lang === "en" && h.context_en ? h.context_en : h.context;
     return [{ key: `${h.kind}-${h.id}`, group: h.kind, title: name(h), code: h.code, context, href }];

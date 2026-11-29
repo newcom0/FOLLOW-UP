@@ -82,7 +82,10 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
         )}
         {canManageAnnouncement(user, a) && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <span className="text-sm text-muted">{tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}</span>
+            {/* Opens the lists of who saw it and who didn't, below. */}
+            <a href="#reads" className="text-sm text-muted hover:text-text hover:underline">
+              {tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}
+            </a>
             <Button variant="secondary" size="sm" onClick={() => setRemoving(true)} className="text-danger">
               <Trash2 size={14} aria-hidden="true" />
               {tr("احذف الإعلان", "Remove")}
@@ -160,7 +163,7 @@ function Reads({ id, people }: { id: number; people: Map<number, User> }) {
   );
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div id="reads" className="grid scroll-mt-24 gap-4 sm:grid-cols-2">
       {box(tr("شاهدوه", "Seen"), seen.map((s) => ({ id: s.user_id, note: ago(s.at) })), tr("لم يشاهده أحد بعد.", "Nobody yet."))}
       {box(tr("لم يشاهدوه بعد", "Not seen yet"), not_seen.map((u) => ({ id: u })), tr("شاهده الجميع.", "Everyone has seen it."))}
     </div>

@@ -1,16 +1,19 @@
 import { arN, W } from "@/shared/lib/count-words";
 import { ArrowLeft, FolderKanban, MessagesSquare, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Role, User } from "@/shared/api/types";
 import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { roleName } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, MaybeLink } from "@/shared/ui";
+import { Avatar, Dialog, errorText, MaybeLink, useToast } from "@/shared/ui";
+import { chatApi } from "../api";
 import { ChatShared, type SharedKind } from "./chat-shared";
-import { parseKey } from "../rules";
+import { canStartDirect, parseKey } from "../rules";
 import type { Conversation } from "../types";
+import { useManagedProjects } from "@/shared/lib/managed-projects";
 
 type Tab = "members" | SharedKind;
 
@@ -42,6 +45,23 @@ export function ChatInfo({
   start?: { tab?: Tab; from?: number };
 }) {
   const { tr, lang } = useFmt();
+  const managed = useManagedProjects();
+  const router = useRouter();
+  const toast = useToast();
+  // "Message": opens (or starts) the private chat with a member, from a group's member list.
+  const [starting, setStarting] = useState<number>();
+  const message = async (u: User) => {
+    setStarting(u.id);
+    try {
+      const c = await chatApi.startDirect(u.id);
+      onClose();
+      router.push(`/chat/${c.key}`);
+    } catch (e) {
+      toast(errorText(e, tr), "danger");
+    } finally {
+      setStarting(undefined);
+    }
+  };
   const [tab, setTab] = useState<Tab>(start?.tab ?? "members");
   const [from, setFrom] = useState<number | undefined>(start?.from);
   const TABS: { key: Tab; label: string }[] = [
@@ -55,7 +75,7 @@ export function ChatInfo({
     .sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.name.localeCompare(b.name, "ar"));
   const id = parseKey(chat.key)?.id;
   const other = chat.kind === "direct" ? members.find((u) => u.id !== me.id) : undefined;
-  const otherHref = other ? personHref(me, other) : undefined;
+  const otherHref = other ? personHref(me, other, managed) : undefined;
   const place =
     chat.kind === "project" && id
       ? { href: `/projects/${id}`, label: tr("افتح المشروع", "Open the project"), icon: FolderKanban }
@@ -125,7 +145,7 @@ export function ChatInfo({
           <ul className="flex max-h-[50vh] flex-col overflow-y-auto rounded-xl border border-line">
             {members.map((u) => {
               const name = lang === "en" && u.name_en ? u.name_en : u.name;
-              const href = personHref(me, u);
+              const href = personHref(me, u, managed);
               return (
                 // The whole row opens the person's page (when the reader may see it).
                 <li key={u.id} className="relative flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 hover:bg-card-2">
@@ -143,6 +163,19 @@ export function ChatInfo({
                     </span>
                   </span>
                   {chat.kind === "group" && chat.created_by === u.id && <span className="shrink-0 rounded-md bg-chip px-2 py-0.5 text-xs text-muted">{tr("مدير المجموعة", "Group manager")}</span>}
+                  {/* Above the row's link: a private message to this member (not in a private chat, not to oneself). */}
+                  {chat.kind !== "direct" && u.id !== me.id && u.active && canStartDirect(me, u) && (
+                    <button
+                      type="button"
+                      onClick={() => message(u)}
+                      disabled={starting !== undefined}
+                      aria-label={tr(`راسل ${name}`, `Message ${name}`)}
+                      title={tr("رسالة خاصة", "Private message")}
+                      className="relative z-10 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-chip hover:text-accent-ink disabled:opacity-50"
+                    >
+                      <MessagesSquare size={16} aria-hidden="true" />
+                    </button>
+                  )}
                 </li>
               );
             })}

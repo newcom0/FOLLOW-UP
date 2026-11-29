@@ -187,7 +187,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 16 | `GET` | `/monitoring/report-facts` | monitor, ceo | The report builder: counted numbers about a team, person or project over a period |
 | 16 | `GET` | `/ceo/inbox` | ceo | What monitoring sent |
 | 16 | `POST` | `/ceo/inbox/:id/answer` | ceo | Answer, mark seen or done, or reopen |
-| 18 | `GET` | `/search?q=` | everyone | Quick search (Ctrl+K): projects, tasks, bugs, announcements, people |
+| 18 | `GET` | `/search?q=` | everyone | Quick search (Ctrl+K): projects, tasks, bugs, announcements, people, teams |
 | 17 | `GET` | `/ceo/advanced` | ceo | The advanced settings in force (defaults merged in) |
 | 17 | `PUT` | `/ceo/advanced` | ceo | Save them (only what differs from the defaults; import, reset) |
 | 17 | `GET` | `/ceo/advanced/history` | ceo | Every save, from → to, newest first |
@@ -1342,15 +1342,20 @@ The top bar has a search (also Ctrl+K / ⌘K, or "/"). It finds pages on its own
 the rest. `GET /search?q=` (signed in; `q` 2–80 characters, else **422** on `q`) answers:
 
 ```text
-{ q, hits: [{ kind: "project" | "task" | "bug" | "announcement" | "person", id, title, title_en?, code?,
-              context?, context_en?,      // the project of a task or bug; a person's job title
+{ q, hits: [{ kind: "project" | "task" | "bug" | "announcement" | "person" | "team", id, title, title_en?, code?,
+              context?, context_en?,      // the project of a task or bug; a person's job title; a team's leader
               role?, team_id? }] }        // people only: the page decides if the name opens their performance
 ```
 
 - **Only what the person may see** (the same rules as the lists): the projects they may see; tasks and bugs in those
-  projects; announcements; active people. At most **8 of each kind**, best matches first.
+  projects; announcements; active people; **teams** the person may open (`canSeeTeam`, §21: the CEO, the monitor, the
+  department managers and the admin see all; others only their own team; added 29 November 2026). At most **8 of each
+  kind**, best matches first.
 - Match on: project name (Arabic and English) and code; task title and code; bug title and code; announcement title and
-  text; person name (both languages), email and job title. Case and Arabic letter forms (أ إ آ ا, ة ه, ى ي) should not
+  text; person name (both languages), email and job title; team name (both languages).
+- **Codes in text** (29 November 2026): a "TSK-104", "BUG-3" or "PRJ-1" written in a chat message or a task comment opens
+  that item by calling this search with the code and taking the hit of the same kind and code. So a search for a whole
+  code must return that item when the person may see it. Case and Arabic letter forms (أ إ آ ا, ة ه, ى ي) should not
   matter, like the front end's `matches()` in `src/shared/lib/utils.ts`.
 - It is called while typing (after a 160 ms pause): keep it fast (an index on titles and codes, or Postgres full-text).
 
