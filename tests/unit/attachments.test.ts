@@ -35,6 +35,7 @@ beforeEach(() => {
 describe("the file rules", () => {
   it("allows the listed types and sizes only; never SVG or HTML", () => {
     expect(fileProblem({ name: "خطة.PDF", size: 100 })).toBeNull();
+    expect(fileProblem({ name: "README.md", size: 100 })).toBeNull(); // Markdown: plain text, like .txt
     expect(fileProblem({ name: "logo.svg", size: 100 })).toBe("type");
     expect(fileProblem({ name: "page.html", size: 100 })).toBe("type");
     expect(fileProblem({ name: "no-extension", size: 100 })).toBe("type");

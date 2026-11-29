@@ -576,7 +576,7 @@ shows it as a player instead of a file.
 - Who: everyone who **takes part** in the project: its members, `ceo`, `monitor`; **not** `admin` (403). A task's project
   is the one checked. A project or task you can't see → 404.
 - **Types** (by extension, and the server must also check the real content): `png jpg jpeg gif webp pdf doc docx xls xlsx ppt
-  pptx txt csv zip`. **Never SVG or HTML** (they can run code in a browser). Other types → 422 on `file`.
+  pptx txt csv md zip` (`md` = Markdown, `text/markdown`, added 29 November 2026; the Go server already allows it). **Never SVG or HTML** (they can run code in a browser). Other types → 422 on `file`.
 - **Size:** up to **10 MB** per file; an empty file → 422 on `file`. At most **30 files** per task or project (422).
   *(Assumptions, BRIEF question 13: the client hasn't said sizes, types or where files are stored.)*
 - Keep the original `name` (≤ 200 letters) for showing it; store the file under a server-made name. Serve downloads with

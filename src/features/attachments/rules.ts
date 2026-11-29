@@ -9,10 +9,11 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_FILES = 30;
 
 /**
- * The file types people may attach, by extension. Not SVG or HTML: a browser can run code inside them, so an uploaded
+ * The file types people may attach, by extension. Markdown (.md, the client, 29 November 2026) is plain text, so it is
+ * as safe as .txt; it is downloaded, never shown as a page. Not SVG or HTML: a browser can run code inside them, so an uploaded
  * one could attack whoever opens it.
  */
-export const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "zip"];
+export const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md", "zip"];
 
 /** The accept list for <input type="file">, so the picker shows only allowed files. */
 export const ACCEPT = ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(",");

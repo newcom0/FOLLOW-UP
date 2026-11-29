@@ -24,7 +24,7 @@ const stored = (list: Attachment[]) => list.reduce((sum, a) => sum + (a.url ? a.
 
 const MIME: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", pdf: "application/pdf",
-  txt: "text/plain", csv: "text/csv", zip: "application/zip",
+  txt: "text/plain", csv: "text/csv", md: "text/markdown", zip: "application/zip",
 };
 
 /** The project behind an owner (a task's project, or the project itself), if this person may see it. */
