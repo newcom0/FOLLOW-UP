@@ -79,6 +79,7 @@ const CHECKS: Record<string, () => boolean> = {
   canCreateProject: () => projects.canCreateProject(ceo),
   canManageProject: () => projects.canManageProject(ceo, project),
   canChangePm: () => projects.canChangePm(ceo),
+  canEndProject: () => projects.canEndProject(ceo, { pm_id: 7 }),
   canUseTemplates: () => projects.canUseTemplates(ceo),
   canRemoveTemplate: () => projects.canRemoveTemplate(ceo, { created_by: 7 }),
   // quick ratings (teams and people) and the team pages: a team the CEO is not in, a rating someone else wrote long ago

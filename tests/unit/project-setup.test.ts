@@ -204,3 +204,30 @@ describe("the project's history", () => {
     expect((await fails(api.history(2)))?.status).toBe(404);
   });
 });
+
+// The client, 29 November 2026: the monitoring officer picks a department manager OR a team leader to run a project,
+// and can end projects whenever she wants.
+describe("project leads and ending a project", () => {
+  it("the monitoring officer gives a new project to a team leader; an employee can't run one", async () => {
+    as(3);
+    const p = await api.createProject({ ...newProject, pm_id: 4 });
+    expect(p.pm_id).toBe(4);
+    expect(p.member_ids).toContain(4);
+    expect((await fails(api.createProject({ ...newProject, pm_id: 5 })))?.status).toBe(422);
+    // The team leader runs it: they manage its setup.
+    as(4);
+    expect((await api.updateProject(p.id, { description: "خطة الربع الأول" })).description).toBe("خطة الربع الأول");
+  });
+
+  it("the monitoring officer, the CEO and the project's lead end a project; others can't; it's in the history", async () => {
+    as(5);
+    expect((await fails(api.endProject(1)))?.status).toBe(403);
+    as(3);
+    const ended = await api.endProject(1, "اكتمل التسليم للعميل");
+    expect(ended.state).toBe("done");
+    expect(await kinds(1)).toContain("state");
+    expect((await fails(api.endProject(1)))?.status).toBe(409);
+    as(1);
+    expect((await api.endProject(3)).state).toBe("done");
+  });
+});

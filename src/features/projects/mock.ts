@@ -11,7 +11,7 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isDone, plannedRatio } from "./counts";
-import { canChangePm, canCreateProject, canManageProject, canRemoveTemplate, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L } from "./rules";
+import { canChangePm, canCreateProject, canManageProject, canRemoveTemplate, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectPatch, Sprint, SprintInput } from "./types";
 
 const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked"]);
@@ -49,7 +49,7 @@ function checkFields(f: Partial<ProjectInput>, current?: Project) {
   if (start && end && end < start) invalid("end", "تاريخ الإنجاز قبل تاريخ البدء.", "The end date is before the start date.");
   if (f.pm_id !== undefined) {
     const pm = db.users.find((u) => u.id === f.pm_id && u.active);
-    if (!pm || pm.role !== "pm") invalid("pm_id", "اختر مدير قسم.", "Choose a department manager.");
+    if (!pm || !mayRunProject(pm)) invalid("pm_id", "اختر مدير قسم أو قائد فريق.", "Choose a department manager or a team leader.");
   }
   if (f.member_ids !== undefined) {
     const bad = f.member_ids.some((id) => {
@@ -133,6 +133,19 @@ export const projectsMock: ProjectsApi = {
     log({ project_id: id, actor_id: user.id, kind: "created", note: template ? template.name : undefined });
     audit(user.id, "project_created", { type: "project", id, label: project.name }, template ? [{ field: "template", to: template.name }] : undefined);
     notify(project.member_ids, "project_added", { actor_id: user.id, project_id: id, data: aboutProject(project) });
+    commit();
+    return wait(project);
+  },
+
+  async endProject(id, note) {
+    const user = currentUser();
+    const project = projectFor(user, id);
+    if (!canEndProject(user, project)) return fail(403, "FORBIDDEN", "لا يحق لك إنهاء هذا المشروع.", "You can't end this project.");
+    if (project.state === "done") return fail(409, "BAD_STATE", "المشروع منتهٍ أصلاً.", "The project has already ended.");
+    const reason = note?.trim() || undefined;
+    if (reason && reason.length > L.note) invalid("note", "السبب أطول من المسموح.", "The reason is too long.");
+    log({ project_id: id, actor_id: user.id, kind: "state", from: project.state, to: "done", note: reason });
+    project.state = "done";
     commit();
     return wait(project);
   },

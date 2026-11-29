@@ -20,6 +20,20 @@ export function canCreateProject(user: Pick<User, "role">) {
 /** Change a project's details, members, statuses, phases, sprints and GitHub (the rule lives in shared/lib/access.ts). */
 export const canManageProject = canManageProjectSetup;
 
+/**
+ * Who can run a project (its `pm_id`): an active department manager or team leader (the client, 29 November 2026:
+ * "the monitor, when she creates a project, can choose a team leader or a head of department").
+ */
+export const mayRunProject = (u: Pick<User, "role" | "active">) => u.active && (u.role === "pm" || u.role === "lead");
+
+/**
+ * End a project (its state becomes "done"): the CEO, the monitoring officer (the client, 29 November 2026: "she can end
+ * the projects when she wants"), and the person who runs it.
+ */
+export function canEndProject(user: Pick<User, "id" | "role">, project: { pm_id: number }) {
+  return isCeo(user) || user.role === "monitor" || project.pm_id === user.id;
+}
+
 /** Give the project to another department manager. */
 export function canChangePm(user: Pick<User, "role">) {
   return isCeo(user);

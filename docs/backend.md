@@ -261,7 +261,7 @@ The server must filter, not only the pages:
 - **Move a task:** the managers above, or the task's assignee if they are a member.
 - **Approve completion:** the managers above, and the `ceo`. *(Not confirmed by the client yet: BRIEF question 5.)*
 - **Comment:** everyone who can see the project, except `admin`.
-- **Create a project:** `ceo`, `pm` and `monitor` (the client, 21 November 2026: the monitoring officer creates projects too). A `pm` always becomes the new project's manager (`pm_id` = themselves, whatever was sent); the `ceo` and the `monitor` must send `pm_id`, an active `pm` (422 on `pm_id` otherwise). The monitor sees every project already; she doesn't manage the one she creates (its `pm_id` does).
+- **Create a project:** `ceo`, `pm` and `monitor` (the client, 21 November 2026: the monitoring officer creates projects too). A `pm` always becomes the new project's manager (`pm_id` = themselves, whatever was sent); the `ceo` and the `monitor` must send `pm_id`, an active `pm` **or `lead`** (the client, 29 November 2026: she can choose a team leader or a department head; 422 on `pm_id` otherwise). The monitor sees every project already; she doesn't manage the one she creates (its `pm_id` does).
 - **Change a project's setup** (details, members, statuses, phases, sprints): the project's PM and the `ceo`. **Change the PM:** `ceo` only. *(Assumptions, to confirm with the client.)*
 
 ## 3. Task statuses
@@ -354,6 +354,7 @@ Every change updates the task's `updated_at`.
 | `GET /tasks/:id/history` | can see its project | `TaskEvent[]` |
 | `POST /projects` | `ceo`, `pm` | `Project` |
 | `PATCH /projects/:id` | its PM, `ceo` | `Project` |
+| `POST /projects/:id/end` `{note?}` | its PM (lead), `ceo`, `monitor` (the client, 29 November 2026) | `Project` with `state: "done"`; already done → 409 `BAD_STATE`; `note` ≤ 300 (422); logs a `state` event `active → done` with the note |
 | `PUT /projects/:id/statuses` | its PM, `ceo` | `Project` |
 | `PUT /projects/:id/phases` | its PM, `ceo` | `Project` |
 | `POST /projects/:id/sprints` | its PM, `ceo` | `Sprint` |
@@ -417,7 +418,7 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 
 - `name` required, trimmed, ≤ 120 (422 on `name`). `description` ≤ 5000. `start` and `end` required days, `end` not
   before `start` (422 on `end`).
-- `pm_id`: an active user with role `pm` (422 on `pm_id`). `member_ids`: active users, never an `admin`
+- `pm_id`: an active user with role `pm` or `lead` (422 on `pm_id`); the site calls it the project lead. A `lead` who runs a project has the same project powers as a `pm` there (everything that checks `pm_id`). `member_ids`: active users, never an `admin`
   (422 on `member_ids`). The PM is always added to `member_ids`.
 - The server makes `code` (`PRJ-…`), starts the project with the seven base statuses and `phases: []`, and sets
   `state` to `planned` (start in the future) or `active`. Log `created`.
