@@ -579,3 +579,14 @@ test("who reacted: the mouse resting on an emoji, or a long press on a phone, sh
   else await page.mouse.move(5, 5);
   await expect(who).toBeHidden();
 });
+
+test("a Markdown file (.md) can be sent in a chat and downloaded", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/p-1");
+  await expect(page.locator('input[type="file"]').first()).toHaveAttribute("accept", /\.md/);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "ملاحظات-الاجتماع.md", mimeType: "text/markdown", buffer: Buffer.from("# الاجتماع\n\n- النقطة الأولى\n") });
+  await page.getByLabel("اكتب رسالة").fill("ملخص الاجتماع");
+  await page.getByRole("button", { name: "أرسل" }).click();
+  const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "ملخص الاجتماع" });
+  await expect(sent.getByRole("link", { name: /ملاحظات-الاجتماع\.md/ })).toHaveAttribute("download", "ملاحظات-الاجتماع.md");
+});
