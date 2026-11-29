@@ -150,7 +150,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
           <div role="tablist" aria-label={tr("طريقة العرض", "View")} className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-chip p-1 [scrollbar-width:none]">
             {views.map((v) => (
               <button

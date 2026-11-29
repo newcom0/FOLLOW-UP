@@ -12,6 +12,7 @@ import {
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { StatusPill } from "@/shared/ui";
 import { groupByStatus, lateDays, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
@@ -164,21 +165,26 @@ export function Kanban({
           ))}
         </div>
       </div>
-      {/* The copy that follows the pointer while dragging. */}
-      <DragOverlay dropAnimation={null}>
-        {dragging && (
-          <div className={cn(cardClass, "w-[252px] rotate-2 cursor-grabbing shadow-xl")}>
-            <TaskCardBody
-              task={dragging}
-              tone={statusOf(project, dragging.status)?.tone ?? "new"}
-              assignee={dragging.assignee_id ? byId.get(dragging.assignee_id) : undefined}
-              late={lateDays(project, dragging, today)}
-              today={today}
-              waiting={openDependencies(project, dragging, allTasks ?? tasks).length}
-            />
-          </div>
-        )}
-      </DragOverlay>
+      {/* The copy that follows the pointer while dragging. It is drawn straight into <body>: inside the page, an ancestor
+          with a transform (the page's entrance animation) would make its "fixed" position follow that box instead of the
+          screen, so on a scrolled page the copy floated far above the pointer and the drop missed the column. */}
+      {createPortal(
+        <DragOverlay dropAnimation={null}>
+          {dragging && (
+            <div className={cn(cardClass, "w-[252px] rotate-2 cursor-grabbing shadow-xl")}>
+              <TaskCardBody
+                task={dragging}
+                tone={statusOf(project, dragging.status)?.tone ?? "new"}
+                assignee={dragging.assignee_id ? byId.get(dragging.assignee_id) : undefined}
+                late={lateDays(project, dragging, today)}
+                today={today}
+                waiting={openDependencies(project, dragging, allTasks ?? tasks).length}
+              />
+            </div>
+          )}
+        </DragOverlay>,
+        document.body,
+      )}
     </DndContext>
   );
 }
