@@ -73,3 +73,37 @@ test("the reports' late count opens that project's late tasks; a team name opens
   await page.getByRole("link", { name: "فريق التطوير" }).first().click();
   await expect(page).toHaveURL(/\/teams\/\d+$/);
 });
+
+test("the projects list keeps its choice in the address: the dashboard's 'Late tasks' opens the projects that need a decision", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.getByRole("button", { name: /تحتاج إلى قرار/ }).click();
+  await expect(page).toHaveURL(/\/\?show=attention$/);
+  await expect(page.getByRole("link", { name: /PRJ-/ })).toHaveCount(1);
+  await page.getByRole("button", { name: /^الكل/ }).click();
+  await expect(page.getByRole("link", { name: /PRJ-/ })).toHaveCount(3);
+});
+
+test("quick search finds a team, and opens it", async ({ page }) => {
+  await signInAs(page, /مريم العبيدي/);
+  await page.keyboard.press("Control+K");
+  await page.getByRole("combobox", { name: /ابحث عن صفحة/ }).fill("فريق التطوير");
+  await page.getByRole("option", { name: /^فريق التطوير/ }).click();
+  await expect(page).toHaveURL(/\/teams\/1$/);
+});
+
+test("a task code written in the chat opens the task; a member can be messaged from the group's info", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/p-1");
+  await page.getByLabel("اكتب رسالة").fill("راجعوا TSK-104 قبل الغد");
+  await page.getByRole("button", { name: "أرسل" }).click();
+  const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "قبل الغد" });
+  await sent.getByRole("button", { name: "TSK-104" }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1, name: "ربط لوحة كانبان بالخادم" })).toBeVisible();
+
+  await page.goto("/chat/p-1");
+  await page.getByRole("button", { name: /^معلومات المحادثة وأعضاؤها/ }).click();
+  await page.getByRole("dialog", { name: "معلومات المحادثة" }).getByRole("button", { name: "راسل زينب فاضل" }).click();
+  await expect(page).toHaveURL(/\/chat\/d-/);
+  await expect(page.getByRole("dialog", { name: "معلومات المحادثة" })).toHaveCount(0);
+});

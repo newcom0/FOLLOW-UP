@@ -3,6 +3,7 @@ import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useSession } from "@/shared/lib/session";
 import { MaybeLink } from "./maybe-link";
+import { useManagedProjects } from "@/shared/lib/managed-projects";
 
 /**
  * A person's name that opens their performance page when the signed-in person may open it (personHref), else plain
@@ -23,10 +24,12 @@ export function PersonName({
   children?: React.ReactNode;
 }) {
   const viewer = useSession()?.user;
+  // A department manager's own projects, when the page didn't pass any (their names link anywhere on the site).
+  const managed = useManagedProjects();
   const { lang } = useFmt();
   const name = children ?? (lang === "en" && person.name_en ? person.name_en : person.name);
   return (
-    <MaybeLink href={viewer && personHref(viewer, person, projects)} cover={cover} className={className}>
+    <MaybeLink href={viewer && personHref(viewer, person, projects ?? managed)} cover={cover} className={className}>
       {name}
     </MaybeLink>
   );

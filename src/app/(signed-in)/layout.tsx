@@ -17,11 +17,16 @@ import { RequireAuth } from "@/features/auth";
 import { CelebrationsSwitch, LiveCelebrations } from "@/features/celebrations";
 import { AlertsInvite, AlertsSwitch, LiveAlerts, NotificationBell } from "@/features/notifications";
 import { ProfileDialog } from "@/features/profile";
+import { projectsApi } from "@/features/projects";
 import { QuickSearch } from "@/features/search";
+import { registerProjectsLoader } from "@/shared/lib/managed-projects";
 import { LiveSocket } from "@/shared/lib/socket";
 import { BrowserOnly } from "@/shared/lib/started";
 import { InstallHint } from "@/shared/pwa";
 import { AppFrame } from "@/shared/shell";
+
+// A department manager's projects, so a person's name opens their page anywhere on the site (shared/lib/managed-projects.ts).
+registerProjectsLoader(() => projectsApi.projects());
 
 export default function SignedInLayout({ children }: { children: React.ReactNode }) {
   return (

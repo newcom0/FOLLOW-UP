@@ -1,9 +1,10 @@
-import { Ban, Cake, Plus } from "lucide-react";
+import { Ban, Cake, Plus, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
 import { RatingsPanel } from "@/features/ratings";
 import type { User } from "@/shared/api/types";
+import { canSeeTeam } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useLoad } from "@/shared/lib/use-load";
@@ -55,6 +56,13 @@ export function PersonView({ userId, me }: { userId: number; me: User }) {
             {subject && (
               <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
                 {subject.title}
+                {/* Their team opens (when this viewer may see it). */}
+                {subject.team_id && canSeeTeam(me, { id: subject.team_id }) && (
+                  <Link href={`/teams/${subject.team_id}`} className="inline-flex items-center gap-1 hover:text-text hover:underline">
+                    <UsersRound size={13} aria-hidden="true" />
+                    {tr("الفريق", "Team")}
+                  </Link>
+                )}
                 {/* The birthday: day and month only (GET /users never gives colleagues the year). */}
                 {subject.birthday && (
                   <span className="inline-flex items-center gap-1">

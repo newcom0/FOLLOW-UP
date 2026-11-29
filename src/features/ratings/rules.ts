@@ -57,8 +57,8 @@ export function worksForPm(pmId: number, team: Pick<Team, "id">, users: Member[]
   return projects.some((p) => p.pm_id === pmId && p.member_ids.some((id) => ids.has(id)));
 }
 
-/** The team page (name, leader, members): management, monitoring, PMs and the admin see every team; others their own. */
-export const canSeeTeam = (user: U, team: Pick<Team, "id">) => isCeo(user) || ["monitor", "pm", "admin"].includes(user.role) || (!!user.team_id && user.team_id === team.id);
+/** The team page: the rule lives in shared/lib/access.ts (quick search needs it too, without importing this feature). */
+export { canSeeTeam } from "@/shared/lib/access";
 
 /** The jobs that give quick ratings at all (the Teams menu item, the "Rate" buttons): monitoring, PMs and the CEO. */
 export const canGiveRatings = (user: Pick<User, "role">) => isCeo(user) || user.role === "monitor" || user.role === "pm";

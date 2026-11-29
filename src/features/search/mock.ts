@@ -3,7 +3,7 @@
 // loads it.
 import { getDb } from "@/mock/db";
 import { currentUser, invalid, wait } from "@/mock/helpers";
-import { canSeeProject } from "@/shared/lib/access";
+import { canSeeProject, canSeeTeam } from "@/shared/lib/access";
 import { matches } from "@/shared/lib/utils";
 import type { SearchApi } from "./api";
 import type { SearchHit } from "./types";
@@ -40,6 +40,14 @@ export const searchMock: SearchApi = {
         .filter((u) => u.active && matches(q, u.name, u.name_en, u.email, u.title))
         .slice(0, EACH)
         .map((u) => ({ kind: "person" as const, id: u.id, title: u.name, title_en: u.name_en, context: u.title, role: u.role, team_id: u.team_id })),
+      // Teams (29 November 2026): the ones this person may open (canSeeTeam), with the leader as the second line.
+      ...db.teams
+        .filter((t) => canSeeTeam(user, t) && matches(q, t.name, t.name_en))
+        .slice(0, EACH)
+        .map((t) => {
+          const lead = db.users.find((u) => u.id === t.lead_id);
+          return { kind: "team" as const, id: t.id, title: t.name, title_en: t.name_en, context: lead?.name, context_en: lead?.name_en };
+        }),
     ];
     return wait({ q, hits }, 80);
   },

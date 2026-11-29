@@ -15,6 +15,7 @@ import { ratingsApi } from "../api";
 import { AverageMark, RateButton } from "../components/rate-button";
 import { reasonWords, SCORE_WORDS, trendOf } from "../rules";
 import type { TeamListRow } from "../types";
+import { useManagedProjects } from "@/shared/lib/managed-projects";
 
 /** A team "waits for a rating" when nobody rated it in the last 30 days. */
 const WAIT_DAYS = 30;
@@ -29,6 +30,7 @@ export function TeamsPage() {
   const { tr, lang, num, ago } = useFmt();
   usePageTitle(tr("الفرق", "Teams"));
   const me = useUser();
+  const managed = useManagedProjects();
   const load = useLoad(() => Promise.all([ratingsApi.teams(), authApi.users()]));
   const [show, setShow] = useQueryParam<"all" | "waiting">("show", "all", ["all", "waiting"]);
 
@@ -131,7 +133,7 @@ export function TeamsPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  {members.length > 0 && <AvatarStack users={members} max={4} hrefOf={(u) => personHref(me, u)} />}
+                  {members.length > 0 && <AvatarStack users={members} max={4} hrefOf={(u) => personHref(me, u, managed)} />}
                   <span className="text-xs text-muted">{tr(`${arN(row.member_count, W.member)}`, `${row.member_count} people`)}</span>
                 </div>
                 <div className="flex items-center gap-2 justify-self-end md:justify-self-start">

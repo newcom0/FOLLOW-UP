@@ -11,6 +11,7 @@ import { adminApi } from "../api";
 import { canAdminister, isLocked } from "../rules";
 import type { AdminUser } from "../types";
 import { UserDialog } from "./user-dialog";
+import { useQueryParam } from "@/shared/lib/query-param";
 
 /**
  * The accounts: search, a role filter, the ones without a birth date, and "New user". The admin and the CEO open any
@@ -21,10 +22,15 @@ export function UsersList() {
   const me = useUser();
   const canEdit = canAdminister(me);
   const load = useLoad(() => Promise.all([adminApi.users(), adminApi.teams()]));
-  const [q, setQ] = useState("");
-  const [role, setRole] = useState("");
+  // Kept in the address (?q=&role=&nobirth=1&status=stopped), so other pages link to the list already filtered.
+  const [q, setQ] = useQueryParam<string>("q", "");
+  const [role, setRole] = useQueryParam<string>("role", "");
   // Only the accounts without a birth date (it is optional, but the birthday reminders need it).
-  const [noBirth, setNoBirth] = useState(false);
+  const [noBirthParam, setNoBirthParam] = useQueryParam<string>("nobirth", "");
+  const noBirth = noBirthParam === "1";
+  const setNoBirth = (f: (x: boolean) => boolean) => setNoBirthParam(f(noBirth) ? "1" : "");
+  // Only the stopped accounts (from the health page's "Stopped accounts").
+  const [status, setStatus] = useQueryParam<"" | "stopped">("status", "", ["", "stopped"]);
   const [editing, setEditing] = useState<{ user?: AdminUser } | null>(null);
   const now = new Date().toISOString();
 
@@ -32,7 +38,7 @@ export function UsersList() {
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   const [users, teams] = load.state.data;
   const missingBirth = users.filter((u) => u.active && !u.birth_date).length;
-  const shown = users.filter((u) => (!role || u.role === role) && (!noBirth || (u.active && !u.birth_date)) && matches(q, u.name, u.name_en, u.email));
+  const shown = users.filter((u) => (!role || u.role === role) && (!noBirth || (u.active && !u.birth_date)) && (!status || !u.active) && matches(q, u.name, u.name_en, u.email));
   const teamName = (id?: number) => {
     const t = teams.find((x) => x.id === id);
     return t ? (lang === "en" && t.name_en ? t.name_en : t.name) : "-";
@@ -89,6 +95,12 @@ export function UsersList() {
           >
             <Cake size={15} aria-hidden="true" />
             {tr(`بلا تاريخ ميلاد: ${missingBirth}`, `No birth date: ${missingBirth}`)}
+          </button>
+        )}
+        {status === "stopped" && (
+          <button type="button" aria-pressed="true" onClick={() => setStatus("")} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 text-sm text-accent-ink">
+            {tr("الموقوفة فقط", "Stopped only")}
+            <span aria-hidden="true">✕</span>
           </button>
         )}
         <Button pill className="ms-auto" onClick={() => setEditing({})}>

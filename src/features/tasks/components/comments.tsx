@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Avatar, Button, Field, Textarea, errorText, useToast, PersonName, Mention } from "@/shared/ui";
+import { CodeLink } from "@/features/search";
 import { ApiError } from "@/shared/api";
+import { splitCodes } from "@/shared/lib/codes";
 import type { User } from "@/shared/api/types";
 import { mentionQuery, splitMentions } from "@/shared/lib/mentions";
 import { matches } from "@/shared/lib/utils";
@@ -111,7 +113,8 @@ export function Comments({
                   <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap">
                     {splitMentions(c.body, names).map((part, i) =>
                       typeof part === "string" ? (
-                        part
+                        // "TSK-104", "BUG-3", "PRJ-1" in the comment open what they name.
+                        splitCodes(part).map((c, k) => (typeof c === "string" ? c : <CodeLink key={`${i}-${k}`} {...c} />))
                       ) : (
                         <Mention key={i} name={part.mention} people={people} />
                       ),

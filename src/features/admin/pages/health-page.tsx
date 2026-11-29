@@ -222,7 +222,7 @@ function DataPanel({ health }: { health: DataHealth }) {
   const { tr, num } = useFmt();
   const rows: { label: string; value: number; note?: string; href?: string; danger?: boolean }[] = [
     { label: tr("حسابات نشطة", "Active accounts"), value: health.users_active, href: "/admin?tab=users" },
-    { label: tr("حسابات موقوفة", "Stopped accounts"), value: health.users_stopped, href: "/admin?tab=users" },
+    { label: tr("حسابات موقوفة", "Stopped accounts"), value: health.users_stopped, href: "/admin?tab=users&status=stopped" },
     { label: tr("حسابات مقفلة الآن", "Locked now"), value: health.users_locked, href: "/admin/security#locked", danger: health.users_locked > 0 },
     { label: tr("المشاريع", "Projects"), value: health.projects, href: "/" },
     { label: tr("المهام", "Tasks"), value: health.tasks },
