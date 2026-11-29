@@ -2,7 +2,7 @@
 // (./mock.ts). Both follow `ChatApi`. Files go through the attachments feature (owner type "message").
 import { http, lazyApi } from "@/shared/api";
 import type { Attachment } from "@/features/attachments";
-import type { ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, Shared } from "./types";
+import type { ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, Shared } from "./types";
 
 export interface ChatApi {
   /** This person's chats: their projects, their team, their private chats; the latest message first. */
@@ -23,6 +23,8 @@ export interface ChatApi {
   updateGroup(key: ChatKey, change: GroupChange): Promise<Conversation>;
   /** This person leaves the group (any member). */
   leaveGroup(key: ChatKey): Promise<void>;
+  /** Mute the chat for this person (for 8 hours, a week, or always), or null to unmute. The chat as it is now. */
+  mute(key: ChatKey, length: MuteFor): Promise<Conversation>;
   /** This person's reaction to a message: an emoji (it replaces theirs), or null to take theirs away. The changed message. */
   react(messageId: number, emoji: string | null): Promise<Message>;
   /** Delete a message for this person only: it stays for everyone else. */
@@ -48,6 +50,7 @@ export const chatHttp: ChatApi = {
   createGroup: (input) => data(http.post<Conversation>("/chats/groups", input)),
   updateGroup: (key, change) => data(http.patch<Conversation>(`/chats/${key}`, change)),
   leaveGroup: (key) => data(http.post<void>(`/chats/${key}/leave`)),
+  mute: (key, length) => data(http.put<Conversation>(`/chats/${key}/mute`, { for: length })),
   react: (id, emoji) => data(http.put<Message>(`/messages/${id}/reaction`, { emoji })),
   hideMessage: (id) => data(http.post<void>(`/messages/${id}/hide`)),
   deleteMessage: (id) => data(http.delete<Message>(`/messages/${id}`)),

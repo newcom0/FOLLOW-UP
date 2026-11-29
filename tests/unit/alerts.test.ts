@@ -158,3 +158,28 @@ describe("unread chat reminders", () => {
     expect(unreadSentence(1, "Ahmed Kareem", true, "en")).toBe("1 unread message from Ahmed Kareem");
   });
 });
+
+describe("muted chats and the chat messages preference (29 November 2026)", () => {
+  const before = { notif: 0, chats: { "p-1": 5, "d-1": 1 } };
+  const later = new Date(Date.now() + 3600_000).toISOString();
+  const earlier = new Date(Date.now() - 3600_000).toISOString();
+
+  it("a muted chat doesn't alert and isn't reminded in the bell; a mute that has ended does", () => {
+    const list = [chat("p-1", 8, AHMED, 3, { muted: {} }), chat("d-1", 4, AHMED, 1, { muted: { until: later } })];
+    expect(newAlerts(before, null, list, ctx)).toEqual([]);
+    expect(unreadChats(list)).toEqual([]);
+    const over = [chat("p-1", 8, AHMED, 3, { muted: { until: earlier } })];
+    expect(newAlerts(before, null, over, ctx).map((a) => a.id)).toEqual(["c:p-1:8"]);
+    expect(unreadChats(over)).toHaveLength(1);
+  });
+
+  it("an @mention in a muted chat still alerts", () => {
+    const mention = note(3, { kind: "chat_mention", chat_key: "p-1" });
+    expect(newAlerts(before, [mention], [chat("p-1", 8, AHMED, 3, { muted: {} })], ctx).map((a) => a.id)).toEqual(["n:3"]);
+  });
+
+  it("chat messages turned off in the preferences: no chat alerts at all, notifications still come", () => {
+    const off = { ...ctx, prefs: { chat_message: false } };
+    expect(newAlerts(before, [note(4)], [chat("p-1", 8, AHMED, 3)], off).map((a) => a.id)).toEqual(["n:4"]);
+  });
+});

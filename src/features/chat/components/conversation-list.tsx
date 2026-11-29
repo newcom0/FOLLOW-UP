@@ -1,10 +1,10 @@
-import { FolderKanban, Users, UsersRound } from "lucide-react";
+import { BellOff, FolderKanban, Users, UsersRound } from "lucide-react";
 import Link from "next/link";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar } from "@/shared/ui";
-import { chatTitle } from "../rules";
+import { chatTitle, isMuted } from "../rules";
 import type { Conversation } from "../types";
 import { messageSummary } from "../voice";
 
@@ -55,6 +55,12 @@ export function ConversationList({ list, people, me, active }: { list: Conversat
                       <span className="sr-only">{tr(" أعضاء في المجموعة", " group members")}</span>
                     </span>
                   )}
+                  {isMuted(c) && (
+                    <span className="shrink-0 self-center text-faint" title={tr("مكتومة", "Muted")}>
+                      <BellOff size={12} aria-hidden="true" />
+                      <span className="sr-only">{tr("مكتومة", "Muted")}</span>
+                    </span>
+                  )}
                   {last && <span className="shrink-0 text-[11px] text-faint">{ago(last.created_at)}</span>}
                 </span>
                 <span className="flex items-center gap-2">
@@ -62,7 +68,7 @@ export function ConversationList({ list, people, me, active }: { list: Conversat
                     {preview}
                   </span>
                   {c.unread > 0 && (
-                    <span className="rounded-full bg-accent px-1.5 text-[11px] leading-5 font-semibold text-on-accent">
+                    <span className={cn("rounded-full px-1.5 text-[11px] leading-5 font-semibold", isMuted(c) ? "bg-chip text-muted" : "bg-accent text-on-accent")}>
                       {num(c.unread)}
                       <span className="sr-only">{tr(" رسائل جديدة", " new messages")}</span>
                     </span>

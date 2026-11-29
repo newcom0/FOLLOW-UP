@@ -42,13 +42,19 @@ test("My tasks lists Sara's tasks, the late ones first, and each row opens its t
 test("a required notification is locked; an optional one can be turned off", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/notifications");
+  // The kinds sit in groups: open "Tasks" and "Comments".
+  await page.getByRole("button", { name: /^المهام/ }).click();
+  await page.getByRole("button", { name: /^التعليقات/ }).click();
   await expect(page.getByRole("checkbox", { name: /إسناد مهمة إليك/ })).toBeDisabled();
   await expect(page.getByRole("checkbox", { name: /إسناد مهمة إليك/ })).toBeChecked();
   await page.getByRole("checkbox", { name: /تعليق جديد/ }).uncheck();
   await page.getByRole("button", { name: "احفظ التفضيلات" }).click();
   await expect(page.getByText("حُفظت التفضيلات.")).toBeVisible();
   await page.reload();
+  await page.getByRole("button", { name: /^التعليقات/ }).click();
   await expect(page.getByRole("checkbox", { name: /تعليق جديد/ })).not.toBeChecked();
+  // Part of the group is off: its switch says "mixed".
+  await expect(page.getByRole("switch", { name: "كل إشعارات التعليقات" })).toHaveAttribute("aria-checked", "mixed");
 });
 
 test("the notifications panel stays inside the screen (phone and computer)", async ({ page }) => {
@@ -57,4 +63,23 @@ test("the notifications panel stays inside the screen (phone and computer)", asy
   const box = (await page.getByRole("dialog", { name: "آخر الإشعارات" }).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+// The client, 29 November 2026: "disable all chats and leave only announcements and comments".
+test("notification groups: all chats off with one switch, announcements stay locked on, and quick choices", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/notifications");
+  const chats = page.getByRole("switch", { name: "كل إشعارات المحادثات" });
+  await chats.click();
+  await expect(chats).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("switch", { name: "كل إشعارات الإعلانات" })).toBeDisabled();
+  await expect(page.getByRole("switch", { name: "كل إشعارات التعليقات" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: "احفظ التفضيلات" }).click();
+  await expect(page.getByText("حُفظت التفضيلات.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "كل إشعارات المحادثات" })).toHaveAttribute("aria-checked", "false");
+  // "Everything" turns them all back on.
+  await page.getByRole("button", { name: "كل شيء" }).click();
+  await expect(page.getByRole("switch", { name: "كل إشعارات المحادثات" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("تغييرات لم تُحفظ بعد")).toBeVisible();
 });

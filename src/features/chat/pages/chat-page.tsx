@@ -14,6 +14,7 @@ import { useRouteParam } from "@/shared/lib/route-param";
 import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton } from "@/shared/ui";
 import { chatApi } from "../api";
 import { ChatInfo } from "../components/chat-info";
+import { MuteButton } from "../components/mute-button";
 import { ConversationList } from "../components/conversation-list";
 import { GroupActions } from "../components/group-actions";
 import { GroupDialog } from "../components/group-dialog";
@@ -210,6 +211,7 @@ export function ChatPage() {
                       <AvatarStack users={open.member_ids.flatMap((id) => people.get(id) ?? [])} max={4} />
                     </span>
                   </button>
+                  <MuteButton chat={open} onChanged={load.reload} />
                   {open.kind === "group" && <GroupActions group={open} people={users} me={me} />}
                 </header>
                 {info && <ChatInfo key={`info-${open.key}`} start={info} onClose={() => setInfo(null)} chat={open} title={title ?? ""} kindLabel={KIND[open.kind]} people={people} me={me} />}

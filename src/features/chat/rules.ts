@@ -3,7 +3,7 @@
 import type { Role, User } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
 import { matches } from "@/shared/lib/utils";
-import type { ChatKey, ChatKind, Conversation } from "./types";
+import type { ChatKey, ChatKind, Conversation, MuteFor } from "./types";
 
 /** `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker. */
 export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2 };
@@ -118,6 +118,19 @@ export function chatMatches(c: Conversation, q: string, people: Map<number, User
   const names = (ids: number[]) => ids.flatMap((id) => [people.get(id)?.name, people.get(id)?.name_en]);
   if (c.kind === "direct") return matches(q, ...names(c.member_ids.filter((id) => id !== me)));
   return matches(q, c.title, c.title_en, ...(c.kind === "group" ? names(c.member_ids) : []));
+}
+
+/** Whether a chat is muted now (a mute with an end in the past is over). */
+export function isMuted(c: { muted?: { until?: string } }, now = new Date()) {
+  if (!c.muted) return false;
+  return !c.muted.until || new Date(c.muted.until).getTime() > now.getTime();
+}
+
+/** When a mute for this long ends: in 8 hours, in a week, or never (undefined). */
+export function muteUntil(length: Exclude<MuteFor, null>, now = new Date()): string | undefined {
+  if (length === "always") return undefined;
+  const ms = length === "8h" ? 8 * 3600_000 : 7 * 24 * 3600_000;
+  return new Date(now.getTime() + ms).toISOString();
 }
 
 /** The name of a chat in the chosen language. A private chat is named after the other person. */

@@ -519,3 +519,22 @@ test("GIF search: the popular ones, a search, and a press sends it at once", asy
   await page.getByRole("button", { name: "أضف صورة GIF متحركة" }).click();
   await expect(panel.getByRole("button", { name: "من جهازك" })).toBeVisible();
 });
+
+// The client, 29 November 2026: "someone can mute any chat or any group".
+test("mute a chat for a while or always: the bell in its header says so, the list shows it, and it can be unmuted", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/p-1");
+  await page.getByRole("button", { name: "اكتم المحادثة" }).click();
+  await page.getByRole("menu", { name: "كتم المحادثة" }).getByRole("menuitem", { name: "أسبوع" }).click();
+  const muted = page.getByRole("button", { name: "المحادثة مكتومة: غيّر أو ألغِ الكتم" });
+  await expect(muted).toBeVisible();
+  await muted.click();
+  await expect(page.getByRole("menu", { name: "كتم المحادثة" }).getByText(/مكتومة حتى/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.goto("/chat");
+  await expect(chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).getByText("مكتومة")).toBeAttached();
+  await chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).click();
+  await page.getByRole("button", { name: "المحادثة مكتومة: غيّر أو ألغِ الكتم" }).click();
+  await page.getByRole("menuitem", { name: "ألغِ الكتم" }).click();
+  await expect(page.getByRole("button", { name: "اكتم المحادثة" })).toBeVisible();
+});
