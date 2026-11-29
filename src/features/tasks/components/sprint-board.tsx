@@ -16,6 +16,9 @@ export function SprintBoard({
   project,
   sprints,
   tasks,
+  shown,
+  chosen,
+  onChoose,
   users,
   user,
   today,
@@ -25,6 +28,11 @@ export function SprintBoard({
   project: Project;
   sprints: Sprint[];
   tasks: Task[];
+  /** The tasks the board's filter keeps (a person, late…), when it has one; the numbers still count the whole sprint. */
+  shown?: Task[];
+  /** The sprint chosen in the address (?sprint=), else the one running today. */
+  chosen?: number;
+  onChoose: (id: number) => void;
   users: User[];
   user: User;
   today: string;
@@ -32,7 +40,6 @@ export function SprintBoard({
   reload: () => void;
 }) {
   const { tr, num, pct, day } = useFmt();
-  const [chosen, setChosen] = useState<number>();
   const [ending, setEnding] = useState<Sprint | null>(null);
   const sorted = [...sprints].sort((a, b) => a.start.localeCompare(b.start));
   const sprint = sorted.find((s) => s.id === chosen) ?? currentSprint(sprints, today);
@@ -49,12 +56,12 @@ export function SprintBoard({
   const numbers = sprintNumbers(project, sprint, tasks);
   const closed = isClosed(sprint);
   const overdue = !closed && sprint.end < today;
-  const mine = tasks.filter((t) => t.sprint_id === sprint.id);
+  const mine = (shown ?? tasks).filter((t) => t.sprint_id === sprint.id);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Select aria-label={tr("اختر الدورة", "Choose the sprint")} value={sprint.id} onChange={(e) => setChosen(Number(e.target.value))} className="h-9 w-auto">
+        <Select aria-label={tr("اختر الدورة", "Choose the sprint")} value={sprint.id} onChange={(e) => onChoose(Number(e.target.value))} className="h-9 w-auto">
           {sorted.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -88,7 +95,7 @@ export function SprintBoard({
 
       {mine.length === 0 ? (
         <Empty
-          title={tr("لا مهام في هذه الدورة", "No tasks in this sprint")}
+          title={shown ? tr("لا مهام تطابق هذا العرض في الدورة", "No tasks in this sprint match this view") : tr("لا مهام في هذه الدورة", "No tasks in this sprint")}
           body={closed ? tr("نُقلت مهامها غير المنجزة عند إنهائها.", "Its unfinished tasks moved on when it ended.") : tr("أضف مهام إليها من قائمة الانتظار.", "Add tasks to it from the backlog.")}
         />
       ) : (

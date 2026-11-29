@@ -180,7 +180,9 @@ function StructureBody({ s, users, teams, me, reload }: { s: Structure; users: A
               <li key={t.team.id} className="flex flex-col gap-3 border-e border-b border-line p-4">
                 <div className="flex items-start justify-between gap-2">
                   <span className="flex min-w-0 flex-col">
-                    <b dir="auto">{nameOf(t.team)}</b>
+                    <Link href={`/teams/${t.team.id}`} dir="auto" className="font-bold hover:underline">
+                      {nameOf(t.team)}
+                    </Link>
                     <span className="text-xs text-muted">{tr(`${arN(t.members.length + (t.leader ? 1 : 0), W.person)}`, `${t.members.length + (t.leader ? 1 : 0)} people`)}</span>
                   </span>
                   {!t.leader && (

@@ -1,12 +1,16 @@
 import Link from "next/link";
 import type { User } from "@/shared/api/types";
+import { boardHref } from "@/shared/lib/board-link";
 import { useFmt } from "@/shared/lib/i18n";
 import { daysBetween, today } from "@/shared/lib/utils";
-import { Avatar, Pill, PriorityPill, ProgressBar } from "@/shared/ui";
+import { Avatar, Pill, PersonName, PriorityPill, ProgressBar } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import type { ProjectSummary } from "../types";
 
-/** One project in the list. The whole card is one link to the project (click anywhere). */
+/**
+ * One project in the list. The whole card opens the project (its name is the link, stretched over the card: click
+ * anywhere); "2 late" and "1 blocked" open those tasks, and the manager's name opens their page, each above the cover.
+ */
 export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: User }) {
   const { tr, lang, pct, day, num } = useFmt();
   const ratio = project.tasks_total ? project.tasks_done / project.tasks_total : 0;
@@ -15,16 +19,19 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
 
   return (
-    <Link
-      href={`/projects/${project.id}`}
-      className="group flex w-full flex-col gap-4 rounded-xl border border-line bg-card p-4 transition-colors hover:border-accent"
-    >
+    <div className="group relative flex w-full flex-col gap-4 rounded-xl border border-line bg-card p-4 transition-colors focus-within:border-accent hover:border-accent">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-xs text-muted" dir="ltr">
             {project.code}
           </span>
-          <h2 className="text-base leading-snug font-semibold group-hover:text-accent-ink">{name}</h2>
+          <h2 className="text-base leading-snug font-semibold group-hover:text-accent-ink">
+            <Link href={`/projects/${project.id}`} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
+              {/* Screen readers hear the code with the name, as the card shows them. */}
+              <span className="sr-only">{project.code} </span>
+              {name}
+            </Link>
+          </h2>
         </div>
         <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>
       </div>
@@ -42,15 +49,23 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
 
       {(project.tasks_late > 0 || project.tasks_blocked > 0) && (
         <div className="flex flex-wrap gap-2">
-          {project.tasks_late > 0 && <Pill tone="blocked">{tr(`${project.tasks_late} متأخرة`, `${project.tasks_late} late`)}</Pill>}
-          {project.tasks_blocked > 0 && <Pill tone="blocked">{tr(`${project.tasks_blocked} متوقفة`, `${project.tasks_blocked} blocked`)}</Pill>}
+          {project.tasks_late > 0 && (
+            <Link href={boardHref(project.id, { show: "late" })} className="relative z-10 rounded-[5px] hover:ring-2 hover:ring-danger/30">
+              <Pill tone="blocked">{tr(`${project.tasks_late} متأخرة`, `${project.tasks_late} late`)}</Pill>
+            </Link>
+          )}
+          {project.tasks_blocked > 0 && (
+            <Link href={boardHref(project.id, { show: "blocked" })} className="relative z-10 rounded-[5px] hover:ring-2 hover:ring-danger/30">
+              <Pill tone="blocked">{tr(`${project.tasks_blocked} متوقفة`, `${project.tasks_blocked} blocked`)}</Pill>
+            </Link>
+          )}
         </div>
       )}
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
         <span className="flex min-w-0 items-center gap-2 text-muted">
           {pm && <Avatar user={pm} size="sm" />}
-          <span className="truncate">{pm ? (lang === "en" && pm.name_en ? pm.name_en : pm.name) : "-"}</span>
+          {pm ? <PersonName person={pm} className="relative z-10 truncate hover:text-text" /> : <span>-</span>}
         </span>
         <span className="flex items-center gap-2">
           <PriorityPill priority={project.priority} />
@@ -59,6 +74,6 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
           </span>
         </span>
       </div>
-    </Link>
+    </div>
   );
 }

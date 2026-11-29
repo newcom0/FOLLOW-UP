@@ -17,6 +17,7 @@ export function Stat({
   danger,
   href,
   onClick,
+  pressed,
   className,
 }: {
   label: string;
@@ -28,6 +29,8 @@ export function Stat({
   href?: string;
   /** What a press on the box does, on this page. */
   onClick?: () => void;
+  /** With `onClick`: the box is on (the filter it set is showing). */
+  pressed?: boolean;
   className?: string;
 }) {
   return (
@@ -35,6 +38,7 @@ export function Stat({
       className={cn(
         "flex flex-col gap-1 rounded-xl border border-line bg-card px-4 py-3",
         (href || onClick) && "relative transition-colors focus-within:border-accent hover:border-accent",
+        pressed && "border-accent bg-accent-soft/40",
         className,
       )}
     >
@@ -43,7 +47,7 @@ export function Stat({
           {label}
         </Link>
       ) : onClick ? (
-        <button type="button" onClick={onClick} className={cn(COVER, "text-start")}>
+        <button type="button" onClick={onClick} aria-pressed={pressed} className={cn(COVER, "text-start")}>
           {label}
         </button>
       ) : (

@@ -174,9 +174,11 @@ export function notificationLink(n: Notification, viewer?: Pick<User, "id" | "ro
   // A request waiting for the monitoring officer opens her queue; a note sent to me opens what I received.
   if (n.kind === "note_sent") return n.data.queue === "monitor" ? "/monitoring?show=requests" : n.data.queue === "received" ? "/requests?tab=received" : "/inbox";
   if (n.kind === "note_answered") return n.data.note_kind === "request" ? "/requests" : "/monitoring";
-  if (n.kind === "account_locked") return "/admin";
+  if (n.kind === "account_locked") return "/admin/security#locked";
   if (n.kind === "person_rated") return `/performance/${n.user_id}#ratings`;
-  if (n.kind === "team_rated" && n.team_id) return `/teams/${n.team_id}`;
+  if ((n.kind === "team_rated" || n.kind === "team_joined") && n.team_id) return `/teams/${n.team_id}`;
+  // An older "you joined a team" without the team: the teams page, never a dead end.
+  if (n.kind === "team_joined") return "/teams";
   if (n.project_id) return `/projects/${n.project_id}`;
   return "/notifications";
 }

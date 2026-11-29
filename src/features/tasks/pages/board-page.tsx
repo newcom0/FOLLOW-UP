@@ -10,11 +10,14 @@ import { useUser } from "@/shared/lib/session";
 import { featureOn, useSiteLive } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
+import { BOARD_SHOWS, type BoardShow } from "@/shared/lib/board-link";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { AvatarStack, Button, ButtonLink, ErrorBox, LoadingBlock, Pill, ProgressBar, Select, Skeleton, Stat } from "@/shared/ui";
+import { Button, ButtonLink, ErrorBox, LoadingBlock, Pill, ProgressBar, Select, Skeleton, Stat } from "@/shared/ui";
 import { tasksApi } from "../api";
+import { filterTasks, isFiltered, type BoardFilter } from "../board-filter";
 import { Backlog } from "../components/backlog";
+import { FilterBar, TeamFilter } from "../components/board-filters";
 import { Kanban } from "../components/kanban";
 import { SprintBoard } from "../components/sprint-board";
 import { TaskForm } from "../components/task-form";
@@ -63,9 +66,20 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
   const today = todayIso();
   const { move, dialog } = useMoveTask(user, project, reload);
   const [adding, setAdding] = useState(false);
-  // The board can show one phase at a time: "" = every task, "none" = tasks with no phase, or a phase id.
-  const [phase, setPhase] = useState("");
-  const shown = !phase ? tasks : tasks.filter((t) => (phase === "none" ? !t.phase_id : String(t.phase_id) === phase));
+  // What the board shows, kept in the address so any count, face or phase elsewhere can open it already filtered
+  // (?show=late, ?assignee=5, ?phase=2, ?sprint=3; shared/lib/board-link.ts builds those links).
+  const [show, setShow] = useQueryParam<BoardShow>("show", "", BOARD_SHOWS);
+  const [assigneeParam, setAssignee] = useQueryParam<string>("assignee", "");
+  const [phase, setPhase] = useQueryParam<string>("phase", "");
+  const [sprintParam, setSprintParam] = useQueryParam<string>("sprint", "");
+  const filter: BoardFilter = { show, assignee: Number(assigneeParam) || 0, phase };
+  const setFilter = (next: Partial<BoardFilter>) => {
+    if (next.show !== undefined) setShow(next.show);
+    if (next.assignee !== undefined) setAssignee(next.assignee ? String(next.assignee) : "");
+    if (next.phase !== undefined) setPhase(next.phase);
+  };
+  const toggleShow = (x: BoardShow) => setShow(show === x ? "" : x);
+  const shown = filterTasks(project, tasks, filter, today);
 
   const counts = countTasks(project, tasks, today);
   // The open sprint the header follows, if the project works in sprints (an ended one shows on the Scrum board only).
@@ -111,9 +125,16 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         {sprint && sprintCounts ? (
           <div className="flex w-full flex-col gap-2 sm:w-[320px]">
             <div className="flex justify-between gap-3 text-[13px]">
-              <span className="text-muted">
+              <button
+                type="button"
+                onClick={() => {
+                  setSprintParam(String(sprint.id));
+                  setView("sprint");
+                }}
+                className="text-start text-muted hover:text-text hover:underline"
+              >
                 {sprint.name} · {tr(`ينتهي ${day(sprint.end)}`, `ends ${day(sprint.end)}`)}
-              </span>
+              </button>
               <span>
                 <b className="num">{pct(sprintCounts.ratio)}</b>{" "}
                 <span className="text-muted">{tr(`مقابل ${pct(sprint.planned_ratio)} مخطَّطاً`, `of ${pct(sprint.planned_ratio)} planned`)}</span>
@@ -135,18 +156,24 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
       {(counts.late > 0 || counts.blocked > 0) && (
         <p role="status" className="rounded-lg bg-danger-soft px-4 py-2.5 text-[13px] text-danger">
           <b>{tr("تحتاج إلى قرار:", "Needs a decision:")}</b>{" "}
-          {tr(
-            `مهام متأخرة: ${num(counts.late)}، ومهام متوقفة: ${num(counts.blocked)}.`,
-            `${counts.late} late and ${counts.blocked} blocked in this project.`,
-          )}
+          {/* Each count shows those tasks. */}
+          <button type="button" onClick={() => toggleShow("late")} className="underline decoration-danger/40 underline-offset-2 hover:decoration-danger">
+            {tr(`مهام متأخرة: ${num(counts.late)}`, `${counts.late} late`)}
+          </button>
+          {tr("، و", " and ")}
+          <button type="button" onClick={() => toggleShow("blocked")} className="underline decoration-danger/40 underline-offset-2 hover:decoration-danger">
+            {tr(`مهام متوقفة: ${num(counts.blocked)}`, `${counts.blocked} blocked`)}
+          </button>
+          {tr(".", " in this project.")}
         </p>
       )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label={tr("مهام مفتوحة", "Open tasks")} value={num(counts.total - counts.done)} note={tr(`من أصل ${num(counts.total)}`, `of ${counts.total} tasks`)} />
-        <Stat label={tr("متأخرة", "Late")} value={num(counts.late)} danger={counts.late > 0} note={counts.late > 0 ? tr("تحتاج متابعة", "Need follow-up") : tr("لا شيء متأخر", "Nothing late")} />
-        <Stat label={tr("متوقفة", "Blocked")} value={num(counts.blocked)} danger={counts.blocked > 0} note={tr("لكل منها سبب مسجّل", "Each has a reason")} />
-        <Stat label={tr("قيد المراجعة", "In review")} value={num(counts.inReview)} note={tr(`المنجز ${pct(counts.ratio)}`, `${pct(counts.ratio)} done`)} />
+        {/* Each box shows its tasks on the board (press it again for all). */}
+        <Stat label={tr("مهام مفتوحة", "Open tasks")} value={num(counts.total - counts.done)} note={tr(`من أصل ${num(counts.total)}`, `of ${counts.total} tasks`)} onClick={() => toggleShow("open")} pressed={show === "open"} />
+        <Stat label={tr("متأخرة", "Late")} value={num(counts.late)} danger={counts.late > 0} note={counts.late > 0 ? tr("تحتاج متابعة", "Need follow-up") : tr("لا شيء متأخر", "Nothing late")} onClick={() => toggleShow("late")} pressed={show === "late"} />
+        <Stat label={tr("متوقفة", "Blocked")} value={num(counts.blocked)} danger={counts.blocked > 0} note={tr("لكل منها سبب مسجّل", "Each has a reason")} onClick={() => toggleShow("blocked")} pressed={show === "blocked"} />
+        <Stat label={tr("قيد المراجعة", "In review")} value={num(counts.inReview)} note={tr(`المنجز ${pct(counts.ratio)}`, `${pct(counts.ratio)} done`)} onClick={() => toggleShow("review")} pressed={show === "review"} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -167,7 +194,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
               </button>
             ))}
           </div>
-          {project.phases.length > 0 && tab === "all" && (
+          {project.phases.length > 0 && tab !== "backlog" && (
             <Select aria-label={tr("عرض مرحلة", "Show a phase")} value={phase} onChange={(e) => setPhase(e.target.value)} className="h-9 w-auto">
               <option value="">{tr("كل المراحل", "All phases")}</option>
               {project.phases.map((ph) => (
@@ -180,18 +207,12 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {/* The team: opens the members in the project's settings for whoever manages it. */}
-          {canManageProject(user, project) ? (
-            <Link href={`/projects/${project.id}/settings`} className="flex items-center gap-2 rounded-full text-[13px] text-muted hover:text-text">
-              <span className="hidden sm:inline">{tr("الفريق", "Team")}</span>
-              <AvatarStack users={members} />
-            </Link>
-          ) : (
-            <div className="flex items-center gap-2 text-[13px] text-muted">
-              <span className="hidden sm:inline">{tr("الفريق", "Team")}</span>
-              <AvatarStack users={members} />
-            </div>
-          )}
+          <TeamFilter
+            members={members}
+            assignee={filter.assignee}
+            onChange={(id) => setFilter({ assignee: id })}
+            settingsHref={canManageProject(user, project) ? `/projects/${project.id}/settings` : undefined}
+          />
           {/* The project's chat: its members, the CEO and M&E are in it (not the system admin). */}
           {user.role !== "admin" && featureOn(live, "chat", user.role) && (
             <ButtonLink href={`/chat/p-${project.id}`} variant="secondary" pill>
@@ -222,11 +243,27 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         </div>
       </div>
 
+      {tab !== "backlog" && <FilterBar filter={filter} project={project} people={users} count={shown.length} total={tasks.length} onChange={setFilter} />}
+
       <div id="board-panel" role="tabpanel" aria-labelledby={`view-${tab}`}>
-        {tab === "sprint" && <SprintBoard project={project} sprints={sprints} tasks={tasks} users={users} user={user} today={today} onMove={move} reload={reload} />}
+        {tab === "sprint" && (
+          <SprintBoard
+            project={project}
+            sprints={sprints}
+            tasks={tasks}
+            shown={isFiltered(filter) ? shown : undefined}
+            chosen={Number(sprintParam) || undefined}
+            onChoose={(id) => setSprintParam(String(id))}
+            users={users}
+            user={user}
+            today={today}
+            onMove={move}
+            reload={reload}
+          />
+        )}
         {tab === "backlog" && <Backlog project={project} sprints={sprints} tasks={tasks} users={users} user={user} reload={reload} />}
         {tab === "all" && <Kanban project={project} tasks={shown} allTasks={tasks} users={users} user={user} today={today} onMove={move} />}
-        {tab === "timeline" && <Timeline project={project} tasks={tasks} users={users} sprints={sprints} user={user} today={today} reload={reload} />}
+        {tab === "timeline" && <Timeline project={project} tasks={shown} narrowed={isFiltered(filter)} users={users} sprints={sprints} user={user} today={today} reload={reload} />}
       </div>
 
       {dialog}

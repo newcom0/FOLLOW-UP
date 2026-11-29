@@ -20,6 +20,7 @@ import { BugEditDialog } from "../components/bug-edit-dialog";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
 import { BUG_LIMITS as L, bugLateDays, canManageBugs, canReportBug, movesFor } from "../rules";
 import type { Bug, BugEvent, BugStatus } from "../types";
+import { boardHref } from "@/shared/lib/board-link";
 
 interface Loaded {
   bug: Bug;
@@ -227,7 +228,11 @@ function BugView({ bug, project, task, people, history }: Loaded) {
             {phase && (
               <>
                 <dt className="text-muted">{tr("المرحلة", "Phase")}</dt>
-                <dd>{phase.name}</dd>
+                <dd>
+                  <Link href={boardHref(project.id, { phase: phase.id })} className="hover:underline">
+                    {phase.name}
+                  </Link>
+                </dd>
               </>
             )}
             {task && (

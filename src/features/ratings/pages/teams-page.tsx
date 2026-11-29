@@ -5,6 +5,7 @@ import { authApi } from "@/features/auth";
 import { CelebrateButton } from "@/features/celebrations";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
+import { personHref } from "@/shared/lib/access";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
@@ -130,7 +131,7 @@ export function TeamsPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  {members.length > 0 && <AvatarStack users={members} max={4} />}
+                  {members.length > 0 && <AvatarStack users={members} max={4} hrefOf={(u) => personHref(me, u)} />}
                   <span className="text-xs text-muted">{tr(`${arN(row.member_count, W.member)}`, `${row.member_count} people`)}</span>
                 </div>
                 <div className="flex items-center gap-2 justify-self-end md:justify-self-start">
