@@ -47,6 +47,21 @@ export interface Message {
   deleted?: boolean;
 }
 
+/** A GIF found by the search (GIPHY on the real server): its small moving preview, and its size for the layout. */
+export interface GifItem {
+  id: string;
+  title: string;
+  preview_url: string;
+  width: number;
+  height: number;
+}
+
+/** A page of GIFs, and `next` to ask for the following page (missing on the last one). */
+export interface GifPage {
+  items: GifItem[];
+  next?: string;
+}
+
 /** One emoji on a message and who reacted with it. */
 export interface Reaction {
   emoji: string;

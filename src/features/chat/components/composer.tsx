@@ -8,13 +8,14 @@ import { cn, matches } from "@/shared/lib/utils";
 import { Avatar, errorText, IconButton } from "@/shared/ui";
 import { chatApi } from "../api";
 import { CHAT_LIMITS as L, mentionQuery } from "../rules";
-import type { ChatKey, Message } from "../types";
+import type { ChatKey, GifItem, Message } from "../types";
 import type { Outbox } from "./thread";
 import { messageSummary, spokenDuration } from "../voice";
 import { featureOn, useSiteLive } from "@/shared/lib/site";
 import { useVoiceRecorder } from "./use-voice-recorder";
 import { micProblemText, MicButton, PreviewBar, RecordingBar } from "./voice-recorder";
 import { EmojiPicker } from "./emoji-picker";
+import { GifPicker } from "./gif-picker";
 
 /**
  * Writing a message. Enter sends (Shift+Enter makes a new line). Typing "@" shows the chat's members: picking one writes
@@ -22,7 +23,7 @@ import { EmojiPicker } from "./emoji-picker";
  * empty, the microphone records a voice message (hold to talk, or click to start and stop), heard before sending.
  * Ctrl+V pastes pictures and files (a screenshot, a picture copied from a page or the chat, files copied in the file
  * explorer) as files of the message, even when the cursor isn't in the box; they can be dropped on it too. The smile
- * button adds emoji, and the GIF button picks an animated GIF.
+ * button adds emoji, and the GIF button searches GIFs (or picks a GIF file from the computer).
  */
 /** Temporary ids for messages shown before the server has them (negative, so never a real one). */
 let nextTemp = 0;
@@ -252,6 +253,26 @@ export function Composer({
     }
   };
 
+  /** A GIF from the search: sent at once, as a message of its own (with the reply, if any), like other chat apps. */
+  const sendGif = async (gif: GifItem) => {
+    if (busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const message = await chatApi.send(chatKey, { body: "", reply_to: replyTo?.id });
+      const file = await chatApi.sendGif(message.id, gif.id);
+      outbox?.done(null, { ...message, files: [file] });
+      onCancelReply();
+    } catch (e) {
+      setError(errorText(e, tr));
+    } finally {
+      setBusy(false);
+      box.current?.focus({ preventScroll: true });
+    }
+  };
+  // The CEO may switch GIF search off (advanced settings).
+  const gifsOn = featureOn(live, "gifs", me.role);
+
   // The CEO may switch voice messages off (advanced settings): then the box only sends text and files.
   const voiceOn = featureOn(live, "voice_messages", me.role);
   const showMic = voiceOn && ((!text.trim() && files.length === 0) || voiceState === "recording" || voiceState === "asking");
@@ -334,11 +355,16 @@ export function Composer({
               <Paperclip size={18} aria-hidden="true" />
             </IconButton>
             <EmojiPicker onPick={insertText} />
-            <IconButton label={tr("أضف صورة GIF متحركة", "Add an animated GIF")} onClick={() => gifPicker.current?.click()} className="hidden size-10 bg-transparent sm:flex">
-              <span aria-hidden="true" className="rounded-[5px] border-[1.5px] border-current px-1 text-[10px] leading-[14px] font-bold tracking-wide">
-                GIF
-              </span>
-            </IconButton>
+            {gifsOn ? (
+              <GifPicker onPick={sendGif} onDevice={() => gifPicker.current?.click()} busy={busy} />
+            ) : (
+              // GIF search switched off by the CEO: the button still picks a GIF file from the computer.
+              <IconButton label={tr("أضف صورة GIF متحركة", "Add an animated GIF")} onClick={() => gifPicker.current?.click()} className="hidden size-10 bg-transparent sm:flex">
+                <span aria-hidden="true" className="rounded-[5px] border-[1.5px] border-current px-1 text-[10px] leading-[14px] font-bold tracking-wide">
+                  GIF
+                </span>
+              </IconButton>
+            )}
             <label id={labelId} htmlFor={`${labelId}-text`} className="sr-only">
               {tr("اكتب رسالة", "Write a message")}
             </label>

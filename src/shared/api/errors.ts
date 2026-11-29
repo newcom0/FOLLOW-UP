@@ -9,6 +9,7 @@ export type ErrorCode =
   | "RATE_LIMITED"
   | "FEATURE_OFF"
   | "READ_ONLY"
+  | "GIFS_UNAVAILABLE"
   | "NETWORK";
 
 export class ApiError extends Error {
