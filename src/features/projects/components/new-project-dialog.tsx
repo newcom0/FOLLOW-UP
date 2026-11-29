@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, Dialog, errorText, Field, Select, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
-import { canChangePm, canUseTemplates } from "../rules";
+import { canChangePm, canUseTemplates, mayRunProject } from "../rules";
 import { MemberPicker } from "./member-picker";
 import { ProjectFields } from "./project-fields";
 import { valuesOf, type ProjectValues } from "./project-values";
@@ -53,7 +53,7 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
     // The checks a person can fix at once, before asking the server (the server checks everything again).
     const missing: Record<string, string> = {};
     if (!v.name.trim()) missing.name = tr("اكتب اسم المشروع.", "Enter the project's name.");
-    if (!v.pm_id) missing.pm_id = tr("اختر مدير القسم.", "Choose the department manager.");
+    if (!v.pm_id) missing.pm_id = tr("اختر مسؤول المشروع: مدير قسم أو قائد فريق.", "Choose the project lead: a department manager or a team leader.");
     if (!v.start) missing.start = tr("اختر تاريخ البدء.", "Choose the start date.");
     if (!v.end) missing.end = tr("اختر التاريخ المتوقع للإنجاز.", "Choose the expected end date.");
     if (Object.keys(missing).length) return setErrors(missing);
@@ -134,7 +134,7 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
           v={v}
           set={set}
           errors={errors}
-          managers={people.filter((u) => u.role === "pm" && u.active)}
+          managers={people.filter(mayRunProject)}
           canPickPm={pickPm}
         />
         <MemberPicker people={people} value={members} onChange={setMembers} locked={v.pm_id ? [Number(v.pm_id)] : []} error={errors.member_ids} />

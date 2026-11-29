@@ -23,6 +23,8 @@ export interface ProjectsApi {
 
   createProject(input: ProjectInput): Promise<Project>;
   updateProject(id: number, patch: ProjectPatch): Promise<Project>;
+  /** End the project (state "done"), with an optional reason: the CEO, the monitoring officer, or who runs it. */
+  endProject(id: number, note?: string): Promise<Project>;
   /** Replace the project's status list (the base statuses always stay). */
   saveStatuses(id: number, statuses: StatusInput[]): Promise<Project>;
   /** Replace the project's phase list. */
@@ -49,6 +51,7 @@ export const projectsHttp: ProjectsApi = {
 
   createProject: (input) => data(http.post<Project>("/projects", input)),
   updateProject: (id, patch) => data(http.patch<Project>(`/projects/${id}`, patch)),
+  endProject: (id, note) => data(http.post<Project>(`/projects/${id}/end`, { note })),
   saveStatuses: (id, statuses) => data(http.put<Project>(`/projects/${id}/statuses`, { statuses })),
   savePhases: (id, phases) => data(http.put<Project>(`/projects/${id}/phases`, { phases })),
   createSprint: (projectId, input) => data(http.post<Sprint>(`/projects/${projectId}/sprints`, input)),

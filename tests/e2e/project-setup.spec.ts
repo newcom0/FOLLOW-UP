@@ -79,9 +79,29 @@ test("the monitoring officer creates a project and picks the department manager 
   await page.getByRole("button", { name: "مشروع جديد" }).click();
   const dialog = page.getByRole("dialog", { name: "مشروع جديد" });
   await dialog.getByLabel("اسم المشروع").fill("مراجعة جودة الخدمات");
-  await dialog.getByLabel("مدير القسم", { exact: true }).selectOption({ label: "أحمد كريم" });
+  await dialog.getByLabel("مسؤول المشروع", { exact: true }).selectOption({ label: "أحمد كريم" });
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
   await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /مراجعة جودة الخدمات/ })).toBeVisible();
+});
+
+// The client, 29 November 2026: she can pick a team leader too, and end a project whenever she wants.
+test("the monitoring officer gives a project to a team leader, then ends it from its board", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.getByRole("button", { name: "مشروع جديد" }).click();
+  const dialog = page.getByRole("dialog", { name: "مشروع جديد" });
+  await dialog.getByLabel("اسم المشروع").fill("تطوير بوابة الموظفين");
+  await dialog.getByLabel("مسؤول المشروع", { exact: true }).selectOption({ label: "مصطفى جواد" });
+  await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
+  await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
+  await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /تطوير بوابة الموظفين/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "إنهاء المشروع" }).click();
+  const ask = page.getByRole("dialog", { name: "إنهاء المشروع" });
+  await ask.getByLabel("السبب (اختياري)").fill("أُلغي بطلب من الإدارة");
+  await ask.getByRole("button", { name: "أنهِ المشروع" }).click();
+  await expect(page.getByRole("heading", { level: 1 }).getByText("مكتمل")).toBeVisible();
+  await expect(page.getByRole("button", { name: "إنهاء المشروع" })).toHaveCount(0);
 });

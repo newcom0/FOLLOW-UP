@@ -51,7 +51,7 @@ export function ProjectFields({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field
-          label={tr("مدير القسم", "Department manager")}
+          label={tr("مسؤول المشروع", "Project lead")}
           htmlFor="project-pm"
           error={errors.pm_id}
           hint={canPickPm ? undefined : tr("يغيّره المدير التنفيذي فقط.", "Only the CEO can change it.")}
@@ -60,11 +60,22 @@ export function ProjectFields({
             <option value="" disabled>
               {tr("اختر…", "Choose…")}
             </option>
-            {managers.map((u) => (
-              <option key={u.id} value={u.id}>
-                {nameOf(u)}
-              </option>
-            ))}
+            {/* A department manager or a team leader runs the project (the client, 29 November 2026). */}
+            {[
+              { role: "pm", label: tr("مدراء الأقسام", "Department managers") },
+              { role: "lead", label: tr("قادة الفرق", "Team leaders") },
+            ].map((g) => {
+              const list = managers.filter((u) => u.role === g.role);
+              return list.length ? (
+                <optgroup key={g.role} label={g.label}>
+                  {list.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {nameOf(u)}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null;
+            })}
           </Select>
         </Field>
 

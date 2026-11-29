@@ -5,7 +5,7 @@ import { today } from "@/shared/lib/utils";
 import { Button, Field, Input } from "@/shared/ui";
 import { projectsApi } from "../../api";
 import { useSave } from "../../hooks/use-save";
-import { canChangePm, PROJECT_LIMITS as L } from "../../rules";
+import { canChangePm, PROJECT_LIMITS as L, mayRunProject } from "../../rules";
 import type { Project, ProjectPatch } from "../../types";
 import { FormError } from "../form-error";
 import { ProjectFields } from "../project-fields";
@@ -52,7 +52,7 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
         v={v}
         set={set}
         errors={errors}
-        managers={people.filter((u) => u.role === "pm" && u.active)}
+        managers={people.filter(mayRunProject)}
         canPickPm={canChangePm(user)}
         withState
       />
