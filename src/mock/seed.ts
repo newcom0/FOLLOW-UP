@@ -126,6 +126,8 @@ export interface MockDb {
   chat_reads: { chat: string; user_id: number; last_id: number }[];
   /** Messages a person deleted for themself only ("delete for me"). */
   chat_hidden: { user_id: number; message_id: number }[];
+  /** Chats a person muted, until when (missing = always). */
+  chat_mutes: { chat: string; user_id: number; until?: string }[];
   templates: ProjectTemplate[];
   /** The review criteria (set and approved by the CEO) and the performance reviews. */
   criteria: Criteria;
@@ -644,7 +646,7 @@ export function seed(now = new Date()): MockDb {
   return {
     monitor_notes, ratings,
     users, projects, sprints, tasks, comments, events, project_events, notifications, notification_prefs: {}, attachments,
-    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, messages, chat_reads, chat_hidden: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
+    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
     seq: {

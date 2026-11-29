@@ -53,7 +53,7 @@ export const notificationsMock: NotificationsApi = {
   async savePrefs(prefs) {
     const user = currentUser();
     for (const [kind, on] of Object.entries(prefs)) {
-      if (!NOTIFICATION_KINDS.includes(kind as NotificationKind)) invalid("prefs", "نوع إشعار غير معروف.", "Unknown notification kind.");
+      if (kind !== "chat_message" && !NOTIFICATION_KINDS.includes(kind as NotificationKind)) invalid("prefs", "نوع إشعار غير معروف.", "Unknown notification kind.");
       if (typeof on !== "boolean") invalid("prefs", "قيمة غير صحيحة.", "Invalid value.");
       if (!on && REQUIRED_NOTIFICATIONS.has(kind as NotificationKind)) {
         invalid("prefs", "هذا الإشعار إلزامي ولا يمكن إيقافه.", "This notification is required and can't be turned off.");

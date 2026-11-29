@@ -1,7 +1,7 @@
 // The rules of the alerts (a sound and a system notification when something new arrives while the platform is open),
 // and of the unread-chat reminders in the bell. Pure functions, no React and no browser, so they are easy to test
 // (tests/unit/alerts.test.ts). components/live-alerts.tsx runs them.
-import type { Conversation } from "@/features/chat";
+import { isMuted, type Conversation } from "@/features/chat";
 import { REQUIRED_NOTIFICATIONS } from "@/shared/api/notification-kinds";
 import type { Lang } from "@/shared/lib/i18n";
 import type { Notification, NotificationPrefs } from "./types";
@@ -79,12 +79,13 @@ export function newAlerts(
   ctx: { me: number; viewing?: string | null; prefs: NotificationPrefs; device: DevicePrefs },
 ): Alert[] {
   if (!prev || !ctx.device.on) return [];
-  const chats: Alert[] = !ctx.device.chat
+  // Chat messages: not when this device or the person turned them off, and never for a muted chat.
+  const chats: Alert[] = !ctx.device.chat || ctx.prefs.chat_message === false
     ? []
     : (convs ?? [])
         .filter((c) => {
           const last = c.last_message;
-          return !!last && last.id > (prev.chats[c.key] ?? 0) && last.author_id !== ctx.me && c.unread > 0 && c.key !== ctx.viewing;
+          return !!last && last.id > (prev.chats[c.key] ?? 0) && last.author_id !== ctx.me && c.unread > 0 && c.key !== ctx.viewing && !isMuted(c);
         })
         .map((c): Alert => ({ type: "chat", id: `c:${c.key}:${c.last_message!.id}`, tag: chatTag(c.key), chat: c, count: c.unread }));
 
@@ -119,9 +120,9 @@ export function preview(body: string, max = 100) {
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }
 
-/** The chats with messages I haven't read, newest first: the bell's reminders. */
+/** The chats with messages I haven't read, newest first: the bell's reminders. A muted chat isn't reminded. */
 export function unreadChats(convs: Conversation[]) {
-  return convs.filter((c) => c.unread > 0).sort((a, b) => (b.last_message?.created_at ?? "").localeCompare(a.last_message?.created_at ?? ""));
+  return convs.filter((c) => c.unread > 0 && !isMuted(c)).sort((a, b) => (b.last_message?.created_at ?? "").localeCompare(a.last_message?.created_at ?? ""));
 }
 
 /**

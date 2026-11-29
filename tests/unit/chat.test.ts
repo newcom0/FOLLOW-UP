@@ -1,6 +1,6 @@
 // The chat on the demo backend, as different people, plus its small rules: the same rules the real backend must keep.
 import { beforeEach, describe, expect, it } from "vitest";
-import { canCreateGroupChat, canManageGroupChat, chatKey, chatMatches, chatTitle, mentionQuery, onlyEmoji, parseKey, splitLinks, splitMentions } from "@/features/chat/rules";
+import { canCreateGroupChat, canManageGroupChat, chatKey, chatMatches, chatTitle, isMuted, mentionQuery, onlyEmoji, parseKey, splitLinks, splitMentions } from "@/features/chat/rules";
 import { ApiError } from "@/shared/api/errors";
 import type { User } from "@/shared/api/types";
 import type { Conversation } from "@/features/chat/types";
@@ -406,5 +406,24 @@ describe("GIF search (the demo's own GIFs; GIPHY on the real server)", () => {
     expect((await fails(api.sendGif(m.id, "nope")))?.status).toBe(422);
     as(2); // not his message
     expect((await fails(api.sendGif(m.id, "demo-2")))?.status).toBe(403);
+  });
+});
+
+describe("muting a chat (29 November 2026)", () => {
+  it("for 8 hours, a week or always, for this person only; null unmutes", async () => {
+    as(5);
+    let c = await api.mute("p-1", "8h");
+    expect(isMuted(c)).toBe(true);
+    expect(new Date(c.muted!.until!).getTime() - Date.now()).toBeGreaterThan(7.9 * 3600_000);
+    c = await api.mute("p-1", "always");
+    expect(c.muted).toEqual({ until: undefined });
+    expect((await api.conversations()).find((x) => x.key === "p-1")?.muted).toBeTruthy();
+    as(2);
+    expect((await api.conversations()).find((x) => x.key === "p-1")?.muted).toBeUndefined();
+    as(5);
+    c = await api.mute("p-1", null);
+    expect(c.muted).toBeUndefined();
+    as(8);
+    expect((await fails(api.mute("p-1", "1w")))?.status).toBe(404);
   });
 });

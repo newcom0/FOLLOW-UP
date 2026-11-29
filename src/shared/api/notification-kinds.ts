@@ -65,6 +65,13 @@ export const NOTIFICATION_KINDS: NotificationKind[] = [
 ];
 
 /**
+ * What a person can switch in their notification preferences: every kind, plus "chat_message", the alerts and push
+ * for new chat messages (not stored as notifications: the chat list counts them). The client, 29 November 2026:
+ * "someone can disable all chats and leave only announcements and comments".
+ */
+export type PrefKey = NotificationKind | "chat_message";
+
+/**
  * Notifications nobody can turn off (the brief: preferences are for the ones that aren't required). Not decided by
  * the client yet: written as an assumption in docs/backend.md, and changed here only.
  */

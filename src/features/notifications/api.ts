@@ -24,7 +24,12 @@ export const notificationsHttp: NotificationsApi = {
   markRead: (id) => data(http.post<void>(`/notifications/${id}/read`)),
   markAllRead: () => data(http.post<void>("/notifications/read-all")),
   prefs: () => data(http.get<NotificationPrefs>("/notifications/preferences")),
-  savePrefs: (prefs) => data(http.put<NotificationPrefs>("/notifications/preferences", prefs)),
+  // "chat_message" is sent only when it is off (on is the default), so a server that doesn't know it yet still saves
+  // everything else (docs/backend.md section 11).
+  savePrefs: (prefs) => {
+    const { chat_message, ...rest } = prefs;
+    return data(http.put<NotificationPrefs>("/notifications/preferences", chat_message === false ? prefs : rest));
+  },
   addPushSubscription: (sub) => data(http.post<void>("/me/push-subscriptions", sub)),
   removePushSubscription: (endpoint) => data(http.delete<void>("/me/push-subscriptions", { data: { endpoint } })),
 };

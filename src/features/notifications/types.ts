@@ -1,5 +1,5 @@
 // The data shapes of notifications, shared by the real API, the demo backend and the pages.
-import type { NotificationKind } from "@/shared/api/notification-kinds";
+import type { NotificationKind, PrefKey } from "@/shared/api/notification-kinds";
 
 export type { NotificationKind };
 
@@ -63,4 +63,4 @@ export interface NotificationData {
 }
 
 /** Which notifications a person wants. A missing kind means "on". Required kinds are always on. */
-export type NotificationPrefs = Partial<Record<NotificationKind, boolean>>;
+export type NotificationPrefs = Partial<Record<PrefKey, boolean>>;

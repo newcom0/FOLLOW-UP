@@ -804,6 +804,20 @@ like Telegram or WhatsApp"):** `GET /chats/:key/shared?from=<user id>` → `Shar
   opens as `https://www.…`; nothing but http and https.
 - *Later, if a chat gets very long:* `?kind=media&before=<message id>&limit=60` pages. The site shows everything it gets.
 
+**Muting a chat (the client, 29 November 2026: "someone can mute any chat or any group"):** `PUT /chats/:key/mute
+{for: "8h" | "1w" | "always" | null}` → the `Conversation`. Members only (404 otherwise); any other `for` → 422 on `for`.
+
+- Store `chat_mutes: {chat, user_id, until?}` (`until` = now + 8 hours or 7 days; none for "always"); `null` deletes it.
+- `Conversation.muted`: `{until?}` while the mute lasts (leave it out when not muted or when `until` has passed).
+- **While muted: no push for that chat's new messages to that person** (`QueueForChatMessage` skips them). The unread
+  count still counts, and a `chat_mention` still reaches them (the site says so). The site also makes no sound or alert
+  and leaves the chat out of the bell's unread-chat reminders.
+
+**The chat messages preference (29 November 2026):** besides the notification kinds, `PUT /notifications/preferences`
+now takes `chat_message: false`: **no push for any new chat message** to that person (mentions are their own kind,
+`chat_mention`). Save and return it like a kind. The site groups the preferences (chats, comments, announcements, tasks,
+approvals, projects, bugs, monitoring, people, accounts) with one switch per group: `src/features/notifications/pref-groups.ts`.
+
 **GIF search (the client, 28 November 2026; GIPHY, because Google closed the Tenor API):** the key stays on the server
 (`GIF_API_KEY`), never in the browser. Built by the server on 28 November 2026.
 

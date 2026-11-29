@@ -27,7 +27,12 @@ export interface Conversation {
   last_message?: Message;
   /** Messages from others since this person last opened the chat. */
   unread: number;
+  /** This person muted the chat: no sound, no alert and no push for its messages until `until` (missing = always). */
+  muted?: { until?: string };
 }
+
+/** How long to mute a chat for; null takes the mute away. */
+export type MuteFor = "8h" | "1w" | "always" | null;
 
 export interface Message {
   id: number;

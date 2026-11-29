@@ -173,3 +173,36 @@ describe("my tasks", () => {
     expect(mine.every((t) => t.assignee_id === 5)).toBe(true);
   });
 });
+
+describe("notification groups (29 November 2026)", async () => {
+  const { ALL_PREF_KEYS, PREF_GROUPS, groupState, preset, prefOn, setGroup } = await import("@/features/notifications/pref-groups");
+  it("every kind is in exactly one group", () => {
+    const all = PREF_GROUPS.flatMap((g) => g.keys);
+    expect([...all].sort()).toEqual([...ALL_PREF_KEYS].sort());
+    expect(new Set(all).size).toBe(all.length);
+  });
+  it("a group switches together; required kinds stay on; the state says on, off, some or locked", () => {
+    const chats = PREF_GROUPS.find((g) => g.id === "chats")!;
+    const announcements = PREF_GROUPS.find((g) => g.id === "announcements")!;
+    const tasks = PREF_GROUPS.find((g) => g.id === "tasks")!;
+    let p = setGroup({}, chats, false);
+    expect(groupState(p, chats)).toBe("off");
+    expect(groupState(p, announcements)).toBe("locked");
+    p = setGroup(p, tasks, false);
+    expect(prefOn(p, "task_assigned")).toBe(true); // required
+    expect(groupState(p, tasks)).toBe("off");
+    expect(groupState({ task_comment: false }, PREF_GROUPS.find((g) => g.id === "comments")!)).toBe("some");
+  });
+  it("the quick choices", () => {
+    expect(prefOn(preset("no_chats"), "chat_message")).toBe(false);
+    expect(prefOn(preset("no_chats"), "task_comment")).toBe(true);
+    expect(prefOn(preset("important"), "task_status")).toBe(false);
+    expect(prefOn(preset("important"), "task_mention")).toBe(true);
+    expect(prefOn(preset("important"), "announcement")).toBe(true); // required
+    expect(Object.values(preset("all")).every(Boolean)).toBe(true);
+  });
+  it("the demo backend keeps the chat messages switch", async () => {
+    as(5);
+    expect(await api.savePrefs({ chat_message: false })).toEqual({ chat_message: false });
+  });
+});

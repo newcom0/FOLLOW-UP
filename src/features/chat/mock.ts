@@ -9,7 +9,7 @@ import { ApiError, NETWORK_ERROR } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
-import { CHAT_LIMITS as L, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
+import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
 import type { ChatKey, Conversation, Message, Shared } from "./types";
 import { DEMO_GIFS } from "./gifs-demo";
 import { matches } from "@/shared/lib/utils";
@@ -64,6 +64,8 @@ function conversation(key: ChatKey, userId: number): Conversation {
     title = g.name;
     created_by = g.created_by;
   }
+  const mute = db.chat_mutes.find((x) => x.chat === key && x.user_id === userId);
+  const muted = mute && isMuted({ muted: { until: mute.until } }) ? { until: mute.until } : undefined;
   return {
     key,
     kind,
@@ -71,6 +73,7 @@ function conversation(key: ChatKey, userId: number): Conversation {
     title_en,
     member_ids: members,
     created_by,
+    muted,
     last_message: last && withFiles(last),
     unread: messages.filter((m) => m.id > lastRead && m.author_id !== userId).length,
   };
@@ -282,6 +285,17 @@ export const chatMock: ChatApi = {
     db.attachments.push(attachment);
     commit();
     return wait(attachment);
+  },
+
+  async mute(key, length) {
+    const user = currentUser();
+    membersFor(user, key);
+    if (length !== null && !["8h", "1w", "always"].includes(length)) invalid("for", "مدة غير معروفة.", "Unknown length.");
+    const db = getDb();
+    db.chat_mutes = db.chat_mutes.filter((x) => !(x.chat === key && x.user_id === user.id));
+    if (length) db.chat_mutes.push({ chat: key, user_id: user.id, until: muteUntil(length) });
+    commit({ own: true });
+    return wait(conversation(key, user.id));
   },
 
   async leaveGroup(key) {
