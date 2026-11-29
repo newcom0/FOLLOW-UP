@@ -54,6 +54,6 @@ test("an employee sees the sprint and the backlog but can't end a sprint or plan
 test("a project without sprints keeps the plain Kanban board", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/2");
-  await expect(page.getByRole("heading", { name: "لوحة المهام" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "لوحة المهام" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tab", { name: "لوحة الدورة" })).toHaveCount(0);
 });

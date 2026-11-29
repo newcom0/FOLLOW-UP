@@ -307,6 +307,11 @@ The server must filter, not only the pages:
 - `code` is made by the server (`TSK-…`), unique.
 - Edits log one event per changed field: `title`, `description` (without the texts), `assignee` (ids),
   `priority`, `due` (old and new days, with `due_note` as `note`, the reason for the change). An unchanged field logs nothing.
+- **The timeline** (29 November 2026, the project page's "Timeline" tab, `?view=timeline`) draws each task from `start` to
+  `due` and needs **no new call**. Dragging a bar sends the ordinary `PATCH /tasks/:id` with `start`, `due` or both in one
+  body (moving a whole bar changes both). The same rules apply: managers only, the `change_due` permission when `due`
+  changes (§17.1), `due` not before `start`, and a `due` change logs `due` and tells the assignee (`task_due_changed`).
+  `start` alone may change without logging an event.
 
 **Comments** (`POST /tasks/:id/comments {body, mentions?}`): trimmed, not empty, ≤ 2000 letters (422 on `body`); log `comment`. `mentions`: user ids called with @ (29 November 2026); keep only the project's **PM and members**, never the writer, and store them on the comment (`TaskComment.mentions`, left out when empty).
 

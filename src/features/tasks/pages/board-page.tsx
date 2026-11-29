@@ -10,6 +10,7 @@ import { useUser } from "@/shared/lib/session";
 import { featureOn, useSiteLive } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
+import { useQueryParam } from "@/shared/lib/query-param";
 import { useRouteParam } from "@/shared/lib/route-param";
 import { AvatarStack, Button, ButtonLink, ErrorBox, LoadingBlock, Pill, ProgressBar, Select, Skeleton, Stat } from "@/shared/ui";
 import { tasksApi } from "../api";
@@ -17,6 +18,7 @@ import { Backlog } from "../components/backlog";
 import { Kanban } from "../components/kanban";
 import { SprintBoard } from "../components/sprint-board";
 import { TaskForm } from "../components/task-form";
+import { Timeline } from "../components/timeline";
 import { useMoveTask } from "../hooks/use-move-task";
 import { canManageTasks } from "../rules";
 import type { Task } from "../types";
@@ -51,7 +53,8 @@ export function BoardPage() {
   return <Board project={project} tasks={tasks} users={users} sprints={sprints} reload={load.reload} />;
 }
 
-type View = "sprint" | "backlog" | "all";
+type View = "sprint" | "backlog" | "all" | "timeline";
+const VIEWS: View[] = ["sprint", "backlog", "all", "timeline"];
 
 function Board({ project, tasks, users, sprints, reload }: { project: Project; tasks: Task[]; users: User[]; sprints: Sprint[]; reload: () => void }) {
   const { tr, lang, pct, num, day } = useFmt();
@@ -69,13 +72,20 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
   const current = project.uses_sprints ? currentSprint(sprints, today) : undefined;
   const sprint = current && !isClosed(current) ? current : undefined;
   const sprintCounts = sprint ? sprintNumbers(project, sprint, tasks) : undefined;
-  const [view, setView] = useState<View>("sprint");
-  const views: { key: View; ar: string; en: string }[] = [
-    { key: "sprint", ar: "لوحة الدورة", en: "Sprint board" },
-    { key: "backlog", ar: "قائمة الانتظار", en: "Backlog" },
-    { key: "all", ar: "كل المهام", en: "All tasks" },
-  ];
-  const tab = project.uses_sprints ? view : "all";
+  // The view is kept in the address (?view=timeline), so a link can open the timeline directly.
+  const [view, setView] = useQueryParam<View>("view", project.uses_sprints ? "sprint" : "all", VIEWS);
+  const views: { key: View; ar: string; en: string }[] = project.uses_sprints
+    ? [
+        { key: "sprint", ar: "لوحة الدورة", en: "Sprint board" },
+        { key: "backlog", ar: "قائمة الانتظار", en: "Backlog" },
+        { key: "all", ar: "كل المهام", en: "All tasks" },
+        { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
+      ]
+    : [
+        { key: "all", ar: "لوحة المهام", en: "Task board" },
+        { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
+      ];
+  const tab = views.some((v) => v.key === view) ? view : views[0].key;
   const members = users.filter((u) => project.member_ids.includes(u.id));
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
   usePageTitle(name);
@@ -141,26 +151,22 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          {project.uses_sprints ? (
-            <div role="tablist" aria-label={tr("طريقة العرض", "View")} className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-chip p-1 [scrollbar-width:none]">
-              {views.map((v) => (
-                <button
-                  key={v.key}
-                  type="button"
-                  role="tab"
-                  id={`view-${v.key}`}
-                  aria-controls="board-panel"
-                  aria-selected={tab === v.key}
-                  onClick={() => setView(v.key)}
-                  className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap", tab === v.key ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
-                >
-                  {tr(v.ar, v.en)}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <h2 className="text-base font-semibold">{tr("لوحة المهام", "Task board")}</h2>
-          )}
+          <div role="tablist" aria-label={tr("طريقة العرض", "View")} className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-chip p-1 [scrollbar-width:none]">
+            {views.map((v) => (
+              <button
+                key={v.key}
+                type="button"
+                role="tab"
+                id={`view-${v.key}`}
+                aria-controls="board-panel"
+                aria-selected={tab === v.key}
+                onClick={() => setView(v.key)}
+                className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap", tab === v.key ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
+              >
+                {tr(v.ar, v.en)}
+              </button>
+            ))}
+          </div>
           {project.phases.length > 0 && tab === "all" && (
             <Select aria-label={tr("عرض مرحلة", "Show a phase")} value={phase} onChange={(e) => setPhase(e.target.value)} className="h-9 w-auto">
               <option value="">{tr("كل المراحل", "All phases")}</option>
@@ -216,10 +222,11 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         </div>
       </div>
 
-      <div id="board-panel" role={project.uses_sprints ? "tabpanel" : undefined} aria-labelledby={project.uses_sprints ? `view-${tab}` : undefined}>
+      <div id="board-panel" role="tabpanel" aria-labelledby={`view-${tab}`}>
         {tab === "sprint" && <SprintBoard project={project} sprints={sprints} tasks={tasks} users={users} user={user} today={today} onMove={move} reload={reload} />}
         {tab === "backlog" && <Backlog project={project} sprints={sprints} tasks={tasks} users={users} user={user} reload={reload} />}
         {tab === "all" && <Kanban project={project} tasks={shown} allTasks={tasks} users={users} user={user} today={today} onMove={move} />}
+        {tab === "timeline" && <Timeline project={project} tasks={tasks} users={users} sprints={sprints} user={user} today={today} reload={reload} />}
       </div>
 
       {dialog}
