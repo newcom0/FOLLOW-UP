@@ -670,7 +670,7 @@ fixed, not made per project. `GET /teams` will come with the admin part.
 after the other person). `created_by` (groups only) is the person who manages the group. `unread` = messages from others
 after the last one this person read.
 
-`Message`: `{id, chat, author_id, body, reply_to?, mentions, created_at, files}`. `files` are its attachments (section 8,
+`Message`: `{id, chat, author_id, body, reply_to?, mentions, created_at, files, reactions?, deleted?}`. `files` are its attachments (section 8,
 owner type `message`).
 
 **Pages (22 November 2026):** a chat opens with its newest 30 messages (`GET /chats/:key/messages?limit=30`, also
@@ -753,6 +753,54 @@ The server checks (each → **422** on the field in brackets, unless said):
 - Messages, mentions, read marks and files work in a group exactly as in the other chats.
 - *Not built yet:* a notification when someone is added to a group (no notification kind for it yet), deleting a group,
   and a group picture.
+
+**Reactions (the client, 28 November 2026: "react to a message with emoji"):** `Message` gets
+`reactions?: [{emoji, user_ids}]`, in the order each emoji was first used; leave it out when there are none.
+
+| Call | Body | Answer | Who |
+|---|---|---|---|
+| `PUT /messages/:id/reaction` | `{emoji}`, or `{emoji: null}` to take one's reaction away | the changed `Message` | any member of the message's chat (404 otherwise) |
+
+- **One reaction per person per message:** a new emoji replaces theirs; the same one again from the site sends `null`.
+- `emoji` must be **one** emoji (with its skin tone or joiners), at most 16 characters (422 on `emoji`): the site's
+  `isOneEmoji` (`src/features/chat/rules.ts`). A deleted message takes no reactions (422 on `emoji`).
+- No notification and no history entry. Store it as `message_reactions: {message_id, user_id, emoji, created_at}`, one
+  row per person per message, and group the rows by emoji (the oldest first) in the answer.
+
+**Deleting messages (the client, 28 November 2026: "the one that made the group chat can delete a message for all;
+everyone else deletes messages on their end only"):**
+
+| Call | Answer | Who |
+|---|---|---|
+| `POST /messages/:id/hide` | nothing | any member of the message's chat: it goes for **this person only** |
+| `DELETE /messages/:id` | the `Message`, now deleted | the person who **manages the group** (`created_by`), or the `ceo` if she is in the group, in a **group** chat only; anyone else, or any other kind of chat → **403**; not a member → 404 |
+
+- **For me:** keep `message_hidden: {message_id, user_id}`; `GET /chats/:key/messages`, `GET /chats` (`last_message`,
+  `unread`) and `GET /chats/:key/shared` leave out the messages this person hid. The others still see them.
+- **For everyone:** the message stays in its place (replies to it still point somewhere) with `deleted: true`, `body: ""`,
+  `mentions: []`, no `reactions`, and its files removed (delete the attachment rows and the stored files). The site shows
+  "this message was deleted". Doing it again answers the same message (no error).
+- The CEO may do it too in a group she is in (the CEO rule: she may do everything any job can). A note in the audit log
+  is welcome but not needed by the site.
+
+**What was shared (the client, 28 November 2026: "press on someone and see what they sent before, their media and docs,
+like Telegram or WhatsApp"):** `GET /chats/:key/shared?from=<user id>` → `Shared` (`src/features/chat/types.ts`):
+
+```json
+{
+  "media": [{ "file": { /* Attachment */ }, "message_id": 41, "author_id": 5, "created_at": "…" }],
+  "files": [{ "file": { /* Attachment */ }, "message_id": 40, "author_id": 2, "created_at": "…" }],
+  "links": [{ "link": "www.example.org", "href": "https://www.example.org", "message_id": 39, "author_id": 5, "created_at": "…" }]
+}
+```
+
+- Members only (404 otherwise). Newest first. `from` (optional): only what that person sent.
+- `media`: the pictures (`png jpg gif webp`). `files`: the other files. Voice messages are in neither. Messages deleted for
+  everyone, or hidden by this person, are left out.
+- `links`: every `http(s)://…` or `www.…` address in the messages' text, found the same way as the site's `splitLinks`
+  (`src/features/chat/rules.ts`): a full stop, comma or unmatched closing bracket at the end is not part of it; `www.…`
+  opens as `https://www.…`; nothing but http and https.
+- *Later, if a chat gets very long:* `?kind=media&before=<message id>&limit=60` pages. The site shows everything it gets.
 
 **Live (22 November 2026: "people see the message without refreshing"):** the site reloads the open chat when data
 changes in this browser, and, for other people's messages, **asks again while the chat is shown**: `GET /chats/:key/messages`

@@ -58,6 +58,7 @@ const CHECKS: Record<string, () => boolean> = {
   canStartDirect: () => chat.canStartDirect(ceo, someone),
   canWriteInDirect: () => chat.canWriteInDirect(ceo, someone, false),
   canManageGroupChat: () => chat.canManageGroupChat(ceo, { created_by: 7 }),
+  canDeleteForEveryone: () => chat.canDeleteForEveryone(ceo, { kind: "group", created_by: 7 }),
   // monitoring
   canWriteNotes: () => monitoring.canWriteNotes(ceo),
   // The one exception (the client: requests go TO the CEO, "who will he request?"): checked below, not here.

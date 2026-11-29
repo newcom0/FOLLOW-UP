@@ -19,7 +19,7 @@ import { GroupActions } from "../components/group-actions";
 import { GroupDialog } from "../components/group-dialog";
 import { NewDirectDialog } from "../components/new-direct-dialog";
 import { Thread } from "../components/thread";
-import { canCreateGroupChat, chatMatches, chatTitle } from "../rules";
+import { canCreateGroupChat, canDeleteForEveryone, chatMatches, chatTitle } from "../rules";
 import type { ChatKind, Conversation } from "../types";
 
 /**
@@ -37,7 +37,8 @@ export function ChatPage() {
   usePoll(load.reload, 10_000);
   const [starting, setStarting] = useState(false);
   const [grouping, setGrouping] = useState(false);
-  const [info, setInfo] = useState(false);
+  // The chat's details window: closed, or open on a tab (a person's picture opens it on what they shared).
+  const [info, setInfo] = useState<{ tab?: "members" | "media"; from?: number } | null>(null);
   // The list's search box and kind filter: with many chats, one is found by its name, a member's name, or its kind.
   const [search, setSearch] = useState("");
   const [only, setOnly] = useState<ChatKind | "all">("all");
@@ -191,7 +192,7 @@ export function ChatPage() {
                       project, team or person). */}
                   <button
                     type="button"
-                    onClick={() => setInfo(true)}
+                    onClick={() => setInfo({})}
                     aria-label={tr(`معلومات المحادثة وأعضاؤها: ${title}`, `About this chat and its members: ${title}`)}
                     className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
                   >
@@ -211,8 +212,16 @@ export function ChatPage() {
                   </button>
                   {open.kind === "group" && <GroupActions group={open} people={users} me={me} />}
                 </header>
-                <ChatInfo open={info} onClose={() => setInfo(false)} chat={open} title={title ?? ""} kindLabel={KIND[open.kind]} people={people} me={me} />
-                <Thread key={open.key} chatKey={open.key} people={people} members={open.member_ids.flatMap((id) => people.get(id) ?? [])} me={me} />
+                {info && <ChatInfo key={`info-${open.key}`} start={info} onClose={() => setInfo(null)} chat={open} title={title ?? ""} kindLabel={KIND[open.kind]} people={people} me={me} />}
+                <Thread
+                  key={open.key}
+                  chatKey={open.key}
+                  people={people}
+                  members={open.member_ids.flatMap((id) => people.get(id) ?? [])}
+                  me={me}
+                  canDeleteAll={canDeleteForEveryone(me, open)}
+                  onShowFrom={(id) => setInfo({ tab: "media", from: id })}
+                />
               </>
             )}
             {key && !list && (

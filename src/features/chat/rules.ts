@@ -31,6 +31,21 @@ export function canCreateGroupChat(user: Pick<User, "role">) {
   return isCeo(user) || GROUP_MAKERS.includes(user.role);
 }
 
+/**
+ * Who may delete a message for everyone: in a group, the person who manages it (the client, 28 November 2026: "the one
+ * that made the group chat can delete messages for all; everyone else deletes on their end only"), and the CEO, who may
+ * do everything any job can (tests/unit/ceo-rule.test.ts). Not in project, team or private chats.
+ */
+export const canDeleteForEveryone = (user: Pick<User, "id" | "role">, chat: { kind: ChatKind; created_by?: number }) => chat.kind === "group" && (isCeo(user) || chat.created_by === user.id);
+
+/** The reactions offered first under a message; the smile opens all the emoji. */
+export const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+
+/** A reaction is one emoji (with its skin tone or joiners), nothing else. */
+export function isOneEmoji(s: string) {
+  return typeof s === "string" && s.length <= 16 && onlyEmoji(s) && [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s.trim())].length === 1 && s === s.trim();
+}
+
 /** Who may rename a group and change its members: the person who manages it (its maker), and the CEO. */
 export function canManageGroupChat(user: Pick<User, "id" | "role">, group: { created_by?: number }) {
   return isCeo(user) || group.created_by === user.id;
