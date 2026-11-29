@@ -303,7 +303,7 @@ export const tasksMock: TasksApi = {
     return wait(data().comments.filter((c) => c.task_id === taskId));
   },
 
-  async addComment(taskId, body) {
+  async addComment(taskId, body, mentions) {
     const user = currentUser();
     const { task, project } = taskFor(user, taskId);
     if (!canComment(user, project)) return fail(403, "FORBIDDEN", "لا يحق لك التعليق على هذه المهمة.", "You can't comment on this task.");
@@ -311,12 +311,19 @@ export const tasksMock: TasksApi = {
     if (!text) return invalid("body", "اكتب التعليق أولاً.", "Write the comment first.");
     if (text.length > LIMITS.comment) return invalid("body", `التعليق أطول من ${LIMITS.comment} حرف.`, `The comment is longer than ${LIMITS.comment} letters.`);
     const db = data();
-    const comment = { id: ++db.seq.comment, task_id: taskId, author_id: user.id, body: text, created_at: nowIso() };
-    // The assignee, the PM and everyone who already commented hear about a new comment.
+    // Only people who can see the task can be mentioned (the project's members and its PM), never the writer.
+    const team = new Set([project.pm_id, ...project.member_ids]);
+    const called = [...new Set(mentions ?? [])].filter((id) => team.has(id) && id !== user.id);
+    const comment = { id: ++db.seq.comment, task_id: taskId, author_id: user.id, body: text, mentions: called.length ? called : undefined, created_at: nowIso() };
+    // Who hears about a new comment (the client, 29 November 2026): the task's creator, its assignee, the project's
+    // members and PM, and everyone who already commented. A person called with @ gets "task_mention" instead (once).
     const talking = db.comments.filter((c) => c.task_id === taskId).map((c) => c.author_id);
     db.comments.push(comment);
     log({ task_id: taskId, actor_id: user.id, kind: "comment" });
-    notify([task.assignee_id, project.pm_id, ...talking], "task_comment", { actor_id: user.id, project_id: project.id, task_id: taskId, data: aboutTask(task, project) });
+    const about = { actor_id: user.id, project_id: project.id, task_id: taskId, data: { ...aboutTask(task, project), note: text.slice(0, 120) } };
+    notify(called, "task_mention", about);
+    const hear = [...new Set([task.created_by, task.assignee_id, project.pm_id, ...project.member_ids, ...talking])].filter((id) => id !== undefined && !called.includes(id));
+    notify(hear, "task_comment", about);
     touch(task);
     commit();
     return wait(comment);

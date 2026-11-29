@@ -28,7 +28,8 @@ const scoreWords: Record<string, [string, string]> = {
 export const KIND_WORDS: Record<NotificationKind, { ar: string; en: string; hint_ar: string; hint_en: string }> = {
   task_assigned: { ar: "إسناد مهمة إليك", en: "A task is given to you", hint_ar: "عند إسناد مهمة جديدة إليك.", hint_en: "When a task is assigned to you." },
   task_status: { ar: "تغيير حالة مهمة", en: "A task's status changes", hint_ar: "مهامك، ومهام مشاريعك إن كنت مديرها.", hint_en: "Your tasks, and your projects' tasks if you manage them." },
-  task_comment: { ar: "تعليق جديد", en: "A new comment", hint_ar: "على مهامك، أو مهمة علّقت عليها.", hint_en: "On your tasks, or a task you commented on." },
+  task_comment: { ar: "تعليق جديد", en: "A new comment", hint_ar: "على مهام مشاريعك، والمهام التي أنشأتها أو علّقت عليها.", hint_en: "On your projects' tasks, and tasks you made or commented on." },
+  task_mention: { ar: "ذكر اسمك في تعليق", en: "You're mentioned in a comment", hint_ar: "عند ذكرك بـ @ في تعليق على مهمة.", hint_en: "When someone writes @ and your name in a task's comment." },
   task_due_changed: { ar: "تغيير موعد التسليم", en: "A due date changes", hint_ar: "عند تغيير موعد تسليم مهمة مسندة إليك.", hint_en: "When the due date of your task changes." },
   task_due_soon: { ar: "اقتراب موعد التسليم", en: "A due date is near", hint_ar: "قبل موعد التسليم بيوم، ويوم التسليم.", hint_en: "The day before, and on the day." },
   task_overdue: { ar: "تجاوز موعد التسليم", en: "A task is late", hint_ar: "عند تجاوز مهمتك موعد تسليمها.", hint_en: "When your task passes its due date." },
@@ -74,7 +75,10 @@ export function notificationText(n: Notification, fmt: Fmt, people: Map<number, 
     case "task_status":
       return tr(`${who} نقل ${task} إلى «${d.status ?? "-"}»`, `${who} moved ${task} to "${d.status_en ?? d.status ?? "-"}"`);
     case "task_comment":
-      return tr(`${who} علّق على ${task}`, `${who} commented on ${task}`);
+      // d.note = the start of the comment.
+      return d.note ? tr(`${who} علّق على ${task}: «${d.note}»`, `${who} commented on ${task}: "${d.note}"`) : tr(`${who} علّق على ${task}`, `${who} commented on ${task}`);
+    case "task_mention":
+      return d.note ? tr(`${who} ذكرك في تعليق على ${task}: «${d.note}»`, `${who} mentioned you on ${task}: "${d.note}"`) : tr(`${who} ذكرك في تعليق على ${task}`, `${who} mentioned you on ${task}`);
     case "task_due_changed":
       return d.due ? tr(`${who} غيّر موعد تسليم ${task} إلى ${day(d.due)}`, `${who} moved ${task}'s due date to ${day(d.due)}`) : tr(`${who} أزال موعد تسليم ${task}`, `${who} removed ${task}'s due date`);
     case "task_due_soon":

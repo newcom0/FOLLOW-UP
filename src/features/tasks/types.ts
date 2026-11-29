@@ -52,6 +52,8 @@ export interface TaskComment {
   task_id: number;
   author_id: number;
   body: string;
+  /** The people called by name with @ in it (they get "task_mention"). */
+  mentions?: number[];
   created_at: string;
 }
 

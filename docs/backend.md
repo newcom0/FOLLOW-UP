@@ -308,7 +308,7 @@ The server must filter, not only the pages:
 - Edits log one event per changed field: `title`, `description` (without the texts), `assignee` (ids),
   `priority`, `due` (old and new days, with `due_note` as `note`, the reason for the change). An unchanged field logs nothing.
 
-**Comments** (`POST /tasks/:id/comments {body}`): trimmed, not empty, ≤ 2000 letters (422 on `body`); log `comment`.
+**Comments** (`POST /tasks/:id/comments {body, mentions?}`): trimmed, not empty, ≤ 2000 letters (422 on `body`); log `comment`. `mentions`: user ids called with @ (29 November 2026); keep only the project's **PM and members**, never the writer, and store them on the comment (`TaskComment.mentions`, left out when empty).
 
 **History** (`GET /tasks/:id/history`): every event `{id, task_id, actor_id, kind, from?, to?, note?, at}`.
 **It can't be edited or deleted by anyone through the API**, and normal users can't hide it (the brief).
@@ -508,7 +508,8 @@ a kind the person turned off isn't sent (unless it is required). Each person rea
 |---|---|---|
 | `task_assigned` | a task is created with an assignee, or its assignee changes | the new assignee |
 | `task_status` | a task moves (data: `status`, `status_en`, and the blocked reason as `note`) | the assignee and the project's PM |
-| `task_comment` | a comment is added | the assignee, the PM, and everyone who commented on that task before |
+| `task_comment` | a comment is added | (the client, 29 November 2026) the task's **creator**, its assignee, the project's **members** and PM, and everyone who commented on that task before; once each, never the writer, and not the people mentioned (they get `task_mention`). `data.note` = the first 120 letters of the comment |
+| `task_mention` | a comment calls someone with @ | the people in `mentions` (once each). Same `data` as `task_comment`. Not required: it can be turned off |
 | `task_due_changed` | the due day changes (data: `due`, the reason as `note`) | the assignee |
 | `task_due_soon` | the due day is tomorrow or today, and the task isn't done | the assignee, **once per task and due day** |
 | `task_overdue` | the due day has passed, and the task isn't done | the assignee, once per task and due day |

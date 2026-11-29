@@ -54,7 +54,8 @@ export function Input({ className, invalid, ...props }: React.InputHTMLAttribute
   );
 }
 
-export function Textarea({ className, invalid, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
+// React.ComponentProps includes `ref` (React 19 passes it as a prop), so a page can focus the box.
+export function Textarea({ className, invalid, ...props }: React.ComponentProps<"textarea"> & { invalid?: boolean }) {
   return (
     <textarea
       aria-invalid={invalid || undefined}
