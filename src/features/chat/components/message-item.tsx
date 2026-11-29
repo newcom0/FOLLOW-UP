@@ -13,6 +13,7 @@ import { onlyEmoji, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules"
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
 import { EmojiPanel } from "./emoji-picker";
+import { ReactionChip } from "./reaction-chip";
 import { VoiceNote } from "./voice-note";
 
 /** Closes a small menu on a press outside it or on Escape (the focus goes back to the button that opened it). */
@@ -80,7 +81,7 @@ export function MessageItem({
   /** Show the pictures, files and links this person sent in the chat. */
   onShowFrom?: (authorId: number) => void;
 }) {
-  const { tr, lang, dateTime, num } = useFmt();
+  const { tr, lang, dateTime } = useFmt();
   const [reacting, setReacting] = useState(false);
   const [allEmoji, setAllEmoji] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -250,33 +251,9 @@ export function MessageItem({
         )}
         {!!m.reactions?.length && (
           <ul aria-label={tr("التفاعلات", "Reactions")} className="flex flex-wrap gap-1">
-            {m.reactions.map((x) => {
-              const minePick = x.user_ids.includes(me);
-              const names = x.user_ids.map((id) => (id === me ? tr("أنت", "you") : nameOf(id))).join(tr("، ", ", "));
-              return (
-                <li key={x.emoji}>
-                  <button
-                    type="button"
-                    onClick={() => react(minePick ? null : x.emoji)}
-                    disabled={!onReact}
-                    aria-pressed={minePick}
-                    title={names}
-                    aria-label={tr(`${x.emoji} ${num(x.user_ids.length)}: ${names}`, `${x.emoji} ${x.user_ids.length}: ${names}`)}
-                    className={cn(
-                      "flex h-7 items-center gap-1 rounded-full border px-2 transition-colors",
-                      minePick ? "border-accent/60 bg-accent-soft text-accent-ink" : "border-line bg-card hover:border-accent/60",
-                    )}
-                  >
-                    <span aria-hidden="true" className="text-[15px] leading-none">
-                      {x.emoji}
-                    </span>
-                    <span aria-hidden="true" className="text-xs font-semibold tabular-nums">
-                      {num(x.user_ids.length)}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
+            {m.reactions.map((x) => (
+              <ReactionChip key={x.emoji} reaction={x} me={me} people={people} disabled={!onReact} onToggle={() => react(x.user_ids.includes(me) ? null : x.emoji)} />
+            ))}
           </ul>
         )}
       </div>

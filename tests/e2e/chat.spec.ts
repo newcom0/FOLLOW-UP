@@ -538,3 +538,44 @@ test("mute a chat for a while or always: the bell in its header says so, the lis
   await page.getByRole("menuitem", { name: "ألغِ الكتم" }).click();
   await expect(page.getByRole("button", { name: "اكتم المحادثة" })).toBeVisible();
 });
+
+test("who reacted: the mouse resting on an emoji, or a long press on a phone, shows each person's picture and name", async ({ page, isMobile }) => {
+  const msgOf = () => page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "صباح الخير. نبدأ اليوم الدورة 4" });
+  const reactWith = async () => {
+    await msgOf().getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
+    await msgOf().getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();
+  };
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/p-1");
+  await reactWith();
+  await expect(msgOf().getByRole("button", { name: /^👍 1: أنت$/ })).toBeVisible();
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+
+  await signInAs(page, /مصطفى جواد/);
+  await page.goto("/chat/p-1");
+  await reactWith();
+  const chip = msgOf().getByRole("button", { name: /^👍 2: / });
+  await expect(chip).toBeVisible();
+
+  if (isMobile) {
+    // Press and hold: the card opens, and letting go doesn't take the reaction away.
+    await chip.dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
+    await page.waitForTimeout(650);
+    await chip.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
+    await chip.dispatchEvent("click");
+  } else {
+    await chip.hover();
+  }
+  const who = msgOf().getByRole("group", { name: "من تفاعل بـ 👍" });
+  await expect(who).toBeVisible();
+  await expect(who.getByRole("img", { name: "سارة علي" })).toBeVisible();
+  await expect(who.getByText("سارة علي")).toBeVisible();
+  await expect(who.getByText("أنت", { exact: true })).toBeVisible();
+  await expect(chip).toHaveAttribute("aria-pressed", "true"); // still mine
+
+  // Away: it closes.
+  if (isMobile) await page.getByRole("heading", { level: 1 }).first().click({ force: true });
+  else await page.mouse.move(5, 5);
+  await expect(who).toBeHidden();
+});
