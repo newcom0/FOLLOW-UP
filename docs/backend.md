@@ -312,6 +312,11 @@ The server must filter, not only the pages:
   body (moving a whole bar changes both). The same rules apply: managers only, the `change_due` permission when `due`
   changes (§17.1), `due` not before `start`, and a `due` change logs `due` and tells the assignee (`task_due_changed`).
   `start` alone may change without logging an event.
+  Like Jira (30 November 2026) it also uses, still with **no new call**: `POST /projects/:id/tasks` with only `title`,
+  `priority` and the group's `phase_id` / `assignee_id` / `sprint_id` ("+ Task" in a group: a task with no days);
+  `PATCH /tasks/:id {start, due}` (a click on an empty row schedules it for 5 days); `PATCH /tasks/:id {assignee_id}`
+  and the status change from the side panel; `PUT /tasks/:id/dependencies` (a link drawn from bar to bar, or removed from
+  an arrow), with the same checks: no loop, at most 10, same project.
 
 **Comments** (`POST /tasks/:id/comments {body, mentions?}`): trimmed, not empty, ≤ 2000 letters (422 on `body`); log `comment`. `mentions`: user ids called with @ (29 November 2026); keep only the project's **PM and members**, never the writer, and store them on the comment (`TaskComment.mentions`, left out when empty).
 

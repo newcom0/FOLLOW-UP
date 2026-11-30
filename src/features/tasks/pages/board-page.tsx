@@ -263,7 +263,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         )}
         {tab === "backlog" && <Backlog project={project} sprints={sprints} tasks={tasks} users={users} user={user} reload={reload} />}
         {tab === "all" && <Kanban project={project} tasks={shown} allTasks={tasks} users={users} user={user} today={today} onMove={move} />}
-        {tab === "timeline" && <Timeline project={project} tasks={shown} narrowed={isFiltered(filter)} users={users} sprints={sprints} user={user} today={today} reload={reload} />}
+        {tab === "timeline" && <Timeline project={project} tasks={shown} allTasks={tasks} onMove={move} narrowed={isFiltered(filter)} users={users} sprints={sprints} user={user} today={today} reload={reload} />}
       </div>
 
       {dialog}

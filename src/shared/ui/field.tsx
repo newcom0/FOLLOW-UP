@@ -43,7 +43,7 @@ const control = (invalid?: boolean) =>
 /** The error under a field is linked to it, so a screen reader reads it with the field. */
 const describedBy = (invalid?: boolean, id?: string) => (invalid && id ? `${id}-error` : undefined);
 
-export function Input({ className, invalid, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+export function Input({ className, invalid, ...props }: React.ComponentProps<"input"> & { invalid?: boolean }) {
   return (
     <input
       aria-invalid={invalid || undefined}

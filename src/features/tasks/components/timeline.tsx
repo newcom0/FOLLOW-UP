@@ -1,17 +1,20 @@
-import { CalendarClock, ChevronDown, Crosshair } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, ChevronDown, Crosshair, Plus, Search, Settings2, SquareCheckBig } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Project, Sprint } from "@/features/projects";
 import type { StatusTone, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useMay } from "@/shared/lib/site";
 import { cn, daysBetween } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, errorText, Select, TONE_CLASS, useToast } from "@/shared/ui";
+import { Avatar, Empty, errorText, Input, Select, TONE_CLASS, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
-import { canManageTasks, statusOf } from "../rules";
+import { canManageTasks, LIMITS, statusOf } from "../rules";
 import {
   addDays,
   barOf,
+  canLink,
+  categoryOf,
   DAY_WIDTH,
   dayX,
   dependencyLinks,
@@ -20,76 +23,129 @@ import {
   groupSpan,
   groupTasks,
   HEADER_UNITS,
+  scheduleAt,
+  SCHEDULE_DAYS,
   segments,
+  STATUS_CATEGORIES,
+  statusSplit,
+  timelineFilter,
   timelineRange,
+  warningOf,
   zoomFor,
   ZOOMS,
   type Bar,
   type DragEdge,
   type GroupBy,
+  type StatusCategory,
   type TimelineGroup,
   type Zoom,
 } from "../timeline";
-import type { Task } from "../types";
+import type { Task, TaskInput } from "../types";
+import { TimelinePeek } from "./timeline-peek";
 
 const ROW = 40;
-const GROUP_ROW = 36;
+const GROUP_ROW = 44;
+const CREATE_ROW = 36;
 const ZOOM_KEY = "p3.timeline.zoom";
+const LIST_KEY = "p3.timeline.list";
+const SETTINGS_KEY = "p3.timeline.settings";
+const NO_DAYS: Record<number, Pick<Task, "start" | "due">> = {};
 
-type Row = { kind: "group"; group: TimelineGroup; y: number } | { kind: "task"; task: Task; bar?: Bar; y: number; index: number };
+type TaskRow = { kind: "task"; task: Task; bar?: Bar; y: number; index: number };
+type Row = { kind: "group"; group: TimelineGroup; y: number } | TaskRow | { kind: "create"; group: TimelineGroup; y: number };
+
+/** Each kind of status: its words, and the colour of its part in a phase's progress bar. */
+const CATEGORY: Record<StatusCategory, { ar: string; en: string; tone: StatusTone }> = {
+  todo: { ar: "لم تبدأ", en: "To do", tone: "todo" },
+  doing: { ar: "قيد العمل", en: "In progress", tone: "progress" },
+  blocked: { ar: "متوقفة", en: "Blocked", tone: "blocked" },
+  done: { ar: "مكتملة", en: "Done", tone: "done" },
+};
+
+const readLocal = <T,>(key: string, fallback: T): T => {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? (JSON.parse(v) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const writeLocal = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+};
 
 interface Props {
   project: Project;
   tasks: Task[];
+  /** Every task of the project, for the links and the side panel (`tasks` may be narrowed by the board's filter). */
+  allTasks?: Task[];
   users: User[];
   sprints: Sprint[];
   user: User;
   today: string;
   reload: () => void;
+  /** Changes a task's status (the board's own move, with its questions: why blocked, approval). */
+  onMove: (task: Task, to: string) => void;
   /** The board's filter (a person, late…) narrowed `tasks`: an empty timeline says so instead of "no tasks yet". */
   narrowed?: boolean;
 }
 
 /**
- * The project's timeline (the client, 29 November 2026: "just like Jira, a timeline to see what and when and who"):
- * every task is a bar from its start to its due day, in rows by phase, person or sprint, under a calendar of months and
- * days, with today, the sprints, the late part of each late task, and an arrow to each task that waits for another (red
- * when the plan can't work). A bar or a row opens its task. Whoever may change due days drags a bar to move the task,
- * or one of its ends to change the start or the due day (with a mouse; on a phone the bars only open their task).
+ * The project's timeline, like Jira's (the client, 29–30 November 2026: "a timeline to see what, when and who … make it
+ * just like Jira's"). Each task is a bar from its start to its due day, in rows by phase (with the phase's progress),
+ * person or sprint, under a calendar of months and days with today, the sprints and the weekends. Above it: a search, a
+ * filter by kind of status and the view settings; in its corner: Today and the time scale.
+ *
+ * - Pressing a task (its bar or its row) opens it in a side panel, where its status, person and days change; Ctrl or ⌘
+ *   with the press opens its full page.
+ * - Whoever may change due days drags a bar to move it, or an end to change its start or due day (with a mouse).
+ * - A task without days: a faint bar follows the mouse on its row, and a press schedules it there (a working week).
+ * - The dots at the ends of a bar link tasks: drag from a bar's end to another task and that one waits for it (from its
+ *   start: this one waits for the other). Pressing an arrow shows the link and removes it.
+ * - "+ Task" at the end of a group adds one there, in place.
+ *
  * In Arabic the time runs from right to left, like the text.
  */
-export function Timeline({ project, tasks, users, sprints, user, today, reload, narrowed }: Props) {
+export function Timeline({ project, tasks, allTasks, users, sprints, user, today, reload, onMove, narrowed }: Props) {
   const { tr, lang, day } = useFmt();
   const rtl = lang === "ar";
   const toast = useToast();
   const may = useMay();
-  const canDrag = canManageTasks(user, project) && may(user, "change_due") && project.state !== "done";
+  const manage = canManageTasks(user, project) && project.state !== "done";
+  const canDrag = manage && may(user, "change_due");
+  const everyTask = allTasks ?? tasks;
 
-  // Days saved by a drag show at once, until the reloaded tasks arrive (a new `tasks` list drops them).
+  // Days saved by a drag or a click show at once, until the reloaded tasks arrive (a new `tasks` list drops them).
   const [pending, setPending] = useState<{ of: Task[]; days: Record<number, Pick<Task, "start" | "due">> }>({ of: tasks, days: {} });
-  const shown = useMemo(() => {
-    const over = pending.of === tasks ? pending.days : {};
-    return tasks.map((t) => (over[t.id] ? { ...t, ...over[t.id] } : t));
-  }, [tasks, pending]);
+  const over = useMemo(() => (pending.of === tasks ? pending.days : NO_DAYS), [pending, tasks]);
+  const shown = useMemo(() => tasks.map((t) => (over[t.id] ? { ...t, ...over[t.id] } : t)), [tasks, over]);
 
+  // ---- the view: grouping, search, status filter, settings, the list's width ----
   const [groupBy, setGroupBy] = useState<GroupBy>(project.phases.length ? "phase" : "person");
   const [closed, setClosed] = useState<string[]>([]);
+  const [q, setQ] = useState("");
+  const [cats, setCats] = useState<StatusCategory[]>([]);
+  const [settings, setSettingsState] = useState(() => readLocal(SETTINGS_KEY, { links: true, progress: true }));
+  const setSettings = (next: typeof settings) => {
+    setSettingsState(next);
+    writeLocal(SETTINGS_KEY, next);
+  };
+  const [listW, setListW] = useState(() => readLocal(LIST_KEY, 288));
+
   const bars = useMemo(() => new Map(shown.map((t) => [t.id, barOf(project, t, today)])), [shown, project, today]);
   const range = useMemo(() => timelineRange(project, [...bars.values()].filter((b): b is Bar => !!b), sprints, today), [project, bars, sprints, today]);
   const [zoom, setZoomState] = useState<Zoom>(() => {
-    try {
-      const saved = localStorage.getItem(ZOOM_KEY) as Zoom | null;
-      if (saved && ZOOMS.includes(saved)) return saved;
-    } catch {}
-    return zoomFor(range.days);
+    const saved = readLocal<Zoom | null>(ZOOM_KEY, null);
+    return saved && ZOOMS.includes(saved) ? saved : zoomFor(range.days);
   });
   const setZoom = (z: Zoom) => {
     setZoomState(z);
-    try {
-      localStorage.setItem(ZOOM_KEY, z);
-    } catch {}
+    writeLocal(ZOOM_KEY, z);
   };
   const dw = DAY_WIDTH[zoom];
+
   // The calendar always fills the box: when the range is narrower than the screen, more days are added at its end.
   const scroller = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -107,17 +163,48 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload, 
   const x = (d: string) => dayX(range.from, d, dw);
 
   const members = users.filter((u) => project.member_ids.includes(u.id) || tasks.some((t) => t.assignee_id === u.id));
-  // Who: the board's team faces above choose a person (?assignee=), for every view at once.
-  const filtered = shown;
+  const filtered = timelineFilter(project, shown, q, cats);
   const groups = groupTasks(filtered, groupBy, project, sprints, members);
   const undated = filtered.filter((t) => !bars.get(t.id)).length;
+  const links = dependencyLinks(project, shown, today);
+
+  // ---- adding a task in place ("+ Task" at the end of a group) ----
+  const [adding, setAdding] = useState<{ key: string; title: string; busy?: boolean } | null>(null);
+  /** "+ Task" at the end of a group: for the managers; not in an ended sprint (it takes no new tasks). */
+  const createIn = (g: TimelineGroup) => {
+    if (!manage) return false;
+    if (groupBy === "sprint") return g.key === "none" || !sprints.find((sp) => String(sp.id) === g.key)?.closed_at;
+    return true;
+  };
+  const create = async () => {
+    if (!adding?.title.trim()) return;
+    const k = adding.key;
+    const input: TaskInput = { title: adding.title.trim(), priority: "medium" };
+    if (k !== "none" && k !== "all") {
+      if (groupBy === "phase") input.phase_id = Number(k);
+      if (groupBy === "person") input.assignee_id = Number(k);
+      if (groupBy === "sprint") input.sprint_id = Number(k);
+    }
+    setAdding({ ...adding, busy: true });
+    try {
+      const t = await tasksApi.createTask(project.id, input);
+      toast(tr(`أُضيفت ${t.code}.`, `${t.code} added.`));
+      setAdding({ key: k, title: "" });
+      reload();
+    } catch (e) {
+      toast(errorText(e, tr), "danger");
+      setAdding({ ...adding, busy: false });
+    }
+  };
 
   // The rows, top to bottom, with where each one starts (for the arrows).
   const rows: Row[] = [];
   let y = 0;
   let index = 0;
-  for (const g of groups) {
-    if (groupBy !== "none") {
+  // An empty timeline (no tasks yet, nothing searched) still offers "+ Task" to whoever may add one.
+  const groupsShown: TimelineGroup[] = groups.length || !manage || q || cats.length ? groups : [{ key: "all", tasks: [] }];
+  for (const g of groupsShown) {
+    if (groupBy !== "none" && g.key !== "all") {
       rows.push({ kind: "group", group: g, y });
       y += GROUP_ROW;
     }
@@ -126,8 +213,38 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload, 
       rows.push({ kind: "task", task: t, bar: bars.get(t.id), y, index: index++ });
       y += ROW;
     }
+    if (createIn(g)) {
+      rows.push({ kind: "create", group: g, y });
+      y += CREATE_ROW;
+    }
   }
   const height = y;
+  const rowOf = new Map(rows.filter((r): r is TaskRow => r.kind === "task").map((r) => [r.task.id, r]));
+
+  // ---- the side panel ----
+  const [peek, setPeek] = useState<number>();
+  const peeked = peek ? everyTask.map((t) => (over[t.id] ? { ...t, ...over[t.id] } : t)).find((t) => t.id === peek) : undefined;
+  /** A plain press opens the side panel; with Ctrl, ⌘, Shift or the middle button the link opens the full page. */
+  const openPeek = (e: React.MouseEvent, id: number) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setPeek(id);
+  };
+
+  // ---- saving new days (a drag, or a click on an empty row) ----
+  const saveDays = async (t: Task, patch: { start?: string; due?: string }) => {
+    const next = { start: patch.start ?? t.start, due: patch.due ?? t.due };
+    setPending({ of: tasks, days: { ...over, [t.id]: next } });
+    try {
+      await tasksApi.updateTask(t.id, patch);
+      const when = next.start && next.due && next.start !== next.due ? `${day(next.start)} – ${day(next.due)}` : day(next.due ?? next.start);
+      toast(tr(`مواعيد ${t.code} الآن: ${when}`, `${t.code} now runs ${when}`));
+      reload();
+    } catch (err) {
+      setPending({ of: tasks, days: {} });
+      toast(errorText(err, tr), "danger");
+    }
+  };
 
   // ---- dragging a bar (mouse only) ----
   const [drag, setDrag] = useState<{ id: number; edge: DragEdge; days: number }>();
@@ -142,38 +259,123 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload, 
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     dragStart.current = { id: t.id, edge, x: e.clientX, moved: false };
   };
-  const onMove = (e: React.PointerEvent) => {
+  const onMoveBar = (e: React.PointerEvent) => {
     const s = dragStart.current;
     if (!s) return;
     const dx = (e.clientX - s.x) * (rtl ? -1 : 1);
     if (Math.abs(dx) > 3) s.moved = true;
-    const days = Math.round(dx / dw);
-    if (s.moved && (drag?.days !== days || drag.id !== s.id)) setDrag({ id: s.id, edge: s.edge, days });
+    const d = Math.round(dx / dw);
+    if (s.moved && (drag?.days !== d || drag.id !== s.id)) setDrag({ id: s.id, edge: s.edge, days: d });
   };
-  const onUp = async (t: Task) => {
+  const onUp = (t: Task) => {
     const s = dragStart.current;
     dragStart.current = undefined;
     if (!s) return;
-    const days = drag?.id === t.id ? drag.days : 0;
+    const d = drag?.id === t.id ? drag.days : 0;
     setDrag(undefined);
     if (!s.moved) return;
     justDragged.current = true;
     setTimeout(() => (justDragged.current = false), 0);
     const bar = bars.get(t.id);
-    const patch = bar && dragPatch(t, bar, s.edge, days);
-    if (!patch) return;
-    const next = { start: patch.start ?? t.start, due: patch.due ?? t.due };
-    setPending({ of: tasks, days: { ...(pending.of === tasks ? pending.days : {}), [t.id]: next } });
+    const patch = bar && dragPatch(t, bar, s.edge, d);
+    if (patch) saveDays(t, patch);
+  };
+
+  // ---- scheduling a task with no days: a faint bar follows the mouse; a press places it ----
+  const [ghost, setGhost] = useState<{ id: number; day: string }>();
+  const dayAt = (e: React.PointerEvent | React.MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const offset = rtl ? r.right - e.clientX : e.clientX - r.left;
+    return addDays(range.from, Math.max(0, Math.floor(offset / dw)));
+  };
+
+  // ---- linking tasks by dragging from a bar's end dot ----
+  const [linking, setLinking] = useState<{ from: Task; side: "start" | "end"; x0: number; y0: number; x: number; y: number }>();
+  const startLink = (e: React.PointerEvent, t: Task, side: "start" | "end") => {
+    if (!manage || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setLinking({ from: t, side, x0: r.left + r.width / 2, y0: r.top + r.height / 2, x: e.clientX, y: e.clientY });
+  };
+  const moveLink = (e: React.PointerEvent) => linking && setLinking({ ...linking, x: e.clientX, y: e.clientY });
+  const endLink = async (e: React.PointerEvent) => {
+    const l = linking;
+    setLinking(undefined);
+    if (!l) return;
+    const id = Number((document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-task-bar]")?.dataset.taskBar);
+    const target = everyTask.find((t) => t.id === id);
+    if (!target || target.id === l.from.id) return;
+    // From a bar's end: the other task waits for this one. From its start: this one waits for the other.
+    const [waiting, first] = l.side === "end" ? [target, l.from] : [l.from, target];
+    const ok = canLink(waiting, first, everyTask, LIMITS.dependencies);
+    if (ok !== "ok") {
+      const why = {
+        self: tr("لا تنتظر المهمة نفسها.", "A task can't wait for itself."),
+        already: tr(`${waiting.code} تنتظر ${first.code} من قبل.`, `${waiting.code} already waits for ${first.code}.`),
+        limit: tr(`تنتظر ${waiting.code} أكبر عدد ممكن من المهام.`, `${waiting.code} already waits for the most tasks it can.`),
+        loop: tr("لا يمكن: كل مهمة منهما ستنتظر الأخرى.", "Can't: each would wait for the other."),
+      }[ok];
+      toast(why, "info");
+      return;
+    }
     try {
-      await tasksApi.updateTask(t.id, patch);
-      const when = next.start && next.due && next.start !== next.due ? `${day(next.start)} – ${day(next.due)}` : day(next.due ?? next.start);
-      toast(tr(`مواعيد ${t.code} الآن: ${when}`, `${t.code} now runs ${when}`));
+      await tasksApi.setDependencies(waiting.id, [...(waiting.depends_on ?? []), first.id]);
+      toast(tr(`${waiting.code} تنتظر الآن ${first.code}.`, `${waiting.code} now waits for ${first.code}.`));
       reload();
     } catch (err) {
-      setPending({ of: tasks, days: {} });
       toast(errorText(err, tr), "danger");
     }
   };
+
+  // ---- an arrow pressed: what it links, and removing it ----
+  const [arrow, setArrow] = useState<{ from: number; to: number; x: number; y: number }>();
+  const unlink = async (fromId: number, toId: number) => {
+    const waiting = everyTask.find((t) => t.id === toId);
+    setArrow(undefined);
+    if (!waiting) return;
+    try {
+      await tasksApi.setDependencies(waiting.id, (waiting.depends_on ?? []).filter((d) => d !== fromId));
+      toast(tr("أُزيل الارتباط.", "Link removed."));
+      reload();
+    } catch (err) {
+      toast(errorText(err, tr), "danger");
+    }
+  };
+  useEffect(() => {
+    if (!arrow) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      if (e instanceof PointerEvent && (e.target as HTMLElement).closest("[data-arrow-menu]")) return;
+      setArrow(undefined);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [arrow]);
+
+  // ---- the view settings menu ----
+  const [menu, setMenu] = useState(false);
+  const menuBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menuBox.current?.contains(e.target as Node)) setMenu(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [menu]);
+
+  // ---- resizing the list of tasks (the line between it and the calendar) ----
+  const resizing = useRef<{ x: number; w: number }>(undefined);
 
   // ---- scrolling to today ----
   const toToday = (smooth = true) => {
@@ -189,21 +391,28 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload, 
   if (!tasks.length && narrowed) {
     return <Empty title={tr("لا مهام تطابق هذا العرض", "No tasks match this view")} body={tr("أزل شيئاً من العرض فوق اللوحة لترى مهاماً أكثر.", "Remove something from the view above the board to see more tasks.")} />;
   }
-  if (!tasks.length) {
-    return <Empty title={tr("لا مهام بعد", "No tasks yet")} body={tr("أضف مهاماً بمواعيد بدء وتسليم لتظهر على الجدول الزمني.", "Add tasks with start and due days to see them on the timeline.")} />;
+  if (!tasks.length && !manage) {
+    return <Empty title={tr("لا مهام بعد", "No tasks yet")} body={tr("حين تُضاف مهام إلى المشروع تظهر هنا على الجدول الزمني.", "When tasks are added to the project, they show here on the timeline.")} />;
   }
 
   const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : tr("غير مُسندة", "Unassigned"));
+  const groupText = (g: TimelineGroup): string => {
+    if (g.key === "all") return tr("كل المهام", "All tasks");
+    if (groupBy === "phase") return g.key === "none" ? tr("بلا مرحلة", "No phase") : project.phases.find((p) => String(p.id) === g.key)?.name ?? "-";
+    if (groupBy === "sprint") return sprints.find((sp) => String(sp.id) === g.key)?.name ?? tr("قائمة الانتظار", "Backlog");
+    return nameOf(users.find((u) => String(u.id) === g.key));
+  };
   const groupLabel = (g: TimelineGroup): React.ReactNode => {
     if (groupBy === "phase") return g.key === "none" ? tr("بلا مرحلة", "No phase") : project.phases.find((p) => String(p.id) === g.key)?.name;
     if (groupBy === "sprint") {
-      const s = sprints.find((x) => String(x.id) === g.key);
+      const s = sprints.find((sp) => String(sp.id) === g.key);
       return s ? `${s.name}${s.closed_at ? tr(" · منتهية", " · ended") : ""}` : tr("قائمة الانتظار", "Backlog");
     }
+    if (groupBy === "none") return tr("كل المهام", "All tasks");
     const u = users.find((p) => String(p.id) === g.key);
     return (
       <span className="flex min-w-0 items-center gap-2">
-        {u && <Avatar user={u} size="sm" />}
+        {u && <Avatar user={u} size="sm" className="size-5 text-[10px]" />}
         <span className="truncate">{nameOf(u)}</span>
       </span>
     );
@@ -212,40 +421,579 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload, 
   const [top, bottom] = HEADER_UNITS[zoom];
   const topCells = segments(range.from, to, top);
   const bottomCells = segments(range.from, to, bottom);
-  const monthF = new Intl.DateTimeFormat(rtl ? "ar-IQ-u-nu-latn" : "en-GB", { month: "long", year: "numeric" });
-  const shortMonthF = new Intl.DateTimeFormat(rtl ? "ar-IQ-u-nu-latn" : "en-GB", { month: zoom === "quarters" ? "short" : "long" });
+  const locale = rtl ? "ar-IQ-u-nu-latn" : "en-GB";
+  const monthF = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
+  const shortMonthF = new Intl.DateTimeFormat(locale, { month: zoom === "quarters" ? "short" : "long" });
   const asDate = (d: string) => new Date(d + "T00:00:00");
   const topLabel = (d: string) => {
     if (top === "month") return monthF.format(asDate(d));
-    const q = Math.floor(asDate(d).getMonth() / 3) + 1;
-    return tr(`الربع ${q} · ${asDate(d).getFullYear()}`, `Q${q} ${asDate(d).getFullYear()}`);
+    const qn = Math.floor(asDate(d).getMonth() / 3) + 1;
+    return tr(`الربع ${qn} · ${asDate(d).getFullYear()}`, `Q${qn} ${asDate(d).getFullYear()}`);
   };
-  const links = dependencyLinks(project, filtered, today);
-  const rowOf = new Map(rows.filter((r) => r.kind === "task").map((r) => [(r as Extract<Row, { kind: "task" }>).task.id, r]));
   const headerH = sprints.length ? 74 : 52;
   const zoomWords: Record<Zoom, [string, string]> = { weeks: ["أسابيع", "Weeks"], months: ["أشهر", "Months"], quarters: ["أرباع", "Quarters"] };
-  const tones = [...new Set(project.statuses.map((s) => s.tone))];
+  // The weekend (Friday and Saturday in Iraq), shaded when the days are wide enough to see.
+  const weekend = zoom === "weeks" ? segments(range.from, to, "day").filter((c) => [5, 6].includes(asDate(c.start).getDay())) : [];
+  const allOpen = closed.length === 0;
+
+  /** A phase's progress: a bar in four parts (done, in progress, blocked, not started). */
+  const progress = (g: TimelineGroup, className?: string) => {
+    const split = statusSplit(project, g.tasks);
+    const n = g.tasks.length || 1;
+    return (
+      <span
+        role="img"
+        aria-label={tr(
+          `مكتملة ${split.done}، قيد العمل ${split.doing}، متوقفة ${split.blocked}، لم تبدأ ${split.todo}`,
+          `${split.done} done, ${split.doing} in progress, ${split.blocked} blocked, ${split.todo} to do`,
+        )}
+        className={cn("flex h-1.5 overflow-hidden rounded-full bg-line", className)}
+      >
+        {(["done", "doing", "blocked"] as const).map((c) => split[c] > 0 && <span key={c} className={TONE_CLASS[CATEGORY[c].tone].bar} style={{ width: `${(split[c] / n) * 100}%` }} />)}
+      </span>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-[13px] text-muted">
-            {tr("التجميع حسب", "Group by")}
-            <Select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)} className="h-9 w-auto text-text">
-              {project.phases.length > 0 && <option value="phase">{tr("المرحلة", "Phase")}</option>}
-              <option value="person">{tr("الشخص", "Person")}</option>
-              {project.uses_sprints && <option value="sprint">{tr("الدورة", "Sprint")}</option>}
-              <option value="none">{tr("بلا تجميع", "Nothing")}</option>
-            </Select>
-          </label>
+      {/* ---- the toolbar: search, status, grouping, view settings ---- */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex items-center">
+          <Search size={15} aria-hidden="true" className="pointer-events-none absolute start-2.5 text-muted" />
+          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("ابحث في الجدول", "Search the timeline")} aria-label={tr("ابحث في الجدول الزمني", "Search the timeline")} className="h-9 w-48 ps-8 sm:w-56" />
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" pill onClick={() => toToday()}>
-            <Crosshair size={14} aria-hidden="true" />
-            {tr("اليوم", "Today")}
-          </Button>
-          <div role="radiogroup" aria-label={tr("مقياس الوقت", "Time scale")} className="flex gap-0.5 rounded-full bg-chip p-0.5">
+        <div role="group" aria-label={tr("الحالة", "Status")} className="flex flex-wrap items-center gap-1">
+          {STATUS_CATEGORIES.map((c) => {
+            const on = cats.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setCats(on ? cats.filter((k) => k !== c) : [...cats, c])}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[13px] transition-colors",
+                  on ? "border-accent bg-accent-soft font-semibold text-accent-ink" : "border-line text-muted hover:border-accent hover:text-text",
+                )}
+              >
+                <span aria-hidden="true" className={cn("size-2 rounded-full", TONE_CLASS[CATEGORY[c].tone].bar)} />
+                {tr(CATEGORY[c].ar, CATEGORY[c].en)}
+              </button>
+            );
+          })}
+        </div>
+        <label className="flex items-center gap-2 text-[13px] text-muted">
+          {tr("التجميع حسب", "Group by")}
+          <Select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)} className="h-9 w-auto text-text">
+            {project.phases.length > 0 && <option value="phase">{tr("المرحلة", "Phase")}</option>}
+            <option value="person">{tr("الشخص", "Person")}</option>
+            {project.uses_sprints && <option value="sprint">{tr("الدورة", "Sprint")}</option>}
+            <option value="none">{tr("بلا تجميع", "Nothing")}</option>
+          </Select>
+        </label>
+        <div ref={menuBox} className="relative ms-auto">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-[13px] font-medium hover:border-accent"
+          >
+            <Settings2 size={15} aria-hidden="true" />
+            {tr("إعدادات العرض", "View settings")}
+          </button>
+          {menu && (
+            <div role="menu" aria-label={tr("إعدادات العرض", "View settings")} className="absolute end-0 top-full z-50 mt-1 flex w-60 flex-col rounded-xl border border-line bg-card p-1 shadow-xl">
+              {(
+                [
+                  ["links", tr("الارتباطات (الأسهم)", "Links (arrows)")],
+                  ["progress", tr("تقدّم المجموعات", "Group progress")],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={settings[k]}
+                  onClick={() => setSettings({ ...settings, [k]: !settings[k] })}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-chip"
+                >
+                  {label}
+                  <span className={cn("flex size-4 items-center justify-center rounded border", settings[k] ? "border-accent bg-accent text-on-accent" : "border-line-strong")}>
+                    {settings[k] && <Check size={12} aria-hidden="true" />}
+                  </span>
+                </button>
+              ))}
+              {groupBy !== "none" && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setClosed(allOpen ? groups.map((g) => g.key) : []);
+                    setMenu(false);
+                  }}
+                  className="mt-1 rounded-lg border-t border-line px-2.5 py-2 text-start text-sm hover:bg-chip"
+                >
+                  {allOpen ? tr("اطوِ كل المجموعات", "Collapse all") : tr("وسّع كل المجموعات", "Expand all")}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="relative">
+        <div
+          ref={scroller}
+          role="region"
+          aria-label={tr("الجدول الزمني للمهام", "Task timeline")}
+          className={cn("relative max-h-[72vh] overflow-auto overscroll-x-contain rounded-xl border border-line bg-card [--tl-list:9.5rem] sm:[--tl-list:var(--tl-list-w)]", linking && "cursor-crosshair select-none")}
+          style={{ "--tl-list-w": `${listW}px` } as React.CSSProperties}
+        >
+          <div className="relative pb-12" style={{ width: `calc(var(--tl-list) + ${width}px)` }}>
+            {/* ---- the calendar ---- */}
+            <div className="sticky top-0 z-30 flex border-b border-line bg-card" style={{ height: headerH }}>
+              <div ref={list} className="sticky start-0 z-40 w-(--tl-list) shrink-0 border-e border-line bg-card text-xs font-semibold text-muted">
+                <span className="absolute start-4 top-[31px]">{tr("العمل", "Work")}</span>
+                {sprints.length > 0 && <span className="absolute start-4 top-[55px] text-[10px] font-medium text-faint">{tr("الدورات", "Sprints")}</span>}
+                {/* The line between the list and the calendar: drag it to make the list wider or narrower. */}
+                <button
+                  type="button"
+                  aria-label={tr("غيّر عرض قائمة المهام (بالسحب أو بالسهمين)", "Resize the task list (drag, or the arrow keys)")}
+                  onKeyDown={(e) => {
+                    const step = (e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0) * (rtl ? -1 : 1) * 16;
+                    if (!step) return;
+                    e.preventDefault();
+                    const w = Math.min(480, Math.max(180, listW + step));
+                    setListW(w);
+                    writeLocal(LIST_KEY, w);
+                  }}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                    resizing.current = { x: e.clientX, w: listW };
+                  }}
+                  onPointerMove={(e) => {
+                    const r = resizing.current;
+                    if (r) setListW(Math.min(480, Math.max(180, r.w + (e.clientX - r.x) * (rtl ? -1 : 1))));
+                  }}
+                  onPointerUp={() => {
+                    resizing.current = undefined;
+                    writeLocal(LIST_KEY, listW);
+                  }}
+                  className="absolute inset-y-0 -end-1 hidden w-2 cursor-col-resize hover:bg-accent/30 focus-visible:bg-accent/40 focus-visible:outline-none sm:block"
+                ></button>
+              </div>
+              <div className="relative shrink-0" style={{ width }}>
+                {topCells.map((c) => (
+                  <div key={c.start} className="absolute top-0 flex h-6 items-center overflow-hidden border-s border-line px-2 text-xs font-semibold whitespace-nowrap" style={{ insetInlineStart: x(c.start), width: c.days * dw }}>
+                    {c.days * dw >= 60 && topLabel(c.start)}
+                  </div>
+                ))}
+                {bottomCells.map((c) => {
+                  const d = asDate(c.start);
+                  const isToday = c.start === today && bottom === "day";
+                  return (
+                    <div
+                      key={c.start}
+                      className={cn("absolute top-6 flex h-[26px] items-center justify-center overflow-hidden border-s border-line/70 text-[11px] whitespace-nowrap text-muted tabular-nums", bottom !== "day" && "justify-start px-1.5")}
+                      style={{ insetInlineStart: x(c.start), width: c.days * dw }}
+                    >
+                      {bottom === "day" ? (
+                        <span className={cn(isToday && "font-bold text-accent-ink", [5, 6].includes(d.getDay()) && !isToday && "text-faint")}>{d.getDate()}</span>
+                      ) : bottom === "week" ? (
+                        c.days >= 4 && d.getDate()
+                      ) : (
+                        c.days * dw >= 30 && shortMonthF.format(d)
+                      )}
+                    </div>
+                  );
+                })}
+                {/* The sprints, under the days. */}
+                {sprints.map((s) => (
+                  <div
+                    key={s.id}
+                    title={`${s.name}: ${day(s.start)} – ${day(s.end)}`}
+                    className={cn("absolute top-[54px] flex h-[16px] items-center overflow-hidden rounded-[4px] px-1.5 text-[10px] font-semibold whitespace-nowrap", s.closed_at ? "bg-chip text-faint" : "bg-accent-soft text-accent-ink")}
+                    style={{ insetInlineStart: x(s.start) + 1, width: (daysBetween(s.start, s.end) + 1) * dw - 2 }}
+                  >
+                    {s.name}
+                  </div>
+                ))}
+                <span className="absolute bottom-0 z-10 rounded-t-[4px] border border-b-0 border-dashed border-line-strong bg-card px-1 text-[10px] leading-4 text-muted" style={{ insetInlineStart: x(project.end) + dw }}>
+                  {tr("نهاية المشروع", "Project end")}
+                </span>
+                <span className="absolute bottom-0 z-10 -translate-x-1/2 rounded-t-[4px] bg-accent px-1 text-[10px] leading-4 font-semibold text-on-accent rtl:translate-x-1/2" style={{ insetInlineStart: x(today) + dw / 2 }}>
+                  {tr("اليوم", "Today")}
+                </span>
+              </div>
+            </div>
+
+            {/* ---- behind the bars: weekends, week lines, the open sprint, the project's end, today ---- */}
+            <div aria-hidden="true" className="pointer-events-none absolute z-0" style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height }}>
+              {weekend.map((c) => (
+                <span key={c.start} className="absolute inset-y-0 bg-chip/45" style={{ insetInlineStart: x(c.start), width: dw }} />
+              ))}
+              {(bottom === "day" ? segments(range.from, to, "week") : bottomCells).map((c) => (
+                <span key={c.start} className="absolute inset-y-0 border-s border-line/60" style={{ insetInlineStart: x(c.start) }} />
+              ))}
+              {sprints
+                .filter((s) => !s.closed_at && s.start <= today && today <= s.end)
+                .map((s) => (
+                  <span key={s.id} className="absolute inset-y-0 bg-accent-soft/30" style={{ insetInlineStart: x(s.start), width: (daysBetween(s.start, s.end) + 1) * dw }} />
+                ))}
+              <span className="absolute inset-y-0 border-s-2 border-dashed border-line-strong" style={{ insetInlineStart: x(project.end) + dw }} />
+              <span className="absolute inset-y-0 w-0.5 bg-accent" style={{ insetInlineStart: x(today) + dw / 2 - 1 }} />
+            </div>
+
+            {/* ---- the rows ---- */}
+            {rows.map((r) => {
+              if (r.kind === "group") {
+                const g = r.group;
+                const open = !closed.includes(g.key);
+                const span = groupSpan(project, g.tasks, today);
+                const split = statusSplit(project, g.tasks);
+                return (
+                  <div key={`g-${g.key}`} className="flex border-b border-line bg-card-2/70" style={{ height: GROUP_ROW }}>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setClosed(open ? [...closed, g.key] : closed.filter((k) => k !== g.key))}
+                      className="sticky start-0 z-20 flex w-(--tl-list) shrink-0 items-center gap-2 border-e border-line bg-card-2 px-3 text-start hover:bg-chip"
+                    >
+                      <ChevronDown size={14} aria-hidden="true" className={cn("shrink-0 text-muted transition-transform", !open && (rtl ? "rotate-90" : "-rotate-90"))} />
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="flex items-center gap-2 text-[13px] font-semibold">
+                          <span className="min-w-0 flex-1 truncate">{groupLabel(g)}</span>
+                          <span className="shrink-0 text-[11px] font-normal text-muted tabular-nums">{tr(`${split.done}/${g.tasks.length}`, `${split.done}/${g.tasks.length}`)}</span>
+                        </span>
+                        {settings.progress && progress(g)}
+                      </span>
+                    </button>
+                    <div className="relative shrink-0" style={{ width }}>
+                      {span && (
+                        // The group's span, like a Jira epic: from its first start to its last due day, in its progress colours.
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-1/2 flex h-3.5 -translate-y-1/2 overflow-hidden rounded-md border border-text/15 bg-text/10"
+                          style={{ insetInlineStart: x(span.start), width: (daysBetween(span.start, span.end) + 1) * dw }}
+                        >
+                          {settings.progress &&
+                            (["done", "doing", "blocked"] as const).map((c) => split[c] > 0 && <span key={c} className={cn("opacity-70", TONE_CLASS[CATEGORY[c].tone].bar)} style={{ width: `${(split[c] / g.tasks.length) * 100}%` }} />)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+
+              if (r.kind === "create") {
+                const g = r.group;
+                const on = adding?.key === g.key;
+                return (
+                  <div key={`c-${g.key}`} className="flex border-b border-line/70" style={{ height: CREATE_ROW }}>
+                    <div className="sticky start-0 z-20 flex w-(--tl-list) shrink-0 items-center border-e border-line bg-card px-2">
+                      {on ? (
+                        <form
+                          className="flex w-full items-center gap-1"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            create();
+                          }}
+                        >
+                          <Input
+                            ref={(el) => el?.focus()}
+                            value={adding.title}
+                            disabled={adding.busy}
+                            onChange={(e) => setAdding({ ...adding, title: e.target.value })}
+                            onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
+                            onBlur={() => !adding.title.trim() && setAdding(null)}
+                            maxLength={LIMITS.title}
+                            placeholder={tr("ماذا يجب أن يُنجز؟", "What needs to be done?")}
+                            aria-label={tr("عنوان المهمة الجديدة", "New task's title")}
+                            className="h-8 text-[13px]"
+                          />
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setAdding({ key: g.key, title: "" })}
+                          aria-label={tr(`أضف مهمة إلى «${groupText(g)}»`, `Add a task to "${groupText(g)}"`)}
+                          className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-[13px] text-muted hover:bg-chip hover:text-text"
+                        >
+                          <Plus size={14} aria-hidden="true" />
+                          {tr("مهمة", "Task")}
+                        </button>
+                      )}
+                    </div>
+                    <div className="shrink-0" style={{ width }} />
+                  </div>
+                );
+              }
+
+              const t = r.task;
+              const status = statusOf(project, t.status);
+              const tone: StatusTone = status?.tone ?? "new";
+              const assignee = users.find((u) => u.id === t.assignee_id);
+              const href = `/tasks/${t.id}`;
+              const bar = r.bar && barNow(t, r.bar);
+              const left = bar ? x(bar.start) : 0;
+              const w = bar ? (daysBetween(bar.start, bar.end) + 1) * dw : 0;
+              const inside = w >= 84;
+              const dragging = drag?.id === t.id;
+              const above = r.index > 2;
+              const dates = bar ? (bar.start === bar.end ? day(bar.end) : `${day(bar.start)} – ${day(bar.end)}`) : tr("بلا مواعيد", "No dates");
+              const warn = warningOf(links, t, bar);
+              const lateW = bar && bar.late > 0 ? Math.max(0, daysBetween(bar.end, today)) * dw : 0;
+              const selected = peek === t.id;
+              return (
+                <div key={t.id} className={cn("group/row relative flex border-b border-line/70 hover:z-[5] hover:bg-chip/40", selected && "bg-accent-soft/40")} style={{ height: ROW }}>
+                  {/* The task's name: a press opens it beside the timeline (Ctrl or ⌘: its full page). */}
+                  <Link
+                    href={href}
+                    onClick={(e) => openPeek(e, t.id)}
+                    className={cn("sticky start-0 z-20 flex w-(--tl-list) shrink-0 items-center gap-2 border-e border-line bg-card ps-4 pe-3 group-hover/row:bg-card-2", selected && "bg-accent-soft")}
+                  >
+                    <SquareCheckBig size={14} aria-hidden="true" className={cn("hidden shrink-0 sm:block", TONE_CLASS[tone].text)} />
+                    <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full sm:hidden", TONE_CLASS[tone].bar)} />
+                    <span className="hidden shrink-0 text-[11px] text-muted sm:inline" dir="ltr">
+                      {t.code}
+                    </span>
+                    <span className={cn("min-w-0 flex-1 truncate text-[13px] font-medium", categoryOf(tone) === "done" && "text-muted line-through decoration-muted/50")} dir="auto">
+                      <span className="sr-only sm:hidden">{t.code} </span>
+                      {t.title}
+                    </span>
+                    {warn && <AlertTriangle size={13} aria-label={warn === "late" ? tr("متأخرة", "Late") : tr("تبدأ قبل أن تنتهي التي تنتظرها", "Starts before what it waits for ends")} className="shrink-0 text-danger" />}
+                    {assignee && <Avatar user={assignee} size="sm" className="hidden size-5 text-[10px] sm:inline-flex" />}
+                  </Link>
+
+                  <div
+                    className="relative shrink-0"
+                    style={{ width }}
+                    {...(!bar && canDrag
+                      ? {
+                          onPointerMove: (e: React.PointerEvent) => e.pointerType === "mouse" && setGhost({ id: t.id, day: dayAt(e) }),
+                          onPointerLeave: () => setGhost(undefined),
+                          onClick: (e: React.MouseEvent) => {
+                            const d = dayAt(e);
+                            setGhost(undefined);
+                            saveDays(t, scheduleAt(d));
+                          },
+                        }
+                      : {})}
+                  >
+                    {!bar ? (
+                      canDrag ? (
+                        ghost?.id === t.id ? (
+                          // A task with no days: where a press would place it.
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 flex h-[26px] -translate-y-1/2 items-center justify-center rounded-md border-2 border-dashed border-accent/60 bg-accent-soft/40 text-[11px] whitespace-nowrap text-accent-ink"
+                            style={{ insetInlineStart: x(ghost.day), width: SCHEDULE_DAYS * dw }}
+                          >
+                            {SCHEDULE_DAYS * dw >= 70 && tr("انقر للجدولة", "Click to schedule")}
+                          </span>
+                        ) : (
+                          <span aria-hidden="true" className="pointer-events-none absolute top-1/2 -translate-y-1/2 text-[11px] text-faint" style={{ insetInlineStart: x(today) + dw + 6 }}>
+                            {tr("بلا مواعيد · مرّر الفأرة هنا وانقر لجدولتها", "No dates · point here and click to schedule")}
+                          </span>
+                        )
+                      ) : (
+                        <Link href={href} onClick={(e) => openPeek(e, t.id)} tabIndex={-1} aria-hidden="true" className="absolute top-1/2 -translate-y-1/2 rounded-md border border-dashed border-line-strong px-2 py-0.5 text-[11px] text-faint hover:border-accent hover:text-accent-ink" style={{ insetInlineStart: x(today) + dw }}>
+                          {tr("بلا مواعيد", "No dates")}
+                        </Link>
+                      )
+                    ) : (
+                      <>
+                        {/* The late part: from the due day to today, striped red. */}
+                        {lateW > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-1/2 h-[22px] -translate-y-1/2 rounded-e-md border border-s-0 border-danger/50 bg-[repeating-linear-gradient(135deg,var(--danger-soft)_0_4px,transparent_4px_8px)]"
+                            style={{ insetInlineStart: left + w, width: lateW }}
+                          />
+                        )}
+                        <Link
+                          href={href}
+                          draggable={false}
+                          data-task-bar={t.id}
+                          aria-label={[t.code, t.title, dates, assignee && nameOf(assignee)].filter(Boolean).join(tr("، ", ", "))}
+                          onClick={(e) => {
+                            if (justDragged.current) e.preventDefault();
+                            else openPeek(e, t.id);
+                          }}
+                          onPointerDown={(e) => onDown(e, t, "move")}
+                          onPointerMove={onMoveBar}
+                          onPointerUp={() => onUp(t)}
+                          onPointerCancel={() => {
+                            dragStart.current = undefined;
+                            setDrag(undefined);
+                          }}
+                          className={cn(
+                            "group/bar absolute top-1/2 flex h-[26px] -translate-y-1/2 items-center gap-1.5 rounded-md border px-1.5 text-xs font-medium shadow-[0_1px_0_rgb(0_0_0/0.04)] transition-[box-shadow] hover:shadow-card focus-visible:outline-2 focus-visible:outline-accent",
+                            TONE_CLASS[tone].pill,
+                            bar.late > 0 ? "border-danger/60" : "border-current/20",
+                            bar.point && "justify-center px-0",
+                            canDrag && "cursor-grab active:cursor-grabbing",
+                            (dragging || selected) && "z-10 shadow-card ring-2 ring-accent",
+                            linking && linking.from.id !== t.id && "ring-2 ring-accent/40",
+                          )}
+                          style={{ insetInlineStart: left, width: Math.max(w, bar.point ? dw : 0, 10) }}
+                        >
+                          {/* Sub-tasks done, as a darker part of the bar. */}
+                          {t.subtasks_total > 0 && !bar.point && (
+                            <span aria-hidden="true" className="absolute inset-y-0 start-0 rounded-s-[5px] bg-current opacity-[0.12]" style={{ width: `${(t.subtasks_done / t.subtasks_total) * 100}%` }} />
+                          )}
+                          {bar.point && <CalendarClock size={12} aria-hidden="true" className="shrink-0" />}
+                          {inside && (
+                            <>
+                              {assignee && w >= 120 && <Avatar user={assignee} size="sm" className="relative -ms-0.5 size-5 text-[10px]" />}
+                              <span className="relative min-w-0 truncate" dir="auto">
+                                {t.title}
+                              </span>
+                              {warn && <AlertTriangle size={12} aria-hidden="true" className="relative ms-auto shrink-0 text-danger" />}
+                            </>
+                          )}
+                          {canDrag && !bar.point && (
+                            <>
+                              <span aria-hidden="true" onPointerDown={(e) => onDown(e, t, "start")} className="absolute inset-y-0 start-0 w-2 cursor-ew-resize rounded-s-md hover:bg-current/20" />
+                              <span aria-hidden="true" onPointerDown={(e) => onDown(e, t, "end")} className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md hover:bg-current/20" />
+                            </>
+                          )}
+                          {/* The dots that link tasks (shown on hover): drag from one to another bar. */}
+                          {manage && !drag &&
+                            (["start", "end"] as const).map((side) => (
+                              <span
+                                key={side}
+                                aria-hidden="true"
+                                title={side === "end" ? tr("اسحب إلى مهمة تنتظر هذه", "Drag to a task that waits for this one") : tr("اسحب إلى مهمة تنتظرها هذه", "Drag to a task this one waits for")}
+                                onPointerDown={(e) => startLink(e, t, side)}
+                                onPointerMove={moveLink}
+                                onPointerUp={endLink}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                }}
+                                className={cn(
+                                  "absolute top-1/2 z-10 hidden size-3 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-accent bg-card group-hover/bar:block hover:scale-125 hover:bg-accent",
+                                  side === "start" ? "-start-4" : "-end-4",
+                                  linking?.from.id === t.id && linking.side === side && "block bg-accent",
+                                )}
+                              />
+                            ))}
+                          {/* What, when and who, on hover (and while dragging: the new days). */}
+                          {!linking && (
+                            <span
+                              className={cn(
+                                "pointer-events-none absolute start-0 z-20 w-64 flex-col gap-1.5 rounded-lg border border-line bg-card p-3 text-start text-xs font-normal text-text shadow-xl",
+                                dragging ? "flex" : "hidden group-hover/bar:flex group-focus-visible/bar:flex",
+                                above ? "bottom-full mb-1.5" : "top-full mt-1.5",
+                              )}
+                            >
+                              <span className="flex items-center justify-between gap-2 text-muted">
+                                <span dir="ltr">{t.code}</span>
+                                {status && (
+                                  <span className="flex items-center gap-1.5">
+                                    <span className={cn("size-1.5 rounded-full", TONE_CLASS[tone].bar)} />
+                                    {lang === "en" ? status.name_en : status.name}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="text-[13px] leading-snug font-semibold" dir="auto">
+                                {t.title}
+                              </span>
+                              <span className={cn("tabular-nums", dragging && "font-semibold text-accent-ink")}>{dates}</span>
+                              {bar.late > 0 && <span className="text-danger">{tr(`متأخرة ${bar.late} ${bar.late === 1 ? "يوم" : "أيام"}`, `${bar.late} day${bar.late === 1 ? "" : "s"} late`)}</span>}
+                              {warn === "clash" && <span className="text-danger">{tr("تبدأ قبل أن تنتهي مهمة تنتظرها.", "Starts before a task it waits for ends.")}</span>}
+                              {t.blocked_reason && <span className="text-danger">{t.blocked_reason}</span>}
+                              <span className="flex items-center gap-1.5 border-t border-line pt-1.5 text-muted">
+                                {assignee && <Avatar user={assignee} size="sm" className="size-5 text-[10px]" />}
+                                {nameOf(assignee)}
+                                {t.subtasks_total > 0 && <span className="ms-auto tabular-nums">{`${t.subtasks_done}/${t.subtasks_total}`}</span>}
+                              </span>
+                            </span>
+                          )}
+                        </Link>
+                        {/* A bar too short for its name: the name follows it (and opens the task too). */}
+                        {!inside && (
+                          <Link
+                            href={href}
+                            onClick={(e) => openPeek(e, t.id)}
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className="absolute top-1/2 flex max-w-64 -translate-y-1/2 items-center gap-1 truncate text-xs text-muted hover:text-text hover:underline"
+                            style={{ insetInlineStart: left + Math.max(w, dw) + lateW + 8 }}
+                            dir="auto"
+                          >
+                            {warn && <AlertTriangle size={12} className="shrink-0 text-danger" />}
+                            {t.title}
+                          </Link>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* ---- the arrows: a task that waits for another (press one to see or remove it) ---- */}
+            {settings.links && links.length > 0 && (
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute z-[3] overflow-visible"
+                style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height, transform: rtl ? "scaleX(-1)" : undefined }}
+              >
+                <defs>
+                  <marker id="tl-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M0 0 8 4 0 8z" fill="var(--muted)" />
+                  </marker>
+                  <marker id="tl-arrow-clash" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M0 0 8 4 0 8z" fill="var(--danger)" />
+                  </marker>
+                </defs>
+                {links.map((l) => {
+                  const a = rowOf.get(l.from);
+                  const b = rowOf.get(l.to);
+                  if (!a?.bar || !b?.bar) return null;
+                  const ab = barNow(a.task, a.bar);
+                  const bb = barNow(b.task, b.bar);
+                  const x1 = x(ab.end) + dw;
+                  const y1 = a.y + ROW / 2;
+                  const x2 = x(bb.start);
+                  const y2 = b.y + ROW / 2;
+                  const bend = Math.max(14, Math.abs(x2 - x1) / 2);
+                  const d = `M${x1} ${y1} C${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2 - 1} ${y2}`;
+                  const on = arrow?.from === l.from && arrow.to === l.to;
+                  return (
+                    <g key={`${l.from}-${l.to}`}>
+                      <path d={d} fill="none" strokeWidth={on ? 2.5 : 1.5} stroke={l.clash ? "var(--danger)" : on ? "var(--accent)" : "var(--muted)"} strokeDasharray={l.clash ? "4 3" : undefined} markerEnd={`url(#${l.clash ? "tl-arrow-clash" : "tl-arrow"})`} />
+                      {/* A wide, invisible line over it, so the arrow is easy to press. */}
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="transparent"
+                        strokeWidth={12}
+                        className="cursor-pointer"
+                        style={{ pointerEvents: "stroke" }}
+                        onClick={(e) => setArrow({ from: l.from, to: l.to, x: e.clientX, y: e.clientY })}
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
+            {!rows.length && <p className="px-4 py-10 text-center text-sm text-muted">{tr("لا مهام تطابق هذا العرض.", "No tasks match this view.")}</p>}
+          </div>
+        </div>
+
+        {/* ---- in the corner, like Jira: Today and the time scale ---- */}
+        <div className="pointer-events-none absolute end-3 bottom-3 z-40 flex">
+          <div role="radiogroup" aria-label={tr("مقياس الوقت", "Time scale")} className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-card">
+            <button type="button" onClick={() => toToday()} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] font-medium hover:bg-chip">
+              <Crosshair size={13} aria-hidden="true" />
+              {tr("اليوم", "Today")}
+            </button>
+            <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-line" />
             {ZOOMS.map((z) => (
               <button
                 key={z}
@@ -253,7 +1001,7 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload, 
                 role="radio"
                 aria-checked={zoom === z}
                 onClick={() => setZoom(z)}
-                className={cn("rounded-full px-3 py-1 text-[13px]", zoom === z ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
+                className={cn("rounded-full px-3 py-1 text-[13px]", zoom === z ? "bg-accent font-semibold text-on-accent" : "text-muted hover:text-text")}
               >
                 {tr(...zoomWords[z])}
               </button>
@@ -262,288 +1010,12 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload, 
         </div>
       </div>
 
-      <div
-        ref={scroller}
-        role="region"
-        aria-label={tr("الجدول الزمني للمهام", "Task timeline")}
-        className="relative max-h-[70vh] overflow-auto overscroll-x-contain rounded-xl border border-line bg-card [--tl-list:9.5rem] sm:[--tl-list:18rem]"
-      >
-        <div className="relative" style={{ width: `calc(var(--tl-list) + ${width}px)` }}>
-          {/* ---- the calendar ---- */}
-          <div className="sticky top-0 z-30 flex border-b border-line bg-card" style={{ height: headerH }}>
-            <div ref={list} className="sticky start-0 z-40 flex w-(--tl-list) shrink-0 items-end border-e border-line bg-card px-3 pb-2 text-xs font-semibold text-muted">
-              {tr("المهمة", "Task")}
-            </div>
-            <div className="relative shrink-0" style={{ width }}>
-              {topCells.map((c) => (
-                <div key={c.start} className="absolute top-0 flex h-6 items-center overflow-hidden border-s border-line px-2 text-xs font-semibold whitespace-nowrap" style={{ insetInlineStart: x(c.start), width: c.days * dw }}>
-                  {c.days * dw >= 60 && topLabel(c.start)}
-                </div>
-              ))}
-              {bottomCells.map((c) => {
-                const d = asDate(c.start);
-                const isToday = c.start === today && bottom === "day";
-                return (
-                  <div
-                    key={c.start}
-                    className={cn("absolute top-6 flex h-[26px] items-center justify-center overflow-hidden border-s border-line/70 text-[11px] whitespace-nowrap text-muted tabular-nums", bottom !== "day" && "justify-start px-1.5")}
-                    style={{ insetInlineStart: x(c.start), width: c.days * dw }}
-                  >
-                    {bottom === "day" ? (
-                      <span className={cn(isToday && "font-bold text-accent-ink", d.getDay() === 5 && !isToday && "text-faint")}>{d.getDate()}</span>
-                    ) : bottom === "week" ? (
-                      c.days >= 4 && d.getDate()
-                    ) : (
-                      c.days * dw >= 30 && shortMonthF.format(d)
-                    )}
-                  </div>
-                );
-              })}
-              {/* The sprints, under the days. */}
-              {sprints.map((s) => (
-                <div
-                  key={s.id}
-                  title={`${s.name}: ${day(s.start)} – ${day(s.end)}`}
-                  className={cn("absolute top-[54px] flex h-[16px] items-center overflow-hidden rounded-[4px] px-1.5 text-[10px] font-semibold whitespace-nowrap", s.closed_at ? "bg-chip text-faint" : "bg-accent-soft text-accent-ink")}
-                  style={{ insetInlineStart: x(s.start) + 1, width: (daysBetween(s.start, s.end) + 1) * dw - 2 }}
-                >
-                  {s.name}
-                </div>
-              ))}
-              {/* The project's planned end. */}
-              <span className="absolute bottom-0 z-10 rounded-t-[4px] border border-b-0 border-dashed border-line-strong bg-card px-1 text-[10px] leading-4 text-muted" style={{ insetInlineStart: x(project.end) + dw }}>
-                {tr("نهاية المشروع", "Project end")}
-              </span>
-              {/* Today's mark in the calendar. */}
-              <span className="absolute bottom-0 z-10 -translate-x-1/2 rounded-t-[4px] bg-accent px-1 text-[10px] leading-4 font-semibold text-on-accent rtl:translate-x-1/2" style={{ insetInlineStart: x(today) + dw / 2 }}>
-                {tr("اليوم", "Today")}
-              </span>
-            </div>
-          </div>
-
-          {/* ---- behind the bars: week lines, the project's end, today ---- */}
-          <div aria-hidden="true" className="pointer-events-none absolute z-0" style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height }}>
-            {(bottom === "day" ? segments(range.from, to, "week") : bottomCells).map((c) => (
-              <span key={c.start} className="absolute inset-y-0 border-s border-line/60" style={{ insetInlineStart: x(c.start) }} />
-            ))}
-            {sprints
-              .filter((s) => !s.closed_at && s.start <= today && today <= s.end)
-              .map((s) => (
-                <span key={s.id} className="absolute inset-y-0 bg-accent-soft/35" style={{ insetInlineStart: x(s.start), width: (daysBetween(s.start, s.end) + 1) * dw }} />
-              ))}
-            <span className="absolute inset-y-0 border-s-2 border-dashed border-line-strong" style={{ insetInlineStart: x(project.end) + dw }} title={tr("نهاية المشروع", "Project end")} />
-            <span className="absolute inset-y-0 w-0.5 bg-accent" style={{ insetInlineStart: x(today) + dw / 2 - 1 }} />
-          </div>
-
-          {/* ---- the rows ---- */}
-          {rows.map((r) => {
-            if (r.kind === "group") {
-              const g = r.group;
-              const open = !closed.includes(g.key);
-              const span = groupSpan(project, g.tasks, today);
-              return (
-                <div key={`g-${g.key}`} className="flex border-b border-line bg-card-2/70" style={{ height: GROUP_ROW }}>
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setClosed(open ? [...closed, g.key] : closed.filter((k) => k !== g.key))}
-                    className="sticky start-0 z-20 flex w-(--tl-list) shrink-0 items-center gap-2 border-e border-line bg-card-2 px-3 text-start text-[13px] font-semibold hover:bg-chip"
-                  >
-                    <ChevronDown size={14} aria-hidden="true" className={cn("shrink-0 text-muted transition-transform", !open && (rtl ? "rotate-90" : "-rotate-90"))} />
-                    <span className="min-w-0 flex-1 truncate">{groupLabel(g)}</span>
-                    <span className="shrink-0 text-xs font-normal text-muted tabular-nums">{g.tasks.length}</span>
-                  </button>
-                  <div className="relative shrink-0" style={{ width }}>
-                    {span && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-1/2 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-text/15"
-                        style={{ insetInlineStart: x(span.start), width: (daysBetween(span.start, span.end) + 1) * dw }}
-                      >
-                        <span className="absolute inset-y-0 start-0 bg-text/45" style={{ width: `${span.ratio * 100}%` }} />
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            }
-            const t = r.task;
-            const status = statusOf(project, t.status);
-            const tone: StatusTone = status?.tone ?? "new";
-            const assignee = users.find((u) => u.id === t.assignee_id);
-            const href = `/tasks/${t.id}`;
-            const bar = r.bar && barNow(t, r.bar);
-            const left = bar ? x(bar.start) : 0;
-            const w = bar ? (daysBetween(bar.start, bar.end) + 1) * dw : 0;
-            const inside = w >= 84;
-            const dragging = drag?.id === t.id;
-            const above = r.index > 2;
-            const dates = bar ? (bar.start === bar.end ? day(bar.end) : `${day(bar.start)} – ${day(bar.end)}`) : tr("بلا مواعيد", "No dates");
-            return (
-              <div key={t.id} className="group/row relative flex border-b border-line/70 last:border-b-0 hover:z-[5] hover:bg-chip/40" style={{ height: ROW }}>
-                {/* The task's name: the whole cell opens it. */}
-                <Link href={href} className="sticky start-0 z-20 flex w-(--tl-list) shrink-0 items-center gap-2 border-e border-line bg-card px-3 group-hover/row:bg-card-2">
-                  <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", TONE_CLASS[tone].bar)} />
-                  <span className="hidden shrink-0 text-[11px] text-muted sm:inline" dir="ltr">
-                    {t.code}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium" dir="auto">
-                    <span className="sr-only sm:hidden">{t.code} </span>
-                    {t.title}
-                  </span>
-                  {assignee && <Avatar user={assignee} size="sm" className="hidden sm:inline-flex" />}
-                </Link>
-
-                <div className="relative shrink-0" style={{ width }}>
-                  {!bar ? (
-                    <Link href={href} tabIndex={-1} aria-hidden="true" className="absolute top-1/2 -translate-y-1/2 rounded-md border border-dashed border-line-strong px-2 py-0.5 text-[11px] text-faint hover:border-accent hover:text-accent-ink" style={{ insetInlineStart: x(today) + dw }}>
-                      {tr("بلا مواعيد", "No dates")}
-                    </Link>
-                  ) : (
-                    <>
-                      {/* The late part: from the due day to today, striped red. */}
-                      {bar.late > 0 && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-1/2 h-[22px] -translate-y-1/2 rounded-e-md border border-s-0 border-danger/50 bg-[repeating-linear-gradient(135deg,var(--danger-soft)_0_4px,transparent_4px_8px)]"
-                          style={{ insetInlineStart: left + w, width: Math.max(0, daysBetween(bar.end, today)) * dw }}
-                          title={tr(`متأخرة ${bar.late} يوم`, `${bar.late} days late`)}
-                        />
-                      )}
-                      <Link
-                        href={href}
-                        draggable={false}
-                        aria-label={[t.code, t.title, dates, assignee && nameOf(assignee)].filter(Boolean).join(tr("، ", ", "))}
-                        onClick={(e) => {
-                          if (justDragged.current) e.preventDefault();
-                        }}
-                        onPointerDown={(e) => onDown(e, t, "move")}
-                        onPointerMove={onMove}
-                        onPointerUp={() => onUp(t)}
-                        onPointerCancel={() => {
-                          dragStart.current = undefined;
-                          setDrag(undefined);
-                        }}
-                        className={cn(
-                          "group/bar absolute top-1/2 flex h-[26px] -translate-y-1/2 items-center gap-1.5 rounded-md border px-1.5 text-xs font-medium shadow-[0_1px_0_rgb(0_0_0/0.04)] transition-[box-shadow] hover:shadow-card focus-visible:outline-2 focus-visible:outline-accent",
-                          TONE_CLASS[tone].pill,
-                          bar.late > 0 ? "border-danger/60" : "border-current/20",
-                          bar.point && "justify-center px-0",
-                          canDrag && "cursor-grab active:cursor-grabbing",
-                          dragging && "z-10 shadow-card ring-2 ring-accent",
-                        )}
-                        style={{ insetInlineStart: left, width: Math.max(w, bar.point ? dw : 0, 10) }}
-                      >
-                        {/* Sub-tasks done, as a darker part of the bar. */}
-                        {t.subtasks_total > 0 && !bar.point && (
-                          <span aria-hidden="true" className="absolute inset-y-0 start-0 rounded-s-[5px] bg-current opacity-[0.12]" style={{ width: `${(t.subtasks_done / t.subtasks_total) * 100}%` }} />
-                        )}
-                        {bar.point && <CalendarClock size={12} aria-hidden="true" className="shrink-0" />}
-                        {inside && (
-                          <>
-                            {assignee && w >= 120 && <Avatar user={assignee} size="sm" className="relative -ms-0.5 size-5 text-[10px]" />}
-                            <span className="relative min-w-0 truncate" dir="auto">
-                              {t.title}
-                            </span>
-                          </>
-                        )}
-                        {canDrag && !bar.point && (
-                          <>
-                            <span aria-hidden="true" onPointerDown={(e) => onDown(e, t, "start")} className="absolute inset-y-0 start-0 w-2 cursor-ew-resize rounded-s-md hover:bg-current/20" />
-                            <span aria-hidden="true" onPointerDown={(e) => onDown(e, t, "end")} className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md hover:bg-current/20" />
-                          </>
-                        )}
-                        {/* What, when and who, on hover (and while dragging: the new days). */}
-                        <span
-                          className={cn(
-                            "pointer-events-none absolute start-0 z-20 w-64 flex-col gap-1.5 rounded-lg border border-line bg-card p-3 text-start text-xs font-normal text-text shadow-xl",
-                            dragging ? "flex" : "hidden group-hover/bar:flex group-focus-visible/bar:flex",
-                            above ? "bottom-full mb-1.5" : "top-full mt-1.5",
-                          )}
-                        >
-                          <span className="flex items-center justify-between gap-2 text-muted">
-                            <span dir="ltr">{t.code}</span>
-                            {status && (
-                              <span className="flex items-center gap-1.5">
-                                <span className={cn("size-1.5 rounded-full", TONE_CLASS[tone].bar)} />
-                                {lang === "en" ? status.name_en : status.name}
-                              </span>
-                            )}
-                          </span>
-                          <span className="text-[13px] leading-snug font-semibold" dir="auto">
-                            {t.title}
-                          </span>
-                          <span className={cn("tabular-nums", dragging && "font-semibold text-accent-ink")}>{dates}</span>
-                          {bar.late > 0 && <span className="text-danger">{tr(`متأخرة ${bar.late} ${bar.late === 1 ? "يوم" : "أيام"}`, `${bar.late} day${bar.late === 1 ? "" : "s"} late`)}</span>}
-                          {t.blocked_reason && <span className="text-danger">{t.blocked_reason}</span>}
-                          <span className="flex items-center gap-1.5 border-t border-line pt-1.5 text-muted">
-                            {assignee && <Avatar user={assignee} size="sm" className="size-5 text-[10px]" />}
-                            {nameOf(assignee)}
-                            {t.subtasks_total > 0 && <span className="ms-auto tabular-nums">{`${t.subtasks_done}/${t.subtasks_total}`}</span>}
-                          </span>
-                        </span>
-                      </Link>
-                      {/* A bar too short for its name: the name follows it (and opens the task too). */}
-                      {!inside && (
-                        <Link
-                          href={href}
-                          tabIndex={-1}
-                          aria-hidden="true"
-                          className="absolute top-1/2 max-w-64 -translate-y-1/2 truncate text-xs text-muted hover:text-text hover:underline"
-                          style={{ insetInlineStart: left + Math.max(w, dw) + (bar.late > 0 ? Math.max(0, daysBetween(bar.end, today)) * dw : 0) + 6 }}
-                          dir="auto"
-                        >
-                          {t.title}
-                        </Link>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* ---- the arrows: a task that waits for another ---- */}
-          {links.length > 0 && (
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute z-[3] overflow-visible"
-              style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height, transform: rtl ? "scaleX(-1)" : undefined }}
-            >
-              <defs>
-                <marker id="tl-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-                  <path d="M0 0 8 4 0 8z" fill="var(--muted)" />
-                </marker>
-                <marker id="tl-arrow-clash" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-                  <path d="M0 0 8 4 0 8z" fill="var(--danger)" />
-                </marker>
-              </defs>
-              {links.map((l) => {
-                const a = rowOf.get(l.from) as Extract<Row, { kind: "task" }> | undefined;
-                const b = rowOf.get(l.to) as Extract<Row, { kind: "task" }> | undefined;
-                if (!a?.bar || !b?.bar) return null;
-                const ab = barNow(a.task, a.bar);
-                const bb = barNow(b.task, b.bar);
-                const x1 = x(ab.end) + dw;
-                const y1 = a.y + ROW / 2;
-                const x2 = x(bb.start);
-                const y2 = b.y + ROW / 2;
-                const bend = Math.max(14, Math.abs(x2 - x1) / 2);
-                const d = `M${x1} ${y1} C${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2 - 1} ${y2}`;
-                return <path key={`${l.from}-${l.to}`} d={d} fill="none" strokeWidth={1.5} stroke={l.clash ? "var(--danger)" : "var(--muted)"} strokeDasharray={l.clash ? "4 3" : undefined} markerEnd={`url(#${l.clash ? "tl-arrow-clash" : "tl-arrow"})`} />;
-              })}
-            </svg>
-          )}
-          {!rows.length && <p className="px-4 py-10 text-center text-sm text-muted">{tr("لا مهام تطابق هذا العرض.", "No tasks match this view.")}</p>}
-        </div>
-      </div>
-
       {/* ---- what the colours and lines mean ---- */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
-        {tones.map((tone) => (
-          <span key={tone} className="flex items-center gap-1.5">
-            <span aria-hidden="true" className={cn("h-2.5 w-5 rounded-[3px] border border-current/20", TONE_CLASS[tone].pill)} />
-            {lang === "en" ? project.statuses.find((s) => s.tone === tone)!.name_en : project.statuses.find((s) => s.tone === tone)!.name}
+        {STATUS_CATEGORIES.map((c) => (
+          <span key={c} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={cn("h-2.5 w-5 rounded-[3px] border border-current/20", TONE_CLASS[CATEGORY[c].tone].pill)} />
+            {tr(CATEGORY[c].ar, CATEGORY[c].en)}
           </span>
         ))}
         <span className="flex items-center gap-1.5">
@@ -558,15 +1030,80 @@ export function Timeline({ project, tasks, users, sprints, user, today, reload, 
           {tr("تنتظر مهمة أخرى", "Waits for another task")}
         </span>
         <span className="flex items-center gap-1.5">
-          <svg aria-hidden="true" width="22" height="8" className="rtl:-scale-x-100">
-            <path d="M1 4h16" stroke="var(--danger)" strokeWidth="1.5" strokeDasharray="4 3" />
-            <path d="M15 0.5 21 4 15 7.5z" fill="var(--danger)" />
-          </svg>
-          {tr("تبدأ قبل أن تنتهي التي تنتظرها", "Starts before the one it waits for ends")}
+          <AlertTriangle size={12} aria-hidden="true" className="text-danger" />
+          {tr("تحتاج انتباهاً", "Needs attention")}
         </span>
         {undated > 0 && <span>{tr(`${undated} بلا مواعيد`, `${undated} without dates`)}</span>}
-        {canDrag && <span className="text-faint">{tr("اسحب الشريط لنقل المهمة، أو طرفه لتغيير البدء أو التسليم.", "Drag a bar to move a task, or an end to change its start or due day.")}</span>}
+        {manage && (
+          <span className="text-faint">
+            {tr("انقر مهمة لفتحها بجانب الجدول · اسحب الشريط لنقلها · اسحب من نقطة طرفه إلى مهمة أخرى لربطهما.", "Click a task to open it beside the timeline · drag a bar to move it · drag from its end dot to another task to link them.")}
+          </span>
+        )}
       </div>
+
+      {/* The side panel, the line drawn while linking, and the arrow's menu: drawn straight into <body> (inside the
+          page, the animated page box would move anything "fixed"). */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <>
+            {peeked && (
+              <TimelinePeek
+                key={peeked.id}
+                task={peeked}
+                project={project}
+                tasks={everyTask}
+                users={users}
+                sprints={sprints}
+                user={user}
+                today={today}
+                onMove={onMove}
+                onOpen={setPeek}
+                onClose={() => setPeek(undefined)}
+                onSaved={reload}
+              />
+            )}
+            {linking && (
+              <svg aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] h-full w-full">
+                <line x1={linking.x0} y1={linking.y0} x2={linking.x} y2={linking.y} stroke="var(--accent)" strokeWidth={2} strokeDasharray="5 4" />
+                <circle cx={linking.x} cy={linking.y} r={4} fill="var(--accent)" />
+              </svg>
+            )}
+            {arrow &&
+              (() => {
+                const from = everyTask.find((t) => t.id === arrow.from);
+                const waiting = everyTask.find((t) => t.id === arrow.to);
+                if (!from || !waiting) return null;
+                return (
+                  <div
+                    data-arrow-menu
+                    role="dialog"
+                    aria-label={tr("ارتباط", "Link")}
+                    className="fixed z-[60] flex w-64 flex-col gap-2 rounded-xl border border-line bg-card p-3 text-sm shadow-xl"
+                    style={{ left: Math.min(arrow.x, window.innerWidth - 272), top: Math.min(arrow.y + 10, window.innerHeight - 140) }}
+                  >
+                    <p>
+                      <button type="button" className="font-semibold text-accent-ink hover:underline" dir="ltr" onClick={() => setPeek(waiting.id)}>
+                        {waiting.code}
+                      </button>{" "}
+                      {tr("تنتظر", "waits for")}{" "}
+                      <button type="button" className="font-semibold text-accent-ink hover:underline" dir="ltr" onClick={() => setPeek(from.id)}>
+                        {from.code}
+                      </button>
+                    </p>
+                    <p className="text-xs text-muted" dir="auto">
+                      {waiting.title} ← {from.title}
+                    </p>
+                    {manage && (
+                      <button type="button" onClick={() => unlink(from.id, waiting.id)} className="self-start rounded-lg border border-line px-3 py-1.5 text-[13px] font-medium text-danger hover:border-danger">
+                        {tr("أزل الارتباط", "Remove the link")}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
+          </>,
+          document.body,
+        )}
     </div>
   );
 }

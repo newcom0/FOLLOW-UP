@@ -4,7 +4,9 @@
 // tests/unit/timeline.test.ts. The timeline reads the task fields the server already sends and saves a dragged bar with
 // the ordinary task edit (PATCH /tasks/:id {start, due}), so it needs nothing new from the backend.
 import { isDone, lateDays, type Project, type Sprint } from "@/features/projects";
-import { daysBetween, today as dayOf } from "@/shared/lib/utils";
+import type { StatusTone } from "@/shared/api/types";
+import { daysBetween, matches, today as dayOf } from "@/shared/lib/utils";
+import { makesLoop } from "./rules";
 import type { Task, TaskPatch } from "./types";
 
 export type Zoom = "weeks" | "months" | "quarters";
@@ -188,4 +190,55 @@ export function dragPatch(task: Pick<Task, "start" | "due">, bar: Pick<Bar, "sta
   } else if (next.end !== (task.due ?? bar.end) || !task.due) patch.due = next.end;
   const same = (patch.start === undefined || patch.start === task.start) && (patch.due === undefined || patch.due === task.due);
   return same ? undefined : patch;
+}
+
+// ---- Like Jira's timeline (the client, 30 November 2026: "make the timeline just like Jira's") ----
+
+/** The four kinds of status the timeline filters and counts by (a project's own statuses each belong to one). */
+export type StatusCategory = "todo" | "doing" | "blocked" | "done";
+export const STATUS_CATEGORIES: StatusCategory[] = ["todo", "doing", "blocked", "done"];
+
+export function categoryOf(tone: StatusTone): StatusCategory {
+  if (tone === "done") return "done";
+  if (tone === "blocked") return "blocked";
+  if (tone === "new" || tone === "todo") return "todo";
+  return "doing"; // in progress, in review, testing
+}
+
+/** How many of the tasks are in each kind of status, for a phase's progress bar. */
+export function statusSplit(project: Pick<Project, "statuses">, tasks: Pick<Task, "status">[]) {
+  const out: Record<StatusCategory, number> = { todo: 0, doing: 0, blocked: 0, done: 0 };
+  for (const t of tasks) out[categoryOf(project.statuses.find((s) => s.key === t.status)?.tone ?? "new")]++;
+  return out;
+}
+
+/** The timeline's own search and status filter, on top of the board's (a person, late…). */
+export function timelineFilter(project: Pick<Project, "statuses">, tasks: Task[], q: string, categories: StatusCategory[]) {
+  return tasks.filter(
+    (t) => matches(q, t.code, t.title) && (!categories.length || categories.includes(categoryOf(project.statuses.find((s) => s.key === t.status)?.tone ?? "new"))),
+  );
+}
+
+/** A task with no days, placed by a click on its row: it starts on that day and runs a working week (5 days). */
+export const SCHEDULE_DAYS = 5;
+export const scheduleAt = (day: string): TaskPatch => ({ start: day, due: addDays(day, SCHEDULE_DAYS - 1) });
+
+/**
+ * Whether `waiting` may be made to wait for `first` (a link drawn on the timeline): not itself, not twice, not a loop
+ * (the two could never both be done), and not more than the limit a task may wait for.
+ */
+export function canLink(waiting: Pick<Task, "id" | "depends_on">, first: Pick<Task, "id">, all: Pick<Task, "id" | "depends_on">[], limit: number) {
+  if (waiting.id === first.id) return "self";
+  const now = waiting.depends_on ?? [];
+  if (now.includes(first.id)) return "already";
+  if (now.length >= limit) return "limit";
+  if (makesLoop(waiting.id, [first.id], all)) return "loop";
+  return "ok";
+}
+
+/** The warning a bar shows (Jira's ⚠), or none: late, or it starts before a task it waits for is due. */
+export function warningOf(link: DependencyLink[], task: Pick<Task, "id">, bar: Pick<Bar, "late"> | undefined): "late" | "clash" | undefined {
+  if (link.some((l) => l.to === task.id && l.clash)) return "clash";
+  if (bar && bar.late > 0) return "late";
+  return undefined;
 }
