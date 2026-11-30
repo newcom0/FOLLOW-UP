@@ -365,6 +365,9 @@ Every change updates the task's `updated_at`.
 | `POST /projects` | `ceo`, `pm` | `Project` |
 | `PATCH /projects/:id` | its PM, `ceo` | `Project` |
 | `POST /projects/:id/end` `{note?}` | its PM (lead), `ceo`, `monitor` (the client, 29 November 2026) | `Project` with `state: "done"`; already done → 409 `BAD_STATE`; `note` ≤ 300 (422); logs a `state` event `active → done` with the note |
+| `GET /projects/:id/notes` | can see the project | `ProjectNote[]` oldest first: `{id, project_id, author_id, body, created_at}` (30 November 2026: the closing notes of a completed project) |
+| `POST /projects/:id/notes` `{body}` | `monitor`, `ceo` (403 others) | `ProjectNote` (201); only on a **completed** project (`state: "done"`, else 409 `BAD_STATE`); `body` trimmed, 1–2000 (422 on `body`) |
+| `DELETE /project-notes/:id` | its writer, `ceo` (403 others; 404 if the project can't be seen) | nothing |
 | `PUT /projects/:id/statuses` | its PM, `ceo` | `Project` |
 | `PUT /projects/:id/phases` | its PM, `ceo` | `Project` |
 | `POST /projects/:id/sprints` | its PM, `ceo` | `Sprint` |
@@ -502,6 +505,16 @@ Every change logs a task history line `sprint` as above.
 
 **History** (`GET /projects/:id/history`): `[{id, project_id, actor_id, kind, from?, to?, note?, at}]`. Like the
 task history, nobody can edit or hide it through the API.
+
+**Completed projects** (the client, 30 November 2026: "any completed project we don't want it to show anywhere, but make
+a place for them; the monitor can add PDFs and notes to the completed projects"):
+
+- The site leaves `state: "done"` projects out of the projects list, the dashboards, My tasks, the reports table and the
+  bug form, and shows them on their own page (`/?show=done`). `GET /projects` keeps returning them; nothing changes there.
+- **Closing files:** the PDFs are the project's ordinary files (section 8, `POST /attachments` with the project as owner).
+  Uploading to a **done** project must stay allowed for the `monitor` and the `ceo` (do not block it by state).
+- **Closing notes:** `GET/POST /projects/:id/notes`, `DELETE /project-notes/:id` (the table above). Store
+  `project_notes {id, project_id, author_id, body, created_at}`. No notification.
 
 ## 7. Notifications
 

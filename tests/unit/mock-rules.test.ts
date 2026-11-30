@@ -11,9 +11,10 @@ const visible = (id: number) => db.projects.filter((p) => canSeeProject(user(id)
 
 describe("who sees which project (the brief)", () => {
   it("the CEO, M&E and the admin see every project", () => {
-    expect(visible(1)).toEqual([1, 2, 3]);
-    expect(visible(3)).toEqual([1, 2, 3]);
-    expect(visible(8)).toEqual([1, 2, 3]);
+    // 4 is the completed project: it is still there for everyone who may see it (the site files it apart).
+    expect(visible(1)).toEqual([1, 2, 3, 4]);
+    expect(visible(3)).toEqual([1, 2, 3, 4]);
+    expect(visible(8)).toEqual([1, 2, 3, 4]);
   });
 
   it("an employee sees only the projects they are in", () => {

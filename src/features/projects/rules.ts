@@ -34,6 +34,19 @@ export function canEndProject(user: Pick<User, "id" | "role">, project: { pm_id:
   return isCeo(user) || user.role === "monitor" || project.pm_id === user.id;
 }
 
+/**
+ * Add PDFs and notes to a completed project (its closing file): the monitoring officer and the CEO, and only once the
+ * project is done (the client, 30 November 2026).
+ */
+export function canAddClosingNotes(user: Pick<User, "role">, project: { state: string }) {
+  return project.state === "done" && (isCeo(user) || user.role === "monitor");
+}
+
+/** Remove a closing note: its writer, or the CEO. */
+export function canDeleteClosingNote(user: Pick<User, "id" | "role">, note: { author_id: number }) {
+  return isCeo(user) || note.author_id === user.id;
+}
+
 /** Give the project to another department manager. */
 export function canChangePm(user: Pick<User, "role">) {
   return isCeo(user);

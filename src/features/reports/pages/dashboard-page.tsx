@@ -96,7 +96,7 @@ export function DashboardPage() {
         <LeadSphere user={user} shares={teamShares(o, user.team_id)} team={teamName} href={user.team_id ? `/reports?tab=people&team=${user.team_id}` : "/reports"} />
       ) : user.role === "pm" ? (
         // The department manager: a greeting, and their projects turning round the department's progress.
-        <PmOrbit user={user} projects={o.projects} />
+        <PmOrbit user={user} projects={o.projects.filter((p) => p.state !== "done")} />
       ) : monitor ? (
         // Monitoring and evaluation: a banner, the summary cards and every project against its plan.
         <MonitorSummary user={user} o={o} t={t} />

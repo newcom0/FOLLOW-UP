@@ -151,7 +151,7 @@ describe("the demo backend", () => {
   it("the CEO sees every project; the totals add up", async () => {
     as(1);
     const o = await api.overview();
-    expect(o.projects.map((p) => p.id).sort()).toEqual([1, 2, 3]);
+    expect(o.projects.map((p) => p.id).sort()).toEqual([1, 2, 3, 4]); // 4: the completed one
     const t = totals(o);
     expect(t.tasks.total).toBe(getDb().tasks.length);
     expect(o.bugs.open + o.bugs.closed).toBe(getDb().bugs.length);
@@ -163,7 +163,7 @@ describe("the demo backend", () => {
   it("a team leader counts only the projects they are in", async () => {
     as(4);
     const o = await api.overview();
-    expect(o.projects.map((p) => p.id).sort()).toEqual([1, 2]);
+    expect(o.projects.map((p) => p.id).sort()).toEqual([1, 2, 4]); // 4: the completed one, he was in it
     // Ahmed's only task (TSK-302) is in project 3, which the leader can't see: he isn't counted.
     expect(o.people.some((r) => r.user_id === 2)).toBe(false);
   });

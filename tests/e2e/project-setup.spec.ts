@@ -18,7 +18,7 @@ test("a PM creates a project, and its board opens with the seven base statuses",
   await dialog.getByRole("checkbox", { name: /سارة علي/ }).check();
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
 
-  await expect(page).toHaveURL(/\/projects\/4$/);
+  await expect(page).toHaveURL(/\/projects\/5$/); // 4 is the demo's completed project
   await expect(page.getByRole("heading", { level: 1, name: /تطبيق الحضور/ })).toBeVisible();
   for (const name of ["جديدة", "قيد الانتظار", "قيد التنفيذ", "قيد المراجعة", "قيد الاختبار", "مكتملة", "متوقفة"]) {
     await expect(column(page, name)).toBeVisible();

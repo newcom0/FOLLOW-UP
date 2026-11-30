@@ -161,3 +161,17 @@ export interface ProjectEvent {
   note?: string;
   at: string;
 }
+
+/**
+ * A note on a completed project (the client, 30 November 2026: "for every project that is done, the monitor can add PDFs
+ * and notes"): the monitoring officer's (or the CEO's) closing remarks, kept with the project. The PDFs are the project's
+ * files (section 8); the notes are these.
+ */
+export interface ProjectNote {
+  id: number;
+  project_id: number;
+  author_id: number;
+  /** 1–2000 letters, trimmed. */
+  body: string;
+  created_at: string;
+}

@@ -17,6 +17,7 @@ import { Button, ButtonLink, ErrorBox, LoadingBlock, Pill, ProgressBar, Select, 
 import { tasksApi } from "../api";
 import { filterTasks, isFiltered, type BoardFilter } from "../board-filter";
 import { Backlog } from "../components/backlog";
+import { ClosingFile } from "../components/closing-file";
 import { FilterBar, TeamFilter } from "../components/board-filters";
 import { Kanban } from "../components/kanban";
 import { SprintBoard } from "../components/sprint-board";
@@ -153,7 +154,10 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         )}
       </div>
 
-      {(counts.late > 0 || counts.blocked > 0) && (
+      {/* A completed project: the green banner and its closing file (PDFs and notes). */}
+      {project.state === "done" && <ClosingFile project={project} user={user} users={users} />}
+
+      {project.state !== "done" && (counts.late > 0 || counts.blocked > 0) && (
         <p role="status" className="rounded-lg bg-danger-soft px-4 py-2.5 text-[13px] text-danger">
           <b>{tr("تحتاج إلى قرار:", "Needs a decision:")}</b>{" "}
           {/* Each count shows those tasks. */}

@@ -53,7 +53,13 @@ export function MyTasksPage() {
         </LoadingBlock>
       )}
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
-      {load.data && <MyTasks tasks={load.data[0]} projects={load.data[1]} />}
+      {/* Completed projects don't show here (the client, 30 November 2026); they have their own page, /?show=done. */}
+      {load.data && (
+        <MyTasks
+          tasks={load.data[0].filter((t) => load.data![1].find((p) => p.id === t.project_id)?.state !== "done")}
+          projects={load.data[1].filter((p) => p.state !== "done")}
+        />
+      )}
     </div>
   );
 }

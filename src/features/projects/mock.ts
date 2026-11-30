@@ -11,8 +11,8 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isDone, plannedRatio } from "./counts";
-import { canChangePm, canCreateProject, canManageProject, canRemoveTemplate, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayRunProject } from "./rules";
-import type { Project, ProjectEvent, ProjectInput, ProjectPatch, Sprint, SprintInput } from "./types";
+import { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayRunProject } from "./rules";
+import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, Sprint, SprintInput } from "./types";
 
 const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked"]);
 const isDay = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -148,6 +148,42 @@ export const projectsMock: ProjectsApi = {
     project.state = "done";
     commit();
     return wait(project);
+  },
+
+  async notes(projectId) {
+    const user = currentUser();
+    projectFor(user, projectId);
+    return wait((getDb().project_notes ?? []).filter((n) => n.project_id === projectId).sort((a, b) => a.id - b.id));
+  },
+
+  async addNote(projectId, body) {
+    const user = currentUser();
+    const project = projectFor(user, projectId);
+    if (!canAddClosingNotes(user, project)) {
+      return project.state !== "done"
+        ? fail(409, "BAD_STATE", "تُضاف الملاحظات إلى المشاريع المكتملة فقط.", "Notes are added to completed projects only.")
+        : fail(403, "FORBIDDEN", "إضافة الملاحظات لمسؤولة المتابعة والمدير التنفيذي.", "Only the monitoring officer and the CEO add notes.");
+    }
+    const text = (body ?? "").trim();
+    if (!text) invalid("body", "اكتب الملاحظة أولاً.", "Write the note first.");
+    if (text.length > 2000) invalid("body", "الملاحظة أطول من 2000 حرف.", "The note is longer than 2000 letters.");
+    const db = getDb();
+    db.project_notes ??= [];
+    const note: ProjectNote = { id: Math.max(0, ...db.project_notes.map((n) => n.id)) + 1, project_id: projectId, author_id: user.id, body: text, created_at: nowIso() };
+    db.project_notes.push(note);
+    commit();
+    return wait(note);
+  },
+
+  async deleteNote(noteId) {
+    const user = currentUser();
+    const db = getDb();
+    const note = (db.project_notes ?? []).find((n) => n.id === noteId);
+    if (!note || !canSeeProject(user, db.projects.find((p) => p.id === note.project_id)!)) return fail(404, "NOT_FOUND", "لم يُعثر على الملاحظة.", "Note not found.");
+    if (!canDeleteClosingNote(user, note)) return fail(403, "FORBIDDEN", "لا يحق لك حذف هذه الملاحظة.", "You can't remove this note.");
+    db.project_notes = db.project_notes!.filter((n) => n.id !== noteId);
+    commit();
+    return wait(undefined);
   },
 
   async updateProject(id, patch) {

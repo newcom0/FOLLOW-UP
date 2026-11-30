@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useFmt } from "@/shared/lib/i18n";
 import type { Priority, StatusTone, TaskStatus } from "@/shared/api/types";
 import { cn } from "@/shared/lib/utils";
@@ -8,13 +9,14 @@ const TAG = "inline-flex max-w-full items-center gap-1.5 rounded-[5px] border bo
 
 /**
  * A label in a status family's colour: a small coloured dot before plain text (the colour carries the meaning, the
- * text stays easy to read). "Blocked" also colours its text, since it asks for attention. `end`: a short part (a number)
- * that stays visible when a long label is cut with "…".
+ * text stays easy to read). "Blocked" also colours its text, since it asks for attention. Done (مكتمل) is filled green
+ * with a check, so anything completed can be told apart at a glance (the client, 30 November 2026). `end`: a short part
+ * (a number) that stays visible when a long label is cut with "…".
  */
 export function Pill({ tone, className, children, end }: { tone: StatusTone; className?: string; children: React.ReactNode; end?: React.ReactNode }) {
   return (
-    <span className={cn(TAG, tone === "blocked" && TONE_CLASS.blocked.text, className)}>
-      <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", TONE_CLASS[tone].bar)} />
+    <span className={cn(TAG, tone === "blocked" && TONE_CLASS.blocked.text, tone === "done" && "border-transparent bg-(--st-done) font-semibold text-(--st-done-ink)", className)}>
+      {tone === "done" ? <Check size={12} strokeWidth={3} aria-hidden="true" className="shrink-0" /> : <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", TONE_CLASS[tone].bar)} />}
       {/* Never wider than its row: a long name ends in "…" instead of pushing the page sideways. */}
       <span className="min-w-0 truncate">{children}</span>
       {/* What must always show (a score after a name) is never cut. */}
