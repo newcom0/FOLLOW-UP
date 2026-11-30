@@ -142,7 +142,8 @@ export function ReportsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {o.projects.map((p) => (
+                {/* Completed projects don't show here (the client, 30 November 2026); they have their own page, /?show=done. */}
+                {o.projects.filter((p) => p.state !== "done").map((p) => (
                   // The whole row opens the project (its name is the link, stretched over the row).
                   <tr key={p.id} className="relative hover:bg-card-2">
                     <td className={td}>

@@ -28,7 +28,8 @@ const COLUMN: Record<PlanColumn, { ar: string; en: string; tone: StatusTone }> =
 export function PmPlan({ today, people }: { today: string; people: Map<number, User> }) {
   const { tr, lang, num, pct, day } = useFmt();
   const load = useLoad(async () => {
-    const projects = await projectsApi.projects();
+    // Completed projects don't show here (the client, 30 November 2026); they have their own page, /?show=done.
+    const projects = (await projectsApi.projects()).filter((p) => p.state !== "done");
     return Promise.all(projects.map(async (project) => ({ project, tasks: await tasksApi.tasks(project.id) })));
   }, []);
   const items = useMemo(() => (load.data ? planTasks(load.data, today) : []), [load.data, today]);

@@ -20,7 +20,7 @@ export function ReportBugDialog({ open, onClose, projects, user, people }: { ope
   const { tr, lang } = useFmt();
   const toast = useToast();
   const router = useRouter();
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? 0);
+  const [projectId, setProjectId] = useState(projects.find((p) => p.state !== "done")?.id ?? 0);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [severity, setSeverity] = useState<Severity>("medium");
@@ -115,7 +115,8 @@ export function ReportBugDialog({ open, onClose, projects, user, people }: { ope
               setAssignee("");
             }}
           >
-            {projects.map((p) => (
+            {/* Bugs are reported on projects still running: a completed one isn't offered. */}
+            {projects.filter((p) => p.state !== "done").map((p) => (
               <option key={p.id} value={p.id}>
                 {lang === "en" && p.name_en ? p.name_en : p.name}
               </option>

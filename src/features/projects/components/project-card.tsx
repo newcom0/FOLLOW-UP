@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { User } from "@/shared/api/types";
 import { boardHref } from "@/shared/lib/board-link";
 import { useFmt } from "@/shared/lib/i18n";
-import { daysBetween, today } from "@/shared/lib/utils";
+import { cn, daysBetween, today } from "@/shared/lib/utils";
 import { Avatar, Pill, PersonName, PriorityPill, ProgressBar } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import type { ProjectSummary } from "../types";
@@ -17,9 +17,15 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
   const state = PROJECT_STATE[project.state];
   const daysLeft = daysBetween(today(), project.end);
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
+  const done = project.state === "done";
 
   return (
-    <div className="group relative flex w-full flex-col gap-4 rounded-xl border border-line bg-card p-4 transition-colors focus-within:border-accent hover:border-accent">
+    <div
+      className={cn(
+        "group relative flex w-full flex-col gap-4 rounded-xl border border-line bg-card p-4 transition-colors focus-within:border-accent hover:border-accent",
+        done && "border-(--st-done-ink)/35 bg-(--st-done)/25",
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-xs text-muted" dir="ltr">
@@ -41,7 +47,7 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
           <span className="text-muted">{tr("الإنجاز", "Progress")}</span>
           <span className="num font-semibold">{pct(ratio)}</span>
         </div>
-        <ProgressBar value={ratio} label={tr(`إنجاز ${name}`, `${name} progress`)} />
+        <ProgressBar value={ratio} label={tr(`إنجاز ${name}`, `${name} progress`)} barClassName={done ? "bg-(--st-done-ink)" : undefined} />
         <span className="text-xs text-muted">
           {tr(`المهام المكتملة: ${num(project.tasks_done)} من أصل ${num(project.tasks_total)}`, `${project.tasks_done} of ${project.tasks_total} tasks done`)}
         </span>
@@ -69,7 +75,7 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
         </span>
         <span className="flex items-center gap-2">
           <PriorityPill priority={project.priority} />
-          <span className={daysLeft < 0 && project.state !== "done" ? "text-danger" : "text-muted"} title={tr("التاريخ المتوقع للإنجاز", "Expected end")}>
+          <span className={daysLeft < 0 && !done ? "text-danger" : "text-muted"} title={tr("التاريخ المتوقع للإنجاز", "Expected end")}>
             {day(project.end)}
           </span>
         </span>

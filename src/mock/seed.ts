@@ -11,7 +11,7 @@ import type { AuditEntry, SessionRecord, Settings } from "@/features/admin";
 import type { GithubItem, GithubSettings } from "@/features/github";
 import type { MonitorNote } from "@/features/monitoring";
 import type { Notification, NotificationPrefs } from "@/features/notifications";
-import type { Project, ProjectEvent, ProjectTemplate, Sprint } from "@/features/projects";
+import type { Project, ProjectEvent, ProjectNote, ProjectTemplate, Sprint } from "@/features/projects";
 import type { Rating } from "@/features/ratings";
 import type { Task, TaskComment, TaskEvent } from "@/features/tasks";
 import type { TrialStore } from "@/features/trials";
@@ -110,6 +110,8 @@ export interface MockDb {
   events: TaskEvent[];
   /** Each project's history (setup changes). */
   project_events: ProjectEvent[];
+  /** Notes on completed projects (the monitoring officer's closing remarks). */
+  project_notes?: ProjectNote[];
   notifications: Notification[];
   /** Files attached to tasks and projects (the demo keeps each file's bytes in `url`). */
   attachments: Attachment[];
@@ -226,6 +228,12 @@ export function seed(now = new Date()): MockDb {
       pm_id: 2, member_ids: [2, 7], start: d(5), end: d(45), state: "planned", priority: "low",
       uses_sprints: false, statuses: campaignStatuses, phases: [],
     },
+    {
+      id: 4, code: "PRJ-4", name: "بوابة الموظفين", name_en: "Staff portal",
+      description: "بوابة داخلية يطلب منها الموظفون الإجازات ويتابعون طلباتهم. انتهت وسُلّمت.",
+      pm_id: 2, member_ids: [2, 4, 6], start: d(-120), end: d(-30), state: "done", priority: "medium",
+      uses_sprints: false, statuses: DEFAULT_STATUSES, phases: [],
+    },
   ];
 
   // Project 1 works in sprints: "الدورة 3" ended (its blocked task moved on to "الدورة 4"), "الدورة 4" runs today,
@@ -340,7 +348,12 @@ export function seed(now = new Date()): MockDb {
     { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "member_added", to: "7", at: at(30) },
     { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "sprint_closed", from: "الدورة 3", to: "الدورة 4", note: "1/2", at: at(7, 15) },
     { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "dates", from: `${d(-40)} → ${d(20)}`, to: `${d(-40)} → ${d(25)}`, note: "أُضيف ربط المهام بمستودعات GitHub إلى نطاق العمل", at: at(12) },
+    { id: ++projectEventId, project_id: 4, actor_id: 3, kind: "state", from: "active", to: "done", note: "سُلّمت البوابة واعتمدها قسم الموارد البشرية", at: at(31, 13) },
   );
+  // The monitoring officer's closing remark on the completed project.
+  const project_notes: ProjectNote[] = [
+    { id: 1, project_id: 4, author_id: 3, body: "سُلّم المشروع قبل موعده بأسبوع. يُنصح بمتابعة رضا المستخدمين بعد شهر من الإطلاق.", created_at: at(30, 10) },
+  ];
 
   // A few notifications that already happened (the due-date reminders are made when someone opens the list).
   const about = (code: string) => {
@@ -651,7 +664,7 @@ export function seed(now = new Date()): MockDb {
 
   return {
     monitor_notes, ratings,
-    users, projects, sprints, tasks, comments, events, project_events, notifications, notification_prefs: {}, attachments,
+    users, projects, sprints, tasks, comments, events, project_events, project_notes, notifications, notification_prefs: {}, attachments,
     announcements, announcement_reads, bugs, bug_events, teams, directs, groups, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],

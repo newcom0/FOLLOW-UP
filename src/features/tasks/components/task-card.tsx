@@ -1,5 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
-import { Link2 } from "lucide-react";
+import { CircleCheck, Link2 } from "lucide-react";
 import Link from "next/link";
 import { Avatar, PriorityPill, ProgressBar, TONE_CLASS } from "@/shared/ui";
 import type { StatusTone, User } from "@/shared/api/types";
@@ -35,7 +35,10 @@ export function TaskCardBody({ task, tone, assignee, late, today, waiting = 0 }:
         <PriorityPill priority={task.priority} />
       </div>
 
-      <h3 className="text-sm leading-relaxed font-medium">{task.title}</h3>
+      <h3 className={cn("text-sm leading-relaxed font-medium", tone === "done" && "text-muted")}>
+        {tone === "done" && <CircleCheck size={15} aria-label={tr("مكتملة", "Done")} className="me-1.5 inline-block -translate-y-px text-(--st-done-ink)" />}
+        {task.title}
+      </h3>
 
       {waiting > 0 && (
         <p className="flex items-center gap-1.5 rounded-md bg-chip px-2 py-1 text-xs text-muted">
@@ -103,7 +106,7 @@ export function TaskCard({ canDrag, justDragged, ...props }: CardProps & { canDr
       onClick={(e) => {
         if (justDragged()) e.preventDefault();
       }}
-      className={cn(cardClass, "touch-manipulation transition-[border-color,opacity] hover:border-accent", isDragging && "opacity-40")}
+      className={cn(cardClass, "touch-manipulation transition-[border-color,opacity] hover:border-accent", props.tone === "done" && "border-s-4 border-s-(--st-done-ink) bg-(--st-done)/35", isDragging && "opacity-40")}
     >
       <TaskCardBody {...props} />
     </Link>
