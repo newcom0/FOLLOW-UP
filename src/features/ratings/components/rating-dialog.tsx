@@ -7,9 +7,9 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, errorText, Field, Input, Pill, Select, Textarea, useToast } from "@/shared/ui";
 import { ratingsApi } from "../api";
-import { RATING_LIMITS, REASON_TYPES, REASON_WORDS } from "../rules";
+import { factorsOf, RATING_LIMITS, REASON_TYPES, REASON_WORDS, SCORE_WORDS, scoreOf } from "../rules";
 import type { Rating, ReasonType, Subject } from "../types";
-import { ScorePicker } from "./score-scale";
+import { ScoreBars, StarPicker } from "./score-scale";
 
 /** A team or a person to rate, with its name in the reader's language. */
 export interface RatingTarget {
@@ -20,8 +20,9 @@ export interface RatingTarget {
 }
 
 /**
- * A quick rating (or changing one): the score on the five-step scale, the kind of reason ("another reason" is always
- * there), the reason in the rater's own words, optionally the project or period it is about, and whether the team (or
+ * A quick rating (or changing one): the factors it is about, chosen together (quality, deadlines, teamwork…; "another
+ * reason" is always there), each with its own 1–5 stars, and the overall stars from them (the client, 30 November 2026:
+ * "she can choose multiple factors to rate, and stars, not numbers"); the reason in the rater's own words, optionally the project or period it is about, and whether the team (or
  * the person) sees it. `choices`: several teams or people to pick from first (the dashboard's quick rating).
  */
 export function RatingDialog({
@@ -40,8 +41,11 @@ export function RatingDialog({
   const { tr, lang } = useFmt();
   const toast = useToast();
   const [target, setTarget] = useState<RatingTarget | undefined>(start ?? (choices?.length === 1 ? choices[0] : undefined));
-  const [score, setScore] = useState<number | null>(editing?.score ?? null);
-  const [type, setType] = useState<ReasonType | null>(editing?.reason_type ?? null);
+  // The factors chosen, each with its stars (0 = not given yet).
+  const [factors, setFactors] = useState<{ type: ReasonType; score: number }[]>(editing ? factorsOf(editing) : []);
+  const rated = factors.filter((f) => f.score > 0);
+  const overall = scoreOf(rated);
+  const toggle = (t: ReasonType) => setFactors(factors.some((f) => f.type === t) ? factors.filter((f) => f.type !== t) : [...factors, { type: t, score: 0 }]);
   const [reason, setReason] = useState(editing?.reason ?? "");
   const [projectId, setProjectId] = useState(editing?.project_id ? String(editing.project_id) : "");
   const [from, setFrom] = useState(editing?.period?.from ?? "");
@@ -67,8 +71,9 @@ export function RatingDialog({
     setBusy(true);
     setErrors({});
     const input = {
-      score: score ?? 0,
-      reason_type: type as ReasonType,
+      score: overall,
+      reason_type: factors[0]?.type ?? ("" as ReasonType),
+      factors: factors.map((f) => ({ type: f.type, score: f.score })),
       reason,
       project_id: projectId ? Number(projectId) : null,
       period: from || to ? { from, to } : null,
@@ -133,21 +138,13 @@ export function RatingDialog({
           </Field>
         )}
 
-        <div className="flex flex-col gap-1.5">
-          <ScorePicker value={score} onChange={setScore} invalid={!!errors.score} describedBy={errors.score ? "rating-score-error" : undefined} />
-          {errors.score && (
-            <p id="rating-score-error" className="text-[13px] text-danger">
-              {errors.score}
-            </p>
-          )}
-        </div>
-
-        <fieldset aria-describedby={errors.reason_type ? "rating-type-error" : undefined} className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">{tr("نوع السبب", "Kind of reason")}</legend>
+        <fieldset aria-describedby={errors.factors || errors.score || errors.reason_type ? "rating-factors-error" : undefined} className="flex flex-col gap-3">
+          <legend className="mb-1 text-sm font-medium">{tr("ماذا تقيّم؟", "What do you rate?")}</legend>
+          <p className="-mt-1 text-[13px] text-muted">{tr("اختر عاملاً أو أكثر، ثم أعطِ كلاً منها نجومه.", "Choose one factor or more, then give each its stars.")}</p>
           <div className="flex flex-wrap gap-1.5">
             {REASON_TYPES.map((t) => {
               const w = REASON_WORDS[t];
-              const chosen = type === t;
+              const chosen = factors.some((f) => f.type === t);
               return (
                 <label
                   key={t}
@@ -157,16 +154,43 @@ export function RatingDialog({
                     chosen ? "border-accent bg-accent-soft font-semibold text-accent-ink" : "border-line bg-card text-text hover:border-line-strong",
                   )}
                 >
-                  <input type="radio" name="rating-type" value={t} checked={chosen} onChange={() => setType(t)} className="absolute inset-0 z-10 size-full cursor-pointer appearance-none opacity-0" />
-                  <span aria-hidden="true" className={cn("size-2 rounded-full border", chosen ? "border-accent bg-accent" : "border-line-strong")} />
+                  <input type="checkbox" checked={chosen} onChange={() => toggle(t)} className="absolute inset-0 z-10 size-full cursor-pointer appearance-none opacity-0" />
+                  <span aria-hidden="true" className={cn("flex size-3.5 items-center justify-center rounded-[3px] border text-[10px] leading-none", chosen ? "border-accent bg-accent text-on-accent" : "border-line-strong")}>
+                    {chosen && "✓"}
+                  </span>
                   {tr(w.ar, w.en)}
                 </label>
               );
             })}
           </div>
-          {errors.reason_type && (
-            <p id="rating-type-error" className="text-[13px] text-danger">
-              {errors.reason_type}
+          {factors.length > 0 && (
+            <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-card-2 px-3">
+              {factors.map((f) => {
+                const w = REASON_WORDS[f.type];
+                return (
+                  <li key={f.type} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                    <span className="text-[13px] font-semibold">{tr(w.ar, w.en)}</span>
+                    <StarPicker
+                      label={tr(`نجوم ${w.ar}`, `Stars for ${w.en}`)}
+                      value={f.score || null}
+                      onChange={(n) => setFactors(factors.map((x) => (x.type === f.type ? { ...x, score: n } : x)))}
+                      invalid={!!errors.factors && !f.score}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {rated.length > 0 && (
+            <p className="flex items-center gap-2 text-[13px]">
+              <span className="text-muted">{factors.length > 1 ? tr("المجموع:", "Overall:") : tr("التقييم:", "Rating:")}</span>
+              <ScoreBars value={rated.reduce((n, f) => n + f.score, 0) / rated.length} />
+              <b>{tr(SCORE_WORDS[overall].ar, SCORE_WORDS[overall].en)}</b>
+            </p>
+          )}
+          {(errors.factors || errors.score || errors.reason_type) && (
+            <p id="rating-factors-error" className="text-[13px] text-danger">
+              {errors.factors || errors.score || errors.reason_type}
             </p>
           )}
         </fieldset>

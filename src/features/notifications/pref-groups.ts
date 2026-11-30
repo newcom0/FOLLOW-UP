@@ -35,7 +35,7 @@ export const PREF_GROUPS: PrefGroup[] = [
     en: "People and teams",
     hint_ar: "الفرق، والتقييمات، وأعياد الميلاد.",
     hint_en: "Teams, ratings and reviews, and birthdays.",
-    keys: ["team_joined", "review_final", "team_rated", "person_rated", "birthday_soon", "birthday_today"],
+    keys: ["team_joined", "review_final", "team_rated", "person_rated", "rating_given", "birthday_soon", "birthday_today"],
   },
   { id: "account", ar: "الحسابات", en: "Accounts", hint_ar: "للمسؤول: قفل حساب بعد محاولات خاطئة.", hint_en: "For the admin: an account locked after wrong passwords.", keys: ["account_locked"] },
 ];

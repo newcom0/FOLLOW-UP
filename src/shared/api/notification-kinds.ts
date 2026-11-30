@@ -28,6 +28,7 @@ export type NotificationKind =
   | "note_sent"
   | "note_answered"
   | "team_rated"
+  | "rating_given"
   | "person_rated"
   | "birthday_soon"
   | "birthday_today";
@@ -59,6 +60,7 @@ export const NOTIFICATION_KINDS: NotificationKind[] = [
   "note_sent",
   "note_answered",
   "team_rated",
+  "rating_given",
   "person_rated",
   "birthday_soon",
   "birthday_today",

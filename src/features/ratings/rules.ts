@@ -10,7 +10,7 @@
 // aren't private (read only). The admin sees the team page (its members), not ratings (they are about work).
 import type { Role, StatusTone, Team, User } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
-import type { Average, Rating, RatingInput, RatingSummary, ReasonType } from "./types";
+import type { Average, Rating, RatingInput, RatingSummary, ReasonType, RatingFactor } from "./types";
 
 type U = Pick<User, "id" | "role" | "team_id">;
 type Member = Pick<User, "id" | "team_id" | "active">;
@@ -111,11 +111,29 @@ export const editTimeLeft = (rating: Pick<Rating, "created_at">, now: Date) =>
 
 const isDay = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
+/** A rating's stars from its factors: their average, rounded to whole stars (1–5). */
+export function scoreOf(factors: Pick<RatingFactor, "score">[]) {
+  if (!factors.length) return 0;
+  return Math.min(5, Math.max(1, Math.round(factors.reduce((n, f) => n + f.score, 0) / factors.length)));
+}
+
+/** The factors of a rating to show: its own, or (an older rating) its one kind with its score. */
+export const factorsOf = (r: Pick<Rating, "factors" | "reason_type" | "score">): RatingFactor[] => (r.factors?.length ? r.factors : [{ type: r.reason_type, score: r.score }]);
+
 /** The checks of a rating's form, the same on the page and on the server: each field's problem in both languages. */
 export function ratingProblems(input: Partial<RatingInput>): Record<string, { ar: string; en: string }> {
   const e: Record<string, { ar: string; en: string }> = {};
-  if (!Number.isInteger(input.score) || (input.score as number) < 1 || (input.score as number) > 5) e.score = { ar: "اختر درجة من 1 إلى 5.", en: "Choose a score from 1 to 5." };
-  if (!input.reason_type || !REASON_TYPES.includes(input.reason_type)) e.reason_type = { ar: "اختر نوع السبب.", en: "Choose the kind of reason." };
+  const f = input.factors;
+  if (f !== undefined) {
+    // Several factors, each with its stars: the score and the kind follow from them.
+    if (!Array.isArray(f) || !f.length) e.factors = { ar: "اختر عاملاً واحداً على الأقل.", en: "Choose at least one factor." };
+    else if (f.length > REASON_TYPES.length || new Set(f.map((x) => x.type)).size !== f.length || f.some((x) => !REASON_TYPES.includes(x.type)))
+      e.factors = { ar: "كل عامل مرة واحدة، من القائمة.", en: "Each factor once, from the list." };
+    else if (f.some((x) => !Number.isInteger(x.score) || x.score < 1 || x.score > 5)) e.factors = { ar: "أعطِ كل عامل من نجمة إلى خمس نجوم.", en: "Give each factor 1 to 5 stars." };
+  } else {
+    if (!Number.isInteger(input.score) || (input.score as number) < 1 || (input.score as number) > 5) e.score = { ar: "اختر درجة من 1 إلى 5.", en: "Choose a score from 1 to 5." };
+    if (!input.reason_type || !REASON_TYPES.includes(input.reason_type)) e.reason_type = { ar: "اختر نوع السبب.", en: "Choose the kind of reason." };
+  }
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
   if (!reason) e.reason = { ar: "اكتب سبب التقييم بكلماتك.", en: "Write the reason in your own words." };
   else if (reason.length > RATING_LIMITS.reason) e.reason = { ar: `السبب حتى ${RATING_LIMITS.reason} حرف.`, en: `The reason is up to ${RATING_LIMITS.reason} letters.` };
@@ -140,11 +158,12 @@ const averageOf = (list: Pick<Rating, "score">[]): Average => ({
  * Ratings in numbers: the average (one decimal), the last 90 days against everything before (the trend), the count of
  * each reason type and score, and the newest. Over the ratings given (the ones the viewer may see).
  */
-export function summarize(ratings: Pick<Rating, "score" | "reason_type" | "created_at">[], now: Date): RatingSummary {
+export function summarize(ratings: Pick<Rating, "score" | "reason_type" | "factors" | "created_at">[], now: Date): RatingSummary {
   const since = now.getTime() - RATING_LIMITS.trendDays * 86_400_000;
   const recent = ratings.filter((r) => new Date(r.created_at).getTime() >= since);
   const before = ratings.filter((r) => new Date(r.created_at).getTime() < since);
-  const by_type = Object.fromEntries(REASON_TYPES.map((t) => [t, ratings.filter((r) => r.reason_type === t).length])) as Record<ReasonType, number>;
+  // Each kind counts the ratings that rated it: a rating of several factors counts under each of them.
+  const by_type = Object.fromEntries(REASON_TYPES.map((t) => [t, ratings.filter((r) => factorsOf(r).some((f) => f.type === t)).length])) as Record<ReasonType, number>;
   const by_score = SCORES.map((s) => ratings.filter((r) => r.score === s).length) as RatingSummary["by_score"];
   const newest = [...ratings].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   return {

@@ -555,6 +555,7 @@ a kind the person turned off isn't sent (unless it is required). Each person rea
 | `chat_mention` | someone writes @ and your name in a chat (`chat_key`; data: `note` = the message's start) | the mentioned members (section 11) |
 | `birthday_soon` | a colleague's birthday is exactly 7 days away (data: `person_id`, `person_name`, `person_name_en`, `due`) | every active `monitor` and the `ceo`, once per person and year (section 20) |
 | `birthday_today` | a colleague's birthday is today (the same data) | the same, once per person and year (section 20) |
+| `rating_given` | the **monitoring officer** gives a quick rating, private ones too (30 November 2026: "whenever she rates, it shows for the CEO"); `team_id` for a team; data: `score`, `note` = the reason's start, `factors` = `"quality:5,deadlines:3"`, and `team_name`/`team_name_en` or `person_id`/`person_name`/`person_name_en` | every active `ceo`; not required |
 | `team_rated` | a team gets a quick rating that isn't private, or one is made visible (`team_id`; data: `team_name`, `team_name_en`, `score`, `note` = the reason's start) | the team's leader (section 21) |
 | `person_rated` | a person gets a quick rating that isn't private, or one is made visible (data: `score`, `note` = the reason's start) | that person (section 21) |
 
@@ -1484,7 +1485,8 @@ Shapes: `src/features/ratings/types.ts`; rules, checks and the numbers: `src/fea
 ```text
 Rating {
   id, subject_type: "team" | "person", subject_id,        // the team's id or the person's user id
-  rater_id, score: 1..5,                                   // 1 ضعيف Poor · 2 مقبول Fair · 3 جيد Good · 4 جيد جداً Very good · 5 ممتاز Excellent
+  rater_id, score: 1..5,                                   // stars: 1 ضعيف Poor · 2 مقبول Fair · 3 جيد Good · 4 جيد جداً Very good · 5 ممتاز Excellent
+  factors?: [{ type: reason_type, score: 1..5 }],          // 30 November 2026: several factors, each with its stars
   reason_type: "quality" | "deadlines" | "teamwork" | "attitude" | "incident" | "other",
   reason (1–1000, trimmed),                                // in the rater's own words, required
   project_id?, project_name?, project_name_en?,            // optional; the names are copied when it is written
@@ -1492,12 +1494,26 @@ Rating {
   private: boolean,                                        // only the CEO and the rater see it
   created_at, edited_at?, edited_by?                       // edited_by: set when someone other than the rater changed it (the CEO)
 }
-RatingInput { score, reason_type, reason, project_id?: number | null, period?: { from, to } | null, private?: boolean }
+RatingInput { score, reason_type, factors?, reason, project_id?: number | null, period?: { from, to } | null, private?: boolean }
 RatingSummary { count, average (1 decimal) | null, recent: {count, average}, before: {count, average},   // last 90 days / older
                 by_type: { [reason_type]: n }, by_score: [n1..n5], last?: { score, reason_type, created_at } }
 ```
 
 One table holds both kinds (`subject_type`, `subject_id`), so a person's and a team's ratings follow the same rules.
+
+**Several factors, as stars** (the client, 30 November 2026: "she can choose multiple factors to rate; the rating as
+stars, not numbers; whenever she rates, it shows for the CEO"):
+
+- `factors` (optional, so older clients and ratings keep working): 1–6 items, each `reason_type` once (422 on
+  `factors`), each `score` a whole 1–5 (422 on `factors`). When `factors` is sent, **the server sets** `score` = the
+  factors' average rounded to a whole number (4.5 → 5) and `reason_type` = the first factor's type, whatever the body
+  said; `score`/`reason_type` are then not checked on their own. Store them (a `rating_factors` table or a JSON column)
+  and return `factors` on the `Rating`; leave it out for a rating without factors. PATCH takes them the same way.
+- `RatingSummary.by_type` counts a rating under **each** of its factors' kinds (a rating of quality and deadlines counts
+  once under each).
+- After a rating by a `monitor` (create only), notify every active `ceo` with `rating_given` (section 7), private or not.
+- The preference `rating_given` must be accepted by `PUT /notifications/preferences` (until then the site sends it only
+  when it is off).
 
 **Who (assumptions, to confirm with the client):**
 

@@ -19,16 +19,18 @@ export interface NotificationsApi {
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
 
+const NEWER_KINDS = ["rating_given"];
+
 export const notificationsHttp: NotificationsApi = {
   notifications: () => data(http.get<Notification[]>("/notifications")),
   markRead: (id) => data(http.post<void>(`/notifications/${id}/read`)),
   markAllRead: () => data(http.post<void>("/notifications/read-all")),
   prefs: () => data(http.get<NotificationPrefs>("/notifications/preferences")),
-  // "chat_message" is sent only when it is off (on is the default), so a server that doesn't know it yet still saves
-  // everything else (docs/backend.md section 11).
+  // A kind newer than the server (here "rating_given", 30 November 2026) is sent only when switched off: a server that
+  // doesn't know it yet refuses unknown kinds, and "on" is what it does anyway when the kind is missing.
   savePrefs: (prefs) => {
-    const { chat_message, ...rest } = prefs;
-    return data(http.put<NotificationPrefs>("/notifications/preferences", chat_message === false ? prefs : rest));
+    const sent = Object.fromEntries(Object.entries(prefs).filter(([k, v]) => !(NEWER_KINDS.includes(k) && v !== false)));
+    return data(http.put<NotificationPrefs>("/notifications/preferences", sent));
   },
   addPushSubscription: (sub) => data(http.post<void>("/me/push-subscriptions", sub)),
   removePushSubscription: (endpoint) => data(http.delete<void>("/me/push-subscriptions", { data: { endpoint } })),

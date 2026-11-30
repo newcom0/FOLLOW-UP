@@ -12,7 +12,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Dialog, errorText, ErrorBox, PersonName, Pill, Skeleton, useToast } from "@/shared/ui";
 import { ratingsApi } from "../api";
-import { canChangeRating, editTimeLeft, REASON_TYPES, REASON_WORDS, reasonWords, SCORE_WORDS, scoreStep, summarize, trendOf } from "../rules";
+import { canChangeRating, editTimeLeft, factorsOf, REASON_TYPES, REASON_WORDS, reasonWords, SCORE_WORDS, scoreStep, summarize, trendOf } from "../rules";
 import type { Rating, ReasonType, Subject } from "../types";
 import { RatingDialog, type RatingTarget } from "./rating-dialog";
 import { ScoreBars, ScoreMark } from "./score-scale";
@@ -206,9 +206,25 @@ function RatingLine({ rating: r, rater, editor, mine, now, onEdit, onRemove }: {
   const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
   return (
     <li className={cn("flex flex-col gap-2.5 p-4 sm:flex-row sm:gap-5", r.private && "bg-card-2")}>
-      <div className="flex shrink-0 items-center gap-3 sm:w-48 sm:flex-col sm:items-start sm:gap-1.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 sm:w-52 sm:flex-col sm:items-start sm:gap-1.5">
         <ScoreMark score={r.score} />
-        <Pill tone={w.tone}>{tr(w.ar, w.en)}</Pill>
+        {(r.factors?.length ?? 0) > 1 ? (
+          // Several factors: each with its own stars.
+          <ul aria-label={tr("العوامل", "Factors")} className="flex flex-col gap-1">
+            {factorsOf(r).map((f) => {
+              const fw = reasonWords(f.type);
+              return (
+                <li key={f.type} className="flex items-center gap-2 text-xs">
+                  <span className="min-w-16 text-muted">{tr(fw.ar, fw.en)}</span>
+                  <ScoreBars value={f.score} />
+                  <span className="sr-only">{tr(`${f.score} من 5`, `${f.score} of 5`)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <Pill tone={w.tone}>{tr(w.ar, w.en)}</Pill>
+        )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p dir="auto" className="text-sm leading-relaxed whitespace-pre-wrap">

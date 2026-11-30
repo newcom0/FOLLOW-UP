@@ -54,6 +54,8 @@ export interface NotificationData {
   team_name?: string;
   team_name_en?: string;
   score?: string;
+  /** rating_given: the factors rated, "quality:4,deadlines:3" (the kind and its stars). */
+  factors?: string;
   /** birthday_soon, birthday_today: whose birthday, and their name then (`due` = the birthday's day that year). */
   person_id?: number;
   person_name?: string;
