@@ -125,14 +125,14 @@ describe("the demo backend: teams", () => {
     expect(r).toMatchObject({ subject_type: "team", subject_id: 2, rater_id: 3, score: 4, reason_type: "other", private: false });
     const team1 = await api.rate(TEAM, { ...good, reason_type: "incident", project_id: 1 });
     expect(team1).toMatchObject({ project_id: 1, project_name: "منصة الحجز الإلكتروني" });
-    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 4, kind: "team_rated", team_id: 1, data: { score: "4", team_name: "فريق التطوير" } });
+    expect(getDb().notifications.filter((n) => n.kind === "team_rated").at(-1)).toMatchObject({ user_id: 4, team_id: 1, data: { score: "4", team_name: "فريق التطوير" } });
   });
 
-  it("a private rating: nobody is told, and only the CEO and its writer read it", async () => {
+  it("a private rating: only the CEO is told (she sees every rating the monitor gives), and only she and its writer read it", async () => {
     as(3);
     const before = getDb().notifications.length;
     const r = await api.rate(TEAM, { ...good, private: true });
-    expect(getDb().notifications.length).toBe(before);
+    expect(getDb().notifications.slice(before).map((n) => [n.user_id, n.kind])).toEqual([[1, "rating_given"]]);
     as(4);
     expect((await api.ratings(TEAM)).items.map((x) => x.id)).not.toContain(r.id);
     as(2);
@@ -190,7 +190,7 @@ describe("the demo backend: people, changes and removals", () => {
   it("the monitoring officer rates Sara; Sara reads it and is told; a private one she never sees", async () => {
     as(3);
     const seen = await api.rate(SARA, { ...good, reason: "ساعدت زميلها في إغلاق خطأ عاجل." });
-    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 5, kind: "person_rated", data: { score: "4" } });
+    expect(getDb().notifications.filter((n) => n.kind === "person_rated").at(-1)).toMatchObject({ user_id: 5, data: { score: "4" } });
     const hidden = await api.rate(SARA, { ...good, private: true });
     as(5);
     const mine = await api.ratings(SARA);
@@ -251,5 +251,41 @@ describe("a reason this site doesn't know (another server's list)", () => {
   it("reads as another reason instead of breaking the page", () => {
     expect(rules.reasonWords("speed")).toEqual(rules.REASON_WORDS.other);
     expect(rules.reasonWords("deadlines").en).toBe("Meeting deadlines");
+  });
+});
+
+describe("several factors, stars, and the CEO told (the client, 30 November 2026)", () => {
+  it("the stars are the factors' average, rounded", () => {
+    expect(rules.scoreOf([{ score: 5 }, { score: 4 }, { score: 4 }])).toBe(4);
+    expect(rules.scoreOf([{ score: 5 }, { score: 4 }])).toBe(5); // 4.5 rounds up
+    expect(rules.factorsOf({ reason_type: "quality", score: 3 })).toEqual([{ type: "quality", score: 3 }]); // an older rating
+  });
+
+  it("each factor once, from the list, with 1–5 stars; at least one", () => {
+    expect(rules.ratingProblems({ ...good, factors: [] }).factors).toBeDefined();
+    expect(rules.ratingProblems({ ...good, factors: [{ type: "quality", score: 4 }, { type: "quality", score: 2 }] }).factors).toBeDefined();
+    expect(rules.ratingProblems({ ...good, factors: [{ type: "quality", score: 6 }] }).factors).toBeDefined();
+    expect(rules.ratingProblems({ ...good, factors: [{ type: "quality", score: 4 }, { type: "deadlines", score: 3 }] })).toEqual({});
+  });
+
+  it("the monitor rates three factors: the rating keeps them, its stars are their average, and the CEO is told", async () => {
+    as(3);
+    const before = getDb().notifications.length;
+    const factors = [
+      { type: "quality" as const, score: 5 },
+      { type: "deadlines" as const, score: 3 },
+      { type: "teamwork" as const, score: 4 },
+    ];
+    const r = await api.rate(TEAM, { ...good, score: 1, reason_type: "other", factors });
+    expect(r).toMatchObject({ score: 4, reason_type: "quality", factors });
+    const ceo = getDb().notifications.slice(before).find((n) => n.kind === "rating_given")!;
+    expect(ceo).toMatchObject({ user_id: 1, actor_id: 3, team_id: 1, data: { score: "4", factors: "quality:5,deadlines:3,teamwork:4", team_name: "فريق التطوير" } });
+  });
+
+  it("a department manager's rating doesn't tell the CEO", async () => {
+    as(2);
+    const before = getDb().notifications.length;
+    await api.rate(TEAM, good);
+    expect(getDb().notifications.slice(before).some((n) => n.kind === "rating_given")).toBe(false);
   });
 });

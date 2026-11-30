@@ -9,11 +9,13 @@ async function switchTo(page: Page, name: RegExp) {
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
 }
 
-/** Fills the rating window: the score, the kind of reason, the reason, and private or not. */
-async function fillRating(page: Page, title: string, o: { score: string; type: string; reason: string; private?: boolean }) {
+/** Fills the rating window: the factors (each with its stars), the reason, and private or not. */
+async function fillRating(page: Page, title: string, o: { score: string; type: string; more?: [string, string][]; reason: string; private?: boolean }) {
   const dialog = page.getByRole("dialog", { name: title });
-  await dialog.getByRole("radio", { name: o.score }).check();
-  await dialog.getByRole("radio", { name: o.type }).check();
+  for (const [type, score] of [[o.type, o.score], ...(o.more ?? [])]) {
+    await dialog.getByRole("checkbox", { name: type }).check();
+    await dialog.getByRole("group", { name: `نجوم ${type}` }).getByRole("radio", { name: score }).check();
+  }
   await dialog.getByLabel("السبب بكلماتك").fill(o.reason);
   if (o.private) await dialog.getByRole("radio", { name: /^خاص/ }).check();
   await dialog.getByRole("button", { name: "احفظ التقييم" }).click();
@@ -89,4 +91,32 @@ test("the monitoring officer's dashboard has a quick way to rate a team, and tea
   // Every team name on the dashboard opens its page.
   await page.getByRole("region", { name: "مستوى الفرق" }).getByRole("link", { name: "فريق التطوير" }).click();
   await expect(page).toHaveURL(/\/teams\/1$/);
+});
+
+test("the monitoring officer rates several factors with stars; the CEO is told and opens it", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/teams/1");
+  await page.getByRole("button", { name: "قيّم الفريق" }).click();
+  await fillRating(page, "تقييم فريق التطوير", {
+    type: "جودة العمل",
+    score: "ممتاز، 5 من 5",
+    more: [
+      ["الالتزام بالمواعيد", "جيد، 3 من 5"],
+      ["التعاون والتواصل", "جيد جداً، 4 من 5"],
+    ],
+    reason: "أطلق الفريق الإصدار بجودة عالية رغم ضيق الوقت.",
+  });
+  const line = page.getByRole("list", { name: "التقييمات، الأحدث أولاً" }).getByRole("listitem").filter({ hasText: "أطلق الفريق الإصدار" });
+  // Its stars are the factors' average (5, 3, 4 → 4), and each factor shows its own.
+  await expect(line.getByText("(4 من 5 نجوم)")).toBeAttached();
+  const factors = line.getByRole("list", { name: "العوامل" });
+  await expect(factors.getByRole("listitem")).toHaveCount(3);
+  await expect(factors.getByText("5 من 5")).toBeAttached();
+
+  await switchTo(page, /مريم العبيدي/);
+  await page.goto("/notifications");
+  await page.getByRole("link", { name: /هدى ناصر قيّمت «فريق التطوير»: ★★★★ \(4 من 5\)/ }).first().click();
+  await expect(page).toHaveURL(/\/teams\/1#ratings$/);
+  await expect(page.getByText("أطلق الفريق الإصدار بجودة عالية رغم ضيق الوقت.")).toBeVisible();
 });

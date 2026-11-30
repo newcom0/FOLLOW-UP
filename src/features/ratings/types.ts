@@ -17,6 +17,16 @@ export interface Subject {
  */
 export type ReasonType = "quality" | "deadlines" | "teamwork" | "attitude" | "incident" | "other";
 
+/**
+ * One factor of a rating, with its own stars (the client, 30 November 2026: "she can choose multiple factors to rate,
+ * and the rating as stars, not numbers"): quality ★★★★, deadlines ★★★…
+ */
+export interface RatingFactor {
+  type: ReasonType;
+  /** 1–5 stars. */
+  score: number;
+}
+
 /** A day range, both days included ("YYYY-MM-DD"). */
 export interface RatingPeriod {
   from: string;
@@ -31,9 +41,12 @@ export interface Rating {
   subject_id: number;
   /** Who wrote it. */
   rater_id: number;
-  /** 1 Poor, 2 Fair, 3 Good, 4 Very good, 5 Excellent. */
+  /** 1 Poor, 2 Fair, 3 Good, 4 Very good, 5 Excellent (stars). With factors: their average, rounded. */
   score: number;
+  /** The first factor's kind (with factors), so older lists and counts keep working. */
   reason_type: ReasonType;
+  /** The factors rated, each with its stars. Left out by older ratings (one kind, one score). */
+  factors?: RatingFactor[];
   /** In the rater's own words (required, at most 1000 letters). */
   reason: string;
   /** Optional: the project it is about, with its name copied when it was written (so it reads right later). */
@@ -54,6 +67,8 @@ export interface Rating {
 export interface RatingInput {
   score: number;
   reason_type: ReasonType;
+  /** The factors rated (at least one, each kind once, 1–5 stars each). `score` and `reason_type` follow from them. */
+  factors?: RatingFactor[];
   reason: string;
   /** null = not about one project. */
   project_id?: number | null;

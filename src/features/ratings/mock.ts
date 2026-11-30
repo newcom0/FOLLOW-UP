@@ -21,6 +21,8 @@ import {
   canSeeTeamRatings,
   membersOf,
   ratingProblems,
+  factorsOf,
+  scoreOf,
   SCORE_WORDS,
   summarize,
 } from "./rules";
@@ -90,11 +92,14 @@ function check(user: User, input: RatingInput) {
 }
 
 /** The fields a rating keeps from the form (the project's name is copied, so the rating reads right later). */
-function fieldsOf(input: RatingInput): Pick<Rating, "score" | "reason_type" | "reason" | "project_id" | "project_name" | "project_name_en" | "period" | "private"> {
+function fieldsOf(input: RatingInput): Pick<Rating, "score" | "reason_type" | "factors" | "reason" | "project_id" | "project_name" | "project_name_en" | "period" | "private"> {
   const project = input.project_id ? getDb().projects.find((p) => p.id === input.project_id) : undefined;
+  // With factors, the stars and the kind follow from them (whatever the form sent as score and kind).
+  const factors = input.factors?.map((f) => ({ type: f.type, score: f.score }));
   return {
-    score: input.score,
-    reason_type: input.reason_type,
+    score: factors ? scoreOf(factors) : input.score,
+    reason_type: factors ? factors[0].type : input.reason_type,
+    factors,
     reason: input.reason.trim(),
     project_id: project?.id,
     project_name: project?.name,
@@ -113,6 +118,22 @@ function tell(rating: Rating, a: ReturnType<typeof access>, actorId: number) {
   } else if (a.person) {
     notify([a.person.id], "person_rated", { actor_id: actorId, data });
   }
+}
+
+/**
+ * The CEO sees every rating the monitoring officer gives, the moment she gives it (the client, 30 November 2026:
+ * "whenever she rates, it shows for the CEO"): a "rating_given" notification, private ones too (the CEO reads those).
+ */
+function tellCeo(rating: Rating, a: ReturnType<typeof access>, rater: User) {
+  if (rater.role !== "monitor") return;
+  const ceos = getDb().users.filter((u) => u.role === "ceo" && u.active).map((u) => u.id);
+  const data: Record<string, string | number | undefined> = {
+    score: String(rating.score),
+    note: rating.reason.slice(0, 140),
+    factors: factorsOf(rating).map((f) => `${f.type}:${f.score}`).join(","),
+  };
+  if (a.team) notify(ceos, "rating_given", { actor_id: rater.id, team_id: a.team.id, data: { ...data, team_name: a.team.name, team_name_en: a.team.name_en } });
+  else if (a.person) notify(ceos, "rating_given", { actor_id: rater.id, data: { ...data, person_id: a.person.id, person_name: a.person.name, person_name_en: a.person.name_en } });
 }
 
 const scoreText = (score: number) => `${score} ${SCORE_WORDS[score]?.ar ?? ""}`.trim();
@@ -205,6 +226,7 @@ export const ratingsMock: RatingsApi = {
     const rating: Rating = { id: ++db.seq.rating, subject_type: subject.type, subject_id: subject.id, rater_id: user.id, ...fieldsOf(input), created_at: nowIso() };
     db.ratings.push(rating);
     tell(rating, a, user.id);
+    tellCeo(rating, a, user);
     commit();
     return wait(rating);
   },
