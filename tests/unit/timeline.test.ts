@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, barOf, dayX, dependencyLinks, dragBar, dragPatch, groupSpan, groupTasks, segments, timelineRange, zoomFor } from "@/features/tasks/timeline";
+import { addDays, barOf, canLink, categoryOf, dayX, dependencyLinks, dragBar, dragPatch, groupSpan, groupTasks, scheduleAt, segments, statusSplit, timelineFilter, timelineRange, warningOf, zoomFor } from "@/features/tasks/timeline";
 import type { Task } from "@/features/tasks";
 import { seed } from "@/mock/seed";
 
@@ -153,5 +153,42 @@ describe("dragging a bar", () => {
     const point = { start: "2026-11-14", end: "2026-11-14" };
     expect(dragPatch(t, point, "move", 2)).toEqual({ due: "2026-11-16" });
     expect(dragPatch(t, point, "start", -3)).toEqual({ start: "2026-11-11" });
+  });
+});
+
+describe("like Jira: status kinds, search, scheduling, links, warnings", () => {
+  it("each status belongs to one of four kinds, and a phase counts them", () => {
+    expect(["new", "todo", "progress", "review", "testing", "blocked", "done"].map((t) => categoryOf(t as never))).toEqual(["todo", "todo", "doing", "doing", "doing", "blocked", "done"]);
+    const phase1 = tasksOf(1).filter((t) => t.phase_id === 1); // TSK-118 new, TSK-121 new, TSK-085 completed
+    expect(statusSplit(booking, phase1)).toEqual({ todo: 2, doing: 0, blocked: 0, done: 1 });
+  });
+
+  it("searches by code or title, and keeps only the chosen kinds", () => {
+    expect(timelineFilter(booking, tasksOf(1), "tsk-104", []).map((t) => t.code)).toEqual(["TSK-104"]);
+    expect(timelineFilter(booking, tasksOf(1), "إعلان", []).map((t) => t.code).sort()).toEqual(["TSK-092", "TSK-109"]);
+    expect(timelineFilter(booking, tasksOf(1), "", ["blocked"]).map((t) => t.code)).toEqual(["TSK-097"]);
+    expect(timelineFilter(booking, tasksOf(1), "", [])).toHaveLength(tasksOf(1).length);
+  });
+
+  it("a click on an empty row places the task there, for a working week", () => {
+    expect(scheduleAt("2026-11-20")).toEqual({ start: "2026-11-20", due: "2026-11-24" });
+  });
+
+  it("a link drawn on the timeline: not to itself, not twice, not in a loop, not past the limit", () => {
+    const a = { id: 1, depends_on: [] as number[] };
+    const b = { id: 2, depends_on: [1] };
+    const all = [a, b];
+    expect(canLink(a, a, all, 10)).toBe("self");
+    expect(canLink(b, a, all, 10)).toBe("already");
+    expect(canLink(a, b, all, 10)).toBe("loop"); // b already waits for a
+    expect(canLink({ id: 3, depends_on: [1] }, b, all, 1)).toBe("limit");
+    expect(canLink({ id: 3, depends_on: [] }, b, all, 10)).toBe("ok");
+  });
+
+  it("warns about a task that starts before what it waits for ends, and a late one", () => {
+    const links = dependencyLinks(booking, tasksOf(1), today);
+    expect(warningOf(links, task("TSK-092"), barOf(booking, task("TSK-092"), today))).toBe("clash");
+    expect(warningOf(links, task("TSK-109"), barOf(booking, task("TSK-109"), today))).toBe("late");
+    expect(warningOf(links, task("TSK-104"), barOf(booking, task("TSK-104"), today))).toBeUndefined();
   });
 });
