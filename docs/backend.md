@@ -1413,6 +1413,18 @@ is not appropriate (the admin's user window has "Remove picture"). Anyone else â
 yourself this way is allowed too. Log **`picture_removed`** in the audit log (`target: {type: "user", id, label: name}`)
 when it is someone else's. The person can set a new one. *(Not decided with the client: whether the person is told.)*
 
+## 19.1 The first-week welcome (2 December 2026)
+
+The client: "for the new accounts made by the monitor, a welcoming card just like the birthday one, for their first
+week". The site shows a new person, once a day for their first 7 days, a welcome card (day 1 a welcome, then one small
+step a day, day 7 "you finished your first week"). It needs **nothing new to work today**; one small field makes it exact:
+
+- **Wanted (optional): `created_at` (ISO) on `User`** in `/auth/login`, `/me` (and `/users`), when the account was made.
+  With it the week counts from the real day. Without it the site makes a careful guess kept in that browser: the first
+  day it sees the person, but only if they have no notification older than two days (so people already here are never
+  welcomed). Rules: `welcomeDay`, `welcomeStart` in `src/features/celebrations/rules.ts`.
+- Nothing is stored on the server and nothing is sent: it is the person's own card, like their birthday one.
+
 ## 20. Birthdays
 
 The client (22 November 2026): "all the accounts should have a birth date, and when that day comes the monitor should be

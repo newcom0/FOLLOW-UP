@@ -37,7 +37,7 @@ export function CelebrationOverlay({ moment, onClose }: { moment: Moment; onClos
   const thanks = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const still = reduceMotion();
-  const balloons = !still && (moment.effect === "birthday" || moment.effect === "birthday-today");
+  const balloons = !still && (moment.effect === "birthday" || moment.effect === "birthday-today" || moment.effect === "welcome");
 
   useEffect(() => {
     const d = ref.current;
