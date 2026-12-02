@@ -3,7 +3,7 @@
 // in the brand's colours (wine, rose, blush) with gold and cream. It stops by itself when everything has landed or faded.
 // The overlay does not start it at all for "reduce motion".
 
-export type Effect = "good" | "big" | "birthday" | "birthday-today" | "birthday-soon";
+export type Effect = "good" | "big" | "birthday" | "birthday-today" | "birthday-soon" | "welcome" | "welcome-day";
 
 const COLORS = ["#7c0e44", "#aa5e7a", "#d49a9a", "#f2dace", "#e7bf6a", "#faf3ef", "#c9445f"];
 const SPARKS = ["#f7d88a", "#ffd1dc", "#f2dace", "#ffffff", "#e7bf6a", "#ff9fb5"];
@@ -147,6 +147,11 @@ export function startEffect(canvas: HTMLCanvasElement, effect: Effect): () => vo
     later(900, () => rain(120));
   } else if (effect === "birthday-today") {
     rain(110);
+  } else if (effect === "welcome") {
+    // The first day (and the last): confetti from both corners, then a soft shower.
+    cannon("start", 80);
+    cannon("end", 80);
+    later(800, () => rain(90, ["#7c0e44", "#d49a9a", "#f2dace", "#e7bf6a", "#faf3ef"]));
   } else {
     // A week before: a light shower only.
     rain(55, ["#d49a9a", "#f2dace", "#e7bf6a", "#aa5e7a"]);

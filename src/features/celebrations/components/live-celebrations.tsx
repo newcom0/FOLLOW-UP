@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notificationsApi, type Notification } from "@/features/notifications";
+import { navFor } from "@/shared/lib/access";
 import { isBirthday } from "@/shared/lib/birthday";
 import { useFmt } from "@/shared/lib/i18n";
 import { onDataChange } from "@/shared/lib/live";
@@ -8,7 +9,7 @@ import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
 import { today } from "@/shared/lib/utils";
 import { celebrationsApi } from "../api";
-import { KIND_WORDS } from "../rules";
+import { KIND_WORDS, WELCOME_DAYS, welcomeDay, welcomeStart } from "../rules";
 import type { Celebration } from "../types";
 import { CelebrationOverlay, type Moment } from "./celebration-overlay";
 import { useCelebrationsOn } from "./celebrations-switch";
@@ -36,11 +37,29 @@ function rememberShown(key: string) {
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
+// A new person's first week, when the server doesn't say when the account was made: the day this browser first saw
+// them, or "no" for someone who was already here (rules.ts, welcomeStart).
+const WELCOME_KEY = "p3.welcome-start";
+function readWelcome(id: number): string | undefined {
+  try {
+    return (JSON.parse(localStorage.getItem(WELCOME_KEY) ?? "{}") as Record<string, string>)[id];
+  } catch {
+    return undefined;
+  }
+}
+function writeWelcome(id: number, value: string) {
+  try {
+    const all = JSON.parse(localStorage.getItem(WELCOME_KEY) ?? "{}") as Record<string, string>;
+    localStorage.setItem(WELCOME_KEY, JSON.stringify({ ...all, [id]: value }));
+  } catch {}
+}
+
 /**
  * The celebrations of the signed-in person, each shown once over the page:
  * - a celebration of their team by the monitoring officer (good work: confetti; a big achievement: fireworks), marked seen
  *   on the server when closed;
  * - on their own birthday, a cake, balloons and confetti;
+ * - in their first week (a new account), once a day: a welcome with a staff badge, a different small step each day;
  * - for whoever gets the birthday reminders (the monitoring officer and the CEO): "today is X's birthday" with balloons,
  *   and a week before, a gift. They come from those reminders, so each person's and the CEO's choices about them apply.
  * Mounted once in the signed-in layout. Nothing shows when the person turned celebrations off (the account menu).
@@ -91,6 +110,60 @@ export function LiveCelebrations() {
     [tr, lang, day],
   );
 
+  /** Day `n` (1–7) of a new person's first week: a welcome, then one small step a day, then "your first week is done". */
+  const welcome = useCallback(
+    (n: number, day0: string): Moment => {
+      const name = firstName(lang === "en" && me.name_en ? me.name_en : me.name);
+      const can = (href: string) => navFor(me.role).some((i) => i.href === href) || href === "/chat" || href === "/notifications";
+      const eyebrow = tr(`أسبوعك الأول · اليوم ${n} من ${WELCOME_DAYS}`, `Your first week · day ${n} of ${WELCOME_DAYS}`);
+      const steps: { title: [string, string]; body: [string, string]; action?: { label: [string, string]; href: string } }[] = [
+        {
+          title: [`أهلاً بك في الفريق يا ${name}!`, `Welcome to the team, ${name}!`],
+          body: ["يسعدنا انضمامك إلينا. هذه منصتك: مهامك ومشاريعك ومحادثات فريقك في مكان واحد. سنرافقك بخطوة صغيرة كل يوم في أسبوعك الأول.", "We're glad you joined us. This is your platform: your tasks, your projects and your team's chats in one place. We'll walk with you, one small step a day, through your first week."],
+          action: { label: ["ابدأ من مهامي", "Start with My tasks"], href: "/my-tasks" },
+        },
+        {
+          title: [`صباح الخير يا ${name}`, `Good morning, ${name}`],
+          body: ["تعرّف على زملائك: محادثة كل مشروع وكل فريق تنتظرك في «المحادثات». قل مرحباً!", "Meet your colleagues: every project and team has its chat waiting in Chats. Say hello!"],
+          action: { label: ["افتح المحادثات", "Open Chats"], href: "/chat" },
+        },
+        {
+          title: [`يومك الثالث معنا يا ${name}`, `Your third day with us, ${name}`],
+          body: ["أضف صورتك الشخصية من القائمة أعلى الصفحة، ليعرفك زملاؤك من أول نظرة.", "Add your picture from the menu at the top of the page, so your colleagues know you at a glance."],
+        },
+        {
+          title: [`أهلاً مجدداً يا ${name}`, `Welcome back, ${name}`],
+          body: ["اختر ما يصلك من تنبيهات: من الجرس ثم «الإعدادات»، فيصلك المهم ولا يزعجك الباقي.", "Choose what reaches you: the bell, then Settings. The important things come, the rest stays quiet."],
+          action: { label: ["إعدادات الإشعارات", "Notification settings"], href: "/notifications" },
+        },
+        {
+          title: [`منتصف أسبوعك الأول يا ${name}`, `Halfway through your first week, ${name}`],
+          body: ["كل مهمة لها صفحتها: تعليقات زملائك وملفاتها وتاريخها. افتح إحدى مهامك واكتب أول تعليق.", "Every task has its page: your colleagues' comments, its files and its history. Open one of yours and write your first comment."],
+          action: { label: ["مهامي", "My tasks"], href: "/my-tasks" },
+        },
+        {
+          title: [`يومك السادس يا ${name}`, `Day six, ${name}`],
+          body: ["ابحث عن أي شيء من أي مكان: اضغط Ctrl+K واكتب اسم مهمة أو زميل أو مشروع.", "Find anything from anywhere: press Ctrl+K and type a task, a colleague or a project."],
+        },
+        {
+          title: [`أتممت أسبوعك الأول يا ${name}!`, `You've finished your first week, ${name}!`],
+          body: ["شكراً على أسبوع جميل. صرت واحداً منا، ونتمنى لك كل التوفيق في القادم.", "Thank you for a good week. You're one of us now, and we wish you every success ahead."],
+        },
+      ];
+      const step = steps[n - 1];
+      return {
+        key: `wk-${me.id}-${day0}`,
+        effect: n === 1 || n === WELCOME_DAYS ? "welcome" : "welcome-day",
+        eyebrow,
+        title: tr(...step.title),
+        body: tr(...step.body),
+        action: step.action && can(step.action.href) ? { label: tr(...step.action.label), href: step.action.href } : undefined,
+        close: n === 1 ? tr("شكراً، لنبدأ!", "Thanks, let's start!") : tr("شكراً!", "Thank you!"),
+      };
+    },
+    [me, lang, tr],
+  );
+
   const collect = useCallback(async () => {
     if (!ready.current || !on) return;
     const found: (Moment & { celebrationId?: number })[] = [];
@@ -107,6 +180,11 @@ export function LiveCelebrations() {
       });
     }
     const [mine, notes] = await Promise.all([celebrationsApi.mine().catch(() => []), notificationsApi.notifications().catch(() => [])]);
+    // A new account's first week: once a day, the welcome of that day.
+    const started = welcomeStart(me, readWelcome(me.id), notes.map((n) => n.at), new Date(), day0);
+    if (started.remember && !me.created_at) writeWelcome(me.id, started.remember);
+    const wd = welcomeDay(started.start, day0);
+    if (wd) found.push(welcome(wd, day0));
     found.push(...mine.map(fromTeam));
     for (const n of notes) {
       if (n.read || !n.data.due) continue;
@@ -116,7 +194,7 @@ export function LiveCelebrations() {
     if (!fresh.length) return;
     fresh.forEach((m) => handled.current.add(m.key));
     setQueue((q) => [...q, ...fresh]);
-  }, [me, lang, tr, day, fromTeam, fromReminder, on]);
+  }, [me, lang, tr, day, fromTeam, fromReminder, welcome, on]);
 
   useEffect(() => {
     const start = setTimeout(() => {

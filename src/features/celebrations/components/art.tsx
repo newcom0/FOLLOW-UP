@@ -1,6 +1,7 @@
 // The drawings at the top of each celebration card, drawn by hand in SVG in the brand's colours (no pictures to load):
 // a trophy for a big achievement, a medal for good work, a cake with lit candles for a birthday, a bunch of balloons for
-// "today is someone's birthday", and a gift for "a week before". Their small movements are in app/styles.css (.cel-*).
+// "today is someone's birthday", a gift for "a week before", and a staff badge on a lanyard for a new colleague's first
+// week. Their small movements are in app/styles.css (.cel-*).
 import type { Effect } from "../effects";
 
 const GOLD = ["#fbe7ad", "#e7bf6a", "#b9843a"];
@@ -139,8 +140,38 @@ function Gift() {
   );
 }
 
+/** A new colleague's first week: a staff badge on its lanyard, with a star and "welcome" lines. */
+function Badge() {
+  return (
+    <svg viewBox="0 0 120 120" className="size-full">
+      <defs>
+        <Gold id="cel-gold-b" />
+      </defs>
+      <ellipse cx="60" cy="108" rx="34" ry="5" fill="#f2dace" opacity="0.22" />
+      {/* The lanyard and its clip. */}
+      <path d="M40 4l14 30M80 4L66 34" stroke="#aa5e7a" strokeWidth="6" strokeLinecap="round" />
+      <rect x="53" y="30" width="14" height="10" rx="2.5" fill="url(#cel-gold-b)" />
+      <g className="cel-lid">
+        <rect x="30" y="38" width="60" height="66" rx="8" fill="#faf3ef" stroke="#7c0e44" strokeWidth="3" />
+        <rect x="30" y="38" width="60" height="16" rx="8" fill="#7c0e44" />
+        <rect x="30" y="47" width="60" height="7" fill="#7c0e44" />
+        {/* The photo's place, with a star, and two lines of a name. */}
+        <circle cx="60" cy="70" r="11" fill="#f2dace" />
+        <path d="M60 62.5l2.3 4.8 5.2.7-3.8 3.6 1 5.2L60 74.3l-4.7 2.5 1-5.2-3.8-3.6 5.2-.7z" fill="url(#cel-gold-b)" />
+        <rect x="42" y="86" width="36" height="5" rx="2.5" fill="#aa5e7a" />
+        <rect x="48" y="94" width="24" height="4" rx="2" fill="#d49a9a" />
+      </g>
+      <g className="cel-twinkle" fill="#fbe7ad">
+        <path d="M18 46l1.8 4.2 4.2 1.8-4.2 1.8L18 58l-1.8-4.2L12 52l4.2-1.8z" />
+        <path d="M102 40l1.4 3.2 3.2 1.4-3.2 1.4-1.4 3.2-1.4-3.2-3.2-1.4 3.2-1.4z" style={{ animationDelay: "0.7s" }} />
+      </g>
+    </svg>
+  );
+}
+
 /** The drawing for an effect. */
 export function Art({ effect }: { effect: Effect }) {
+  if (effect === "welcome" || effect === "welcome-day") return <Badge />;
   if (effect === "big") return <Trophy />;
   if (effect === "good") return <Medal />;
   if (effect === "birthday") return <Cake />;

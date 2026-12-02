@@ -185,6 +185,8 @@ export function seed(now = new Date()): MockDb {
     { id: 7, name: "زينب فاضل", name_en: "Zainab Fadhil", email: "zainab@demo.test", role: "employee", title: "مختبِرة جودة", team_id: 1, active: true },
     { id: 8, name: "حسن رعد", name_en: "Hassan Raad", email: "admin@demo.test", role: "admin", title: "مسؤول النظام", active: true },
   ];
+  // The demo's people have all been here a long time (their first week is long past).
+  for (const u of users) u.created_at = `${d(-200)}T06:00:00.000Z`;
   // Invented birth dates (never real ones). Sara's birthday is today and Mustafa's is in exactly a week, from today's
   // date like the other days here, so both reminders show; Huda's is 29 February. The years step by 4, so a 29 February
   // today still lands on a real day.

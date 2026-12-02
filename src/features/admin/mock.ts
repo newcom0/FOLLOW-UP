@@ -121,6 +121,7 @@ export const adminMock: AdminApi = {
       team_id: input.team_id ?? undefined,
       birth_date: input.birth_date || undefined,
       active: true,
+      created_at: nowIso(),
     };
     db.users.push(user);
     (db.passwords ??= {})[user.id] = input.password!;

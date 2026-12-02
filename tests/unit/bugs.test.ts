@@ -155,8 +155,10 @@ describe("Quick actions: the monitoring officer handles bugs on every project", 
     const dev = project.member_ids.find((id) => user(id).role === "employee" && id !== bug.assignee_id)!;
     const severity = bug.severity === "critical" ? "low" : "critical";
     const priority = bug.priority === "low" ? "high" : "low";
-    const changed = await api.update(bug.id, { assignee_id: dev, severity, priority, due: "2026-12-01" });
-    expect(changed).toMatchObject({ assignee_id: dev, severity, priority, due: "2026-12-01" });
+    // (A fixed day once matched the demo bug's own due day, which moves with today: never the same day now.)
+    const due = bug.due === "2030-01-15" ? "2030-01-16" : "2030-01-15";
+    const changed = await api.update(bug.id, { assignee_id: dev, severity, priority, due });
+    expect(changed).toMatchObject({ assignee_id: dev, severity, priority, due });
     const kinds = (await api.history(bug.id)).filter((e) => e.actor_id === 3).map((e) => e.kind);
     expect(kinds).toEqual(expect.arrayContaining(["assignee", "severity", "priority", "due"]));
     expect(movesFor(user(3), project, changed).length).toBeGreaterThan(0);

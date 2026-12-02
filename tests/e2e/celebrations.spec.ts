@@ -86,3 +86,45 @@ test("celebrations can be turned off in the account menu", async ({ page }) => {
   await expect(group.getByRole("menuitemradio", { name: "إيقاف" })).toHaveAttribute("aria-checked", "true");
   expect(await page.evaluate(() => localStorage.getItem("p3.celebrations"))).toBe("off");
 });
+
+test("a new account made by the monitor gets a welcome card, once a day, in its first week", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/users");
+  await page.getByRole("button", { name: "مستخدم جديد" }).click();
+  const dialog = page.getByRole("dialog", { name: "مستخدم جديد" });
+  await dialog.getByLabel("الاسم", { exact: true }).fill("نادية سالم");
+  await dialog.getByLabel("البريد الإلكتروني").fill("nadia@demo.test");
+  await dialog.getByLabel("الدور").selectOption({ label: "موظف" });
+  await dialog.getByLabel("كلمة المرور", { exact: true }).fill("Welcome-2026!");
+  await dialog.getByRole("button", { name: "احفظ" }).click();
+  await expect(page.getByText("أُضيف المستخدم.")).toBeVisible();
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+
+  // Nadia signs in for the first time, with celebrations on: day 1 of 7.
+  await page.goto("/login");
+  await turnOn(page);
+  await page.getByLabel("البريد الإلكتروني").fill("nadia@demo.test");
+  await page.getByLabel("كلمة المرور").fill("Welcome-2026!");
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
+  const card = page.getByRole("dialog", { name: "أهلاً بك في الفريق يا نادية!" });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByText("أسبوعك الأول · اليوم 1 من 7")).toBeVisible();
+  await expect(card.getByRole("link", { name: "ابدأ من مهامي" })).toHaveAttribute("href", "/my-tasks");
+  await card.getByRole("button", { name: "شكراً، لنبدأ!" }).click();
+  await expect(card).toHaveCount(0);
+
+  // Once a day: opening the site again the same day doesn't show it again.
+  await page.reload();
+  await page.waitForTimeout(3500);
+  await expect(page.getByRole("dialog", { name: /أهلاً بك في الفريق/ })).toHaveCount(0);
+});
+
+test("people who were already here get no welcome card", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await turnOn(page);
+  await page.reload();
+  await page.waitForTimeout(3500);
+  await expect(page.getByRole("dialog", { name: /أهلاً بك في الفريق/ })).toHaveCount(0);
+});

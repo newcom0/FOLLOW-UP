@@ -33,6 +33,11 @@ export interface User {
   birth_date?: string;
   /** The birthday without the year ("MM-DD"): what colleagues see. Comes with every account that has a birth date. */
   birthday?: string;
+  /**
+   * When the account was made (ISO). The first-week welcome card counts from it (the client, 2 December 2026). Optional:
+   * a server that doesn't send it yet gets a careful guess instead (celebrations/rules.ts, welcomeStart).
+   */
+  created_at?: string;
 }
 
 /**
