@@ -7,7 +7,7 @@ import type { User } from "@/shared/api/types";
 import { isRealDay } from "@/shared/lib/birthday";
 import { today } from "@/shared/lib/utils";
 import type { TrialsApi } from "./api";
-import { averageOf, canUseTrials, DECISIONS, memberRow, TRIAL_LIMITS as L } from "./rules";
+import { averageOf, canUseTrials, DECISIONS, memberRow, pickableForTrial, TRIAL_LIMITS as L } from "./rules";
 import type { TrialMember, TrialStore, TrialTeam, TrialTeamRow } from "./types";
 
 const store = (): TrialStore => (getDb().trials ??= { teams: [], members: [], entries: [] });
@@ -123,16 +123,29 @@ export const trialsMock: TrialsApi = {
   async addMember(teamId, input) {
     const user = monitor();
     teamOf(user, teamId);
-    checkMember({ ...input, name: input.name ?? "", specialty: input.specialty ?? "" });
     const s = store();
     if (s.members.filter((m) => m.team_id === teamId).length >= L.members) invalid("name", `الفريق التجريبي يتسع لـ ${L.members} عضواً.`, `A trial team holds up to ${L.members} people.`);
+    // An existing employee: their details come from the account (whatever the form sent).
+    let from: Pick<TrialMember, "name" | "specialty" | "phone" | "email"> & { user_id?: number };
+    if (input.user_id !== undefined) {
+      const taken = s.members.filter((m) => m.team_id === teamId && m.user_id).map((m) => m.user_id!);
+      const account = getDb().users.find((u) => u.id === input.user_id);
+      if (account && taken.includes(account.id)) invalid("user_id", `${account.name} في هذا الفريق التجريبي من قبل.`, `${account.name} is already on this trial team.`);
+      if (!account || !pickableForTrial([account], user, []).length) invalid("user_id", "اختر موظفاً من القائمة.", "Choose an employee from the list.");
+      from = { user_id: account!.id, name: account!.name, specialty: account!.title || "-", phone: account!.phone, email: account!.email };
+    } else {
+      checkMember({ ...input, name: input.name ?? "", specialty: input.specialty ?? "" });
+      from = { name: input.name.trim(), specialty: input.specialty.trim(), phone: optional(input.phone), email: optional(input.email)?.toLowerCase() };
+    }
+    if (input.joined_on) checkMember({ joined_on: input.joined_on });
     const member: TrialMember = {
       id: nextId(s.members),
       team_id: teamId,
-      name: input.name.trim(),
-      specialty: input.specialty.trim(),
-      ...(optional(input.phone) ? { phone: optional(input.phone) } : {}),
-      ...(optional(input.email) ? { email: optional(input.email)!.toLowerCase() } : {}),
+      ...(from.user_id ? { user_id: from.user_id } : {}),
+      name: from.name,
+      specialty: from.specialty,
+      ...(from.phone ? { phone: from.phone } : {}),
+      ...(from.email ? { email: from.email } : {}),
       joined_on: input.joined_on || today(),
       decision: "pending",
       created_at: nowIso(),

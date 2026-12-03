@@ -3,6 +3,7 @@
 // The same rules the real server must keep (docs/backend.md section 24).
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiError } from "@/shared/api/errors";
+import { pickableForTrial } from "@/features/trials/rules";
 
 const store = new Map<string, string>();
 globalThis.localStorage = {
@@ -131,5 +132,36 @@ describe("the report to the CEO", () => {
     expect(report.body.indexOf("1. نور")).toBeLessThan(report.body.indexOf("2. ياسر"));
     expect(report.body).toContain("«أحدث ملاحظة»");
     expect(report.body).not.toContain("قديمة");
+  });
+});
+
+describe("employees on a trial team (the client, 3 December 2026)", () => {
+  it("an employee is added from their account: name, job and email copied, linked by user_id", async () => {
+    as(3);
+    const team = await trialsMock.createTeam({ name: "فريق التجربة", started_on: day(0) });
+    const m = await trialsMock.addMember(team.id, { user_id: 5, name: "", specialty: "" });
+    expect(m).toMatchObject({ user_id: 5, name: "سارة علي", specialty: "مطورة واجهات", email: "employee@demo.test", decision: "pending" });
+  });
+
+  it("not twice on one team, not the CEO, the admin or herself; a new person still works as before", async () => {
+    as(3);
+    const team = await trialsMock.createTeam({ name: "فريق", started_on: day(0) });
+    await trialsMock.addMember(team.id, { user_id: 5, name: "", specialty: "" });
+    expect((await fails(trialsMock.addMember(team.id, { user_id: 5, name: "", specialty: "" })))?.errors).toHaveProperty("user_id");
+    for (const id of [1, 8, 3, 999]) expect((await fails(trialsMock.addMember(team.id, { user_id: id, name: "", specialty: "" })))?.errors).toHaveProperty("user_id");
+    const p = await trialsMock.addMember(team.id, { name: "ياسر محمود", specialty: "مطوّر تطبيقات" });
+    expect(p.user_id).toBeUndefined();
+  });
+
+  it("the list she picks from leaves out the CEO, the admin, herself, those stopped and those already on the team", () => {
+    const users = [
+      { id: 1, role: "ceo" as const, active: true },
+      { id: 3, role: "monitor" as const, active: true },
+      { id: 5, role: "employee" as const, active: true },
+      { id: 6, role: "employee" as const, active: true },
+      { id: 7, role: "employee" as const, active: false },
+      { id: 8, role: "admin" as const, active: true },
+    ];
+    expect(pickableForTrial(users, { id: 3 }, [6]).map((u) => u.id)).toEqual([5]);
   });
 });

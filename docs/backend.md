@@ -1682,7 +1682,7 @@ monitor's answers **404** (nobody learns which exist). The CEO sees only what th
 **The people on trial are not accounts.** No sign-in, no email is sent to them; a name and what they do are enough.
 
 Three tables: `trial_teams` (`id`, `name` ≤ 80, `goal` ≤ 500 or null, `started_on`, `status` `running`|`ended`,
-`ended_on`, `created_by`, `created_at`), `trial_members` (`id`, `team_id`, `name` ≤ 120, `specialty` ≤ 80,
+`ended_on`, `created_by`, `created_at`), `trial_members` (`id`, `team_id`, `user_id` or null (an existing employee), `name` ≤ 120, `specialty` ≤ 80,
 `phone` ≤ 30, `email`, `joined_on`, `decision` `pending`|`accepted`|`rejected`, `created_at`; at most 50 per team),
 `trial_entries` (`id`, `member_id`, `score` 1–5 or null, `text` ≤ 1000 or null, `by_id`, `at`).
 
@@ -1692,7 +1692,7 @@ Three tables: `trial_teams` (`id`, `name` ≤ 80, `goal` ≤ 500 or null, `start
 | `POST /trials` `{ name, goal?, started_on }` | 422 on `name` (empty/too long), `started_on` (not a real day, or in the future) |
 | `GET /trials/:id` | `{ team, members, entries }`: each member with `average`, `scores`, `notes`, `last_at`; every entry, newest first |
 | `PATCH /trials/:id` `{ name?, goal?, started_on?, status? }` | `status: "ended"` sets `ended_on` = today (Asia/Baghdad); back to `"running"` clears it |
-| `POST /trials/:id/members` `{ name, specialty, phone?, email?, joined_on? }` | `joined_on` defaults to today; `email` valid, kept lower case; 422 by field |
+| `POST /trials/:id/members` `{ name, specialty, phone?, email?, joined_on? }` **or** `{ user_id, joined_on? }` | A new person: `joined_on` defaults to today; `email` valid, kept lower case; 422 by field. **An employee already on the platform** (3 December 2026: "choose from the employees we have, or make a new one"): `user_id` of an **active** account that is not the `ceo`, the `admin` or the monitor herself (else 422 on `user_id`), and not already on this team (422 on `user_id`). The server copies `name`, `specialty` (the account's `title`), `phone` and `email` from the account and stores `user_id` on the member; the other fields are ignored. Nothing is sent to that employee, and they still don't see trials. |
 | `PATCH /trials/members/:id` | the same fields, and `decision` |
 | `DELETE /trials/members/:id` | removes the person **with their entries** (added by mistake) |
 | `POST /trials/members/:id/entries` `{ score?, text? }` | a score 1–5 and/or words; neither: 422 on `text`; a score out of range: 422 on `score` |
