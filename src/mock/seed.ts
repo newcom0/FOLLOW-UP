@@ -191,15 +191,18 @@ export function seed(now = new Date()): MockDb {
   // date like the other days here, so both reminders show; Huda's is 29 February. The years step by 4, so a 29 February
   // today still lands on a real day.
   const bornOn = (day: string, years: number) => `${Number(day.slice(0, 4)) - years}${day.slice(4)}`;
+  // The others are counted from today too, far from it (two months and more), so that on no day of the year does one of
+  // them fall in the coming week and add a reminder the tests don't expect (Ali's fixed 10 December once did). Zainab's
+  // 3 January and Huda's 29 February stay fixed: the unit tests use them on purpose, with a fixed "today".
   const BIRTH: Record<number, string> = {
-    1: "1978-06-14",
-    2: "1986-09-02",
+    1: bornOn(d(150), 48),
+    2: bornOn(d(100), 40),
     3: "1992-02-29",
     4: bornOn(d(7), 36),
     5: bornOn(d(0), 28),
-    6: "1995-12-10",
+    6: bornOn(d(60), 31),
     7: "1998-01-03",
-    8: "1990-04-21",
+    8: bornOn(d(200), 36),
   };
   for (const u of users) u.birth_date = BIRTH[u.id];
 

@@ -257,7 +257,10 @@ function TeamView({ id, onBack }: { id: number; onBack: () => void }) {
                         <span dir="auto" className="truncate font-medium">
                           {m.name}
                         </span>
-                        <span className="truncate text-xs text-muted">{m.specialty}</span>
+                        <span className="flex items-center gap-1.5 truncate text-xs text-muted">
+                          {m.user_id && <span className="shrink-0 rounded bg-accent-soft px-1.5 py-px text-[10px] font-semibold text-accent-ink">{tr("موظف", "Employee")}</span>}
+                          <span className="truncate">{m.specialty}</span>
+                        </span>
                       </span>
                     </span>
                     <span className="order-last col-span-2 flex items-center gap-2 text-sm md:order-none md:col-span-1">
@@ -300,7 +303,7 @@ function TeamView({ id, onBack }: { id: number; onBack: () => void }) {
       </div>
 
       {editing && <TrialTeamDialog team={team} onClose={() => setEditing(false)} onSaved={() => load.reload()} />}
-      {adding && <TrialMemberDialog teamId={team.id} onClose={() => setAdding(false)} onSaved={() => load.reload()} />}
+      {adding && <TrialMemberDialog teamId={team.id} taken={members.flatMap((m) => (m.user_id ? [m.user_id] : []))} onClose={() => setAdding(false)} onSaved={() => load.reload()} />}
       {editMember && <TrialMemberDialog teamId={team.id} member={editMember} onClose={() => setEditMember(null)} onSaved={() => load.reload()} />}
       {openMember && !editMember && (
         <MemberSheet

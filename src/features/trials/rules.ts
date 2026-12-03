@@ -53,3 +53,10 @@ export function memberRow(member: TrialMember, entries: TrialEntry[]): TrialMemb
     last_at: mine.reduce<string | undefined>((last, e) => (!last || e.at > last ? e.at : last), undefined),
   };
 }
+
+/**
+ * The employees the monitoring officer may put on a trial team: active accounts, not the CEO or the system admin, not
+ * herself, and not someone already on this team.
+ */
+export const pickableForTrial = <U extends Pick<User, "id" | "role" | "active">>(users: U[], me: Pick<User, "id">, taken: number[]) =>
+  users.filter((u) => u.active && u.role !== "ceo" && u.role !== "admin" && u.id !== me.id && !taken.includes(u.id));

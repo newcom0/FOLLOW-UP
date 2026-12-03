@@ -175,6 +175,10 @@ describe("the privacy rule: the year only for the person, the admin and the CEO"
 
 describe("the demo makes the reminders", () => {
   beforeEach(() => {
+    // A fixed "today" (only the clock, not the timers): the demo's other birthdays are fixed days of the year, so on
+    // some real days one of them falls in the coming week too (10 December, Ali's, once made this fail).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 16, 12));
     store.clear();
     setDbForTests(seed());
   });

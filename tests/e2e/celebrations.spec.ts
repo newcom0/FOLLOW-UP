@@ -67,13 +67,19 @@ test("on her birthday Sara gets a cake; the monitor is reminded today and a week
   await expect(mine).toBeHidden();
 
   const huda = await freshTab(context, /هدى ناصر/);
-  const today = huda.getByRole("dialog", { name: "اليوم عيد ميلاد سارة علي" });
-  await expect(today).toBeVisible();
-  await today.getByRole("button", { name: "حسناً" }).click();
-  const soon = huda.getByRole("dialog", { name: "بعد أسبوع: عيد ميلاد مصطفى جواد" });
-  await expect(soon).toBeVisible();
-  await soon.getByRole("button", { name: "حسناً" }).click();
-  await expect(soon).toBeHidden();
+  // The two reminders, in whatever order they come. Huda's own 29 February and Zainab's 3 January are fixed days, so
+  // near them another reminder may show too: it is closed and the test goes on.
+  const wanted = ["اليوم عيد ميلاد سارة علي", "بعد أسبوع: عيد ميلاد مصطفى جواد"];
+  const seen: string[] = [];
+  const card = huda.getByRole("dialog");
+  for (let i = 0; i < 4 && seen.length < wanted.length; i++) {
+    await expect(card).toBeVisible();
+    const name = (await card.getAttribute("aria-labelledby").then((id) => huda.locator(`[id="${id}"]`).textContent()))?.trim() ?? "";
+    if (wanted.includes(name)) seen.push(name);
+    await card.getByRole("button", { name: /^(حسناً|شكراً!)$/ }).click();
+    await expect(huda.getByRole("dialog", { name })).toBeHidden();
+  }
+  expect(seen.sort()).toEqual([...wanted].sort());
 });
 
 test("celebrations can be turned off in the account menu", async ({ page }) => {

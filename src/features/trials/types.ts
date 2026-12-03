@@ -24,6 +24,12 @@ export interface TrialTeam {
 export interface TrialMember {
   id: number;
   team_id: number;
+  /**
+   * An employee already on the platform, put on the trial team (the client, 3 December 2026: "she can choose from the
+   * employees we have, or make a new one"). Their name, job and email are copied from the account when added. Absent:
+   * a new person, not an account.
+   */
+  user_id?: number;
   name: string;
   /** What they do: "Front-end developer", "Designer"… */
   specialty: string;
@@ -80,6 +86,8 @@ export interface TrialTeamPatch extends Partial<TrialTeamInput> {
 }
 
 export interface TrialMemberInput {
+  /** An existing employee: the server fills name, specialty, phone and email from the account (the rest is ignored). */
+  user_id?: number;
   name: string;
   specialty: string;
   phone?: string;

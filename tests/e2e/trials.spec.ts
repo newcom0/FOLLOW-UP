@@ -19,6 +19,7 @@ test("the monitor makes a trial team, adds a new person, rates them with a note,
   // A new person (not an account: a name and what they do).
   await page.getByRole("button", { name: "عضو جديد" }).first().click();
   const add = page.getByRole("dialog", { name: "عضو جديد" });
+  await add.getByRole("tab", { name: "شخص جديد" }).click();
   await add.getByLabel("الاسم", { exact: true }).fill("ياسر محمود");
   await add.getByLabel("التخصص أو العمل").fill("مطوّر تطبيقات");
   await add.getByRole("button", { name: "أضف العضو" }).click();
@@ -57,4 +58,39 @@ test("the monitor makes a trial team, adds a new person, rates them with a note,
   await expect(page.getByRole("list", { name: "الوارد" }).getByRole("button", { name: "تقرير الفريق التجريبي: فريق تطبيق الجوال" })).toBeVisible();
   await page.goto("/trials");
   await expect(page.getByText("هذه الصفحة لمسؤول المتابعة والتقييم")).toBeVisible();
+});
+
+test("a trial team made with employees already on the platform and a new person; more employees added later", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/trials");
+  await page.getByRole("button", { name: "فريق تجريبي جديد" }).click();
+  const make = page.getByRole("dialog", { name: "فريق تجريبي جديد" });
+  await make.getByLabel("اسم الفريق").fill("فريق البوابة الجديدة");
+  // From the employees: Sara. The CEO and the admin are not in the list.
+  await expect(make.getByRole("checkbox", { name: /مريم العبيدي/ })).toHaveCount(0);
+  await make.getByRole("checkbox", { name: /سارة علي/ }).check();
+  // And a new person typed in.
+  await make.getByRole("tab", { name: "شخص جديد" }).click();
+  await make.getByRole("button", { name: "أضف شخصاً جديداً" }).click();
+  await make.getByLabel("اسم الشخص الجديد 1").fill("ليلى كريم");
+  await make.getByLabel("عمل الشخص الجديد 1").fill("مصممة");
+  await expect(make.getByText("سيُضاف: 1 من الموظفين، و1 من الأشخاص الجدد.")).toBeVisible();
+  await make.getByRole("button", { name: "أنشئ الفريق" }).click();
+  await expect(page.getByText("أُنشئ الفريق التجريبي مع 2 من الأعضاء.")).toBeVisible();
+
+  const people = page.getByRole("list", { name: "أعضاء الفريق" });
+  await expect(people.getByRole("button", { name: /سارة علي/ })).toContainText("موظف");
+  await expect(people.getByRole("button", { name: /ليلى كريم/ })).not.toContainText("موظف");
+
+  // Later: more employees at once. Sara is already on the team, so she is not offered again.
+  await page.getByRole("button", { name: "عضو جديد" }).first().click();
+  const add = page.getByRole("dialog", { name: "عضو جديد" });
+  await expect(add.getByRole("checkbox", { name: /سارة علي/ })).toHaveCount(0);
+  await add.getByRole("checkbox", { name: /علي حسين/ }).check();
+  await add.getByRole("checkbox", { name: /زينب فاضل/ }).check();
+  await add.getByRole("button", { name: /^أضف 2 إلى الفريق$/ }).click();
+  await expect(page.getByText("أُضيف 2 من الموظفين إلى الفريق.")).toBeVisible();
+  await expect(people.getByRole("button", { name: /علي حسين/ })).toBeVisible();
+  await expect(people.getByRole("button", { name: /زينب فاضل/ })).toBeVisible();
 });

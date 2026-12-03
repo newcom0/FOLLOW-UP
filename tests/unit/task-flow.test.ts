@@ -141,8 +141,9 @@ describe("creating and editing tasks", () => {
     as(2);
     const id = idOf("TSK-118");
     const before = (await api.history(id)).length;
-    const t = await api.updateTask(id, { due: "2026-12-01", due_note: "طلب العميل تعديلاً", title: (await api.task(id)).title });
-    expect(t.due).toBe("2026-12-01");
+    // A day far ahead: never before the task's start, which moves with today in the demo data.
+    const t = await api.updateTask(id, { due: "2030-01-15", due_note: "طلب العميل تعديلاً", title: (await api.task(id)).title });
+    expect(t.due).toBe("2030-01-15");
     const added = (await api.history(id)).slice(before);
     expect(added.map((e) => e.kind)).toEqual(["due"]);
     expect(added[0].note).toBe("طلب العميل تعديلاً");
