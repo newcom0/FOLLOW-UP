@@ -2,6 +2,7 @@ import { Plus, UserPlus, Users, X } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
 import { ApiError } from "@/shared/api";
+import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
@@ -72,10 +73,14 @@ function WhoTabs({ value, onChange }: { value: "employees" | "new"; onChange: (v
   );
 }
 
-/** Adds the chosen employees and the new people to a team, one by one; says who couldn't be added. */
-async function addPeople(teamId: number, employees: number[], people: NewPerson[]) {
+/**
+ * Adds the chosen employees and the new people to a team, one by one; says who couldn't be added. An employee goes with
+ * their account (user_id) and also their name, job and email, so a server that doesn't know user_id yet still adds them.
+ */
+async function addPeople(teamId: number, employees: User[], people: NewPerson[]) {
   const failed: string[] = [];
-  for (const id of employees) await trialsApi.addMember(teamId, { user_id: id, name: "", specialty: "" }).catch(() => failed.push(String(id)));
+  for (const u of employees)
+    await trialsApi.addMember(teamId, { user_id: u.id, name: u.name, specialty: u.title || "-", ...(u.email ? { email: u.email } : {}), ...(u.phone ? { phone: u.phone } : {}) }).catch(() => failed.push(u.name));
   for (const p of people.filter((x) => x.name.trim() || x.specialty.trim())) await trialsApi.addMember(teamId, p).catch(() => failed.push(p.name));
   return failed;
 }
@@ -130,7 +135,7 @@ export function TrialTeamDialog({ team, onClose, onSaved }: { team?: TrialTeam; 
         return onSaved(saved);
       }
       const saved = await trialsApi.createTeam(v);
-      const failed = await addPeople(saved.id, chosen, people);
+      const failed = await addPeople(saved.id, (employees ?? []).filter((u) => chosen.includes(u.id)), people);
       const added = chosen.length + people.filter((p) => p.name.trim() || p.specialty.trim()).length - failed.length;
       toast(
         failed.length
@@ -220,7 +225,7 @@ export function TrialMemberDialog({ teamId, member, taken = [], onClose, onSaved
     run(async () => {
       if (!member && who === "employees") {
         if (!chosen.length) throw new ApiError(422, tr("اختر موظفاً واحداً على الأقل.", "Choose at least one employee."), { user_id: tr("اختر موظفاً واحداً على الأقل.", "Choose at least one employee.") }, "VALIDATION");
-        const failed = await addPeople(teamId, chosen, []);
+        const failed = await addPeople(teamId, (employees ?? []).filter((u) => chosen.includes(u.id)), []);
         toast(tr(`أُضيف ${num(chosen.length - failed.length)} من الموظفين إلى الفريق.`, `${chosen.length - failed.length} employees added to the team.`));
         return onSaved();
       }
