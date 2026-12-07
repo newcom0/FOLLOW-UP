@@ -378,9 +378,14 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
   // ---- which card is in front: the one nearest the middle of the strip ----
   const strip = useRef<HTMLDivElement>(null);
   const [front, setFront] = useState(0);
+  // While the strip glides to a card it was sent to (an arrow, a press), that card is already in front: a second
+  // press goes on from it, and the cards it passes on the way don't flicker to the front.
+  const aim = useRef<{ i: number; until: number } | null>(null);
   const measure = useCallback(() => {
     const box = strip.current;
     if (!box) return;
+    if (aim.current && aim.current.until > performance.now()) return;
+    aim.current = null;
     const r = box.getBoundingClientRect();
     const centers = [...box.querySelectorAll<HTMLElement>("[data-desk-card]")].map((el) => {
       const c = el.getBoundingClientRect();
@@ -388,7 +393,11 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
     });
     if (centers.length) setFront(nearestTo(r.left + r.width / 2, centers));
   }, []);
+  // The card the strip is in front of, or gliding to.
+  const at = () => aim.current?.i ?? front;
   const toCard = (i: number, smooth = true) => {
+    aim.current = { i, until: performance.now() + 700 };
+    setFront(i);
     const el = strip.current?.querySelectorAll<HTMLElement>("[data-desk-card]")[i];
     el?.scrollIntoView({ inline: "center", block: "nearest", behavior: smooth ? "smooth" : "auto" });
   };
@@ -401,6 +410,12 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
       frame = requestAnimationFrame(measure);
     };
     box.addEventListener("scroll", onScroll, { passive: true });
+    // When the glide ends, the card nearest the middle is in front again (a drag or a swipe may have moved it on).
+    const onEnd = () => {
+      aim.current = null;
+      measure();
+    };
+    box.addEventListener("scrollend", onEnd);
     // The mouse wheel scrolls the strip sideways while it can still move that way; at its ends the page scrolls on.
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
@@ -415,6 +430,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
     measure();
     return () => {
       box.removeEventListener("scroll", onScroll);
+      box.removeEventListener("scrollend", onEnd);
       box.removeEventListener("wheel", onWheel);
       cancelAnimationFrame(frame);
     };
@@ -438,10 +454,10 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
             <SlidersHorizontal size={14} aria-hidden="true" />
             {tr("اختر صفحاتك", "Choose your pages")}
           </Button>
-          <button type="button" onClick={() => toCard(Math.max(0, front - 1))} disabled={front === 0} aria-label={tr("البطاقة السابقة", "Previous card")} className="inline-flex size-8 items-center justify-center rounded-full border border-line bg-card text-muted hover:text-text disabled:opacity-40">
+          <button type="button" onClick={() => toCard(Math.max(0, at() - 1))} disabled={front === 0} aria-label={tr("البطاقة السابقة", "Previous card")} className="inline-flex size-8 items-center justify-center rounded-full border border-line bg-card text-muted hover:text-text disabled:opacity-40">
             <ChevronRight size={16} aria-hidden="true" className="ltr:rotate-180" />
           </button>
-          <button type="button" onClick={() => toCard(Math.min(shown.length - 1, front + 1))} disabled={front >= shown.length - 1} aria-label={tr("البطاقة التالية", "Next card")} className="inline-flex size-8 items-center justify-center rounded-full border border-line bg-card text-muted hover:text-text disabled:opacity-40">
+          <button type="button" onClick={() => toCard(Math.min(shown.length - 1, at() + 1))} disabled={front >= shown.length - 1} aria-label={tr("البطاقة التالية", "Next card")} className="inline-flex size-8 items-center justify-center rounded-full border border-line bg-card text-muted hover:text-text disabled:opacity-40">
             <ChevronLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
           </button>
         </div>
@@ -458,7 +474,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
           const next = e.key === (rtl ? "ArrowLeft" : "ArrowRight") ? 1 : e.key === (rtl ? "ArrowRight" : "ArrowLeft") ? -1 : 0;
           if (!next) return;
           e.preventDefault();
-          const i = Math.max(0, Math.min(shown.length - 1, front + next));
+          const i = Math.max(0, Math.min(shown.length - 1, at() + next));
           toCard(i);
           strip.current?.querySelectorAll<HTMLElement>("[data-desk-card] button")[i]?.focus({ preventScroll: true });
         }}
@@ -492,7 +508,8 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
           }
         }}
         className={cn(
-          "flex items-start gap-4 overflow-x-auto px-[calc(50%-10.5rem)] pt-7 pb-3 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] sm:px-[calc(50%-11.5rem)]",
+          // On a phone the card in front is narrower and the ends fade less, so the card in front is never faded.
+          "flex items-start gap-3 overflow-x-auto px-[calc(50%-9rem)] pt-7 pb-3 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)] sm:gap-4 sm:px-[calc(50%-11.5rem)] sm:[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]",
           dragging ? "cursor-grabbing select-none" : "snap-x snap-mandatory",
         )}
       >
@@ -564,7 +581,7 @@ function FolderCard({ card: c, front, onPress }: { card: Card; front: boolean; o
       data-desk-card
       className={cn(
         "relative shrink-0 snap-center transition-[transform,opacity] duration-300 ease-out",
-        front ? "w-[21rem] opacity-100 sm:w-[23rem]" : "w-[18rem] translate-y-4 scale-[0.92] opacity-60 hover:opacity-85 sm:w-[19rem]",
+        front ? "w-[18rem] opacity-100 sm:w-[23rem]" : "w-[15.5rem] translate-y-4 scale-[0.92] opacity-60 hover:opacity-85 sm:w-[19rem]",
       )}
     >
       <Link
