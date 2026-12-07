@@ -1,8 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { signInAs } from "./helpers";
 
 // The CEO's quick management (reports/components/ceo-desk.tsx): folder cards he scrolls through, the card in front
 // opens its page, and "Choose your pages" picks which cards show and their order (kept in this browser).
+
+/** The strip glides to the card in front: wait until it stops, so a press lands on the card meant (a busy machine
+ * glides slowly, and a press during the glide hits whatever card passes under the pointer). */
+async function settled(strip: Locator) {
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const now = await strip.evaluate((el) => el.scrollLeft);
+      const still = now === last;
+      last = now;
+      return still;
+    }, { intervals: [150] })
+    .toBe(true);
+}
 
 test("the CEO brings a card to the front, opens its page, and chooses his pages", async ({ page }) => {
   test.setTimeout(60_000);
@@ -19,10 +33,14 @@ test("the CEO brings a card to the front, opens its page, and chooses his pages"
   await expect(cards.getByRole("link", { name: "المشاريع: افتح الصفحة" })).toHaveAttribute("aria-current", "true");
 
   // A press on a side card brings it to the front; the panel under it follows.
-  await cards.getByRole("link", { name: "الوارد: اعرضها في المقدمة" }).click();
+  // Pressed where it is: a normal click would first scroll it into view (on a phone it is half off the screen), which
+  // already brings it to the front, and the press would then open it.
+  await cards.getByRole("link", { name: "الوارد: اعرضها في المقدمة" }).dispatchEvent("click");
   await expect(cards.getByRole("link", { name: "الوارد: افتح الصفحة" })).toHaveAttribute("aria-current", "true");
-  // A press on the card in front opens its page.
-  await cards.getByRole("link", { name: "الوارد: افتح الصفحة" }).click();
+  await settled(cards);
+  // A press on the card in front opens its page (pressed in place too: the robot's own scrolling would move the strip
+  // just before the press).
+  await cards.getByRole("link", { name: "الوارد: افتح الصفحة" }).dispatchEvent("click");
   await expect(page).toHaveURL(/\/inbox/);
 
   // He keeps only two cards, the bugs first.

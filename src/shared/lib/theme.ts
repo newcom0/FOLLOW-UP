@@ -1,17 +1,72 @@
-// Day, night, or fully dark (the client, 7 December 2026: "a fully dark mode, with the two we already have"). The choice
-// is saved in the browser; the first time it follows the device's setting (day or night). "black" is a night mode too
-// (the <html> gets "dark" and "black"), so every dark: style applies, and styles.css only swaps the colours for neutral
-// blacks and greys.
+// The look of the site: a theme (its colours) and a mode (day or night), chosen apart (the client, 7 December 2026:
+// "make Appearance a button to enter and find themes … the first is this one, and two more that suit a task manager,
+// every one with light and dark", and a fourth from colorhunt.co/palette/1c0770261cc13a9afff1ff5e).
+// Both are saved in the browser. The mode follows the device's setting the first time. On <html>: the class "dark" for
+// night, and data-theme for any theme but the first (styles.css swaps the colour tokens for each).
 import { useSyncExternalStore } from "react";
-import { THEME_KEY } from "./boot";
+import { PALETTE_KEY, THEME_KEY } from "./boot";
 
-export type Theme = "light" | "dark" | "black";
+export type Theme = "light" | "dark";
+export type Palette = "wine" | "teal" | "amber" | "indigo";
+
+/** The colours a theme's small preview is drawn with (the same values as its tokens in styles.css). */
+interface Swatch {
+  bg: string;
+  card: string;
+  chip: string;
+  text: string;
+  accent: string;
+  onAccent: string;
+}
+
+export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; aboutEn: string; light: Swatch; dark: Swatch }[] = [
+  {
+    key: "wine",
+    ar: "عنّابي",
+    en: "Wine",
+    aboutAr: "ألوان المنصة الأصلية: عنّابي دافئ ووردي هادئ.",
+    aboutEn: "The platform's own colours: warm wine and soft rose.",
+    light: { bg: "#f9f7f4", card: "#ffffff", chip: "#f2dace", text: "#2a1620", accent: "#7c0e44", onAccent: "#ffffff" },
+    dark: { bg: "#170d12", card: "#22141b", chip: "#33202a", text: "#f6ebef", accent: "#d49a9a", onAccent: "#3b0720" },
+  },
+  {
+    key: "teal",
+    ar: "فيروزي",
+    en: "Teal",
+    aboutAr: "هادئ ومريح للعين في يوم عمل طويل.",
+    aboutEn: "Calm and easy on the eyes through a long working day.",
+    light: { bg: "#f5f8f8", card: "#ffffff", chip: "#d9eeee", text: "#10292d", accent: "#0e5f66", onAccent: "#ffffff" },
+    dark: { bg: "#0b1517", card: "#122023", chip: "#1b2e31", text: "#e8f4f4", accent: "#7fd3cf", onAccent: "#06302f" },
+  },
+  {
+    key: "amber",
+    ar: "فحمي وكهرماني",
+    en: "Graphite & amber",
+    aboutAr: "رمادي محايد ولمسة كهرمانية تُبرز ما يحتاج انتباهك.",
+    aboutEn: "Neutral graphite, with amber for what needs your attention.",
+    light: { bg: "#f7f7f5", card: "#ffffff", chip: "#f1eadb", text: "#1f1f23", accent: "#9a4d00", onAccent: "#ffffff" },
+    dark: { bg: "#121214", card: "#1b1b1f", chip: "#26262b", text: "#f2f2f3", accent: "#f5b454", onAccent: "#2a1a00" },
+  },
+  {
+    key: "indigo",
+    ar: "نيلي وليموني",
+    en: "Indigo & lime",
+    aboutAr: "نيلي عميق وأزرق سماوي، وليموني في الوضع الليلي.",
+    aboutEn: "Deep indigo and sky blue, with lime at night.",
+    light: { bg: "#f6f7fc", card: "#ffffff", chip: "#e4e8ff", text: "#140a46", accent: "#261cc1", onAccent: "#ffffff" },
+    dark: { bg: "#0a0526", card: "#120a3a", chip: "#1f1658", text: "#eef0ff", accent: "#f1ff5e", onAccent: "#1c0770" },
+  },
+];
 
 const listeners = new Set<() => void>();
 
 function readTheme(): Theme {
-  const c = document.documentElement.classList;
-  return c.contains("black") ? "black" : c.contains("dark") ? "dark" : "light";
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
+
+function readPalette(): Palette {
+  const p = document.documentElement.dataset.theme;
+  return PALETTES.some((x) => x.key === p) ? (p as Palette) : "wine";
 }
 
 function subscribe(l: () => void) {
@@ -25,11 +80,23 @@ export function setTheme(theme: Theme) {
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {}
-  document.documentElement.classList.toggle("dark", theme !== "light");
-  document.documentElement.classList.toggle("black", theme === "black");
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  listeners.forEach((l) => l());
+}
+
+export function setPalette(palette: Palette) {
+  try {
+    localStorage.setItem(PALETTE_KEY, palette);
+  } catch {}
+  if (palette === "wine") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = palette;
   listeners.forEach((l) => l());
 }
 
 export function useTheme(): Theme {
   return useSyncExternalStore(subscribe, readTheme, () => "light");
+}
+
+export function usePalette(): Palette {
+  return useSyncExternalStore(subscribe, readPalette, () => "wine");
 }

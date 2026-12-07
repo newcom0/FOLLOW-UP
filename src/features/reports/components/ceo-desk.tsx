@@ -19,8 +19,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Announcement } from "@/features/announcements";
 import type { MonitorNote } from "@/features/monitoring";
 import type { User } from "@/shared/api/types";
@@ -85,7 +84,6 @@ const COLORS = {
  */
 export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t: ReturnType<typeof totals>; users: User[]; announcements: Announcement[]; inbox: MonitorNote[] }) {
   const { tr, lang, num, pct, day } = useFmt();
-  const router = useRouter();
   const rtl = lang === "ar";
   const [keys, setKeysState] = useState<DeskKey[]>(() => {
     try {
@@ -393,14 +391,18 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
     });
     if (centers.length) setFront(nearestTo(r.left + r.width / 2, centers));
   }, []);
+  const frontNow = useRef(0);
+  useEffect(() => {
+    frontNow.current = front;
+  }, [front]);
   // The card the strip is in front of, or gliding to.
-  const at = () => aim.current?.i ?? front;
-  const toCard = (i: number, smooth = true) => {
+  const at = useCallback(() => aim.current?.i ?? frontNow.current, []);
+  const toCard = useCallback((i: number, smooth = true) => {
     aim.current = { i, until: performance.now() + 700 };
     setFront(i);
     const el = strip.current?.querySelectorAll<HTMLElement>("[data-desk-card]")[i];
     el?.scrollIntoView({ inline: "center", block: "nearest", behavior: smooth ? "smooth" : "auto" });
-  };
+  }, []);
   useEffect(() => {
     const box = strip.current;
     if (!box) return;
@@ -416,15 +418,23 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
       measure();
     };
     box.addEventListener("scrollend", onEnd);
-    // The mouse wheel scrolls the strip sideways while it can still move that way; at its ends the page scrolls on.
+    // The mouse wheel moves one card per notch (a touchpad: per flick), gliding there; at the first or last card the
+    // page scrolls on. A sideways swipe on a touchpad scrolls the strip itself, and the snap settles it.
+    let pushed = 0;
+    let quietUntil = 0;
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      const max = box.scrollWidth - box.clientWidth;
-      const at = Math.abs(box.scrollLeft);
-      const forward = e.deltaY > 0;
-      if ((forward && at >= max - 1) || (!forward && at <= 1)) return;
+      const count = box.querySelectorAll("[data-desk-card]").length;
+      const next = at() + (e.deltaY > 0 ? 1 : -1);
+      if (next < 0 || next >= count) return;
       e.preventDefault();
-      box.scrollBy({ left: (rtl ? -1 : 1) * e.deltaY, behavior: "auto" });
+      const now = performance.now();
+      if (now < quietUntil) return;
+      pushed += e.deltaY;
+      if (Math.abs(pushed) < 30) return;
+      pushed = 0;
+      quietUntil = now + 380;
+      toCard(next);
     };
     box.addEventListener("wheel", onWheel, { passive: false });
     measure();
@@ -434,11 +444,24 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
       box.removeEventListener("wheel", onWheel);
       cancelAnimationFrame(frame);
     };
-  }, [measure, rtl, keys.length]);
+  }, [measure, at, toCard, keys.length]);
 
   // ---- dragging the strip with the mouse ----
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
+  // A press on a card: at the side it comes to the front; in front, its link opens the page. One handler for all the
+  // cards, so a swap draws again only the two cards that change places.
+  const press = useCallback(
+    (e: React.MouseEvent, i: number, inFront: boolean) => {
+      if (drag.current?.moved) return e.preventDefault();
+      // What the person sees decides: the card drawn in front opens; any other comes to the front.
+      if (!inFront) {
+        e.preventDefault();
+        toCard(i);
+      }
+    },
+    [toCard],
+  );
 
   const current = shown[Math.min(front, shown.length - 1)];
 
@@ -465,6 +488,10 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
 
       {/* The strip of folder cards: the middle one is in front; the ends fade out. The arrow keys move between the
           cards (their links take the focus), and a mouse drag scrolls it, so the list itself listens to both. */}
+      <div className="relative">
+      {/* The ends fade into the box: two still layers over the strip, not a mask on it (a mask repaints on every frame). */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-linear-to-r from-card to-transparent sm:w-20" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-linear-to-l from-card to-transparent sm:w-20" />
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={strip}
@@ -476,7 +503,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
           e.preventDefault();
           const i = Math.max(0, Math.min(shown.length - 1, at() + next));
           toCard(i);
-          strip.current?.querySelectorAll<HTMLElement>("[data-desk-card] button")[i]?.focus({ preventScroll: true });
+          strip.current?.querySelectorAll<HTMLElement>("[data-desk-card] a")[i]?.focus({ preventScroll: true });
         }}
         onPointerDown={(e) => {
           if (e.pointerType !== "mouse" || e.button !== 0 || !strip.current) return;
@@ -509,7 +536,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
         }}
         className={cn(
           // On a phone the card in front is narrower and the ends fade less, so the card in front is never faded.
-          "flex items-start gap-3 overflow-x-auto px-[calc(50%-9rem)] pt-7 pb-3 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)] sm:gap-4 sm:px-[calc(50%-11.5rem)] sm:[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]",
+          "flex items-start gap-2 overflow-x-auto px-[calc(50%-9rem)] pt-7 pb-6 [scrollbar-width:none] sm:px-[calc(50%-11.5rem)]",
           dragging ? "cursor-grabbing select-none" : "snap-x snap-mandatory",
         )}
       >
@@ -518,15 +545,11 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
             key={c.key}
             card={c}
             front={i === front}
-            onPress={(e) => {
-              if (drag.current?.moved) return e.preventDefault();
-              if (i !== front) {
-                e.preventDefault();
-                toCard(i);
-              } else router.push(c.href);
-            }}
+            index={i}
+            onPress={press}
           />
         ))}
+      </div>
       </div>
 
       {/* Under the card in front: what waits there, and the way in. */}
@@ -572,7 +595,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
  * four parts and their numbers. Dark glass in every theme (like the reference), in the brand's wine. The whole card is
  * one link: in front it opens the page; at the side a press brings it to the front.
  */
-function FolderCard({ card: c, front, onPress }: { card: Card; front: boolean; onPress: (e: React.MouseEvent) => void }) {
+const FolderCard = memo(function FolderCard({ card: c, front, index, onPress }: { card: Card; front: boolean; index: number; onPress: (e: React.MouseEvent, i: number, inFront: boolean) => void }) {
   const { tr } = useFmt();
   const total = c.parts.reduce((s, p) => s + p.value, 0);
   return (
@@ -580,13 +603,13 @@ function FolderCard({ card: c, front, onPress }: { card: Card; front: boolean; o
       role="listitem"
       data-desk-card
       className={cn(
-        "relative shrink-0 snap-center transition-[transform,opacity] duration-300 ease-out",
-        front ? "w-[18rem] opacity-100 sm:w-[23rem]" : "w-[15.5rem] translate-y-4 scale-[0.92] opacity-60 hover:opacity-85 sm:w-[19rem]",
+        "relative w-[18rem] shrink-0 snap-center transition-[transform,opacity] duration-300 ease-out will-change-transform sm:w-[23rem]",
+        front ? "opacity-100" : "translate-y-3 scale-[0.86] opacity-55 hover:opacity-80",
       )}
     >
       <Link
         href={c.href}
-        onClick={onPress}
+        onClick={(e) => onPress(e, index, front)}
         draggable={false}
         aria-current={front ? "true" : undefined}
         aria-label={front ? tr(`${c.title}: افتح الصفحة`, `${c.title}: open the page`) : tr(`${c.title}: اعرضها في المقدمة`, `${c.title}: bring to the front`)}
@@ -597,7 +620,7 @@ function FolderCard({ card: c, front, onPress }: { card: Card; front: boolean; o
           <c.Icon size={12} aria-hidden="true" />
           {c.title}
         </span>
-        <span className={cn("desk-folder relative flex flex-col gap-4 rounded-[1.4rem] rounded-ss-none p-5", front ? "shadow-[0_28px_60px_-24px_rgb(40_6_22/0.75)]" : "shadow-[0_16px_36px_-24px_rgb(40_6_22/0.6)]")}>
+        <span className="desk-folder relative flex flex-col gap-4 rounded-[1.4rem] rounded-ss-none p-5 shadow-[0_24px_50px_-26px_rgb(var(--desk-shadow)/0.7)]">
           <span className="flex items-start justify-between gap-3">
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/12 ring-1 ring-white/20">
@@ -656,7 +679,7 @@ function FolderCard({ card: c, front, onPress }: { card: Card; front: boolean; o
       </Link>
     </div>
   );
-}
+});
 
 /** "Choose your pages": tick the cards to show, and move them up or down; at least one stays. */
 function ChoosePages({ keys, cards, onClose, onSave }: { keys: DeskKey[]; cards: Record<DeskKey, Card>; onClose: () => void; onSave: (keys: DeskKey[]) => void }) {
