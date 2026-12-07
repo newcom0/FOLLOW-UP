@@ -106,7 +106,7 @@ export function TrialTasks({ teamId, tasks, members, ended, onChanged }: { teamI
             const Icon = STATUS_ICON[t.status];
             const next = TASK_STATUS_WORDS[nextTaskStatus(t.status)];
             return (
-              <li key={t.id} className="relative flex items-center gap-3 border-b border-line px-4 py-3 last:border-0 hover:bg-card-2">
+              <li key={t.id} className="relative flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-3 last:border-0 hover:bg-card-2">
                 <button
                   type="button"
                   disabled={busy === t.id}
@@ -128,7 +128,8 @@ export function TrialTasks({ teamId, tasks, members, ended, onChanged }: { teamI
                     </span>
                   )}
                 </button>
-                <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted sm:flex">
+                {/* Who it is for: on a phone, a second line under the title. */}
+                <span className="order-last flex w-full shrink-0 items-center gap-1.5 ps-12 text-xs text-muted sm:order-none sm:w-auto sm:ps-0">
                   {member ? (
                     <>
                       <Avatar user={{ id: 1000 + member.id, name: member.name }} size="sm" />
