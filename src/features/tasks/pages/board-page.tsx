@@ -2,7 +2,7 @@ import { MessagesSquare, Paperclip, Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
-import { canManageProject, countTasks, EndProjectButton, currentSprint, isClosed, PROJECT_STATE, projectsApi, sprintNumbers, type Project, type Sprint } from "@/features/projects";
+import { canManageProject, countTasks, EndProjectButton, currentSprint, isClosed, PROJECT_STATE, projectsApi, RenameProjectButton, sprintNumbers, type Project, type Sprint } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -230,6 +230,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
             {/* On a phone only the icon shows; screen readers still hear the name. */}
             <span className="sr-only sm:not-sr-only">{tr("الملفات", "Files")}</span>
           </ButtonLink>
+          <RenameProjectButton project={project} user={user} onDone={reload} />
           <EndProjectButton project={project} user={user} onDone={reload} />
           {canManageProject(user, project) && (
             <ButtonLink href={`/projects/${project.id}/settings`} variant="secondary" pill>

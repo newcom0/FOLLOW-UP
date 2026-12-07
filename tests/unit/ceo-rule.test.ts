@@ -82,6 +82,7 @@ const CHECKS: Record<string, () => boolean> = {
   canManageProject: () => projects.canManageProject(ceo, project),
   canChangePm: () => projects.canChangePm(ceo),
   canEndProject: () => projects.canEndProject(ceo, { pm_id: 7 }),
+  canRenameProject: () => projects.canRenameProject(ceo, { pm_id: 7 }),
   canAddClosingNotes: () => projects.canAddClosingNotes(ceo, { state: "done" }),
   canDeleteClosingNote: () => projects.canDeleteClosingNote(ceo, { author_id: 3 }),
   canUseTemplates: () => projects.canUseTemplates(ceo),

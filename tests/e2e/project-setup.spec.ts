@@ -128,3 +128,22 @@ test("the CEO doesn't see herself in the leader list of a new project", async ({
   await expect(leader.locator("option", { hasText: "أحمد كريم" })).toHaveCount(1);
   await expect(leader.locator("option", { hasText: "مريم العبيدي" })).toHaveCount(0);
 });
+
+// The client, 7 December 2026: the monitor changes a project's name whenever she wants (only the name).
+test("the monitoring officer renames a project from its board; its manager uses the settings instead", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/projects/1");
+  await page.getByRole("button", { name: "غيّر الاسم" }).click();
+  const dialog = page.getByRole("dialog", { name: "اسم المشروع" });
+  await dialog.getByLabel("الاسم", { exact: true }).fill("بوابة الحجز الموحدة");
+  await dialog.getByRole("button", { name: "احفظ" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: /بوابة الحجز الموحدة/ })).toBeVisible();
+
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  await expect(page.getByRole("heading", { level: 1, name: /بوابة الحجز الموحدة/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "غيّر الاسم" })).toHaveCount(0);
+});
