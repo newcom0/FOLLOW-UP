@@ -8,6 +8,9 @@ import type {
   TrialMember,
   TrialMemberInput,
   TrialMemberPatch,
+  TrialTask,
+  TrialTaskInput,
+  TrialTaskPatch,
   TrialTeam,
   TrialTeamDetail,
   TrialTeamInput,
@@ -29,6 +32,11 @@ export interface TrialsApi {
   /** A rating, a note, or both. */
   addEntry(memberId: number, input: TrialEntryInput): Promise<TrialEntry>;
   removeEntry(id: number): Promise<void>;
+  /** A task for one person on the team, or for the whole team. */
+  addTask(teamId: number, input: TrialTaskInput): Promise<TrialTask>;
+  /** Change it, give it to someone else, or move it on (`status`). */
+  updateTask(id: number, patch: TrialTaskPatch): Promise<TrialTask>;
+  removeTask(id: number): Promise<void>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -43,6 +51,9 @@ export const trialsHttp: TrialsApi = {
   removeMember: (id) => data(http.delete<void>(`/trials/members/${id}`)),
   addEntry: (memberId, input) => data(http.post<TrialEntry>(`/trials/members/${memberId}/entries`, input)),
   removeEntry: (id) => data(http.delete<void>(`/trials/entries/${id}`)),
+  addTask: (teamId, input) => data(http.post<TrialTask>(`/trials/${teamId}/tasks`, input)),
+  updateTask: (id, patch) => data(http.patch<TrialTask>(`/trials/tasks/${id}`, patch)),
+  removeTask: (id) => data(http.delete<void>(`/trials/tasks/${id}`)),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

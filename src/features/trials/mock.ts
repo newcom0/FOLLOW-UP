@@ -7,10 +7,12 @@ import type { User } from "@/shared/api/types";
 import { isRealDay } from "@/shared/lib/birthday";
 import { today } from "@/shared/lib/utils";
 import type { TrialsApi } from "./api";
-import { averageOf, canUseTrials, DECISIONS, memberRow, pickableForTrial, TRIAL_LIMITS as L } from "./rules";
-import type { TrialMember, TrialStore, TrialTeam, TrialTeamRow } from "./types";
+import { averageOf, canUseTrials, DECISIONS, memberRow, pickableForTrial, sortTrialTasks, TASK_STATUSES, TRIAL_LIMITS as L } from "./rules";
+import type { TrialMember, TrialStore, TrialTask, TrialTaskInput, TrialTeam, TrialTeamRow } from "./types";
 
 const store = (): TrialStore => (getDb().trials ??= { teams: [], members: [], entries: [] });
+/** The tasks list (a demo saved before trial tasks has none). */
+const tasksOf = (s: TrialStore) => (s.tasks ??= []);
 const nextId = (list: { id: number }[]) => Math.max(0, ...list.map((x) => x.id)) + 1;
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
@@ -50,6 +52,21 @@ function checkMember(input: { name?: string; specialty?: string; phone?: string;
 
 const optional = (s?: string) => s?.trim() || undefined;
 
+/** A task's fields: a title, a short note, a person of THIS team (or none: the whole team), a real due day. */
+function checkTask(teamId: number, input: Partial<TrialTaskInput>) {
+  if (input.title !== undefined && (!input.title.trim() || input.title.trim().length > L.task)) invalid("title", "اكتب عنوان المهمة.", "Enter the task's title.");
+  if (input.note && input.note.trim().length > L.taskNote) invalid("note", `الوصف أطول من ${L.taskNote} حرف.`, `At most ${L.taskNote} characters.`);
+  if (input.member_id != null && !store().members.some((m) => m.id === input.member_id && m.team_id === teamId)) invalid("member_id", "اختر عضواً من هذا الفريق.", "Choose someone on this team.");
+  if (input.due && !isRealDay(input.due)) invalid("due", "اكتب يوماً صحيحاً.", "Enter a real day.");
+}
+
+function taskOf(user: User, id: number): TrialTask {
+  const task = tasksOf(store()).find((t) => t.id === id);
+  if (!task) return fail(404, "NOT_FOUND", "لم يُعثر على المهمة.", "Task not found.");
+  teamOf(user, task.team_id);
+  return task;
+}
+
 export const trialsMock: TrialsApi = {
   async teams() {
     const user = monitor();
@@ -66,6 +83,7 @@ export const trialsMock: TrialsApi = {
           average: averageOf(mine.flatMap((e) => (e.score ? [e.score] : []))),
           entries: mine.length,
           accepted: people.filter((m) => m.decision === "accepted").length,
+          open_tasks: tasksOf(store()).filter((x) => x.team_id === t.id && x.status !== "done").length,
         };
       })
       .sort((a, b) => (a.status === b.status ? b.created_at.localeCompare(a.created_at) : a.status === "running" ? -1 : 1));
@@ -79,7 +97,8 @@ export const trialsMock: TrialsApi = {
     const people = members.filter((m) => m.team_id === id);
     const ids = new Set(people.map((m) => m.id));
     const mine = entries.filter((e) => ids.has(e.member_id)).sort((a, b) => b.at.localeCompare(a.at));
-    return wait({ team, members: people.map((m) => memberRow(m, mine)), entries: mine });
+    const tasks = sortTrialTasks(tasksOf(store()).filter((t) => t.team_id === id));
+    return wait({ team, members: people.map((m) => memberRow(m, mine)), entries: mine, tasks });
   },
 
   async createTeam(input) {
@@ -180,6 +199,8 @@ export const trialsMock: TrialsApi = {
     const s = store();
     s.members = s.members.filter((m) => m.id !== id);
     s.entries = s.entries.filter((e) => e.member_id !== id);
+    // Their tasks stay, for the whole team.
+    for (const t of tasksOf(s)) if (t.member_id === id) delete t.member_id;
     commit();
     return wait(undefined);
   },
@@ -205,6 +226,65 @@ export const trialsMock: TrialsApi = {
     if (!entry) return fail(404, "NOT_FOUND", "لم يُعثر على التقييم.", "Entry not found.");
     memberOf(user, entry.member_id);
     s.entries = s.entries.filter((e) => e.id !== id);
+    commit();
+    return wait(undefined);
+  },
+
+  async addTask(teamId, input) {
+    const user = monitor();
+    teamOf(user, teamId);
+    checkTask(teamId, { ...input, title: input.title ?? "" });
+    const s = store();
+    const tasks = tasksOf(s);
+    if (tasks.filter((t) => t.team_id === teamId).length >= L.tasks) invalid("title", `الفريق التجريبي يتسع لـ ${L.tasks} مهمة.`, `A trial team holds up to ${L.tasks} tasks.`);
+    const task: TrialTask = {
+      id: nextId(tasks),
+      team_id: teamId,
+      title: input.title.trim(),
+      ...(optional(input.note) ? { note: optional(input.note) } : {}),
+      ...(input.member_id != null ? { member_id: input.member_id } : {}),
+      ...(input.due ? { due: input.due } : {}),
+      status: "todo",
+      created_by: user.id,
+      created_at: nowIso(),
+    };
+    tasks.push(task);
+    commit();
+    return wait(task);
+  },
+
+  async updateTask(id, patch) {
+    const user = monitor();
+    const task = taskOf(user, id);
+    checkTask(task.team_id, patch);
+    if (patch.status !== undefined && !TASK_STATUSES.includes(patch.status)) invalid("status", "حالة غير معروفة.", "Unknown state.");
+    if (patch.title !== undefined) task.title = patch.title.trim();
+    if (patch.note !== undefined) {
+      if (optional(patch.note)) task.note = optional(patch.note);
+      else delete task.note;
+    }
+    if (patch.member_id !== undefined) {
+      if (patch.member_id === null) delete task.member_id;
+      else task.member_id = patch.member_id;
+    }
+    if (patch.due !== undefined) {
+      if (patch.due) task.due = patch.due;
+      else delete task.due;
+    }
+    if (patch.status && patch.status !== task.status) {
+      task.status = patch.status;
+      if (patch.status === "done") task.done_at = nowIso();
+      else delete task.done_at;
+    }
+    commit();
+    return wait(task);
+  },
+
+  async removeTask(id) {
+    const user = monitor();
+    taskOf(user, id);
+    const s = store();
+    s.tasks = tasksOf(s).filter((t) => t.id !== id);
     commit();
     return wait(undefined);
   },
