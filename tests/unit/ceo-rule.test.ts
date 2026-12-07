@@ -43,6 +43,7 @@ const CHECKS: Record<string, () => boolean> = {
   canAddUsers: () => admin.canAddUsers(ceo),
   canSeeAudit: () => admin.canSeeAudit(ceo),
   canManageSessions: () => admin.canManageSessions(ceo),
+  canStopUser: () => admin.canStopUser(ceo, { id: 8, role: "admin" }),
   // advanced settings (the CEO only)
   canUseAdvancedSettings: () => advanced.canUseAdvancedSettings(ceo),
   // announcements
