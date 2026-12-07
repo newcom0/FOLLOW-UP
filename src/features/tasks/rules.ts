@@ -11,9 +11,13 @@ import type { Task } from "./types";
 
 type P = Pick<Project, "pm_id" | "member_ids" | "statuses">;
 
-/** Create tasks, edit any task, change any task's status: the project's PM, its team leaders, and the CEO. */
+/**
+ * Create tasks, edit any task, change any task's status: the project's PM, its team leaders, the monitoring officer,
+ * and the CEO. The monitoring officer works like a team leader (the client, 7 December 2026: "a monitor can make tasks
+ * like a team leader"), in every project, since she follows them all (she sees every project).
+ */
 export function canManageTasks(user: User, project: P) {
-  return isCeo(user) || project.pm_id === user.id || (user.role === "lead" && isMember(user, project));
+  return isCeo(user) || project.pm_id === user.id || user.role === "monitor" || (user.role === "lead" && isMember(user, project));
 }
 
 /** Approve (or send back) a task marked done. */

@@ -120,10 +120,13 @@ test.describe("with a mouse", () => {
     const timeline = timelineOf(page);
     await timeline.getByRole("button", { name: "أضف مهمة إلى «التحليل والتصميم»" }).click();
     await timeline.getByLabel("عنوان المهمة الجديدة").fill("مراجعة تصميم لوحة التحكم");
-    await timeline.getByLabel("عنوان المهمة الجديدة").press("Enter");
+    // Who it is for, in the same row (7 December 2026).
+    await timeline.getByLabel("المسؤول عن المهمة الجديدة").selectOption({ label: "سارة علي" });
+    await timeline.getByRole("button", { name: "أضف المهمة" }).click();
     await expect(page.getByText(/^أُضيفت TSK-\d+\.$/)).toBeVisible();
     const row = timeline.getByRole("link", { name: /مراجعة تصميم لوحة التحكم/ }).first();
     await expect(row).toBeVisible();
+    await expect(row.getByRole("img", { name: "سارة علي" })).toBeAttached();
     await expect(timeline.getByText("بلا مواعيد · مرّر الفأرة هنا وانقر لجدولتها")).toBeVisible();
 
     // The row's calendar: a faint bar follows the mouse, and a click places the task there.

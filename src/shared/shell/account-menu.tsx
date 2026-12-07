@@ -1,4 +1,4 @@
-import { Camera, ChevronRight, Languages, LogOut, Moon, RotateCcw, SlidersHorizontal, Sun, TrendingUp, UserRound, UsersRound } from "lucide-react";
+import { Camera, ChevronRight, Languages, LogOut, Moon, MoonStar, RotateCcw, SlidersHorizontal, Sun, TrendingUp, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -43,7 +43,7 @@ function Segment({ on, label, onPick, children, lang }: { on: boolean; label?: s
       tabIndex={-1}
       onClick={onPick}
       className={cn(
-        "inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors",
+        "inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[13px] whitespace-nowrap transition-colors",
         on ? "bg-card font-medium text-text shadow-[0_1px_3px_rgb(60_10_35/0.14)] dark:bg-accent-soft dark:text-accent-ink" : "text-muted hover:text-text",
       )}
     >
@@ -223,11 +223,11 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
           {/* Quick settings: two small switches, not rows. */}
           <div className="flex flex-col gap-2 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
-              <span id={themeId} className="flex items-center gap-2 text-[13px] text-muted">
-                {theme === "dark" ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
+              <span id={themeId} className="flex items-center gap-2 text-[13px] whitespace-nowrap text-muted">
+                {theme === "black" ? <MoonStar size={14} aria-hidden="true" /> : theme === "dark" ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
                 {tr("المظهر", "Theme")}
               </span>
-              <div role="group" aria-labelledby={themeId} className="flex w-44 shrink-0 rounded-full bg-chip/70 p-0.5 dark:bg-chip">
+              <div role="group" aria-labelledby={themeId} className="flex w-[13.25rem] shrink-0 rounded-full bg-chip/70 p-0.5 dark:bg-chip">
                 <Segment on={theme === "light"} label={tr("الوضع النهاري", "Light mode")} onPick={() => setTheme("light")}>
                   <Sun size={14} aria-hidden="true" />
                   {tr("نهاري", "Light")}
@@ -235,6 +235,10 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
                 <Segment on={theme === "dark"} label={tr("الوضع الليلي", "Dark mode")} onPick={() => setTheme("dark")}>
                   <Moon size={14} aria-hidden="true" />
                   {tr("ليلي", "Dark")}
+                </Segment>
+                <Segment on={theme === "black"} label={tr("الوضع الداكن بالكامل", "Fully dark mode")} onPick={() => setTheme("black")}>
+                  <MoonStar size={14} aria-hidden="true" />
+                  {tr("داكن", "Black")}
                 </Segment>
               </div>
             </div>

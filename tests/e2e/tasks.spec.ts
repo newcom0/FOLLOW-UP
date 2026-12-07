@@ -202,3 +202,20 @@ test("a comment with @: the mentioned person and the project's members get it in
   await page.getByRole("button", { name: /^الإشعارات/ }).click();
   await expect(page.getByRole("dialog", { name: "آخر الإشعارات" }).getByRole("link", { name: /أحمد كريم علّق على TSK-097: «وصلت الصلاحية/ })).toBeVisible();
 });
+
+test("the monitoring officer makes and assigns tasks like a team leader, in any project", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/projects/2");
+  await page.getByRole("button", { name: "مهمة جديدة" }).click();
+  const dialog = page.getByRole("dialog", { name: "مهمة جديدة" });
+  await dialog.getByLabel("العنوان").fill("مراجعة تقرير الزيارات");
+  await dialog.getByLabel("المسؤول عنها").selectOption({ label: "علي حسين" });
+  await dialog.getByRole("button", { name: "أضف المهمة" }).click();
+  await expect(dialog).toBeHidden();
+  const card = column(page, "جديدة").getByRole("link", { name: /مراجعة تقرير الزيارات/ });
+  await expect(card).toContainText("علي حسين");
+  // She moves it, like a team leader.
+  await card.click();
+  await page.getByLabel("الحالة").selectOption({ label: "قيد التنفيذ" });
+  await expect(page.getByText(/نُقلت TSK-\d+ إلى «قيد التنفيذ»\./)).toBeVisible();
+});

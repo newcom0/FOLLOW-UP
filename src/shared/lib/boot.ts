@@ -28,7 +28,8 @@ export const BOOT_SCRIPT = `(function () {
     d.lang = l;
     d.dir = l === "ar" ? "rtl" : "ltr";
     var t = localStorage.getItem("${THEME_KEY}");
-    if (t === "dark" || (t === null && window.matchMedia("(prefers-color-scheme: dark)").matches)) d.classList.add("dark");
+    if (t === "dark" || t === "black" || (t === null && window.matchMedia("(prefers-color-scheme: dark)").matches)) d.classList.add("dark");
+    if (t === "black") d.classList.add("black");
     var p = location.pathname;
     if (p === "/login" || p === "/login/") {
       if (l === "en" || sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}")) d.setAttribute("data-hold", "");

@@ -1,6 +1,6 @@
 import { AlertTriangle, CalendarClock, Check, ChevronDown, Crosshair, Plus, Search, Settings2, SquareCheckBig } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Project, Sprint } from "@/features/projects";
 import type { StatusTone, User } from "@/shared/api/types";
@@ -170,7 +170,15 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   const links = dependencyLinks(project, shown, today);
 
   // ---- adding a task in place ("+ Task" at the end of a group) ----
-  const [adding, setAdding] = useState<{ key: string; title: string; busy?: boolean } | null>(null);
+  // The quick "+ Task": its title and who it is for (the client, 7 December 2026: "when someone makes a task, they can
+  // assign it"). In a person's group it starts on that person.
+  const [adding, setAdding] = useState<{ key: string; title: string; assignee: string; busy?: boolean } | null>(null);
+  const startAdding = (key: string) => setAdding({ key, title: "", assignee: groupBy === "person" && key !== "none" && key !== "all" ? key : "" });
+  // The title box takes the focus once, when the row opens (not again while the person is chosen).
+  const focusOnce = useCallback((el: HTMLInputElement | null) => el?.focus(), []);
+  // Who a task can be given to: anyone active but the system admin; the project's people first.
+  const assignable = users.filter((u) => u.active && u.role !== "admin");
+  const inProject = (u: User) => u.id === project.pm_id || project.member_ids.includes(u.id);
   /** "+ Task" at the end of a group: for the managers; not in an ended sprint (it takes no new tasks). */
   const createIn = (g: TimelineGroup) => {
     if (!manage) return false;
@@ -180,17 +188,17 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   const create = async () => {
     if (!adding?.title.trim()) return;
     const k = adding.key;
-    const input: TaskInput = { title: adding.title.trim(), priority: "medium" };
+    const input: TaskInput = { title: adding.title.trim(), priority: "medium", ...(adding.assignee ? { assignee_id: Number(adding.assignee) } : {}) };
     if (k !== "none" && k !== "all") {
       if (groupBy === "phase") input.phase_id = Number(k);
-      if (groupBy === "person") input.assignee_id = Number(k);
+      if (groupBy === "person" && !adding.assignee) input.assignee_id = Number(k);
       if (groupBy === "sprint") input.sprint_id = Number(k);
     }
     setAdding({ ...adding, busy: true });
     try {
       const t = await tasksApi.createTask(project.id, input);
       toast(tr(`أُضيفت ${t.code}.`, `${t.code} added.`));
-      setAdding({ key: k, title: "" });
+      setAdding({ key: k, title: "", assignee: adding.assignee });
       reload();
     } catch (e) {
       toast(errorText(e, tr), "danger");
@@ -703,22 +711,54 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                           }}
                         >
                           <Input
-                            ref={(el) => el?.focus()}
+                            ref={focusOnce}
                             value={adding.title}
                             disabled={adding.busy}
                             onChange={(e) => setAdding({ ...adding, title: e.target.value })}
                             onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
-                            onBlur={() => !adding.title.trim() && setAdding(null)}
+                            // Leaving the row empty closes it; going to the person's list doesn't.
+                            onBlur={(e) => !adding.title.trim() && !e.currentTarget.form?.contains(e.relatedTarget as Node) && setAdding(null)}
                             maxLength={LIMITS.title}
                             placeholder={tr("ماذا يجب أن يُنجز؟", "What needs to be done?")}
                             aria-label={tr("عنوان المهمة الجديدة", "New task's title")}
-                            className="h-8 text-[13px]"
+                            className="h-9 min-w-0 flex-1 text-sm"
                           />
+                          <Select
+                            value={adding.assignee}
+                            disabled={adding.busy}
+                            onChange={(e) => setAdding({ ...adding, assignee: e.target.value })}
+                            onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
+                            aria-label={tr("المسؤول عن المهمة الجديدة", "Who the new task is for")}
+                            className="h-9 w-32 shrink-0 px-2 text-[13px]"
+                          >
+                            <option value="">{tr("غير مُسندة", "Unassigned")}</option>
+                            <optgroup label={tr("أعضاء المشروع", "The project's members")}>
+                              {assignable.filter(inProject).map((u) => (
+                                <option key={u.id} value={u.id}>
+                                  {nameOf(u)}
+                                </option>
+                              ))}
+                            </optgroup>
+                            {assignable.some((u) => !inProject(u)) && (
+                              <optgroup label={tr("آخرون (يُضافون إلى المشروع)", "Others (they join the project)")}>
+                                {assignable
+                                  .filter((u) => !inProject(u))
+                                  .map((u) => (
+                                    <option key={u.id} value={u.id}>
+                                      {nameOf(u)}
+                                    </option>
+                                  ))}
+                              </optgroup>
+                            )}
+                          </Select>
+                          <button type="submit" disabled={adding.busy || !adding.title.trim()} aria-label={tr("أضف المهمة", "Add the task")} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent disabled:opacity-40">
+                            <Plus size={16} aria-hidden="true" />
+                          </button>
                         </form>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => setAdding({ key: g.key, title: "" })}
+                          onClick={() => startAdding(g.key)}
                           aria-label={tr(`أضف مهمة إلى «${groupText(g)}»`, `Add a task to "${groupText(g)}"`)}
                           className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-[13px] text-muted hover:bg-chip hover:text-text"
                         >
