@@ -1,4 +1,4 @@
-import { Cake, Lock, Plus } from "lucide-react";
+import { Cake, Lock, Plus, UserCheck, UserMinus } from "lucide-react";
 import { useState } from "react";
 import { ROLES as ROLE_WORDS } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
@@ -8,14 +8,16 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
 import { Avatar, Button, ErrorBox, Input, Pill, Select, Skeleton } from "@/shared/ui";
 import { adminApi } from "../api";
-import { canAdminister, isLocked } from "../rules";
+import { canAdminister, canStopUser, isLocked } from "../rules";
 import type { AdminUser } from "../types";
+import { StopUserDialog } from "./stop-user-dialog";
 import { UserDialog } from "./user-dialog";
 import { useQueryParam } from "@/shared/lib/query-param";
 
 /**
  * The accounts: search, a role filter, the ones without a birth date, and "New user". The admin and the CEO open any
- * row to change it; the monitor (who only adds accounts) sees the rows as they are.
+ * row to change it; the monitor opens the rows she may stop (every job but the CEO and the system admin, not herself)
+ * to remove that person from the platform or bring them back.
  */
 export function UsersList() {
   const { tr, lang } = useFmt();
@@ -32,6 +34,7 @@ export function UsersList() {
   // Only the stopped accounts (from the health page's "Stopped accounts").
   const [status, setStatus] = useQueryParam<"" | "stopped">("status", "", ["", "stopped"]);
   const [editing, setEditing] = useState<{ user?: AdminUser } | null>(null);
+  const [stopping, setStopping] = useState<AdminUser | null>(null);
   const now = new Date().toISOString();
 
   if (load.state.status === "loading") return <Skeleton className="h-72" />;
@@ -116,12 +119,27 @@ export function UsersList() {
               <button type="button" onClick={() => setEditing({ user: u })} className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3 text-start hover:border-accent">
                 {row(u)}
               </button>
+            ) : canStopUser(me, u) ? (
+              // The monitor: the whole row opens "remove from the platform" (or "bring back" for a stopped account).
+              <button
+                type="button"
+                onClick={() => setStopping(u)}
+                aria-label={u.active ? tr(`إزالة ${u.name} من المنصة`, `Remove ${u.name_en ?? u.name} from the platform`) : tr(`إعادة ${u.name} إلى المنصة`, `Bring ${u.name_en ?? u.name} back`)}
+                className="group flex w-full flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3 text-start hover:border-danger"
+              >
+                {row(u)}
+                <span className={cn("inline-flex items-center gap-1 text-xs transition-colors", u.active ? "text-muted group-hover:text-danger" : "text-muted group-hover:text-accent")}>
+                  {u.active ? <UserMinus size={14} aria-hidden="true" /> : <UserCheck size={14} aria-hidden="true" />}
+                  {u.active ? tr("إزالة", "Remove") : tr("إعادة", "Bring back")}
+                </span>
+              </button>
             ) : (
               <div className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3">{row(u)}</div>
             )}
           </li>
         ))}
       </ul>
+      {stopping && <StopUserDialog user={stopping} onClose={() => setStopping(null)} onSaved={load.reload} />}
       {editing && <UserDialog user={editing.user} teams={teams} me={me.id} onClose={() => setEditing(null)} onSaved={load.reload} />}
     </div>
   );

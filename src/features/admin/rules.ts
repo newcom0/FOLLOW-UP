@@ -13,12 +13,21 @@ export const canAdminister = (user: Pick<User, "role">) => isCeo(user) || user.r
 
 /**
  * Adding accounts and seeing the list of them: the admin, the CEO, and the monitor (the client, 24 November 2026: "add
- * the user panel to the monitor so she can add new users"). Changing, stopping or unlocking an account stays the admin's.
+ * the user panel to the monitor so she can add new users"). She may also stop and restart accounts (canStopUser);
+ * changing or unlocking an account stays the admin's.
  */
 export const canAddUsers = (user: Pick<User, "role">) => canAdminister(user) || user.role === "monitor";
 
 /** The jobs a person may give a new account: all of them for the admin and the CEO; the monitor every job but those two. */
 export const rolesToGive = (user: Pick<User, "role">): Role[] => (canAdminister(user) ? ROLE_KEYS : ROLE_KEYS.filter((r) => r !== "ceo" && r !== "admin"));
+
+/**
+ * Stopping an account (removing the person from the platform) and restarting it. The admin and the CEO: any account but
+ * their own. The monitor (the client, 7 December 2026: "the monitor can remove users"): the jobs she can give, so not
+ * the CEO, not the system admin, and not herself. Nothing is deleted: stopping blocks sign-in and keeps the history.
+ */
+export const canStopUser = (actor: Pick<User, "id" | "role">, target: Pick<User, "id" | "role">) =>
+  actor.id !== target.id && (canAdminister(actor) || (actor.role === "monitor" && rolesToGive(actor).includes(target.role)));
 
 /** The audit log: the admin and the CEO. Read only; nobody can change or remove a line (the brief). */
 export const canSeeAudit = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin";

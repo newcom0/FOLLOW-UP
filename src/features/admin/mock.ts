@@ -12,7 +12,7 @@ import type { AdminApi } from "./api";
 import { deviceWords, ipMatches, parseUserAgent, searchText, shortSession } from "./audit-detail";
 import { ACTION_KIND, ACTION_WORDS } from "./audit-words";
 import { checkImportRows, IMPORT_LIMIT, roleFromText, teamFromText } from "./csv-import";
-import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
+import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
 import { activeSessions, endSessionProblem, securitySummary, sessionsToEnd, type SessionRecord } from "./security";
 import { dayOf } from "./summary";
 import type { AdminUser, AuditEntry, ImportCheck, TeamInput, UserInput, UserPatch } from "./types";
@@ -136,10 +136,16 @@ export const adminMock: AdminApi = {
   },
 
   async updateUser(id, patch: UserPatch) {
-    const actor = admin();
+    // The monitor sends only { active }: stopping or restarting an account she may (canStopUser). The rest is the admin's.
+    const actor = currentUser();
+    const onlyActive = patch.active !== undefined && Object.keys(patch).every((k) => k === "active");
+    if (!canAdminister(actor) && !(actor.role === "monitor" && onlyActive)) admin();
     const db = getDb();
     const user = db.users.find((u) => u.id === id);
     if (!user) return fail(404, "NOT_FOUND", "لم يُعثر على المستخدم.", "User not found.");
+    if (!canAdminister(actor) && id !== actor.id && !canStopUser(actor, user)) {
+      return fail(403, "FORBIDDEN", "تستطيع المتابِعة إيقاف أي حساب عدا المدير التنفيذي ومسؤول النظام.", "The monitor can stop any account but the CEO's and the system admin's.");
+    }
     const base = customRole(patch);
     if (base) patch = { ...patch, role: base };
     checkUser(patch, id);

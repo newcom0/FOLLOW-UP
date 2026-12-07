@@ -399,7 +399,7 @@ Every change updates the task's `updated_at`.
 | `GET /performance/people/:id` `?from&to` | see section 13 | `PersonDetail` |
 | `GET /performance/criteria`, `PUT …`, `POST …/approve` | read: signed in; change: `ceo` | `Criteria` |
 | `POST /reviews`, `PATCH /reviews/:id`, `POST /reviews/:id/finalize` | the direct manager (section 13) | `Review` |
-| `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` | `admin` | `AdminUser[]` / `User` (section 14) |
+| `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` | `admin` (the `monitor`: list, add, and `{ active }` only) | `AdminUser[]` / `User` (section 14) |
 | `GET /teams`, `POST /admin/teams`, `PATCH /admin/teams/:id` | read: signed in; change: `admin` | `Team` |
 | `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/health` | `admin` | `Settings` / `DataHealth` |
 | `GET /audit` `?action&actor_id&from&to` | `ceo`, `admin` | `AuditEntry[]` |
@@ -962,10 +962,21 @@ the sign-in lock in `src/features/auth/mock.ts`, the audit helper in `src/mock/a
 **Users** (`GET /admin/users` → `AdminUser[]` with `failed_logins`, `locked_until?`, `last_login_at?`;
 `POST /admin/users`; `PATCH /admin/users/:id`): the `admin` (and the CEO) only (403), **except** that the
 `monitor` may also `GET /admin/users` and `POST /admin/users` (the client, 24 November 2026: her "Users" page, /users).
-She can't give the roles `ceo` or `admin` (422 on `role`, also through a custom role based on them), and
-`PATCH /admin/users/:id` stays 403 for her (changing, stopping, unlocking or a new password are the admin's). Her new
+She can't give the roles `ceo` or `admin` (422 on `role`, also through a custom role based on them). Her new
 account is logged `user_created` with her as the actor. Rule: `canAddUsers` and `rolesToGive` in
 `src/features/admin/rules.ts`.
+
+**The monitor removes people** (the client, 7 December 2026: "the monitor can remove users"): she may also send
+`PATCH /admin/users/:id` with a body of **only** `{ active: false }` (remove from the platform) or `{ active: true }`
+(bring back). Nothing is deleted: it is the same stop as the admin's (sign-in refused, every session ended with reason
+`stopped`, logged `user_stopped` / `user_restarted` with her as the actor).
+
+- Any other field in her body (`role`, `title`, `password`, `unlock`, …), even next to `active`: **403**.
+- The account is a `ceo` or an `admin` (the roles she can't give, `rolesToGive`): **403**.
+- Her own account: **409** `BAD_STATE` (the same rule as the admin's: nobody stops themselves).
+- The admin's other guards apply as they are: a `pm` who still runs unfinished projects: **409**.
+- Rule: `canStopUser(actor, target)` in `src/features/admin/rules.ts`; the demo backend: `updateUser` in
+  `src/features/admin/mock.ts`; tests: `tests/unit/monitor-remove.test.ts`.
 
 - `name` required ≤ 120; `email` valid, stored lower case, **unique** (422 on `email`); `role` one of the six; `title` ≤ 80;
   `team_id` an existing team or null (422); `birth_date` optional, a real past day, age 16–80 (422; section 20).
