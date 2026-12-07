@@ -43,9 +43,10 @@ import {
 import type { Task, TaskInput } from "../types";
 import { TimelinePeek } from "./timeline-peek";
 
-const ROW = 40;
-const GROUP_ROW = 44;
-const CREATE_ROW = 36;
+// Sized to be read at a glance (the client, 7 December 2026: "make it bigger").
+const ROW = 54;
+const GROUP_ROW = 58;
+const CREATE_ROW = 46;
 const ZOOM_KEY = "p3.timeline.zoom";
 const LIST_KEY = "p3.timeline.list";
 const SETTINGS_KEY = "p3.timeline.settings";
@@ -132,7 +133,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     setSettingsState(next);
     writeLocal(SETTINGS_KEY, next);
   };
-  const [listW, setListW] = useState(() => readLocal(LIST_KEY, 288));
+  const [listW, setListW] = useState(() => readLocal(LIST_KEY, 340));
 
   const bars = useMemo(() => new Map(shown.map((t) => [t.id, barOf(project, t, today)])), [shown, project, today]);
   const range = useMemo(() => timelineRange(project, [...bars.values()].filter((b): b is Bar => !!b), sprints, today), [project, bars, sprints, today]);
@@ -412,7 +413,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     const u = users.find((p) => String(p.id) === g.key);
     return (
       <span className="flex min-w-0 items-center gap-2">
-        {u && <Avatar user={u} size="sm" className="size-5 text-[10px]" />}
+        {u && <Avatar user={u} size="sm" className="size-6 text-[11px]" />}
         <span className="truncate">{nameOf(u)}</span>
       </span>
     );
@@ -430,7 +431,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     const qn = Math.floor(asDate(d).getMonth() / 3) + 1;
     return tr(`الربع ${qn} · ${asDate(d).getFullYear()}`, `Q${qn} ${asDate(d).getFullYear()}`);
   };
-  const headerH = sprints.length ? 74 : 52;
+  const headerH = sprints.length ? 94 : 68;
   const zoomWords: Record<Zoom, [string, string]> = { weeks: ["أسابيع", "Weeks"], months: ["أشهر", "Months"], quarters: ["أرباع", "Quarters"] };
   // The weekend (Friday and Saturday in Iraq), shaded when the days are wide enough to see.
   const weekend = zoom === "weeks" ? segments(range.from, to, "day").filter((c) => [5, 6].includes(asDate(c.start).getDay())) : [];
@@ -547,15 +548,15 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
           ref={scroller}
           role="region"
           aria-label={tr("الجدول الزمني للمهام", "Task timeline")}
-          className={cn("relative max-h-[72vh] overflow-auto overscroll-x-contain rounded-xl border border-line bg-card [--tl-list:9.5rem] sm:[--tl-list:var(--tl-list-w)]", linking && "cursor-crosshair select-none")}
+          className={cn("relative min-h-[68vh] max-h-[82vh] overflow-auto overscroll-x-contain rounded-xl border border-line bg-card [--tl-list:11rem] sm:[--tl-list:var(--tl-list-w)]", linking && "cursor-crosshair select-none")}
           style={{ "--tl-list-w": `${listW}px` } as React.CSSProperties}
         >
           <div className="relative pb-12" style={{ width: `calc(var(--tl-list) + ${width}px)` }}>
             {/* ---- the calendar ---- */}
             <div className="sticky top-0 z-30 flex border-b border-line bg-card" style={{ height: headerH }}>
               <div ref={list} className="sticky start-0 z-40 w-(--tl-list) shrink-0 border-e border-line bg-card text-xs font-semibold text-muted">
-                <span className="absolute start-4 top-[31px]">{tr("العمل", "Work")}</span>
-                {sprints.length > 0 && <span className="absolute start-4 top-[55px] text-[10px] font-medium text-faint">{tr("الدورات", "Sprints")}</span>}
+                <span className="absolute start-4 top-[42px] text-sm">{tr("العمل", "Work")}</span>
+                {sprints.length > 0 && <span className="absolute start-4 top-[71px] text-[11px] font-medium text-faint">{tr("الدورات", "Sprints")}</span>}
                 {/* The line between the list and the calendar: drag it to make the list wider or narrower. */}
                 <button
                   type="button"
@@ -586,7 +587,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
               </div>
               <div className="relative shrink-0" style={{ width }}>
                 {topCells.map((c) => (
-                  <div key={c.start} className="absolute top-0 flex h-6 items-center overflow-hidden border-s border-line px-2 text-xs font-semibold whitespace-nowrap" style={{ insetInlineStart: x(c.start), width: c.days * dw }}>
+                  <div key={c.start} className="absolute top-0 flex h-8 items-center overflow-hidden border-s border-line px-2.5 text-sm font-semibold whitespace-nowrap" style={{ insetInlineStart: x(c.start), width: c.days * dw }}>
                     {c.days * dw >= 60 && topLabel(c.start)}
                   </div>
                 ))}
@@ -596,7 +597,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                   return (
                     <div
                       key={c.start}
-                      className={cn("absolute top-6 flex h-[26px] items-center justify-center overflow-hidden border-s border-line/70 text-[11px] whitespace-nowrap text-muted tabular-nums", bottom !== "day" && "justify-start px-1.5")}
+                      className={cn("absolute top-8 flex h-9 items-center justify-center overflow-hidden border-s border-line/70 text-[13px] whitespace-nowrap text-muted tabular-nums", bottom !== "day" && "justify-start px-1.5")}
                       style={{ insetInlineStart: x(c.start), width: c.days * dw }}
                     >
                       {bottom === "day" ? (
@@ -614,23 +615,23 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                   <div
                     key={s.id}
                     title={`${s.name}: ${day(s.start)} – ${day(s.end)}`}
-                    className={cn("absolute top-[54px] flex h-[16px] items-center overflow-hidden rounded-[4px] px-1.5 text-[10px] font-semibold whitespace-nowrap", s.closed_at ? "bg-chip text-faint" : "bg-accent-soft text-accent-ink")}
+                    className={cn("absolute top-[70px] flex h-[20px] items-center overflow-hidden rounded-[5px] px-2 text-[11px] font-semibold whitespace-nowrap", s.closed_at ? "bg-chip text-faint" : "bg-accent-soft text-accent-ink")}
                     style={{ insetInlineStart: x(s.start) + 1, width: (daysBetween(s.start, s.end) + 1) * dw - 2 }}
                   >
                     {s.name}
                   </div>
                 ))}
-                <span className="absolute bottom-0 z-10 rounded-t-[4px] border border-b-0 border-dashed border-line-strong bg-card px-1 text-[10px] leading-4 text-muted" style={{ insetInlineStart: x(project.end) + dw }}>
+                <span className="absolute bottom-0 z-10 rounded-t-[4px] border border-b-0 border-dashed border-line-strong bg-card px-1.5 text-[11px] leading-5 text-muted" style={{ insetInlineStart: x(project.end) + dw }}>
                   {tr("نهاية المشروع", "Project end")}
                 </span>
-                <span className="absolute bottom-0 z-10 -translate-x-1/2 rounded-t-[4px] bg-accent px-1 text-[10px] leading-4 font-semibold text-on-accent rtl:translate-x-1/2" style={{ insetInlineStart: x(today) + dw / 2 }}>
+                <span className="absolute bottom-0 z-10 -translate-x-1/2 rounded-t-[5px] bg-accent px-1.5 text-[11px] leading-5 font-semibold text-on-accent rtl:translate-x-1/2" style={{ insetInlineStart: x(today) + dw / 2 }}>
                   {tr("اليوم", "Today")}
                 </span>
               </div>
             </div>
 
             {/* ---- behind the bars: weekends, week lines, the open sprint, the project's end, today ---- */}
-            <div aria-hidden="true" className="pointer-events-none absolute z-0" style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height }}>
+            <div aria-hidden="true" className="pointer-events-none absolute z-0" style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height: `max(${height}px, calc(68vh - ${headerH}px))` }}>
               {weekend.map((c) => (
                 <span key={c.start} className="absolute inset-y-0 bg-chip/45" style={{ insetInlineStart: x(c.start), width: dw }} />
               ))}
@@ -663,7 +664,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                     >
                       <ChevronDown size={14} aria-hidden="true" className={cn("shrink-0 text-muted transition-transform", !open && (rtl ? "rotate-90" : "-rotate-90"))} />
                       <span className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="flex items-center gap-2 text-[13px] font-semibold">
+                        <span className="flex items-center gap-2 text-[15px] font-semibold">
                           <span className="min-w-0 flex-1 truncate">{groupLabel(g)}</span>
                           <span className="shrink-0 text-[11px] font-normal text-muted tabular-nums">{tr(`${split.done}/${g.tasks.length}`, `${split.done}/${g.tasks.length}`)}</span>
                         </span>
@@ -739,7 +740,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
               const bar = r.bar && barNow(t, r.bar);
               const left = bar ? x(bar.start) : 0;
               const w = bar ? (daysBetween(bar.start, bar.end) + 1) * dw : 0;
-              const inside = w >= 84;
+              const inside = w >= 96;
               const dragging = drag?.id === t.id;
               const above = r.index > 2;
               const dates = bar ? (bar.start === bar.end ? day(bar.end) : `${day(bar.start)} – ${day(bar.end)}`) : tr("بلا مواعيد", "No dates");
@@ -759,12 +760,12 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                     <span className="hidden shrink-0 text-[11px] text-muted sm:inline" dir="ltr">
                       {t.code}
                     </span>
-                    <span className={cn("min-w-0 flex-1 truncate text-[13px] font-medium", categoryOf(tone) === "done" && "text-muted line-through decoration-muted/50")} dir="auto">
+                    <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", categoryOf(tone) === "done" && "text-muted line-through decoration-muted/50")} dir="auto">
                       <span className="sr-only sm:hidden">{t.code} </span>
                       {t.title}
                     </span>
                     {warn && <AlertTriangle size={13} aria-label={warn === "late" ? tr("متأخرة", "Late") : tr("تبدأ قبل أن تنتهي التي تنتظرها", "Starts before what it waits for ends")} className="shrink-0 text-danger" />}
-                    {assignee && <Avatar user={assignee} size="sm" className="hidden size-5 text-[10px] sm:inline-flex" />}
+                    {assignee && <Avatar user={assignee} size="sm" className="hidden size-7 text-xs sm:inline-flex" />}
                   </Link>
 
                   <div
@@ -788,7 +789,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                           // A task with no days: where a press would place it.
                           <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute top-1/2 flex h-[26px] -translate-y-1/2 items-center justify-center rounded-md border-2 border-dashed border-accent/60 bg-accent-soft/40 text-[11px] whitespace-nowrap text-accent-ink"
+                            className="pointer-events-none absolute top-1/2 flex h-9 -translate-y-1/2 items-center justify-center rounded-lg border-2 border-dashed border-accent/60 bg-accent-soft/40 text-xs whitespace-nowrap text-accent-ink"
                             style={{ insetInlineStart: x(ghost.day), width: SCHEDULE_DAYS * dw }}
                           >
                             {SCHEDULE_DAYS * dw >= 70 && tr("انقر للجدولة", "Click to schedule")}
@@ -809,7 +810,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                         {lateW > 0 && (
                           <span
                             aria-hidden="true"
-                            className="absolute top-1/2 h-[22px] -translate-y-1/2 rounded-e-md border border-s-0 border-danger/50 bg-[repeating-linear-gradient(135deg,var(--danger-soft)_0_4px,transparent_4px_8px)]"
+                            className="absolute top-1/2 h-[30px] -translate-y-1/2 rounded-e-lg border border-s-0 border-danger/50 bg-[repeating-linear-gradient(135deg,var(--danger-soft)_0_4px,transparent_4px_8px)]"
                             style={{ insetInlineStart: left + w, width: lateW }}
                           />
                         )}
@@ -830,7 +831,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                             setDrag(undefined);
                           }}
                           className={cn(
-                            "group/bar absolute top-1/2 flex h-[26px] -translate-y-1/2 items-center gap-1.5 rounded-md border px-1.5 text-xs font-medium shadow-[0_1px_0_rgb(0_0_0/0.04)] transition-[box-shadow] hover:shadow-card focus-visible:outline-2 focus-visible:outline-accent",
+                            "group/bar absolute top-1/2 flex h-9 -translate-y-1/2 items-center gap-2 rounded-lg border px-2 text-[13px] font-medium shadow-[0_1px_0_rgb(0_0_0/0.04)] transition-[box-shadow] hover:shadow-card focus-visible:outline-2 focus-visible:outline-accent",
                             TONE_CLASS[tone].pill,
                             bar.late > 0 ? "border-danger/60" : "border-current/20",
                             bar.point && "justify-center px-0",
@@ -847,7 +848,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                           {bar.point && <CalendarClock size={12} aria-hidden="true" className="shrink-0" />}
                           {inside && (
                             <>
-                              {assignee && w >= 120 && <Avatar user={assignee} size="sm" className="relative -ms-0.5 size-5 text-[10px]" />}
+                              {assignee && w >= 130 && <Avatar user={assignee} size="sm" className="relative -ms-0.5 size-6 text-[11px]" />}
                               <span className="relative min-w-0 truncate" dir="auto">
                                 {t.title}
                               </span>
@@ -875,8 +876,8 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                                   e.stopPropagation();
                                 }}
                                 className={cn(
-                                  "absolute top-1/2 z-10 hidden size-3 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-accent bg-card group-hover/bar:block hover:scale-125 hover:bg-accent",
-                                  side === "start" ? "-start-4" : "-end-4",
+                                  "absolute top-1/2 z-10 hidden size-3.5 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-accent bg-card group-hover/bar:block hover:scale-125 hover:bg-accent",
+                                  side === "start" ? "-start-5" : "-end-5",
                                   linking?.from.id === t.id && linking.side === side && "block bg-accent",
                                 )}
                               />
@@ -885,7 +886,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                           {!linking && (
                             <span
                               className={cn(
-                                "pointer-events-none absolute start-0 z-20 w-64 flex-col gap-1.5 rounded-lg border border-line bg-card p-3 text-start text-xs font-normal text-text shadow-xl",
+                                "pointer-events-none absolute start-0 z-20 w-72 flex-col gap-1.5 rounded-xl border border-line bg-card p-3.5 text-start text-[13px] font-normal text-text shadow-xl",
                                 dragging ? "flex" : "hidden group-hover/bar:flex group-focus-visible/bar:flex",
                                 above ? "bottom-full mb-1.5" : "top-full mt-1.5",
                               )}
@@ -921,7 +922,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                             onClick={(e) => openPeek(e, t.id)}
                             tabIndex={-1}
                             aria-hidden="true"
-                            className="absolute top-1/2 flex max-w-64 -translate-y-1/2 items-center gap-1 truncate text-xs text-muted hover:text-text hover:underline"
+                            className="absolute top-1/2 flex max-w-72 -translate-y-1/2 items-center gap-1 truncate text-[13px] text-muted hover:text-text hover:underline"
                             style={{ insetInlineStart: left + Math.max(w, dw) + lateW + 8 }}
                             dir="auto"
                           >
