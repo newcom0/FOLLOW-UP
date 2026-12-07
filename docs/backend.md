@@ -161,7 +161,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 14 | `PATCH` | `/admin/users/:id` | admin, ceo | Change, stop, restart, unlock; give or clear a custom role (`custom_role`, §17.1); set or clear `birth_date` (§20) |
 | 14 | `GET` | `/teams` | signed in | Teams |
 | 14 | `POST` | `/admin/teams` | admin, ceo | Add a team |
-| 14 | `PATCH` | `/admin/teams/:id` | admin, ceo | Change a team |
+| 14 | `PATCH` | `/admin/teams/:id` | admin, ceo (monitor: name only) | Change a team |
 | 14 | `GET` | `/admin/settings` | admin, ceo | Platform settings |
 | 14 | `PUT` | `/admin/settings` | admin, ceo | Save them |
 | 14 | `GET` | `/admin/health` | admin, ceo | Data checks, storage by kind and quota, the last backup (14.3) |
@@ -400,7 +400,7 @@ Every change updates the task's `updated_at`.
 | `GET /performance/criteria`, `PUT …`, `POST …/approve` | read: signed in; change: `ceo` | `Criteria` |
 | `POST /reviews`, `PATCH /reviews/:id`, `POST /reviews/:id/finalize` | the direct manager (section 13) | `Review` |
 | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` | `admin` (the `monitor`: list, add, and `{ active }` only) | `AdminUser[]` / `User` (section 14) |
-| `GET /teams`, `POST /admin/teams`, `PATCH /admin/teams/:id` | read: signed in; change: `admin` | `Team` |
+| `GET /teams`, `POST /admin/teams`, `PATCH /admin/teams/:id` | read: signed in; change: `admin` (the `monitor`: the name only) | `Team` |
 | `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/health` | `admin` | `Settings` / `DataHealth` |
 | `GET /audit` `?action&actor_id&from&to` | `ceo`, `admin` | `AuditEntry[]` |
 | `GET /projects/:id/github`, `PUT /projects/:id/github` | read: can see it; change: its PM, `ceo` | `GithubSettings` (section 15) |
@@ -996,6 +996,13 @@ with the right password). A good sign-in resets the count and sets `last_login_a
 **Teams** (`GET /teams`; `POST /admin/teams`, `PATCH /admin/teams/:id` `{name, name_en?, lead_id?}`): admin only. Name
 required ≤ 80 and unique; `lead_id` an active user with role `lead` (422). The leader joins the team (`team_id`) and is
 told `team_joined`. Members are set on each user. *(Assumption: a team is fixed, BRIEF question 6.)*
+
+**`lead_id` absent from a `PATCH` body: the leader stays** (only `null` removes it). **The monitor renames teams** (the
+client, 7 December 2026: "the monitor can change a team's name"): she may send `PATCH /admin/teams/:id` with only
+`{ name, name_en? }` (the same 422 checks; logged `team_changed` with her as the actor). Any other key, `lead_id`
+included: **403**; `POST /admin/teams` stays **403** for her. The site shows "Rename" on `/teams/:id` to the admin,
+the CEO and the monitor. Rule: `canRenameTeams` in `src/features/admin/rules.ts`; tests:
+`tests/unit/monitor-rename-team.test.ts`.
 
 **Settings** (`GET/PUT /admin/settings`): `{due_soon_days 1–7, lock_after 3–10, lock_minutes 5–120}` (422 on the field).
 `due_soon_days` decides when `task_due_soon` starts. **Data health** (`GET /admin/health`): counts of users (active,
