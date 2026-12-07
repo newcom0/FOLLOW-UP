@@ -452,14 +452,15 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
   // A press on a card: at the side it comes to the front; in front, its link opens the page. One handler for all the
   // cards, so a swap draws again only the two cards that change places.
   const press = useCallback(
-    (e: React.MouseEvent, i: number) => {
+    (e: React.MouseEvent, i: number, inFront: boolean) => {
       if (drag.current?.moved) return e.preventDefault();
-      if (i !== at()) {
+      // What the person sees decides: the card drawn in front opens; any other comes to the front.
+      if (!inFront) {
         e.preventDefault();
         toCard(i);
       }
     },
-    [at, toCard],
+    [toCard],
   );
 
   const current = shown[Math.min(front, shown.length - 1)];
@@ -594,7 +595,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
  * four parts and their numbers. Dark glass in every theme (like the reference), in the brand's wine. The whole card is
  * one link: in front it opens the page; at the side a press brings it to the front.
  */
-const FolderCard = memo(function FolderCard({ card: c, front, index, onPress }: { card: Card; front: boolean; index: number; onPress: (e: React.MouseEvent, i: number) => void }) {
+const FolderCard = memo(function FolderCard({ card: c, front, index, onPress }: { card: Card; front: boolean; index: number; onPress: (e: React.MouseEvent, i: number, inFront: boolean) => void }) {
   const { tr } = useFmt();
   const total = c.parts.reduce((s, p) => s + p.value, 0);
   return (
@@ -608,7 +609,7 @@ const FolderCard = memo(function FolderCard({ card: c, front, index, onPress }: 
     >
       <Link
         href={c.href}
-        onClick={(e) => onPress(e, index)}
+        onClick={(e) => onPress(e, index, front)}
         draggable={false}
         aria-current={front ? "true" : undefined}
         aria-label={front ? tr(`${c.title}: افتح الصفحة`, `${c.title}: open the page`) : tr(`${c.title}: اعرضها في المقدمة`, `${c.title}: bring to the front`)}
