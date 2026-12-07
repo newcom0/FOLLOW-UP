@@ -94,3 +94,63 @@ test("a trial team made with employees already on the platform and a new person;
   await expect(people.getByRole("button", { name: /علي حسين/ })).toBeVisible();
   await expect(people.getByRole("button", { name: /زينب فاضل/ })).toBeVisible();
 });
+
+test("the monitor gives tasks on a trial team: one to a person, one to the whole team, moves one to done and filters", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/trials");
+  await page.getByRole("button", { name: "فريق تجريبي جديد" }).click();
+  const make = page.getByRole("dialog", { name: "فريق تجريبي جديد" });
+  await make.getByLabel("اسم الفريق").fill("فريق المهام");
+  await make.getByRole("button", { name: "أنشئ الفريق" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /فريق المهام/ })).toBeVisible();
+  await page.getByRole("button", { name: "عضو جديد" }).first().click();
+  const add = page.getByRole("dialog", { name: "عضو جديد" });
+  await add.getByRole("tab", { name: "شخص جديد" }).click();
+  await add.getByLabel("الاسم", { exact: true }).fill("نور سالم");
+  await add.getByLabel("التخصص أو العمل").fill("مصممة واجهات");
+  await add.getByRole("button", { name: "أضف العضو" }).click();
+  await expect(page.getByRole("list", { name: "أعضاء الفريق" }).getByText("نور سالم")).toBeVisible();
+
+  // A task for Noor, with a due day.
+  const section = page.getByRole("region", { name: "مهام الفريق" });
+  await expect(section.getByText("لا مهام بعد")).toBeVisible();
+  await section.getByRole("button", { name: "مهمة جديدة" }).click();
+  let dialog = page.getByRole("dialog", { name: "مهمة جديدة" });
+  await dialog.getByLabel("عنوان المهمة").fill("صمّمي شاشة الدخول");
+  await dialog.getByLabel("لمن").selectOption({ label: "نور سالم" });
+  await dialog.getByLabel(/يوم التسليم/).fill("2099-01-15");
+  await dialog.getByRole("button", { name: "أضف المهمة" }).click();
+  await expect(page.getByText("أُضيفت المهمة.")).toBeVisible();
+
+  // One for the whole team.
+  await section.getByRole("button", { name: "مهمة جديدة" }).click();
+  dialog = page.getByRole("dialog", { name: "مهمة جديدة" });
+  await dialog.getByLabel("عنوان المهمة").fill("اقرأوا دليل الشركة");
+  await dialog.getByRole("button", { name: "أضف المهمة" }).click();
+  const list = section.getByRole("list", { name: "مهام الفريق" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(list.getByRole("listitem").filter({ hasText: "اقرأوا دليل الشركة" }).getByText("الفريق كله")).toBeVisible();
+
+  // Two taps on the circle: in progress, then done.
+  await list.getByRole("button", { name: /«صمّمي شاشة الدخول» لم تبدأ/ }).click();
+  await list.getByRole("button", { name: /«صمّمي شاشة الدخول» قيد العمل/ }).click();
+  await expect(list.getByRole("button", { name: /«صمّمي شاشة الدخول» تمت/ })).toBeVisible();
+  await expect(section.getByText("تمت 1 من 2")).toBeVisible();
+
+  // Filters: only done; only Noor's.
+  await section.getByRole("button", { name: /^تمت/ }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await section.getByRole("button", { name: /^الكل/ }).click();
+  await section.getByLabel("لمن المهام").selectOption({ label: "الفريق كله" });
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list.getByText("اقرأوا دليل الشركة")).toBeVisible();
+
+  // The row opens the task; delete it after a question.
+  await list.getByRole("button", { name: /اقرأوا دليل الشركة/ }).last().click();
+  dialog = page.getByRole("dialog", { name: "المهمة" });
+  await dialog.getByRole("button", { name: "احذف المهمة" }).click();
+  await dialog.getByRole("button", { name: "احذفها" }).click();
+  await expect(page.getByText("حُذفت المهمة.")).toBeVisible();
+  await expect(section.getByText("لا مهام بهذا الاختيار.")).toBeVisible();
+});

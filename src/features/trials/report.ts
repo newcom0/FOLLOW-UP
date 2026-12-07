@@ -1,7 +1,8 @@
 // The report of a trial team that the monitoring officer sends to the CEO: plain text for her inbox (a monitoring report
 // note), in one language, from what the screen already has. Pure: no React, tested in tests/unit/trials.test.ts.
 import { arN, W } from "@/shared/lib/count-words";
-import { DECISION_WORDS, NOTE_BODY_MAX, scoreText } from "./rules";
+import { today } from "@/shared/lib/utils";
+import { DECISION_WORDS, isTaskLate, NOTE_BODY_MAX, scoreText } from "./rules";
 import type { TrialEntry, TrialTeamDetail } from "./types";
 
 type Tr = (ar: string, en: string) => string;
@@ -37,6 +38,12 @@ export function trialReport(detail: TrialTeamDetail, { tr, day, extra }: { tr: T
       if (note) lines.push(`   ${tr("آخر ملاحظة", "Latest note")}: «${cut(note.replace(/\s+/g, " "), 220)}»`);
     });
   if (!members.length) lines.push(tr("لا أعضاء بعد.", "No people yet."));
+  const tasks = detail.tasks ?? [];
+  if (tasks.length) {
+    const done = tasks.filter((t) => t.status === "done").length;
+    const late = tasks.filter((t) => isTaskLate(t, today())).length;
+    lines.push("", tr(`المهام: تمت ${done} من ${tasks.length}${late ? ` · متأخرة ${late}` : ""}`, `Tasks: ${done} of ${tasks.length} done${late ? ` · ${late} late` : ""}`));
+  }
 
   return { title: cut(title, 160), body: cut(lines.join("\n"), NOTE_BODY_MAX) };
 }
