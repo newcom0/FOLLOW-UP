@@ -153,6 +153,7 @@ export function Kanban({
                     task={task}
                     tone={status.tone}
                     assignee={task.assignee_id ? byId.get(task.assignee_id) : undefined}
+                    helpers={(task.helper_ids ?? []).flatMap((id) => byId.get(id) ?? [])}
                     late={lateDays(project, task, today)}
                     today={today}
                     waiting={openDependencies(project, task, allTasks ?? tasks).length}
@@ -176,6 +177,7 @@ export function Kanban({
                 task={dragging}
                 tone={statusOf(project, dragging.status)?.tone ?? "new"}
                 assignee={dragging.assignee_id ? byId.get(dragging.assignee_id) : undefined}
+                helpers={(dragging.helper_ids ?? []).flatMap((id) => byId.get(id) ?? [])}
                 late={lateDays(project, dragging, today)}
                 today={today}
                 waiting={openDependencies(project, dragging, allTasks ?? tasks).length}

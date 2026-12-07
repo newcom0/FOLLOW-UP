@@ -51,6 +51,7 @@ export function TimelinePeek({
   const canPerson = manage && may(user, "reassign_task");
   const canStatus = canMoveTask(user, project, task) && project.state !== "done";
   const assignee = users.find((u) => u.id === task.assignee_id);
+  const helpers = (task.helper_ids ?? []).flatMap((id) => users.find((u) => u.id === id) ?? []);
   const status = statusOf(project, task.status);
   const phase = project.phases.find((p) => p.id === task.phase_id);
   const sprint = sprints.find((s) => s.id === task.sprint_id);
@@ -184,6 +185,19 @@ export function TimelinePeek({
               <span className="text-faint">{tr("غير مُسندة", "Unassigned")}</span>
             )}
           </div>
+          {helpers.length > 0 && (
+            <div className={row}>
+              <span className="text-muted">{tr("المشاركون", "Participants")}</span>
+              <ul aria-label={tr("المشاركون في المهمة", "The task's participants")} className="flex flex-col gap-1.5">
+                {helpers.map((u) => (
+                  <li key={u.id} className="flex items-center gap-2">
+                    <Avatar user={u} size="sm" />
+                    <PersonName person={u} projects={[project]} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className={row}>
             <span className="text-muted">{tr("البدء", "Start")}</span>
             {manage ? (

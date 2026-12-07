@@ -9,7 +9,7 @@ import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canSeeProject } from "@/shared/lib/access";
 import type { TasksApi } from "./api";
-import { canApprove, canComment, canManageTasks, LIMITS, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
+import { canApprove, canComment, canManageTasks, cleanHelpers, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
 import type { Task, TaskEvent, TaskPatch } from "./types";
 
 const data = getDb;
@@ -56,6 +56,16 @@ function checkFields(project: Project, f: Partial<TaskPatch> & { title?: string 
     const person = data().users.find((u) => u.id === f.assignee_id);
     if (!person || !person.active || person.role === "admin") invalid("assignee_id", "لا يمكن إسناد المهمة إلى هذا الشخص.", "The task can't be given to this person.");
   }
+  // The participants: the same people may be chosen as for the main person, at most LIMITS.helpers.
+  if (f.helper_ids !== undefined) {
+    if (!Array.isArray(f.helper_ids) || f.helper_ids.some((id) => !Number.isInteger(id))) invalid("helper_ids", "قائمة المشاركين غير صحيحة.", "The participants list is not valid.");
+    const ids = [...new Set(f.helper_ids)];
+    if (ids.length > LIMITS.helpers) invalid("helper_ids", `لا يزيد المشاركون على ${LIMITS.helpers}.`, `At most ${LIMITS.helpers} participants.`);
+    for (const id of ids) {
+      const person = data().users.find((u) => u.id === id);
+      if (!person || !person.active || person.role === "admin") invalid("helper_ids", "لا يمكن إشراك أحد هؤلاء في المهمة.", "One of these people can't take part in the task.");
+    }
+  }
   if (f.due && f.start && f.due < f.start) invalid("due", "موعد التسليم قبل تاريخ البدء.", "The due date is before the start date.");
   if (f.sprint_id !== undefined && f.sprint_id !== null) {
     const sprint = data().sprints.find((s) => s.id === f.sprint_id && s.project_id === project.id);
@@ -84,7 +94,8 @@ export const tasksMock: TasksApi = {
     const user = currentUser();
     const db = data();
     const visible = new Set(db.projects.filter((p) => canSeeProject(user, p)).map((p) => p.id));
-    return wait(db.tasks.filter((t) => t.assignee_id === user.id && visible.has(t.project_id)));
+    // Theirs, and the ones they take part in.
+    return wait(db.tasks.filter((t) => isOnTask(user.id, t) && visible.has(t.project_id)));
   },
 
   async task(id) {
@@ -98,6 +109,8 @@ export const tasksMock: TasksApi = {
     const fields = { ...input };
     checkFields(project, fields);
     joinProject(project, fields.assignee_id, user.id);
+    const helpers = cleanHelpers(fields.helper_ids ?? [], fields.assignee_id);
+    for (const h of helpers) joinProject(project, h, user.id);
     const status = input.status ?? project.statuses[0].key;
     const target = statusOf(project, status);
     if (!target) return invalid("status", "حالة غير معروفة في هذا المشروع.", "Unknown status for this project.");
@@ -111,6 +124,7 @@ export const tasksMock: TasksApi = {
       title: fields.title!,
       description: fields.description?.trim() ?? "",
       assignee_id: fields.assignee_id,
+      ...(helpers.length ? { helper_ids: helpers } : {}),
       priority: fields.priority,
       due: fields.due || undefined,
       start: fields.start || undefined,
@@ -125,7 +139,7 @@ export const tasksMock: TasksApi = {
     };
     db.tasks.push(task);
     log({ task_id: id, actor_id: user.id, kind: "created" });
-    notify([task.assignee_id], "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
+    notify(peopleOn(task), "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
     commit();
     return wait(task);
   },
@@ -136,10 +150,17 @@ export const tasksMock: TasksApi = {
     if (!canManageTasks(user, project)) return fail(403, "FORBIDDEN", "لا يحق لك تعديل هذه المهمة.", "You can't edit this task.");
     // A custom role may have giving a task to someone else, or moving its due date, switched off.
     if (patch.assignee_id !== undefined && (patch.assignee_id ?? undefined) !== task.assignee_id) requireAction(user, "reassign_task");
+    const helpersBefore = task.helper_ids ?? [];
+    const newAssignee = patch.assignee_id === undefined ? task.assignee_id : patch.assignee_id;
+    // The new list of participants: the one sent, or the old one; never the main person (who may have just changed).
+    const helpersAfter = cleanHelpers(patch.helper_ids ?? helpersBefore, newAssignee);
+    const helpersChanged = helpersAfter.length !== helpersBefore.length || helpersAfter.some((id, i) => id !== helpersBefore[i]);
+    if (helpersChanged && patch.helper_ids !== undefined) requireAction(user, "reassign_task");
     if (patch.due !== undefined && (patch.due || undefined) !== task.due) requireAction(user, "change_due");
     const p = { ...patch };
     checkFields(project, { ...p, start: p.start ?? task.start, due: p.due ?? task.due });
     joinProject(project, p.assignee_id, user.id);
+    for (const h of helpersAfter) joinProject(project, h, user.id);
     const changes: [keyof TaskPatch & keyof Task, TaskEvent["kind"]][] = [
       ["title", "title"],
       ["description", "description"],
@@ -168,7 +189,13 @@ export const tasksMock: TasksApi = {
       // The person the task is now on is told; so is the assignee when their due day changes.
       const about = { actor_id: user.id, project_id: project.id, task_id: id };
       if (kind === "assignee" && after !== undefined) notify([Number(after)], "task_assigned", { ...about, data: aboutTask(task, project) });
-      if (kind === "due") notify([task.assignee_id], "task_due_changed", { ...about, data: { ...aboutTask(task, project), due: after === undefined ? undefined : String(after), note: p.due_note?.trim() || undefined } });
+      if (kind === "due") notify(peopleOn(task), "task_due_changed", { ...about, data: { ...aboutTask(task, project), due: after === undefined ? undefined : String(after), note: p.due_note?.trim() || undefined } });
+    }
+    if (helpersChanged) {
+      // One history line with the whole list before and after (ids, comma-separated); the new ones are told.
+      log({ task_id: id, actor_id: user.id, kind: "helpers", from: helpersBefore.join(",") || undefined, to: helpersAfter.join(",") || undefined });
+      task.helper_ids = helpersAfter.length ? helpersAfter : undefined;
+      notify(helpersAfter.filter((h) => !helpersBefore.includes(h)), "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
     }
     if (p.start !== undefined) task.start = p.start || undefined;
     if (p.sprint_id !== undefined && project.uses_sprints && (p.sprint_id ?? undefined) !== task.sprint_id) {
@@ -233,7 +260,7 @@ export const tasksMock: TasksApi = {
       task.approval = undefined;
     }
     const about = { actor_id: user.id, project_id: project.id, task_id: id };
-    notify([task.assignee_id, project.pm_id], "task_status", { ...about, data: { ...aboutTask(task, project), status: target.name, status_en: target.name_en, note: reason } });
+    notify([...peopleOn(task), project.pm_id], "task_status", { ...about, data: { ...aboutTask(task, project), status: target.name, status_en: target.name_en, note: reason } });
     if (target.tone === "done") freeWaiting(project, task, user.id);
     // Done by someone who may approve, while a request was waiting: the person who asked hears it was approved.
     if (target.tone === "done" && task.approval?.requested_by !== user.id) {
@@ -322,7 +349,7 @@ export const tasksMock: TasksApi = {
     log({ task_id: taskId, actor_id: user.id, kind: "comment" });
     const about = { actor_id: user.id, project_id: project.id, task_id: taskId, data: { ...aboutTask(task, project), note: text.slice(0, 120) } };
     notify(called, "task_mention", about);
-    const hear = [...new Set([task.created_by, task.assignee_id, project.pm_id, ...project.member_ids, ...talking])].filter((id) => id !== undefined && !called.includes(id));
+    const hear = [...new Set([task.created_by, ...peopleOn(task), project.pm_id, ...project.member_ids, ...talking])].filter((id) => id !== undefined && !called.includes(id));
     notify(hear, "task_comment", about);
     touch(task);
     commit();
@@ -348,6 +375,6 @@ function mustNotWait(project: Project, task: Task) {
 function freeWaiting(project: Project, done: Task, actorId: number) {
   for (const t of waitingOn(done, data().tasks)) {
     if (openDependencies(project, t, data().tasks).length) continue;
-    notify([t.assignee_id], "dependency_done", { actor_id: actorId, project_id: project.id, task_id: t.id, data: { ...aboutTask(t, project), note: done.code } });
+    notify(peopleOn(t), "dependency_done", { actor_id: actorId, project_id: project.id, task_id: t.id, data: { ...aboutTask(t, project), note: done.code } });
   }
 }

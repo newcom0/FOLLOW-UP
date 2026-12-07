@@ -9,7 +9,7 @@ import { useMay } from "@/shared/lib/site";
 import { cn, daysBetween } from "@/shared/lib/utils";
 import { Avatar, Empty, errorText, Input, Select, TONE_CLASS, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
-import { canManageTasks, LIMITS, statusOf } from "../rules";
+import { canManageTasks, isOnTask, LIMITS, statusOf } from "../rules";
 import {
   addDays,
   barOf,
@@ -41,6 +41,7 @@ import {
   type Zoom,
 } from "../timeline";
 import type { Task, TaskInput } from "../types";
+import { HelperFaces } from "./helper-faces";
 import { TimelinePeek } from "./timeline-peek";
 
 // Sized to be read at a glance (the client, 7 December 2026: "make it bigger").
@@ -163,7 +164,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   const width = days * dw;
   const x = (d: string) => dayX(range.from, d, dw);
 
-  const members = users.filter((u) => project.member_ids.includes(u.id) || tasks.some((t) => t.assignee_id === u.id));
+  const members = users.filter((u) => project.member_ids.includes(u.id) || tasks.some((t) => isOnTask(u.id, t)));
   const filtered = timelineFilter(project, shown, q, cats);
   const groups = groupTasks(filtered, groupBy, project, sprints, members);
   const undated = filtered.filter((t) => !bars.get(t.id)).length;
@@ -776,6 +777,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
               const status = statusOf(project, t.status);
               const tone: StatusTone = status?.tone ?? "new";
               const assignee = users.find((u) => u.id === t.assignee_id);
+              const helpers = (t.helper_ids ?? []).flatMap((id) => users.find((u) => u.id === id) ?? []);
               const href = `/tasks/${t.id}`;
               const bar = r.bar && barNow(t, r.bar);
               const left = bar ? x(bar.start) : 0;
@@ -806,6 +808,11 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                     </span>
                     {warn && <AlertTriangle size={13} aria-label={warn === "late" ? tr("متأخرة", "Late") : tr("تبدأ قبل أن تنتهي التي تنتظرها", "Starts before what it waits for ends")} className="shrink-0 text-danger" />}
                     {assignee && <Avatar user={assignee} size="sm" className="hidden size-7 text-xs sm:inline-flex" />}
+                    {helpers.length > 0 && (
+                      <span className="hidden sm:inline-flex">
+                        <HelperFaces people={helpers} max={2} />
+                      </span>
+                    )}
                   </Link>
 
                   <div
@@ -858,7 +865,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                           href={href}
                           draggable={false}
                           data-task-bar={t.id}
-                          aria-label={[t.code, t.title, dates, assignee && nameOf(assignee)].filter(Boolean).join(tr("، ", ", "))}
+                          aria-label={[t.code, t.title, dates, assignee && nameOf(assignee), ...helpers.map((u) => nameOf(u))].filter(Boolean).join(tr("، ", ", "))}
                           onClick={(e) => {
                             if (justDragged.current) e.preventDefault();
                             else openPeek(e, t.id);
@@ -950,6 +957,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                               <span className="flex items-center gap-1.5 border-t border-line pt-1.5 text-muted">
                                 {assignee && <Avatar user={assignee} size="sm" className="size-5 text-[10px]" />}
                                 {nameOf(assignee)}
+                                {helpers.length > 0 && <span>{tr(`ومعه ${helpers.map((u) => nameOf(u)).join("، ")}`, `with ${helpers.map((u) => nameOf(u)).join(", ")}`)}</span>}
                                 {t.subtasks_total > 0 && <span className="ms-auto tabular-nums">{`${t.subtasks_done}/${t.subtasks_total}`}</span>}
                               </span>
                             </span>

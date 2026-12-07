@@ -6,11 +6,14 @@ import type { StatusTone, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn, daysBetween } from "@/shared/lib/utils";
 import type { Task } from "../types";
+import { HelperFaces } from "./helper-faces";
 
 interface CardProps {
   task: Task;
   tone: StatusTone;
   assignee?: User;
+  /** The participants (besides the main person). */
+  helpers?: User[];
   late: number;
   today: string;
   /** How many unfinished tasks this one waits for (task dependencies). */
@@ -21,7 +24,7 @@ interface CardProps {
  * What a task card shows (board D): code and priority, the title, a waiting approval, the reason when it is
  * blocked, sub-tasks in the column's colour, and who has it with the due day (red when late).
  */
-export function TaskCardBody({ task, tone, assignee, late, today, waiting = 0 }: CardProps) {
+export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, waiting = 0 }: CardProps) {
   const { tr, lang, due, day } = useFmt();
   const ratio = task.subtasks_total ? task.subtasks_done / task.subtasks_total : 0;
   const dueIn = task.due ? daysBetween(today, task.due) : undefined;
@@ -71,7 +74,10 @@ export function TaskCardBody({ task, tone, assignee, late, today, waiting = 0 }:
           <span className="flex min-w-0 items-center gap-1.5 text-muted">
             <Avatar user={assignee} size="sm" />
             <span className="truncate">{lang === "en" && assignee.name_en ? assignee.name_en : assignee.name}</span>
+            <HelperFaces people={helpers} />
           </span>
+        ) : helpers.length ? (
+          <HelperFaces people={helpers} />
         ) : (
           <span className="text-faint">{tr("غير مُسندة", "Unassigned")}</span>
         )}

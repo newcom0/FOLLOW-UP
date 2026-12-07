@@ -59,7 +59,8 @@ export function remindDueTasks(userId: number) {
   const db = getDb();
   const day = today();
   for (const task of db.tasks) {
-    if (task.assignee_id !== userId || !task.due) continue;
+    // The main person and the participants are reminded.
+    if ((task.assignee_id !== userId && !task.helper_ids?.includes(userId)) || !task.due) continue;
     const project = db.projects.find((p) => p.id === task.project_id);
     if (!project || project.statuses.find((s) => s.key === task.status)?.tone === "done") continue;
     const left = daysBetween(day, task.due);

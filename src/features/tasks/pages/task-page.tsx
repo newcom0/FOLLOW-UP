@@ -79,6 +79,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
   const people = new Map(users.map((u) => [u.id, u]));
   const status = statusOf(project, task.status);
   const assignee = task.assignee_id ? people.get(task.assignee_id) : undefined;
+  const helpers = (task.helper_ids ?? []).flatMap((id) => people.get(id) ?? []);
   const creator = task.created_by ? people.get(task.created_by) : undefined;
   const sprint = sprints.find((s) => s.id === task.sprint_id);
   const phase = project.phases.find((ph) => ph.id === task.phase_id);
@@ -219,6 +220,20 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
                 <span className="text-faint">{tr("غير مُسندة", "Unassigned")}</span>
               )}
             </dd>
+            {helpers.length > 0 && (
+              <>
+                <dt className="text-muted">{tr("المشاركون", "Participants")}</dt>
+                <dd>
+                  <ul aria-label={tr("المشاركون في المهمة", "The task's participants")} className="flex flex-wrap gap-x-4 gap-y-2">
+                    {helpers.map((u) => (
+                      <li key={u.id} className="flex items-center gap-2">
+                        <Avatar user={u} size="sm" /> <PersonName person={u} projects={[project]} />
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )}
             <dt className="text-muted">{tr("المشروع", "Project")}</dt>
             <dd>
               <Link href={`/projects/${project.id}`} className="text-accent hover:underline">

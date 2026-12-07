@@ -25,9 +25,27 @@ export function canApprove(user: User, project: P) {
   return isCeo(user) || canManageTasks(user, project);
 }
 
-/** Move a task: the managers, or the person the task is assigned to. */
-export function canMoveTask(user: User, project: P, task: Pick<Task, "assignee_id">) {
-  return canManageTasks(user, project) || (task.assignee_id === user.id && isMember(user, project));
+/** Everyone working on a task: the main person first, then the participants. */
+export function peopleOn(task: Pick<Task, "assignee_id" | "helper_ids">): number[] {
+  return [...(task.assignee_id ? [task.assignee_id] : []), ...(task.helper_ids ?? []).filter((id) => id !== task.assignee_id)];
+}
+
+/** Whether a person works on a task (its main person or a participant). */
+export function isOnTask(userId: number, task: Pick<Task, "assignee_id" | "helper_ids">) {
+  return task.assignee_id === userId || !!task.helper_ids?.includes(userId);
+}
+
+/**
+ * The participants as they are kept: each once, never the main person, and only those `ok` accepts. Used by the form
+ * when the main person changes, and by the demo backend.
+ */
+export function cleanHelpers(ids: number[], assigneeId: number | null | undefined, ok: (id: number) => boolean = () => true) {
+  return [...new Set(ids)].filter((id) => id !== assigneeId && ok(id));
+}
+
+/** Move a task: the managers, or the people working on it (the main person and the participants). */
+export function canMoveTask(user: User, project: P, task: Pick<Task, "assignee_id" | "helper_ids">) {
+  return canManageTasks(user, project) || (isOnTask(user.id, task) && isMember(user, project));
 }
 
 /** Comment: everyone who can see the project, except the system admin (accounts, not project work). */
@@ -50,7 +68,7 @@ export function statusOf(project: Pick<Project, "statuses">, key: string): TaskS
  */
 export type MovePlan = "forbidden" | "same" | "unknown" | "needs_reason" | "request_approval" | "move";
 
-export function planMove(user: User, project: P, task: Pick<Task, "status" | "assignee_id" | "approval">, to: string, reason?: string): MovePlan {
+export function planMove(user: User, project: P, task: Pick<Task, "status" | "assignee_id" | "helper_ids" | "approval">, to: string, reason?: string): MovePlan {
   if (!canMoveTask(user, project, task)) return "forbidden";
   const target = statusOf(project, to);
   if (!target) return "unknown";
@@ -70,6 +88,8 @@ export const LIMITS = {
   reason: 300,
   /** Tasks one task may wait for. */
   dependencies: 10,
+  /** Participants on one task, besides the main person. */
+  helpers: 8,
 };
 
 type Dep = Pick<Task, "id" | "status" | "depends_on">;

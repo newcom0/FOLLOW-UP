@@ -1,11 +1,13 @@
+import { UserPlus } from "lucide-react";
 import { useState } from "react";
-import { Button, Dialog, Field, Input, PRIORITY, Select, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, Field, Input, PeoplePicker, PRIORITY, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { isClosed, type Project, type Sprint } from "@/features/projects";
 import { ApiError } from "@/shared/api";
 import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { tasksApi } from "../api";
-import { LIMITS } from "../rules";
+import { cleanHelpers, LIMITS } from "../rules";
+import { HelperFaces } from "./helper-faces";
 import type { Task, TaskPatch } from "../types";
 import { today } from "@/shared/lib/utils";
 
@@ -13,6 +15,7 @@ interface Values {
   title: string;
   description: string;
   assignee_id: string;
+  helper_ids: number[];
   priority: Priority;
   start: string;
   due: string;
@@ -26,6 +29,7 @@ const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint): Value
   title: t?.title ?? "",
   description: t?.description ?? "",
   assignee_id: t?.assignee_id ? String(t.assignee_id) : "",
+  helper_ids: t?.helper_ids ?? [],
   priority: t?.priority ?? "medium",
   start: t?.start ?? "",
   due: t?.due ?? "",
@@ -74,8 +78,14 @@ export function TaskForm({
   const people = members.filter((u) => u.active && u.role !== "admin");
   const inProject = people.filter(isIn);
   const others = people.filter((u) => !isIn(u));
-  const joins = !!v.assignee_id && others.some((u) => String(u.id) === v.assignee_id);
   const set = <K extends keyof Values>(k: K, value: Values[K]) => setV((old) => ({ ...old, [k]: value }));
+  // The participants (the client, 7 December 2026): anyone who may be the main person, except the main person. The
+  // list opens on a press (or already open when the task has some), so a simple task stays a short form.
+  const [helpersOpen, setHelpersOpen] = useState(() => !!task?.helper_ids?.length);
+  const helperChoices = people.filter((u) => String(u.id) !== v.assignee_id);
+  const helperPeople = v.helper_ids.flatMap((id) => people.find((u) => u.id === id) ?? []);
+  const joins = [v.assignee_id, ...v.helper_ids.map(String)].some((id) => !!id && others.some((u) => String(u.id) === id));
+  const setAssignee = (id: string) => setV((old) => ({ ...old, assignee_id: id, helper_ids: cleanHelpers(old.helper_ids, id ? Number(id) : undefined) }));
   const dueChanged = !!task && v.due !== (task.due ?? "");
 
   // Each time the window opens, it starts from the task (or empty), not from what was typed last time.
@@ -84,6 +94,7 @@ export function TaskForm({
     setWasOpen(open);
     if (open) {
       setV(fromTask(task, project, current));
+      setHelpersOpen(!!task?.helper_ids?.length);
       setErrors({});
       setFormError(undefined);
     }
@@ -105,6 +116,7 @@ export function TaskForm({
           title,
           description: v.description,
           assignee_id: v.assignee_id ? Number(v.assignee_id) : null,
+          helper_ids: v.helper_ids,
           priority: v.priority,
           start: v.start,
           due: v.due,
@@ -119,6 +131,7 @@ export function TaskForm({
           title,
           description: v.description,
           assignee_id: v.assignee_id ? Number(v.assignee_id) : undefined,
+          ...(v.helper_ids.length ? { helper_ids: v.helper_ids } : {}),
           priority: v.priority,
           start: v.start || undefined,
           due: v.due || undefined,
@@ -128,6 +141,10 @@ export function TaskForm({
         });
       }
       toast(task ? tr("حُفظت التعديلات.", "Changes saved.") : tr(`أُضيفت المهمة ${saved.code}.`, `Task ${saved.code} added.`));
+      // A server that doesn't keep participants yet gives the task back without them: say so, rather than lose them quietly.
+      if (v.helper_ids.length && !saved.helper_ids?.length) {
+        toast(tr("لم يحفظ الخادم المشاركين بعد: سيُحفظون حين يدعمهم.", "The server doesn't keep participants yet: they'll be saved once it does."), "info");
+      }
       onSaved(saved);
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
@@ -186,7 +203,7 @@ export function TaskForm({
             error={errors.assignee_id}
             hint={joins ? tr("سيُضاف إلى أعضاء المشروع ويُبلَّغ.", "They will join the project and be told.") : undefined}
           >
-            <Select id="task-assignee" value={v.assignee_id} invalid={!!errors.assignee_id} onChange={(e) => set("assignee_id", e.target.value)}>
+            <Select id="task-assignee" value={v.assignee_id} invalid={!!errors.assignee_id} onChange={(e) => setAssignee(e.target.value)}>
               <option value="">{tr("غير مُسندة", "Unassigned")}</option>
               <optgroup label={tr("أعضاء المشروع", "The project's members")}>
                 {inProject.map((m) => (
@@ -216,6 +233,36 @@ export function TaskForm({
               ))}
             </Select>
           </Field>
+
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            {helpersOpen ? (
+              <>
+                <PeoplePicker
+                  people={helperChoices}
+                  value={v.helper_ids}
+                  onChange={(ids) => set("helper_ids", ids)}
+                  error={errors.helper_ids}
+                  legend={{ ar: "المشاركون في المهمة", en: "Participants" }}
+                />
+                <p className="text-xs text-muted">
+                  {tr(
+                    `يعملون عليها مع المسؤول: يرونها في مهامهم، ويستطيعون نقلها، ويُبلَّغون بما يجري فيها. حتى ${LIMITS.helpers} أشخاص.`,
+                    `They work on it with the assignee: they see it in their tasks, can move it, and hear what happens to it. Up to ${LIMITS.helpers} people.`,
+                  )}
+                </p>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setHelpersOpen(true)}
+                className="inline-flex w-fit items-center gap-2 rounded-full border border-dashed border-line-strong px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent hover:text-text"
+              >
+                <UserPlus size={15} aria-hidden="true" />
+                {v.helper_ids.length ? tr(`المشاركون (${v.helper_ids.length})`, `Participants (${v.helper_ids.length})`) : tr("أشرك آخرين في المهمة", "Add more people to the task")}
+                <HelperFaces people={helperPeople} />
+              </button>
+            )}
+          </div>
 
           <Field label={tr("تاريخ البدء", "Start")} htmlFor="task-start" error={errors.start}>
             <Input id="task-start" type="date" value={v.start} invalid={!!errors.start} onChange={(e) => set("start", e.target.value)} />
