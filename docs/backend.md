@@ -391,7 +391,7 @@ Every change updates the task's `updated_at`.
 | `POST /tasks/:id/comments` | see section 2 | `TaskComment` |
 | `GET /tasks/:id/history` | can see its project | `TaskEvent[]` |
 | `POST /projects` | `ceo`, `pm` | `Project` |
-| `PATCH /projects/:id` | its PM, `ceo` | `Project` |
+| `PATCH /projects/:id` | its PM, `ceo`; `monitor` for `{name, name_en}` only | `Project` |
 | `POST /projects/:id/end` `{note?}` | its PM (lead), `ceo`, `monitor` (the client, 29 November 2026) | `Project` with `state: "done"`; already done → 409 `BAD_STATE`; `note` ≤ 300 (422); logs a `state` event `active → done` with the note |
 | `GET /projects/:id/notes` | can see the project | `ProjectNote[]` oldest first: `{id, project_id, author_id, body, created_at}` (30 November 2026: the closing notes of a completed project) |
 | `POST /projects/:id/notes` `{body}` | `monitor`, `ceo` (403 others) | `ProjectNote` (201); only on a **completed** project (`state: "done"`, else 409 `BAD_STATE`); `body` trimmed, 1–2000 (422 on `body`) |
@@ -468,6 +468,10 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 
 - Same checks as creating. `note` (≤ 300) is the reason; it goes into the history events below.
 - `pm_id` changed by someone who isn't the `ceo` → 403. The old PM **stays a member** (their tasks keep working).
+- **The `monitor` renames any project** (the client, 7 December 2026: "make the monitor can change the name of the
+  project when she wants"): a body with only `name` and/or `name_en` → 200, same checks as above (422 on `name`), logged
+  as a `details` event with her as the actor. Any other field from her → 403. Rule: `canRenameProject` in
+  `src/features/projects/rules.ts`; the site shows her a "غيّر الاسم" (Rename) button on the project's board.
 - **Members:** removing someone who still has open (not done) tasks in the project → **409 `BAD_STATE`**, with their
   name in the message: the tasks must go to another member first. The PM can't be removed while they are the PM.
 - **History events** (the brief's edge cases: a changed team or PM, a plan changed after work started):

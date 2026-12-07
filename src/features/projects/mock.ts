@@ -11,7 +11,7 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isDone, plannedRatio } from "./counts";
-import { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
+import { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, Sprint, SprintInput } from "./types";
 
 const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked"]);
@@ -190,7 +190,9 @@ export const projectsMock: ProjectsApi = {
 
   async updateProject(id, patch) {
     const user = currentUser();
-    const project = manageable(user, id);
+    // The monitoring officer may change only the name of any project (canRenameProject); the rest stays its managers'.
+    const nameOnly = Object.keys(patch).every((k) => k === "name" || k === "name_en");
+    const project = nameOnly && canRenameProject(user, projectFor(user, id)) ? projectFor(user, id) : manageable(user, id);
     const p: ProjectPatch = { ...patch };
     if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangePm(user)) {
       return fail(403, "FORBIDDEN", "تغيير مدير القسم من صلاحية المدير التنفيذي.", "Only the CEO can change the department manager.");

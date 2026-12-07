@@ -54,6 +54,14 @@ export function canDeleteClosingNote(user: Pick<User, "id" | "role">, note: { au
   return isCeo(user) || note.author_id === user.id;
 }
 
+/**
+ * Change only a project's name (Arabic and English): whoever manages its setup, and the monitoring officer for every
+ * project (the client, 7 December 2026: "make the monitor can change the name of the project when she wants").
+ */
+export function canRenameProject(user: Pick<User, "id" | "role">, project: { pm_id: number }) {
+  return canManageProject(user, project) || user.role === "monitor";
+}
+
 /** Give the project to another department manager. */
 export function canChangePm(user: Pick<User, "role">) {
   return isCeo(user);
