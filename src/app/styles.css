@@ -100,6 +100,27 @@
   color-scheme: dark;
 }
 
+/* Fully dark (the client, 7 December 2026): true black and neutral greys instead of the wine-black, for the ones who
+   want the screen as dark as it goes (and phones with OLED screens). The rose accent and the status colours stay, so
+   everything reads the same; only the surfaces and lines lose their wine tint. Contrast: text 18.7:1 on the page,
+   muted 8.2:1, faint 6.1:1 on the cards. */
+.dark.black {
+  --bg: #000000;
+  --brand-d: #26262b;
+  --card: #111113;
+  --card-2: #0a0a0b;
+  --chip: #1d1d21;
+  --text: #f4f4f5;
+  --muted: #b4b4bc;
+  --faint: #9c9ca6;
+  --line: #27272b;
+  --line-strong: #8f6a7b;
+  --accent-soft: #2e1420;
+  --st-new: #1f2024;
+  --danger-soft: #2a1515;
+  --st-blocked: #2a1515;
+}
+
 /* The fallback while Readex Pro loads: Arial with Readex Pro's width, height and spacing (the numbers next/font uses,
    from Next.js's font table: x-width 483/1000 against Arial's 913/2048, ascent 1000, descent 250). So when the real
    font swaps in, text keeps its size and nothing on the page moves (Lighthouse: no layout shift on a slow phone). */
