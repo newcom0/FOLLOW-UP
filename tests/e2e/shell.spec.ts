@@ -10,14 +10,39 @@ test("every menu item is a working link (pages not built yet would be greyed out
   await expect(page.getByRole("heading", { level: 1, name: "سجل العمليات" })).toBeVisible();
 });
 
-test("dark mode stays after a reload", async ({ page }) => {
+test("Appearance: night mode and a theme are chosen in its window and stay after a reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await signInAs(page, /أحمد كريم/);
   await page.getByRole("button", { name: /حسابي/ }).click();
-  await page.getByRole("menuitemradio", { name: "الوضع الليلي" }).click();
+  // The menu shows the theme in use; the button opens the themes.
+  await page.getByRole("menuitem", { name: /^المظهر.*عنّابي/ }).click();
+  const themes = page.getByRole("dialog", { name: "المظهر" });
+  await expect(themes.getByRole("radio", { name: /^عنّابي/ })).toHaveAttribute("aria-checked", "true");
+  await themes.getByRole("radio", { name: "ليلي" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await themes.getByRole("radio", { name: /^نيلي وليموني/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "indigo");
+  await expect(themes.getByRole("radio", { name: /^نيلي وليموني/ })).toHaveAttribute("aria-checked", "true");
+  // There is no third "fully dark" mode any more.
+  await expect(themes.getByRole("radio", { name: "داكن" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(themes).toBeHidden();
+
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "indigo");
+  // Back to the first theme: no data-theme at all.
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: /^المظهر.*نيلي/ }).click();
+  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^عنّابي/ }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+});
+
+test("someone who had chosen the old fully dark mode gets night mode", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("p3.theme", "black"));
+  await signInAs(page, /أحمد كريم/);
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator("html")).not.toHaveClass(/black/);
 });
 
 test("English turns the page left-to-right, and back", async ({ page }) => {

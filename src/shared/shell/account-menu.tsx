@@ -1,4 +1,4 @@
-import { Camera, ChevronRight, Languages, LogOut, Moon, MoonStar, RotateCcw, SlidersHorizontal, Sun, TrendingUp, UserRound, UsersRound } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Moon, Palette, RotateCcw, SlidersHorizontal, Sun, TrendingUp, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -10,7 +10,8 @@ import type { User } from "@/shared/api/types";
 import { signOut as endSession } from "@/shared/lib/session";
 import { USE_MOCK } from "@/shared/lib/config";
 import { setLang, useFmt } from "@/shared/lib/i18n";
-import { setTheme, useTheme } from "@/shared/lib/theme";
+import { PALETTES, usePalette, useTheme } from "@/shared/lib/theme";
+import { ThemeDialog } from "./theme-dialog";
 import { cn } from "@/shared/lib/utils";
 import { InstallMenuItem } from "@/shared/pwa";
 
@@ -80,6 +81,9 @@ export function MenuSwitch({ icon, label, options }: { icon: React.ReactNode; la
 export function AccountMenu({ user, profile, switches }: { user: User; profile?: ProfileSlot; /** More switches under Theme and Language (from app/). */ switches?: React.ReactNode }) {
   const { tr, lang } = useFmt();
   const theme = useTheme();
+  const paletteKey = usePalette();
+  const palette = PALETTES.find((p) => p.key === paletteKey) ?? PALETTES[0];
+  const [themesOpen, setThemesOpen] = useState(false);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [profileStart, setProfileStart] = useState<"view" | "pick" | null>(null);
@@ -89,7 +93,6 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
   /** Opened from the keyboard: the first item takes the focus (from a mouse, nothing looks chosen). */
   const fromKeyboard = useRef(false);
   const menuId = useId();
-  const themeId = useId();
   const langId = useId();
 
   // Closes on a click outside it, and on Escape (focus goes back to the avatar button).
@@ -139,6 +142,12 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
   const openProfile = (start: "view" | "pick") => {
     setOpen(false);
     setProfileStart(start);
+  };
+
+  /** The themes window closed: the focus goes back to the avatar button. */
+  const closeThemes = () => {
+    setThemesOpen(false);
+    button.current?.focus();
   };
 
   /** The profile window closed: the focus goes back to the avatar button. */
@@ -222,26 +231,32 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
 
           {/* Quick settings: two small switches, not rows. */}
           <div className="flex flex-col gap-2 px-4 py-3">
-            <div className="flex items-center justify-between gap-3">
-              <span id={themeId} className="flex items-center gap-2 text-[13px] whitespace-nowrap text-muted">
-                {theme === "black" ? <MoonStar size={14} aria-hidden="true" /> : theme === "dark" ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
-                {tr("المظهر", "Theme")}
+            {/* Appearance: a button into the themes (the client, 7 December 2026), showing the one in use. */}
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setOpen(false);
+                setThemesOpen(true);
+              }}
+              className="-mx-1.5 flex items-center gap-2 rounded-xl px-1.5 py-1.5 text-[13px] transition-colors hover:bg-chip/60 focus-visible:bg-chip/60"
+            >
+              <span className="flex items-center gap-2 text-muted">
+                <Palette size={14} aria-hidden="true" />
+                {tr("المظهر", "Appearance")}
               </span>
-              <div role="group" aria-labelledby={themeId} className="flex w-[13.25rem] shrink-0 rounded-full bg-chip/70 p-0.5 dark:bg-chip">
-                <Segment on={theme === "light"} label={tr("الوضع النهاري", "Light mode")} onPick={() => setTheme("light")}>
-                  <Sun size={14} aria-hidden="true" />
-                  {tr("نهاري", "Light")}
-                </Segment>
-                <Segment on={theme === "dark"} label={tr("الوضع الليلي", "Dark mode")} onPick={() => setTheme("dark")}>
-                  <Moon size={14} aria-hidden="true" />
-                  {tr("ليلي", "Dark")}
-                </Segment>
-                <Segment on={theme === "black"} label={tr("الوضع الداكن بالكامل", "Fully dark mode")} onPick={() => setTheme("black")}>
-                  <MoonStar size={14} aria-hidden="true" />
-                  {tr("داكن", "Black")}
-                </Segment>
-              </div>
-            </div>
+              <span className="ms-auto flex items-center gap-1.5 font-medium">
+                {theme === "dark" ? <Moon size={13} aria-hidden="true" className="text-muted" /> : <Sun size={13} aria-hidden="true" className="text-muted" />}
+                {lang === "en" ? palette.en : palette.ar}
+                <span aria-hidden="true" className="flex overflow-hidden rounded-full ring-1 ring-line">
+                  <span className="size-3" style={{ background: palette.light.accent }} />
+                  <span className="size-3" style={{ background: palette.dark.accent }} />
+                </span>
+                <ChevronLeft size={15} aria-hidden="true" className="text-muted ltr:rotate-180" />
+              </span>
+            </button>
             <div className="flex items-center justify-between gap-3">
               <span id={langId} className="flex items-center gap-2 text-[13px] text-muted">
                 <Languages size={14} aria-hidden="true" />
@@ -319,6 +334,7 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
         </div>
       )}
       {profileStart && profile && <SlotHost slot={profile} start={profileStart} onClose={closeProfile} />}
+      <ThemeDialog open={themesOpen} onClose={closeThemes} />
     </div>
   );
 }

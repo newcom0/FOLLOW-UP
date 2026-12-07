@@ -4,6 +4,8 @@
 
 export const LOCALE_KEY = "p3.locale";
 export const THEME_KEY = "p3.theme";
+/** The chosen theme (its colours); none = the first, wine (shared/lib/theme.ts). */
+export const PALETTE_KEY = "p3.palette";
 /** The signed-in person (shared/lib/session.ts). */
 export const SESSION_KEY = "p3.session";
 /** Set for this browser tab once the sign-in page's intro ring has played (features/auth front-door.tsx). */
@@ -28,8 +30,10 @@ export const BOOT_SCRIPT = `(function () {
     d.lang = l;
     d.dir = l === "ar" ? "rtl" : "ltr";
     var t = localStorage.getItem("${THEME_KEY}");
+    // "black" was a third mode until 7 December 2026: it is night now.
     if (t === "dark" || t === "black" || (t === null && window.matchMedia("(prefers-color-scheme: dark)").matches)) d.classList.add("dark");
-    if (t === "black") d.classList.add("black");
+    var th = localStorage.getItem("${PALETTE_KEY}");
+    if (th === "teal" || th === "amber" || th === "indigo") d.setAttribute("data-theme", th);
     var p = location.pathname;
     if (p === "/login" || p === "/login/") {
       if (l === "en" || sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}")) d.setAttribute("data-hold", "");
