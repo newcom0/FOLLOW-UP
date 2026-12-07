@@ -97,6 +97,13 @@ export function planMove(user: User, project: P, task: Pick<Task, "status" | "as
 }
 
 /** Limits that the form and the server share. */
+/**
+ * The "done" column of the board shows the latest finished tasks first, 5 at a time, with "Show more" (the client,
+ * 7 December 2026: "make the completed 5, and a button to see more"), so a long history doesn't make the board tall.
+ */
+export const DONE_SHOWN = 5;
+export const latestFirst = <T extends Pick<Task, "updated_at">>(list: T[]) => list.slice().sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+
 export const LIMITS = {
   title: 160,
   description: 5000,
