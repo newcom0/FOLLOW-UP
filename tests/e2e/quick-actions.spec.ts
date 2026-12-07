@@ -33,7 +33,7 @@ test("the monitoring officer gives a bug a developer and closes a tested one fro
   await expect(page.getByRole("heading", { level: 1, name: "تاريخ التسليم يظهر بتوقيت خاطئ" })).toBeVisible();
 });
 
-test("Quick actions is the monitoring officer's (and the CEO's); others don't have it in their menu", async ({ page }) => {
+test("Quick actions is the monitoring officer's (the CEO opens it by its address, not from his top bar); others don't have it in their menu", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "إجراءات سريعة" })).toHaveCount(0);
 });

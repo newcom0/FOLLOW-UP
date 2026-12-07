@@ -20,6 +20,7 @@ import { MonitorSummary } from "../components/monitor-summary";
 import { PmOrbit } from "../components/pm-orbit";
 import { PmPlan } from "../components/pm-plan";
 import { UpcomingBirthdays } from "../components/upcoming-birthdays";
+import { CeoDesk } from "../components/ceo-desk";
 import { teamShares, totals } from "../compute";
 import { canSeeReports } from "../rules";
 
@@ -112,6 +113,9 @@ export function DashboardPage() {
           </ButtonLink>
         </div>
       )}
+
+      {/* The CEO: quick management, a folder card for each page he runs (the client, 7 December 2026). */}
+      {user.role === "ceo" && <CeoDesk o={o} t={t} users={users} announcements={announcements} inbox={inbox} />}
 
       {/* Monitoring and evaluation: a quick way to rate a team, any team, for any reason. */}
       {monitor && <TeamsToRate />}

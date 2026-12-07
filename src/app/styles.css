@@ -100,6 +100,32 @@
   color-scheme: dark;
 }
 
+/* The CEO's folder cards (features/reports/components/ceo-desk.tsx): dark glass in the brand's wine, in every theme,
+   like the reference's cards; the tab and the body share it, so they read as one folder. No live blur (it is slow over
+   a moving strip): the glass is a gradient with a thin light edge. */
+.desk-folder {
+  background: linear-gradient(165deg, #4a1730 0%, #2a0d1b 55%, #1a0811 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+.black .desk-folder {
+  background: linear-gradient(165deg, #2b1620 0%, #16090f 55%, #0b0508 100%);
+}
+/* The panel under the card in front drops in when another card comes to the front. */
+.desk-drop {
+  animation: desk-drop 0.28s ease-out;
+}
+@keyframes desk-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-drop {
+    animation: none;
+  }
+}
+
 /* Fully dark (the client, 7 December 2026): true black and neutral greys instead of the wine-black, for the ones who
    want the screen as dark as it goes (and phones with OLED screens). The rose accent and the status colours stay, so
    everything reads the same; only the surfaces and lines lose their wine tint. Contrast: text 18.7:1 on the page,
