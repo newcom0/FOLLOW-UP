@@ -18,13 +18,13 @@ test("Appearance: night mode and a theme are chosen in its window and stay after
   await page.getByRole("menuitem", { name: /^المظهر.*عنّابي/ }).click();
   const themes = page.getByRole("dialog", { name: "المظهر" });
   await expect(themes.getByRole("radio", { name: /^عنّابي/ })).toHaveAttribute("aria-checked", "true");
-  await themes.getByRole("radio", { name: "ليلي" }).click();
+  await themes.getByRole("radio", { name: "ليلي", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await themes.getByRole("radio", { name: /^نيلي وليموني/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "indigo");
   await expect(themes.getByRole("radio", { name: /^نيلي وليموني/ })).toHaveAttribute("aria-checked", "true");
   // There is no third "fully dark" mode any more.
-  await expect(themes.getByRole("radio", { name: "داكن" })).toHaveCount(0);
+  await expect(themes.getByRole("radio", { name: "داكن", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(themes).toBeHidden();
 
