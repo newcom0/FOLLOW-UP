@@ -20,6 +20,22 @@ export function canManageTasks(user: User, project: P) {
   return isCeo(user) || project.pm_id === user.id || user.role === "monitor" || (user.role === "lead" && isMember(user, project));
 }
 
+/**
+ * Add a task: the managers above, and everyone working in the project (its members), employees included (the client,
+ * 7 December 2026: "any employee in a project can create a task and add people who are with them in the project").
+ */
+export function canAddTasks(user: User, project: P) {
+  return canManageTasks(user, project) || (user.role !== "admin" && isMember(user, project));
+}
+
+/**
+ * Who someone may put on a task they add. The managers: anyone (an outsider joins the project). Everyone else: only
+ * the people already in the project (its manager and members), never someone from outside.
+ */
+export function canBringIntoProject(user: User, project: P) {
+  return canManageTasks(user, project);
+}
+
 /** Approve (or send back) a task marked done. */
 export function canApprove(user: User, project: P) {
   return isCeo(user) || canManageTasks(user, project);
