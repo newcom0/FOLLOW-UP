@@ -103,7 +103,7 @@ export function LiveCelebrations() {
         body: isToday
           ? tr("فرصة جميلة لتهنئة طيبة من الفريق.", "A good moment for a kind word from the team.")
           : tr(`يوم ${day(n.data.due ?? today())}. وقت كافٍ لتحضير مفاجأة صغيرة.`, `On ${day(n.data.due ?? today())}. Time enough to plan a small surprise.`),
-        action: { label: tr("أعياد الميلاد القادمة", "Upcoming birthdays"), href: "/dashboard#birthdays-title" },
+        action: me.role === "monitor" ? { label: tr("أعياد الميلاد القادمة", "Upcoming birthdays"), href: "/dashboard#birthdays-title" } : undefined,
         close: tr("حسناً", "Got it"),
       };
     },

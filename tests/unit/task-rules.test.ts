@@ -12,6 +12,8 @@ describe("who may do what with tasks", () => {
     expect(canManageTasks(user(2), booking)).toBe(true); // PM
     expect(canManageTasks(user(4), booking)).toBe(true); // team leader, member
     expect(canManageTasks(user(5), booking)).toBe(false); // employee
+    expect(canManageTasks(user(3), booking)).toBe(true); // the monitoring officer, like a team leader (7 December 2026)
+    expect(canManageTasks(user(8), booking)).toBe(false); // the system admin
     expect(canManageTasks(user(1), booking)).toBe(true); // CEO: may do everything any job can (the CEO rule)
   });
 

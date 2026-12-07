@@ -95,3 +95,10 @@ test("colleagues see only the day and month; Sara sees her own full date; employ
   await page.getByRole("menuitem", { name: "ملفي الشخصي" }).click();
   await expect(page.getByRole("dialog", { name: "ملفي الشخصي" })).toContainText(saraBirthYear);
 });
+
+test("the CEO's dashboard has no birthdays card (the client, 7 December 2026)", async ({ page }) => {
+  await signInAs(page, /مريم العبيدي/);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "أعياد الميلاد القادمة" })).toHaveCount(0);
+});

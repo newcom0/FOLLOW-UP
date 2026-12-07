@@ -68,8 +68,9 @@ export function DashboardPage() {
   const requests = waiting.filter((n) => n.kind === "request").length;
   const t = totals(o);
   const monitor = user.role === "monitor";
-  // The birthdays card: for monitoring (the client: she is told about birthdays) and the CEO.
-  const birthdays = monitor || user.role === "ceo";
+  // The birthdays card: for monitoring only (the client: she is told about birthdays). Not on the CEO's dashboard (the
+  // client, 7 December 2026: "remove this from the CEO").
+  const birthdays = monitor;
   const people = new Map(users.map((u) => [u.id, u]));
   const nameOf = (id: number) => {
     const u = people.get(id);
