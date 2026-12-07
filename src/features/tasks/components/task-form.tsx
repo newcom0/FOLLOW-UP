@@ -5,8 +5,9 @@ import { isClosed, type Project, type Sprint } from "@/features/projects";
 import { ApiError } from "@/shared/api";
 import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { useUser } from "@/shared/lib/session";
 import { tasksApi } from "../api";
-import { cleanHelpers, LIMITS } from "../rules";
+import { canBringIntoProject, cleanHelpers, LIMITS } from "../rules";
 import { HelperFaces } from "./helper-faces";
 import type { Task, TaskPatch } from "../types";
 import { today } from "@/shared/lib/utils";
@@ -73,9 +74,11 @@ export function TaskForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  // Who can be given the task: anyone active except the system admin. The project's members come first.
+  // Who can be given the task: anyone active except the system admin. The project's members come first. A member who
+  // is not a manager (an employee adding a task) chooses only from the people already in the project.
   const isIn = (u: User) => u.id === project.pm_id || project.member_ids.includes(u.id);
-  const people = members.filter((u) => u.active && u.role !== "admin");
+  const me = useUser();
+  const people = members.filter((u) => u.active && u.role !== "admin" && (canBringIntoProject(me, project) || isIn(u)));
   const inProject = people.filter(isIn);
   const others = people.filter((u) => !isIn(u));
   const set = <K extends keyof Values>(k: K, value: Values[K]) => setV((old) => ({ ...old, [k]: value }));

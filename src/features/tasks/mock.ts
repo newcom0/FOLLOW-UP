@@ -9,7 +9,7 @@ import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canSeeProject } from "@/shared/lib/access";
 import type { TasksApi } from "./api";
-import { canApprove, canComment, canManageTasks, cleanHelpers, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
+import { canAddTasks, canApprove, canBringIntoProject, canComment, canManageTasks, cleanHelpers, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
 import type { Task, TaskEvent, TaskPatch } from "./types";
 
 const data = getDb;
@@ -105,9 +105,15 @@ export const tasksMock: TasksApi = {
   async createTask(projectId, input) {
     const user = currentUser();
     const project = projectFor(user, projectId);
-    if (!canManageTasks(user, project)) return fail(403, "FORBIDDEN", "لا يحق لك إضافة مهام في هذا المشروع.", "You can't add tasks to this project.");
+    if (!canAddTasks(user, project)) return fail(403, "FORBIDDEN", "لا يحق لك إضافة مهام في هذا المشروع.", "You can't add tasks to this project.");
     const fields = { ...input };
     checkFields(project, fields);
+    // A member who is not a manager gives the task only to people already in the project.
+    if (!canBringIntoProject(user, project)) {
+      const inProject = (id: number) => id === project.pm_id || project.member_ids.includes(id);
+      if (fields.assignee_id != null && !inProject(fields.assignee_id)) invalid("assignee_id", "اختر من أعضاء المشروع.", "Choose someone in the project.");
+      if ((fields.helper_ids ?? []).some((id) => !inProject(id))) invalid("helper_ids", "اختر المشاركين من أعضاء المشروع.", "Choose participants who are in the project.");
+    }
     joinProject(project, fields.assignee_id, user.id);
     const helpers = cleanHelpers(fields.helper_ids ?? [], fields.assignee_id);
     for (const h of helpers) joinProject(project, h, user.id);

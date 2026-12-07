@@ -24,7 +24,7 @@ import { SprintBoard } from "../components/sprint-board";
 import { TaskForm } from "../components/task-form";
 import { Timeline } from "../components/timeline";
 import { useMoveTask } from "../hooks/use-move-task";
-import { canManageTasks } from "../rules";
+import { canAddTasks } from "../rules";
 import type { Task } from "../types";
 
 /**
@@ -238,7 +238,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
               <span className="sr-only sm:not-sr-only">{tr("الإعدادات", "Settings")}</span>
             </ButtonLink>
           )}
-          {canManageTasks(user, project) && (
+          {canAddTasks(user, project) && (
             <Button pill onClick={() => setAdding(true)}>
               <Plus size={16} aria-hidden="true" />
               {tr("مهمة جديدة", "New task")}

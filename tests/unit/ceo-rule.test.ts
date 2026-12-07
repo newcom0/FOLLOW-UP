@@ -99,6 +99,8 @@ const CHECKS: Record<string, () => boolean> = {
   canSeeReports: () => reports.canSeeReports(ceo),
   // tasks
   canManageTasks: () => tasks.canManageTasks(ceo, project),
+  canAddTasks: () => tasks.canAddTasks(ceo, project),
+  canBringIntoProject: () => tasks.canBringIntoProject(ceo, project),
   canApprove: () => tasks.canApprove(ceo, project),
   canMoveTask: () => tasks.canMoveTask(ceo, project, { assignee_id: 7 }),
   canComment: () => tasks.canComment(ceo, project),

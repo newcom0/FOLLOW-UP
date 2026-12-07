@@ -69,3 +69,25 @@ test("editing: a participant made the main person leaves the participants, and t
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("list", { name: "المشاركون في المهمة" })).toHaveCount(0);
 });
+
+test("an employee adds a task in her project and gives it to people in it only; they find it in their tasks", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /سارة علي/);
+  await page.goto("/projects/1");
+  await page.getByRole("button", { name: "مهمة جديدة" }).click();
+  const dialog = page.getByRole("dialog", { name: "مهمة جديدة" });
+  await dialog.getByLabel("العنوان").fill("مراجعة نصوص صفحة الدفع");
+  // Only the project's people: no "others who join the project".
+  const assignee = dialog.getByLabel("المسؤول عنها");
+  await expect(assignee.locator("optgroup")).toHaveCount(1);
+  await expect(assignee.locator("option", { hasText: "هدى ناصر" })).toHaveCount(0);
+  await assignee.selectOption({ label: "علي حسين" });
+  await dialog.getByRole("button", { name: "أشرك آخرين في المهمة" }).click();
+  const picker = dialog.getByRole("group", { name: /المشاركون في المهمة/ });
+  await expect(picker.getByRole("checkbox", { name: /هدى ناصر/ })).toHaveCount(0);
+  await picker.getByRole("checkbox", { name: /زينب فاضل/ }).check();
+  await dialog.getByRole("button", { name: "أضف المهمة" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(/أُضيفت المهمة TSK-/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /مراجعة نصوص صفحة الدفع/ })).toBeVisible();
+});

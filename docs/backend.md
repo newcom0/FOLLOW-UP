@@ -303,6 +303,14 @@ The server must filter, not only the pages:
 
 **Creating** (`POST /projects/:id/tasks`) and **editing** (`PATCH /tasks/:id`): managers only (403).
 
+**Except creating: every member of the project may add a task** (the client, 7 December 2026: "any employee in a
+project can create a task and add people who are with them in the project"). A member is the project's `pm_id` or in
+`member_ids`; the system `admin` never (403). Someone who is **not** a manager (`canManageTasks` false) may only give
+the task to people already in the project: `assignee_id` outside it gives **422 on `assignee_id`**, any of
+`helper_ids` outside it **422 on `helper_ids`**, and nobody joins the project through their task. The managers still
+bring people in as before. Editing, approving and dependencies stay the managers'; the maker is `created_by`. Rules:
+`canAddTasks` and `canBringIntoProject` in `src/features/tasks/rules.ts`; tests: `tests/unit/member-add-tasks.test.ts`.
+
 - `title`: required, trimmed, ≤ 160 letters (422 on `title`). `description` ≤ 5000.
 - `assignee_id`: any active person but the admin (422 on `assignee_id`); someone outside the project **joins it** (section 2). On PATCH, `null` takes the task off the person.
 - `due` not before `start` (422 on `due`). `sprint_id` of the same project (422 on `sprint_id`), and only when the project `uses_sprints`.
@@ -373,7 +381,7 @@ Every change updates the task's `updated_at`.
 | `GET /projects/:id` | can see it | `Project` |
 | `GET /projects/:id/tasks` | can see it | `Task[]` |
 | `GET /projects/:id/sprints` | can see it | `Sprint[]`, with `planned_ratio` for today |
-| `POST /projects/:id/tasks` | managers | `Task` |
+| `POST /projects/:id/tasks` | managers, and every member of the project (people in it only) | `Task` |
 | `GET /tasks/:id` | can see its project | `Task` |
 | `PATCH /tasks/:id` | managers | `Task` |
 | `POST /tasks/:id/status` | managers, assignee | `{task, outcome}` |

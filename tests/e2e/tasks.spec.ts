@@ -102,7 +102,8 @@ test("the PM adds a task, and it opens from its card", async ({ page }) => {
 test("an employee asks to approve 'done'; the PM approves", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/projects/1");
-  await expect(page.getByRole("button", { name: "مهمة جديدة" })).toHaveCount(0);
+  // She works in the project, so she may add a task (the client, 7 December 2026); editing tasks stays the managers'.
+  await expect(page.getByRole("button", { name: "مهمة جديدة" })).toBeVisible();
   // TSK-109 is Sara's own task.
   await card(page, "TSK-109").click();
   await expect(page.getByRole("heading", { level: 1, name: "صفحة إعلانات الشركة" })).toBeVisible();

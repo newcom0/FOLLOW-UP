@@ -104,9 +104,10 @@ describe("completion approval (the brief)", () => {
 });
 
 describe("creating and editing tasks", () => {
-  it("an employee can't add tasks", async () => {
+  it("an employee adds tasks only in a project they work in (the client, 7 December 2026)", async () => {
     as(5);
-    expect((await fails(api.createTask(1, { title: "x", priority: "low" })))?.status).toBe(403);
+    expect([403, 404]).toContain((await fails(api.createTask(2, { title: "x", priority: "low" })))?.status);
+    expect(await api.createTask(1, { title: "x", priority: "low" })).toMatchObject({ created_by: 5 });
   });
 
   it("checks the fields: a title, and an assignee who is active and not the system admin", async () => {
