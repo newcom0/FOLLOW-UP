@@ -54,6 +54,27 @@
   --av-5: #dcedf8; --av-5-ink: #165f86;
 
   --shadow: 0 1px 3px rgb(20 22 30 / 0.05);
+
+  /* The dark pictures (the same in day and night): the CEO's night sky and ridges (ceo-hero.tsx), the monitoring
+     officer's banner, and the CEO's folder cards. Each theme gives its own. Glows are "r g b" for rgb(... / alpha). */
+  --scene-top: #100910;
+  --scene-mid: #1a0d17;
+  --scene-low: #34142a;
+  --scene-glow: 242 218 206;
+  --scene-glow-2: 212 154 154;
+  --scene-glow-3: 124 14 68;
+  --ridge-far: #2a1322;
+  --ridge-near: #12090f;
+  --hero-tint: #f2dace;
+  --hero-soft: #e6d3da;
+  --hero-btn-ink: #3b0720;
+  --banner-1: #4a0828;
+  --banner-2: #7c0e44;
+  --banner-3: #aa5e7a;
+  --desk-1: #4a1730;
+  --desk-2: #2a0d1b;
+  --desk-3: #1a0811;
+  --desk-shadow: 40 6 22;
 }
 
 .dark {
@@ -104,11 +125,8 @@
    like the reference's cards; the tab and the body share it, so they read as one folder. No live blur (it is slow over
    a moving strip): the glass is a gradient with a thin light edge. */
 .desk-folder {
-  background: linear-gradient(165deg, #4a1730 0%, #2a0d1b 55%, #1a0811 100%);
+  background: linear-gradient(165deg, var(--desk-1) 0%, var(--desk-2) 55%, var(--desk-3) 100%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
-}
-.black .desk-folder {
-  background: linear-gradient(165deg, #2b1620 0%, #16090f 55%, #0b0508 100%);
 }
 /* The panel under the card in front drops in when another card comes to the front. */
 .desk-drop {
@@ -126,25 +144,74 @@
   }
 }
 
-/* Fully dark (the client, 7 December 2026): true black and neutral greys instead of the wine-black, for the ones who
-   want the screen as dark as it goes (and phones with OLED screens). The rose accent and the status colours stay, so
-   everything reads the same; only the surfaces and lines lose their wine tint. Contrast: text 18.7:1 on the page,
-   muted 8.2:1, faint 6.1:1 on the cards. */
-.dark.black {
-  --bg: #000000;
-  --brand-d: #26262b;
-  --card: #111113;
-  --card-2: #0a0a0b;
-  --chip: #1d1d21;
-  --text: #f4f4f5;
-  --muted: #b4b4bc;
-  --faint: #9c9ca6;
-  --line: #27272b;
-  --line-strong: #8f6a7b;
-  --accent-soft: #2e1420;
-  --st-new: #1f2024;
-  --danger-soft: #2a1515;
-  --st-blocked: #2a1515;
+/* The other themes (the client, 7 December 2026: "two more themes that suit a task manager, every one with light and
+   dark", and a fourth from colorhunt.co/palette/1c0770261cc13a9afff1ff5e). Chosen in the account menu's "Appearance"
+   (shared/shell/theme-dialog.tsx); <html data-theme> holds the choice. Each one swaps only the surfaces, the lines, the
+   brand and the accent: the status colours, red and green stay, so a status reads the same in every theme. Each night
+   block sets every token its day block sets (it wins by being more specific). Text pairs are at least 4.5:1. */
+
+/* Teal: calm, for long working days. */
+[data-theme="teal"] {
+  --bg: #f5f8f8; --card: #ffffff; --card-2: #f6f9f9; --chip: #d9eeee;
+  --text: #10292d; --muted: #4b6468; --faint: #5b7478; --line: #dde7e7; --line-strong: #7fb8b8;
+  --brand-a: #0e5f66; --brand-b: #3d8f94; --brand-c: #8cc5c5; --brand-d: #d9eeee;
+  --accent: #0e5f66; --accent-hover: #0a4a50; --accent-soft: #d9eeee; --accent-ink: #0b4f55; --on-accent: #ffffff;
+  --st-progress: #d9eeee; --st-progress-ink: #0b4f55; --av-1: #d9eeee; --av-1-ink: #0b4f55;
+  --scene-top: #061416; --scene-mid: #0b2427; --scene-low: #12393c;
+  --scene-glow: 181 235 232; --scene-glow-2: 127 211 207; --scene-glow-3: 14 95 102;
+  --ridge-far: #0e2a2d; --ridge-near: #061416; --hero-tint: #c9f0ee; --hero-soft: #cfe4e4; --hero-btn-ink: #06302f;
+  --banner-1: #08363b; --banner-2: #0e5f66; --banner-3: #3d8f94;
+  --desk-1: #12464b; --desk-2: #0a2a2e; --desk-3: #061a1c; --desk-shadow: 4 30 32;
+}
+.dark[data-theme="teal"] {
+  --bg: #0b1517; --card: #122023; --card-2: #0e1a1c; --chip: #1b2e31;
+  --text: #e8f4f4; --muted: #a5c0c2; --faint: #8fabad; --line: #213538; --line-strong: #3d8f94;
+  --brand-a: #9fe0dc; --brand-b: #5fb3b1; --brand-c: #2f7c7e; --brand-d: #1d3a3c;
+  --accent: #7fd3cf; --accent-hover: #b5ebe8; --accent-soft: #143c3f; --accent-ink: #b5ebe8; --on-accent: #06302f;
+  --st-progress: #143c3f; --st-progress-ink: #b5ebe8; --av-1: #143c3f; --av-1-ink: #b5ebe8;
+}
+
+/* Graphite and amber: neutral, with amber for what needs attention. */
+[data-theme="amber"] {
+  --bg: #f7f7f5; --card: #ffffff; --card-2: #f8f8f6; --chip: #f1eadb;
+  --text: #1f1f23; --muted: #5a5a63; --faint: #6b6b74; --line: #e5e4e0; --line-strong: #c9a36a;
+  --brand-a: #9a4d00; --brand-b: #c47a1d; --brand-c: #e2b46a; --brand-d: #f4e6cc;
+  --accent: #9a4d00; --accent-hover: #7d3e00; --accent-soft: #f6e7cf; --accent-ink: #7d3e00; --on-accent: #ffffff;
+  --st-progress: #f6e7cf; --st-progress-ink: #7d3e00; --av-1: #f6e7cf; --av-1-ink: #7d3e00;
+  --scene-top: #0d0d10; --scene-mid: #17161a; --scene-low: #2a2218;
+  --scene-glow: 255 210 138; --scene-glow-2: 245 180 84; --scene-glow-3: 154 77 0;
+  --ridge-far: #221d17; --ridge-near: #0d0c0e; --hero-tint: #ffe2b0; --hero-soft: #e4dccd; --hero-btn-ink: #2a1a00;
+  --banner-1: #3a2508; --banner-2: #9a4d00; --banner-3: #c47a1d;
+  --desk-1: #3d3a35; --desk-2: #24221f; --desk-3: #151413; --desk-shadow: 20 18 14;
+}
+.dark[data-theme="amber"] {
+  --bg: #121214; --card: #1b1b1f; --card-2: #161619; --chip: #26262b;
+  --text: #f2f2f3; --muted: #b3b3bb; --faint: #9d9da6; --line: #2c2c31; --line-strong: #8a6a3c;
+  --brand-a: #ffcf7a; --brand-b: #e0a24a; --brand-c: #a8732c; --brand-d: #3a2f1f;
+  --accent: #f5b454; --accent-hover: #ffd28a; --accent-soft: #3a2a12; --accent-ink: #ffd28a; --on-accent: #2a1a00;
+  --st-progress: #3a2a12; --st-progress-ink: #ffd28a; --av-1: #3a2a12; --av-1-ink: #ffd28a;
+}
+
+/* Indigo and lime (colorhunt.co/palette/1c0770261cc13a9afff1ff5e): #1C0770, #261CC1, #3A9AFF, #F1FF5E. Lime is too
+   light for text on white, so by day it only marks the logo; at night it is the accent. */
+[data-theme="indigo"] {
+  --bg: #f6f7fc; --card: #ffffff; --card-2: #f7f8fd; --chip: #e4e8ff;
+  --text: #140a46; --muted: #4d4a78; --faint: #5f5c88; --line: #e1e3f2; --line-strong: #8fb8ff;
+  --brand-a: #261cc1; --brand-b: #3a9aff; --brand-c: #9cc8ff; --brand-d: #f1ff5e;
+  --accent: #261cc1; --accent-hover: #1c0770; --accent-soft: #e4e8ff; --accent-ink: #1c0770; --on-accent: #ffffff;
+  --st-progress: #e4e8ff; --st-progress-ink: #261cc1; --av-1: #e4e8ff; --av-1-ink: #1c0770;
+  --scene-top: #07031f; --scene-mid: #110850; --scene-low: #1c0770;
+  --scene-glow: 241 255 94; --scene-glow-2: 58 154 255; --scene-glow-3: 38 28 193;
+  --ridge-far: #170c5a; --ridge-near: #07031f; --hero-tint: #f1ff5e; --hero-soft: #d6dcff; --hero-btn-ink: #1c0770;
+  --banner-1: #1c0770; --banner-2: #261cc1; --banner-3: #3a9aff;
+  --desk-1: #2a1c9c; --desk-2: #1a0d6e; --desk-3: #0e0645; --desk-shadow: 14 6 69;
+}
+.dark[data-theme="indigo"] {
+  --bg: #0a0526; --card: #120a3a; --card-2: #0e0730; --chip: #1f1658;
+  --text: #eef0ff; --muted: #b0b2dc; --faint: #9a9cc8; --line: #241a5e; --line-strong: #3a9aff;
+  --brand-a: #f1ff5e; --brand-b: #3a9aff; --brand-c: #261cc1; --brand-d: #1f1658;
+  --accent: #f1ff5e; --accent-hover: #f7ffa6; --accent-soft: #2a1f8a; --accent-ink: #f1ff5e; --on-accent: #1c0770;
+  --st-progress: #261c7a; --st-progress-ink: #c9d6ff; --av-1: #2a1f8a; --av-1-ink: #f1ff5e;
 }
 
 /* The fallback while Readex Pro loads: Arial with Readex Pro's width, height and spacing (the numbers next/font uses,
@@ -718,15 +785,15 @@ html[data-hold] body > * {
 
 /* The monitoring officer's banner: wine to mauve (monitor-summary.tsx draws the waves). */
 .wave-banner {
-  background: linear-gradient(115deg, #4a0828 0%, #7c0e44 48%, #aa5e7a 100%);
+  background: linear-gradient(115deg, var(--banner-1) 0%, var(--banner-2) 48%, var(--banner-3) 100%);
 }
 
 /* The CEO's banner: a wine night sky, a rose glow on the horizon, small stars (ceo-hero.tsx draws the ridge). */
 .night-hero {
   color: #fff;
   background:
-    radial-gradient(55% 80% at 74% 100%, rgb(242 218 206 / 0.42) 0%, rgb(212 154 154 / 0.3) 22%, rgb(124 14 68 / 0.3) 48%, transparent 72%),
-    linear-gradient(180deg, #100910 0%, #1a0d17 42%, #34142a 100%);
+    radial-gradient(55% 80% at 74% 100%, rgb(var(--scene-glow) / 0.42) 0%, rgb(var(--scene-glow-2) / 0.3) 22%, rgb(var(--scene-glow-3) / 0.3) 48%, transparent 72%),
+    linear-gradient(180deg, var(--scene-top) 0%, var(--scene-mid) 42%, var(--scene-low) 100%);
 }
 .night-stars {
   position: absolute;

@@ -77,7 +77,7 @@ test("the account menu: keyboard, Escape gives the focus back, and it fits the s
   // From the keyboard, the first item (the picture) takes the focus; the arrows move on.
   await expect(menu.getByRole("menuitem", { name: "غيّر صورتك الشخصية" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(menu.getByRole("menuitemradio", { name: "الوضع النهاري" })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: /^المظهر/ })).toBeFocused();
   await page.keyboard.press("End");
   await expect(menu.getByRole("menuitem", { name: "تسجيل الخروج" })).toBeFocused();
 

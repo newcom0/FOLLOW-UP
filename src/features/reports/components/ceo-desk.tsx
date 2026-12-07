@@ -620,7 +620,7 @@ const FolderCard = memo(function FolderCard({ card: c, front, index, onPress }: 
           <c.Icon size={12} aria-hidden="true" />
           {c.title}
         </span>
-        <span className="desk-folder relative flex flex-col gap-4 rounded-[1.4rem] rounded-ss-none p-5 shadow-[0_24px_50px_-26px_rgb(40_6_22/0.7)]">
+        <span className="desk-folder relative flex flex-col gap-4 rounded-[1.4rem] rounded-ss-none p-5 shadow-[0_24px_50px_-26px_rgb(var(--desk-shadow)/0.7)]">
           <span className="flex items-start justify-between gap-3">
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/12 ring-1 ring-white/20">
