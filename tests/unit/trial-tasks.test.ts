@@ -125,3 +125,38 @@ describe("tasks on a trial team", () => {
     expect(body).toContain("المهام: تمت 1 من 2 · متأخرة 1");
   });
 });
+
+describe("deleting a trial team (the client, 7 December 2026)", () => {
+  it("removes the team with its people, their ratings and notes, and its tasks; other teams stay", async () => {
+    as(3);
+    const team = await trialsMock.createTeam({ name: "يُحذف", started_on: day(0) });
+    const keep = await trialsMock.createTeam({ name: "يبقى", started_on: day(0) });
+    const m = await trialsMock.addMember(team.id, { name: "س", specialty: "x" });
+    const k = await trialsMock.addMember(keep.id, { name: "ص", specialty: "y" });
+    await trialsMock.addEntry(m.id, { score: 4 });
+    await trialsMock.addEntry(k.id, { score: 5 });
+    await trialsMock.addTask(team.id, { title: "a", member_id: m.id });
+    await trialsMock.addTask(keep.id, { title: "b" });
+
+    await trialsMock.removeTeam(team.id);
+    const s = getDb().trials!;
+    expect(s.teams.map((t) => t.id)).toEqual([keep.id]);
+    expect(s.members.map((x) => x.id)).toEqual([k.id]);
+    expect(s.entries.map((e) => e.member_id)).toEqual([k.id]);
+    expect(s.tasks!.map((t) => t.team_id)).toEqual([keep.id]);
+    expect((await fails(trialsMock.team(team.id)))?.status).toBe(404);
+  });
+
+  it("only hers: the CEO and an employee get 403, another monitoring officer 404, and nothing is deleted", async () => {
+    as(3);
+    const team = await trialsMock.createTeam({ name: "فريق", started_on: day(0) });
+    for (const id of [1, 5]) {
+      as(id);
+      expect((await fails(trialsMock.removeTeam(team.id)))?.status).toBe(403);
+    }
+    getDb().users.push({ id: 99, name: "متابِعة ثانية", email: "m2@demo.test", role: "monitor", title: "", active: true });
+    as(99);
+    expect((await fails(trialsMock.removeTeam(team.id)))?.status).toBe(404);
+    expect(getDb().trials!.teams).toHaveLength(1);
+  });
+});

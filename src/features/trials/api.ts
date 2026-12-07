@@ -24,6 +24,8 @@ export interface TrialsApi {
   createTeam(input: TrialTeamInput): Promise<TrialTeam>;
   /** Change it, or end it (`status: "ended"`) and start it again. */
   updateTeam(id: number, patch: TrialTeamPatch): Promise<TrialTeam>;
+  /** Delete it for good, with its people, ratings, notes and tasks (a report already sent to the CEO stays in her inbox). */
+  removeTeam(id: number): Promise<void>;
   addMember(teamId: number, input: TrialMemberInput): Promise<TrialMember>;
   /** Change a member's details, or their decision. */
   updateMember(id: number, patch: TrialMemberPatch): Promise<TrialMember>;
@@ -46,6 +48,7 @@ export const trialsHttp: TrialsApi = {
   team: (id) => data(http.get<TrialTeamDetail>(`/trials/${id}`)),
   createTeam: (input) => data(http.post<TrialTeam>("/trials", input)),
   updateTeam: (id, patch) => data(http.patch<TrialTeam>(`/trials/${id}`, patch)),
+  removeTeam: (id) => data(http.delete<void>(`/trials/${id}`)),
   addMember: (teamId, input) => data(http.post<TrialMember>(`/trials/${teamId}/members`, input)),
   updateMember: (id, patch) => data(http.patch<TrialMember>(`/trials/members/${id}`, patch)),
   removeMember: (id) => data(http.delete<void>(`/trials/members/${id}`)),

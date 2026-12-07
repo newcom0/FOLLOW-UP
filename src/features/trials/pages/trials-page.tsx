@@ -1,5 +1,5 @@
 import { arN, W } from "@/shared/lib/count-words";
-import { ChevronLeft, FlaskConical, Lock, Pencil, Plus, RotateCcw, Send, Square, UserPlus } from "lucide-react";
+import { ChevronLeft, FlaskConical, Lock, Pencil, Plus, RotateCcw, Send, Square, Trash2, UserPlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -12,7 +12,7 @@ import { trialsApi } from "../api";
 import { MemberSheet } from "../components/member-sheet";
 import { SendToCeoDialog } from "../components/send-dialog";
 import { Stars } from "../components/stars";
-import { TrialMemberDialog, TrialTeamDialog } from "../components/trial-dialogs";
+import { DeleteTrialTeamDialog, TrialMemberDialog, TrialTeamDialog } from "../components/trial-dialogs";
 import { TrialTasks } from "../components/trial-tasks";
 import { canUseTrials, DECISION_WORDS, scoreText } from "../rules";
 import type { TrialMember, TrialTeam, TrialTeamDetail, TrialTeamRow } from "../types";
@@ -144,6 +144,7 @@ function TeamView({ id, onBack }: { id: number; onBack: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
   const [editMember, setEditMember] = useState<TrialMember | null>(null);
   const [sending, setSending] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   usePageTitle(load.data?.team.name ?? tr("الفرق التجريبية", "Trial teams"));
 
   if (load.state.status === "loading" && !load.data) {
@@ -303,6 +304,10 @@ function TeamView({ id, onBack }: { id: number; onBack: () => void }) {
               {tr("استأنف التجربة", "Run the trial again")}
             </Button>
           )}
+          <Button size="sm" variant="ghost" className="text-danger" onClick={() => setDeleting(true)}>
+            <Trash2 size={14} aria-hidden="true" />
+            {tr("احذف الفريق", "Delete the team")}
+          </Button>
         </div>
       </div>
 
@@ -320,6 +325,7 @@ function TeamView({ id, onBack }: { id: number; onBack: () => void }) {
         />
       )}
       {sending && <SendToCeoDialog detail={detail} onClose={() => setSending(false)} />}
+      {deleting && <DeleteTrialTeamDialog team={team} people={members.length} entries={entries.length} tasks={detail.tasks?.length ?? 0} onClose={() => setDeleting(false)} onDeleted={onBack} />}
     </div>
   );
 }

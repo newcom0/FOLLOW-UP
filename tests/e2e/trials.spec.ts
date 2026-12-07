@@ -154,3 +154,28 @@ test("the monitor gives tasks on a trial team: one to a person, one to the whole
   await expect(page.getByText("حُذفت المهمة.")).toBeVisible();
   await expect(section.getByText("لا مهام بهذا الاختيار.")).toBeVisible();
 });
+
+test("the monitor deletes a trial team after a question that says what goes with it; back on the list it is gone", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/trials");
+  await page.getByRole("button", { name: "فريق تجريبي جديد" }).click();
+  const make = page.getByRole("dialog", { name: "فريق تجريبي جديد" });
+  await make.getByLabel("اسم الفريق").fill("فريق للحذف");
+  await make.getByRole("button", { name: "أنشئ الفريق" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /فريق للحذف/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "احذف الفريق" }).click();
+  const dialog = page.getByRole("dialog", { name: "حذف «فريق للحذف»؟" });
+  await expect(dialog.getByText(/لا يمكن استرجاعه/)).toBeVisible();
+  // Cancel keeps it.
+  await dialog.getByRole("button", { name: "إلغاء" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /فريق للحذف/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "احذف الفريق" }).click();
+  await page.getByRole("dialog", { name: "حذف «فريق للحذف»؟" }).getByRole("button", { name: "احذف الفريق نهائياً" }).click();
+  await expect(page.getByText("حُذف الفريق التجريبي «فريق للحذف».")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "الفرق التجريبية" })).toBeVisible();
+  await expect(page).not.toHaveURL(/team=/);
+  await expect(page.getByText("فريق للحذف", { exact: true })).toHaveCount(0);
+});
