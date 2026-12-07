@@ -27,6 +27,13 @@ export const canManageProject = canManageProjectSetup;
 export const mayRunProject = (u: Pick<User, "role" | "active">) => u.active && (u.role === "pm" || u.role === "lead");
 
 /**
+ * Who someone may choose to run a project they create: the people above, and for the monitoring officer also the CEO
+ * (the client, 7 December 2026: "the monitor can choose the CEO as a project leader when creating a new project").
+ */
+export const mayLeadNewProject = (u: Pick<User, "role" | "active">, creator: Pick<User, "role">) =>
+  mayRunProject(u) || (creator.role === "monitor" && u.active && isCeo(u));
+
+/**
  * End a project (its state becomes "done"): the CEO, the monitoring officer (the client, 29 November 2026: "she can end
  * the projects when she wants"), and the person who runs it.
  */

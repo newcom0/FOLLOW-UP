@@ -11,7 +11,7 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isDone, plannedRatio } from "./counts";
-import { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayRunProject } from "./rules";
+import { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, Sprint, SprintInput } from "./types";
 
 const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked"]);
@@ -34,7 +34,8 @@ const openTasksOf = (project: Project, userId: number) =>
   getDb().tasks.filter((t) => t.project_id === project.id && t.assignee_id === userId && !isDone(project, t)).length;
 
 /** Checks the fields of a new project or a change. Returns the cleaned name. */
-function checkFields(f: Partial<ProjectInput>, current?: Project) {
+/** `mayLead`: who may run it (creating: mayLeadNewProject for the creator; changing: mayRunProject). */
+function checkFields(f: Partial<ProjectInput>, current?: Project, mayLead: (u: User) => boolean = mayRunProject) {
   const db = getDb();
   if (f.name !== undefined) {
     f.name = f.name.trim();
@@ -47,9 +48,10 @@ function checkFields(f: Partial<ProjectInput>, current?: Project) {
   if (f.start !== undefined && !isDay(f.start)) invalid("start", "اختر تاريخ البدء.", "Choose the start date.");
   if (f.end !== undefined && !isDay(f.end)) invalid("end", "اختر التاريخ المتوقع للإنجاز.", "Choose the expected end date.");
   if (start && end && end < start) invalid("end", "تاريخ الإنجاز قبل تاريخ البدء.", "The end date is before the start date.");
-  if (f.pm_id !== undefined) {
+  // The same person sent again (a project the CEO runs, saved from its settings) is not a change.
+  if (f.pm_id !== undefined && f.pm_id !== current?.pm_id) {
     const pm = db.users.find((u) => u.id === f.pm_id && u.active);
-    if (!pm || !mayRunProject(pm)) invalid("pm_id", "اختر مدير قسم أو قائد فريق.", "Choose a department manager or a team leader.");
+    if (!pm || !mayLead(pm)) invalid("pm_id", "اختر مدير قسم أو قائد فريق.", "Choose a department manager or a team leader.");
   }
   if (f.member_ids !== undefined) {
     const bad = f.member_ids.some((id) => {
@@ -94,7 +96,7 @@ export const projectsMock: ProjectsApi = {
     const fields = { ...input, pm_id: user.role === "pm" ? user.id : input.pm_id };
     if (!fields.start) invalid("start", "اختر تاريخ البدء.", "Choose the start date.");
     if (!fields.end) invalid("end", "اختر التاريخ المتوقع للإنجاز.", "Choose the expected end date.");
-    checkFields(fields);
+    checkFields(fields, undefined, (u) => mayLeadNewProject(u, user));
     const db = getDb();
     const id = ++db.seq.project;
     const project: Project = {

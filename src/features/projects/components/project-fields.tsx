@@ -60,8 +60,10 @@ export function ProjectFields({
             <option value="" disabled>
               {tr("اختر…", "Choose…")}
             </option>
-            {/* A department manager or a team leader runs the project (the client, 29 November 2026). */}
+            {/* A department manager or a team leader runs the project (the client, 29 November 2026); the monitoring officer
+                may also choose the CEO when she creates one (7 December 2026), so the CEO shows only when `managers` has her. */}
             {[
+              { role: "ceo", label: tr("المدير التنفيذي", "The CEO") },
               { role: "pm", label: tr("مدراء الأقسام", "Department managers") },
               { role: "lead", label: tr("قادة الفرق", "Team leaders") },
             ].map((g) => {

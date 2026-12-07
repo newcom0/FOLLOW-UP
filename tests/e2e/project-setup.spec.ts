@@ -105,3 +105,26 @@ test("the monitoring officer gives a project to a team leader, then ends it from
   await expect(page.getByRole("heading", { level: 1 }).getByText("مكتمل")).toBeVisible();
   await expect(page.getByRole("button", { name: "إنهاء المشروع" })).toHaveCount(0);
 });
+
+// The client, 7 December 2026: she may also choose the CEO to lead a new project (only she sees the CEO in the list).
+test("the monitoring officer gives a new project to the CEO", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.getByRole("button", { name: "مشروع جديد" }).click();
+  const dialog = page.getByRole("dialog", { name: "مشروع جديد" });
+  await dialog.getByLabel("اسم المشروع").fill("خطة التوسع السنوية");
+  const leader = dialog.getByLabel("مسؤول المشروع", { exact: true });
+  await expect(leader.locator("optgroup[label='المدير التنفيذي']")).toHaveCount(1);
+  await leader.selectOption({ label: "مريم العبيدي" });
+  await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
+  await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
+  await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /خطة التوسع السنوية/ })).toBeVisible();
+});
+
+test("the CEO doesn't see herself in the leader list of a new project", async ({ page }) => {
+  await signInAs(page, /مريم العبيدي/);
+  await page.getByRole("button", { name: "مشروع جديد" }).click();
+  const leader = page.getByRole("dialog", { name: "مشروع جديد" }).getByLabel("مسؤول المشروع", { exact: true });
+  await expect(leader.locator("option", { hasText: "أحمد كريم" })).toHaveCount(1);
+  await expect(leader.locator("option", { hasText: "مريم العبيدي" })).toHaveCount(0);
+});

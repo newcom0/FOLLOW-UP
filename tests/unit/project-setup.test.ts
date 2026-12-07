@@ -219,6 +219,32 @@ describe("project leads and ending a project", () => {
     expect((await api.updateProject(p.id, { description: "خطة الربع الأول" })).description).toBe("خطة الربع الأول");
   });
 
+  // The client, 7 December 2026: "the monitor can choose the CEO as a project leader when creating a new project".
+  it("the monitoring officer may give a new project to the CEO; nobody else may choose the CEO", async () => {
+    as(3);
+    const p = await api.createProject({ ...newProject, pm_id: 1 });
+    expect(p.pm_id).toBe(1);
+    expect(p.member_ids).toContain(1);
+    // The CEO saves its settings (the same leader sent again is not a change).
+    as(1);
+    expect((await api.updateProject(p.id, { pm_id: 1, description: "الخطة" })).description).toBe("الخطة");
+    // Changing the leader later follows the usual rule: department managers and team leaders.
+    expect(Object.keys((await fails(api.updateProject(1, { pm_id: 1 })))?.errors ?? {})).toEqual(["pm_id"]);
+    // The CEO creating a project, or anyone else, can't choose the CEO.
+    expect(Object.keys((await fails(api.createProject({ ...newProject, pm_id: 1 })))?.errors ?? {})).toEqual(["pm_id"]);
+  });
+
+  it("mayLeadNewProject: the CEO only for the monitoring officer, and only an active CEO", async () => {
+    const { mayLeadNewProject } = await import("@/features/projects/rules");
+    const ceo = { role: "ceo" as const, active: true };
+    expect(mayLeadNewProject(ceo, { role: "monitor" })).toBe(true);
+    expect(mayLeadNewProject({ ...ceo, active: false }, { role: "monitor" })).toBe(false);
+    expect(mayLeadNewProject(ceo, { role: "ceo" })).toBe(false);
+    expect(mayLeadNewProject(ceo, { role: "pm" })).toBe(false);
+    expect(mayLeadNewProject({ role: "lead", active: true }, { role: "ceo" })).toBe(true);
+    expect(mayLeadNewProject({ role: "employee", active: true }, { role: "monitor" })).toBe(false);
+  });
+
   it("the monitoring officer, the CEO and the project's lead end a project; others can't; it's in the history", async () => {
     as(5);
     expect((await fails(api.endProject(1)))?.status).toBe(403);
