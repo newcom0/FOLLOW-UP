@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, Dialog, errorText, Field, Select, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
-import { canChangePm, canUseTemplates, mayRunProject } from "../rules";
+import { canChangePm, canUseTemplates, mayLeadNewProject } from "../rules";
 import { MemberPicker } from "./member-picker";
 import { ProjectFields } from "./project-fields";
 import { valuesOf, type ProjectValues } from "./project-values";
@@ -134,7 +134,7 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
           v={v}
           set={set}
           errors={errors}
-          managers={people.filter(mayRunProject)}
+          managers={people.filter((u) => mayLeadNewProject(u, user))}
           canPickPm={pickPm}
         />
         <MemberPicker people={people} value={members} onChange={setMembers} locked={v.pm_id ? [Number(v.pm_id)] : []} error={errors.member_ids} />

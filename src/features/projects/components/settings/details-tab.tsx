@@ -28,7 +28,8 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
       name: v.name,
       name_en: v.name_en,
       description: v.description,
-      pm_id: Number(v.pm_id),
+      // Only a new leader is sent: the same one again is no change (and a CEO who leads it would not pass the check).
+      ...(Number(v.pm_id) !== project.pm_id ? { pm_id: Number(v.pm_id) } : {}),
       start: v.start,
       end: v.end,
       priority: v.priority,
@@ -52,7 +53,7 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
         v={v}
         set={set}
         errors={errors}
-        managers={people.filter(mayRunProject)}
+        managers={people.filter((u) => mayRunProject(u) || u.id === project.pm_id)}
         canPickPm={canChangePm(user)}
         withState
       />
