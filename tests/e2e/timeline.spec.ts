@@ -105,9 +105,9 @@ test.describe("with a mouse", () => {
     const x = box.x + box.width / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
-    // Arabic runs from right to left: later is to the left. A day is 34 px at this scale.
+    // Arabic runs from right to left: later is to the left. A day is 46 px at this scale.
     await page.mouse.move(x - 30, y, { steps: 4 });
-    await page.mouse.move(x - 68, y, { steps: 4 });
+    await page.mouse.move(x - 92, y, { steps: 4 });
     await page.mouse.up();
     await expect(page.getByText(/^مواعيد TSK-201 الآن: /)).toBeVisible();
     await expect(peekOf(page)).toHaveCount(0); // the drop didn't open the task

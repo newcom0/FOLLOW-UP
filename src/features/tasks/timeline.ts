@@ -13,7 +13,7 @@ export type Zoom = "weeks" | "months" | "quarters";
 export const ZOOMS: Zoom[] = ["weeks", "months", "quarters"];
 
 /** How wide one day is at each zoom, in px. */
-export const DAY_WIDTH: Record<Zoom, number> = { weeks: 34, months: 12, quarters: 4 };
+export const DAY_WIDTH: Record<Zoom, number> = { weeks: 46, months: 18, quarters: 6 };
 
 export type GroupBy = "phase" | "person" | "sprint" | "none";
 
