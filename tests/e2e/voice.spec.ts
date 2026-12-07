@@ -20,6 +20,8 @@ async function openChatWithAhmed(page: Page) {
 }
 
 test("Sara records a voice message, hears it, sends it; Ahmed sees its length and plays it", async ({ page }) => {
+  // Two sign-ins and a recording in one test: more time than the usual 30 s, like the other tests that sign in twice.
+  test.setTimeout(60_000);
   await openChatWithAhmed(page);
   // The microphone shows while the box is empty; typing turns it into Send.
   const mic = page.getByRole("button", { name: "سجّل رسالة صوتية" });

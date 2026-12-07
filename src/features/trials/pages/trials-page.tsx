@@ -13,6 +13,7 @@ import { MemberSheet } from "../components/member-sheet";
 import { SendToCeoDialog } from "../components/send-dialog";
 import { Stars } from "../components/stars";
 import { TrialMemberDialog, TrialTeamDialog } from "../components/trial-dialogs";
+import { TrialTasks } from "../components/trial-tasks";
 import { canUseTrials, DECISION_WORDS, scoreText } from "../rules";
 import type { TrialMember, TrialTeam, TrialTeamDetail, TrialTeamRow } from "../types";
 
@@ -29,8 +30,8 @@ function PrivateNote() {
 
 /**
  * /trials: the monitoring officer's trial teams (the client, 24 November 2026): new teams under test, made by her with
- * their new people; she rates each person and writes notes, decides who stays, prints a PDF or sends a report to the
- * CEO. Hers only. One team opens in place (/trials?team=3), so a link can open it.
+ * their new people; she rates each person and writes notes, gives them tasks (one person or the whole team), decides
+ * who stays, prints a PDF or sends a report to the CEO. Hers only. One team opens in place (/trials?team=3), so a link can open it.
  */
 export function TrialsPage() {
   const { tr } = useFmt();
@@ -126,6 +127,7 @@ function TeamCard({ row, onOpen, num, day }: { row: TrialTeamRow; onOpen: () => 
           {row.average !== undefined && <span className="font-medium text-text">{scoreText(row.average)}</span>}
         </span>
         {row.accepted > 0 && <span>{tr(`مقبولون ${num(row.accepted)}`, `${row.accepted} kept`)}</span>}
+        {!!row.open_tasks && <span>{tr(`مهام مفتوحة ${num(row.open_tasks)}`, `${row.open_tasks} open tasks`)}</span>}
         <ChevronLeft size={15} aria-hidden="true" className="ms-auto text-faint transition-transform group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5" />
       </span>
     </button>
@@ -279,6 +281,8 @@ function TeamView({ id, onBack }: { id: number; onBack: () => void }) {
             })}
           </ul>
         )}
+
+        <TrialTasks teamId={team.id} tasks={detail.tasks ?? []} members={members} ended={!running} onChanged={() => load.reload()} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 print:hidden">

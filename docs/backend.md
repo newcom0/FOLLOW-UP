@@ -39,7 +39,7 @@ the front end's 126 calls** are there (the 5 request and sharing calls, the 9 ra
 | Quick ratings of teams and people, the team pages | `GET /teams/ratings/summary`, `GET /teams/:id`, `GET`/`POST /teams/:id/ratings`, `GET /people/ratings/summary`, `GET`/`POST /people/:id/ratings`, `PATCH`/`DELETE /ratings/:id` | 21 |
 | Push notifications (the installed app, when it is closed) | `POST`/`DELETE /me/push-subscriptions`, sending Web Push with VAPID keys | 22 |
 | Celebrations | `POST /celebrations`, `GET /me/celebrations`, `POST /celebrations/:id/seen`; the monitor's `GET`/`POST /admin/users` (14) | 23 |
-| Trial teams (the monitor's only) | `GET`/`POST /trials`, `GET`/`PATCH /trials/:id`, `POST /trials/:id/members`, `PATCH`/`DELETE /trials/members/:id`, `POST /trials/members/:id/entries`, `DELETE /trials/entries/:id` | 24 |
+| Trial teams (the monitor's only) | `GET`/`POST /trials`, `GET`/`PATCH /trials/:id`, `POST /trials/:id/members`, `PATCH`/`DELETE /trials/members/:id`, `POST /trials/members/:id/entries`, `DELETE /trials/entries/:id`, `POST /trials/:id/tasks`, `PATCH`/`DELETE /trials/tasks/:id` | 24 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `User` gets `avatar_url` (19), `custom_role` (17.1), and `birth_date` and `birthday` (20); `Notification` gets `team_id` and the kinds `team_rated`, `person_rated` (7, 21); the audit log gets `rating_changed`, `rating_deleted` (14); the custom roles' actions get `give_ratings` (17.1); `GET /admin/users` gets `created_at` and `GET /admin/health` gets `storage`, `storage_quota_bytes`, `backup` and `server_version` (14.3); error codes `FEATURE_OFF` (403) and
@@ -1719,7 +1719,7 @@ monitor's answers **404** (nobody learns which exist). The CEO sees only what th
 
 **The people on trial are not accounts.** No sign-in, no email is sent to them; a name and what they do are enough.
 
-Three tables: `trial_teams` (`id`, `name` ≤ 80, `goal` ≤ 500 or null, `started_on`, `status` `running`|`ended`,
+Three tables (and `trial_tasks`, below): `trial_teams` (`id`, `name` ≤ 80, `goal` ≤ 500 or null, `started_on`, `status` `running`|`ended`,
 `ended_on`, `created_by`, `created_at`), `trial_members` (`id`, `team_id`, `user_id` or null (an existing employee), `name` ≤ 120, `specialty` ≤ 80,
 `phone` ≤ 30, `email`, `joined_on`, `decision` `pending`|`accepted`|`rejected`, `created_at`; at most 50 per team),
 `trial_entries` (`id`, `member_id`, `score` 1–5 or null, `text` ≤ 1000 or null, `by_id`, `at`).
@@ -1735,6 +1735,20 @@ Three tables: `trial_teams` (`id`, `name` ≤ 80, `goal` ≤ 500 or null, `start
 | `DELETE /trials/members/:id` | removes the person **with their entries** (added by mistake) |
 | `POST /trials/members/:id/entries` `{ score?, text? }` | a score 1–5 and/or words; neither: 422 on `text`; a score out of range: 422 on `score` |
 | `DELETE /trials/entries/:id` | removes one line |
+| `POST /trials/:id/tasks` `{ title, note?, member_id?, due? }` | A task (below). `status` starts `todo`. |
+| `PATCH /trials/tasks/:id` `{ title?, note?, member_id?, due?, status? }` | `member_id: null` = the whole team; `due: null` clears it; `note: ""` clears it. `status: "done"` sets `done_at` = now; any other status clears it. |
+| `DELETE /trials/tasks/:id` | removes the task |
+
+**Tasks on a trial team** (the client, 7 December 2026: "a simple task manager in the trial teams; the monitor can
+assign tasks for them"). A fourth table `trial_tasks`: `id`, `team_id`, `title` ≤ 200, `note` ≤ 1000 or null,
+`member_id` (a member of **this** team, else 422 on `member_id`; null = the whole team), `due` (a real day or null, 422
+on `due`), `status` `todo`|`doing`|`done` (else 422 on `status`), `done_at`, `created_by`, `created_at`; at most 200 per
+team. The same owner rule as the rest: only the monitor who made the team (others 403, another monitor 404). The people
+on trial are **not told** (most have no account), and the tasks never show in anyone's `/me/tasks`. Removing a member
+keeps their tasks for the whole team (`member_id` → null). `GET /trials/:id` adds `tasks`: not done first (`doing`,
+then `todo`, then `done`), then by `due` (none last), then newest; `GET /trials` adds `open_tasks` (not `done`) to each
+team. Until the server sends them the page shows no tasks (both are optional). Rules: `src/features/trials/rules.ts`
+(`sortTrialTasks`, `isTaskLate`); tests: `tests/unit/trial-tasks.test.ts`.
 
 **PDF** is the browser's print window ("Save as PDF"): nothing from the server. **Send to the CEO** uses the monitoring
 notes that exist (section 16): `POST /monitoring/notes` with `kind: "report"`, `about: { type: "general" }`, the

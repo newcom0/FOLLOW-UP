@@ -1,7 +1,7 @@
 // Who may use trial teams, the limits, and the numbers. Pure functions used by the screens and by the demo backend; the
 // real server keeps the same (docs/backend.md section 24).
 import type { User } from "@/shared/api/types";
-import type { TrialDecision, TrialEntry, TrialMember, TrialMemberRow } from "./types";
+import type { TrialDecision, TrialEntry, TrialMember, TrialMemberRow, TrialTask, TrialTaskStatus } from "./types";
 
 /**
  * Trial teams are the monitoring officer's own working space: "usually it's just for the monitor, no one else can see
@@ -10,7 +10,27 @@ import type { TrialDecision, TrialEntry, TrialMember, TrialMemberRow } from "./t
  */
 export const canUseTrials = (user: Pick<User, "role">) => user.role === "monitor";
 
-export const TRIAL_LIMITS = { name: 80, goal: 500, member: 120, specialty: 80, phone: 30, text: 1000, members: 50 };
+export const TRIAL_LIMITS = { name: 80, goal: 500, member: 120, specialty: 80, phone: 30, text: 1000, members: 50, task: 200, taskNote: 1000, tasks: 200 };
+
+export const TASK_STATUSES: TrialTaskStatus[] = ["todo", "doing", "done"];
+
+export const TASK_STATUS_WORDS: Record<TrialTaskStatus, { ar: string; en: string; tone: "todo" | "progress" | "done" }> = {
+  todo: { ar: "لم تبدأ", en: "Not started", tone: "todo" },
+  doing: { ar: "قيد العمل", en: "In progress", tone: "progress" },
+  done: { ar: "تمت", en: "Done", tone: "done" },
+};
+
+/** One tap on a task's circle moves it on: not started → in progress → done → not started. */
+export const nextTaskStatus = (s: TrialTaskStatus): TrialTaskStatus => TASK_STATUSES[(TASK_STATUSES.indexOf(s) + 1) % TASK_STATUSES.length];
+
+/** Late: not done and its due day has passed. */
+export const isTaskLate = (task: Pick<TrialTask, "status" | "due">, day: string) => task.status !== "done" && !!task.due && task.due < day;
+
+/** The order of the list: not done first (in progress, then not started), then by due day (none last), then newest. */
+export function sortTrialTasks<T extends Pick<TrialTask, "status" | "due" | "created_at">>(tasks: T[]): T[] {
+  const rank: Record<TrialTaskStatus, number> = { doing: 0, todo: 1, done: 2 };
+  return tasks.slice().sort((a, b) => rank[a.status] - rank[b.status] || (a.due ?? "9999").localeCompare(b.due ?? "9999") || b.created_at.localeCompare(a.created_at));
+}
 
 /** A monitoring note's longest text (the CEO's inbox; monitoring NOTE_LIMITS.body): the report is cut to it. */
 export const NOTE_BODY_MAX = 5000;

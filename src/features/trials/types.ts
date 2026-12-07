@@ -50,6 +50,44 @@ export interface TrialEntry {
   at: string;
 }
 
+/** Where a trial task stands. */
+export type TrialTaskStatus = "todo" | "doing" | "done";
+
+/**
+ * A task the monitoring officer gives on a trial team (the client, 7 December 2026: "a simple task manager in the trial
+ * teams; the monitor can assign tasks for them"): to one person on the team, or to the whole team. Hers only, like the
+ * rest of the trial team; the people on trial are not told (most have no account).
+ */
+export interface TrialTask {
+  id: number;
+  team_id: number;
+  title: string;
+  /** A few more words (optional). */
+  note?: string;
+  /** The person on the team it is for; absent: the whole team. */
+  member_id?: number;
+  /** The day it is due ("YYYY-MM-DD", optional). */
+  due?: string;
+  status: TrialTaskStatus;
+  /** When it was marked done. */
+  done_at?: string;
+  created_by: number;
+  created_at: string;
+}
+
+export interface TrialTaskInput {
+  title: string;
+  note?: string;
+  /** null or absent: the whole team. */
+  member_id?: number | null;
+  /** null clears it. */
+  due?: string | null;
+}
+
+export interface TrialTaskPatch extends Partial<TrialTaskInput> {
+  status?: TrialTaskStatus;
+}
+
 /** A member with their numbers. */
 export interface TrialMemberRow extends TrialMember {
   /** The average score (1–5), when there is at least one. */
@@ -66,6 +104,8 @@ export interface TrialTeamRow extends TrialTeam {
   average?: number;
   entries: number;
   accepted: number;
+  /** Tasks not done yet (absent from a server that has no trial tasks yet). */
+  open_tasks?: number;
 }
 
 /** One trial team with its members and every entry, newest first. */
@@ -73,6 +113,8 @@ export interface TrialTeamDetail {
   team: TrialTeam;
   members: TrialMemberRow[];
   entries: TrialEntry[];
+  /** The team's tasks: not done first, then by due day (absent from a server that has no trial tasks yet: none). */
+  tasks?: TrialTask[];
 }
 
 export interface TrialTeamInput {
@@ -109,4 +151,6 @@ export interface TrialStore {
   teams: TrialTeam[];
   members: TrialMember[];
   entries: TrialEntry[];
+  /** Absent in a demo saved before trial tasks. */
+  tasks?: TrialTask[];
 }
