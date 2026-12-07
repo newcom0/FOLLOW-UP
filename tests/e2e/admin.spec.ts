@@ -119,7 +119,7 @@ test("a new account can't be saved without a password; the admin makes one, and 
   await expect(page.getByRole("button", { name: /حسابي: رنا علي/ })).toBeVisible();
 });
 
-test("the monitor adds a new account from Users: any job but the CEO and the system admin, and can't change accounts", async ({ page }) => {
+test("the monitor adds a new account from Users: any job but the CEO and the system admin; she can't open those two or herself", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
   // From her account menu (the top bar is full).
@@ -127,10 +127,13 @@ test("the monitor adds a new account from Users: any job but the CEO and the sys
   await page.getByRole("menuitem", { name: "المستخدمون" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "المستخدمون" })).toBeVisible();
 
-  // The accounts are listed, but a row is not a button: changing an account stays the admin's.
+  // She opens the rows she may remove (not the CEO, not the system admin, not herself); changing them stays the admin's.
   const list = page.getByRole("list", { name: "المستخدمون" });
-  await expect(list.getByText("سارة علي")).toBeVisible();
-  await expect(list.getByRole("button")).toHaveCount(0);
+  await expect(list.getByRole("button", { name: "إزالة سارة علي من المنصة" })).toBeVisible();
+  for (const name of ["مريم العبيدي", "حسن رعد", "هدى ناصر"]) {
+    await expect(list.getByText(name)).toBeVisible();
+    await expect(list.getByRole("button", { name: new RegExp(name) })).toHaveCount(0);
+  }
 
   await page.getByRole("button", { name: "مستخدم جديد" }).click();
   const dialog = page.getByRole("dialog", { name: "مستخدم جديد" });
@@ -144,4 +147,25 @@ test("the monitor adds a new account from Users: any job but the CEO and the sys
   await dialog.getByRole("button", { name: "احفظ" }).click();
   await expect(page.getByText("أُضيف المستخدم.")).toBeVisible();
   await expect(list.getByText("نادية سالم")).toBeVisible();
+});
+
+test("the monitor removes an employee from the platform (the row shows her stopped) and brings her back", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/users");
+  const list = page.getByRole("list", { name: "المستخدمون" });
+  // The whole row opens the window; it asks first and says nothing is deleted.
+  await list.getByRole("button", { name: "إزالة زينب فاضل من المنصة" }).click();
+  const dialog = page.getByRole("dialog", { name: "إزالة زينب فاضل من المنصة؟" });
+  await expect(dialog.getByText(/لا يُحذف شيء/)).toBeVisible();
+  await dialog.getByRole("button", { name: "أزله من المنصة" }).click();
+  await expect(page.getByText("أُزيل زينب فاضل من المنصة.")).toBeVisible();
+  const row = list.getByRole("button", { name: "إعادة زينب فاضل إلى المنصة" });
+  await expect(row.getByText("موقوف")).toBeVisible();
+
+  // Bring her back.
+  await row.click();
+  await page.getByRole("dialog", { name: "إعادة زينب فاضل إلى المنصة؟" }).getByRole("button", { name: "أعده إلى المنصة" }).click();
+  await expect(page.getByText("عاد زينب فاضل إلى المنصة.")).toBeVisible();
+  await expect(list.getByRole("button", { name: "إزالة زينب فاضل من المنصة" })).toBeVisible();
 });
