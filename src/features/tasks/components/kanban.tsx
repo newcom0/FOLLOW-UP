@@ -11,13 +11,14 @@ import {
   type DragEndEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { useRef, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { StatusPill } from "@/shared/ui";
 import { groupByStatus, lateDays, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { canMoveTask, openDependencies, planMove, statusOf } from "../rules";
+import { canMoveTask, DONE_SHOWN, latestFirst, openDependencies, planMove, statusOf } from "../rules";
 import type { Task } from "../types";
 import { cn } from "@/shared/lib/utils";
 import { cardClass, TaskCard, TaskCardBody } from "./task-card";
@@ -48,6 +49,37 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
       {children}
     </section>
   );
+}
+
+/**
+ * The board's sideways scroll bar, kept at the bottom of the screen while the board is on it (the client, 7 December
+ * 2026: "when I want to scroll left and right I have to go down"). The board's own bar is hidden and this one moves
+ * with it both ways; it shows only when the columns are wider than the screen. Wheel, trackpad and touch still scroll
+ * the board itself.
+ */
+function useSideBar() {
+  const board = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    const measure = () => {
+      setWidth(el.scrollWidth);
+      setWide(el.scrollWidth > el.clientWidth + 1);
+    };
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(el);
+    if (el.firstElementChild) seen.observe(el.firstElementChild);
+    return () => seen.disconnect();
+  }, []);
+  // Each follows the other; setting the same value fires nothing, so they don't chase each other.
+  const follow = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
+    if (from && to && Math.abs(to.scrollLeft - from.scrollLeft) > 0.5) to.scrollLeft = from.scrollLeft;
+  };
+  return { board, bar, width, wide, onBoardScroll: () => follow(board.current, bar.current), onBarScroll: () => follow(bar.current, board.current) };
 }
 
 /**
@@ -88,6 +120,9 @@ export function Kanban({
   }
   const view = tasks.map((t) => (moved[t.id] ? { ...t, status: moved[t.id] } : t));
   const columns = groupByStatus(project, view);
+  const { board: sideBoard, bar: sideBar, width: sideWidth, wide, onBoardScroll, onBarScroll } = useSideBar();
+  // How many "done" cards each done column shows (5, then 10 more per "Show more").
+  const [doneShown, setDoneShown] = useState<Record<string, number>>({});
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -140,32 +175,55 @@ export function Kanban({
       onDragEnd={onDragEnd}
     >
       {/* Room above the columns (pulled back up by -mt-1) so a column's drop ring isn't cut by the scroll area. */}
-      <div className="-mx-3 -mt-1 overflow-x-auto px-3 pt-1 pb-2 sm:-mx-7 sm:px-7">
+      <div ref={sideBoard} onScroll={onBoardScroll} className={cn("-mx-3 -mt-1 overflow-x-auto px-3 pt-1 pb-2 sm:-mx-7 sm:px-7", wide && "[scrollbar-width:none]")}>
         <div className="flex min-w-max gap-3">
-          {columns.map(({ status, tasks: list }) => (
-            <Column key={status.key} status={status} count={list.length}>
-              {list.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line-strong px-3 py-6 text-center text-xs text-faint">{tr("لا توجد مهام", "No tasks")}</p>
-              ) : (
-                list.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    tone={status.tone}
-                    assignee={task.assignee_id ? byId.get(task.assignee_id) : undefined}
-                    helpers={(task.helper_ids ?? []).flatMap((id) => byId.get(id) ?? [])}
-                    late={lateDays(project, task, today)}
-                    today={today}
-                    waiting={openDependencies(project, task, allTasks ?? tasks).length}
-                    canDrag={canMoveTask(user, project, task)}
-                    justDragged={() => Date.now() - lastDrop.current < 300}
-                  />
-                ))
-              )}
-            </Column>
-          ))}
+          {columns.map(({ status, tasks: all }) => {
+            const done = status.tone === "done";
+            const limit = doneShown[status.key] ?? DONE_SHOWN;
+            const list = done ? latestFirst(all).slice(0, limit) : all;
+            const more = all.length - list.length;
+            return (
+              <Column key={status.key} status={status} count={all.length}>
+                {all.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-line-strong px-3 py-6 text-center text-xs text-faint">{tr("لا توجد مهام", "No tasks")}</p>
+                ) : (
+                  list.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      tone={status.tone}
+                      assignee={task.assignee_id ? byId.get(task.assignee_id) : undefined}
+                      helpers={(task.helper_ids ?? []).flatMap((id) => byId.get(id) ?? [])}
+                      late={lateDays(project, task, today)}
+                      today={today}
+                      waiting={openDependencies(project, task, allTasks ?? tasks).length}
+                      canDrag={canMoveTask(user, project, task)}
+                      justDragged={() => Date.now() - lastDrop.current < 300}
+                    />
+                  ))
+                )}
+                {done && (more > 0 || limit > DONE_SHOWN) && (
+                  <button
+                    type="button"
+                    aria-expanded={more === 0}
+                    onClick={() => setDoneShown((s) => ({ ...s, [status.key]: more > 0 ? limit + 10 : DONE_SHOWN }))}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-[13px] font-medium text-muted transition-colors hover:border-accent hover:text-text"
+                  >
+                    {more > 0 ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronUp size={15} aria-hidden="true" />}
+                    {more > 0 ? tr(`اعرض المزيد · ${more} أخرى`, `Show more · ${more} more`) : tr("اعرض أقل", "Show fewer")}
+                  </button>
+                )}
+              </Column>
+            );
+          })}
         </div>
       </div>
+      {/* The sideways bar, stuck to the bottom of the screen while the board is on it. */}
+      {wide && (
+        <div ref={sideBar} onScroll={onBarScroll} aria-hidden="true" className="sticky bottom-0 z-10 -mx-3 overflow-x-auto bg-bg/90 py-1 sm:-mx-7">
+          <div style={{ width: sideWidth, height: 1 }} />
+        </div>
+      )}
       {/* The copy that follows the pointer while dragging. It is drawn straight into <body>: inside the page, an ancestor
           with a transform (the page's entrance animation) would make its "fixed" position follow that box instead of the
           screen, so on a scrolled page the copy floated far above the pointer and the drop missed the column. */}
