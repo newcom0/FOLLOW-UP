@@ -150,8 +150,8 @@ describe("the CEO rule: the CEO may do everything any job can", () => {
     it(`${name} is the agreed exception: it says no to the CEO`, () => expect(check()).toBe(false));
   }
 
-  it("the menu shows the CEO every item, also the ones added later (except \"My tasks\", \"My requests\", the monitor's own \"Trial teams\", and her \"Users\": the CEO has the whole administration)", () => {
+  it("the menu shows the CEO every item, also the ones added later (except \"My tasks\", \"My requests\", and the monitor's own workspaces: Quick actions, Monitoring, Trial teams and Users; the CEO has the whole administration and his folder cards)", () => {
     expect(access.navFor("ceo")).toEqual(access.NAV.filter((n) => !n.notForCeo));
-    expect(access.NAV.filter((n) => n.notForCeo).map((n) => n.key)).toEqual(["my-tasks", "trials", "users", "requests"]);
+    expect(access.NAV.filter((n) => n.notForCeo).map((n) => n.key)).toEqual(["my-tasks", "quick-actions", "monitoring", "trials", "users", "requests"]);
   });
 });
