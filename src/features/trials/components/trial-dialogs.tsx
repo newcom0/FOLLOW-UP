@@ -1,4 +1,4 @@
-import { Plus, UserPlus, Users, X } from "lucide-react";
+import { Plus, Trash2, UserPlus, Users, X } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
 import { ApiError } from "@/shared/api";
@@ -303,6 +303,78 @@ export function TrialMemberDialog({ teamId, member, taken = [], onClose, onSaved
         </div>
       </form>
       )}
+    </Dialog>
+  );
+}
+
+/**
+ * Deleting a trial team for good (the client, 7 December 2026: "the monitor can delete trial teams"): it asks first and
+ * says what goes with it (its people, their ratings and notes, its tasks) and what stays (a report already sent to the
+ * CEO). To keep a team's history, "End the trial" is the other way, and the window says so.
+ */
+export function DeleteTrialTeamDialog({ team, people, entries, tasks, onClose, onDeleted }: { team: TrialTeam; people: number; entries: number; tasks: number; onClose: () => void; onDeleted: () => void }) {
+  const { tr, num } = useFmt();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const remove = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await trialsApi.removeTeam(team.id);
+      toast(tr(`حُذف الفريق التجريبي «${team.name}».`, `The trial team "${team.name}" was deleted.`));
+      onDeleted();
+    } catch (e) {
+      setError(errorText(e, tr));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={tr(`حذف «${team.name}»؟`, `Delete "${team.name}"?`)}
+      className="max-w-md"
+      footer={
+        <>
+          <Button variant="secondary" disabled={busy} onClick={onClose}>
+            {tr("إلغاء", "Cancel")}
+          </Button>
+          <Button disabled={busy} className="bg-danger text-card hover:bg-danger hover:opacity-90" onClick={() => void remove()}>
+            <Trash2 size={15} aria-hidden="true" />
+            {tr("احذف الفريق نهائياً", "Delete for good")}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 text-sm">
+        <p>{tr("يُحذف الفريق ومعه كل ما فيه، ولا يمكن استرجاعه:", "The team goes with everything in it, and it can't be brought back:")}</p>
+        <ul className="grid grid-cols-3 gap-2 text-center">
+          {[
+            [people, tr("عضو", "people")],
+            [entries, tr("تقييم وملاحظة", "ratings and notes")],
+            [tasks, tr("مهمة", "tasks")],
+          ].map(([n, label]) => (
+            <li key={String(label)} className="flex flex-col rounded-xl border border-line px-2 py-2.5">
+              <span className="text-lg font-semibold">{num(Number(n))}</span>
+              <span className="text-xs text-muted">{label}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-muted">
+          {tr(
+            "التقارير المرسلة إلى المدير التنفيذي تبقى في بريده. للاحتفاظ بسجل الفريق دون أن يبقى جارياً، استعمل «أنهِ التجربة» بدل الحذف.",
+            "Reports you sent to the CEO stay in their inbox. To keep the team's history without it running, use \"End the trial\" instead.",
+          )}
+        </p>
+        {error && (
+          <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-danger">
+            {error}
+          </p>
+        )}
+      </div>
     </Dialog>
   );
 }

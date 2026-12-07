@@ -139,6 +139,19 @@ export const trialsMock: TrialsApi = {
     return wait(team);
   },
 
+  async removeTeam(id) {
+    const user = monitor();
+    teamOf(user, id);
+    const s = store();
+    const people = new Set(s.members.filter((m) => m.team_id === id).map((m) => m.id));
+    s.teams = s.teams.filter((t) => t.id !== id);
+    s.members = s.members.filter((m) => m.team_id !== id);
+    s.entries = s.entries.filter((e) => !people.has(e.member_id));
+    s.tasks = tasksOf(s).filter((t) => t.team_id !== id);
+    commit();
+    return wait(undefined);
+  },
+
   async addMember(teamId, input) {
     const user = monitor();
     teamOf(user, teamId);
