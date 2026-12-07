@@ -8,7 +8,8 @@ import { canAddUsers, canAdminister } from "../rules";
 
 /**
  * The monitor's users page (the client, 24 November 2026): every account, and "New user" to add one. She gives any job
- * but the CEO and the system admin; changing, stopping or unlocking an account stays with the system admin.
+ * but the CEO and the system admin, and removes people (stops their accounts) with the same jobs; changing or unlocking
+ * an account stays with the system admin.
  */
 export function UsersPage() {
   const { tr } = useFmt();
@@ -23,8 +24,8 @@ export function UsersPage() {
           <p className="flex items-center gap-1.5 text-sm text-muted">
             <UserPlus size={15} aria-hidden="true" className="shrink-0 text-accent" />
             {tr(
-              "أضف حسابات جديدة بأي دور عدا المدير التنفيذي ومسؤول النظام. تعديل الحسابات وإيقافها لمسؤول النظام.",
-              "Add new accounts with any role but the CEO and the system admin. Changing or stopping an account is for the system admin.",
+              "أضف حسابات جديدة أو أزل أصحابها من المنصة، بأي دور عدا المدير التنفيذي ومسؤول النظام. افتح الحساب لإزالته. تعديل الحسابات لمسؤول النظام.",
+              "Add new accounts or remove people from the platform, any role but the CEO and the system admin. Open an account to remove it. Changing accounts is for the system admin.",
             )}
           </p>
         )}
