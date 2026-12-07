@@ -145,7 +145,7 @@ export function TrialTasks({ teamId, tasks, members, ended, onChanged }: { teamI
                   )}
                 </span>
                 {t.due && (
-                  <span className={cn("inline-flex w-24 shrink-0 items-center justify-end gap-1 text-xs", late ? "font-medium text-danger" : "text-muted")}>
+                  <span className={cn("inline-flex min-w-24 shrink-0 items-center justify-end gap-1 text-xs whitespace-nowrap", late ? "font-medium text-danger" : "text-muted")}>
                     <CalendarDays size={13} aria-hidden="true" />
                     <DueText due={t.due} late={late} />
                   </span>
