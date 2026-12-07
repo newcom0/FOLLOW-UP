@@ -42,6 +42,15 @@ export function canEndProject(user: Pick<User, "id" | "role">, project: { pm_id:
 }
 
 /**
+ * Open a completed project again (its state goes back to "active", so it is in the lists of projects at work and its
+ * board works as before): the same people who may end it (the client, 7 December 2026: "make the monitor can un-complete
+ * a completed project").
+ */
+export function canReopenProject(user: Pick<User, "id" | "role">, project: { pm_id: number; state: string }) {
+  return project.state === "done" && canEndProject(user, project);
+}
+
+/**
  * Add PDFs and notes to a completed project (its closing file): the monitoring officer and the CEO, and only once the
  * project is done (the client, 30 November 2026).
  */

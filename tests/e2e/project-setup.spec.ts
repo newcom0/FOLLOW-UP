@@ -147,3 +147,20 @@ test("the monitoring officer renames a project from its board; its manager uses 
   await expect(page.getByRole("heading", { level: 1, name: /بوابة الحجز الموحدة/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "غيّر الاسم" })).toHaveCount(0);
 });
+
+// The client, 7 December 2026: the monitor opens a completed project again; it goes back to the projects at work.
+test("the monitoring officer opens a completed project again; it is back among the projects at work", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/projects/4");
+  await expect(page.getByText("مشروع مكتمل")).toBeVisible();
+  await page.getByRole("button", { name: "أعد فتح المشروع" }).click();
+  const ask = page.getByRole("dialog", { name: "إعادة فتح المشروع" });
+  await ask.getByLabel("السبب (اختياري)").fill("طلب العميل تعديلات إضافية");
+  await ask.getByRole("button", { name: "أعد فتحه" }).click();
+  await expect(page.getByRole("heading", { level: 1 }).getByText("نشط")).toBeVisible();
+  await expect(page.getByText("مشروع مكتمل")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "إنهاء المشروع" })).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "بوابة الموظفين" })).toBeVisible();
+});

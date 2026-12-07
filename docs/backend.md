@@ -393,6 +393,7 @@ Every change updates the task's `updated_at`.
 | `POST /projects` | `ceo`, `pm` | `Project` |
 | `PATCH /projects/:id` | its PM, `ceo`; `monitor` for `{name, name_en}` only | `Project` |
 | `POST /projects/:id/end` `{note?}` | its PM (lead), `ceo`, `monitor` (the client, 29 November 2026) | `Project` with `state: "done"`; already done → 409 `BAD_STATE`; `note` ≤ 300 (422); logs a `state` event `active → done` with the note |
+| `POST /projects/:id/reopen` `{note?}` | the same people as `/end`: its PM (lead), `ceo`, `monitor` (the client, 7 December 2026: "the monitor can un-complete a completed project") | `Project` with `state: "active"` (back in the lists of projects at work; tasks, sprints and members as they were); not `done` → 409 `BAD_STATE`; others → 403; `note` ≤ 300 (422); logs a `state` event `done → active` with the note. Rule: `canReopenProject` |
 | `GET /projects/:id/notes` | can see the project | `ProjectNote[]` oldest first: `{id, project_id, author_id, body, created_at}` (30 November 2026: the closing notes of a completed project) |
 | `POST /projects/:id/notes` `{body}` | `monitor`, `ceo` (403 others) | `ProjectNote` (201); only on a **completed** project (`state: "done"`, else 409 `BAD_STATE`); `body` trimmed, 1–2000 (422 on `body`) |
 | `DELETE /project-notes/:id` | its writer, `ceo` (403 others; 404 if the project can't be seen) | nothing |

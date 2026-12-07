@@ -11,7 +11,7 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isDone, plannedRatio } from "./counts";
-import { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
+import { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canReopenProject, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, Sprint, SprintInput } from "./types";
 
 const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked"]);
@@ -148,6 +148,19 @@ export const projectsMock: ProjectsApi = {
     if (reason && reason.length > L.note) invalid("note", "السبب أطول من المسموح.", "The reason is too long.");
     log({ project_id: id, actor_id: user.id, kind: "state", from: project.state, to: "done", note: reason });
     project.state = "done";
+    commit();
+    return wait(project);
+  },
+
+  async reopenProject(id, note) {
+    const user = currentUser();
+    const project = projectFor(user, id);
+    if (!canReopenProject(user, { ...project, state: "done" })) return fail(403, "FORBIDDEN", "لا يحق لك إعادة فتح هذا المشروع.", "You can't open this project again.");
+    if (project.state !== "done") return fail(409, "BAD_STATE", "المشروع ليس مكتملاً.", "The project isn't completed.");
+    const reason = note?.trim() || undefined;
+    if (reason && reason.length > L.note) invalid("note", "السبب أطول من المسموح.", "The reason is too long.");
+    log({ project_id: id, actor_id: user.id, kind: "state", from: "done", to: "active", note: reason });
+    project.state = "active";
     commit();
     return wait(project);
   },

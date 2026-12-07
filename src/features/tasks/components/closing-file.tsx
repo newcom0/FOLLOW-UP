@@ -1,7 +1,7 @@
 import { CircleCheck, FileText } from "lucide-react";
 import Link from "next/link";
 import { AttachmentsPanel } from "@/features/attachments";
-import { canAddClosingNotes, ProjectNotes, type Project } from "@/features/projects";
+import { canAddClosingNotes, ProjectNotes, ReopenProjectButton, type Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
@@ -11,21 +11,22 @@ import { useFmt } from "@/shared/lib/i18n";
  * monitor can add PDFs and add notes"): a green "completed" banner, then its closing file, the project's files (the
  * monitoring officer and the CEO add the PDFs: reports, sign-offs) and the closing notes.
  */
-export function ClosingFile({ project, user, users }: { project: Project; user: User; users: User[] }) {
+export function ClosingFile({ project, user, users, onReopened }: { project: Project; user: User; users: User[]; onReopened: () => void }) {
   const { tr, day } = useFmt();
   const canAdd = canAddClosingNotes(user, project);
   const people = new Map(users.map((u) => [u.id, u]));
 
   return (
     <div className="flex flex-col gap-4">
-      <p role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-(--st-done-ink)/30 bg-(--st-done) px-4 py-3 text-sm text-(--st-done-ink)">
+      <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-(--st-done-ink)/30 bg-(--st-done) px-4 py-3 text-sm text-(--st-done-ink)">
         <CircleCheck size={18} aria-hidden="true" />
         <b>{tr("مشروع مكتمل", "Completed project")}</b>
         <span>· {tr(`كان موعده المخطط ${day(project.end)}. لا يظهر في قوائم المشاريع؛ مكانه «المشاريع المكتملة».`, `It was planned to end ${day(project.end)}. It isn't in the project lists; it's under "Completed projects".`)}</span>
         <Link href="/?show=done" className="ms-auto font-semibold underline underline-offset-2">
           {tr("كل المشاريع المكتملة", "All completed projects")}
         </Link>
-      </p>
+        <ReopenProjectButton project={project} user={user} onDone={onReopened} />
+      </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="closing-files-title" className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
           <h2 id="closing-files-title" className="flex items-center gap-2 font-semibold">
