@@ -12,7 +12,7 @@ import type { AdminApi } from "./api";
 import { deviceWords, ipMatches, parseUserAgent, searchText, shortSession } from "./audit-detail";
 import { ACTION_KIND, ACTION_WORDS } from "./audit-words";
 import { checkImportRows, IMPORT_LIMIT, roleFromText, teamFromText } from "./csv-import";
-import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
+import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canRenameTeams, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
 import { activeSessions, endSessionProblem, securitySummary, sessionsToEnd, type SessionRecord } from "./security";
 import { dayOf } from "./summary";
 import type { AdminUser, AuditEntry, ImportCheck, TeamInput, UserInput, UserPatch } from "./types";
@@ -243,19 +243,24 @@ export const adminMock: AdminApi = {
   },
 
   async updateTeam(id, patch) {
-    const actor = admin();
+    // The monitor renames a team: a body of only name / name_en (canRenameTeams). The leader is the admin's.
+    const actor = currentUser();
+    const nameOnly = Object.keys(patch).every((k) => k === "name" || k === "name_en");
+    if (!canAdminister(actor) && !(canRenameTeams(actor) && nameOnly)) admin();
     const db = getDb();
     const team = db.teams.find((t) => t.id === id);
     if (!team) return fail(404, "NOT_FOUND", "لم يُعثر على الفريق.", "Team not found.");
     const name = checkTeam(patch, id);
     const person = (uid?: number) => db.users.find((u) => u.id === uid)?.name;
+    // No lead_id in the body: the leader stays.
+    const leadId = "lead_id" in patch ? (patch.lead_id ?? undefined) : team.lead_id;
     const changes: NonNullable<AuditEntry["changes"]> = [];
     if (name !== team.name) changes.push({ field: "name", from: team.name, to: name });
-    if ((patch.lead_id ?? undefined) !== team.lead_id) changes.push({ field: "lead", from: person(team.lead_id), to: person(patch.lead_id ?? undefined) });
+    if (leadId !== team.lead_id) changes.push({ field: "lead", from: person(team.lead_id), to: person(leadId) });
     team.name = name;
     team.name_en = patch.name_en?.trim() || undefined;
-    team.lead_id = patch.lead_id ?? undefined;
-    joinLead(team, patch.lead_id, actor.id);
+    team.lead_id = leadId;
+    if ("lead_id" in patch) joinLead(team, patch.lead_id, actor.id);
     if (changes.length) audit(actor.id, "team_changed", { type: "team", id, label: team.name }, changes);
     commit();
     return wait(team);

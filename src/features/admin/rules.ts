@@ -29,6 +29,12 @@ export const rolesToGive = (user: Pick<User, "role">): Role[] => (canAdminister(
 export const canStopUser = (actor: Pick<User, "id" | "role">, target: Pick<User, "id" | "role">) =>
   actor.id !== target.id && (canAdminister(actor) || (actor.role === "monitor" && rolesToGive(actor).includes(target.role)));
 
+/**
+ * Changing a team's name (Arabic and English) without touching its leader: the admin, the CEO, and the monitor (the
+ * client, 7 December 2026: "the monitor can change a team's name"). Making teams and choosing leaders stay the admin's.
+ */
+export const canRenameTeams = (user: Pick<User, "role">) => canAdminister(user) || user.role === "monitor";
+
 /** The audit log: the admin and the CEO. Read only; nobody can change or remove a line (the brief). */
 export const canSeeAudit = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin";
 

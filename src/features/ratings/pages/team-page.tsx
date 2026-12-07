@@ -1,13 +1,16 @@
 import { arN, W } from "@/shared/lib/count-words";
-import { BarChart3, Users } from "lucide-react";
+import { BarChart3, Pencil, Users } from "lucide-react";
+import { useState } from "react";
+import { canRenameTeams, RenameTeamDialog } from "@/features/admin";
 import Link from "next/link";
 import { CelebrateButton } from "@/features/celebrations";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useRouteParam } from "@/shared/lib/route-param";
+import { useUser } from "@/shared/lib/session";
 import { useRoleName } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { ButtonLink, ErrorBox, LoadingBlock, PersonName, Pill, Skeleton, Stat, Avatar } from "@/shared/ui";
+import { Button, ButtonLink, ErrorBox, LoadingBlock, PersonName, Pill, Skeleton, Stat, Avatar } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingsPanel } from "../components/ratings-panel";
 
@@ -20,6 +23,8 @@ export function TeamPage() {
   const roleName = useRoleName();
   const id = Number(useRouteParam("teams"));
   const load = useLoad(() => ratingsApi.team(id), [id]);
+  const me = useUser();
+  const [renaming, setRenaming] = useState(false);
   const team = load.data?.team;
   const name = team ? (lang === "en" && team.name_en ? team.name_en : team.name) : "";
   usePageTitle(name || tr("الفريق", "Team"));
@@ -69,6 +74,13 @@ export function TeamPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* The monitor, the admin and the CEO change the team's name here (the leader stays the admin's, in /admin). */}
+          {canRenameTeams(me) && (
+            <Button variant="secondary" pill onClick={() => setRenaming(true)}>
+              <Pencil size={15} aria-hidden="true" />
+              {tr("غيّر الاسم", "Rename")}
+            </Button>
+          )}
           {/* The monitoring officer (and the CEO) celebrate the team: its people see it the next time they open the platform. */}
           <CelebrateButton teams={[team]} teamId={team.id} />
           {tasks && (
@@ -119,6 +131,7 @@ export function TeamPage() {
           rateLabel={tr("قيّم الفريق", "Rate this team")}
         />
       )}
+      {renaming && <RenameTeamDialog team={team} onClose={() => setRenaming(false)} onSaved={load.reload} />}
     </div>
   );
 }
