@@ -6,6 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { Avatar, Empty, errorText, PriorityPill, Select, StatusPill, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { statusOf } from "../rules";
+import { HelperFaces } from "./helper-faces";
 import type { Task } from "../types";
 
 /**
@@ -78,6 +79,7 @@ export function Backlog({
                   <Avatar user={assignee} size="sm" />
                 </span>
               )}
+              <HelperFaces people={(t.helper_ids ?? []).flatMap((id) => people.get(id) ?? [])} max={2} />
             </Link>
             {canPlan && open.length > 0 && (
               <Select

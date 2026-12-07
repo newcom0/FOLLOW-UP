@@ -13,7 +13,13 @@ export interface Task {
   description: string;
   /** The tasks (same project) this one waits for (the brief: task dependencies). It can't be done before them. */
   depends_on?: number[];
+  /** The main person: the task is theirs. */
   assignee_id?: number;
+  /**
+   * The participants (the client, 7 December 2026: "choose more than one person in a task"): they work on it with the
+   * main person, see it in their tasks, can move it and hear about it. Never the main person; at most LIMITS.helpers.
+   */
+  helper_ids?: number[];
   start?: string;
   due?: string;
   priority: Priority;
@@ -67,6 +73,7 @@ export type TaskEventKind =
   | "approved"
   | "rejected"
   | "assignee"
+  | "helpers"
   | "due"
   | "priority"
   | "title"
@@ -97,6 +104,8 @@ export interface TaskInput {
   title: string;
   description?: string;
   assignee_id?: number;
+  /** The participants, besides the main person. */
+  helper_ids?: number[];
   priority: Priority;
   due?: string;
   start?: string;
@@ -113,6 +122,8 @@ export type TaskPatch = Partial<Pick<Task, "title" | "description" | "priority" 
   sprint_id?: number | null;
   /** `null` takes the task off the person (unassigned). */
   assignee_id?: number | null;
+  /** The whole new list of participants (`[]` = none). */
+  helper_ids?: number[];
   /** `null` takes the task out of its phase. */
   phase_id?: number | null;
   due_note?: string;

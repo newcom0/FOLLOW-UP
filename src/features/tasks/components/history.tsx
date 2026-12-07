@@ -62,6 +62,19 @@ function eventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "
       return tr("اعتمد إكمالها", "approved it as done");
     case "rejected":
       return tr(`لم يعتمد إكمالها، وأعادها إلى ${status(e.to)}`, `sent it back to ${status(e.to)}`);
+    case "helpers": {
+      // from / to: the whole list before and after, as ids separated by commas.
+      const ids = (v?: string) => (v ? v.split(",") : []);
+      const added = ids(e.to).filter((x) => !ids(e.from).includes(x));
+      const removed = ids(e.from).filter((x) => !ids(e.to).includes(x));
+      const names = (list: string[]) => list.map(person).join(tr("، ", ", "));
+      return [
+        added.length ? tr(`أشرك ${names(added)} في المهمة`, `added ${names(added)} to the task`) : "",
+        removed.length ? tr(`أخرج ${names(removed)} من المشاركين`, `took ${names(removed)} off the task`) : "",
+      ]
+        .filter(Boolean)
+        .join(tr("، و", "; "));
+    }
     case "assignee":
       return e.to ? tr(`أسندها إلى ${person(e.to)}`, `assigned it to ${person(e.to)}`) : tr("ألغى إسنادها", "unassigned it");
     case "due":

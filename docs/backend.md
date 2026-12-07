@@ -260,7 +260,8 @@ The server must filter, not only the pages:
 - **Who a task can be given to** (`assignee_id`): anyone active, except the `admin`. Someone who is not in the project
   is added to its members by the server when the task is saved: a `member_added` line in the project's history and a
   `project_added` notification to them (the client, 21 November 2026). 422 on `assignee_id` for a stopped account or the admin.
-- **Move a task:** the managers above, or the task's assignee if they are a member.
+- **Move a task:** the managers above, or the task's assignee **or one of its participants** (`helper_ids`, §4) if
+  they are a member.
 - **Approve completion:** the managers above, and the `ceo`. *(Not confirmed by the client yet: BRIEF question 5.)*
 - **Comment:** everyone who can see the project, except `admin`.
 - **Create a project:** `ceo`, `pm` and `monitor` (the client, 21 November 2026: the monitoring officer creates projects too). A `pm` always becomes the new project's manager (`pm_id` = themselves, whatever was sent); the `ceo` and the `monitor` must send `pm_id`, an active `pm` **or `lead`** (the client, 29 November 2026: she can choose a team leader or a department head; 422 on `pm_id` otherwise). The monitor sees every project already; she doesn't manage the one she creates (its `pm_id` does).
@@ -326,7 +327,24 @@ The server must filter, not only the pages:
 **It can't be edited or deleted by anyone through the API**, and normal users can't hide it (the brief).
 `kind`: `created`, `status`, `blocked`, `unblocked`, `approval_requested`, `approved`, `rejected`,
 `assignee`, `due`, `priority`, `title`, `description`, `phase` (old and new phase ids), `sprint` (old and new sprint **names**; none = the backlog), `comment`, `attachment_added` (`to`: the file name),
-`attachment_removed` (`from`: the file name), `dependency_added` (`to`: a task code), `dependency_removed` (`from`: a task code).
+`attachment_removed` (`from`: the file name), `helpers` (`from` / `to`: the participants' ids, comma-separated), `dependency_added` (`to`: a task code), `dependency_removed` (`from`: a task code).
+
+**Participants** (the client, 7 December 2026: "choose more than one person in a task"). `Task.helper_ids?: number[]`:
+the people who work on the task **with** its main person (`assignee_id` stays the one person it belongs to; the reports
+and the performance numbers still count the main person only).
+
+- Sent in `POST /projects/:id/tasks` and `PATCH /tasks/:id` as the **whole list** (`[]` = none); left out on PATCH =
+  unchanged. Managers only (403), and a custom role needs `reassign_task` to change it (§17.1).
+- The server keeps it clean: each id once, **never the main person** (a participant who becomes the main person leaves
+  the list, also when only `assignee_id` is sent), at most **8**. Each one active and not the `admin`, else 422 on
+  `helper_ids`. Someone outside the project **joins it**, as for the assignee (section 2).
+- Log one `helpers` event when the list changes: `from` / `to` = the whole list before and after, ids joined by
+  commas (`"6,7"`; none = left out). Sending the same list logs nothing.
+- The participants are treated like the assignee for: `GET /me/tasks` (the task is in their tasks), moving it,
+  and the notifications `task_assigned` (only the ones just added), `task_status`, `task_comment`,
+  `task_due_changed`, `task_due_soon`, `task_overdue` and `dependency_done` (section 7).
+- Until the server keeps `helper_ids`, the site still sends it; if the task comes back without it, the site says
+  "the server doesn't keep participants yet" (nothing breaks).
 
 **Dependencies** (the brief: "a task waits for another one"). `Task.depends_on`: the ids of the tasks it waits for.
 
@@ -391,7 +409,7 @@ Every change updates the task's `updated_at`.
 | `POST /projects/:id/template` `{name, description?}` | its PM, `ceo` | `ProjectTemplate` |
 | `DELETE /templates/:id` | its maker, `ceo` | nothing |
 | `GET /projects/:id/history` | can see it | `ProjectEvent[]` |
-| `GET /me/tasks` | signed in | `Task[]`: the tasks assigned to me, in projects I can see |
+| `GET /me/tasks` | signed in | `Task[]`: the tasks assigned to me **or that I take part in** (`helper_ids`), in projects I can see |
 | `GET /notifications` | signed in | `Notification[]`, mine only, newest first (the latest 100) |
 | `POST /notifications/:id/read` | its owner | nothing (someone else's → 404) |
 | `POST /notifications/read-all` | signed in | nothing |
@@ -532,13 +550,13 @@ a kind the person turned off isn't sent (unless it is required). Each person rea
 
 | `kind` | When | Who gets it |
 |---|---|---|
-| `task_assigned` | a task is created with an assignee, or its assignee changes | the new assignee |
-| `task_status` | a task moves (data: `status`, `status_en`, and the blocked reason as `note`) | the assignee and the project's PM |
-| `task_comment` | a comment is added | (the client, 29 November 2026) the task's **creator**, its assignee, the project's **members** and PM, and everyone who commented on that task before; once each, never the writer, and not the people mentioned (they get `task_mention`). `data.note` = the first 120 letters of the comment |
+| `task_assigned` | a task is created with an assignee or participants, its assignee changes, or participants are added | the new assignee; the participants just added |
+| `task_status` | a task moves (data: `status`, `status_en`, and the blocked reason as `note`) | the assignee, the participants and the project's PM |
+| `task_comment` | a comment is added | (the client, 29 November 2026) the task's **creator**, its assignee and participants, the project's **members** and PM, and everyone who commented on that task before; once each, never the writer, and not the people mentioned (they get `task_mention`). `data.note` = the first 120 letters of the comment |
 | `task_mention` | a comment calls someone with @ | the people in `mentions` (once each). Same `data` as `task_comment`. Not required: it can be turned off |
-| `task_due_changed` | the due day changes (data: `due`, the reason as `note`) | the assignee |
-| `task_due_soon` | the due day is tomorrow or today, and the task isn't done | the assignee, **once per task and due day** |
-| `task_overdue` | the due day has passed, and the task isn't done | the assignee, once per task and due day |
+| `task_due_changed` | the due day changes (data: `due`, the reason as `note`) | the assignee and the participants |
+| `task_due_soon` | the due day is tomorrow or today, and the task isn't done | the assignee and the participants, **once per task and due day** |
+| `task_overdue` | the due day has passed, and the task isn't done | the assignee and the participants, once per task and due day |
 | `approval_requested` | someone asks to mark a task done | the project's PM and its team leaders (`lead` members). *Assumption: not the CEO.* |
 | `approval_decided` | the request is approved (also by moving the task to done) or sent back (data: `decision`, `note`) | the person who asked |
 | `project_added` | a project is created with you in it, or you are added | the new member |
@@ -553,7 +571,7 @@ a kind the person turned off isn't sent (unless it is required). Each person rea
 | `team_joined` | you are put in a team or made its leader (`team_id`, so the notification opens the team, 29 November 2026; data: `note` = the team's name) | that person |
 | `account_locked` | an account locks after wrong passwords (data: `note` = the person's name) | every active admin |
 | `review_final` | a performance review of you is made final (data: `note` = the period) | the reviewed person |
-| `dependency_done` | the last unfinished task another task waited for is done (`task_id` = the waiting task; data: `note` = the finished task's code) | the waiting task's assignee |
+| `dependency_done` | the last unfinished task another task waited for is done (`task_id` = the waiting task; data: `note` = the finished task's code) | the waiting task's assignee and participants |
 | `chat_mention` | someone writes @ and your name in a chat (`chat_key`; data: `note` = the message's start) | the mentioned members (section 11) |
 | `birthday_soon` | a colleague's birthday is exactly 7 days away (data: `person_id`, `person_name`, `person_name_en`, `due`) | every active `monitor` and the `ceo`, once per person and year (section 20) |
 | `birthday_today` | a colleague's birthday is today (the same data) | the same, once per person and year (section 20) |
@@ -1345,7 +1363,7 @@ rules first (everything above, unchanged), **and then against the role**: these 
 | Action | Calls |
 |---|---|
 | `create_project` | `POST /projects` |
-| `reassign_task` | `PATCH /tasks/:id` changing `assignee_id` |
+| `reassign_task` | `PATCH /tasks/:id` changing `assignee_id` or `helper_ids` |
 | `change_due` | `PATCH /tasks/:id` changing `due` |
 | `post_announcement` | `POST /announcements` |
 | `create_group_chat` | creating a group chat |

@@ -2,6 +2,7 @@
 // Pure functions, tested in tests/unit/board-filter.test.ts. The links are built by boardHref (shared/lib/board-link.ts).
 import { isDone, keysOfTone, lateDays, type Project } from "@/features/projects";
 import type { BoardShow } from "@/shared/lib/board-link";
+import { isOnTask } from "./rules";
 import type { Task } from "./types";
 
 export interface BoardFilter {
@@ -18,7 +19,8 @@ export const isFiltered = (f: BoardFilter) => !!f.show || !!f.assignee || !!f.ph
 
 /** Whether a task fits the filter. Each part narrows the list; an empty part keeps everything. */
 export function fitsFilter(project: Pick<Project, "statuses">, task: Task, f: BoardFilter, today: string) {
-  if (f.assignee && task.assignee_id !== f.assignee) return false;
+  // A person's tasks: theirs, and the ones they take part in.
+  if (f.assignee && !isOnTask(f.assignee, task)) return false;
   if (f.phase && (f.phase === "none" ? !!task.phase_id : String(task.phase_id) !== f.phase)) return false;
   switch (f.show) {
     case "open":
