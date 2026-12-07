@@ -34,8 +34,12 @@ test("the PM gives a task to Sara with Ali and Zainab; their faces show, and Ali
   // Ali (a participant) has it in his tasks.
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
-  await page.getByRole("button", { name: /علي حسين/ }).click();
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  // Ali has no one-tap button on the demo's sign-in page: the form, with the demo password.
+  await page.goto("/login");
+  await page.getByLabel("البريد الإلكتروني").fill("ali@demo.test");
+  await page.getByLabel("كلمة المرور").fill("123456");
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   await page.goto("/my-tasks");
   await expect(page.getByRole("link", { name: /مراجعة تصميم صفحة الدفع/ }).first()).toBeVisible();
 });
