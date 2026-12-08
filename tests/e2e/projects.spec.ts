@@ -4,6 +4,11 @@ import { signInAs } from "./helpers";
 test("the CEO sees every project; an employee only their own", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
   await expect(page.getByRole("link", { name: /PRJ-/ })).toHaveCount(3);
+  // Planned projects have no filter button of their own (8 December 2026); they are in "All" (PRJ-3 is planned).
+  const choices = page.getByRole("group", { name: "عرض المشاريع" });
+  await expect(choices.getByRole("button", { name: /^نشط/ })).toBeVisible();
+  await expect(choices.getByRole("button", { name: /مخطط له/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /حملة التسويق الشتوية/ })).toBeVisible();
 
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
