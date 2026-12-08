@@ -594,7 +594,8 @@ test("a Markdown file (.md) can be sent in a chat and downloaded", async ({ page
 });
 
 // Ali, 7 December 2026: a text over 1000 characters goes as a file, message.txt, like Discord; its first lines show.
-test("a long text goes as message.txt; the chat shows its first lines and Show all opens the rest", async ({ page }) => {
+// Yasser, 8 December 2026: pressing the file opens the whole text in a window, like Discord.
+test("a long text goes as message.txt; the chat shows its first lines and pressing it opens the whole text in a window", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/chat/p-1");
   const lines = Array.from({ length: 40 }, (_, i) => `السطر رقم ${i + 1} من تقرير طويل عن سير العمل في المشروع`);
@@ -607,6 +608,15 @@ test("a long text goes as message.txt; the chat shows its first lines and Show a
   await expect(sent.getByRole("link", { name: /message\.txt/ })).toHaveAttribute("download", "message.txt");
   await expect(sent.getByText(/السطر رقم 1 من/)).toBeVisible();
   await expect(sent.getByText(/السطر رقم 40 من/)).toHaveCount(0);
-  await sent.getByRole("button", { name: /اعرض الكل/ }).click();
-  await expect(sent.getByText(/السطر رقم 40 من/)).toBeVisible();
+  // The whole card is one button that opens it (click anywhere), not only a small link.
+  await sent.getByRole("button", { name: "اعرض message.txt كاملاً" }).click();
+  const popup = page.getByRole("dialog", { name: "message.txt" });
+  await expect(popup.getByText(/السطر رقم 40 من/)).toBeVisible();
+  await expect(popup.getByText("40 سطر", { exact: false })).toBeVisible();
+  await expect(popup.getByRole("link", { name: "نزّل" })).toHaveAttribute("download", "message.txt");
+  await expect(popup.getByRole("button", { name: "انسخ النص" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(popup).toBeHidden();
+  // The download button on the card still downloads, without opening the window.
+  await expect(sent.getByRole("link", { name: /نزّل message\.txt/ })).toBeVisible();
 });
