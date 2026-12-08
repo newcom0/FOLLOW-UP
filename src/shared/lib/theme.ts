@@ -1,13 +1,13 @@
 // The look of the site: a theme (its colours) and a mode (day or night), chosen apart (the client, 7 December 2026:
 // "make Appearance a button to enter and find themes … the first is this one, and two more that suit a task manager,
-// every one with light and dark", and a fourth from colorhunt.co/palette/1c0770261cc13a9afff1ff5e).
+// every one with light and dark"; the fourth, olive and sand, replaced indigo and lime on 8 December 2026).
 // Both are saved in the browser. The mode follows the device's setting the first time. On <html>: the class "dark" for
 // night, and data-theme for any theme but the first (styles.css swaps the colour tokens for each).
 import { useSyncExternalStore } from "react";
 import { PALETTE_KEY, THEME_KEY } from "./boot";
 
 export type Theme = "light" | "dark";
-export type Palette = "wine" | "teal" | "amber" | "indigo";
+export type Palette = "wine" | "teal" | "amber" | "olive";
 
 /** The colours a theme's small preview is drawn with (the same values as its tokens in styles.css). */
 interface Swatch {
@@ -48,13 +48,13 @@ export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; 
     dark: { bg: "#121214", card: "#1b1b1f", chip: "#26262b", text: "#f2f2f3", accent: "#f5b454", onAccent: "#2a1a00" },
   },
   {
-    key: "indigo",
-    ar: "نيلي وليموني",
-    en: "Indigo & lime",
-    aboutAr: "نيلي عميق وأزرق سماوي، وليموني في الوضع الليلي.",
-    aboutEn: "Deep indigo and sky blue, with lime at night.",
-    light: { bg: "#f6f7fc", card: "#ffffff", chip: "#e4e8ff", text: "#140a46", accent: "#261cc1", onAccent: "#ffffff" },
-    dark: { bg: "#0a0526", card: "#120a3a", chip: "#1f1658", text: "#eef0ff", accent: "#f1ff5e", onAccent: "#1c0770" },
+    key: "olive",
+    ar: "زيتوني ورملي",
+    en: "Olive & sand",
+    aboutAr: "أخضر زيتوني هادئ، ولمسة رملية دافئة.",
+    aboutEn: "A quiet olive green, with a warm touch of sand.",
+    light: { bg: "#f7f7f2", card: "#ffffff", chip: "#e6ecd8", text: "#1c2416", accent: "#3f5f2a", onAccent: "#ffffff" },
+    dark: { bg: "#0f130c", card: "#171d13", chip: "#222a1c", text: "#eef1e6", accent: "#b5cf86", onAccent: "#1a260f" },
   },
 ];
 
