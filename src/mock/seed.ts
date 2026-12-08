@@ -219,25 +219,26 @@ export function seed(now = new Date()): MockDb {
       description: "منصة يحجز منها العملاء مواعيدهم ويتابعونها، مع لوحة للموظفين.",
       pm_id: 2, member_ids: [2, 4, 5, 6, 7], start: d(-40), end: d(25), state: "active", priority: "high",
       uses_sprints: true, statuses: DEFAULT_STATUSES,
-      phases: [{ id: 1, name: "التحليل والتصميم" }, { id: 2, name: "التطوير" }, { id: 3, name: "الإطلاق" }],
+      phases: [{ id: 1, name: "التحليل والتصميم" }, { id: 2, name: "التطوير" }, { id: 3, name: "الإطلاق" }], created_by: 1,
     },
     {
       id: 2, code: "PRJ-2", name: "تطبيق المبيعات", name_en: "Sales app",
       description: "تطبيق لمندوبي المبيعات لتسجيل الطلبات والزيارات.",
       pm_id: 2, member_ids: [2, 4, 6], start: d(-20), end: d(50), state: "active", priority: "medium",
-      uses_sprints: false, statuses: DEFAULT_STATUSES, phases: [],
+      uses_sprints: false, statuses: DEFAULT_STATUSES, phases: [], created_by: 1,
     },
     {
       id: 3, code: "PRJ-3", name: "حملة التسويق الشتوية", name_en: "Winter marketing campaign",
       description: "حملة إعلانية للموسم الشتوي، دون مراحل ولا دورات.",
       pm_id: 2, member_ids: [2, 7], start: d(5), end: d(45), state: "planned", priority: "low",
-      uses_sprints: false, statuses: campaignStatuses, phases: [],
+      // Created by the monitoring officer (she may change its leader whenever she wants, 8 December 2026).
+      uses_sprints: false, statuses: campaignStatuses, phases: [], created_by: 3,
     },
     {
       id: 4, code: "PRJ-4", name: "بوابة الموظفين", name_en: "Staff portal",
       description: "بوابة داخلية يطلب منها الموظفون الإجازات ويتابعون طلباتهم. انتهت وسُلّمت.",
       pm_id: 2, member_ids: [2, 4, 6], start: d(-120), end: d(-30), state: "done", priority: "medium",
-      uses_sprints: false, statuses: DEFAULT_STATUSES, phases: [],
+      uses_sprints: false, statuses: DEFAULT_STATUSES, phases: [], created_by: 1,
     },
   ];
 

@@ -11,7 +11,7 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isDone, plannedRatio } from "./counts";
-import { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canReopenProject, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
+import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canReopenProject, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, Sprint, SprintInput } from "./types";
 
 const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked"]);
@@ -114,6 +114,7 @@ export const projectsMock: ProjectsApi = {
       uses_sprints: fields.uses_sprints,
       statuses: structuredClone(DEFAULT_STATUSES),
       phases: [],
+      created_by: user.id,
     };
     const template = fields.template_id === undefined ? undefined : db.templates.find((t) => t.id === fields.template_id);
     if (fields.template_id !== undefined && !template) invalid("template_id", "القالب غير موجود.", "The template doesn't exist.");
@@ -203,15 +204,20 @@ export const projectsMock: ProjectsApi = {
 
   async updateProject(id, patch) {
     const user = currentUser();
-    // The monitoring officer may change only the name of any project (canRenameProject); the rest stays its managers'.
-    const nameOnly = Object.keys(patch).every((k) => k === "name" || k === "name_en");
-    const project = nameOnly && canRenameProject(user, projectFor(user, id)) ? projectFor(user, id) : manageable(user, id);
+    // The monitoring officer may change the name of any project (canRenameProject), and the leader of the ones she
+    // created (canChangeLeader), with a reason; the rest stays its managers'.
+    const keys = Object.keys(patch);
+    const seen = projectFor(user, id);
+    const nameOnly = keys.every((k) => k === "name" || k === "name_en") && canRenameProject(user, seen);
+    const leaderOnly = keys.every((k) => k === "pm_id" || k === "note") && !canManageProject(user, seen) && canChangeLeader(user, seen);
+    const project = nameOnly || leaderOnly ? seen : manageable(user, id);
     const p: ProjectPatch = { ...patch };
-    if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangePm(user)) {
-      return fail(403, "FORBIDDEN", "تغيير مدير القسم من صلاحية المدير التنفيذي.", "Only the CEO can change the department manager.");
+    if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangeLeader(user, project)) {
+      return fail(403, "FORBIDDEN", "تغيير مسؤول المشروع من صلاحية المدير التنفيذي ومن أنشأه من المتابعة.", "Only the CEO, or the monitoring officer who created it, can change the project's leader.");
     }
     if (p.state !== undefined && !["planned", "active", "paused", "done"].includes(p.state)) invalid("state", "حالة غير معروفة.", "Unknown state.");
-    checkFields(p, project);
+    // She may choose whoever she could when creating it (the CEO too); everyone else, a department manager or a team leader.
+    checkFields(p, project, leaderOnly ? (u) => mayLeadNewProject(u, user) : mayRunProject);
     const note = p.note?.trim() || undefined;
     if (note && note.length > L.note) invalid("note", "السبب أطول من المسموح.", "The reason is too long.");
 
