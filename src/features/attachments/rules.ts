@@ -2,8 +2,8 @@
 // again (the form can be skipped). Not decided by the client yet (BRIEF.md question 13): written as assumptions in
 // docs/backend.md and changed here only.
 
-/** Biggest file on the real server: 10 MB. */
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** Biggest file on the real server: 50 MB (the client, 8 December 2026: "send files more than 10 MB"; it was 10 MB). */
+export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 /** Most files on one task or project. */
 export const MAX_FILES = 30;
@@ -11,9 +11,9 @@ export const MAX_FILES = 30;
 /**
  * The file types people may attach, by extension. Markdown (.md, the client, 29 November 2026) is plain text, so it is
  * as safe as .txt; it is downloaded, never shown as a page. Not SVG or HTML: a browser can run code inside them, so an uploaded
- * one could attack whoever opens it.
+ * one could attack whoever opens it. `.jam` (the client, 8 December 2026) is only ever downloaded, like a .zip.
  */
-export const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md", "zip"];
+export const ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md", "zip", "jam"];
 
 /** The accept list for <input type="file">, so the picker shows only allowed files. */
 export const ACCEPT = ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(",");

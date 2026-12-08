@@ -628,8 +628,8 @@ shows it as a player instead of a file.
 - Who: everyone who **takes part** in the project: its members, `ceo`, `monitor`; **not** `admin` (403). A task's project
   is the one checked. A project or task you can't see → 404.
 - **Types** (by extension, and the server must also check the real content): `png jpg jpeg gif webp pdf doc docx xls xlsx ppt
-  pptx txt csv md zip` (`md` = Markdown, `text/markdown`, added 29 November 2026; the Go server already allows it). **Never SVG or HTML** (they can run code in a browser). Other types → 422 on `file`.
-- **Size:** up to **10 MB** per file; an empty file → 422 on `file`. At most **30 files** per task or project (422).
+  pptx txt csv md zip jam` (`md` = Markdown, `text/markdown`, added 29 November 2026; the Go server already allows it. `jam` added 8 December 2026: stored and downloaded as `application/octet-stream`, never opened; its content can't be checked like a picture's, so only the extension and size are checked). **Never SVG or HTML** (they can run code in a browser). Other types → 422 on `file`.
+- **Size:** up to **50 MB** per file (raised from 10 MB on 8 December 2026: "send files more than 10 MB"; the server, its proxy and Cloudflare must all let a 50 MB upload through); an empty file → 422 on `file`. At most **30 files** per task or project (422).
   *(Assumptions, BRIEF question 13: the client hasn't said sizes, types or where files are stored.)*
 - Keep the original `name` (≤ 200 letters) for showing it; store the file under a server-made name. Serve downloads with
   `Content-Disposition: attachment` so the browser downloads instead of opening them.

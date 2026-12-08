@@ -9,7 +9,8 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Dialog, PersonName, Mention } from "@/shared/ui";
-import { onlyEmoji, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
+import { isTextFile, onlyEmoji, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
+import { TextFilePreview } from "./text-file-preview";
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
 import { EmojiPanel } from "./emoji-picker";
@@ -112,7 +113,8 @@ export function MessageItem({
   // Mentions are written with the Arabic name (as they were typed), so both names are looked for.
   const mentionNames = m.mentions.flatMap((id) => [people.get(id)?.name ?? "", people.get(id)?.name_en ?? ""]);
   const voices = m.files.filter((f) => f.voice);
-  const files = m.files.filter((f) => !f.voice && !isImage(f.mime));
+  const texts = m.files.filter((f) => !f.voice && !isImage(f.mime) && isTextFile(f.name));
+  const files = m.files.filter((f) => !f.voice && !isImage(f.mime) && !isTextFile(f.name));
   // Pictures show as a preview and open in the viewer (not a download).
   const pictures = m.files.filter((f) => !f.voice && isImage(f.mime));
   const [viewing, setViewing] = useState<number | null>(null);
@@ -233,6 +235,9 @@ export function MessageItem({
           onIndex={setViewing}
           onClose={() => setViewing(null)}
         />
+        {texts.map((f) => (
+          <TextFilePreview key={f.id} file={f} url={stableUrl(f.url)} />
+        ))}
         {files.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {files.map((f) => (
