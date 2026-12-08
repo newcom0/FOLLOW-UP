@@ -17,12 +17,13 @@ import { PROJECT_STATE } from "../project-state";
 import type { ProjectState, ProjectSummary } from "../types";
 
 /**
- * Which projects the list shows (?show=): the ones still running, one state, the ones with late or blocked tasks, or the
- * completed ones. Completed projects are never in the main list (the client, 30 November 2026: "any completed project,
+ * Which projects the list shows (?show=): the ones still running, active or paused ones, the ones with late or blocked
+ * tasks, or the completed ones. Planned projects have no button of their own (Yasser, 8 December 2026); they show
+ * under "All". Completed projects are never in the main list (the client, 30 November 2026: "any completed project,
  * we don't want it to show anywhere, but make a place for them"): they have their own page, ?show=done.
  */
 type Show = "" | ProjectState | "attention";
-const SHOWS: Show[] = ["", "active", "planned", "paused", "done", "attention"];
+const SHOWS: Show[] = ["", "active", "paused", "done", "attention"];
 const fits = (p: ProjectSummary, show: Show) =>
   show === "done" ? p.state === "done" : p.state !== "done" && (!show || (show === "attention" ? p.tasks_late + p.tasks_blocked > 0 : p.state === show));
 
@@ -45,7 +46,7 @@ export function ProjectsPage() {
   const shown = all.filter((p) => fits(p, show));
   const CHOICES: { key: Show; label: string }[] = [
     { key: "", label: tr("الكل", "All") },
-    ...(["active", "planned", "paused"] as const).map((k) => ({ key: k as Show, label: tr(PROJECT_STATE[k].ar, PROJECT_STATE[k].en) })),
+    ...(["active", "paused"] as const).map((k) => ({ key: k as Show, label: tr(PROJECT_STATE[k].ar, PROJECT_STATE[k].en) })),
     { key: "attention", label: tr("تحتاج إلى قرار", "Need a decision") },
   ];
 
