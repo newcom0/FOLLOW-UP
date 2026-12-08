@@ -6,7 +6,7 @@ test("the monitor makes a trial team, adds a new person, rates them with a note,
   await signInAs(page, /هدى ناصر/);
   await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "الفرق التجريبية" })).toBeVisible();
-  await expect(page.getByText(/خاص بك: لا يراه أحد غيرك/)).toBeVisible();
+  await expect(page.getByText(/خاص بك وبالمدير التنفيذي: لا يراه أحد غيركما/)).toBeVisible();
 
   await page.getByRole("button", { name: "فريق تجريبي جديد" }).click();
   const make = page.getByRole("dialog", { name: "فريق تجريبي جديد" });
