@@ -1,6 +1,6 @@
 import { CircleCheck, FileText } from "lucide-react";
 import Link from "next/link";
-import { AttachmentsPanel } from "@/features/attachments";
+import { AttachmentsPanel, MAX_FILE_BYTES, sizeText } from "@/features/attachments";
 import { canAddClosingNotes, ProjectNotes, ReopenProjectButton, type Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
@@ -33,7 +33,7 @@ export function ClosingFile({ project, user, users, onReopened }: { project: Pro
             <FileText size={17} aria-hidden="true" className="text-(--st-done-ink)" />
             {tr("ملفات الإغلاق", "Closing files")}
           </h2>
-          {canAdd && <p className="text-xs text-muted">{tr("أضف تقارير الإغلاق ومحاضر التسليم بصيغة PDF (حتى 10 ميغابايت لكل ملف).", "Add the closing reports and hand-over minutes as PDFs (up to 10 MB each).")}</p>}
+          {canAdd && <p className="text-xs text-muted">{tr(`أضف تقارير الإغلاق ومحاضر التسليم بصيغة PDF (حتى ${sizeText(MAX_FILE_BYTES, "ar")} لكل ملف).`, `Add the closing reports and hand-over minutes as PDFs (up to ${sizeText(MAX_FILE_BYTES, "en")} each).`)}</p>}
           <AttachmentsPanel owner={{ type: "project", id: project.id }} canAdd={canAdd} canManage={isCeo(user) || user.role === "monitor"} />
         </section>
         <ProjectNotes project={project} user={user} people={people} />

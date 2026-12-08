@@ -5,8 +5,17 @@ import { isCeo } from "@/shared/lib/access";
 import { matches } from "@/shared/lib/utils";
 import type { ChatKey, ChatKind, Conversation, MuteFor } from "./types";
 
-/** `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker. */
-export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2 };
+/**
+ * `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker.
+ * `asFile`: a text longer than this is sent as a file, message.txt, like Discord (Ali, 7 December 2026).
+ */
+export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2, asFile: 1000 };
+
+/** A text too long for a message (over `asFile` letters), as the file it is sent as. */
+export const longTextFile = (text: string) => new File([text], "message.txt", { type: "text/plain" });
+
+/** Files whose text the chat shows in the message (the first lines, then all of it): Markdown and plain text. */
+export const isTextFile = (name: string) => /\.(md|txt)$/i.test(name);
 
 const PREFIX: Record<ChatKind, string> = { project: "p", team: "t", direct: "d", group: "g" };
 

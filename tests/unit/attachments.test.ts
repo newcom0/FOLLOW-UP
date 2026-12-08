@@ -41,6 +41,9 @@ describe("the file rules", () => {
     expect(fileProblem({ name: "no-extension", size: 100 })).toBe("type");
     expect(fileProblem({ name: "a.txt", size: 0 })).toBe("empty");
     expect(fileProblem({ name: "a.zip", size: MAX_FILE_BYTES + 1 })).toBe("size");
+    expect(fileProblem({ name: "session.jam", size: 100 })).toBeNull(); // the client, 8 December 2026
+    expect(fileProblem({ name: "big.zip", size: 40 * 1024 * 1024 })).toBeNull(); // 50 MB now, not 10
+    expect(MAX_FILE_BYTES).toBe(50 * 1024 * 1024);
   });
 
   it("writes sizes short", () => {

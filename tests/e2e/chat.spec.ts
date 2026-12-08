@@ -589,4 +589,24 @@ test("a Markdown file (.md) can be sent in a chat and downloaded", async ({ page
   await page.getByRole("button", { name: "أرسل" }).click();
   const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "ملخص الاجتماع" });
   await expect(sent.getByRole("link", { name: /ملاحظات-الاجتماع\.md/ })).toHaveAttribute("download", "ملاحظات-الاجتماع.md");
+  // Its text shows in the message, like Discord (Ali, 7 December 2026).
+  await expect(sent.getByText("- النقطة الأولى")).toBeVisible();
+});
+
+// Ali, 7 December 2026: a text over 1000 characters goes as a file, message.txt, like Discord; its first lines show.
+test("a long text goes as message.txt; the chat shows its first lines and Show all opens the rest", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/p-1");
+  const lines = Array.from({ length: 40 }, (_, i) => `السطر رقم ${i + 1} من تقرير طويل عن سير العمل في المشروع`);
+  const box = page.getByLabel("اكتب رسالة");
+  await box.fill(lines.join("\n"));
+  await expect(page.getByText("سيُرسل كملف message.txt")).toBeVisible();
+  await page.getByRole("button", { name: "أرسل" }).click();
+  await expect(box).toHaveValue("");
+  const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "message.txt" });
+  await expect(sent.getByRole("link", { name: /message\.txt/ })).toHaveAttribute("download", "message.txt");
+  await expect(sent.getByText(/السطر رقم 1 من/)).toBeVisible();
+  await expect(sent.getByText(/السطر رقم 40 من/)).toHaveCount(0);
+  await sent.getByRole("button", { name: /اعرض الكل/ }).click();
+  await expect(sent.getByText(/السطر رقم 40 من/)).toBeVisible();
 });

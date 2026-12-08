@@ -7,7 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn, matches } from "@/shared/lib/utils";
 import { Avatar, errorText, IconButton } from "@/shared/ui";
 import { chatApi } from "../api";
-import { CHAT_LIMITS as L, mentionQuery } from "../rules";
+import { CHAT_LIMITS as L, longTextFile, mentionQuery } from "../rules";
 import type { ChatKey, GifItem, Message } from "../types";
 import type { Outbox } from "./thread";
 import { messageSummary, spokenDuration } from "../voice";
@@ -49,7 +49,7 @@ export function Composer({
   const { tr, lang } = useFmt();
   const [text, setText] = useState("");
   const [mentioned, setMentioned] = useState<User[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
+  const [attached, setFiles] = useState<File[]>([]);
   const [query, setQuery] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -102,6 +102,7 @@ export function Composer({
       if (!pasted.length && !plain) return;
       e.preventDefault();
       if (pasteIsFiles(plain, [...(e.clipboardData?.files ?? [])])) addFiles(pasted);
+      else if (plain.trim().length > L.asFile) addFiles([longTextFile(plain)]);
       else insertText(plain);
       box.current?.focus({ preventScroll: true });
     };
@@ -179,10 +180,14 @@ export function Composer({
   const queue = useRef<Promise<void>>(Promise.resolve());
 
   const send = async () => {
-    const body = text.trim();
-    if ((!body && files.length === 0) || busy) return;
+    const typed = text.trim();
+    if ((!typed && attached.length === 0) || busy) return;
+    // A text longer than L.asFile goes as a file, message.txt, like Discord: the message itself is then empty.
+    const long = typed.length > L.asFile;
+    const body = long ? "" : typed;
+    const files = long ? [...attached, longTextFile(typed)] : attached;
     // A mention counts only if its name is still in the text (it may have been deleted while typing).
-    const mentions = mentioned.filter((u) => body.includes(`@${u.name}`)).map((u) => u.id);
+    const mentions = long ? [] : mentioned.filter((u) => body.includes(`@${u.name}`)).map((u) => u.id);
 
     // Text only: it shows in the chat at once, as sent, and the box is ready for the next one. The server's answer
     // takes its place quietly; if it fails, the message goes away and its text comes back here with the reason.
@@ -275,7 +280,7 @@ export function Composer({
 
   // The CEO may switch voice messages off (advanced settings): then the box only sends text and files.
   const voiceOn = featureOn(live, "voice_messages", me.role);
-  const showMic = voiceOn && ((!text.trim() && files.length === 0) || voiceState === "recording" || voiceState === "asking");
+  const showMic = voiceOn && ((!text.trim() && attached.length === 0) || voiceState === "recording" || voiceState === "asking");
 
   return (
     <div className={cn("relative flex flex-col gap-2 border-t border-line p-3 transition-colors", dropping && "bg-accent-soft")}>
@@ -294,12 +299,15 @@ export function Composer({
           </button>
         </div>
       )}
-      {files.length > 0 && (
+      {attached.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
-          {files.map((f, i) => (
+          {attached.map((f, i) => (
             <FileChip key={`${f.name}-${f.size}-${i}`} file={f} onRemove={() => setFiles((l) => l.filter((_, j) => j !== i))} label={tr(`أزل ${f.name}`, `Remove ${f.name}`)} />
           ))}
         </ul>
+      )}
+      {text.trim().length > L.asFile && (
+        <p className="text-xs text-muted">{tr(`النص أطول من ${L.asFile} حرف، فسيُرسل كملف message.txt.`, `The text is longer than ${L.asFile} characters, so it is sent as a file, message.txt.`)}</p>
       )}
       {(error || micError) && (
         <p role="alert" className="text-xs leading-relaxed text-danger">
@@ -385,9 +393,15 @@ export function Composer({
                 // A picture or file on the clipboard joins the message as a file, also when its only text is its own
                 // path or address (Windows' GIF panel, the file explorer). Text pastes as usual, so copying from Word,
                 // which puts both text and a picture of it, pastes the text.
-                if (!pasteIsFiles(e.clipboardData.getData("text/plain"), [...e.clipboardData.files])) return;
-                e.preventDefault();
-                addFiles(pastedFiles(e.clipboardData));
+                const plain = e.clipboardData.getData("text/plain");
+                if (pasteIsFiles(plain, [...e.clipboardData.files])) {
+                  e.preventDefault();
+                  addFiles(pastedFiles(e.clipboardData));
+                } else if (plain.trim().length > L.asFile) {
+                  // A long text pasted joins the message as message.txt, like Discord.
+                  e.preventDefault();
+                  addFiles([longTextFile(plain)]);
+                }
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -414,7 +428,7 @@ export function Composer({
             onDrag={setDrag}
           />
         ) : (
-          <IconButton key="send" label={tr("أرسل", "Send")} onClick={send} disabled={busy || (!text.trim() && !files.length)} className="size-10 bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-50">
+          <IconButton key="send" label={tr("أرسل", "Send")} onClick={send} disabled={busy || (!text.trim() && !attached.length)} className="size-10 bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-50">
             <Send size={17} aria-hidden="true" className="rtl:-scale-x-100" />
           </IconButton>
         )}
