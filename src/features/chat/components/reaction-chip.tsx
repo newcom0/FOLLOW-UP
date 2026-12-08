@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, PersonName } from "@/shared/ui";
+import { Avatar, Emoji, PersonName } from "@/shared/ui";
 import type { Reaction } from "../types";
 
 const HOVER_OPEN = 280;
@@ -112,8 +112,8 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
           open && "border-accent/60",
         )}
       >
-        <span aria-hidden="true" className="text-[15px] leading-none">
-          {reaction.emoji}
+        <span aria-hidden="true" className="flex text-[15px] leading-none">
+          <Emoji emoji={reaction.emoji} className="size-[18px] align-baseline" />
         </span>
         <span aria-hidden="true" className="text-xs font-semibold tabular-nums">
           {num(reaction.user_ids.length)}
@@ -130,8 +130,8 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
           )}
         >
           <p className="flex items-center gap-2 border-b border-line px-3 pt-1 pb-2 text-xs text-muted">
-            <span aria-hidden="true" className="text-xl leading-none">
-              {reaction.emoji}
+            <span aria-hidden="true" className="flex text-xl leading-none">
+              <Emoji emoji={reaction.emoji} className="size-6 align-baseline" />
             </span>
             {tr(`عدد المتفاعلين: ${num(reaction.user_ids.length)}`, `${reaction.user_ids.length} reacted`)}
           </p>

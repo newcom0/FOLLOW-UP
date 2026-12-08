@@ -8,7 +8,7 @@ import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LoadingBlock, Pill, Skeleton } from "@/shared/ui";
+import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
 import { canManageAnnouncement, canPostAnnouncements } from "../rules";
@@ -75,7 +75,7 @@ export function AnnouncementsPage() {
                     </span>
                     {a.body && (
                       <span dir="auto" className="line-clamp-2 text-sm text-muted">
-                        {a.body}
+                        <EmojiText text={a.body} />
                       </span>
                     )}
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">

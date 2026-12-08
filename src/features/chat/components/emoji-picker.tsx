@@ -2,7 +2,7 @@ import { Clock3, Smile } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { IconButton } from "@/shared/ui";
+import { Emoji, IconButton } from "@/shared/ui";
 import { EMOJI_GROUPS, readRecent, saveRecent, withRecent } from "../emoji";
 
 /**
@@ -87,7 +87,7 @@ export function EmojiPanel({ onPick }: { onPick: (emoji: string) => void }) {
             onClick={() => setGroup(g.id)}
             className={cn("flex h-9 flex-1 items-center justify-center rounded-t-lg border-b-2 text-lg transition-colors", g.id === shown.id ? "border-accent bg-card" : "border-transparent opacity-70 hover:bg-card hover:opacity-100")}
           >
-            {g.id === "recent" ? <Clock3 size={16} aria-hidden="true" className="text-muted" /> : <span aria-hidden="true">{g.icon}</span>}
+            {g.id === "recent" ? <Clock3 size={16} aria-hidden="true" className="text-muted" /> : <Emoji emoji={g.icon} className="size-5 align-baseline" />}
           </button>
         ))}
       </div>
@@ -95,7 +95,7 @@ export function EmojiPanel({ onPick }: { onPick: (emoji: string) => void }) {
       <div role="tabpanel" aria-label={lang === "en" ? shown.en : shown.ar} className="grid max-h-56 grid-cols-8 gap-0.5 overflow-y-auto px-2 pb-2">
         {shown.emoji.map((e) => (
           <button key={e} type="button" onClick={() => pick(e)} aria-label={e} className="flex aspect-square items-center justify-center rounded-lg text-2xl leading-none transition-transform hover:scale-110 hover:bg-chip focus-visible:bg-chip">
-            {e}
+            <Emoji emoji={e} className="size-7 align-baseline" />
           </button>
         ))}
       </div>

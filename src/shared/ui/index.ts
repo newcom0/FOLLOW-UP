@@ -21,3 +21,4 @@ export { Greeting, greetingFor } from "./greeting";
 export { PrintButton, printPart } from "./print-button";
 export { LightThreads, Frost } from "./light-threads";
 export { TONE_CLASS, PRIORITY, avatarClass } from "./tones";
+export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";

@@ -9,7 +9,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, Dialog, ErrorBox, LoadingBlock, Pill, Skeleton, errorText, useToast, PersonName } from "@/shared/ui";
+import { Avatar, Button, Dialog, EmojiText, ErrorBox, LoadingBlock, Pill, Skeleton, errorText, useToast, PersonName } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { canManageAnnouncement } from "../rules";
 import type { Announcement } from "../types";
@@ -77,7 +77,7 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
         </div>
         {a.body && (
           <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
-            {a.body}
+            <EmojiText text={a.body} />
           </p>
         )}
         {canManageAnnouncement(user, a) && (

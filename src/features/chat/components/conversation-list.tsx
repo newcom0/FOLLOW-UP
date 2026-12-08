@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar } from "@/shared/ui";
+import { Avatar, EmojiText } from "@/shared/ui";
 import { chatTitle, isMuted } from "../rules";
 import type { Conversation } from "../types";
 import { messageSummary } from "../voice";
@@ -65,7 +65,7 @@ export function ConversationList({ list, people, me, active }: { list: Conversat
                 </span>
                 <span className="flex items-center gap-2">
                   <span dir="auto" className={cn("flex-1 truncate text-xs", c.unread ? "text-text" : "text-muted")}>
-                    {preview}
+                    <EmojiText text={preview} />
                   </span>
                   {c.unread > 0 && (
                     <span className={cn("rounded-full px-1.5 text-[11px] leading-5 font-semibold", isMuted(c) ? "bg-chip text-muted" : "bg-accent text-on-accent")}>

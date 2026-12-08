@@ -306,15 +306,18 @@ test("emoji: the picker puts them where the cursor is, remembers the last ones, 
   await page.keyboard.press("Escape");
   await expect(picker).toBeHidden();
   await box.press("Enter");
-  await expect(page.getByRole("list", { name: "الرسائل" }).getByText("تم👍")).toBeVisible();
+  // The emoji is drawn as a 3D picture (the same on every device), its text kept as the picture's name.
+  const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "تم" }).last();
+  await expect(sent.getByRole("img", { name: "👍" })).toHaveAttribute("src", "/emoji/1f44d.webp");
+  await expect(sent.getByRole("img", { name: "👍" })).toHaveJSProperty("complete", true);
 
   // Next time the emoji used last come first; a message of emoji only is shown large.
   await page.getByRole("button", { name: "أضف رمزاً تعبيرياً" }).click();
   await expect(picker.getByRole("tab", { name: "المستخدمة مؤخراً" })).toHaveAttribute("aria-selected", "true");
   await picker.getByRole("button", { name: "👍", exact: true }).click();
   await page.getByRole("button", { name: "أرسل" }).click();
-  const big = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").last().getByText("👍", { exact: true });
-  await expect(big).toHaveClass(/text-4xl/);
+  const big = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").last().getByRole("img", { name: "👍" });
+  await expect(big.locator("xpath=..")).toHaveClass(/text-4xl/);
 });
 
 test("Ctrl+C on a picture in the chat, then Ctrl+V: it is attached to the next message, even with the cursor outside the box", async ({ page, context }) => {

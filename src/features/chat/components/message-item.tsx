@@ -8,7 +8,7 @@ import { splitCodes } from "@/shared/lib/codes";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, PersonName, Mention } from "@/shared/ui";
+import { Avatar, Dialog, Emoji, EmojiText, PersonName, Mention } from "@/shared/ui";
 import { isTextFile, onlyEmoji, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
 import { TextFilePreview } from "./text-file-preview";
 import type { Message } from "../types";
@@ -173,7 +173,7 @@ export function MessageItem({
                   {splitLinks(part).map((bit, j) =>
                   typeof bit === "string" ? (
                     // "TSK-104", "BUG-3", "PRJ-1" in the text open what they name.
-                    splitCodes(bit).map((c, k) => (typeof c === "string" ? c : <CodeLink key={`${i}-${j}-${k}`} {...c} />))
+                    splitCodes(bit).map((c, k) => (typeof c === "string" ? <EmojiText key={`t-${i}-${j}-${k}`} text={c} /> : <CodeLink key={`${i}-${j}-${k}`} {...c} />))
                   ) : (
                     <a key={`${i}-${j}`} href={bit.href} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="font-medium break-all text-accent-ink underline decoration-accent/40 underline-offset-2 hover:decoration-accent">
                       {bit.link}
@@ -290,7 +290,7 @@ export function MessageItem({
                 aria-pressed={myReaction === e}
                 className={cn("flex size-9 items-center justify-center rounded-full text-xl transition-colors hover:bg-chip", myReaction === e && "bg-accent-soft")}
               >
-                {e}
+                <Emoji emoji={e} className="size-6 align-baseline" />
               </button>
             ))}
             <button type="button" onClick={() => setAllEmoji(true)} aria-label={tr("رمز آخر", "Another emoji")} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-chip hover:text-text">
