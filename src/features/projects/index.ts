@@ -2,9 +2,10 @@
 export { projectsApi, type ProjectsApi } from "./api";
 export { PROJECT_STATE } from "./project-state";
 export { countTasks, groupByStatus, isDone, keysOfTone, lateDays, plannedRatio, type ProjectCounts } from "./counts";
-export { canAddClosingNotes, canChangePm, canCreateProject, canDeleteClosingNote, canEndProject, canManageProject, canRenameProject, canReopenProject } from "./rules";
+export { canAddClosingNotes, canChangeLeader, canChangePm, canCreateProject, canDeleteClosingNote, canEndProject, canManageProject, canRenameProject, canReopenProject } from "./rules";
 export { ReopenProjectButton } from "./components/reopen-project-button";
 export { RenameProjectButton } from "./components/rename-project-button";
+export { ChangeLeaderButton } from "./components/change-leader-button";
 export { ProjectNotes } from "./components/project-notes";
 export { EndProjectButton } from "./components/end-project-button";
 export { canCloseSprint, currentSprint, isClosed, moveTargets, sprintNumbers, type SprintNumbers } from "./sprints";

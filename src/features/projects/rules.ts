@@ -76,6 +76,15 @@ export function canChangePm(user: Pick<User, "role">) {
   return isCeo(user);
 }
 
+/**
+ * Change who runs a project (its `pm_id`, "المسؤول"): the CEO on any project, and the monitoring officer on the projects
+ * she created, whenever she wants (the client, 8 December 2026). She may choose the same people as when creating
+ * (mayLeadNewProject: a department manager, a team leader, or the CEO).
+ */
+export function canChangeLeader(user: Pick<User, "id" | "role">, project: { created_by?: number }) {
+  return canChangePm(user) || (user.role === "monitor" && project.created_by === user.id);
+}
+
 /** The seven base statuses (the brief): every project keeps them; they can't be renamed or removed. */
 export const BASE_STATUS_KEYS = new Set(DEFAULT_STATUSES.map((s) => s.key));
 export const isBaseStatus = (key: string | undefined) => !!key && BASE_STATUS_KEYS.has(key);

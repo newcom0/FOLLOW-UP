@@ -28,6 +28,8 @@ export interface Project {
   statuses: TaskStatus[];
   /** The project's phases, in order. Empty when the project doesn't use phases. */
   phases: Phase[];
+  /** Who created it (set by the server; may be missing on projects made before 8 December 2026). */
+  created_by?: number;
 }
 
 /** A project in a list, with its counts (worked out by the server). */

@@ -164,3 +164,21 @@ test("the monitoring officer opens a completed project again; it is back among t
   await page.goto("/");
   await expect(page.getByRole("link", { name: "بوابة الموظفين" })).toBeVisible();
 });
+
+// The client, 8 December 2026: the monitor changes the leader (المسؤول) of a project she created, whenever she wants.
+test("the monitoring officer changes the leader of a project she created; not of one she didn't", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/projects/3");
+  await page.getByRole("button", { name: "غيّر المسؤول" }).click();
+  const dialog = page.getByRole("dialog", { name: "مسؤول المشروع" });
+  await dialog.getByLabel("المسؤول", { exact: true }).selectOption({ label: "مصطفى جواد" });
+  await dialog.getByLabel("السبب (اختياري)").fill("قائد الفريق أقرب إلى العمل");
+  await dialog.getByRole("button", { name: "احفظ" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("تغيّر مسؤول المشروع.")).toBeVisible();
+
+  // A project the CEO created: no button for her.
+  await page.goto("/projects/1");
+  await expect(page.getByRole("heading", { level: 1, name: /منصة الحجز الإلكتروني/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "غيّر المسؤول" })).toHaveCount(0);
+});
