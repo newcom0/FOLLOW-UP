@@ -65,6 +65,7 @@ test("the monitor makes a trial team, adds a new person, rates them with a note,
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /أحمد كريم/ }).click();
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية" })).toHaveCount(0);
   await page.goto("/trials");
   await expect(page.getByText("هذه الصفحة لمسؤول المتابعة والتقييم")).toBeVisible();
