@@ -8,7 +8,7 @@ test("the CEO sees every project; an employee only their own", async ({ page }) 
   const choices = page.getByRole("group", { name: "عرض المشاريع" });
   await expect(choices.getByRole("button", { name: /^نشط/ })).toBeVisible();
   await expect(choices.getByRole("button", { name: /مخطط له/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /PRJ-3/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /حملة التسويق الشتوية/ })).toBeVisible();
 
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
