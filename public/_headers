@@ -24,3 +24,6 @@
 # The app icons: kept a day (they change only with the logo).
 /icons/*
   Cache-Control: public, max-age=86400
+# The emoji pictures (scripts/make-emoji.mjs): kept 30 days; they change only when the set is made again.
+/emoji/*
+  Cache-Control: public, max-age=2592000
