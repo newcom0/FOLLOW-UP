@@ -33,7 +33,7 @@ export const BOOT_SCRIPT = `(function () {
     // "black" was a third mode until 7 December 2026: it is night now.
     if (t === "dark" || t === "black" || (t === null && window.matchMedia("(prefers-color-scheme: dark)").matches)) d.classList.add("dark");
     var th = localStorage.getItem("${PALETTE_KEY}");
-    if (th === "teal" || th === "amber" || th === "indigo") d.setAttribute("data-theme", th);
+    if (th === "teal" || th === "amber" || th === "olive") d.setAttribute("data-theme", th);
     var p = location.pathname;
     if (p === "/login" || p === "/login/") {
       if (l === "en" || sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}")) d.setAttribute("data-hold", "");

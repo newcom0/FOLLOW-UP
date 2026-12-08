@@ -192,26 +192,26 @@
   --st-progress: #3a2a12; --st-progress-ink: #ffd28a; --av-1: #3a2a12; --av-1-ink: #ffd28a;
 }
 
-/* Indigo and lime (colorhunt.co/palette/1c0770261cc13a9afff1ff5e): #1C0770, #261CC1, #3A9AFF, #F1FF5E. Lime is too
-   light for text on white, so by day it only marks the logo; at night it is the accent. */
-[data-theme="indigo"] {
-  --bg: #f6f7fc; --card: #ffffff; --card-2: #f7f8fd; --chip: #e4e8ff;
-  --text: #140a46; --muted: #4d4a78; --faint: #5f5c88; --line: #e1e3f2; --line-strong: #8fb8ff;
-  --brand-a: #261cc1; --brand-b: #3a9aff; --brand-c: #9cc8ff; --brand-d: #f1ff5e;
-  --accent: #261cc1; --accent-hover: #1c0770; --accent-soft: #e4e8ff; --accent-ink: #1c0770; --on-accent: #ffffff;
-  --st-progress: #e4e8ff; --st-progress-ink: #261cc1; --av-1: #e4e8ff; --av-1-ink: #1c0770;
-  --scene-top: #07031f; --scene-mid: #110850; --scene-low: #1c0770;
-  --scene-glow: 241 255 94; --scene-glow-2: 58 154 255; --scene-glow-3: 38 28 193;
-  --ridge-far: #170c5a; --ridge-near: #07031f; --hero-tint: #f1ff5e; --hero-soft: #d6dcff; --hero-btn-ink: #1c0770;
-  --banner-1: #1c0770; --banner-2: #261cc1; --banner-3: #3a9aff;
-  --desk-1: #2a1c9c; --desk-2: #1a0d6e; --desk-3: #0e0645; --desk-shadow: 14 6 69;
+/* Olive and sand (8 December 2026, in place of indigo and lime): a quiet olive green by day, with sand in the logo
+   and the scenes; at night a soft sage accent on deep olive. */
+[data-theme="olive"] {
+  --bg: #f7f7f2; --card: #ffffff; --card-2: #f8f8f3; --chip: #e6ecd8;
+  --text: #1c2416; --muted: #545e4b; --faint: #656f5b; --line: #e3e6da; --line-strong: #a9b98c;
+  --brand-a: #3f5f2a; --brand-b: #6f8f45; --brand-c: #b9c98f; --brand-d: #e9dcc0;
+  --accent: #3f5f2a; --accent-hover: #2f4a1f; --accent-soft: #e6ecd8; --accent-ink: #2f4a1f; --on-accent: #ffffff;
+  --st-progress: #e6ecd8; --st-progress-ink: #2f4a1f; --av-1: #e6ecd8; --av-1-ink: #2f4a1f;
+  --scene-top: #0c1209; --scene-mid: #172212; --scene-low: #26361b;
+  --scene-glow: 233 220 192; --scene-glow-2: 185 201 143; --scene-glow-3: 63 95 42;
+  --ridge-far: #1c2a15; --ridge-near: #0c1209; --hero-tint: #efe3c6; --hero-soft: #dfe3d2; --hero-btn-ink: #1c2a10;
+  --banner-1: #1f3016; --banner-2: #3f5f2a; --banner-3: #6f8f45;
+  --desk-1: #34482a; --desk-2: #1f2c18; --desk-3: #11190d; --desk-shadow: 12 20 8;
 }
-.dark[data-theme="indigo"] {
-  --bg: #0a0526; --card: #120a3a; --card-2: #0e0730; --chip: #1f1658;
-  --text: #eef0ff; --muted: #b0b2dc; --faint: #9a9cc8; --line: #241a5e; --line-strong: #3a9aff;
-  --brand-a: #f1ff5e; --brand-b: #3a9aff; --brand-c: #261cc1; --brand-d: #1f1658;
-  --accent: #f1ff5e; --accent-hover: #f7ffa6; --accent-soft: #2a1f8a; --accent-ink: #f1ff5e; --on-accent: #1c0770;
-  --st-progress: #261c7a; --st-progress-ink: #c9d6ff; --av-1: #2a1f8a; --av-1-ink: #f1ff5e;
+.dark[data-theme="olive"] {
+  --bg: #0f130c; --card: #171d13; --card-2: #13180f; --chip: #222a1c;
+  --text: #eef1e6; --muted: #b6bda8; --faint: #9fa792; --line: #283022; --line-strong: #6f8f45;
+  --brand-a: #d8c79a; --brand-b: #a9c17a; --brand-c: #5f7d3a; --brand-d: #2a3320;
+  --accent: #b5cf86; --accent-hover: #d2e4ad; --accent-soft: #2c3a1f; --accent-ink: #d2e4ad; --on-accent: #1a260f;
+  --st-progress: #2c3a1f; --st-progress-ink: #d2e4ad; --av-1: #2c3a1f; --av-1-ink: #d2e4ad;
 }
 
 /* The fallback while Readex Pro loads: Arial with Readex Pro's width, height and spacing (the numbers next/font uses,
