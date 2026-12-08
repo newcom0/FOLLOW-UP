@@ -10,7 +10,7 @@ import type { Project } from "../types";
 /**
  * "End the project": its state becomes "done", with an optional reason that goes in its history. For the CEO, the
  * monitoring officer (the client, 29 November 2026: "she can end the projects when she wants") and whoever runs it.
- * Shown only while the project hasn't ended. Asks first: the project's lead can open it again from its settings.
+ * Shown only while the project hasn't ended. Asks first: the same people can open it again from its page (ReopenProjectButton).
  */
 export function EndProjectButton({ project, user, onDone }: { project: Project; user: User; onDone: () => void }) {
   const { tr } = useFmt();
@@ -61,8 +61,8 @@ export function EndProjectButton({ project, user, onDone }: { project: Project; 
         <div className="flex flex-col gap-3">
           <p className="text-sm leading-relaxed text-muted">
             {tr(
-              `ستصبح حالة «${project.name}» «مكتمل»، ويُسجَّل ذلك في سجل المشروع. تبقى مهامه وملفاته كما هي، ويمكن لمسؤول المشروع إعادة فتحه من إعداداته.`,
-              `"${project.name_en || project.name}" will be marked as done, and this goes in its history. Its tasks and files stay as they are, and its lead can open it again from its settings.`,
+              `ستصبح حالة «${project.name}» «مكتمل»، ويُسجَّل ذلك في سجل المشروع. تبقى مهامه وملفاته كما هي، ويمكن إعادة فتحه من صفحته.`,
+              `"${project.name_en || project.name}" will be marked as done, and this goes in its history. Its tasks and files stay as they are, and it can be opened again from its page.`,
             )}
           </p>
           <Field label={tr("السبب (اختياري)", "Reason (optional)")} htmlFor="end-note" error={error}>

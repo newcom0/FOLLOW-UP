@@ -155,7 +155,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
       </div>
 
       {/* A completed project: the green banner and its closing file (PDFs and notes). */}
-      {project.state === "done" && <ClosingFile project={project} user={user} users={users} />}
+      {project.state === "done" && <ClosingFile project={project} user={user} users={users} onReopened={reload} />}
 
       {project.state !== "done" && (counts.late > 0 || counts.blocked > 0) && (
         <p role="status" className="rounded-lg bg-danger-soft px-4 py-2.5 text-[13px] text-danger">

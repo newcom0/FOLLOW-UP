@@ -26,6 +26,7 @@ export interface ProjectsApi {
   updateProject(id: number, patch: ProjectPatch): Promise<Project>;
   /** End the project (state "done"), with an optional reason: the CEO, the monitoring officer, or who runs it. */
   endProject(id: number, note?: string): Promise<Project>;
+  reopenProject(id: number, note?: string): Promise<Project>;
   /** The notes on a completed project, oldest first (everyone who may see the project). */
   notes(projectId: number): Promise<ProjectNote[]>;
   /** Adds a note to a completed project: the monitoring officer and the CEO. */
@@ -59,6 +60,7 @@ export const projectsHttp: ProjectsApi = {
   createProject: (input) => data(http.post<Project>("/projects", input)),
   updateProject: (id, patch) => data(http.patch<Project>(`/projects/${id}`, patch)),
   endProject: (id, note) => data(http.post<Project>(`/projects/${id}/end`, { note })),
+  reopenProject: (id, note) => data(http.post<Project>(`/projects/${id}/reopen`, { note })),
   notes: (projectId) => data(http.get<ProjectNote[]>(`/projects/${projectId}/notes`)),
   addNote: (projectId, body) => data(http.post<ProjectNote>(`/projects/${projectId}/notes`, { body })),
   deleteNote: (noteId) => data(http.delete<void>(`/project-notes/${noteId}`)),
