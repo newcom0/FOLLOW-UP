@@ -48,14 +48,24 @@ test("the monitor makes a trial team, adds a new person, rates them with a note,
   await send.getByRole("button", { name: "أرسل", exact: true }).click();
   await expect(page.getByText(/أُرسل التقرير إلى المدير التنفيذي/)).toBeVisible();
 
-  // The CEO gets the report in her inbox, but not the trial teams themselves.
+  // The CEO gets the report in the inbox, and since 8 December 2026 opens the trial teams too (no "Send" for him).
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية" })).toHaveCount(0);
   await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الوارد", exact: true }).click();
   await expect(page.getByRole("list", { name: "الوارد" }).getByRole("button", { name: "تقرير الفريق التجريبي: فريق تطبيق الجوال" })).toBeVisible();
+  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية" }).click();
+  await expect(page.getByText("فرق مسؤول المتابعة التجريبية")).toBeVisible();
+  await page.getByRole("list", { name: "الفرق التجريبية" }).getByRole("button", { name: /فريق تطبيق الجوال/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /فريق تطبيق الجوال/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "أرسل إلى المدير التنفيذي" })).toHaveCount(0);
+
+  // Anyone else still doesn't: the department manager.
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await page.getByRole("button", { name: /أحمد كريم/ }).click();
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية" })).toHaveCount(0);
   await page.goto("/trials");
   await expect(page.getByText("هذه الصفحة لمسؤول المتابعة والتقييم")).toBeVisible();
 });

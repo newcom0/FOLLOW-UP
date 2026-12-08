@@ -4,6 +4,7 @@
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, nowIso, wait } from "@/mock/helpers";
 import type { User } from "@/shared/api/types";
+import { isCeo } from "@/shared/lib/access";
 import { isRealDay } from "@/shared/lib/birthday";
 import { today } from "@/shared/lib/utils";
 import type { TrialsApi } from "./api";
@@ -18,13 +19,13 @@ const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 function monitor(): User {
   const user = currentUser();
-  if (!canUseTrials(user)) return fail(403, "FORBIDDEN", "الفرق التجريبية لمسؤول المتابعة فقط.", "Trial teams are for the monitoring officer only.");
+  if (!canUseTrials(user)) return fail(403, "FORBIDDEN", "الفرق التجريبية لمسؤول المتابعة والمدير التنفيذي فقط.", "Trial teams are for the monitoring officer and the CEO only.");
   return user;
 }
 
-/** Her own trial team; anyone else's answers "not found". */
+/** Her own trial team (the CEO: any monitor's); anyone else's answers "not found". */
 function teamOf(user: User, id: number): TrialTeam {
-  const team = store().teams.find((t) => t.id === id && t.created_by === user.id);
+  const team = store().teams.find((t) => t.id === id && (t.created_by === user.id || isCeo(user)));
   if (!team) return fail(404, "NOT_FOUND", "لم يُعثر على الفريق التجريبي.", "Trial team not found.");
   return team;
 }
@@ -72,7 +73,7 @@ export const trialsMock: TrialsApi = {
     const user = monitor();
     const { teams, members, entries } = store();
     const rows: TrialTeamRow[] = teams
-      .filter((t) => t.created_by === user.id)
+      .filter((t) => t.created_by === user.id || isCeo(user))
       .map((t) => {
         const people = members.filter((m) => m.team_id === t.id);
         const ids = new Set(people.map((m) => m.id));

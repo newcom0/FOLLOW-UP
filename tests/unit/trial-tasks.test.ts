@@ -90,11 +90,13 @@ describe("tasks on a trial team", () => {
     expect(await field(trialsMock.updateTask(task.id, { status: "late" as never }))).toEqual(["status"]);
   });
 
-  it("is hers alone: the CEO and an employee get 403, another monitoring officer 404", async () => {
+  it("hers and the CEO's: an employee gets 403, another monitoring officer 404", async () => {
     as(3);
     const team = await trialsMock.createTeam({ name: "فريق", started_on: day(0) });
     const task = await trialsMock.addTask(team.id, { title: "x" });
-    for (const id of [1, 5]) {
+    as(1); // the CEO, since 8 December 2026
+    expect((await trialsMock.updateTask(task.id, { status: "done" })).status).toBe("done");
+    for (const id of [5]) {
       as(id);
       expect((await fails(trialsMock.addTask(team.id, { title: "y" })))?.status).toBe(403);
       expect((await fails(trialsMock.updateTask(task.id, { status: "done" })))?.status).toBe(403);
@@ -147,10 +149,10 @@ describe("deleting a trial team (the client, 7 December 2026)", () => {
     expect((await fails(trialsMock.team(team.id)))?.status).toBe(404);
   });
 
-  it("only hers: the CEO and an employee get 403, another monitoring officer 404, and nothing is deleted", async () => {
+  it("only hers and the CEO's: an employee gets 403, another monitoring officer 404, and nothing is deleted", async () => {
     as(3);
     const team = await trialsMock.createTeam({ name: "فريق", started_on: day(0) });
-    for (const id of [1, 5]) {
+    for (const id of [5]) {
       as(id);
       expect((await fails(trialsMock.removeTeam(team.id)))?.status).toBe(403);
     }
