@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useQueryParam } from "@/shared/lib/query-param";
+import { isCeo } from "@/shared/lib/access";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, daysBetween, today } from "@/shared/lib/utils";
@@ -20,10 +21,13 @@ import type { TrialMember, TrialTeam, TrialTeamDetail, TrialTeamRow } from "../t
 /** The line that says whose this page is (on the list and on each team). */
 function PrivateNote() {
   const { tr } = useFmt();
+  const me = useUser();
   return (
     <p className="flex items-center gap-1.5 text-sm text-muted print:hidden">
       <Lock size={14} aria-hidden="true" className="shrink-0 text-accent" />
-      {tr("خاص بك: لا يراه أحد غيرك، ولا المدير التنفيذي، إلا ما ترسله إليه.", "Yours only: nobody else sees it, not even the CEO, except what you send.")}
+      {isCeo(me)
+        ? tr("فرق مسؤول المتابعة التجريبية: لا يراها أحد غيركما.", "The monitoring officer's trial teams: only the two of you see them.")
+        : tr("خاص بك وبالمدير التنفيذي: لا يراه أحد غيركما.", "Yours and the CEO's: nobody else sees it.")}
     </p>
   );
 }
@@ -38,7 +42,7 @@ export function TrialsPage() {
   usePageTitle(tr("الفرق التجريبية", "Trial teams"));
   const me = useUser();
   const [team, setTeam] = useQueryParam<string>("team", "");
-  if (!canUseTrials(me)) return <Empty title={tr("هذه الصفحة لمسؤول المتابعة والتقييم", "This page is for the monitoring officer")} />;
+  if (!canUseTrials(me)) return <Empty title={tr("هذه الصفحة لمسؤول المتابعة والتقييم والمدير التنفيذي", "This page is for the monitoring officer and the CEO")} />;
   return team ? <TeamView id={Number(team)} onBack={() => setTeam("")} /> : <TeamList onOpen={(id) => setTeam(String(id))} />;
 }
 
@@ -137,6 +141,7 @@ function TeamCard({ row, onOpen, num, day }: { row: TrialTeamRow; onOpen: () => 
 function TeamView({ id, onBack }: { id: number; onBack: () => void }) {
   const { tr, num, day, ago } = useFmt();
   const toast = useToast();
+  const me = useUser();
   const load = useLoad(() => trialsApi.team(id), [id]);
   const paper = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
@@ -209,10 +214,13 @@ function TeamView({ id, onBack }: { id: number; onBack: () => void }) {
               <UserPlus size={16} aria-hidden="true" />
               {tr("عضو جديد", "New member")}
             </Button>
-            <Button pill variant="secondary" onClick={() => setSending(true)}>
-              <Send size={15} aria-hidden="true" />
-              {tr("أرسل إلى المدير التنفيذي", "Send to the CEO")}
-            </Button>
+            {/* The CEO sees the team here already: nothing to send to himself. */}
+            {!isCeo(me) && (
+              <Button pill variant="secondary" onClick={() => setSending(true)}>
+                <Send size={15} aria-hidden="true" />
+                {tr("أرسل إلى المدير التنفيذي", "Send to the CEO")}
+              </Button>
+            )}
             <PrintButton target={() => paper.current} label={tr("PDF أو طباعة", "PDF or print")} />
           </div>
         </div>

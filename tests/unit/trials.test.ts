@@ -37,7 +37,8 @@ beforeEach(() => {
 describe("the rules", () => {
   it("only the monitoring officer: not the CEO, not anyone else", () => {
     expect(canUseTrials({ role: "monitor" })).toBe(true);
-    for (const role of ["ceo", "pm", "lead", "employee", "admin"] as const) expect(canUseTrials({ role })).toBe(false);
+    expect(canUseTrials({ role: "ceo" })).toBe(true); // 8 December 2026: "let the CEO see the trial teams"
+    for (const role of ["pm", "lead", "employee", "admin"] as const) expect(canUseTrials({ role })).toBe(false);
   });
 
   it("averages to one decimal, written without a needless .0", () => {
@@ -73,10 +74,13 @@ describe("a trial team", () => {
     expect(row).toMatchObject({ members: 2, average: 4.5, entries: 3, accepted: 1 });
   });
 
-  it("is hers alone: the CEO, another job, or another monitoring officer gets nothing", async () => {
+  it("hers and the CEO's: the CEO sees it; another job or another monitoring officer gets nothing", async () => {
     as(3);
     const team = await trialsMock.createTeam({ name: "فريق", started_on: day(0) });
-    for (const id of [1, 5, 8]) {
+    as(1);
+    expect((await trialsMock.teams()).map((t) => t.id)).toContain(team.id);
+    expect((await trialsMock.team(team.id)).team.name).toBe("فريق");
+    for (const id of [5, 8]) {
       as(id);
       expect((await fails(trialsMock.teams()))?.status).toBe(403);
       expect((await fails(trialsMock.team(team.id)))?.status).toBe(403);

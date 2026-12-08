@@ -116,7 +116,7 @@ export const NAV: NavItem[] = [
   // The monitor adds accounts here (from her account menu: the top bar is full); the CEO and the admin have the whole
   // administration page instead.
   // The monitoring officer's own trial teams: nobody else sees them, not even the CEO (the client).
-  { key: "trials", ar: "الفرق التجريبية", en: "Trial teams", href: "/trials", roles: ["monitor"], ready: true, notForCeo: true },
+  { key: "trials", ar: "الفرق التجريبية", en: "Trial teams", href: "/trials", roles: ["monitor", "ceo"], ready: true },
   { key: "users", ar: "المستخدمون", en: "Users", href: "/users", roles: ["monitor"], ready: true, notForCeo: true, inAccountMenu: true },
   { key: "inbox", ar: "الوارد", en: "Inbox", href: "/inbox", roles: ["ceo"], ready: true },
   { key: "requests", ar: "طلباتي", en: "My requests", href: "/requests", roles: ["pm", "monitor", "lead", "employee", "admin"], ready: true, notForCeo: true },

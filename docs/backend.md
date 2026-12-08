@@ -1726,9 +1726,11 @@ it she rates them and adds notes; she can make a PDF or send it to the CEO; usua
 else can see it". Shapes: `src/features/trials/types.ts`; rules: `src/features/trials/rules.ts`; the demo backend:
 `src/features/trials/mock.ts`; tests: `tests/unit/trials.test.ts`, `tests/e2e/trials.spec.ts`.
 
-**Who.** Only the role `monitor` (anyone else: **403**, the CEO too: the one agreed exception to the CEO rule, written
-in `tests/unit/ceo-rule.test.ts`). Each trial team belongs to the monitor who made it (`created_by`): another
-monitor's answers **404** (nobody learns which exist). The CEO sees only what the monitor sends her (below).
+**Who.** The roles `monitor` and `ceo` (anyone else: **403**). Each trial team belongs to the monitor who made it
+(`created_by`): another monitor's answers **404** (nobody learns which exist). **The `ceo` sees and works on every
+monitor's trial teams** (the client, 8 December 2026: "let the CEO see the trial teams"; until then the CEO got 403 here,
+the one exception to the CEO rule): `GET /trials` lists all of them, and every call below works for the CEO on any team,
+like for its monitor. The site hides "Send to the CEO" for the CEO. Rule: `canUseTrials` in `src/features/trials/rules.ts`.
 
 **The people on trial are not accounts.** No sign-in, no email is sent to them; a name and what they do are enough.
 

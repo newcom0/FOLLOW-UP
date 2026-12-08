@@ -1,14 +1,15 @@
 // Who may use trial teams, the limits, and the numbers. Pure functions used by the screens and by the demo backend; the
 // real server keeps the same (docs/backend.md section 24).
 import type { User } from "@/shared/api/types";
+import { isCeo } from "@/shared/lib/access";
 import type { TrialDecision, TrialEntry, TrialMember, TrialMemberRow, TrialTask, TrialTaskStatus } from "./types";
 
 /**
- * Trial teams are the monitoring officer's own working space: "usually it's just for the monitor, no one else can see
- * it" (the client, 24 November 2026). So, unlike every other rule, not even the CEO: she gets what the monitoring
- * officer sends her (a report in her inbox, or a PDF). The agreed exception in tests/unit/ceo-rule.test.ts.
+ * Trial teams are the monitoring officer's working space (the client, 24 November 2026), and the CEO's too since
+ * 8 December 2026 ("let the CEO see the trial teams"): the CEO sees every monitor's trial teams and may do there what
+ * the monitor does (the CEO rule). Nobody else sees them.
  */
-export const canUseTrials = (user: Pick<User, "role">) => user.role === "monitor";
+export const canUseTrials = (user: Pick<User, "role">) => user.role === "monitor" || isCeo(user);
 
 export const TRIAL_LIMITS = { name: 80, goal: 500, member: 120, specialty: 80, phone: 30, text: 1000, members: 50, task: 200, taskNote: 1000, tasks: 200 };
 
