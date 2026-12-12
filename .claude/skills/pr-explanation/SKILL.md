@@ -55,8 +55,8 @@ likely reasons from the code and the docs, but **say they are inferred** and inv
    check, demo build, browser tests with numbers, what was looked at by eye), **and what was NOT checked**
    (for example: a real backend, light mode by eye, hosting). Being honest here is what makes the review safe.
 6. **Branch**: the branch name and the link: for a new branch the compare link,
-   `https://github.com/team-1-aljadreyah/project-3/compare/main...<branch>`; for an existing PR its own link,
-   `https://github.com/team-1-aljadreyah/project-3/pull/<n>` (a merged branch is usually deleted, so its
+   `https://github.com/newcom0/FOLLOW-UP/compare/main...<branch>`; for an existing PR its own link,
+   `https://github.com/newcom0/FOLLOW-UP/pull/<n>` (a merged branch is usually deleted, so its
    compare link shows nothing).
 
 ## Big pull requests
