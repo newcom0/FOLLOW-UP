@@ -91,7 +91,8 @@ test("each page keeps its own tab title after a full load", async ({ page }) => 
 test("the pages rail: on the left on a computer (at the bottom on a phone), the page you are on marked, its name in the top bar", async ({ page, isMobile }) => {
   await signInAs(page, /أحمد كريم/);
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  const box = await nav.boundingBox();
+  // The whole rail (the logo and the two buttons around the menu).
+  const box = await page.locator(".rail").boundingBox();
   const view = page.viewportSize()!;
   if (isMobile) {
     expect(box!.y + box!.height).toBeGreaterThan(view.height - 100);
