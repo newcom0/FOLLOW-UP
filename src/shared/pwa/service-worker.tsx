@@ -90,7 +90,7 @@ export function PwaSupport() {
     <>
       <IosInstallDialog />
       {waiting && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 md:bottom-[calc(1rem+env(safe-area-inset-bottom))] flex justify-center px-4">
           <div
             role="status"
             className="menu-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-card py-2 ps-4 pe-2 shadow-[0_18px_44px_-14px_rgb(70_12_40/0.35)] dark:shadow-[0_18px_44px_-10px_rgb(0_0_0/0.7)]"

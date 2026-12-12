@@ -45,7 +45,7 @@ export function InstallHint() {
     // card arriving above the page then would push everything down (a layout shift). Only the card takes clicks.
     <aside
       aria-label={tr("تثبيت المنصة", "Install the platform")}
-      className="menu-pop fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-[0_18px_44px_-14px_rgb(70_12_40/0.35)] dark:shadow-[0_18px_44px_-10px_rgb(0_0_0/0.7)] print:hidden"
+      className="menu-pop fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-[0_18px_44px_-14px_rgb(70_12_40/0.35)] dark:shadow-[0_18px_44px_-10px_rgb(0_0_0/0.7)] print:hidden"
     >
       <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#7c0e44]">
         <BrandMark on="accent" className="size-8" />

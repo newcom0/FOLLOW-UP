@@ -87,3 +87,28 @@ test("each page keeps its own tab title after a full load", async ({ page }) => 
   await page.waitForTimeout(1000); // the late default title came after the page had drawn
   await expect(page).toHaveTitle("الأخطاء البرمجية · منصة المشاريع");
 });
+
+test("the pages rail: on the left on a computer (at the bottom on a phone), the page you are on marked, its name in the top bar", async ({ page, isMobile }) => {
+  await signInAs(page, /أحمد كريم/);
+  const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
+  // The whole rail (the logo and the two buttons around the menu).
+  const box = await page.locator(".rail").boundingBox();
+  const view = page.viewportSize()!;
+  if (isMobile) {
+    expect(box!.y + box!.height).toBeGreaterThan(view.height - 100);
+  } else {
+    // On the left in Arabic too (Yasser's choice), the full height of the window.
+    expect(box!.x).toBeLessThan(20);
+    expect(box!.height).toBeGreaterThan(view.height - 40);
+  }
+  await expect(nav.getByRole("link", { name: "المشاريع" })).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("link", { name: "المحادثات" }).click();
+  await expect(nav.getByRole("link", { name: "المحادثات" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "المشاريع" })).not.toHaveAttribute("aria-current", "page");
+  if (!isMobile) {
+    await expect(page.locator("header").getByText("المحادثات", { exact: true })).toBeVisible();
+    // Pointing at an icon shows its name beside the rail.
+    await nav.getByRole("link", { name: "الأخطاء البرمجية" }).hover();
+    await expect(page.locator(".rail-tip")).toHaveText("الأخطاء البرمجية");
+  }
+});
