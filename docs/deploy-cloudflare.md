@@ -6,7 +6,7 @@ The whole site runs in the browser (no server code), so Cloudflare Pages can hos
 
 | Setting | Value |
 |---|---|
-| Repository | `team-1-aljadreyah/project-3` |
+| Repository | `newcom0/FOLLOW-UP` (until December 2026 `team-1-aljadreyah/project-3`; GitHub moved it with its history, and Cloudflare may need the new name chosen again under Settings → Build → Git repository) |
 | Production branch | `main` |
 | Framework preset | None |
 | Build command | `npm run build:static` |
