@@ -23,7 +23,8 @@ export function TopNav({ user, actions, profile, switches }: { user: User; actio
 
   return (
     <header className="sticky top-[calc(0.75rem+env(safe-area-inset-top))] z-30 print:hidden mx-3 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line bg-card px-2.5 py-2 shadow-card sm:mx-7">
-      <div className="md:hidden">
+      {/* On the smallest phones (320 px) the name gives way to the buttons ("…"), so the bar never pushes the page wide. */}
+      <div className="min-w-0 md:hidden [&_a]:min-w-0 [&_span]:truncate">
         <Logo />
       </div>
       <div className="hidden min-w-0 ps-2 md:block">
