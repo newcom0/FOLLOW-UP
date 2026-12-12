@@ -121,6 +121,47 @@
   color-scheme: dark;
 }
 
+/* The pages rail on the left (shared/shell/side-rail.tsx, Yasser's reference video, 12 December 2026): a dark pill in
+   the theme's deep colour, in every theme (like the reference's plum rail on a light page), with a thin light edge.
+   The page you are on sits on a glossy ball in the theme's soft colour, lit from the top left, with a small tab beside
+   it on the rail's edge. No live blur: plain gradients, drawn once. */
+.rail {
+  background: linear-gradient(180deg, var(--desk-1) 0%, var(--desk-2) 45%, var(--desk-3) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05),
+    0 18px 40px -18px rgb(var(--desk-shadow) / 0.7);
+}
+.rail-ball {
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 34%),
+    radial-gradient(circle at 50% 60%, var(--hero-tint) 0%, var(--brand-c) 70%, var(--brand-b) 100%);
+  box-shadow:
+    0 6px 14px -4px rgb(0 0 0 / 0.55),
+    inset 0 -3px 6px rgb(0 0 0 / 0.18),
+    0 0 0 3px rgb(255 255 255 / 0.06);
+}
+.rail-tab {
+  background: var(--brand-c);
+  box-shadow: 0 0 8px var(--brand-c);
+}
+.rail-tip {
+  background: var(--desk-3);
+  box-shadow: 0 8px 20px -8px rgb(var(--desk-shadow) / 0.8);
+  animation: rail-tip 0.16s ease-out;
+}
+@keyframes rail-tip {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-tip {
+    animation: none;
+  }
+}
+
 /* The CEO's folder cards (features/reports/components/ceo-desk.tsx): dark glass in the brand's wine, in every theme,
    like the reference's cards; the tab and the body share it, so they read as one folder. No live blur (it is slow over
    a moving strip): the glass is a gradient with a thin light edge. */

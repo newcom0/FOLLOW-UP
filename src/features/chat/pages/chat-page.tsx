@@ -72,7 +72,7 @@ export function ChatPage() {
   usePageTitle(title ?? tr("المحادثات", "Chats"));
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8.5rem)] min-h-[28rem] w-full max-w-6xl flex-col gap-3">
+    <div className="mx-auto flex h-[calc(100dvh-13.25rem)] md:h-[calc(100dvh-8.5rem)] min-h-[28rem] w-full max-w-6xl flex-col gap-3">
       <h1 className={cn("text-2xl font-semibold", key && "max-md:sr-only")}>{tr("المحادثات", "Chats")}</h1>
 
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
