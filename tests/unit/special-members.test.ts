@@ -41,12 +41,14 @@ describe("the rule", () => {
     expect(earnedSpecial({ role: "lead", special_member: true })).toBe(false);
   });
 
-  it("two more themes, for members only; eight badges, the gem first", () => {
+  it("two more themes, for members only; ten badges, the gem first", () => {
     expect(PALETTES.filter((p) => p.special).map((p) => p.key)).toEqual(["onyx", "aurora"]);
     expect(PALETTES).toHaveLength(6);
     expect(isSpecialPalette("olive")).toBe(false);
     expect(isSpecialPalette("aurora")).toBe(true);
     expect(SPECIAL_BADGES[0]).toBe("💎");
+    // The membership box says "picked from ten" (ratings/components/membership-button.tsx): change it with the list.
+    expect(SPECIAL_BADGES).toHaveLength(10);
   });
 });
 

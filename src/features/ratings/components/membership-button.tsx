@@ -53,7 +53,7 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
   const employee = me.role === "employee";
 
   const perks = [
-    { Icon: Star, ar: "شارة بجانب اسمك في المحادثات، تختارها من بين ثماني شارات.", en: "A badge next to your name in the chat, picked from eight." },
+    { Icon: Star, ar: "شارة بجانب اسمك في المحادثات، تختارها من بين عشر شارات.", en: "A badge next to your name in the chat, picked from ten." },
     { Icon: ImageIcon, ar: "بانر خاص على بطاقتك، يراه من يضغط على اسمك أو صورتك.", en: "A banner of your own on your card, seen by whoever presses your name or picture." },
     { Icon: Eye, ar: "ترى من قرأ رسائلك ومن لم يقرأها بعد.", en: "See who has read your messages and who hasn't yet." },
     { Icon: Palette, ar: "سمتان جديدتان في المظهر: «أسود وذهب» و«شفق قطبي».", en: "Two more themes in Appearance: Onyx & gold, and Aurora." },
