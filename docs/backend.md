@@ -39,7 +39,7 @@ the front end's 126 calls** are there (the 5 request and sharing calls, the 9 ra
 | Quick ratings of teams and people, the team pages | `GET /teams/ratings/summary`, `GET /teams/:id`, `GET`/`POST /teams/:id/ratings`, `GET /people/ratings/summary`, `GET`/`POST /people/:id/ratings`, `PATCH`/`DELETE /ratings/:id` | 21 |
 | Push notifications (the installed app, when it is closed) | `POST`/`DELETE /me/push-subscriptions`, sending Web Push with VAPID keys | 22 |
 | Celebrations | `POST /celebrations`, `GET /me/celebrations`, `POST /celebrations/:id/seen`; the monitor's `GET`/`POST /admin/users` (14) | 23 |
-| The trial mark («تجريبي») on teams (it replaces the trial teams calls, which are gone) | `trial` on `Team`, `POST /admin/teams` and `PATCH /admin/teams/:id`: set by the `monitor` and the `ceo` only | 14, 24 |
+| The trial mark («تجريبي») on teams and projects (it replaces the trial teams calls, which are gone) | `trial` on `Team` and `Project`, on `POST /admin/teams`, `PATCH /admin/teams/:id`, `POST /projects` and `PATCH /projects/:id`: set by the `monitor` and the `ceo` only | 2, 14, 24 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
@@ -2016,7 +2016,7 @@ Shapes: `src/features/celebrations/types.ts`; rules: `src/features/celebrations/
 `birthday_soon` notifications (section 20), unread ones only, so each person's and the CEO's choices about them apply.
 Each is shown once per browser, and each person can turn all celebrations off on their device (the account menu).
 
-## 24. Trial teams: removed, now a mark on normal teams (14 December 2026)
+## 24. Trial teams: removed, now a mark on normal teams and projects (14 December 2026)
 
 Yasser for the client, 14 December 2026: "remove the trial teams; only the monitor and the CEO, when making a team or a
 project, can tick a box, and a sign called trial shows near those teams and projects, with the normal pages". So:
@@ -2030,9 +2030,16 @@ project, can tick a box, and a sign called trial shows near those teams and proj
   **Only the `monitor` and the `ceo` may send the key** (`true` or `false`): from anyone else, the admin included,
   the call is **403 `FORBIDDEN`**, even with the value it already has. Absent from a `PATCH`: it stays. A change is
   in the audit log (`team_created` / `team_changed`, field `trial`, `"yes"` / `"no"`).
-- Everyone who sees the team sees the sign «تجريبي / Trial» next to its name (the teams list, the team page). Nothing
-  else changes: a trial team is a normal team (its people, leader, chat, ratings).
-- Rule: `canMarkTrial` in `src/shared/lib/access.ts`; tests: `tests/unit/team-manage.test.ts`.
+- **The same on `Project`:** `trial` (boolean, default `false`) on every project answer (`GET /projects`,
+  `GET /projects/:id`), sent on `POST /projects` and `PATCH /projects/:id` (2), with the same rule: only the
+  `monitor` and the `ceo` may send the key, anyone else (the project's own manager and the admin included) gets **403**.
+  A `PATCH` body of **only** `{ trial }` from the monitor or the CEO works on **any project they can see**, even one
+  they don't manage. A change goes in the project's history: a `details` event with `to: "trial"` (like the other
+  detail fields).
+- Everyone who sees the team or the project sees the sign «تجريبي / Trial» next to its name (the teams list, the team
+  page, the project cards, the board's title). Nothing else changes: a trial team or project is a normal one.
+- Rule: `canMarkTrial` in `src/shared/lib/access.ts`; tests: `tests/unit/team-manage.test.ts`,
+  `tests/unit/project-trial.test.ts`, `tests/e2e/teams.spec.ts`, `tests/e2e/trial-mark.spec.ts`.
 
 ## 25. Live updates: the WebSocket (24 November 2026)
 

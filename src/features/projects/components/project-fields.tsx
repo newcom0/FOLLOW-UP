@@ -1,5 +1,7 @@
 import type { Priority, User } from "@/shared/api/types";
+import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
+import { useUser } from "@/shared/lib/session";
 import { Field, Input, OptionalDateField, PRIORITY, Select, Textarea } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import { PROJECT_LIMITS as L } from "../rules";
@@ -26,6 +28,7 @@ export function ProjectFields({
   withState?: boolean;
 }) {
   const { tr, lang } = useFmt();
+  const marksTrial = canMarkTrial(useUser());
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
 
   return (
@@ -130,6 +133,19 @@ export function ProjectFields({
           </span>
         </span>
       </label>
+
+      {/* The trial mark: the monitor and the CEO only (the server refuses it from anyone else). */}
+      {marksTrial && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-3 hover:bg-card-2">
+          <input type="checkbox" className="mt-0.5 size-4 accent-[var(--accent)]" checked={v.trial} onChange={(e) => set("trial", e.target.checked)} />
+          <span className="flex flex-col gap-0.5 text-sm font-medium">
+            {tr("مشروع تجريبي", "Trial project")}
+            <span className="text-[13px] font-normal text-muted">
+              {tr("تظهر علامة «تجريبي» بجانب اسمه في القائمة وفي صفحته.", "A «Trial» sign shows next to its name in the list and on its page.")}
+            </span>
+          </span>
+        </label>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { cn, daysBetween, today } from "@/shared/lib/utils";
 import { Avatar, Pill, PersonName, PriorityPill, ProgressBar } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import type { ProjectSummary } from "../types";
+import { TrialMark } from "./trial-mark";
 
 /**
  * One project in the list. The whole card opens the project (its name is the link, stretched over the card: click
@@ -31,12 +32,13 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
           <span className="text-xs text-muted" dir="ltr">
             {project.code}
           </span>
-          <h2 className="text-base leading-snug font-semibold group-hover:text-accent-ink">
+          <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base leading-snug font-semibold group-hover:text-accent-ink">
             <Link href={`/projects/${project.id}`} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
               {/* Screen readers hear the code with the name, as the card shows them. */}
               <span className="sr-only">{project.code} </span>
               {name}
             </Link>
+            {project.trial && <TrialMark kind="project" />}
           </h2>
         </div>
         <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>

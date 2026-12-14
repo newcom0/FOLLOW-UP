@@ -6,7 +6,7 @@ import { currentUser, fail, invalid, nowIso, projectFor, wait } from "@/mock/hel
 import { aboutProject, notify } from "@/mock/notify";
 import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
-import { canSeeProject } from "@/shared/lib/access";
+import { canMarkTrial, canSeeProject } from "@/shared/lib/access";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
@@ -65,6 +65,11 @@ function checkFields(f: Partial<ProjectInput>, current?: Project, mayLead: (u: U
 
 const withPm = (ids: number[], pmId: number) => [...new Set([pmId, ...ids])];
 
+/** The trial mark is the monitor's and the CEO's: anyone else who sends it is refused, even with the value it has. */
+function trialAllowed(user: User, body: { trial?: boolean }) {
+  if (body.trial !== undefined && !canMarkTrial(user)) fail(403, "FORBIDDEN", "وسم «تجريبي» للمتابِعة والمدير التنفيذي.", "The trial mark is for the monitor and the CEO.");
+}
+
 export const projectsMock: ProjectsApi = {
   async projects() {
     const user = currentUser();
@@ -92,6 +97,7 @@ export const projectsMock: ProjectsApi = {
   async createProject(input) {
     const user = currentUser();
     if (!canCreateProject(user)) return fail(403, "FORBIDDEN", "لا يحق لك إنشاء المشاريع.", "You can't create projects.");
+    trialAllowed(user, input);
     requireAction(user, "create_project");
     // A department manager creates projects they manage; the CEO and the monitoring officer pick the manager.
     const fields = { ...input, pm_id: user.role === "pm" ? user.id : input.pm_id };
@@ -115,6 +121,7 @@ export const projectsMock: ProjectsApi = {
       statuses: structuredClone(DEFAULT_STATUSES),
       phases: [],
       created_by: user.id,
+      ...(input.trial ? { trial: true } : {}),
     };
     const template = fields.template_id === undefined ? undefined : db.templates.find((t) => t.id === fields.template_id);
     if (fields.template_id !== undefined && !template) invalid("template_id", "القالب غير موجود.", "The template doesn't exist.");
@@ -208,10 +215,13 @@ export const projectsMock: ProjectsApi = {
     // The monitoring officer may change the name of any project (canRenameProject), and the leader of the ones she
     // created (canChangeLeader), with a reason; the rest stays its managers'.
     const keys = Object.keys(patch);
+    trialAllowed(user, patch);
     const seen = projectFor(user, id);
+    // The monitor and the CEO may set or take off the trial mark on any project they see (a body of only { trial }).
+    const trialOnly = keys.length > 0 && keys.every((k) => k === "trial");
     const nameOnly = keys.every((k) => k === "name" || k === "name_en") && canRenameProject(user, seen);
     const leaderOnly = keys.every((k) => k === "pm_id" || k === "note") && !canManageProject(user, seen) && canChangeLeader(user, seen);
-    const project = nameOnly || leaderOnly ? seen : manageable(user, id);
+    const project = nameOnly || leaderOnly || trialOnly ? seen : manageable(user, id);
     const p: ProjectPatch = { ...patch };
     if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangeLeader(user, project)) {
       return fail(403, "FORBIDDEN", "تغيير مسؤول المشروع من صلاحية المدير التنفيذي ومن أنشأه من المتابعة.", "Only the CEO, or the monitoring officer who created it, can change the project's leader.");
@@ -289,6 +299,10 @@ export const projectsMock: ProjectsApi = {
     if (p.uses_sprints !== undefined && p.uses_sprints !== project.uses_sprints) {
       project.uses_sprints = p.uses_sprints;
       details.push("uses_sprints");
+    }
+    if (p.trial !== undefined && p.trial !== !!project.trial) {
+      project.trial = p.trial || undefined;
+      details.push("trial");
     }
     if (details.length) log({ project_id: id, actor_id: user.id, kind: "details", to: details.join(","), note });
 

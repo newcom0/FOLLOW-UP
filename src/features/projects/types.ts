@@ -33,6 +33,8 @@ export interface Project {
   phases: Phase[];
   /** Who created it (set by the server; may be missing on projects made before 8 December 2026). */
   created_by?: number;
+  /** A project being tried out («تجريبي»): set by the monitor or the CEO (canMarkTrial), shown next to its name. */
+  trial?: boolean;
 }
 
 /** A project in a list, with its counts (worked out by the server). */
@@ -85,6 +87,8 @@ export interface ProjectInput {
   uses_sprints: boolean;
   /** Start from a template: its statuses, phases and tasks are copied into the new project. */
   template_id?: number;
+  /** A trial project: only the monitor and the CEO may send it (403 for anyone else). Absent from a change: it stays. */
+  trial?: boolean;
 }
 
 /** One task of a template: what to do, not who or when (those belong to the real project). */

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { User } from "@/shared/api/types";
+import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { today } from "@/shared/lib/utils";
 import { Button, Field, Input } from "@/shared/ui";
@@ -36,6 +37,8 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
       priority: v.priority,
       uses_sprints: v.uses_sprints,
       state: v.state,
+      // Sent only by those who may set it, and only when it changed.
+      ...(canMarkTrial(user) && v.trial !== !!project.trial ? { trial: v.trial } : {}),
       note: planChanged || stateChanged ? note : undefined,
     };
     save(() => projectsApi.updateProject(project.id, patch), tr("حُفظت بيانات المشروع.", "Project saved."));
