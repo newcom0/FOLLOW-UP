@@ -34,9 +34,10 @@ function taskFor(user: User, id: number): { task: Task; project: Project } {
   return { task, project };
 }
 
-function log(e: Omit<TaskEvent, "id" | "at">) {
+function log(e: Omit<TaskEvent, "id" | "at"> & { at?: string }) {
   const db = data();
-  db.events.push({ ...e, id: ++db.seq.event, at: nowIso() });
+  // `at`: the same moment as the change it records (a new task's created_at), or now.
+  db.events.push({ ...e, id: ++db.seq.event, at: e.at ?? nowIso() });
 }
 
 /** Checks a task's fields (new task or a change). Returns the cleaned title/description. */
@@ -148,7 +149,7 @@ export const tasksMock: TasksApi = {
       updated_at: made,
     };
     db.tasks.push(task);
-    log({ task_id: id, actor_id: user.id, kind: "created", to: start });
+    log({ task_id: id, actor_id: user.id, kind: "created", to: start, at: made });
     notify(peopleOn(task), "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
     commit();
     return wait(task);
