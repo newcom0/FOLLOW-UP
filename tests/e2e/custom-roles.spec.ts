@@ -40,11 +40,11 @@ test("the CEO makes a role, the admin gives it to an account, and that person wo
   await signInAs(page, /سارة علي/);
   const menu = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   await expect(menu.getByRole("link", { name: "الأداء" })).toHaveCount(0);
-  await expect(menu.getByRole("link", { name: "الأخطاء البرمجية" })).toHaveCount(1);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await expect(page.getByRole("menu").getByText("منسق مشاريع")).toBeVisible();
   await page.keyboard.press("Escape");
-  await menu.getByRole("link", { name: "الأخطاء البرمجية" }).click();
+  // The bugs are inside the project (not in the menu): she sees them there, without the button.
+  await page.goto("/projects/1/bugs");
   await expect(page.getByRole("heading", { level: 1, name: "الأخطاء البرمجية" })).toBeVisible();
   await expect(page.getByRole("button", { name: "سجّل مشكلة" })).toHaveCount(0);
 });

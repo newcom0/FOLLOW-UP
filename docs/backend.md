@@ -135,7 +135,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 9 | `DELETE` | `/announcements/:id` | its author, ceo, admin | Remove one |
 | 9 | `POST` | `/announcements/:id/seen` | signed in | I have seen it |
 | 9 | `GET` | `/announcements/:id/reads` | its author, ceo, admin | Who has and hasn't seen it |
-| 10 | `GET` | `/bugs` | see §2 | Bugs of the projects I see |
+| 10 | `GET` | `/bugs?project_id=&task_id=` | see §2 | Bugs of the projects I see; one project's or one task's with the filters |
 | 10 | `GET` | `/bugs/:id` | see §2 | One bug |
 | 10 | `POST` | `/projects/:projectId/bugs` | takes part | Report a bug |
 | 10 | `PATCH` | `/bugs/:id` | managers (§2) | Assign, severity, priority, day |
@@ -472,7 +472,7 @@ Every change updates the task's `updated_at`.
 | `DELETE /announcements/:id` | its author, `ceo`, `admin` | nothing |
 | `POST /announcements/:id/seen` | signed in | nothing |
 | `GET /announcements/:id/reads` | its author, `ceo`, `admin` | `{ seen: [{user_id, at}], not_seen: number[] }` |
-| `GET /bugs` | signed in (filtered by project) | `Bug[]` |
+| `GET /bugs?project_id=&task_id=` | signed in (filtered by project; both filters optional) | `Bug[]` |
 | `GET /bugs/:id` | can see its project | `Bug` |
 | `POST /projects/:id/bugs` | takes part in the project | `Bug` |
 | `PATCH /bugs/:id` | the project's PM and team leaders | `Bug` |
@@ -748,7 +748,15 @@ Any other move → 422 on `status`; a move this person may not make → 403. `re
 
 **Late:** `due` before today and not `closed`. The site counts and filters these; the server sends `bug_late` once a day.
 
-**Reports** (the brief: open, closed, late; by project and team): the site builds them from `GET /bugs`. **By team** waits for
+**Inside projects and tasks** (Yasser, 14 December 2026): the bugs are no longer a page of their own in the menu. Each
+project has its Bugs list (`/projects/:id/bugs`) and each task's page lists the bugs about it, so the site asks
+`GET /bugs?project_id=5` and `GET /bugs?task_id=42`. Both filters are optional and may come together; without them the
+answer is as before (every bug in the projects this person sees). A project or task this person can't see answers an
+**empty list** (200), like an unknown one, never its bugs. Reporting from a task's page sends that task's `task_id` (already
+in `POST /projects/:id/bugs`; it must be a task of this project, 422 on `task_id`).
+
+**Reports** (the brief: open, closed, late; by project and team): the site builds them from `GET /bugs` (the totals page
+`/bugs`, opened from the CEO's and the monitor's dashboards; each project row there opens that project's list). **By team** waits for
 the client's answer on what a team is (BRIEF question 6); today the site shows **by project** and **by developer**.
 
 ## 11. Chat

@@ -8,7 +8,7 @@ test.skip(({ isMobile }) => isMobile, "the widths are set by the test itself");
 test.setTimeout(120_000);
 
 const PAGES: Record<string, string[]> = {
-  ceo: ["/dashboard", "/projects/1", "/bugs", "/chat", "/announcements", "/reports", "/performance", "/teams", "/teams/1", "/inbox", "/notifications", "/admin", "/admin/security", "/admin/health", "/audit", "/advanced"],
+  ceo: ["/dashboard", "/projects/1", "/projects/1/bugs", "/bugs", "/chat", "/announcements", "/reports", "/performance", "/teams", "/teams/1", "/inbox", "/notifications", "/admin", "/admin/security", "/admin/health", "/audit", "/advanced"],
   monitor: ["/monitoring", "/monitoring/report", "/requests", "/trials", "/users", "/quick-actions"],
   pm: ["/my-tasks", "/projects/1/settings", "/projects/1/files", "/templates", "/performance/criteria"],
   admin: ["/admin", "/admin/structure", "/admin/import", "/audit"],
@@ -50,7 +50,7 @@ for (const lang of ["ar", "en"] as const) {
 // card under the banner hid her name). Real names, teams and titles can be long words with no space; the demo's are
 // short. Here every name and title gets a long word added, and the pages that list them must still fit 320 and 360 px.
 const LONG_PAGES: Record<string, string[]> = {
-  ceo: ["/dashboard", "/bugs", "/teams/1", "/performance/3", "/tasks/1", "/projects/1", "/announcements/1"],
+  ceo: ["/dashboard", "/bugs", "/projects/1/bugs", "/teams/1", "/performance/3", "/tasks/1", "/projects/1", "/announcements/1"],
   monitor: ["/dashboard", "/monitoring"],
 };
 

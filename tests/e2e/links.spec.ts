@@ -8,11 +8,11 @@ test("the CEO's dashboard: a number opens the bugs already filtered, a team open
   test.setTimeout(60_000);
   await signInAs(page, /مريم العبيدي/);
   await page.goto("/dashboard");
-  // With late bugs it opens the late ones, else the open ones (the demo data has late bugs).
+  // With late bugs it opens the late ones, else the open ones (the demo data has late bugs): the totals by project.
   await page.getByRole("link", { name: "أخطاء مفتوحة" }).click();
   await expect(page).toHaveURL(/\/bugs(\?show=late)?$/);
-  const filter = page.url().includes("show=late") ? /^المتأخرة/ : /^المفتوحة/;
-  await expect(page.getByRole("button", { name: filter })).toHaveAttribute("aria-pressed", "true");
+  const filter = page.url().includes("show=late") ? "متأخرة" : "مفتوحة";
+  await expect(page.getByRole("button", { name: filter, exact: true })).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/dashboard");
   // A team opens its own page; its report button opens the people report already on that team.
@@ -27,12 +27,18 @@ test("the CEO's dashboard: a number opens the bugs already filtered, a team open
   await expect(page).toHaveURL(/\/performance\/5/);
 });
 
-test("on the bugs page a number box filters the list, and the admin's cards switch tabs on the same page", async ({ page }) => {
+test("on the bugs totals a number box keeps the projects with those bugs, and the admin's cards switch tabs on the same page", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /مريم العبيدي/);
   await page.goto("/bugs");
   await page.getByRole("button", { name: "مغلقة", exact: true }).click();
   await expect(page).toHaveURL(/show=closed/);
+  await expect(page.getByRole("button", { name: "مغلقة", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // Only project 1 has a closed bug; its row opens its closed bugs.
+  const byProject = page.getByRole("region", { name: "حسب المشروع" });
+  await expect(byProject.getByRole("link", { name: "تطبيق المبيعات" })).toHaveCount(0);
+  await byProject.getByRole("link", { name: "منصة الحجز الإلكتروني" }).click();
+  await expect(page).toHaveURL(/\/projects\/1\/bugs\?show=closed$/);
   await expect(page.getByRole("button", { name: /^المغلقة/ })).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/admin?tab=teams");

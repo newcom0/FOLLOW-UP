@@ -36,8 +36,11 @@ interface Loaded {
   projectTasks: Task[];
 }
 
-/** One task: what it is, its status (with the brief's rules), the approval, the details, comments and history. */
-export function TaskPage() {
+/** The bugs about the task: from the bugs feature through app/ (bugs build on tasks, so this feature can't import them). */
+type BugsSlot = (o: { task: Task; project: Project }) => React.ReactNode;
+
+/** One task: what it is, its status (with the brief's rules), the approval, the details, its bugs, comments and history. */
+export function TaskPage({ bugs }: { bugs?: BugsSlot } = {}) {
   const id = Number(useRouteParam("tasks"));
   const load = useLoad<Loaded>(async () => {
     // The task first: it says which project to load.
@@ -66,10 +69,10 @@ export function TaskPage() {
     );
   }
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
-  return <TaskView {...load.state.data} reload={load.reload} />;
+  return <TaskView {...load.state.data} reload={load.reload} bugs={bugs} />;
 }
 
-function TaskView({ task, project, users, sprints, comments, history, projectTasks, reload }: Loaded & { reload: () => void }) {
+function TaskView({ task, project, users, sprints, comments, history, projectTasks, reload, bugs }: Loaded & { reload: () => void; bugs?: BugsSlot }) {
   const fmt = useFmt();
   const { tr, lang, day, due } = fmt;
   const user = useUser();
@@ -148,6 +151,8 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
           </section>
 
           <Dependencies task={task} project={project} tasks={projectTasks} canEdit={canManageTasks(user, project)} onSaved={reload} />
+
+          {bugs?.({ task, project })}
 
           <GithubPanel owner={{ type: "task", id: task.id }} />
 

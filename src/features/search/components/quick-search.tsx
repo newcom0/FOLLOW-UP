@@ -99,7 +99,8 @@ export function QuickSearch() {
 
   const name = (h: { title: string; title_en?: string }) => (lang === "en" && h.title_en ? h.title_en : h.title);
   const pages: Row[] = navFor(user.role)
-    .filter((n) => n.ready && matches(q, n.ar, n.en))
+    // The menu pages; the bugs are found inside their projects and tasks, and each bug by its code or title.
+    .filter((n) => n.ready && !n.insideProjects && matches(q, n.ar, n.en))
     .slice(0, q ? 5 : 8)
     .map((n) => ({ key: `page-${n.key}`, group: "page", title: tr(n.ar, n.en), href: n.href }));
   const found: Row[] = (q.trim().length >= 2 ? hits : []).flatMap((h): Row[] => {
