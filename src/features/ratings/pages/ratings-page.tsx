@@ -196,9 +196,9 @@ function Board({ ranks, subjectOf }: { ranks: RankRow[]; subjectOf: (id: number)
                 <span className={cn("flex size-7 items-center justify-center rounded-full text-[13px] font-bold tabular-nums", place === 1 ? "bg-accent text-on-accent" : "bg-chip text-muted")}>{num(place)}</span>
                 {s.person ? <Avatar user={s.person} size={place === 1 ? "xl" : "lg"} /> : <span className={cn("flex items-center justify-center rounded-xl bg-chip text-accent-ink", place === 1 ? "size-14" : "size-10")}><Users size={place === 1 ? 24 : 18} aria-hidden="true" /></span>}
                 <b className="w-full truncate text-sm">{s.name}</b>
-                <span className="flex items-center gap-1 text-[13px]">
+                <span className="flex flex-col items-center gap-0.5 text-[13px] sm:flex-row sm:gap-1">
+                  <b className="order-first text-base whitespace-nowrap tabular-nums sm:order-last sm:text-[13px]">{avg(r.average)}</b>
                   <ScoreBars value={r.average} />
-                  <b className="tabular-nums">{avg(r.average)}</b>
                 </span>
                 <span className="text-xs text-muted">{tr(`${num(r.count)} تقييم`, `${r.count} rating${r.count === 1 ? "" : "s"}`)}</span>
                 <PraiseLine praise={r.praise} />
