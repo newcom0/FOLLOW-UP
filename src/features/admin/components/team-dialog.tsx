@@ -3,7 +3,9 @@ import { useId, useState } from "react";
 import { authApi } from "@/features/auth";
 import { ApiError } from "@/shared/api";
 import type { Team, User } from "@/shared/api/types";
+import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
+import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, Dialog, ErrorBox, errorText, Field, Input, PeoplePicker, Select, Skeleton, useToast } from "@/shared/ui";
 import { adminApi } from "../api";
@@ -68,7 +70,9 @@ interface FormProps {
 function TeamForm({ id, team, users, teams, onClose, onSaved, setBusy }: FormProps) {
   const { tr, lang } = useFmt();
   const toast = useToast();
-  const [v, setV] = useState({ name: team?.name ?? "", name_en: team?.name_en ?? "", lead_id: team?.lead_id ? String(team.lead_id) : "" });
+  const me = useUser();
+  const marksTrial = canMarkTrial(me);
+  const [v, setV] = useState({ name: team?.name ?? "", name_en: team?.name_en ?? "", lead_id: team?.lead_id ? String(team.lead_id) : "", trial: !!team?.trial });
   const [members, setMembers] = useState(() => users.filter((u) => u.active && team && u.team_id === team.id).map((u) => u.id));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -86,7 +90,8 @@ function TeamForm({ id, team, users, teams, onClose, onSaved, setBusy }: FormPro
     if (!v.name.trim()) return setErrors({ name: tr("اكتب اسم الفريق.", "Enter the team's name.") });
     setBusy(true);
     setErrors({});
-    const input = { name: v.name, name_en: v.name_en, lead_id: leadId ?? null, member_ids: picked };
+    // The trial mark is sent only by those who may set it (the server refuses it from anyone else).
+    const input = { name: v.name, name_en: v.name_en, lead_id: leadId ?? null, member_ids: picked, ...(marksTrial ? { trial: v.trial } : {}) };
     try {
       const saved = team ? await adminApi.updateTeam(team.id, input) : await adminApi.createTeam(input);
       toast(team ? tr("حُفظ الفريق.", "The team is saved.") : tr(`أُنشئ ${saved.name}.`, `${saved.name_en || saved.name} is made.`));
@@ -116,6 +121,17 @@ function TeamForm({ id, team, users, teams, onClose, onSaved, setBusy }: FormPro
           <Input id="team-name-en" dir="ltr" maxLength={L.teamName} value={v.name_en} invalid={!!errors.name_en} onChange={(e) => setV({ ...v, name_en: e.target.value })} />
         </Field>
       </div>
+      {marksTrial && (
+        <div className="flex flex-col gap-0.5 rounded-lg border border-line px-3 py-2.5 focus-within:border-accent hover:bg-card-2">
+          <label htmlFor="team-trial" className="flex cursor-pointer items-center gap-3 text-sm font-medium">
+            <input id="team-trial" type="checkbox" aria-describedby="team-trial-hint" className="size-4 shrink-0 accent-[var(--accent)]" checked={v.trial} onChange={(e) => setV({ ...v, trial: e.target.checked })} />
+            {tr("فريق تجريبي", "Trial team")}
+          </label>
+          <p id="team-trial-hint" className="ms-7 text-xs text-muted">
+            {tr("تظهر علامة «تجريبي» بجانب اسمه في كل مكان. تضعها أو ترفعها المتابِعة والمدير التنفيذي فقط.", "A «Trial» sign shows next to its name everywhere. Only the monitor and the CEO set it or take it off.")}
+          </p>
+        </div>
+      )}
       <Field
         label={tr("قائد الفريق", "Team leader")}
         htmlFor="team-lead"

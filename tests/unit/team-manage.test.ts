@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { canManageTeams } from "@/features/admin/rules";
 import { teamMoves } from "@/features/admin/team-members";
+import { canMarkTrial } from "@/shared/lib/access";
 import { ApiError } from "@/shared/api/errors";
 
 const store = new Map<string, string>();
@@ -135,6 +136,38 @@ describe("changing a team", () => {
     as(8);
     await api.updateTeam(1, { name: "فريق التطوير", member_ids: [4, 5] });
     expect(teamOf(6)).toBeUndefined();
+  });
+});
+
+describe("the trial mark («تجريبي»)", () => {
+  it("the monitor and the CEO set it; not the admin, the PM, a team leader or an employee", () => {
+    for (const role of ["ceo", "monitor"] as const) expect(canMarkTrial({ role })).toBe(true);
+    for (const role of ["admin", "pm", "lead", "employee"] as const) expect(canMarkTrial({ role })).toBe(false);
+  });
+
+  it("the monitor makes a trial team and the CEO takes the mark off; both are in the audit log", async () => {
+    as(3);
+    const t = await api.createTeam({ name: "فريق التجربة", trial: true });
+    expect(team(t.id)?.trial).toBe(true);
+    expect(lastAudit()).toMatchObject({ action: "team_created", changes: [{ field: "trial", to: "yes" }] });
+    as(1);
+    await api.updateTeam(t.id, { name: "فريق التجربة", trial: false });
+    expect(team(t.id)?.trial).toBeUndefined();
+    expect(lastAudit()).toMatchObject({ action: "team_changed", actor_id: 1, changes: [{ field: "trial", from: "yes", to: "no" }] });
+  });
+
+  it("403 for anyone else who sends it, the admin too; a change without it keeps the mark", async () => {
+    as(3);
+    const t = await api.createTeam({ name: "فريق التجربة", trial: true });
+    as(8);
+    expect((await fails(api.createTeam({ name: "فريق ب", trial: true })))?.status).toBe(403);
+    expect((await fails(api.updateTeam(t.id, { name: "فريق التجربة", trial: false })))?.status).toBe(403);
+    await api.updateTeam(t.id, { name: "فريق التجربة ٢" });
+    expect(team(t.id)).toMatchObject({ name: "فريق التجربة ٢", trial: true });
+    for (const id of [2, 4, 5]) {
+      as(id);
+      expect((await fails(api.updateTeam(t.id, { name: "x", trial: false })))?.status).toBe(403);
+    }
   });
 });
 

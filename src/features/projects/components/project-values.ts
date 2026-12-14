@@ -14,6 +14,8 @@ export interface ProjectValues {
   priority: Priority;
   uses_sprints: boolean;
   state: ProjectState;
+  /** The «تجريبي» tick box (the monitor and the CEO only). */
+  trial: boolean;
 }
 
 /** The deadline as it is saved: none ("") while the box is unticked. */
@@ -30,4 +32,5 @@ export const valuesOf = (p?: Project, pmId?: number): ProjectValues => ({
   priority: p?.priority ?? "medium",
   uses_sprints: p?.uses_sprints ?? false,
   state: p?.state ?? "planned",
+  trial: !!p?.trial,
 });

@@ -17,6 +17,7 @@ test("the monitor makes a team with people from another team; the window says wh
   const dialog = page.getByRole("dialog", { name: "فريق جديد" });
   await dialog.getByLabel("اسم الفريق").fill("فريق التصميم");
   await dialog.getByLabel("الاسم بالإنجليزية (اختياري)").fill("Design team");
+  await dialog.getByRole("checkbox", { name: /فريق تجريبي/ }).check();
   await dialog.getByRole("checkbox", { name: /علي حسين/ }).check();
   await dialog.getByRole("checkbox", { name: /زينب فاضل/ }).check();
   const changes = dialog.getByRole("list", { name: "ما سيتغيّر" });
@@ -31,8 +32,12 @@ test("the monitor makes a team with people from another team; the window says wh
 
   // The whole row still opens the team's page, where the two are now.
   const list = page.getByRole("list", { name: "قائمة الفرق" });
+  // The trial sign shows next to the new team's name only.
+  await expect(list.getByRole("listitem").filter({ hasText: "فريق التصميم" }).getByText("تجريبي")).toBeVisible();
+  await expect(list.getByRole("listitem").filter({ hasText: "فريق التطوير" }).getByText("تجريبي")).toHaveCount(0);
   await list.getByRole("link", { name: "فريق التصميم" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "فريق التصميم" })).toBeVisible();
+  await expect(page.getByRole("main").getByText("تجريبي", { exact: true })).toBeVisible();
   const people = page.locator("section[aria-labelledby=members-title]");
   await expect(people.getByText("علي حسين")).toBeVisible();
   await expect(people.getByText("زينب فاضل")).toBeVisible();
@@ -75,4 +80,14 @@ test("a PM, a team leader and an employee see no team buttons", async ({ page })
     await expect(page.getByRole("heading", { level: 1, name: "فريق التطوير" })).toBeVisible();
     await expect(page.getByRole("button", { name: "عدّل الفريق" })).toHaveCount(0);
   }
+});
+
+test("the admin changes teams but has no trial box; the trial teams page is gone", async ({ page }) => {
+  await signInAs(page, /حسن رعد/);
+  await page.goto("/teams");
+  await page.getByRole("button", { name: "عدّل فريق التطوير" }).click();
+  const dialog = page.getByRole("dialog", { name: "تعديل الفريق" });
+  await expect(dialog.getByLabel("اسم الفريق")).toHaveValue("فريق التطوير");
+  await expect(dialog.getByRole("checkbox", { name: /فريق تجريبي/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية" })).toHaveCount(0);
 });

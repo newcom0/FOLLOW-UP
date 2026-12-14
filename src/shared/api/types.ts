@@ -61,6 +61,8 @@ export interface Team {
   name: string;
   name_en?: string;
   lead_id?: number;
+  /** A team being tried out («تجريبي»): set by the monitor or the CEO, shown next to its name. */
+  trial?: boolean;
 }
 
 export interface Session {

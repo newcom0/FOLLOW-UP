@@ -7,6 +7,7 @@ export { ReopenProjectButton } from "./components/reopen-project-button";
 export { RenameProjectButton } from "./components/rename-project-button";
 export { ChangeLeaderButton } from "./components/change-leader-button";
 export { ProjectNotes } from "./components/project-notes";
+export { TrialMark } from "./components/trial-mark";
 export { EndProjectButton } from "./components/end-project-button";
 export { canCloseSprint, currentSprint, isClosed, moveTargets, sprintNumbers, type SprintNumbers } from "./sprints";
 export { ProjectSettingsPage } from "./pages/project-settings-page";

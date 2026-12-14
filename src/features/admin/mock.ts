@@ -5,6 +5,7 @@ import { commit, getDb } from "@/mock/db";
 import { browserSessionId, currentUser, fail, invalid, nowIso, passwordMin, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import type { Team, User } from "@/shared/api/types";
+import { canMarkTrial } from "@/shared/lib/access";
 import { birthDateProblem, birthdayView } from "@/shared/lib/birthday";
 import { passwordProblem } from "@/shared/lib/password";
 import { matches, today } from "@/shared/lib/utils";
@@ -79,6 +80,8 @@ function managesOpenProjects(userId: number) {
 
 function checkTeam(input: TeamInput, selfId?: number) {
   const db = getDb();
+  // The trial mark is the monitor's and the CEO's: anyone else who sends it is refused, even with the same value.
+  if (input.trial !== undefined && !canMarkTrial(currentUser())) fail(403, "FORBIDDEN", "وسم «تجريبي» للمتابِعة والمدير التنفيذي.", "The trial mark is for the monitor and the CEO.");
   const name = (input.name ?? "").trim();
   const nameEn = input.name_en?.trim().toLowerCase();
   if (!name || name.length > L.teamName) invalid("name", "اكتب اسم الفريق.", "Enter the team's name.");
@@ -275,10 +278,10 @@ export const adminMock: AdminApi = {
     const actor = teamManager();
     const name = checkTeam(input);
     const db = getDb();
-    const team: Team = { id: ++db.seq.team, name, name_en: input.name_en?.trim() || undefined, lead_id: input.lead_id ?? undefined };
+    const team: Team = { id: ++db.seq.team, name, name_en: input.name_en?.trim() || undefined, lead_id: input.lead_id ?? undefined, ...(input.trial ? { trial: true } : {}) };
     db.teams.push(team);
     const people = placePeople(team, input.member_ids, actor.id);
-    audit(actor.id, "team_created", { type: "team", id: team.id, label: team.name }, [...(team.lead_id ? [{ field: "lead", to: db.users.find((u) => u.id === team.lead_id)?.name }] : []), ...people]);
+    audit(actor.id, "team_created", { type: "team", id: team.id, label: team.name }, [...(team.trial ? [{ field: "trial", to: "yes" }] : []), ...(team.lead_id ? [{ field: "lead", to: db.users.find((u) => u.id === team.lead_id)?.name }] : []), ...people]);
     commit();
     return wait(team);
   },
@@ -297,9 +300,11 @@ export const adminMock: AdminApi = {
     if (name !== team.name) changes.push({ field: "name", from: team.name, to: name });
     if (nameEn !== team.name_en) changes.push({ field: "name_en", from: team.name_en, to: nameEn });
     if (leadId !== team.lead_id) changes.push({ field: "lead", from: person(team.lead_id), to: person(leadId) });
+    if (patch.trial !== undefined && patch.trial !== !!team.trial) changes.push({ field: "trial", from: team.trial ? "yes" : "no", to: patch.trial ? "yes" : "no" });
     team.name = name;
     team.name_en = nameEn;
     team.lead_id = leadId;
+    if (patch.trial !== undefined) team.trial = patch.trial || undefined;
     if ("lead_id" in patch || patch.member_ids !== undefined) changes.push(...placePeople(team, patch.member_ids, actor.id));
     if (changes.length) audit(actor.id, "team_changed", { type: "team", id, label: team.name }, changes);
     commit();

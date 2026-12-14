@@ -10,6 +10,7 @@ const FIELDS: Record<string, { ar: string; en: string }> = {
   description: { ar: "الوصف", en: "description" },
   priority: { ar: "الأولوية", en: "priority" },
   uses_sprints: { ar: "العمل بالدورات", en: "sprints" },
+  trial: { ar: "علامة «تجريبي»", en: "the trial mark" },
 };
 
 /** One history line in words: "غيّر خطة المشروع من … إلى …". */

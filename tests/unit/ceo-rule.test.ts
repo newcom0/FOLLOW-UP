@@ -21,7 +21,6 @@ import * as projects from "@/features/projects/rules";
 import * as ratings from "@/features/ratings/rules";
 import * as reports from "@/features/reports/rules";
 import * as tasks from "@/features/tasks/rules";
-import * as trials from "@/features/trials/rules";
 import type { User } from "@/shared/api/types";
 import * as access from "@/shared/lib/access";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
@@ -38,6 +37,7 @@ const CHECKS: Record<string, () => boolean> = {
   canManageProjectSetup: () => access.canManageProjectSetup(ceo, project),
   canTakePart: () => access.canTakePart(ceo, project),
   canSeeBirthDate: () => access.canSeeBirthDate(ceo, someone),
+  canMarkTrial: () => access.canMarkTrial(ceo),
   // admin
   canAdminister: () => admin.canAdminister(ceo),
   canAddUsers: () => admin.canAddUsers(ceo),
@@ -111,8 +111,6 @@ const CHECKS: Record<string, () => boolean> = {
   canApprove: () => tasks.canApprove(ceo, project),
   canMoveTask: () => tasks.canMoveTask(ceo, project, { assignee_id: 7 }),
   canComment: () => tasks.canComment(ceo, project),
-  // trials (8 December 2026: "let the CEO see the trial teams"; until then the one other exception)
-  canUseTrials: () => trials.canUseTrials(ceo),
 };
 
 /** Rules the CEO is meant to fail, each with the client's reason. Nothing else may be added here. */

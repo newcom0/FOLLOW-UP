@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
+import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, Dialog, errorText, Field, Select, useToast } from "@/shared/ui";
@@ -73,6 +74,7 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
         priority: v.priority,
         uses_sprints: v.uses_sprints,
         template_id: template?.id,
+        ...(canMarkTrial(user) ? { trial: v.trial } : {}),
       });
       toast(tr(`أُنشئ المشروع ${project.code}.`, `Project ${project.code} created.`));
       onClose();

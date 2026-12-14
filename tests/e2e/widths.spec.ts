@@ -9,7 +9,7 @@ test.setTimeout(120_000);
 
 const PAGES: Record<string, string[]> = {
   ceo: ["/dashboard", "/projects/1", "/projects/1/bugs", "/bugs", "/chat", "/announcements", "/reports", "/performance", "/teams", "/teams/1", "/inbox", "/notifications", "/admin", "/admin/security", "/admin/health", "/audit", "/advanced"],
-  monitor: ["/monitoring", "/monitoring/report", "/requests", "/trials", "/users", "/quick-actions"],
+  monitor: ["/monitoring", "/monitoring/report", "/requests", "/users", "/quick-actions"],
   pm: ["/my-tasks", "/projects/1/settings", "/projects/1/files", "/templates", "/performance/criteria"],
   admin: ["/admin", "/admin/structure", "/admin/import", "/audit"],
 };

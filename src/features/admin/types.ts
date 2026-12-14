@@ -48,6 +48,8 @@ export interface TeamInput {
    * another team leaves it (a person has one team); whoever is left out leaves this one. Absent: the people stay.
    */
   member_ids?: number[];
+  /** A trial team: only the monitor and the CEO may send it (403 for anyone else). Absent from a change: it stays. */
+  trial?: boolean;
 }
 
 /** The platform's settings: each one changes what the platform does. */

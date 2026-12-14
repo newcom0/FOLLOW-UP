@@ -5,6 +5,7 @@ import { useState } from "react";
 import { canManageTeams, TeamDialog } from "@/features/admin";
 import { authApi } from "@/features/auth";
 import { CelebrateButton } from "@/features/celebrations";
+import { TrialMark } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { personHref } from "@/shared/lib/access";
@@ -134,10 +135,13 @@ export function TeamsPage() {
                     <Users size={18} />
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    {/* The team's name is the row's link, stretched over the whole row. */}
-                    <Link href={`/teams/${row.team.id}`} dir="auto" className="truncate font-semibold after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">
-                      {nameOf(row.team)}
-                    </Link>
+                    <span className="flex min-w-0 items-center gap-2">
+                      {/* The team's name is the row's link, stretched over the whole row. */}
+                      <Link href={`/teams/${row.team.id}`} dir="auto" className="truncate font-semibold after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">
+                        {nameOf(row.team)}
+                      </Link>
+                      {row.team.trial && <TrialMark kind="team" />}
+                    </span>
                     <span className="flex items-center gap-1.5 text-xs text-muted">
                       {lead ? (
                         <>
