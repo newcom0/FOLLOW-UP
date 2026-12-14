@@ -20,6 +20,8 @@ export interface ProjectsApi {
   /** The projects this person may see, with their task counts. */
   projects(): Promise<ProjectSummary[]>;
   project(id: number): Promise<Project>;
+  /** Overwatch on (`PUT /projects/:id/watch`) or off (`DELETE`) for me: anyone who may see the project. The project. */
+  watch(id: number, on: boolean): Promise<Project>;
   sprints(projectId: number): Promise<Sprint[]>;
 
   createProject(input: ProjectInput): Promise<Project>;
@@ -55,6 +57,7 @@ const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
 export const projectsHttp: ProjectsApi = {
   projects: () => data(http.get<ProjectSummary[]>("/projects")),
   project: (id) => data(http.get<Project>(`/projects/${id}`)),
+  watch: (id, on) => data(on ? http.put<Project>(`/projects/${id}/watch`) : http.delete<Project>(`/projects/${id}/watch`)),
   sprints: (projectId) => data(http.get<Sprint[]>(`/projects/${projectId}/sprints`)),
 
   createProject: (input) => data(http.post<Project>("/projects", input)),

@@ -5,7 +5,7 @@ import type { Project } from "@/features/projects";
 import { EDIT_WINDOW_MINUTES, withinEditWindow } from "@/shared/lib/edit-window";
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, nowIso, projectFor, wait } from "@/mock/helpers";
-import { aboutProject, aboutTask, notify } from "@/mock/notify";
+import { aboutProject, aboutTask, notify, notifyWatchers } from "@/mock/notify";
 import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canSeeProject } from "@/shared/lib/access";
@@ -152,6 +152,7 @@ export const tasksMock: TasksApi = {
     db.tasks.push(task);
     log({ task_id: id, actor_id: user.id, kind: "created", to: start, at: made });
     notify(peopleOn(task), "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
+    notifyWatchers(project, task, "watch_task_created", user.id);
     commit();
     return wait(task);
   },
@@ -276,7 +277,10 @@ export const tasksMock: TasksApi = {
     }
     const about = { actor_id: user.id, project_id: project.id, task_id: id };
     notify([...peopleOn(task), project.pm_id], "task_status", { ...about, data: { ...aboutTask(task, project), status: target.name, status_en: target.name_en, note: reason } });
-    if (target.tone === "done") freeWaiting(project, task, user.id);
+    if (target.tone === "done") {
+      freeWaiting(project, task, user.id);
+      notifyWatchers(project, task, "watch_task_done", user.id);
+    }
     // Done by someone who may approve, while a request was waiting: the person who asked hears it was approved.
     if (target.tone === "done" && task.approval?.requested_by !== user.id) {
       notify([task.approval?.requested_by], "approval_decided", { ...about, data: { ...aboutTask(task, project), decision: "approved" } });
@@ -332,7 +336,10 @@ export const tasksMock: TasksApi = {
       task.status = a.from;
       task.moved_at = nowIso();
     }
-    if (decision.approve) freeWaiting(project, task, user.id);
+    if (decision.approve) {
+      freeWaiting(project, task, user.id);
+      notifyWatchers(project, task, "watch_task_done", user.id);
+    }
     notify([a.requested_by], "approval_decided", {
       actor_id: user.id, project_id: project.id, task_id: id,
       data: { ...aboutTask(task, project), decision: decision.approve ? "approved" : "rejected", note: a.note },

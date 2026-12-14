@@ -109,6 +109,8 @@ export interface MockDb {
   events: TaskEvent[];
   /** Each project's history (setup changes). */
   project_events: ProjectEvent[];
+  /** Overwatch: who is told of every new and finished task in a project (section 7.1). */
+  project_watchers: { project_id: number; user_id: number }[];
   /** Notes on completed projects (the monitoring officer's closing remarks). */
   project_notes?: ProjectNote[];
   notifications: Notification[];
@@ -798,7 +800,7 @@ export function seed(now = new Date()): MockDb {
 
   return {
     monitor_notes, ratings,
-    users, projects, sprints, tasks, comments, events, project_events, project_notes, notifications, notification_prefs: {}, attachments,
+    users, projects, sprints, tasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, attachments,
     announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],

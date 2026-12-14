@@ -31,7 +31,9 @@ export type NotificationKind =
   | "rating_given"
   | "person_rated"
   | "birthday_soon"
-  | "birthday_today";
+  | "birthday_today"
+  | "watch_task_created"
+  | "watch_task_done";
 
 export const NOTIFICATION_KINDS: NotificationKind[] = [
   "task_assigned",
@@ -64,6 +66,8 @@ export const NOTIFICATION_KINDS: NotificationKind[] = [
   "person_rated",
   "birthday_soon",
   "birthday_today",
+  "watch_task_created",
+  "watch_task_done",
 ];
 
 /**
