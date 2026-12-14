@@ -6,6 +6,7 @@ export { PasswordInput } from "./password-input";
 export { Dialog } from "./dialog";
 export { ToastProvider } from "./toast";
 export { useToast } from "./use-toast";
+export { CopyText } from "./copy-text";
 export { Pill, StatusPill, PriorityPill } from "./badges";
 export { Avatar, AvatarStack } from "./avatar";
 export { PeoplePicker } from "./people-picker";

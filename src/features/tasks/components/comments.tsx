@@ -110,7 +110,7 @@ export function Comments({
                       {ago(c.created_at)}
                     </time>
                   </p>
-                  <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+                  <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap select-text">
                     {splitMentions(c.body, names).map((part, i) =>
                       typeof part === "string" ? (
                         // "TSK-104", "BUG-3", "PRJ-1" in the comment open what they name.

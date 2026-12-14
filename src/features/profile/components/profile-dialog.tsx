@@ -4,7 +4,7 @@ import { ROLES } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, errorText, ProfileBanner, SpecialBadge, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, errorText, ProfileBanner, SpecialBadge, useToast, CopyText } from "@/shared/ui";
 import { ChangePassword } from "./change-password";
 import { profileApi } from "../api";
 import { makeSquare, readPicture } from "../picture";
@@ -151,8 +151,8 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
                 </p>
                 {user.title && <p className="text-sm text-muted">{user.title}</p>}
                 <span className="mt-1 inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink">{tr(ROLES[user.role].ar, ROLES[user.role].en)}</span>
-                <p dir="ltr" className="mt-1 max-w-full truncate text-sm text-muted">
-                  {user.email}
+                <p className="mt-1 max-w-full text-sm text-muted">
+                  <CopyText value={user.email} dir="ltr" />
                 </p>
                 {/* Your own birth date, with the year: only you, the admin and the CEO see the year. */}
                 {user.birth_date && (
