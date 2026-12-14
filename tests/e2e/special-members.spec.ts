@@ -38,7 +38,7 @@ test("a team leader is one already, by his job", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "العضوية المميّزة" }).getByText(/العضوية لك دائماً بصفتك/)).toBeVisible();
 });
 
-test("Sara gets her celebration when she comes in, once per visit", async ({ page }) => {
+test("Sara gets her celebration once: not again on a later visit", async ({ page, context }) => {
   await page.goto("/login");
   await page.evaluate(() => localStorage.removeItem("p3.celebrations"));
   await signInAs(page, /سارة علي/);
@@ -52,6 +52,11 @@ test("Sara gets her celebration when she comes in, once per visit", async ({ pag
   await page.reload();
   await page.waitForTimeout(3500);
   await expect(page.getByRole("dialog", { name: "أنت عضو مميّز يا سارة!" })).toHaveCount(0);
+  // A new visit (a new tab) doesn't bring it back either.
+  const later = await context.newPage();
+  await later.goto("/my-tasks");
+  await later.waitForTimeout(3500);
+  await expect(later.getByRole("dialog", { name: "أنت عضو مميّز يا سارة!" })).toHaveCount(0);
 });
 
 test("the two new themes are locked for Zainab", async ({ page }) => {

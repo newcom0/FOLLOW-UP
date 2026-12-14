@@ -38,19 +38,6 @@ function rememberShown(key: string) {
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
-// A special member's celebration shows each time they come in: once per browser tab (Yasser, 14 December 2026: "it shows
-// to them when they enter as a pop up"). The tab gets its own mark, so a new visit is a new key.
-const VISIT_KEY = "p3.visit";
-function visitMark() {
-  try {
-    let v = sessionStorage.getItem(VISIT_KEY);
-    if (!v) sessionStorage.setItem(VISIT_KEY, (v = Date.now().toString(36)));
-    return v;
-  } catch {
-    return "x";
-  }
-}
-
 // A new person's first week, when the server doesn't say when the account was made: the day this browser first saw
 // them, or "no" for someone who was already here (rules.ts, welcomeStart).
 const WELCOME_KEY = "p3.welcome-start";
@@ -193,11 +180,13 @@ export function LiveCelebrations() {
         close: tr("شكراً!", "Thank you!"),
       });
     }
-    // An employee rated 4.6 stars or more: their special membership, each time they come in.
+    // An employee rated 4.6 stars or more: their special membership, ONCE (Yasser, 14 December 2026: "remove the
+    // celebrations every time i enter the site, make it only one time"). The key has no visit in it, so once it is
+    // closed it is remembered as shown and doesn't come back.
     if (earnedSpecial(me)) {
       const name = lang === "en" && me.name_en ? me.name_en : me.name;
       found.push({
-        key: `sp-${me.id}-${visitMark()}`,
+        key: `sp-${me.id}`,
         effect: "special",
         eyebrow: tr("عضوية مميّزة", "Special membership"),
         title: tr(`أنت عضو مميّز يا ${firstName(name)}!`, `You're a special member, ${firstName(name)}!`),
