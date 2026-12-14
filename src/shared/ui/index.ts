@@ -15,6 +15,7 @@ export { Stat } from "./stat";
 export { MaybeLink } from "./maybe-link";
 export { PersonName } from "./person-name";
 export { badgeOf, SpecialBadge } from "./special-badge";
+export { bannerCss, ProfileBanner } from "./profile-banner";
 export { Mention } from "./mention";
 export { LoadingRing, Reveal } from "./motion";
 export { BrandMark } from "./brand-mark";

@@ -9,6 +9,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Dialog, Emoji, PersonName, Mention, SpecialBadge } from "@/shared/ui";
+import { PersonCardButton } from "./person-card";
 import { isTextFile, onlyEmojiWith, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
 import { RichEmojiText, useServerEmoji } from "./custom-emoji";
 import { TextFilePreview } from "./text-file-preview";
@@ -140,19 +141,35 @@ export function MessageItem({
         <time dateTime={m.created_at} title={dateTime(m.created_at)} className="w-8 shrink-0 pt-1 text-center text-[10px] leading-4 text-faint opacity-0 tabular-nums group-hover:opacity-100 md:w-10">
           {clock(m.created_at)}
         </time>
-      ) : author &&
-        (onShowFrom ? (
-          // The picture opens what this person shared in the chat (pictures, files, links), like WhatsApp and Telegram.
-          <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className="self-start rounded-full transition-transform hover:scale-105">
-            <Avatar user={author} size="md" className="md:size-10" />
-          </button>
-        ) : (
-          <Avatar user={author} size="md" className="self-start md:size-10" />
-        ))}
+      ) : author && (
+        // The picture opens the person's card, like Discord (in the chat page); the card leads to what they shared here.
+        // Outside it, the picture opens what they shared, like WhatsApp and Telegram.
+        <PersonCardButton
+          person={author}
+          className="self-start rounded-full transition-transform hover:scale-105"
+          fallback={
+            onShowFrom ? (
+              <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className="self-start rounded-full transition-transform hover:scale-105">
+                <Avatar user={author} size="md" className="md:size-10" />
+              </button>
+            ) : (
+              <Avatar user={author} size="md" className="self-start md:size-10" />
+            )
+          }
+        >
+          <Avatar user={author} size="md" className="md:size-10" />
+        </PersonCardButton>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className={cn("flex flex-wrap items-baseline gap-x-2 text-sm", grouped && "sr-only")}>
           <b className={cn("inline-flex items-baseline gap-1 font-semibold", mine && "text-accent")}>
-            {author ? <PersonName person={author} /> : nameOf(m.author_id)}
+            {author ? (
+              <PersonCardButton person={author} label={nameOf(m.author_id)} className="font-semibold hover:underline" fallback={<PersonName person={author} />}>
+                {nameOf(m.author_id)}
+              </PersonCardButton>
+            ) : (
+              nameOf(m.author_id)
+            )}
             {author && <SpecialBadge person={author} />}
           </b>
           {/* What the person does, next to their name (Yasser, 14 December 2026: "so I know what they are"). */}

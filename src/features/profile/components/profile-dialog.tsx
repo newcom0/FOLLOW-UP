@@ -4,13 +4,14 @@ import { ROLES } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, errorText, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, errorText, ProfileBanner, SpecialBadge, useToast } from "@/shared/ui";
 import { ChangePassword } from "./change-password";
 import { profileApi } from "../api";
 import { makeSquare, readPicture } from "../picture";
 import { centredCrop, PICTURE, PICTURE_ACCEPT, pickProblem, type Crop } from "../rules";
 import type { PickedPicture, ProfileStart } from "../types";
 import { CROP_VIEW, PictureCropper } from "./picture-cropper";
+import { SpecialSection } from "./special-section";
 
 /**
  * "My profile": the signed-in person's picture, name, job and email, and the place to set, change or remove the
@@ -138,10 +139,16 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
 
         {!editing && (
           <div className="flex flex-col gap-5">
-            <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-start">
-              <Avatar user={user} size="xxl" className="ring-4 ring-accent-soft" />
-              <div className="flex min-w-0 flex-col items-center gap-1 sm:items-start">
-                <p className="text-lg font-semibold">{name}</p>
+            {/* The card's top, as colleagues see it: the banner (a special member's own), the picture over its edge. */}
+            <div className="flex flex-col">
+              <ProfileBanner person={user} className="h-24 rounded-2xl sm:h-28" />
+              <div className="-mt-12 flex flex-col items-center gap-2 text-center sm:items-start sm:px-4 sm:text-start">
+                <Avatar user={user} size="xxl" className="ring-[6px] ring-card" />
+                <div className="flex min-w-0 flex-col items-center gap-1 sm:items-start">
+                <p className="inline-flex items-center gap-1.5 text-lg font-semibold">
+                  {name}
+                  <SpecialBadge person={user} />
+                </p>
                 {user.title && <p className="text-sm text-muted">{user.title}</p>}
                 <span className="mt-1 inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink">{tr(ROLES[user.role].ar, ROLES[user.role].en)}</span>
                 <p dir="ltr" className="mt-1 max-w-full truncate text-sm text-muted">
@@ -155,8 +162,10 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
                     <span className="text-faint">· {tr("يرى زملاؤك اليوم والشهر فقط", "Colleagues see only the day and month")}</span>
                   </p>
                 )}
+                </div>
               </div>
             </div>
+            <SpecialSection />
             <section aria-labelledby={`${fileId}-h`} className="rounded-xl border border-line bg-card-2 p-4">
               <h3 id={`${fileId}-h`} className="font-medium">
                 {tr("الصورة الشخصية", "Profile picture")}

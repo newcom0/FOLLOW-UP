@@ -2,6 +2,7 @@ import { Crown } from "lucide-react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { Avatar, PersonName, SpecialBadge } from "@/shared/ui";
+import { usePersonCard } from "../person-card";
 import { memberColor } from "../../rules";
 import type { Server } from "../../types";
 
@@ -12,6 +13,7 @@ import type { Server } from "../../types";
  */
 export function MembersPanel({ ids, server, people }: { ids: number[]; server: Server; people: Map<number, User> }) {
   const { tr, lang } = useFmt();
+  const card = usePersonCard();
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
   const users = ids.flatMap((id) => people.get(id) ?? []).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang));
   const topRole = (id: number) => server.roles.find((r) => server.member_roles[id]?.includes(r.id));
@@ -34,7 +36,14 @@ export function MembersPanel({ ids, server, people }: { ids: number[]; server: S
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex min-w-0 items-center gap-1 text-sm font-medium" style={{ color: memberColor(server.roles, server.member_roles[u.id]) }}>
                     <span className="truncate">
-                      <PersonName person={u} cover />
+                      {card ? (
+                        // The whole row opens the person's card (click anywhere).
+                        <button type="button" aria-haspopup="dialog" onClick={(e) => card(u, e.currentTarget)} className="text-start after:absolute after:inset-0">
+                          {nameOf(u)}
+                        </button>
+                      ) : (
+                        <PersonName person={u} cover />
+                      )}
                     </span>
                     <SpecialBadge person={u} />
                   </span>

@@ -1,7 +1,7 @@
 // Special membership (Yasser, 14 December 2026): an employee whose colleagues rate them 4.6 stars or more gets it;
 // everyone above an employee (team leader, department manager, monitoring officer, CEO, admin) has it already. Members
 // get a badge emoji next to their name in the chat, a profile banner of their own, who has seen their messages, and two
-// more themes. The server decides it and sends `special_member` with every person (docs/backend.md section 21).
+// more themes. The server decides it and sends `special_member` with every person (docs/backend.md section 21.1).
 import type { User } from "@/shared/api/types";
 
 /** The stars an employee needs (the average of their visible ratings), from at least this many ratings. */
@@ -22,3 +22,33 @@ export const earnedSpecial = (person: Pick<User, "role" | "special_member">) => 
 
 /** The badges a member may pick to show next to their name (the first one when they picked none). */
 export const SPECIAL_BADGES = ["💎", "👑", "🌟", "🔥", "🚀", "🦁", "🦅", "⚡"] as const;
+
+/**
+ * The banners a member may pick for their profile card, like Discord's: eight designs drawn by the site, or a picture
+ * of their own (then `banner` is its address). The first one when they picked none.
+ */
+export const SPECIAL_BANNERS = [
+  { key: "royal", ar: "ملكي", en: "Royal", css: "linear-gradient(135deg, #1a0f3d 0%, #4c2a9e 52%, #e6c36a 100%)" },
+  { key: "dusk", ar: "غسق", en: "Dusk", css: "linear-gradient(135deg, #3b1f6e 0%, #b8417a 55%, #f0a35e 100%)" },
+  { key: "aurora", ar: "شفق", en: "Aurora", css: "linear-gradient(120deg, #0a1f3d 0%, #1d4fb3 45%, #5fe3c8 100%)" },
+  { key: "ocean", ar: "محيط", en: "Ocean", css: "linear-gradient(135deg, #062a5e 0%, #1a8fb5 58%, #9be7e0 100%)" },
+  { key: "ember", ar: "جمر", en: "Ember", css: "linear-gradient(135deg, #2b0909 0%, #b3261e 52%, #f5b041 100%)" },
+  { key: "forest", ar: "غابة", en: "Forest", css: "linear-gradient(135deg, #0c2618 0%, #2f6b3a 55%, #c5d86d 100%)" },
+  { key: "rose", ar: "ورد", en: "Rose", css: "linear-gradient(135deg, #5e1238 0%, #d9577a 55%, #ffd6df 100%)" },
+  { key: "night", ar: "ليل", en: "Night", css: "linear-gradient(135deg, #07070f 0%, #262645 60%, #6b6b9e 100%)" },
+] as const;
+
+export type BannerKey = (typeof SPECIAL_BANNERS)[number]["key"];
+
+/** One of the eight designs (not a picture). */
+export const isBannerKey = (banner: string | undefined): banner is BannerKey => SPECIAL_BANNERS.some((b) => b.key === banner);
+
+/** A banner picture: the browser makes a 960×320 copy of the picked one (3 to 1, the card's shape). */
+export const BANNER_PICTURE = {
+  width: 960,
+  height: 320,
+  /** The biggest file a person may pick (before the browser makes it small). */
+  maxPickBytes: 8 * 1024 * 1024,
+  /** The biggest upload the server accepts: the browser sends about 30–150 KB. */
+  maxUploadBytes: 400 * 1024,
+} as const;
