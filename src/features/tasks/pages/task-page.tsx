@@ -19,6 +19,7 @@ import { Comments } from "../components/comments";
 import { Dependencies } from "../components/dependencies";
 import { History } from "../components/history";
 import { TaskForm } from "../components/task-form";
+import { hasMoved, movedAt } from "../rules";
 import { useMoveTask } from "../hooks/use-move-task";
 import { canApprove, canComment, canManageTasks, canMoveTask, statusOf } from "../rules";
 import type { Task, TaskComment, TaskEvent } from "../types";
@@ -89,6 +90,11 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
   usePageTitle(task.title);
   const mayMove = canMoveTask(user, project, task);
   const mayApprove = canApprove(user, project);
+  /** "Last moved" opens the log, in view. */
+  const showLog = () => {
+    setTab("history");
+    requestAnimationFrame(() => document.getElementById("task-log")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
@@ -152,8 +158,8 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
             <AttachmentsPanel owner={{ type: "task", id: task.id }} canAdd={canComment(user, project)} canManage={canManageProject(user, project)} />
           </section>
 
-          <section className="rounded-xl border border-line bg-card">
-            <div role="tablist" aria-label={tr("التعليقات والسجل", "Comments and history")} className="flex gap-6 border-b border-line px-4">
+          <section id="task-log" className="scroll-mt-24 rounded-xl border border-line bg-card">
+            <div role="tablist" aria-label={tr("التعليقات والسجل", "Comments and log")} className="flex gap-6 border-b border-line px-4">
               {(["comments", "history"] as const).map((key) => (
                 <button
                   key={key}
@@ -165,7 +171,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
                   onClick={() => setTab(key)}
                   className={cn("-mb-px border-b-2 py-3 text-sm", tab === key ? "border-accent font-semibold text-text" : "border-transparent text-muted hover:text-text")}
                 >
-                  {key === "comments" ? tr(`التعليقات (${comments.length})`, `Comments (${comments.length})`) : tr("السجل", "History")}
+                  {key === "comments" ? tr(`التعليقات (${comments.length})`, `Comments (${comments.length})`) : tr(`السجل (${history.length})`, `Log (${history.length})`)}
                 </button>
               ))}
             </div>
@@ -188,7 +194,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
         </div>
 
         {/* On a phone the status and details come first (above the comments); on a computer they sit on the side. */}
-        <aside className="order-first flex flex-col gap-4 rounded-xl border border-line bg-card p-4 lg:order-none">
+        <aside aria-label={tr("تفاصيل المهمة", "Task details")} className="order-first flex flex-col gap-4 rounded-xl border border-line bg-card p-4 lg:order-none">
           {mayMove ? (
             <Field
               label={tr("الحالة", "Status")}
@@ -275,6 +281,23 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
             </dd>
             <dt className="text-muted">{tr("أنشأها", "Created by")}</dt>
             <dd>{creator ? <PersonName person={creator} projects={[project]} /> : "-"}</dd>
+            {/* When it was made and when it last moved to another column, with the time (the client, 14 December 2026). */}
+            <dt className="text-muted">{tr("أُنشئت", "Created")}</dt>
+            <dd>
+              <time dateTime={task.created_at} className="num">
+                {fmt.dateTime(task.created_at)}
+              </time>
+            </dd>
+            <dt className="text-muted">{tr("آخر نقل", "Last moved")}</dt>
+            <dd>
+              {hasMoved(task) ? (
+                <button type="button" onClick={showLog} className="num text-start hover:underline">
+                  <time dateTime={movedAt(task)}>{fmt.dateTime(movedAt(task))}</time>
+                </button>
+              ) : (
+                <span className="text-faint">{tr("لم تُنقل بعد", "Not moved yet")}</span>
+              )}
+            </dd>
             <dt className="text-muted">{tr("آخر تحديث", "Updated")}</dt>
             <dd>{fmt.ago(task.updated_at)}</dd>
           </dl>

@@ -13,6 +13,8 @@ test("a PM creates a project, and its board opens with the seven base statuses",
 
   await dialog.getByLabel("اسم المشروع").fill("تطبيق الحضور");
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
+  // The deadline is optional: tick its box first (14 December 2026).
+  await dialog.getByLabel("له موعد إنجاز").check();
   await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
   // The whole row is the checkbox's label (click anywhere).
   await dialog.getByRole("checkbox", { name: /سارة علي/ }).check();
@@ -81,6 +83,8 @@ test("the monitoring officer creates a project and picks the department manager 
   await dialog.getByLabel("اسم المشروع").fill("مراجعة جودة الخدمات");
   await dialog.getByLabel("مسؤول المشروع", { exact: true }).selectOption({ label: "أحمد كريم" });
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
+  // The deadline is optional: tick its box first (14 December 2026).
+  await dialog.getByLabel("له موعد إنجاز").check();
   await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /مراجعة جودة الخدمات/ })).toBeVisible();
@@ -94,6 +98,8 @@ test("the monitoring officer gives a project to a team leader, then ends it from
   await dialog.getByLabel("اسم المشروع").fill("تطوير بوابة الموظفين");
   await dialog.getByLabel("مسؤول المشروع", { exact: true }).selectOption({ label: "مصطفى جواد" });
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
+  // The deadline is optional: tick its box first (14 December 2026).
+  await dialog.getByLabel("له موعد إنجاز").check();
   await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /تطوير بوابة الموظفين/ })).toBeVisible();
@@ -116,6 +122,8 @@ test("the monitoring officer gives a new project to the CEO", async ({ page }) =
   await expect(leader.locator("optgroup[label='المدير التنفيذي']")).toHaveCount(1);
   await leader.selectOption({ label: "مريم العبيدي" });
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
+  // The deadline is optional: tick its box first (14 December 2026).
+  await dialog.getByLabel("له موعد إنجاز").check();
   await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /خطة التوسع السنوية/ })).toBeVisible();

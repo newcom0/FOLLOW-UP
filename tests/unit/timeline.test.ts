@@ -34,7 +34,7 @@ describe("the range, the positions and the header", () => {
     const bars = tasksOf(1).map((t) => barOf(booking, t, today)!);
     const r = timelineRange(booking, bars, [], today);
     expect(r.from).toBe(addDays(booking.start, -7));
-    expect(r.to >= addDays(booking.end, 14)).toBe(true);
+    expect(r.to >= addDays(booking.end!, 14)).toBe(true);
     expect(r.days).toBeGreaterThan(70);
   });
 
