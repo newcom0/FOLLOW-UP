@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import { PALETTE_KEY, THEME_KEY } from "./boot";
 
 export type Theme = "light" | "dark";
-export type Palette = "wine" | "teal" | "amber" | "olive" | "amethyst" | "aurora";
+export type Palette = "wine" | "teal" | "amber" | "olive" | "onyx" | "aurora";
 
 /** The colours a theme's small preview is drawn with (the same values as its tokens in styles.css). */
 interface Swatch {
@@ -58,13 +58,14 @@ export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; 
   },
   // The two themes of special members (shared/lib/special.ts, Yasser 14 December 2026).
   {
-    key: "amethyst",
-    ar: "جمشت وذهب",
-    en: "Amethyst & gold",
-    aboutAr: "بنفسجي عميق ولمسة ذهبية. للأعضاء المميّزين.",
-    aboutEn: "Deep violet with a touch of gold. For special members.",
-    light: { bg: "#f7f5fc", card: "#ffffff", chip: "#e7e1f7", text: "#1b1530", accent: "#4c2a9e", onAccent: "#ffffff" },
-    dark: { bg: "#0f0b1c", card: "#18132b", chip: "#251e40", text: "#f1edfb", accent: "#e6c36a", onAccent: "#2a1d00" },
+    // Was "Amethyst & gold" (violet) until Yasser asked for new colours, 14 December 2026; boot.ts moves the old key.
+    key: "onyx",
+    ar: "أسود وذهب",
+    en: "Onyx & gold",
+    aboutAr: "أسود فاحم ولمسة ذهبية لامعة. للأعضاء المميّزين.",
+    aboutEn: "Deep onyx black with a gleam of gold. For special members.",
+    light: { bg: "#f7f6f3", card: "#ffffff", chip: "#ece7da", text: "#17150f", accent: "#7a5c12", onAccent: "#ffffff" },
+    dark: { bg: "#0b0a08", card: "#15130f", chip: "#221e17", text: "#f4efe2", accent: "#e3bd5e", onAccent: "#1f1600" },
     special: true,
   },
   {

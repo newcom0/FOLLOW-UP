@@ -1998,7 +1998,7 @@ The front end:
   for an employee who is not one yet, how to earn it, with their average and number of ratings so far (the person
   ratings list of section 21, for themselves);
 - shows an employee who earned it a celebration card each time they come in (once per browser tab visit);
-- offers the two new themes (Amethyst & gold, Aurora) only to members. **Themes are client-only**: nothing to store
+- offers the two new themes (Onyx & gold, Aurora) only to members. **Themes are client-only**: nothing to store
   on the server.
 
 ### 21.1.1 A member's badge and banner, and the person card in the chat

@@ -42,7 +42,7 @@ describe("the rule", () => {
   });
 
   it("two more themes, for members only; eight badges, the gem first", () => {
-    expect(PALETTES.filter((p) => p.special).map((p) => p.key)).toEqual(["amethyst", "aurora"]);
+    expect(PALETTES.filter((p) => p.special).map((p) => p.key)).toEqual(["onyx", "aurora"]);
     expect(PALETTES).toHaveLength(6);
     expect(isSpecialPalette("olive")).toBe(false);
     expect(isSpecialPalette("aurora")).toBe(true);
