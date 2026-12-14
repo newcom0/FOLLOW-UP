@@ -94,6 +94,7 @@ export function ChatPage() {
     if (server && channel) rememberChannel(server.id, channel.key);
   }, [server, channel]);
   const title = open ? chatTitle(open, people, me.id, lang) : undefined;
+  const other = open?.kind === "direct" ? people.get(open.member_ids.find((id) => id !== me.id) ?? me.id) : undefined;
   const FILTERS: { kind: ChatKind | "all"; label: string }[] = [
     { kind: "all", label: tr("الكل", "All") },
     { kind: "group", label: tr("المجموعات", "Groups") },
@@ -290,9 +291,16 @@ export function ChatPage() {
                         {title}
                       </span>
                       <span className="text-xs text-muted">
-                        {KIND[open.kind]}
-                        {" · "}
-                        {tr(`${arN(open.member_ids.length, W.member)}`, `${num(open.member_ids.length)} members`)}
+                        {/* A private chat: what the other person does. */}
+                        {open.kind === "direct" && other?.title ? (
+                          <span dir="auto">{other.title}</span>
+                        ) : (
+                          <>
+                            {KIND[open.kind]}
+                            {" · "}
+                            {tr(`${arN(open.member_ids.length, W.member)}`, `${num(open.member_ids.length)} members`)}
+                          </>
+                        )}
                       </span>
                     </span>
                     <span className="max-sm:hidden">

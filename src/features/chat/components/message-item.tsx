@@ -152,6 +152,12 @@ export function MessageItem({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className={cn("flex flex-wrap items-baseline gap-x-2 text-sm", grouped && "sr-only")}>
           <b className={cn("font-semibold", mine && "text-accent")}>{author ? <PersonName person={author} /> : nameOf(m.author_id)}</b>
+          {/* What the person does, next to their name (Yasser, 14 December 2026: "so I know what they are"). */}
+          {author?.title && (
+            <span dir="auto" className="text-xs text-muted">
+              {author.title}
+            </span>
+          )}
           <time dateTime={m.created_at} className="text-xs text-faint">
             {dateTime(m.created_at)}
           </time>

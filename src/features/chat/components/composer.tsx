@@ -359,7 +359,14 @@ export function Composer({
               <li key={u.id} role="option" aria-selected={i === 0}>
                 <button type="button" onClick={() => pick(u)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-chip">
                   <Avatar user={u} size="sm" />
-                  {nameOf(u)}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate">{nameOf(u)}</span>
+                    {u.title && (
+                      <span dir="auto" className="truncate text-[11px] text-muted">
+                        {u.title}
+                      </span>
+                    )}
+                  </span>
                 </button>
               </li>
             ))}
