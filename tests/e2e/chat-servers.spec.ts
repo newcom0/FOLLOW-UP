@@ -81,3 +81,13 @@ test("on a phone: the server's channels, then the channel with a way back", asyn
   await page.getByRole("link", { name: "رجوع إلى قنوات استوديو منصة الحجز" }).click();
   await expect(channels(page, "استوديو منصة الحجز")).toBeVisible();
 });
+
+test("what each person does shows next to their name: in messages, the members list and a private chat's header", async ({ page, isMobile }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/c-1");
+  const messages = page.getByRole("list", { name: "الرسائل" });
+  await expect(messages.getByRole("listitem").filter({ hasText: "رفعت رموز الخادم" }).getByText("قائد فريق التطوير")).toBeVisible();
+  if (!isMobile) await expect(page.getByRole("complementary", { name: "أعضاء القناة" }).getByText("مختبِرة جودة")).toBeVisible();
+  await page.goto("/chat/d-1");
+  await expect(page.getByRole("button", { name: /معلومات المحادثة وأعضاؤها: أحمد كريم/ }).getByText("مدير القسم")).toBeVisible();
+});

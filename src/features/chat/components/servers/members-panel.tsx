@@ -31,8 +31,15 @@ export function MembersPanel({ ids, server, people }: { ids: number[]; server: S
             {g.list.map((u) => (
               <li key={u.id} className="relative flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-chip/60">
                 <Avatar user={u} size="md" />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium" style={{ color: memberColor(server.roles, server.member_roles[u.id]) }}>
-                  <PersonName person={u} cover />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium" style={{ color: memberColor(server.roles, server.member_roles[u.id]) }}>
+                    <PersonName person={u} cover />
+                  </span>
+                  {u.title && (
+                    <span dir="auto" className="truncate text-[11px] text-muted">
+                      {u.title}
+                    </span>
+                  )}
                 </span>
                 {u.id === server.owner_id && <Crown size={14} aria-label={tr("صاحب الخادم", "Server owner")} className="shrink-0 text-[#c99a06]" />}
               </li>
