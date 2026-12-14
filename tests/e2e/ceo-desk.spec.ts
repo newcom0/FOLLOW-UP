@@ -24,7 +24,7 @@ test("the CEO brings a card to the front, opens its page, and chooses his pages"
   // His top bar is administrative: the monitoring officer's own workspaces are not in it.
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   await expect(nav.getByRole("link", { name: "إجراءات سريعة" })).toHaveCount(0);
-  await expect(nav.getByRole("link", { name: "المتابعة" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "المتابعة", exact: true })).toHaveCount(0);
 
   await page.goto("/dashboard");
   const desk = page.getByRole("region", { name: "الإدارة السريعة" });

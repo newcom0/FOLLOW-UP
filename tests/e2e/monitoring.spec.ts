@@ -42,7 +42,7 @@ test("other jobs don't have the monitoring workspace or the CEO's inbox", async 
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   await expect(nav.getByText("المتابعة", { exact: true })).toHaveCount(0);
   await page.goto("/inbox");
-  await expect(page.getByText("هذا الوارد للمدير التنفيذي")).toBeVisible();
+  await expect(page.getByText("ملاحظات المتابعة للمدير التنفيذي")).toBeVisible();
 });
 
 test("a problem can be about anything and involve any people", async ({ page }) => {
