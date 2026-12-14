@@ -119,8 +119,8 @@ export function ChatPage() {
       {load.state.status !== "error" && (
         <div className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card">
           {/* The servers' column and, beside it, Home's chats or the open server's channels: always on a computer; on
-              a phone only when no chat or channel is open. */}
-          <div className={cn("flex min-h-0 shrink-0 border-line bg-card-2 max-md:flex-1 md:w-[calc(4.5rem+17rem)] md:border-e", !listOnPhone && "max-md:hidden")}>
+              a phone only when no chat or channel is open. min-w-0: on a phone its chip row scrolls instead of widening the page. */}
+          <div className={cn("flex min-h-0 min-w-0 shrink-0 border-line bg-card-2 max-md:flex-1 md:w-[calc(4.5rem+17rem)] md:border-e", !listOnPhone && "max-md:hidden")}>
             <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onExplore={() => setExploring(true)} />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-ss-2xl border-s border-t border-line bg-card max-md:rounded-ss-none max-md:border-t-0">
           {inServer && server && (
