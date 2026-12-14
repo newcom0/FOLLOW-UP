@@ -153,7 +153,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
       },
       inbox: {
         key: "inbox",
-        title: tr("الوارد", "Inbox"),
+        title: tr("ملاحظات المتابعة", "Monitoring notes"),
         sub: tr("من المتابعة والموظفين", "From monitoring and staff"),
         href: "/inbox",
         Icon: Inbox,
@@ -170,7 +170,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
           { label: tr("طلبات", "Requests"), value: kindCount("request"), color: COLORS.review },
         ],
         items: waiting.slice(0, 4).map((n) => ({ title: n.title, meta: tr(...kindWord[n.kind]), href: "/inbox", alert: n.kind === "problem" })),
-        empty: tr("لا شيء جديد في الوارد.", "Nothing new in the inbox."),
+        empty: tr("لا شيء جديد في ملاحظات المتابعة.", "No new monitoring notes."),
       },
       reports: {
         key: "reports",

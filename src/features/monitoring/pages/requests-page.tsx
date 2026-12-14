@@ -47,7 +47,7 @@ export function RequestsPage() {
   const received = load.data?.[1] ?? [];
   const unread = received.filter((n) => !n.shared_with?.find((s) => s.id === user.id)?.seen_at).length;
 
-  if (!allowed) return <Empty title={tr("الطلبات تصل إليك في «الوارد»", "Requests reach you in your Inbox")} />;
+  if (!allowed) return <Empty title={tr("الطلبات تصل إليك في «ملاحظات المتابعة»", "Requests reach you in your monitoring notes")} />;
   if (load.state.status === "loading") {
     return (
       <LoadingBlock className="mx-auto flex w-full max-w-3xl flex-col gap-3">

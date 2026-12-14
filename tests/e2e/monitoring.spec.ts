@@ -21,8 +21,8 @@ test("the monitoring officer writes feedback on someone and sends it to the CEO;
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
   // Signed in: the menu is there (signing in goes back to the page you were on).
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الوارد", exact: true }).click();
-  const inbox = page.getByRole("list", { name: "الوارد" });
+  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "ملاحظات المتابعة", exact: true }).click();
+  const inbox = page.getByRole("list", { name: "ملاحظات المتابعة" });
   await inbox.getByRole("button", { name: "تعاون ممتاز مع الفريق" }).click();
   await page.getByLabel("الرد", { exact: true }).fill("شكراً، سأشكره بنفسي.");
   await page.getByRole("button", { name: "أرسل الرد", exact: true }).click();
@@ -42,7 +42,7 @@ test("other jobs don't have the monitoring workspace or the CEO's inbox", async 
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   await expect(nav.getByText("المتابعة", { exact: true })).toHaveCount(0);
   await page.goto("/inbox");
-  await expect(page.getByText("هذا الوارد للمدير التنفيذي")).toBeVisible();
+  await expect(page.getByText("ملاحظات المتابعة للمدير التنفيذي")).toBeVisible();
 });
 
 test("a problem can be about anything and involve any people", async ({ page }) => {
@@ -129,8 +129,8 @@ test("a department manager's request goes through monitoring to the CEO; the CEO
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole("link", { name: "طلباتي" })).toHaveCount(0);
-  await nav.getByRole("link", { name: "الوارد", exact: true }).click();
-  const inbox = page.getByRole("list", { name: "الوارد" });
+  await nav.getByRole("link", { name: "ملاحظات المتابعة", exact: true }).click();
+  const inbox = page.getByRole("list", { name: "ملاحظات المتابعة" });
   await inbox.getByRole("button", { name: "زيادة ميزانية الحملة" }).click();
   await page.getByLabel("الرد").fill("موافق، أرسل التفاصيل.");
   await page.getByRole("button", { name: "أرسل الرد وانقله إلى «المنجزة»" }).click();
