@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { signInAs } from "./helpers";
 
-// Special membership (shared/lib/special.ts): Sara (rated 4.7 stars) is one; Zainab (no ratings yet) is not; every
-// manager is one already.
+// Special membership (shared/lib/special.ts): Sara (rated 4.7 stars) is one; Zainab (one demo rating, 3 stars) is not;
+// every manager is one already.
 
 /** Zainab has no one-tap button (the login page shows one account per job), so she signs in with the form. */
 async function signInAsZainab(page: Page) {
@@ -20,7 +20,7 @@ test("the top bar button says whether you are one; Zainab learns what it is and 
   await expect(box.getByText("لست عضواً مميّزاً بعد")).toBeVisible();
   await expect(box.getByText("ترى من قرأ رسائلك ومن لم يقرأها بعد.")).toBeVisible();
   await expect(box.getByRole("heading", { name: "كيف تحصل عليها؟" })).toBeVisible();
-  await expect(box.getByText("لا تقييمات بعد")).toBeVisible();
+  await expect(box.getByText("3 من 5 نجوم")).toBeVisible();
   await expect(box.getByText(/تحتاج متوسط 4\.6 نجمة/)).toBeVisible();
 });
 
