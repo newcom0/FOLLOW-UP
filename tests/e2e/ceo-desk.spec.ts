@@ -35,19 +35,19 @@ test("the CEO brings a card to the front, opens its page, and chooses his pages"
   // A press on a side card brings it to the front; the panel under it follows.
   // Pressed where it is: a normal click would first scroll it into view (on a phone it is half off the screen), which
   // already brings it to the front, and the press would then open it.
-  await cards.getByRole("link", { name: "الوارد: اعرضها في المقدمة" }).dispatchEvent("click");
-  await expect(cards.getByRole("link", { name: "الوارد: افتح الصفحة" })).toHaveAttribute("aria-current", "true");
+  await cards.getByRole("link", { name: "ملاحظات المتابعة: اعرضها في المقدمة" }).dispatchEvent("click");
+  await expect(cards.getByRole("link", { name: "ملاحظات المتابعة: افتح الصفحة" })).toHaveAttribute("aria-current", "true");
   await settled(cards);
   // A press on the card in front opens its page (pressed in place too: the robot's own scrolling would move the strip
   // just before the press).
-  await cards.getByRole("link", { name: "الوارد: افتح الصفحة" }).dispatchEvent("click");
+  await cards.getByRole("link", { name: "ملاحظات المتابعة: افتح الصفحة" }).dispatchEvent("click");
   await expect(page).toHaveURL(/\/inbox/);
 
   // He keeps only two cards, the bugs first.
   await page.goto("/dashboard");
   await desk.getByRole("button", { name: "اختر صفحاتك" }).click();
   const dialog = page.getByRole("dialog");
-  for (const name of ["الوارد", "التقارير", "الفرق", "الأداء", "الإعلانات", "المشاريع المكتملة"]) {
+  for (const name of ["ملاحظات المتابعة", "التقارير", "الفرق", "الأداء", "الإعلانات", "المشاريع المكتملة"]) {
     await dialog.getByRole("checkbox", { name: new RegExp(`^${name}`) }).uncheck();
   }
   await dialog.getByRole("button", { name: "قدّم «الأخطاء البرمجية»" }).click();

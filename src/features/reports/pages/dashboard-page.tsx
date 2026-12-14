@@ -125,7 +125,7 @@ export function DashboardPage() {
         <Link href="/inbox" className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm text-accent-ink hover:border-accent">
           <Inbox size={18} aria-hidden="true" className="shrink-0" />
           <span className="flex-1">
-            <b className="font-semibold">{tr(`في الوارد ما ينتظرك: ${num(waiting.length)}`, `Waiting in your inbox: ${waiting.length}`)}</b>
+            <b className="font-semibold">{tr(`في ملاحظات المتابعة ما ينتظرك: ${num(waiting.length)}`, `Monitoring notes waiting for you: ${waiting.length}`)}</b>
             {requests > 0 && <span className="text-accent-ink/80">{tr(` · منها طلبات: ${num(requests)}`, ` · requests: ${requests}`)}</span>}
           </span>
           <ChevronLeft size={16} aria-hidden="true" className="shrink-0 ltr:rotate-180" />

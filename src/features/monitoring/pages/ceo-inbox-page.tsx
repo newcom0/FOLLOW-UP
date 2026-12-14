@@ -25,7 +25,7 @@ const KIND_KEYS = ["report", "feedback", "problem", "request"] as const;
  */
 export function CeoInboxPage() {
   const { tr, num, lang } = useFmt();
-  usePageTitle(tr("الوارد", "Inbox"));
+  usePageTitle(tr("ملاحظات المتابعة", "Monitoring notes"));
   const user = useUser();
   const toast = useToast();
   const allowed = canUseCeoInbox(user);
@@ -45,7 +45,7 @@ export function CeoInboxPage() {
     return list.sort((a, b) => rank(a) - rank(b) || (b.sent_at ?? "").localeCompare(a.sent_at ?? ""));
   }, [load.data, changed]);
 
-  if (!allowed) return <Empty title={tr("هذا الوارد للمدير التنفيذي", "This inbox is the CEO's")} />;
+  if (!allowed) return <Empty title={tr("ملاحظات المتابعة للمدير التنفيذي", "Monitoring notes are for the CEO")} />;
   if (load.state.status === "loading") {
     return (
       <LoadingBlock className="mx-auto flex w-full max-w-4xl flex-col gap-3">
@@ -109,8 +109,14 @@ export function CeoInboxPage() {
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
             <Inbox size={22} aria-hidden="true" className="text-accent-ink" />
-            {tr("الوارد", "Inbox")}
+            {tr("ملاحظات المتابعة", "Monitoring notes")}
           </h1>
+          <p className="max-w-2xl text-sm text-text/80">
+            {tr(
+              "هنا يصلك ما ترسله مسؤولة المتابعة والتقييم: تقارير عن الفرق والمشاريع، وملاحظات على العمل، ومشكلات تحتاج قرارك، وطلبات الموظفين بعد مراجعتها. افتح أي واحدة لتقرأها وترد عليها، ثم علّمها منجزة لتنتقل إلى «المنجزة».",
+              "What the monitoring officer sends you arrives here: reports on teams and projects, feedback on the work, problems that need your decision, and staff requests she has checked. Open one to read and answer it, then mark it done to move it to \"Done\".",
+            )}
+          </p>
           <p className="text-sm text-muted">
             {waiting ? tr(`لم يُفتح بعد: ${num(waiting)}`, `Not opened yet: ${waiting}`) : tr("فُتح كل ما وصل.", "Everything has been opened.")}
           </p>
@@ -144,7 +150,7 @@ export function CeoInboxPage() {
         </Select>
         <span className="relative ms-auto w-full sm:w-64">
           <Search size={15} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
-          <Input type="search" aria-label={tr("ابحث في الوارد", "Search the inbox")} placeholder={tr("ابحث بالعنوان أو الاسم…", "Search by title or name…")} value={q} onChange={(e) => setQ(e.target.value)} className="h-9 ps-9" />
+          <Input type="search" aria-label={tr("ابحث في ملاحظات المتابعة", "Search the monitoring notes")} placeholder={tr("ابحث بالعنوان أو الاسم…", "Search by title or name…")} value={q} onChange={(e) => setQ(e.target.value)} className="h-9 ps-9" />
         </span>
       </div>
 
@@ -159,7 +165,7 @@ export function CeoInboxPage() {
       ) : (
         <>
           <h2 className="sr-only">{tr("الرسائل", "Messages")}</h2>
-          <ul aria-label={tr("الوارد", "Inbox")} className="flex flex-col gap-3">
+          <ul aria-label={tr("ملاحظات المتابعة", "Monitoring notes")} className="flex flex-col gap-3">
             {shown.map((n) => {
               const isOpen = openId === n.id;
               return (

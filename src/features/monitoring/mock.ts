@@ -218,7 +218,7 @@ export const monitoringMock: MonitoringApi = {
 
   async inbox() {
     const user = currentUser();
-    if (!canUseCeoInbox(user)) return fail(403, "FORBIDDEN", "هذا الوارد للمدير التنفيذي.", "This inbox is the CEO's.");
+    if (!canUseCeoInbox(user)) return fail(403, "FORBIDDEN", "ملاحظات المتابعة للمدير التنفيذي.", "Monitoring notes are for the CEO.");
     return wait(getDb().monitor_notes.filter((n) => n.sent_at).sort(newestFirst));
   },
 
@@ -231,7 +231,7 @@ export const monitoringMock: MonitoringApi = {
 
   async answer(id, answer) {
     const user = currentUser();
-    if (!canUseCeoInbox(user)) return fail(403, "FORBIDDEN", "هذا الوارد للمدير التنفيذي.", "This inbox is the CEO's.");
+    if (!canUseCeoInbox(user)) return fail(403, "FORBIDDEN", "ملاحظات المتابعة للمدير التنفيذي.", "Monitoring notes are for the CEO.");
     const note = find(id);
     if (!note.sent_at) return fail(404, "NOT_FOUND", "لم يُعثر على الملاحظة.", "Note not found.");
     const reply = answer.reply?.trim();
