@@ -339,3 +339,14 @@ export function serverOf<S extends { id: number; channels: { key: string }[] }>(
   if (id !== null) return servers.find((s) => s.id === id);
   return servers.find((s) => s.channels.some((c) => c.key === key));
 }
+
+/**
+ * Who has seen a message and who hasn't yet (a special member's own messages, section 11e): a member has seen it when
+ * the last message they read is this one or a newer one. Members who joined later are counted too, like WhatsApp groups.
+ */
+export function seenBy(reads: { user_id: number; last_id: number }[], messageId: number) {
+  const seen: number[] = [];
+  const waiting: number[] = [];
+  for (const r of reads) (r.last_id >= messageId ? seen : waiting).push(r.user_id);
+  return { seen, waiting };
+}

@@ -143,6 +143,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 11 | `GET` | `/chats/:key/messages` | its members | Messages, a page at a time (`?limit=30`, then `&before=<id>&limit=10` when scrolling up) |
 | 11 | `POST` | `/chats/:key/messages` | its members | Send (with @mentions) |
 | 11 | `POST` | `/chats/:key/read` | its members | Read up to here |
+| 11e | `GET` | `/chats/:key/reads` | its members who are special members | Who has read how far (each other member's last read message) |
 | 11 | `POST` | `/chats/direct` | signed in | Open a private chat with someone (only the CEO and the monitor start one with the CEO: 403) |
 | 11 | `POST` | `/chats/groups` | monitor, pm, lead, ceo | Make a group chat `{name, member_ids}` |
 | 11 | `PATCH` | `/chats/:key` | the group's maker, ceo | Rename a group, change its members |
@@ -1073,6 +1074,26 @@ Like Discord's custom emoji. Shape: `ServerEmoji {id, name, url, by, at}` in `sr
   message in a channel of a server that has that emoji (else **422** `emoji`). Renaming an emoji renames the reactions
   already given with it. Deleting an emoji keeps those reactions; the site shows them as `:name:` text.
 - **Live:** `servers_changed {server_id}` (section 11b) when the server's emoji change.
+
+## 11e. Who has seen a message: special members only (14 December 2026)
+
+A special member (section 21.1) sees, under each of their own messages, who of the chat has seen it and who hasn't yet:
+two ticks in the accent colour when everyone has seen it, else "seen by 3 of 4"; pressing it lists both groups. It is
+built on what the server already keeps: each member's last read message (`POST /chats/:key/read`).
+
+`GET /chats/:key/reads` → `[{ "user_id": 4, "last_id": 16 }, …]`
+
+- One row for **every other member** of the chat, with the id of the last message they read (`0`: never opened it).
+  A member has seen message N when `last_id >= N`.
+- **A channel** (`c-…`) counts the server's members (its owner included), like its member list; the CEO, who may read
+  every channel, is not counted unless they are a member of the server. A project or team chat counts its listed
+  members (the CEO and the monitoring officer are members there).
+- **403** `FORBIDDEN` when the person is not a special member (the page doesn't ask then); **404** for a chat they
+  are not in, like the other chat calls.
+- The page asks it with the messages (every few seconds while the chat is open, once a minute while the socket of
+  section 25 is up). When the socket is up, a `chat_read` event `{ chat, user_id, last_id }` to the chat's members
+  would let it refresh at once (optional: the timer is enough).
+- It is never shown to the person who read: nobody is told that a member looked at who read their message.
 
 ## 12. Dashboard and reports
 

@@ -17,6 +17,7 @@ import type { Message } from "../types";
 import { messageSummary } from "../voice";
 import { EmojiPanel } from "./emoji-picker";
 import { ReactionChip } from "./reaction-chip";
+import { SeenMark } from "./seen-mark";
 import { VoiceNote } from "./voice-note";
 
 const NO_NAMES = new Set<string>();
@@ -67,6 +68,7 @@ export function MessageItem({
   onReact,
   onDelete,
   onShowFrom,
+  seen,
   grouped,
 }: {
   m: Message;
@@ -89,6 +91,8 @@ export function MessageItem({
   onDelete?: (m: Message) => void;
   /** Show the pictures, files and links this person sent in the chat. */
   onShowFrom?: (authorId: number) => void;
+  /** A special member's own message: who of the chat has seen it, and who hasn't yet. */
+  seen?: { seen: number[]; waiting: number[] };
 }) {
   const { tr, lang, dateTime } = useFmt();
   const clock = (iso: string) => new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -307,6 +311,7 @@ export function MessageItem({
             ))}
           </ul>
         )}
+        {seen && <SeenMark seen={seen} people={people} />}
       </div>
       {/* React, reply and more: on a computer a small bar on the message's corner when the mouse is on it, like Discord;
           on a phone always beside it. */}

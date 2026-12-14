@@ -329,3 +329,9 @@ export interface ChannelChange {
   private?: boolean;
   member_ids?: number[];
 }
+
+/** How far a member of a chat has read: the id of the last message they saw (0: they never opened it). Section 11e. */
+export interface ChatRead {
+  user_id: number;
+  last_id: number;
+}
