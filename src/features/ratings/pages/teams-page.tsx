@@ -1,6 +1,8 @@
 import { arN, G, W } from "@/shared/lib/count-words";
-import { ArrowDown, ArrowUp, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Users } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { canManageTeams, TeamDialog } from "@/features/admin";
 import { authApi } from "@/features/auth";
 import { CelebrateButton } from "@/features/celebrations";
 import { useFmt } from "@/shared/lib/i18n";
@@ -10,7 +12,8 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { AvatarStack, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat } from "@/shared/ui";
+import type { Team } from "@/shared/api/types";
+import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { AverageMark, RateButton } from "../components/rate-button";
 import { reasonWords, SCORE_WORDS, trendOf } from "../rules";
@@ -19,12 +22,17 @@ import { useManagedProjects } from "@/shared/lib/managed-projects";
 
 /** A team "waits for a rating" when nobody rated it in the last 30 days. */
 const WAIT_DAYS = 30;
+/** The table's columns on a computer; the last one is wider when it holds "Edit" next to "Rate". */
+const COLS = "md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_5.5rem]";
+const COLS_EDIT = "md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_8rem]";
+
 const waiting = (row: TeamListRow, now: Date) => !!row.ratings && (!row.ratings.last || now.getTime() - new Date(row.ratings.last.created_at).getTime() > WAIT_DAYS * 86_400_000);
 
 /**
  * /teams: every team this person may see, each with its leader, its people, its average quick rating and trend, and the
  * last rating; the whole row opens the team's page, and "Rate" opens the rating window at once. The number boxes on top
- * filter the list (kept in the address: /teams?show=waiting).
+ * filter the list (kept in the address: /teams?show=waiting). The monitor, the CEO and the admin also make a team ("New
+ * team") and change one (the pencil on its row): its name, its leader and its people.
  */
 export function TeamsPage() {
   const { tr, lang, num, ago } = useFmt();
@@ -33,6 +41,8 @@ export function TeamsPage() {
   const managed = useManagedProjects();
   const load = useLoad(() => Promise.all([ratingsApi.teams(), authApi.users()]));
   const [show, setShow] = useQueryParam<"all" | "waiting">("show", "all", ["all", "waiting"]);
+  const [editing, setEditing] = useState<{ team?: Team } | null>(null);
+  const manager = canManageTeams(me);
 
   if (load.state.status === "loading" && !load.data) {
     return (
@@ -59,8 +69,16 @@ export function TeamsPage() {
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold">{tr("الفرق", "Teams")}</h1>
-          {/* The monitoring officer (and the CEO) choose a team and celebrate it. */}
-          <CelebrateButton teams={rows.map((r) => r.team)} />
+          <div className="flex flex-wrap items-center gap-2">
+            {/* The monitoring officer (and the CEO) choose a team and celebrate it. */}
+            <CelebrateButton teams={rows.map((r) => r.team)} />
+            {manager && (
+              <Button pill onClick={() => setEditing({})}>
+                <Plus size={16} aria-hidden="true" />
+                {tr("فريق جديد", "New team")}
+              </Button>
+            )}
+          </div>
         </div>
         <p className="text-sm text-muted">
           {me.role === "pm"
@@ -94,10 +112,10 @@ export function TeamsPage() {
       )}
 
       {shown.length === 0 ? (
-        <Empty title={show === "waiting" ? tr("كل الفرق مُقيَّمة حديثاً", "Every team was rated lately") : tr("لا توجد فرق", "No teams")} body={tr("تُنشأ الفرق من صفحة إدارة النظام.", "Teams are made on the administration page.")} />
+        <Empty title={show === "waiting" ? tr("كل الفرق مُقيَّمة حديثاً", "Every team was rated lately") : tr("لا توجد فرق", "No teams")} body={manager ? tr("أنشئ فريقاً واختر قائده وأعضاءه.", "Make a team and pick its leader and its people.") : tr("تُنشئ المتابِعة أو المدير التنفيذي الفرق.", "The monitor or the CEO makes the teams.")} />
       ) : (
         <ul aria-label={tr("قائمة الفرق", "The teams")} className="flex flex-col overflow-hidden rounded-xl border border-line bg-card">
-          <li aria-hidden="true" className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_5.5rem] gap-4 border-b border-line px-4 py-2.5 text-xs text-muted md:grid">
+          <li aria-hidden="true" className={cn("hidden gap-4 border-b border-line px-4 py-2.5 text-xs text-muted md:grid", manager ? COLS_EDIT : COLS)}>
             <span>{tr("الفريق والقائد", "Team and leader")}</span>
             <span>{tr("الأعضاء", "People")}</span>
             <span>{tr("متوسط التقييم", "Average rating")}</span>
@@ -110,7 +128,7 @@ export function TeamsPage() {
             const delta = row.ratings ? trendOf(row.ratings) : null;
             const last = row.ratings?.last;
             return (
-              <li key={row.team.id} className="relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3.5 last:border-0 hover:bg-card-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_5.5rem]">
+              <li key={row.team.id} className={cn("relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3.5 last:border-0 hover:bg-card-2", manager ? COLS_EDIT : COLS)}>
                 <div className="col-span-2 flex min-w-0 items-center gap-3 md:col-span-1">
                   <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-ink">
                     <Users size={18} />
@@ -158,7 +176,19 @@ export function TeamsPage() {
                   ) : null}
                   {waiting(row, now) && row.can_rate && <span className="block text-danger">{tr("ينتظر تقييماً", "Waiting for a rating")}</span>}
                 </div>
-                <div className="justify-self-end">
+                <div className="flex items-center gap-1.5 justify-self-end">
+                  {/* Above the row's stretched link, like "Rate": it opens the team window, not the team's page. */}
+                  {manager && (
+                    <button
+                      type="button"
+                      onClick={() => setEditing({ team: row.team })}
+                      aria-label={tr(`عدّل ${nameOf(row.team)}`, `Edit ${nameOf(row.team)}`)}
+                      title={tr("عدّل الفريق", "Edit the team")}
+                      className="relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-card text-muted transition-colors hover:border-accent hover:text-accent-ink"
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                    </button>
+                  )}
                   {row.can_rate && <RateButton target={{ subject: { type: "team", id: row.team.id }, name: nameOf(row.team), memberIds: members.map((m) => m.id) }} onSaved={load.reload} />}
                 </div>
               </li>
@@ -166,6 +196,7 @@ export function TeamsPage() {
           })}
         </ul>
       )}
+      {editing && <TeamDialog team={editing.team} onClose={() => setEditing(null)} onSaved={load.reload} />}
     </div>
   );
 }

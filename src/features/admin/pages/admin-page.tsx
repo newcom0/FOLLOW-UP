@@ -2,7 +2,6 @@ import { arN, W } from "@/shared/lib/count-words";
 import { ChevronLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { ApiError } from "@/shared/api";
 import type { Team } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -10,9 +9,10 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, ButtonLink, Dialog, Empty, ErrorBox, errorText, Field, Input, LoadingBlock, Select, Skeleton, Stat, useToast } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, errorText, Field, Input, LoadingBlock, Skeleton, Stat, useToast } from "@/shared/ui";
 import { adminApi } from "../api";
 import { AdminOverview } from "../components/admin-overview";
+import { TeamDialog } from "../components/team-dialog";
 import { UsersList } from "../components/users-list";
 import { canAdminister, SETTING_RANGE } from "../rules";
 import type { Settings } from "../types";
@@ -66,41 +66,20 @@ export function AdminPage() {
 
 function TeamsTab() {
   const { tr, lang } = useFmt();
-  const toast = useToast();
   const load = useLoad(() => Promise.all([adminApi.teams(), adminApi.users()]));
   const [editing, setEditing] = useState<{ team?: Team } | null>(null);
-  const [v, setV] = useState({ name: "", name_en: "", lead_id: "" });
-  const [errors, setErrors] = useState<Record<string, string>>({});
 
   if (load.state.status === "loading") return <Skeleton className="h-48" />;
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   const [teams, users] = load.state.data;
-  const leads = users.filter((u) => u.role === "lead" && u.active);
   const nameOf = (id?: number) => {
     const u = users.find((x) => x.id === id);
     return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : tr("بلا قائد", "No leader");
   };
-  const open = (team?: Team) => {
-    setV({ name: team?.name ?? "", name_en: team?.name_en ?? "", lead_id: team?.lead_id ? String(team.lead_id) : "" });
-    setErrors({});
-    setEditing({ team });
-  };
-  const save = async () => {
-    const input = { name: v.name, name_en: v.name_en, lead_id: v.lead_id ? Number(v.lead_id) : null };
-    try {
-      if (editing?.team) await adminApi.updateTeam(editing.team.id, input);
-      else await adminApi.createTeam(input);
-      toast(tr("حُفظ الفريق.", "Team saved."));
-      setEditing(null);
-      load.reload();
-    } catch (e) {
-      setErrors(e instanceof ApiError && e.errors ? e.errors : { form: errorText(e, tr) });
-    }
-  };
 
   return (
     <div className="flex flex-col gap-3">
-      <Button pill className="self-end" onClick={() => open()}>
+      <Button pill className="self-end" onClick={() => setEditing({})}>
         <Plus size={16} aria-hidden="true" />
         {tr("فريق جديد", "New team")}
       </Button>
@@ -112,7 +91,7 @@ function TeamsTab() {
               {tr("صفحة الفريق", "Team page")}
               <ChevronLeft size={13} aria-hidden="true" className="ltr:rotate-180" />
             </Link>
-            <button type="button" onClick={() => open(t)} className="flex w-full flex-col gap-1 rounded-xl border border-line bg-card p-4 pe-28 text-start hover:border-accent">
+            <button type="button" onClick={() => setEditing({ team: t })} className="flex w-full flex-col gap-1 rounded-xl border border-line bg-card p-4 pe-28 text-start hover:border-accent">
               <b dir="auto">{lang === "en" && t.name_en ? t.name_en : t.name}</b>
               <span className="text-sm text-muted">
                 {tr(`القائد: ${nameOf(t.lead_id)} · ${arN(users.filter((u) => u.active && u.team_id === t.id).length, W.member)}`, `Leader: ${nameOf(t.lead_id)} · ${users.filter((u) => u.active && u.team_id === t.id).length} people`)}
@@ -121,44 +100,8 @@ function TeamsTab() {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-faint">{tr("أعضاء الفريق يُختارون من صفحة كل مستخدم (حقل «الفريق»). الفريق ثابت إلى أن يقرر العميل غير ذلك.", 'Team members are set on each user ("Team"). A team is fixed until the client decides otherwise.')}</p>
-      <Dialog
-        open={!!editing}
-        onClose={() => setEditing(null)}
-        title={editing?.team ? tr("تعديل الفريق", "Edit the team") : tr("فريق جديد", "New team")}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setEditing(null)}>
-              {tr("إلغاء", "Cancel")}
-            </Button>
-            <Button onClick={save}>{tr("احفظ", "Save")}</Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          <Field label={tr("اسم الفريق", "Team name")} htmlFor="t-name" error={errors.name}>
-            <Input id="t-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} invalid={!!errors.name} />
-          </Field>
-          <Field label={tr("الاسم بالإنجليزية", "Name in English")} htmlFor="t-name-en">
-            <Input id="t-name-en" dir="ltr" value={v.name_en} onChange={(e) => setV({ ...v, name_en: e.target.value })} />
-          </Field>
-          <Field label={tr("قائد الفريق", "Team leader")} htmlFor="t-lead" error={errors.lead_id}>
-            <Select id="t-lead" value={v.lead_id} onChange={(e) => setV({ ...v, lead_id: e.target.value })}>
-              <option value="">{tr("بلا قائد", "No leader")}</option>
-              {leads.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {lang === "en" && u.name_en ? u.name_en : u.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {errors.form && (
-            <p role="alert" className="text-sm text-danger">
-              {errors.form}
-            </p>
-          )}
-        </div>
-      </Dialog>
+      <p className="text-xs text-faint">{tr("يُختار أعضاء الفريق من نافذته (أو من حقل «الفريق» في صفحة كل مستخدم). للشخص فريق واحد.", 'A team\'s people are picked in its window (or with "Team" on each user). A person has one team.')}</p>
+      {editing && <TeamDialog team={editing.team} onClose={() => setEditing(null)} onSaved={load.reload} />}
     </div>
   );
 }
