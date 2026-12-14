@@ -179,9 +179,9 @@ export function SideRail({ user }: { user: User }) {
           href="/"
           prefetch={false}
           aria-label={tr(BRAND.ar, BRAND.en)}
-          className="mb-1 hidden size-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white/80 md:flex"
+          className="brand-link mb-1 hidden size-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white/80 md:flex"
         >
-          <BrandMark className="size-8" />
+          <BrandMark animated className="size-8" />
         </Link>
 
         {/* The ball (and its tab on the rail's edge) sits under the icons; the rail moves it with the page. */}

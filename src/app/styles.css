@@ -1361,3 +1361,34 @@ html[data-hold] body > * {
 @media (prefers-reduced-motion: reduce) {
   .cel-dialog *, .cel-dialog::backdrop { animation: none !important; }
 }
+
+/* The side rail's logo (shared/ui/brand-mark.tsx, animated): the cards drop into their columns one by one (--i is the
+   order: right column first, "done" last), then a small wave runs over them every 9 s, and a hop on hover. Only
+   transform and opacity; still with "reduce motion". */
+.brand-anim rect {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation:
+    brand-drop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) calc(0.15s + var(--i) * 0.09s) both,
+    brand-wave 9s ease-in-out calc(2s + var(--i) * 0.11s) infinite;
+}
+.brand-link:hover .brand-anim rect,
+.brand-link:focus-visible .brand-anim rect {
+  animation: brand-hop 0.5s ease-out calc(var(--i) * 0.06s) both;
+}
+@keyframes brand-drop {
+  from { transform: translateY(-16px) scale(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes brand-wave {
+  0%, 90%, 100% { transform: none; }
+  93% { transform: translateY(-3px); }
+  96% { transform: none; }
+}
+@keyframes brand-hop {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(-4px) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-anim rect { animation: none !important; }
+}
