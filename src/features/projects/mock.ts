@@ -44,9 +44,10 @@ function checkFields(f: Partial<ProjectInput>, current?: Project, mayLead: (u: U
   }
   if (f.description !== undefined && f.description.length > L.description) invalid("description", "الوصف أطول من المسموح.", "The description is too long.");
   const start = f.start ?? current?.start;
-  const end = f.end ?? current?.end;
+  // The deadline is optional (14 December 2026): "" (or null) on a change takes it away.
+  const end = f.end === undefined ? current?.end : f.end || undefined;
   if (f.start !== undefined && !isDay(f.start)) invalid("start", "اختر تاريخ البدء.", "Choose the start date.");
-  if (f.end !== undefined && !isDay(f.end)) invalid("end", "اختر التاريخ المتوقع للإنجاز.", "Choose the expected end date.");
+  if (f.end && !isDay(f.end)) invalid("end", "اختر التاريخ المتوقع للإنجاز.", "Choose the expected end date.");
   if (start && end && end < start) invalid("end", "تاريخ الإنجاز قبل تاريخ البدء.", "The end date is before the start date.");
   // The same person sent again (a project the CEO runs, saved from its settings) is not a change.
   if (f.pm_id !== undefined && f.pm_id !== current?.pm_id) {
@@ -95,7 +96,6 @@ export const projectsMock: ProjectsApi = {
     // A department manager creates projects they manage; the CEO and the monitoring officer pick the manager.
     const fields = { ...input, pm_id: user.role === "pm" ? user.id : input.pm_id };
     if (!fields.start) invalid("start", "اختر تاريخ البدء.", "Choose the start date.");
-    if (!fields.end) invalid("end", "اختر التاريخ المتوقع للإنجاز.", "Choose the expected end date.");
     checkFields(fields, undefined, (u) => mayLeadNewProject(u, user));
     const db = getDb();
     const id = ++db.seq.project;
@@ -108,7 +108,7 @@ export const projectsMock: ProjectsApi = {
       pm_id: fields.pm_id,
       member_ids: withPm(fields.member_ids, fields.pm_id),
       start: fields.start,
-      end: fields.end,
+      end: fields.end || undefined,
       state: fields.start > today() ? "planned" : "active",
       priority: fields.priority,
       uses_sprints: fields.uses_sprints,
@@ -253,10 +253,11 @@ export const projectsMock: ProjectsApi = {
     }
 
     const newStart = p.start ?? project.start;
-    const newEnd = p.end ?? project.end;
+    // "" (or null) takes the deadline away; left out keeps it.
+    const newEnd = p.end === undefined ? project.end : p.end || undefined;
     if (newStart !== project.start || newEnd !== project.end) {
-      // A plan changed after work started is an edge case in the brief: it is logged with its reason.
-      log({ project_id: id, actor_id: user.id, kind: "dates", from: `${project.start} → ${project.end}`, to: `${newStart} → ${newEnd}`, note });
+      // A plan changed after work started is an edge case in the brief: it is logged with its reason. No deadline: "-".
+      log({ project_id: id, actor_id: user.id, kind: "dates", from: `${project.start} → ${project.end ?? "-"}`, to: `${newStart} → ${newEnd ?? "-"}`, note });
       // So is a changed plan (another edge case), with the new end day and the reason.
       notify(project.member_ids, "project_plan", { actor_id: user.id, project_id: id, data: { ...aboutProject(project), due: newEnd, note } });
       project.start = newStart;

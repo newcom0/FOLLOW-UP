@@ -318,7 +318,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
           { label: tr("مكتملة", "Completed"), value: done.length, color: COLORS.done },
           { label: tr("جارية", "Running"), value: running.length, color: COLORS.progress },
         ],
-        items: done.slice(0, 4).map((p) => ({ title: projectName(p), meta: tr(`انتهى موعده ${day(p.end)}`, `Planned to end ${day(p.end)}`), href: `/projects/${p.id}` })),
+        items: done.slice(0, 4).map((p) => ({ title: projectName(p), meta: p.end ? tr(`انتهى موعده ${day(p.end)}`, `Planned to end ${day(p.end)}`) : tr("بلا موعد نهائي", "No deadline"), href: `/projects/${p.id}` })),
         empty: tr("لا مشاريع مكتملة بعد.", "No completed projects yet."),
       },
       admin: {

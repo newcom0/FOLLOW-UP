@@ -69,7 +69,7 @@ export function ReportsPage() {
     if (tab === "projects") {
       downloadCsv("projects-report.csv", [
         [tr("الرمز", "Code"), tr("المشروع", "Project"), tr("الحالة", "State"), tr("المهام", "Tasks"), tr("المنجز", "Done"), tr("متأخرة", "Late"), tr("متوقفة", "Blocked"), tr("الإنجاز %", "Done %"), tr("المخطط %", "Planned %"), tr("الموعد", "End")],
-        ...o.projects.map((p) => [p.code, projectName(p), tr(PROJECT_STATE[p.state].ar, PROJECT_STATE[p.state].en), p.total, p.done, p.late, p.blocked, Math.round(p.ratio * 100), Math.round(p.planned_ratio * 100), p.end]),
+        ...o.projects.map((p) => [p.code, projectName(p), tr(PROJECT_STATE[p.state].ar, PROJECT_STATE[p.state].en), p.total, p.done, p.late, p.blocked, Math.round(p.ratio * 100), Math.round(p.planned_ratio * 100), p.end ?? ""]),
       ]);
     } else if (tab === "people") {
       downloadCsv("people-report.csv", [

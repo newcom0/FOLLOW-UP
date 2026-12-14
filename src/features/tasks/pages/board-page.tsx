@@ -101,6 +101,9 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
       ];
   const tab = views.some((v) => v.key === view) ? view : views[0].key;
+  // The open tasks (not in a done status) next to "All tasks" (the client, 14 December 2026). From the same list as the
+  // board, so it follows every change the board shows.
+  const openCount = counts.total - counts.done;
   const members = users.filter((u) => project.member_ids.includes(u.id));
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
   usePageTitle(name);
@@ -146,7 +149,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         ) : (
           <div className="flex w-full flex-col gap-2 sm:w-[320px]">
             <div className="flex justify-between gap-3 text-[13px]">
-              <span className="text-muted">{tr(`ينتهي المشروع ${day(project.end)}`, `Project ends ${day(project.end)}`)}</span>
+              <span className="text-muted">{project.end ? tr(`ينتهي المشروع ${day(project.end)}`, `Project ends ${day(project.end)}`) : tr("بلا موعد نهائي", "No deadline")}</span>
               <b className="num">{pct(counts.ratio)}</b>
             </div>
             <ProgressBar value={counts.ratio} label={tr(`إنجاز ${name}`, `${name} progress`)} />
@@ -191,10 +194,16 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
                 id={`view-${v.key}`}
                 aria-controls="board-panel"
                 aria-selected={tab === v.key}
+                aria-label={v.key === "all" ? tr(`${v.ar}، ${openCount} مفتوحة`, `${v.en}, ${openCount} open`) : undefined}
                 onClick={() => setView(v.key)}
-                className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap", tab === v.key ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
+                className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap", tab === v.key ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
               >
                 {tr(v.ar, v.en)}
+                {v.key === "all" && (
+                  <span aria-hidden="true" className={cn("num min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold", tab === v.key ? "bg-accent text-on-accent" : "bg-card text-text")}>
+                    {num(openCount)}
+                  </span>
+                )}
               </button>
             ))}
           </div>

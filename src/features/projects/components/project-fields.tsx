@@ -1,6 +1,6 @@
 import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Field, Input, PRIORITY, Select, Textarea } from "@/shared/ui";
+import { Field, Input, OptionalDateField, PRIORITY, Select, Textarea } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import { PROJECT_LIMITS as L } from "../rules";
 import type { ProjectState } from "../types";
@@ -95,9 +95,18 @@ export function ProjectFields({
           <Input id="project-start" type="date" value={v.start} invalid={!!errors.start} onChange={(e) => set("start", e.target.value)} />
         </Field>
 
-        <Field label={tr("التاريخ المتوقع للإنجاز", "Expected end")} htmlFor="project-end" error={errors.end}>
-          <Input id="project-end" type="date" value={v.end} min={v.start || undefined} invalid={!!errors.end} onChange={(e) => set("end", e.target.value)} />
-        </Field>
+        <OptionalDateField
+          id="project-end"
+          label={tr("التاريخ المتوقع للإنجاز", "Expected end")}
+          switchLabel={tr("له موعد إنجاز", "Has an end date")}
+          offText={tr("بلا موعد نهائي", "No deadline")}
+          on={v.has_end}
+          onToggle={(on) => set("has_end", on)}
+          value={v.end}
+          onChange={(d) => set("end", d)}
+          min={v.start || undefined}
+          error={errors.end}
+        />
 
         {withState && (
           <Field label={tr("حالة المشروع", "Project state")} htmlFor="project-state" error={errors.state}>

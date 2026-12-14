@@ -56,7 +56,8 @@ export function blockedTasks(userId: number, tasks: Task[], projects: Project[])
 export function teamPerf(team: Team, users: User[], people: PersonPerf[], projects: Project[], tasks: Task[], period: Period): TeamPerf {
   const rows = people.filter((r) => r.team_id === team.id);
   const memberIds = new Set(users.filter((u) => u.team_id === team.id).map((u) => u.id));
-  const teamProjects = projects.filter((p) => tasks.some((t) => t.project_id === p.id && t.assignee_id && memberIds.has(t.assignee_id)));
+  // The team's projects that have a deadline (only those have a plan to compare with).
+  const teamProjects = projects.filter((p) => !!p.end && tasks.some((t) => t.project_id === p.id && t.assignee_id && memberIds.has(t.assignee_id)));
   const sum = (k: "assigned" | "done" | "late" | "blocked") => rows.reduce((s, r) => s + r[k], 0);
   const assigned = sum("assigned");
   const done = sum("done");

@@ -15,7 +15,7 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
   const { tr, lang, pct, day, num } = useFmt();
   const ratio = project.tasks_total ? project.tasks_done / project.tasks_total : 0;
   const state = PROJECT_STATE[project.state];
-  const daysLeft = daysBetween(today(), project.end);
+  const daysLeft = project.end ? daysBetween(today(), project.end) : undefined;
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
   const done = project.state === "done";
 
@@ -75,8 +75,8 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
         </span>
         <span className="flex items-center gap-2">
           <PriorityPill priority={project.priority} />
-          <span className={daysLeft < 0 && !done ? "text-danger" : "text-muted"} title={tr("التاريخ المتوقع للإنجاز", "Expected end")}>
-            {day(project.end)}
+          <span className={daysLeft !== undefined && daysLeft < 0 && !done ? "text-danger" : "text-muted"} title={tr("التاريخ المتوقع للإنجاز", "Expected end")}>
+            {project.end ? day(project.end) : tr("بلا موعد نهائي", "No deadline")}
           </span>
         </span>
       </div>
