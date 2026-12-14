@@ -1,4 +1,4 @@
-import { Ban, Copy, FileText, MoreHorizontal, Plus, Reply, SmilePlus, Trash2 } from "lucide-react";
+import { Ban, Copy, FileText, MoreHorizontal, Plus, Reply, SmilePlus, PencilLine, Trash2 } from "lucide-react";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { copyImage } from "@/shared/lib/clipboard";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -67,6 +67,7 @@ export function MessageItem({
   flash,
   onReact,
   onDelete,
+  onEdit,
   onShowFrom,
   seen,
   grouped,
@@ -89,6 +90,8 @@ export function MessageItem({
   onReact?: (m: Message, emoji: string | null) => void;
   /** Ask how to delete it: for me, or for everyone (missing while the message is on its way). */
   onDelete?: (m: Message) => void;
+  /** Change its text: only on my own message, within the hour after sending it. */
+  onEdit?: (m: Message) => void;
   /** Show the pictures, files and links this person sent in the chat. */
   onShowFrom?: (authorId: number) => void;
   /** A special member's own message: who of the chat has seen it, and who hasn't yet. */
@@ -185,6 +188,11 @@ export function MessageItem({
           <time dateTime={m.created_at} className="text-xs text-faint">
             {dateTime(m.created_at)}
           </time>
+          {m.edited_at && !m.deleted && (
+            <span title={dateTime(m.edited_at)} className="text-xs text-faint">
+              {tr("(عُدّلت)", "(edited)")}
+            </span>
+          )}
         </p>
         {/* The quote of the message this one answers: pressing it shows that message (older ones load first). Only the
             list scrolls, not the page. */}
@@ -413,6 +421,20 @@ export function MessageItem({
               >
                 <Copy size={15} aria-hidden="true" className="text-muted" />
                 {tr("انسخ النص", "Copy the text")}
+              </button>
+            )}
+            {onEdit && m.body && !m.deleted && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  onEdit(m);
+                }}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-chip"
+              >
+                <PencilLine size={15} aria-hidden="true" className="text-muted" />
+                {tr("عدّل الرسالة…", "Edit the message…")}
               </button>
             )}
             <button

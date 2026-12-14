@@ -1,11 +1,13 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CornerDownLeft, PencilLine, Trash2 } from "lucide-react";
 import { Avatar, Button, EmojiText, Field, Textarea, errorText, useToast, PersonName, Mention } from "@/shared/ui";
 import { CodeLink } from "@/features/search";
 import { ApiError } from "@/shared/api";
 import { splitCodes } from "@/shared/lib/codes";
 import type { User } from "@/shared/api/types";
 import { mentionQuery, splitMentions } from "@/shared/lib/mentions";
-import { matches } from "@/shared/lib/utils";
+import { editMinutesLeft, withinEditWindow } from "@/shared/lib/edit-window";
+import { cn, matches } from "@/shared/lib/utils";
 import { tasksApi } from "../api";
 import type { TaskComment } from "../types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -15,6 +17,8 @@ import { LIMITS } from "../rules";
  * The task's comments, oldest first, and a box to add one (Ctrl+Enter sends). Typing "@" lists the project's people:
  * picking one writes their name and calls them (they get "mentioned you in a comment"); everyone else in the project
  * hears about the comment too (the client, 29 November 2026). Mentions show in colour.
+ * Replies (14 December 2026): any comment can be answered; its replies are folded under it, and each reader opens or
+ * folds them. The writer may edit or delete their own comment or reply for an hour after writing it.
  */
 export function Comments({
   taskId,
@@ -35,7 +39,7 @@ export function Comments({
   canWrite: boolean;
   onAdded: () => void;
 }) {
-  const { tr, ago, dateTime, lang } = useFmt();
+  const { tr, lang } = useFmt();
   const toast = useToast();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string>();
@@ -95,35 +99,12 @@ export function Comments({
       {comments.length === 0 ? (
         <p className="text-sm text-muted">{tr("لا توجد تعليقات بعد.", "No comments yet.")}</p>
       ) : (
-        <ul className="flex flex-col gap-4">
-          {comments.map((c) => {
-            const author = people.get(c.author_id);
-            // Mentions are written with the Arabic name (as typed), so both names are looked for.
-            const names = (c.mentions ?? []).flatMap((id) => [people.get(id)?.name ?? "", people.get(id)?.name_en ?? ""]);
-            return (
-              <li key={c.id} className="flex gap-3">
-                {author && <Avatar user={author} size="md" />}
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                    <b className="font-semibold">{author ? <PersonName person={author} /> : "-"}</b>
-                    <time dateTime={c.created_at} title={dateTime(c.created_at)} className="text-xs text-faint">
-                      {ago(c.created_at)}
-                    </time>
-                  </p>
-                  <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap select-text">
-                    {splitMentions(c.body, names).map((part, i) =>
-                      typeof part === "string" ? (
-                        // "TSK-104", "BUG-3", "PRJ-1" in the comment open what they name.
-                        splitCodes(part).map((c, k) => (typeof c === "string" ? <EmojiText key={`t-${i}-${k}`} text={c} /> : <CodeLink key={`${i}-${k}`} {...c} />))
-                      ) : (
-                        <Mention key={i} name={part.mention} people={people} />
-                      ),
-                    )}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
+        <ul className="flex flex-col gap-5">
+          {comments
+            .filter((c) => c.parent_id === undefined)
+            .map((c) => (
+              <CommentThread key={c.id} taskId={taskId} comment={c} replies={comments.filter((r) => r.parent_id === c.id)} people={people} me={me} canWrite={canWrite} onChanged={onAdded} />
+            ))}
         </ul>
       )}
 
@@ -184,6 +165,289 @@ export function Comments({
           </Button>
         </form>
       )}
+    </div>
+  );
+}
+
+/** One comment with its replies: folded until the reader opens them, and a box to answer it. */
+function CommentThread({
+  taskId,
+  comment,
+  replies,
+  people,
+  me,
+  canWrite,
+  onChanged,
+}: {
+  taskId: number;
+  comment: TaskComment;
+  replies: TaskComment[];
+  people: Map<number, User>;
+  me: number;
+  canWrite: boolean;
+  onChanged: () => void;
+}) {
+  const { tr, num } = useFmt();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [replying, setReplying] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const send = async () => {
+    if (!text.trim()) return setError(tr("اكتب الرد أولاً.", "Write the reply first."));
+    setBusy(true);
+    setError(undefined);
+    try {
+      await tasksApi.addComment(taskId, text, [], comment.id);
+      setText("");
+      setReplying(false);
+      setOpen(true);
+      toast(tr("أُضيف الرد.", "Reply added."));
+      onChanged();
+    } catch (e) {
+      setError(errorText(e, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <li className="flex flex-col gap-2">
+      <CommentItem comment={comment} people={people} me={me} onChanged={onChanged}>
+        {canWrite && !comment.deleted && (
+          <button type="button" onClick={() => setReplying((r) => !r)} aria-expanded={replying} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted hover:bg-chip hover:text-text">
+            <CornerDownLeft size={12} aria-hidden="true" className="rtl:-scale-x-100" />
+            {tr("ردّ", "Reply")}
+          </button>
+        )}
+      </CommentItem>
+
+      {(replies.length > 0 || replying) && (
+        <div className="ms-11 flex flex-col gap-3 border-s-2 border-line ps-4">
+          {replies.length > 0 && (
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="self-start text-xs font-semibold text-accent-ink hover:underline">
+              {open
+                ? tr("إخفاء الردود", "Hide replies")
+                : replies.length === 1
+                  ? tr("عرض الرد", "Show the reply")
+                  : tr(`عرض الردود (${num(replies.length)})`, `Show ${replies.length} replies`)}
+            </button>
+          )}
+          {open && (
+            <ul aria-label={tr("الردود", "Replies")} className="flex flex-col gap-3">
+              {replies.map((r) => (
+                <li key={r.id}>
+                  <CommentItem comment={r} people={people} me={me} onChanged={onChanged} small />
+                </li>
+              ))}
+            </ul>
+          )}
+          {replying && (
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send();
+              }}
+            >
+              <Field label={tr("ردّك", "Your reply")} htmlFor={`reply-${comment.id}`} error={error}>
+                <Textarea
+                  id={`reply-${comment.id}`}
+                  dir="auto"
+                  rows={2}
+                  maxLength={LIMITS.comment}
+                  value={text}
+                  invalid={!!error}
+                  // eslint-disable-next-line jsx-a11y/no-autofocus -- opened by pressing "Reply": the box is where the person is going
+                  autoFocus
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setReplying(false);
+                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                      e.preventDefault();
+                      send();
+                    }
+                  }}
+                />
+              </Field>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setReplying(false)}>
+                  {tr("إلغاء", "Cancel")}
+                </Button>
+                <Button type="submit" size="sm" disabled={busy}>
+                  {busy ? tr("جارٍ الإرسال…", "Sending…") : tr("أرسل الرد", "Send reply")}
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** The time now, a little later every 30 seconds: the "edit / delete" buttons go when the hour is over. */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+/** One comment or reply: who, when, "edited", the text (or "deleted"), and for its writer edit and delete in the hour. */
+function CommentItem({ comment: c, people, me, onChanged, small, children }: { comment: TaskComment; people: Map<number, User>; me: number; onChanged: () => void; small?: boolean; children?: React.ReactNode }) {
+  const { tr, ago, dateTime, num } = useFmt();
+  const toast = useToast();
+  const now = useNow();
+  const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [text, setText] = useState(c.body);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const author = people.get(c.author_id);
+  const mine = c.author_id === me && !c.deleted && withinEditWindow(c.created_at, now);
+  const left = editMinutesLeft(c.created_at, now);
+  // Mentions are written with the Arabic name (as typed), so both names are looked for.
+  const names = (c.mentions ?? []).flatMap((id) => [people.get(id)?.name ?? "", people.get(id)?.name_en ?? ""]);
+
+  const save = async () => {
+    if (!text.trim()) return setError(tr("اكتب التعليق أولاً.", "Write the comment first."));
+    setBusy(true);
+    setError(undefined);
+    try {
+      // Mentions it had stay if their names are still in the text.
+      await tasksApi.editComment(c.id, text, (c.mentions ?? []).filter((id) => text.includes(`@${people.get(id)?.name}`)));
+      setEditing(false);
+      toast(tr("عُدّل التعليق.", "Comment edited."));
+      onChanged();
+    } catch (e) {
+      setError(errorText(e, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await tasksApi.deleteComment(c.id);
+      toast(tr("حُذف التعليق.", "Comment deleted."));
+      onChanged();
+    } catch (e) {
+      toast(errorText(e, tr), "danger");
+      setAsking(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex gap-3">
+      {author && <Avatar user={author} size={small ? "sm" : "md"} />}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <b className="font-semibold">{author ? <PersonName person={author} /> : "-"}</b>
+          <time dateTime={c.created_at} title={dateTime(c.created_at)} className="text-xs text-faint">
+            {ago(c.created_at)}
+          </time>
+          {c.edited_at && !c.deleted && (
+            <span title={dateTime(c.edited_at)} className="text-xs text-faint">
+              {tr("(عُدّل)", "(edited)")}
+            </span>
+          )}
+        </p>
+        {c.deleted ? (
+          <p className="text-sm text-faint italic">{tr("حذف كاتبه هذا التعليق.", "Its writer deleted this comment.")}</p>
+        ) : editing ? (
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            <Field label={tr("عدّل التعليق", "Edit the comment")} htmlFor={`edit-${c.id}`} error={error} hint={tr(`يمكنك تعديله ${num(left)} دقيقة أخرى.`, `You can change it for ${left} more minutes.`)}>
+              <Textarea
+                id={`edit-${c.id}`}
+                dir="auto"
+                rows={2}
+                maxLength={LIMITS.comment}
+                value={text}
+                invalid={!!error}
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- opened by pressing "Edit"
+                autoFocus
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setEditing(false);
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    save();
+                  }
+                }}
+              />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+                {tr("إلغاء", "Cancel")}
+              </Button>
+              <Button type="submit" size="sm" disabled={busy}>
+                {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ", "Save")}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap select-text">
+            {splitMentions(c.body, names).map((part, i) =>
+              typeof part === "string" ? (
+                // "TSK-104", "BUG-3", "PRJ-1" in the comment open what they name.
+                splitCodes(part).map((x, k) => (typeof x === "string" ? <EmojiText key={`t-${i}-${k}`} text={x} /> : <CodeLink key={`${i}-${k}`} {...x} />))
+              ) : (
+                <Mention key={i} name={part.mention} people={people} />
+              ),
+            )}
+          </p>
+        )}
+        {!editing && (children || mine) && (
+          <div className="flex flex-wrap items-center gap-1">
+            {children}
+            {mine && !asking && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setText(c.body);
+                    setEditing(true);
+                  }}
+                  title={tr(`متاح ${num(left)} دقيقة أخرى`, `For ${left} more minutes`)}
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted hover:bg-chip hover:text-text"
+                >
+                  <PencilLine size={12} aria-hidden="true" />
+                  {tr("عدّل", "Edit")}
+                </button>
+                <button type="button" onClick={() => setAsking(true)} title={tr(`متاح ${num(left)} دقيقة أخرى`, `For ${left} more minutes`)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted hover:bg-danger-soft hover:text-danger">
+                  <Trash2 size={12} aria-hidden="true" />
+                  {tr("احذف", "Delete")}
+                </button>
+              </>
+            )}
+            {mine && asking && (
+              <span role="group" aria-label={tr("تأكيد الحذف", "Confirm deleting")} className={cn("inline-flex items-center gap-1 rounded-lg bg-danger-soft px-2 py-0.5 text-xs")}>
+                <span className="font-medium text-danger">{tr("تحذفه؟", "Delete it?")}</span>
+                <button type="button" onClick={remove} disabled={busy} className="rounded px-1.5 font-semibold text-danger hover:underline">
+                  {tr("نعم، احذف", "Yes, delete")}
+                </button>
+                <button type="button" onClick={() => setAsking(false)} className="rounded px-1.5 text-muted hover:underline">
+                  {tr("لا", "No")}
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

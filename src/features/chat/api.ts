@@ -31,6 +31,8 @@ export interface ChatApi {
   hideMessage(messageId: number): Promise<void>;
   /** Delete a message for everyone (a group's manager only). The message as it is now ("deleted"). */
   deleteMessage(messageId: number): Promise<Message>;
+  /** Change my own message's text within an hour of sending it (`PATCH /messages/:id`). 403 after the hour. */
+  editMessage(messageId: number, body: string): Promise<Message>;
   /** The pictures, files and links shared in a chat, newest first (optionally only what one person sent). */
   shared(key: ChatKey, from?: number): Promise<Shared>;
   /**
@@ -109,6 +111,7 @@ export const chatHttp: ChatApi = {
   react: (id, emoji) => data(http.put<Message>(`/messages/${id}/reaction`, { emoji })),
   hideMessage: (id) => data(http.post<void>(`/messages/${id}/hide`)),
   deleteMessage: (id) => data(http.delete<Message>(`/messages/${id}`)),
+  editMessage: (id, body) => data(http.patch<Message>(`/messages/${id}`, { body })),
   shared: (key, from) => data(http.get<Shared>(`/chats/${key}/shared`, { params: from ? { from } : undefined })),
   reads: (key) => data(http.get<ChatRead[]>(`/chats/${key}/reads`)),
   gifs: (q, pos) => data(http.get<GifPage>(q.trim() ? "/gifs/search" : "/gifs/trending", { params: { q: q.trim() || undefined, limit: 24, pos } })),

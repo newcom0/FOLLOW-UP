@@ -19,7 +19,12 @@ export interface TasksApi {
   decideCompletion(id: number, decision: { approve: boolean; note?: string }): Promise<Task>;
   comments(taskId: number): Promise<TaskComment[]>;
   /** A comment; `mentions`: the people called with @ in it (the server keeps only people who can see the task). */
-  addComment(taskId: number, body: string, mentions?: number[]): Promise<TaskComment>;
+  /** `parentId`: a reply to that comment. */
+  addComment(taskId: number, body: string, mentions?: number[], parentId?: number): Promise<TaskComment>;
+  /** My own comment, within an hour of writing it (`PATCH /comments/:id`). 403 after the hour or for someone else's. */
+  editComment(commentId: number, body: string, mentions?: number[]): Promise<TaskComment>;
+  /** My own comment, within the hour (`DELETE /comments/:id`). It goes, or stays as "deleted" when it has replies. */
+  deleteComment(commentId: number): Promise<void>;
   history(taskId: number): Promise<TaskEvent[]>;
 }
 
@@ -35,7 +40,9 @@ export const tasksHttp: TasksApi = {
   moveTask: (id, move) => data(http.post<MoveResult>(`/tasks/${id}/status`, move)),
   decideCompletion: (id, decision) => data(http.post<Task>(`/tasks/${id}/approval`, decision)),
   comments: (taskId) => data(http.get<TaskComment[]>(`/tasks/${taskId}/comments`)),
-  addComment: (taskId, body, mentions) => data(http.post<TaskComment>(`/tasks/${taskId}/comments`, { body, mentions })),
+  addComment: (taskId, body, mentions, parentId) => data(http.post<TaskComment>(`/tasks/${taskId}/comments`, { body, mentions, ...(parentId ? { parent_id: parentId } : {}) })),
+  editComment: (id, body, mentions) => data(http.patch<TaskComment>(`/comments/${id}`, { body, mentions })),
+  deleteComment: (id) => data(http.delete<void>(`/comments/${id}`)),
   history: (taskId) => data(http.get<TaskEvent[]>(`/tasks/${taskId}/history`)),
 };
 

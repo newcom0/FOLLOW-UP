@@ -374,6 +374,14 @@ day I started it, and every task shows when it was created and when it moved, wi
 
 **Comments** (`POST /tasks/:id/comments {body, mentions?}`): trimmed, not empty, ≤ 2000 letters (422 on `body`); log `comment`. `mentions`: user ids called with @ (29 November 2026); keep only the project's **PM and members**, never the writer, and store them on the comment (`TaskComment.mentions`, left out when empty).
 
+**Replies, editing and deleting** (14 December 2026). `POST /tasks/:id/comments` also takes `parent_id`: a **reply** to a comment
+of the same task that is not itself a reply and not deleted (one level; else 422 on `parent_id`). It notifies like any comment
+(the parent's writer is among "everyone who already commented"). The screen folds replies under their comment.
+`PATCH /comments/:id {body, mentions?}` and `DELETE /comments/:id`: **only the writer**, and only **within 60 minutes** of
+`created_at` (after that, or someone else's → 403; a deleted or unseen one → 404). Editing sets `edited_at` (shown as "edited")
+and keeps the same checks as a new comment; it sends no new notification. Deleting removes the comment, unless it has
+replies: then it stays with `deleted: true` and an empty `body`, so the replies keep their place. Not in the task's history.
+
 **History** (`GET /tasks/:id/history`): every event `{id, task_id, actor_id, kind, from?, to?, note?, at}`.
 **It can't be edited or deleted by anyone through the API**, and normal users can't hide it (the brief).
 `kind`: `created` (`to`: the start day, 14 December 2026), `status`, `blocked`, `unblocked`, `approval_requested`, `approved`, `rejected`,
@@ -431,7 +439,8 @@ Every change updates the task's `updated_at`.
 | `POST /tasks/:id/approval` | managers, CEO | `Task` |
 | `PUT /tasks/:id/dependencies` `{depends_on}` | managers | `Task` (section 4) |
 | `GET /tasks/:id/comments` | can see its project | `TaskComment[]` |
-| `POST /tasks/:id/comments` | see section 2 | `TaskComment` |
+| `POST /tasks/:id/comments` | see section 2 | `TaskComment` (`parent_id` for a reply) |
+| `PATCH /comments/:id`, `DELETE /comments/:id` | its writer, within 60 minutes | `TaskComment` / nothing |
 | `GET /tasks/:id/history` | can see its project | `TaskEvent[]` |
 | `POST /projects` | `ceo`, `pm` | `Project` |
 | `PATCH /projects/:id` | its PM, `ceo`; `monitor` for `{name, name_en}` only | `Project` |
@@ -896,7 +905,8 @@ everyone else deletes messages on their end only"):**
 | Call | Answer | Who |
 |---|---|---|
 | `POST /messages/:id/hide` | nothing | any member of the message's chat: it goes for **this person only** |
-| `DELETE /messages/:id` | the `Message`, now deleted | the person who **manages the group** (`created_by`), or the `ceo` if she is in the group, in a **group** chat only; anyone else, or any other kind of chat → **403**; not a member → 404 |
+| `DELETE /messages/:id` | the `Message`, now deleted | **its writer within 60 minutes of sending it, in any chat** (14 December 2026); otherwise the person who **manages the group** (`created_by`), or the `ceo` if she is in the group, in a **group** chat only (in a server's channel: `manage_messages`); anyone else → **403**; not a member → 404 |
+| `PATCH /messages/:id {body}` | the `Message`, with `edited_at` | its writer, within 60 minutes of sending it, not deleted; else **403**. Same text checks as sending; no new notification |
 
 - **For me:** keep `message_hidden: {message_id, user_id}`; `GET /chats/:key/messages`, `GET /chats` (`last_message`,
   `unread`) and `GET /chats/:key/shared` leave out the messages this person hid. The others still see them.

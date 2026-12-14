@@ -6,10 +6,11 @@ import { useFmt } from "@/shared/lib/i18n";
 import { isSpecial } from "@/shared/lib/special";
 import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, ErrorBox, errorText, LoadingBlock, Skeleton } from "@/shared/ui";
+import { Button, Dialog, ErrorBox, errorText, Field, LoadingBlock, Skeleton, Textarea } from "@/shared/ui";
+import { editMinutesLeft, withinEditWindow } from "@/shared/lib/edit-window";
 import { chatApi } from "../api";
 import type { ChatKey, Message } from "../types";
-import { canWriteInDirect, sameRun, seenBy } from "../rules";
+import { CHAT_LIMITS, canWriteInDirect, sameRun, seenBy } from "../rules";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 
@@ -108,6 +109,10 @@ export function Thread({
   // Deleted for me: gone from this list at once.
   const [gone, setGone] = useState<number[]>([]);
   const [deleting, setDeleting] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<{ m: Message; text: string; error?: string } | null>(null);
+  // My own message within the hour after sending it: I may edit it, and delete it for everyone (14 December 2026).
+  const ownInHour = (m: Message) => m.author_id === me.id && m.id > 0 && !m.deleted && withinEditWindow(m.created_at);
+  const mayDeleteAll = (m: Message) => canDeleteAll || ownInHour(m);
   const [problem, setProblem] = useState<string>();
   const latest = load.data;
   const [seenLatest, setSeenLatest] = useState(latest);
@@ -146,6 +151,16 @@ export function Thread({
     } catch (e) {
       setGone((list) => list.filter((id) => id !== m.id));
       setProblem(errorText(e, tr));
+    }
+  };
+  const saveEdit = async () => {
+    if (!editing) return;
+    if (!editing.text.trim()) return setEditing({ ...editing, error: tr("اكتب نص الرسالة.", "Write the message.") });
+    try {
+      put(await chatApi.editMessage(editing.m.id, editing.text));
+      setEditing(null);
+    } catch (e) {
+      setEditing({ ...editing, error: errorText(e, tr) });
     }
   };
   const deleteForAll = async (m: Message) => {
@@ -325,6 +340,7 @@ export function Thread({
                 onReply={m.id > 0 ? setReplyTo : undefined}
                 onReact={m.id > 0 ? react : undefined}
                 onDelete={m.id > 0 ? setDeleting : undefined}
+                onEdit={ownInHour(m) && m.body ? (x) => setEditing({ m: x, text: x.body }) : undefined}
                 onShowFrom={onShowFrom}
                 seen={reads.data && m.author_id === me.id && m.id > 0 && !m.deleted ? seenBy(reads.data, m.id) : undefined}
                 onJump={jumpTo}
@@ -356,7 +372,7 @@ export function Thread({
               <Button variant="secondary" onClick={() => hideForMe(deleting)}>
                 {tr("احذف عندي", "Delete for me")}
               </Button>
-              {canDeleteAll && !deleting.deleted && (
+              {mayDeleteAll(deleting) && !deleting.deleted && (
                 <Button onClick={() => deleteForAll(deleting)} className="bg-danger text-white hover:bg-danger/90">
                   {tr("احذف للجميع", "Delete for everyone")}
                 </Button>
@@ -366,13 +382,51 @@ export function Thread({
         }
       >
         <p className="text-sm leading-relaxed text-muted">
-          {canDeleteAll && !deleting?.deleted
+          {deleting && mayDeleteAll(deleting) && !deleting.deleted
             ? tr(
                 "«احذف عندي» يخفيها من محادثتك فقط. «احذف للجميع» يحذف نصها وملفاتها عند كل الأعضاء، وتبقى مكانها عبارة «حُذفت»، ولا يمكن التراجع عن ذلك.",
                 "Delete for me hides it from your chat only. Delete for everyone removes its text and files for every member, leaving \"deleted\" in its place, and can't be undone.",
               )
             : tr("ستختفي الرسالة من محادثتك فقط، وتبقى عند الآخرين.", "The message goes from your chat only; the others still see it.")}
         </p>
+      </Dialog>
+      {/* Edit my own message: within the hour after sending it. */}
+      <Dialog
+        open={!!editing}
+        onClose={() => setEditing(null)}
+        title={tr("تعديل الرسالة", "Edit the message")}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEditing(null)}>
+              {tr("إلغاء", "Cancel")}
+            </Button>
+            <Button onClick={saveEdit}>{tr("احفظ", "Save")}</Button>
+          </>
+        }
+      >
+        {editing && (
+          <Field
+            label={tr("النص", "Text")}
+            htmlFor="edit-message"
+            error={editing.error}
+            hint={tr(`يمكنك تعديلها ${editMinutesLeft(editing.m.created_at)} دقيقة أخرى. يرى الأعضاء أنها عُدّلت.`, `You can change it for ${editMinutesLeft(editing.m.created_at)} more minutes. Members see that it was edited.`)}
+          >
+            <Textarea
+              id="edit-message"
+              dir="auto"
+              rows={4}
+              maxLength={CHAT_LIMITS.body}
+              value={editing.text}
+              onChange={(e) => setEditing({ ...editing, text: e.target.value, error: undefined })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  saveEdit();
+                }
+              }}
+            />
+          </Field>
+        )}
       </Dialog>
       {unseen > 0 && (
         <button
