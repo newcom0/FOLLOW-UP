@@ -49,8 +49,10 @@ export interface Message {
   files: Attachment[];
   /** Emoji people reacted with: one per person (a new one replaces theirs), the first used first. */
   reactions?: Reaction[];
-  /** Deleted for everyone by the group's manager: it stays in place as "deleted", with no text, files or reactions. */
+  /** Deleted for everyone (by its writer within the hour, or a group's manager): it stays as "deleted", with no text, files or reactions. */
   deleted?: boolean;
+  /** When its writer last changed its text (within the hour after sending it, 14 December 2026). */
+  edited_at?: string;
 }
 
 /** A GIF found by the search (GIPHY on the real server): its small moving preview, and its size for the layout. */

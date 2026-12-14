@@ -1,6 +1,7 @@
 // The demo backend for the chat, with the rules the real server must keep (docs/backend.md, section 11).
 // Only the demo build loads it (see ./api.ts).
 import { channelPeople, chatMembers } from "@/mock/chat";
+import { EDIT_WINDOW_MINUTES, withinEditWindow } from "@/shared/lib/edit-window";
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, msg, nowIso, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
@@ -414,15 +415,30 @@ export const chatMock: ChatApi = {
     const group = parsed?.kind === "group" ? getDb().groups.find((g) => g.id === parsed.id) : undefined;
     const channel = parsed?.kind === "channel" ? getDb().channels.find((c) => c.id === parsed.id) : undefined;
     const server = channel && getDb().servers.find((x) => x.id === channel.server_id);
-    // In a channel: its server's owner, the CEO, and the roles with "manage messages".
+    // In a channel: its server's owner, the CEO, and the roles with "manage messages". Anywhere: its writer, within the
+    // hour after sending it (14 December 2026).
     const mayInChannel = !!server && permissionsIn(user, server).includes("manage_messages");
-    if (!(group || channel) || !(mayInChannel || canDeleteForEveryone(user, { kind: "group", created_by: group?.created_by }))) {
+    const ownInHour = m.author_id === user.id && !m.deleted && withinEditWindow(m.created_at);
+    if (!ownInHour && (!(group || channel) || !(mayInChannel || canDeleteForEveryone(user, { kind: "group", created_by: group?.created_by })))) {
       return fail(403, "FORBIDDEN", "لا يحذف الرسالة للجميع إلا مدير المجموعة أو صاحب الخادم أو المدير التنفيذي. يمكنك حذفها عندك فقط.", "Only the group's manager, the server's owner or the CEO deletes a message for everyone. You can delete it for yourself.");
     }
     // It stays in place as "deleted": its text, mentions, reactions and files go.
     const db = getDb();
     Object.assign(m, { body: "", mentions: [], reactions: undefined, deleted: true });
     db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && a.owner_id === m.id));
+    commit();
+    return wait(withFiles(m));
+  },
+
+  async editMessage(messageId, body) {
+    const user = currentUser();
+    const m = messageFor(user, messageId);
+    if (m.author_id !== user.id || m.deleted) return fail(403, "FORBIDDEN", "يعدّل الرسالة كاتبها فقط.", "Only its writer edits a message.");
+    if (!withinEditWindow(m.created_at)) return fail(403, "FORBIDDEN", `مضت أكثر من ${EDIT_WINDOW_MINUTES} دقيقة على إرسالها: لم يعد يمكن تعديلها.`, `More than ${EDIT_WINDOW_MINUTES} minutes have passed: it can't be edited any more.`);
+    const text = body.trim();
+    if (!text) return invalid("body", "اكتب نص الرسالة.", "Write the message.");
+    if (text.length > L.body) return invalid("body", "الرسالة أطول من المسموح.", "The message is too long.");
+    Object.assign(m, { body: text, edited_at: nowIso() });
     commit();
     return wait(withFiles(m));
   },

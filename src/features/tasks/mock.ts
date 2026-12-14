@@ -2,6 +2,7 @@
 // keep (who may change a task, a reason for "blocked", approval for "done", a history that can't be changed).
 // It is the living reference for the backend. Only the demo build loads it (see ./api.ts).
 import type { Project } from "@/features/projects";
+import { EDIT_WINDOW_MINUTES, withinEditWindow } from "@/shared/lib/edit-window";
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, nowIso, projectFor, wait } from "@/mock/helpers";
 import { aboutProject, aboutTask, notify } from "@/mock/notify";
@@ -346,7 +347,7 @@ export const tasksMock: TasksApi = {
     return wait(data().comments.filter((c) => c.task_id === taskId));
   },
 
-  async addComment(taskId, body, mentions) {
+  async addComment(taskId, body, mentions, parentId) {
     const user = currentUser();
     const { task, project } = taskFor(user, taskId);
     if (!canComment(user, project)) return fail(403, "FORBIDDEN", "لا يحق لك التعليق على هذه المهمة.", "You can't comment on this task.");
@@ -357,7 +358,12 @@ export const tasksMock: TasksApi = {
     // Only people who can see the task can be mentioned (the project's members and its PM), never the writer.
     const team = new Set([project.pm_id, ...project.member_ids]);
     const called = [...new Set(mentions ?? [])].filter((id) => team.has(id) && id !== user.id);
-    const comment = { id: ++db.seq.comment, task_id: taskId, author_id: user.id, body: text, mentions: called.length ? called : undefined, created_at: nowIso() };
+    // A reply answers a comment of the same task that is not itself a reply (one level).
+    if (parentId !== undefined) {
+      const parent = db.comments.find((c) => c.id === parentId && c.task_id === taskId);
+      if (!parent || parent.parent_id !== undefined || parent.deleted) return invalid("parent_id", "لا يمكن الرد على هذا التعليق.", "You can't reply to this comment.");
+    }
+    const comment = { id: ++db.seq.comment, task_id: taskId, author_id: user.id, body: text, mentions: called.length ? called : undefined, created_at: nowIso(), ...(parentId !== undefined ? { parent_id: parentId } : {}) };
     // Who hears about a new comment (the client, 29 November 2026): the task's creator, its assignee, the project's
     // members and PM, and everyone who already commented. A person called with @ gets "task_mention" instead (once).
     const talking = db.comments.filter((c) => c.task_id === taskId).map((c) => c.author_id);
@@ -372,11 +378,48 @@ export const tasksMock: TasksApi = {
     return wait(comment);
   },
 
+  async editComment(commentId, body, mentions) {
+    const user = currentUser();
+    const { comment, project } = ownComment(user, commentId);
+    const text = body.trim();
+    if (!text) return invalid("body", "اكتب التعليق أولاً.", "Write the comment first.");
+    if (text.length > LIMITS.comment) return invalid("body", `التعليق أطول من ${LIMITS.comment} حرف.`, `The comment is longer than ${LIMITS.comment} letters.`);
+    const team = new Set([project.pm_id, ...project.member_ids]);
+    const called = [...new Set(mentions ?? [])].filter((id) => team.has(id) && id !== user.id);
+    Object.assign(comment, { body: text, mentions: called.length ? called : undefined, edited_at: nowIso() });
+    commit();
+    return wait(comment);
+  },
+
+  async deleteComment(commentId) {
+    const user = currentUser();
+    const { comment } = ownComment(user, commentId);
+    const db = data();
+    // With replies it stays in place as "deleted"; without, it goes.
+    if (db.comments.some((c) => c.parent_id === comment.id)) Object.assign(comment, { body: "", mentions: undefined, deleted: true });
+    else db.comments = db.comments.filter((c) => c.id !== comment.id);
+    commit();
+    return wait(undefined);
+  },
+
   async history(taskId) {
     taskFor(currentUser(), taskId);
     return wait(data().events.filter((e) => e.task_id === taskId));
   },
 };
+
+/**
+ * A comment its writer may still change: theirs, on a task they can see, not deleted, and within the hour after it
+ * was written (shared/lib/edit-window.ts). 404 for one they can't see; 403 for someone else's or after the hour.
+ */
+function ownComment(user: User, commentId: number) {
+  const comment = data().comments.find((c) => c.id === commentId);
+  if (!comment || comment.deleted) return fail(404, "NOT_FOUND", "لم يُعثر على التعليق.", "Comment not found.");
+  const { project } = taskFor(user, comment.task_id);
+  if (comment.author_id !== user.id) return fail(403, "FORBIDDEN", "يعدّل التعليق أو يحذفه كاتبه فقط.", "Only its writer edits or deletes a comment.");
+  if (!withinEditWindow(comment.created_at)) return fail(403, "FORBIDDEN", `مضت أكثر من ${EDIT_WINDOW_MINUTES} دقيقة على كتابته: لم يعد يمكن تعديله أو حذفه.`, `More than ${EDIT_WINDOW_MINUTES} minutes have passed: it can't be changed or deleted any more.`);
+  return { comment, project };
+}
 
 /** A task that still waits for unfinished tasks can't be done (409, naming them). */
 function mustNotWait(project: Project, task: Task) {

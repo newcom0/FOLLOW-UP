@@ -70,6 +70,12 @@ export interface TaskComment {
   /** The people called by name with @ in it (they get "task_mention"). */
   mentions?: number[];
   created_at: string;
+  /** A reply: the comment it answers (always a comment that is not itself a reply: one level, 14 December 2026). */
+  parent_id?: number;
+  /** When its writer last changed it (within the hour after writing it). */
+  edited_at?: string;
+  /** Deleted by its writer while it had replies: it stays as "deleted" (no text) so the replies keep their place. */
+  deleted?: boolean;
 }
 
 /** One line of a task's history. Nobody can edit or hide it (the brief). */
