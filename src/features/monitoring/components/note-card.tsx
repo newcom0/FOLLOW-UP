@@ -5,6 +5,7 @@ import { isCeo } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
+import { NoteFiles } from "@/features/attachments";
 import { MaybeLink, Pill, PrintButton } from "@/shared/ui";
 import type { MonitorNote, ReportFacts } from "../types";
 import { KIND } from "./note-dialog";
@@ -138,6 +139,7 @@ export function NoteCard({
           {note.body}
         </p>
       )}
+      {open && <NoteFiles noteId={note.id} />}
       {/* The monitoring officer's note to the CEO when she forwarded a request (not for the person who asked). */}
       {note.forward_note && !mine && (
         <div className="rounded-lg border-s-4 border-line-strong bg-card-2 px-3 py-2 text-sm">

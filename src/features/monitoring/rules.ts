@@ -14,12 +14,8 @@ export const canWriteNotes = (user: Pick<User, "role">) => isCeo(user) || user.r
  */
 export const canSendRequests = (user: Pick<User, "role">) => !isCeo(user);
 
-/**
- * See a note: its writer, the CEO (who sees them all), the people it was sent to, and the monitoring officer for every
- * request (requests reach her first).
- */
-export const canSeeNote = (user: Pick<User, "id" | "role">, note: Pick<MonitorNote, "author_id" | "kind" | "shared_with">) =>
-  isCeo(user) || note.author_id === user.id || (user.role === "monitor" && note.kind === "request") || !!note.shared_with?.some((s) => s.id === user.id);
+/** Who may see a note, and attach files to it: in shared/lib/access.ts (the files' demo backend checks them too). */
+export { canAddNoteFiles, canSeeNote } from "@/shared/lib/access";
 
 /** Handle the requests waiting for the monitoring officer: send them on to the CEO, or answer them herself. */
 export const canTriageRequests = (user: Pick<User, "role">) => isCeo(user) || user.role === "monitor";

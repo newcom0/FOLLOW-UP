@@ -516,6 +516,7 @@ Every change updates the task's `updated_at`.
 | `POST /chats/:key/read` | the chat's members | nothing |
 | `POST /chats/direct` `{user_id}` | signed in | `Conversation`: the existing private chat with that person, or a new one |
 | `GET /messages/:id/attachments`, `POST /messages/:id/attachments` | members see; only its writer adds (section 11) | |
+| `GET /notes/:id/attachments`, `POST /notes/:id/attachments` | a monitoring note or a request: who sees the note sees its files; its writer adds, and on a request the monitoring officer or the CEO (section 8, *Files on notes*) | |
 
 **Counts:** a task is *late* when it has a `due` day before today and is not in a `done` status
 (`src/features/projects/counts.ts` `lateDays`). `planned_ratio` = days gone / sprint length, between 0 and 1 (`plannedRatio`).
@@ -728,7 +729,7 @@ Shapes: `src/features/attachments/types.ts`. Rules (types and sizes): `src/featu
 (`src/features/attachments/mock.ts`) is the reference. Files belong to a **task**, a **project**, a **bug** (section 10) or a
 chat **message** (section 11, its own rules for who may add and remove).
 
-`Attachment`: `{id, owner_type: "task" | "project" | "bug" | "message", owner_id, name, size, mime, url, uploaded_by, at, voice?}`. `url` is where the site
+`Attachment`: `{id, owner_type: "task" | "project" | "bug" | "message" | "note", owner_id, name, size, mime, url, uploaded_by, at, voice?}`. `url` is where the site
 downloads it from (a short-lived signed link is fine). The site shows a preview for `image/png|jpeg|gif|webp` only.
 
 **Signed links (22 November 2026):** please give the **same** link for a file for a while (for example round the
@@ -754,6 +755,17 @@ shows it as a player instead of a file.
 **Voice recordings** go through the same call, on a chat message only, with a second form field `voice`. Their own types
 and limits (not the list above) are in section 11, *Voice messages*. An audio file sent **without** `voice` is refused like
 any type not in the list (422 on `file`).
+
+**Files on notes (14 December 2026, Yasser: "when a monitor sends a request to the CEO she should be able to add a file
+with it").** A monitoring note or a request to the CEO (section 7, `MonitorNote`) may carry files: `GET` and `POST
+/notes/:id/attachments`, same types and sizes as above, at most **5** per note (the site stops at 5).
+- **See:** whoever may see the note (its writer, the CEO, the people it was shared with, and the monitoring officer for
+  requests); anyone else → 404. **But** a request's writer sees only **their own** files: the files the monitoring
+  officer adds when she sends it on are for the CEO, like her `forward_note`.
+- **Add:** the note's writer; on a request also the monitoring officer and the CEO. Others → 403.
+- The site saves the note first, then uploads each file to it (`POST /monitoring/notes` or
+  `POST /monitoring/requests/:id/forward`, then `POST /notes/:id/attachments`). No history line for note files.
+- **Removing:** only the person who uploaded it.
 
 **Removing** (`DELETE /attachments/:id`): the person who uploaded it, the project's PM, or the `ceo` (403 otherwise). Log
 `attachment_removed` (`from`: the name). The history keeps the name even after the file is gone.

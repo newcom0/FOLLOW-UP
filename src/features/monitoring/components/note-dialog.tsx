@@ -4,6 +4,7 @@ import { ApiError } from "@/shared/api";
 import type { Team, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { FilePicker, uploadFiles } from "@/features/attachments";
 import { Button, Dialog, Field, Input, PeoplePicker, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NOTE_LIMITS as L } from "../rules";
@@ -48,6 +49,7 @@ export function NoteDialog({
   const [about, setAbout] = useState("general");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [tone, setTone] = useState<"praise" | "improve">("praise");
   const [subject, setSubject] = useState("");
   const [involved, setInvolved] = useState<number[]>([]);
@@ -71,6 +73,7 @@ export function NoteDialog({
       setInvolved([]);
       setSend(true);
       setShareIds([]);
+      setFiles([]);
       setErrors({});
       setFormError(undefined);
     }
@@ -102,6 +105,8 @@ export function NoteDialog({
     setFormError(undefined);
     try {
       const note = await monitoringApi.create(input);
+      const failed = await uploadFiles({ type: "note", id: note.id }, files);
+      if (failed.length) toast(tr(`لم يُرفع: ${failed.join("، ")}`, `Not uploaded: ${failed.join(", ")}`), "danger");
       const to = [send ? tr("المدير التنفيذي", "the CEO") : "", shareIds.length ? tr(`${arN(shareIds.length, G.otherPerson)}`, `${shareIds.length} other people`) : ""].filter(Boolean);
       toast(to.length ? tr(`حُفظت وأُرسلت إلى ${to.join(" و")}.`, `Saved and sent to ${to.join(" and ")}.`) : tr("حُفظت. أرسلها متى شئت.", "Saved. Send it whenever you like."));
       onSaved(note);
@@ -227,6 +232,7 @@ export function NoteDialog({
         <Field label={tr("النص", "Text")} htmlFor="note-body" error={errors.body}>
           <Textarea id="note-body" dir="auto" maxLength={L.body} rows={6} value={body} invalid={!!errors.body} onChange={(e) => setBody(e.target.value)} />
         </Field>
+        <FilePicker files={files} onChange={setFiles} disabled={busy} />
         {/* Who receives it: the CEO, and/or anyone else (they find it under "Received" on their requests page). */}
         <fieldset className="flex flex-col gap-2 rounded-xl border border-line p-3">
           <legend className="px-1 text-sm font-medium">{tr("أرسلها إلى", "Send it to")}</legend>

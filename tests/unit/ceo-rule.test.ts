@@ -72,6 +72,7 @@ const CHECKS: Record<string, () => boolean> = {
   canWriteNotes: () => monitoring.canWriteNotes(ceo),
   // The one exception (the client: requests go TO the CEO, "who will he request?"): checked below, not here.
   canSeeNote: () => monitoring.canSeeNote(ceo, { author_id: 3, kind: "report" }),
+  canAddNoteFiles: () => monitoring.canAddNoteFiles(ceo, { author_id: 3, kind: "request" }),
   canSendToCeo: () => monitoring.canSendToCeo(ceo, { author_id: 3 }),
   canTriageRequests: () => monitoring.canTriageRequests(ceo),
   canShareNote: () => monitoring.canShareNote(ceo, { author_id: 3, kind: "report" }),

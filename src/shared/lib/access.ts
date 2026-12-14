@@ -153,3 +153,24 @@ export function activeNavKey(path: string) {
  */
 export const canSeeTeam = (user: Pick<User, "id" | "role" | "team_id">, team: { id: number }) =>
   isCeo(user) || ["monitor", "pm", "admin"].includes(user.role) || (!!user.team_id && user.team_id === team.id);
+
+/** A monitoring note or a request, as far as who may see it goes (monitoring's notes; also their files). */
+interface NoteAccess {
+  author_id: number;
+  kind: string;
+  shared_with?: { id: number }[];
+}
+
+/**
+ * See a note: its writer, the CEO (who sees them all), the people it was sent to, and the monitoring officer for every
+ * request (requests reach her first).
+ */
+export const canSeeNote = (user: Pick<User, "id" | "role">, note: NoteAccess) =>
+  isCeo(user) || note.author_id === user.id || (user.role === "monitor" && note.kind === "request") || !!note.shared_with?.some((s) => s.id === user.id);
+
+/**
+ * Attach files to a note (14 December 2026, Yasser: "she should be able to add a file with it"): its writer, and on a
+ * request the monitoring officer (or the CEO) who sends it on. Only people who may see it.
+ */
+export const canAddNoteFiles = (user: Pick<User, "id" | "role">, note: NoteAccess) =>
+  canSeeNote(user, note) && (note.author_id === user.id || (note.kind === "request" && (isCeo(user) || user.role === "monitor")));
