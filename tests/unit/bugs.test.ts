@@ -14,6 +14,7 @@ globalThis.localStorage = {
 } as Storage;
 
 const { bugsMock: api } = await import("@/features/bugs/mock");
+const { matchesFilter } = await import("@/features/bugs/api");
 const { movesFor, bugLateDays, showsBug } = await import("@/features/bugs/rules");
 const { notificationsMock } = await import("@/features/notifications/mock");
 const { attachmentsMock } = await import("@/features/attachments/mock");
@@ -154,6 +155,15 @@ describe("seeing and reminders", () => {
     const bug = await api.report(1, { ...input, task_id: task.id });
     expect((await api.bugs({ task_id: task.id })).map((b) => b.id)).toContain(bug.id);
     expect((await api.bugs({ project_id: 1 })).map((b) => b.id)).toContain(bug.id);
+  });
+
+  it("the site also filters what the server sends (a server that ignores the filters can't fill a task's list)", () => {
+    const bug = { project_id: 1, task_id: 7 };
+    expect(matchesFilter(bug)).toBe(true);
+    expect(matchesFilter(bug, { project_id: 1 })).toBe(true);
+    expect(matchesFilter(bug, { project_id: 2 })).toBe(false);
+    expect(matchesFilter(bug, { task_id: 7 })).toBe(true);
+    expect(matchesFilter({ project_id: 1 }, { task_id: 7 })).toBe(false);
   });
 
   it("the lists' one choice: open, late, closed or all", () => {

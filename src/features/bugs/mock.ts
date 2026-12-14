@@ -7,7 +7,7 @@ import { notify } from "@/mock/notify";
 import { codeOf, requireAction, requireFeature } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canSeeProject } from "@/shared/lib/access";
-import type { BugsApi } from "./api";
+import { matchesFilter, type BugsApi } from "./api";
 import { BUG_LIMITS as L, canManageBugs, canReportBug, movesFor, NEXT, SEVERITY_ORDER } from "./rules";
 import type { Bug, BugEvent, BugPatch, BugStatus } from "./types";
 
@@ -58,9 +58,7 @@ export const bugsMock: BugsApi = {
     const visible = new Set(db.projects.filter((p) => canSeeProject(user, p)).map((p) => p.id));
     // A project's page and a task's page ask only for their own bugs. A project this person can't see gives an empty
     // list, like an unknown one, so nobody learns what exists.
-    const { project_id, task_id } = filter;
-    const wanted = (b: Bug) => (project_id === undefined || b.project_id === project_id) && (task_id === undefined || b.task_id === task_id);
-    return wait(db.bugs.filter((b) => visible.has(b.project_id) && wanted(b)));
+    return wait(db.bugs.filter((b) => visible.has(b.project_id) && matchesFilter(b, filter)));
   },
 
   async bug(id) {
