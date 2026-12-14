@@ -13,7 +13,7 @@ import { cn, today as todayIso } from "@/shared/lib/utils";
 import { BOARD_SHOWS, type BoardShow } from "@/shared/lib/board-link";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Button, ButtonLink, ErrorBox, LoadingBlock, Pill, ProgressBar, Select, Skeleton, Stat } from "@/shared/ui";
+import { Button, ButtonLink, ErrorBox, LoadingBlock, Pill, ProgressBar, Select, Skeleton, Stat, CopyText } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { filterTasks, isFiltered, type BoardFilter } from "../board-filter";
 import { Backlog } from "../components/backlog";
@@ -121,7 +121,7 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
               {tr("المشاريع", "Projects")}
             </Link>
             <span aria-hidden="true"> / </span>
-            <span dir="ltr">{project.code}</span>
+            <CopyText value={project.code} dir="ltr" />
           </nav>
           <h1 className="flex flex-wrap items-center gap-2.5 text-2xl font-semibold">
             {name}

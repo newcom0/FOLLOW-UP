@@ -215,7 +215,7 @@ export function MessageItem({
         {m.body && (
           // A message of one to three emoji only is shown large, like in other chat apps.
           // Only emoji: no letters to take a direction from, so it follows the page (on the right in Arabic).
-          <p dir={big ? undefined : "auto"} className={cn("break-words whitespace-pre-wrap", big ? "text-4xl leading-tight" : "text-sm leading-relaxed")}>
+          <p dir={big ? undefined : "auto"} className={cn("break-words whitespace-pre-wrap select-text", big ? "text-4xl leading-tight" : "text-sm leading-relaxed")}>
             {splitMentions(m.body, mentionNames).map((part, i) =>
               typeof part === "string" ? (
                 // Web addresses open in a new tab; the chat stays where it was.

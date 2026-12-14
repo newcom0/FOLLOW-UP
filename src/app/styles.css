@@ -351,6 +351,29 @@ body {
 body {
   overflow-wrap: anywhere;
 }
+
+/* Plain text is not selectable and keeps the arrow cursor (Yasser, 14 December 2026: "i don't want the I shape when I
+   stand on a text… it should be only in places where it needs to be"). Values worth copying are copy buttons
+   (shared/ui/copy-text.tsx). Fields, editors, and texts people write (a message, a comment, a description: class
+   "select-text") stay selectable. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+.select-text,
+.select-text * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"]),
+textarea,
+[contenteditable]:not([contenteditable="false"]) {
+  cursor: text;
+}
 th,
 td {
   overflow-wrap: normal;

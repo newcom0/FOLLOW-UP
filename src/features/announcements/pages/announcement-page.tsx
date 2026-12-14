@@ -76,7 +76,7 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
           </p>
         </div>
         {a.body && (
-          <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
+          <p dir="auto" className="leading-relaxed whitespace-pre-wrap select-text">
             <EmojiText text={a.body} />
           </p>
         )}
