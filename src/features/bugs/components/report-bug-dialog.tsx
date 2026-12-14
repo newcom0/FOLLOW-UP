@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ProjectSummary } from "@/features/projects";
-import { tasksApi } from "@/features/tasks";
+import type { Project } from "@/features/projects";
+import { tasksApi, type Task } from "@/features/tasks";
 import { ApiError } from "@/shared/api";
 import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -13,28 +13,43 @@ import { BUG_LIMITS as L, canManageBugs, SEVERITY_ORDER } from "../rules";
 import type { Severity } from "../types";
 
 /**
- * Report a bug: its project, what happened, how bad it is, and (optionally) the task it belongs to. The managers can
- * also choose the developer and the expected fix day at once. Files are added on the bug's page after it is saved.
+ * Report a bug from inside its project or its task (Yasser, 14 December 2026): the project is already chosen, and from a
+ * task's page the task too. It asks what happened and how bad it is; from the project's page, optionally which task it
+ * is about. The managers can also choose the developer and the expected fix day at once. Files are added on the bug's
+ * page after it is saved.
  */
-export function ReportBugDialog({ open, onClose, projects, user, people }: { open: boolean; onClose: () => void; projects: ProjectSummary[]; user: User; people: User[] }) {
+export function ReportBugDialog({
+  open,
+  onClose,
+  project,
+  task,
+  user,
+  people,
+}: {
+  open: boolean;
+  onClose: () => void;
+  project: Project;
+  /** Reporting from a task's page: the bug is about this task. */
+  task?: Pick<Task, "id" | "code" | "title">;
+  user: User;
+  people: User[];
+}) {
   const { tr, lang } = useFmt();
   const toast = useToast();
   const router = useRouter();
-  const [projectId, setProjectId] = useState(projects.find((p) => p.state !== "done")?.id ?? 0);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [severity, setSeverity] = useState<Severity>("medium");
   const [priority, setPriority] = useState<Priority>("medium");
-  const [taskId, setTaskId] = useState("");
+  const [taskId, setTaskId] = useState(task ? String(task.id) : "");
   const [assignee, setAssignee] = useState("");
   const [due, setDue] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const project = projects.find((p) => p.id === projectId);
-  const manager = !!project && canManageBugs(user, project);
-  // The chosen project's tasks, for "which task is this about".
-  const tasks = useLoad(() => (projectId ? tasksApi.tasks(projectId) : Promise.resolve([])), [projectId]);
+  const manager = canManageBugs(user, project);
+  // The project's tasks, for "which task is this about" (not needed when it comes from a task's page).
+  const tasks = useLoad(() => (task ? Promise.resolve([]) : tasksApi.tasks(project.id)), [project.id, task?.id]);
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
 
   // Each time the window opens, it starts empty.
@@ -46,7 +61,7 @@ export function ReportBugDialog({ open, onClose, projects, user, people }: { ope
       setDescription("");
       setSeverity("medium");
       setPriority("medium");
-      setTaskId("");
+      setTaskId(task ? String(task.id) : "");
       setAssignee("");
       setDue("");
       setErrors({});
@@ -60,7 +75,7 @@ export function ReportBugDialog({ open, onClose, projects, user, people }: { ope
     setErrors({});
     setFormError(undefined);
     try {
-      const bug = await bugsApi.report(projectId, {
+      const bug = await bugsApi.report(project.id, {
         title,
         description,
         severity,
@@ -91,7 +106,7 @@ export function ReportBugDialog({ open, onClose, projects, user, people }: { ope
           <Button variant="secondary" onClick={onClose}>
             {tr("إلغاء", "Cancel")}
           </Button>
-          <Button onClick={save} disabled={busy || !projectId}>
+          <Button onClick={save} disabled={busy}>
             {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("سجّل المشكلة", "Report")}
           </Button>
         </>
@@ -105,24 +120,19 @@ export function ReportBugDialog({ open, onClose, projects, user, people }: { ope
           save();
         }}
       >
-        <Field label={tr("المشروع", "Project")} htmlFor="bug-project">
-          <Select
-            id="bug-project"
-            value={projectId}
-            onChange={(e) => {
-              setProjectId(Number(e.target.value));
-              setTaskId("");
-              setAssignee("");
-            }}
-          >
-            {/* Bugs are reported on projects still running: a completed one isn't offered. */}
-            {projects.filter((p) => p.state !== "done").map((p) => (
-              <option key={p.id} value={p.id}>
-                {lang === "en" && p.name_en ? p.name_en : p.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {/* Where it is reported: already chosen by the page it was opened from. */}
+        <p className="rounded-lg bg-card-2 px-3 py-2 text-[13px] text-muted">
+          {tr("في المشروع: ", "In the project: ")}
+          <b className="font-semibold text-text">{lang === "en" && project.name_en ? project.name_en : project.name}</b>
+          {task && (
+            <>
+              {tr(" · عن المهمة: ", " · About the task: ")}
+              <b className="font-semibold text-text">
+                <span dir="ltr">{task.code}</span> · <bdi>{task.title}</bdi>
+              </b>
+            </>
+          )}
+        </p>
         <Field label={tr("العنوان", "Title")} htmlFor="bug-title" error={errors.title}>
           {/* eslint-disable-next-line jsx-a11y/no-autofocus -- a dialog moves focus into itself when it opens (WAI-ARIA dialog pattern) */}
           <Input id="bug-title" autoFocus maxLength={L.title} value={title} invalid={!!errors.title} onChange={(e) => setTitle(e.target.value)} />
@@ -149,17 +159,19 @@ export function ReportBugDialog({ open, onClose, projects, user, people }: { ope
               ))}
             </Select>
           </Field>
-          <Field label={tr("المهمة المرتبطة (اختياري)", "Related task (optional)")} htmlFor="bug-task" error={errors.task_id}>
-            <Select id="bug-task" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
-              <option value="">{tr("بلا مهمة", "No task")}</option>
-              {(tasks.data ?? []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.code} · {t.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {manager && project && (
+          {!task && (
+            <Field label={tr("المهمة المرتبطة (اختياري)", "Related task (optional)")} htmlFor="bug-task" error={errors.task_id}>
+              <Select id="bug-task" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
+                <option value="">{tr("بلا مهمة", "No task")}</option>
+                {(tasks.data ?? []).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.code} · {t.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {manager && (
             <>
               <Field label={tr("المطور المسؤول", "Developer")} htmlFor="bug-assignee" error={errors.assignee_id}>
                 <Select id="bug-assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>

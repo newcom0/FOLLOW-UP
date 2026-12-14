@@ -100,6 +100,11 @@ export interface NavItem {
   notForCeo?: boolean;
   /** Opened from the account menu (the avatar), not from the top bar. */
   inAccountMenu?: boolean;
+  /**
+   * Not in the side rail: opened from inside the projects and tasks (the bugs, Yasser 14 December 2026). Still listed
+   * here, so the CEO's feature switch and the custom roles' pages keep deciding who sees it.
+   */
+  insideProjects?: boolean;
 }
 
 const ALL: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "admin"];
@@ -110,7 +115,7 @@ export const NAV: NavItem[] = [
   { key: "my-tasks", ar: "مهامي", en: "My tasks", href: "/my-tasks", roles: ["pm", "lead", "employee"], ready: true, notForCeo: true },
   { key: "projects", ar: "المشاريع", en: "Projects", href: "/", roles: WORK, ready: true },
   { key: "chat", ar: "المحادثات", en: "Chat", href: "/chat", roles: WORK, ready: true },
-  { key: "bugs", ar: "الأخطاء البرمجية", en: "Bugs", href: "/bugs", roles: WORK, ready: true },
+  { key: "bugs", ar: "الأخطاء البرمجية", en: "Bugs", href: "/bugs", roles: WORK, ready: true, insideProjects: true },
   // The monitoring officer's own workspaces: not in the CEO's top bar (his account is administrative, the client,
   // 7 December 2026); the pages still open for him.
   { key: "quick-actions", ar: "إجراءات سريعة", en: "Quick actions", href: "/quick-actions", roles: ["monitor"], ready: true, notForCeo: true },
@@ -136,7 +141,7 @@ export function navFor(role: Role) {
 
 /** Which menu item a page belongs to: "/projects/3" → "projects". */
 export function activeNavKey(path: string) {
-  if (path === "/" || path.startsWith("/projects") || path.startsWith("/tasks")) return "projects";
+  if (path === "/" || path.startsWith("/projects") || path.startsWith("/tasks") || path.startsWith("/bugs")) return "projects";
   return NAV.find((n) => n.href !== "/" && path.startsWith(n.href))?.key;
 }
 

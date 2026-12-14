@@ -74,7 +74,7 @@ test("a feature switched off leaves an employee's menu, not the CEO's", async ({
   await signInAs(page, /سارة علي/);
   await expect(menu.getByRole("link", { name: "المشاريع" })).toBeVisible();
   await expect(menu.getByRole("link", { name: "المحادثات" })).toHaveCount(0);
-  await expect(menu.getByRole("link", { name: "الأخطاء البرمجية" })).toHaveCount(1);
+  await expect(menu.getByRole("link", { name: "الإعلانات" })).toHaveCount(1);
 });
 
 test("the banner shows on top of the pages for the chosen job only", async ({ page }) => {

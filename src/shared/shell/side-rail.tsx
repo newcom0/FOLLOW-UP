@@ -40,7 +40,7 @@ export function SideRail({ user }: { user: User }) {
   // A feature the CEO switched off leaves the menu (never the CEO's menu); the account menu's own items stay there.
   const hidden = hiddenNavKeys(useSiteLive(), user);
   const items = navFor(user.role).filter(
-    (item) => !hidden.includes(item.key) && !item.inAccountMenu,
+    (item) => !hidden.includes(item.key) && !item.inAccountMenu && !item.insideProjects,
   );
 
   const rail = useRef<HTMLDivElement>(null);

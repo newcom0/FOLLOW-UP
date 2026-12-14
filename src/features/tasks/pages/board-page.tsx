@@ -31,8 +31,11 @@ import type { Task } from "../types";
  * One project: its header, the sprint against the plan, what needs attention, the numbers, and the board.
  * Each project picks its board (the brief): a project that works in sprints gets the Scrum board (the sprint, the
  * backlog, and all its tasks); the others get the Kanban board of all their tasks.
+ *
+ * `bugs`: the project's Bugs button, next to Files. It comes from the bugs feature through app/ (bugs build on tasks,
+ * so this feature can't import them).
  */
-export function BoardPage() {
+export function BoardPage({ bugs }: { bugs?: (project: Project) => React.ReactNode } = {}) {
   const id = Number(useRouteParam("projects"));
   const load = useLoad(
     () => Promise.all([projectsApi.project(id), tasksApi.tasks(id), authApi.users(), projectsApi.sprints(id)]),
@@ -54,13 +57,13 @@ export function BoardPage() {
   }
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   const [project, tasks, users, sprints] = load.state.data;
-  return <Board project={project} tasks={tasks} users={users} sprints={sprints} reload={load.reload} />;
+  return <Board project={project} tasks={tasks} users={users} sprints={sprints} reload={load.reload} bugs={bugs} />;
 }
 
 type View = "sprint" | "backlog" | "all" | "timeline";
 const VIEWS: View[] = ["sprint", "backlog", "all", "timeline"];
 
-function Board({ project, tasks, users, sprints, reload }: { project: Project; tasks: Task[]; users: User[]; sprints: Sprint[]; reload: () => void }) {
+function Board({ project, tasks, users, sprints, reload, bugs }: { project: Project; tasks: Task[]; users: User[]; sprints: Sprint[]; reload: () => void; bugs?: (project: Project) => React.ReactNode }) {
   const { tr, lang, pct, num, day } = useFmt();
   const user = useUser();
   const live = useSiteLive();
@@ -240,6 +243,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
             {/* On a phone only the icon shows; screen readers still hear the name. */}
             <span className="sr-only sm:not-sr-only">{tr("الملفات", "Files")}</span>
           </ButtonLink>
+          {bugs?.(project)}
           <RenameProjectButton project={project} user={user} onDone={reload} />
           <ChangeLeaderButton project={project} user={user} users={users} onDone={reload} />
           <EndProjectButton project={project} user={user} onDone={reload} />
