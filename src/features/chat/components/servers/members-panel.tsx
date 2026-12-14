@@ -1,7 +1,7 @@
 import { Crown } from "lucide-react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Avatar, PersonName } from "@/shared/ui";
+import { Avatar, PersonName, SpecialBadge } from "@/shared/ui";
 import { memberColor } from "../../rules";
 import type { Server } from "../../types";
 
@@ -32,8 +32,11 @@ export function MembersPanel({ ids, server, people }: { ids: number[]; server: S
               <li key={u.id} className="relative flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-chip/60">
                 <Avatar user={u} size="md" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium" style={{ color: memberColor(server.roles, server.member_roles[u.id]) }}>
-                    <PersonName person={u} cover />
+                  <span className="flex min-w-0 items-center gap-1 text-sm font-medium" style={{ color: memberColor(server.roles, server.member_roles[u.id]) }}>
+                    <span className="truncate">
+                      <PersonName person={u} cover />
+                    </span>
+                    <SpecialBadge person={u} />
                   </span>
                   {u.title && (
                     <span dir="auto" className="truncate text-[11px] text-muted">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { notificationsApi, type Notification } from "@/features/notifications";
 import { navFor } from "@/shared/lib/access";
 import { isBirthday } from "@/shared/lib/birthday";
+import { earnedSpecial, SPECIAL_MEMBER } from "@/shared/lib/special";
 import { useFmt } from "@/shared/lib/i18n";
 import { onDataChange } from "@/shared/lib/live";
 import { usePoll } from "@/shared/lib/poll";
@@ -36,6 +37,19 @@ function rememberShown(key: string) {
 }
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+
+// A special member's celebration shows each time they come in: once per browser tab (Yasser, 14 December 2026: "it shows
+// to them when they enter as a pop up"). The tab gets its own mark, so a new visit is a new key.
+const VISIT_KEY = "p3.visit";
+function visitMark() {
+  try {
+    let v = sessionStorage.getItem(VISIT_KEY);
+    if (!v) sessionStorage.setItem(VISIT_KEY, (v = Date.now().toString(36)));
+    return v;
+  } catch {
+    return "x";
+  }
+}
 
 // A new person's first week, when the server doesn't say when the account was made: the day this browser first saw
 // them, or "no" for someone who was already here (rules.ts, welcomeStart).
@@ -177,6 +191,21 @@ export function LiveCelebrations() {
         title: tr(`عيد ميلاد سعيد يا ${firstName(name)}!`, `Happy birthday, ${firstName(name)}!`),
         body: tr("كل عام وأنت بخير. نتمنى لك سنة مليئة بالفرح والنجاح، من الفريق كله.", "Wishing you a year full of joy and success, from the whole team."),
         close: tr("شكراً!", "Thank you!"),
+      });
+    }
+    // An employee rated 4.6 stars or more: their special membership, each time they come in.
+    if (earnedSpecial(me)) {
+      const name = lang === "en" && me.name_en ? me.name_en : me.name;
+      found.push({
+        key: `sp-${me.id}-${visitMark()}`,
+        effect: "special",
+        eyebrow: tr("عضوية مميّزة", "Special membership"),
+        title: tr(`أنت عضو مميّز يا ${firstName(name)}!`, `You're a special member, ${firstName(name)}!`),
+        body: tr(
+          `قيّمك زملاؤك بـ ${SPECIAL_MEMBER.stars} نجمة أو أكثر. لك الآن شارة بجانب اسمك، وبانر خاص يراه من يفتح ملفك، وترى من قرأ رسائلك ومن لم يقرأها، وسمتان جديدتان في المظهر.`,
+          `Your colleagues rate you ${SPECIAL_MEMBER.stars} stars or more. You now have a badge next to your name, a banner of your own on your profile card, who has seen your messages, and two new themes in Appearance.`,
+        ),
+        close: tr("رائع، شكراً!", "Awesome, thanks!"),
       });
     }
     const [mine, notes] = await Promise.all([celebrationsApi.mine().catch(() => []), notificationsApi.notifications().catch(() => [])]);

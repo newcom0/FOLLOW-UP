@@ -42,7 +42,7 @@ the front end's 126 calls** are there (the 5 request and sharing calls, the 9 ra
 | Trial teams (the monitor's only) | `GET`/`POST /trials`, `GET`/`PATCH`/`DELETE /trials/:id`, `POST /trials/:id/members`, `PATCH`/`DELETE /trials/members/:id`, `POST /trials/members/:id/entries`, `DELETE /trials/entries/:id`, `POST /trials/:id/tasks`, `PATCH`/`DELETE /trials/tasks/:id` | 24 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
-Also on existing calls: `User` gets `avatar_url` (19), `custom_role` (17.1), and `birth_date` and `birthday` (20); `Notification` gets `team_id` and the kinds `team_rated`, `person_rated` (7, 21); the audit log gets `rating_changed`, `rating_deleted` (14); the custom roles' actions get `give_ratings` (17.1); `GET /admin/users` gets `created_at` and `GET /admin/health` gets `storage`, `storage_quota_bytes`, `backup` and `server_version` (14.3); error codes `FEATURE_OFF` (403) and
+Also on existing calls: `User` gets `avatar_url` (19), `custom_role` (17.1), `birth_date` and `birthday` (20), and `special_member`, `badge` and `banner` (21.1); `Notification` gets `team_id` and the kinds `team_rated`, `person_rated` (7, 21); the audit log gets `rating_changed`, `rating_deleted` (14); the custom roles' actions get `give_ratings` (17.1); `GET /admin/users` gets `created_at` and `GET /admin/health` gets `storage`, `storage_quota_bytes`, `backup` and `server_version` (14.3); error codes `FEATURE_OFF` (403) and
 `READ_ONLY` (423) (17); `POST /projects` is allowed to the `monitor` too, who sends `pm_id` (2); `POST /chats/direct`
 with the CEO as the other person is 403 for every job **except the `monitor`** (16); requests (`kind: "request"`) come from
 every job except the CEO and **reach the monitoring officer first** (16, since 22 November 2026); the `pm` job is now
@@ -1789,6 +1789,33 @@ ceo, pm and monitor), `/teams/:id` (people, the task numbers, the ratings: avera
 the performance page (the team cards and an «التقييم» column per person, each with "Rate"), the person's performance
 page (a «تقييمات سريعة» section apart from the periodic reviews), and the monitoring officer's dashboard ("Rate a
 team"). Every team name on the dashboard, the performance page, the reports and the admin's teams opens `/teams/:id`.
+
+## 21.1 Special membership (14 December 2026)
+
+A **special member** gets a badge next to their name, a banner of their own on their profile card, the read receipts of
+their own chat messages, and two more themes. **Who:** every role above an employee (lead, pm, monitor, ceo, admin)
+always; an **employee** when the average of their person ratings (section 21, **not the private ones**) is **4.6 or
+more, from 3 ratings at least** (rounded to one decimal, like the average shown on their page). The server works it out
+each time, the client never stores it: when a rating is added, changed or deleted, the membership may change.
+
+Every user object the server sends (`POST /auth/login`, `GET /auth/me`, `GET /users`, chat members...) gains:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `special_member` | boolean | always sent, true or false, by the rule above |
+| `badge` | string, optional | the emoji the member picked: one of 💎 👑 🌟 🔥 🚀 🦁 🦅 ⚡ (💎 when not set); **not sent** for a non-member |
+| `banner` | string, optional | the member's banner (next pull request: a gradient key or a picture URL); **not sent** for a non-member |
+
+A member who loses it keeps the saved badge and banner on the server, unseen, and gets them back with the membership.
+
+The front end:
+- shows the badge next to the person's name in the chat (messages, members list, mentions, the direct chat header);
+- shows a button in the top bar (between the search and the bell) that says whether you are one and what it gives, and
+  for an employee who is not one yet, how to earn it, with their average and number of ratings so far (the person
+  ratings list of section 21, for themselves);
+- shows an employee who earned it a celebration card each time they come in (once per browser tab visit);
+- offers the two new themes (Amethyst & gold, Aurora) only to members. **Themes are client-only**: nothing to store
+  on the server.
 
 ## 22. Push notifications (the installed app, while it is closed)
 

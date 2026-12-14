@@ -11,7 +11,7 @@ import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton } from "@/shared/ui";
+import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
 import { ChatInfo } from "../components/chat-info";
 import { MuteButton } from "../components/mute-button";
@@ -287,8 +287,11 @@ export function ChatPage() {
                     className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span dir="auto" className="truncate font-semibold">
-                        {title}
+                      <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+                        <span dir="auto" className="truncate">
+                          {title}
+                        </span>
+                        {other && <SpecialBadge person={other} />}
                       </span>
                       <span className="text-xs text-muted">
                         {/* A private chat: what the other person does. */}

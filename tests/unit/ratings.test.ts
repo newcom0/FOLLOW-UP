@@ -209,7 +209,7 @@ describe("the demo backend: people, changes and removals", () => {
     as(3);
     expect((await fails(api.rate({ type: "person", id: 3 }, good)))?.status).toBe(403);
     expect((await fails(api.rate({ type: "person", id: 99 }, good)))?.status).toBe(404);
-    expect((await api.people()).find((r) => r.user_id === 5)?.ratings.count).toBe(3);
+    expect((await api.people()).find((r) => r.user_id === 5)?.ratings.count).toBe(4); // her 3 in the seed and this one
   });
 
   it("its writer changes or removes it for 24 hours, then it stays (409)", async () => {

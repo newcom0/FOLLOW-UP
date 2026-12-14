@@ -3,7 +3,7 @@
 // in the brand's colours (wine, rose, blush) with gold and cream. It stops by itself when everything has landed or faded.
 // The overlay does not start it at all for "reduce motion".
 
-export type Effect = "good" | "big" | "birthday" | "birthday-today" | "birthday-soon" | "welcome" | "welcome-day";
+export type Effect = "good" | "big" | "birthday" | "birthday-today" | "birthday-soon" | "welcome" | "welcome-day" | "special";
 
 const COLORS = ["#7c0e44", "#aa5e7a", "#d49a9a", "#f2dace", "#e7bf6a", "#faf3ef", "#c9445f"];
 const SPARKS = ["#f7d88a", "#ffd1dc", "#f2dace", "#ffffff", "#e7bf6a", "#ff9fb5"];
@@ -134,6 +134,14 @@ export function startEffect(canvas: HTMLCanvasElement, effect: Effect): () => vo
       cannon("start", 60);
       cannon("end", 60);
     });
+  } else if (effect === "special") {
+    // A special member (shared/lib/special.ts): gold and violet fireworks, then a shower of gold.
+    for (let i = 0; i < 7; i++) later(i * 380 + (i % 2) * 140, launch);
+    later(200, () => {
+      cannon("start", 70);
+      cannon("end", 70);
+    });
+    later(2300, () => rain(150, ["#e7bf6a", "#fbe7ad", "#b9843a", "#7a55c9", "#c3b0ec", "#e7bf6a"]));
   } else if (effect === "big") {
     for (let i = 0; i < 9; i++) later(i * 420 + (i % 2) * 120, launch);
     later(250, () => {

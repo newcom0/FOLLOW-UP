@@ -1,8 +1,10 @@
-import { Check, Moon, Sun } from "lucide-react";
+import { Check, Lock, Moon, Sun } from "lucide-react";
+import { useSession } from "@/shared/lib/session";
+import { isSpecial } from "@/shared/lib/special";
 import { useFmt } from "@/shared/lib/i18n";
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from "@/shared/lib/theme";
 import { cn } from "@/shared/lib/utils";
-import { Dialog } from "@/shared/ui";
+import { Dialog, Emoji } from "@/shared/ui";
 
 /**
  * "Appearance" (the account menu's button): day or night on top, then the themes as small previews of the app drawn
@@ -13,6 +15,8 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
   const { tr, lang } = useFmt();
   const theme = useTheme();
   const palette = usePalette();
+  const user = useSession()?.user;
+  const member = !!user && isSpecial(user);
   const modes = [
     { key: "light" as const, ar: "نهاري", en: "Light", Icon: Sun },
     { key: "dark" as const, ar: "ليلي", en: "Dark", Icon: Moon },
@@ -44,16 +48,20 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
           {PALETTES.map((p) => {
             const c = p[theme];
             const on = palette === p.key;
+            // The special members' themes: shown to everyone, chosen only by members.
+            const locked = !!p.special && !member;
             return (
               <button
                 key={p.key}
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => setPalette(p.key)}
+                aria-disabled={locked || undefined}
+                onClick={() => !locked && setPalette(p.key)}
                 className={cn(
                   "group flex flex-col gap-2.5 rounded-2xl border p-2.5 text-start transition-[border-color,box-shadow]",
                   on ? "border-accent ring-2 ring-accent/30" : "border-line hover:border-line-strong",
+                  locked && "cursor-not-allowed hover:border-line",
                 )}
               >
                 {/* The app in small, in this theme's colours. */}
@@ -74,6 +82,13 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
                       <span className="h-2 rounded-sm" style={{ background: c.chip }} />
                     </span>
                   </span>
+                  {locked && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+                      <span className="flex size-8 items-center justify-center rounded-full bg-black/55 text-white">
+                        <Lock size={15} />
+                      </span>
+                    </span>
+                  )}
                   {on && (
                     <span className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full" style={{ background: c.accent, color: c.onAccent }}>
                       <Check size={12} strokeWidth={3} />
@@ -83,6 +98,12 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
                 <span className="flex flex-col gap-0.5 px-0.5">
                   <span className="flex items-center gap-2 text-sm font-semibold">
                     {lang === "en" ? p.en : p.ar}
+                    {p.special && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-l from-[#e6c36a] to-[#b08a2e] px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-[#2a1d00]">
+                        <Emoji emoji="💎" className="size-3" />
+                        {tr("مميّز", "Special")}
+                      </span>
+                    )}
                     {/* Its two modes, side by side. */}
                     <span aria-hidden="true" className="ms-auto flex overflow-hidden rounded-full ring-1 ring-line">
                       <span className="size-3.5" style={{ background: p.light.accent }} />

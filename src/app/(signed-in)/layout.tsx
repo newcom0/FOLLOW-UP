@@ -1,7 +1,7 @@
 "use client";
 
 // Every signed-in page: only for signed-in people, inside the top bar. The folder name in brackets is a route group:
-// it adds no part to the address. The quick search (Ctrl+K) and the bell come from their features, the profile window
+// it adds no part to the address. The quick search (Ctrl+K), the special membership button and the bell come from their features, the profile window
 // (the account menu's "My profile" and picture) from the profile feature, and the CEO's site-wide switches (features,
 // banner, read-only mode) are loaded by the advanced feature; app/ is the one place that may put features together.
 // Pages may read their tab or filter from the address (useQueryParam, useSearchParams), which Next.js wants inside
@@ -18,6 +18,7 @@ import { CelebrationsSwitch, LiveCelebrations } from "@/features/celebrations";
 import { AlertsInvite, AlertsSwitch, LiveAlerts, NotificationBell } from "@/features/notifications";
 import { ProfileDialog } from "@/features/profile";
 import { projectsApi } from "@/features/projects";
+import { MembershipButton } from "@/features/ratings";
 import { QuickSearch } from "@/features/search";
 import { registerProjectsLoader } from "@/shared/lib/managed-projects";
 import { LiveSocket } from "@/shared/lib/socket";
@@ -40,6 +41,7 @@ export default function SignedInLayout({ children }: { children: React.ReactNode
           actions={
             <>
               <QuickSearch />
+              <MembershipButton />
               <NotificationBell />
             </>
           }

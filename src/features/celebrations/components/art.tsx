@@ -42,6 +42,39 @@ function Trophy() {
   );
 }
 
+/** A cut gem on a gold ring: the special members' mark. */
+function Gem() {
+  return (
+    <svg viewBox="0 0 120 120" className="size-full">
+      <defs>
+        <Gold id="cel-gold-g" />
+        <linearGradient id="cel-gem" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#c9b6ff" />
+          <stop offset="0.5" stopColor="#7a55c9" />
+          <stop offset="1" stopColor="#3b1f86" />
+        </linearGradient>
+        <clipPath id="cel-gem-clip">
+          <path d="M38 44l10-14h24l10 14-22 34z" />
+        </clipPath>
+      </defs>
+      <circle cx="60" cy="56" r="38" fill="none" stroke="url(#cel-gold-g)" strokeWidth="5" />
+      <circle cx="60" cy="56" r="31" fill="#7a55c9" opacity="0.12" />
+      {/* The gem: its table, crown facets and pavilion. */}
+      <path d="M38 44l10-14h24l10 14-22 34z" fill="url(#cel-gem)" />
+      <path d="M38 44h44M48 30l4 14 8-14 8 14 4-14M52 44l8 34 8-34" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M48 30h24l-4 14H52z" fill="#fff" opacity="0.28" />
+      <g clipPath="url(#cel-gem-clip)">
+        <rect className="cel-shine" x="22" y="14" width="12" height="80" fill="#fff" opacity="0.5" transform="rotate(20 60 50)" />
+      </g>
+      {/* The ribbon under it. */}
+      <path d="M44 92l-8 18 12-4 6 10 6-20M76 92l8 18-12-4-6 10-6-20" fill="#7c0e44" />
+      <path d="M44 92h32" stroke={GOLD[1]} strokeWidth="4" strokeLinecap="round" />
+      <path d="M92 26l2 4.4 4.8.6-3.5 3.3.9 4.7L92 36.8l-4.2 2.2.9-4.7-3.5-3.3 4.8-.6z" fill="#fbe7ad" />
+      <path d="M26 74l1.4 3 3.3.4-2.4 2.3.6 3.2-2.9-1.5-2.9 1.5.6-3.2-2.4-2.3 3.3-.4z" fill="#fbe7ad" opacity="0.8" />
+    </svg>
+  );
+}
+
 function Medal() {
   return (
     <svg viewBox="0 0 120 120" className="size-full">
@@ -173,6 +206,7 @@ function Badge() {
 export function Art({ effect }: { effect: Effect }) {
   if (effect === "welcome" || effect === "welcome-day") return <Badge />;
   if (effect === "big") return <Trophy />;
+  if (effect === "special") return <Gem />;
   if (effect === "good") return <Medal />;
   if (effect === "birthday") return <Cake />;
   if (effect === "birthday-today") return <Balloons />;
