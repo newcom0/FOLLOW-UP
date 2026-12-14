@@ -14,7 +14,7 @@ globalThis.localStorage = {
 } as Storage;
 
 const { bugsMock: api } = await import("@/features/bugs/mock");
-const { movesFor, bugLateDays } = await import("@/features/bugs/rules");
+const { movesFor, bugLateDays, showsBug } = await import("@/features/bugs/rules");
 const { notificationsMock } = await import("@/features/notifications/mock");
 const { attachmentsMock } = await import("@/features/attachments/mock");
 const { setDbForTests, getDb } = await import("@/mock/db");
@@ -130,6 +130,42 @@ describe("seeing and reminders", () => {
     const codes = (await api.bugs()).map((b) => b.code);
     expect(codes).toContain("BUG-1");
     expect(codes).not.toContain("BUG-6"); // project 2
+  });
+
+  it("a project's page asks only for its bugs, a task's page only for the bugs about that task", async () => {
+    as(1); // the CEO sees every project
+    expect((await api.bugs({ project_id: 1 })).map((b) => b.code).sort()).toEqual(["BUG-1", "BUG-2", "BUG-3", "BUG-4", "BUG-5"]);
+    expect((await api.bugs({ project_id: 2 })).map((b) => b.code)).toEqual(["BUG-6"]);
+    const tsk118 = getDb().tasks.find((t) => t.code === "TSK-118")!.id;
+    expect((await api.bugs({ task_id: tsk118 })).map((b) => b.code)).toEqual(["BUG-1"]);
+    // A task with no bugs: an empty list.
+    const none = getDb().tasks.find((t) => t.project_id === 1 && !getDb().bugs.some((b) => b.task_id === t.id))!.id;
+    expect(await api.bugs({ task_id: none })).toEqual([]);
+  });
+
+  it("asking for a project this person can't see gives an empty list, not its bugs", async () => {
+    as(5); // Sara is not in project 2
+    expect(await api.bugs({ project_id: 2 })).toEqual([]);
+  });
+
+  it("a bug reported from a task's page is in that task's list", async () => {
+    as(7);
+    const task = getDb().tasks.find((t) => t.code === "TSK-109")!;
+    const bug = await api.report(1, { ...input, task_id: task.id });
+    expect((await api.bugs({ task_id: task.id })).map((b) => b.id)).toContain(bug.id);
+    expect((await api.bugs({ project_id: 1 })).map((b) => b.id)).toContain(bug.id);
+  });
+
+  it("the lists' one choice: open, late, closed or all", () => {
+    const late = { status: "fixing" as const, due: "2026-01-01" };
+    const closed = { status: "closed" as const, due: "2026-01-01" };
+    expect(showsBug("open", late, "2026-01-03")).toBe(true);
+    expect(showsBug("late", late, "2026-01-03")).toBe(true);
+    expect(showsBug("late", { status: "fixing", due: undefined }, "2026-01-03")).toBe(false);
+    expect(showsBug("closed", late, "2026-01-03")).toBe(false);
+    expect(showsBug("closed", closed, "2026-01-03")).toBe(true);
+    expect(showsBug("late", closed, "2026-01-03")).toBe(false);
+    expect(showsBug("all", closed, "2026-01-03")).toBe(true);
   });
 
   it("a late bug reminds its developer once", async () => {

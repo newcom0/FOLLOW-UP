@@ -53,7 +53,7 @@ export function BugPage() {
       </LoadingBlock>
     );
   }
-  if (load.state.status === "error") return <ErrorBox error={load.state.error} backHref="/bugs" onRetry={load.reload} />;
+  if (load.state.status === "error") return <ErrorBox error={load.state.error} backHref="/" onRetry={load.reload} />;
   return <BugView {...load.state.data} />;
 }
 
@@ -122,8 +122,17 @@ function BugView({ bug, project, task, people, history }: Loaded) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-col gap-2">
+        {/* A bug lives inside its project (Yasser, 14 December 2026): Projects / the project / Bugs / the bug. */}
         <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
-          <Link href="/bugs" className="hover:text-text hover:underline">
+          <Link href="/" className="hover:text-text hover:underline">
+            {tr("المشاريع", "Projects")}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
+            {projectName}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          <Link href={`/projects/${project.id}/bugs`} className="hover:text-text hover:underline">
             {tr("الأخطاء البرمجية", "Bugs")}
           </Link>
           <span aria-hidden="true"> / </span>

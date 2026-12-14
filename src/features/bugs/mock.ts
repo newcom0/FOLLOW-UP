@@ -51,12 +51,16 @@ function checkFields(project: Project, f: Partial<BugPatch>) {
 }
 
 export const bugsMock: BugsApi = {
-  async bugs() {
+  async bugs(filter = {}) {
     const user = currentUser();
     requireFeature(user, "bugs");
     const db = getDb();
     const visible = new Set(db.projects.filter((p) => canSeeProject(user, p)).map((p) => p.id));
-    return wait(db.bugs.filter((b) => visible.has(b.project_id)));
+    // A project's page and a task's page ask only for their own bugs. A project this person can't see gives an empty
+    // list, like an unknown one, so nobody learns what exists.
+    const { project_id, task_id } = filter;
+    const wanted = (b: Bug) => (project_id === undefined || b.project_id === project_id) && (task_id === undefined || b.task_id === task_id);
+    return wait(db.bugs.filter((b) => visible.has(b.project_id) && wanted(b)));
   },
 
   async bug(id) {
