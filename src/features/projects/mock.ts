@@ -124,10 +124,11 @@ export const projectsMock: ProjectsApi = {
       project.phases = template.phases.map((name) => ({ id: ++db.seq.phase, name }));
       for (const t of template.tasks) {
         const taskId = ++db.seq.task;
+        const made = nowIso();
         db.tasks.push({
           id: taskId, code: codeOf("task", 1000 + taskId), project_id: id, title: t.title, description: t.description, priority: t.priority,
           phase_id: project.phases.find((ph) => ph.name === t.phase)?.id, status: project.statuses[0].key,
-          subtasks_done: 0, subtasks_total: 0, created_by: user.id, created_at: nowIso(), updated_at: nowIso(),
+          subtasks_done: 0, subtasks_total: 0, created_by: user.id, created_at: made, moved_at: made, updated_at: made,
         });
         db.events.push({ id: ++db.seq.event, task_id: taskId, actor_id: user.id, kind: "created", at: nowIso() });
       }

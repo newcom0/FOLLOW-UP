@@ -290,7 +290,7 @@ export function seed(now = new Date()): MockDb {
     description: DESCRIPTIONS[code] ?? "",
     sprint_id: project_id === 1 ? 1 : undefined, start: d(due - (LENGTH[code] ?? 7)), due: d(due),
     subtasks_done: sub[0], subtasks_total: sub[1], blocked_reason,
-    created_by: projects.find((p) => p.id === project_id)!.pm_id, created_at: at(9),
+    created_by: projects.find((p) => p.id === project_id)!.pm_id, created_at: at(9, 9 + (id % 5), (id * 13) % 60),
     updated_at: at(1),
   });
 
@@ -335,7 +335,7 @@ export function seed(now = new Date()): MockDb {
 
   // The history: every task was created by its PM; some moved since.
   let eventId = 0;
-  const events: TaskEvent[] = tasks.map((t) => ({ id: ++eventId, task_id: t.id, actor_id: t.created_by!, kind: "created", at: t.created_at! }));
+  const events: TaskEvent[] = tasks.map((t) => ({ id: ++eventId, task_id: t.id, actor_id: t.created_by!, kind: "created", to: t.start, at: t.created_at! }));
   const ev = (code: string, e: Omit<TaskEvent, "id" | "task_id">) =>
     events.push({ id: ++eventId, task_id: tasks.find((t) => t.code === code)!.id, ...e });
   ev("TSK-104", { actor_id: 4, kind: "status", from: "todo", to: "in_progress", at: at(5) });
@@ -347,6 +347,12 @@ export function seed(now = new Date()): MockDb {
   ev("TSK-085", { actor_id: 2, kind: "approved", from: "testing", to: "completed", at: at(4, 9) });
   ev("TSK-097", { actor_id: 2, kind: "sprint", from: "الدورة 3", to: "الدورة 4", at: at(7, 15) });
   ev("TSK-109", { actor_id: 2, kind: "due", from: d(-5), to: d(-2), note: "أُضيف قسم الإعلانات المثبّتة", at: at(6) });
+  // When each task last moved to another column: its latest status line, else when it was made (as movedAtFrom in
+  // features/tasks/rules.ts; the seed imports only types from features).
+  const MOVES = ["status", "blocked", "unblocked", "approved", "rejected"];
+  for (const t of tasks) {
+    t.moved_at = events.filter((e) => e.task_id === t.id && MOVES.includes(e.kind)).map((e) => e.at).sort().at(-1) ?? t.created_at;
+  }
 
   let commentId = 0;
   const comment = (code: string, author_id: number, body: string, when: string): TaskComment => ({

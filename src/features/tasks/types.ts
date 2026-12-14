@@ -20,6 +20,10 @@ export interface Task {
    * main person, see it in their tasks, can move it and hear about it. Never the main person; at most LIMITS.helpers.
    */
   helper_ids?: number[];
+  /**
+   * The day the task starts (the client, 14 December 2026: "every task has a start date, the day I made it"). A new
+   * task gets the day it was made, in the maker's time zone, unless they choose another day. It can be changed later.
+   */
   start?: string;
   due?: string;
   priority: Priority;
@@ -33,6 +37,11 @@ export interface Task {
   subtasks_total: number;
   created_by?: number;
   created_at?: string;
+  /**
+   * When the task last changed status (moved to another column), approval and sending back included. The same as
+   * `created_at` until it first moves. An older server may leave it out: then `movedAt()` uses `created_at`.
+   */
+  moved_at?: string;
   updated_at: string;
 }
 
@@ -75,6 +84,7 @@ export type TaskEventKind =
   | "assignee"
   | "helpers"
   | "due"
+  | "start"
   | "priority"
   | "title"
   | "description"
@@ -91,7 +101,7 @@ export interface TaskEvent {
   task_id: number;
   actor_id: number;
   kind: TaskEventKind;
-  /** Old and new values: status keys, user ids, days or priorities, as text. */
+  /** Old and new values: status keys, user ids, days or priorities, as text. For "created", `to` is the start day. */
   from?: string;
   to?: string;
   /** A blocked reason, an approval note, or a due-date change reason. */

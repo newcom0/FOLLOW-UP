@@ -7,7 +7,7 @@ import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { tasksApi } from "../api";
-import { canBringIntoProject, cleanHelpers, LIMITS } from "../rules";
+import { canBringIntoProject, cleanHelpers, defaultStart, LIMITS } from "../rules";
 import { HelperFaces } from "./helper-faces";
 import type { Task, TaskPatch } from "../types";
 import { today } from "@/shared/lib/utils";
@@ -32,7 +32,8 @@ const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint): Value
   assignee_id: t?.assignee_id ? String(t.assignee_id) : "",
   helper_ids: t?.helper_ids ?? [],
   priority: t?.priority ?? "medium",
-  start: t?.start ?? "",
+  // A new task starts today (the client, 14 December 2026); the person may choose another day.
+  start: t ? (t.start ?? "") : defaultStart(),
   due: t?.due ?? "",
   due_note: "",
   sprint_id: t ? (t.sprint_id ? String(t.sprint_id) : "") : sprint ? String(sprint.id) : "",
@@ -105,8 +106,12 @@ export function TaskForm({
 
   const save = async () => {
     const title = v.title.trim();
-    if (!title) {
-      setErrors({ title: tr("اكتب عنوان المهمة.", "Enter the task's title.") });
+    const missing: Record<string, string> = {};
+    if (!title) missing.title = tr("اكتب عنوان المهمة.", "Enter the task's title.");
+    // Every new task has a start day, and a task that has one keeps it (it can change, not be emptied).
+    if (!v.start && (!task || task.start)) missing.start = tr("اختر تاريخ البدء.", "Choose the start date.");
+    if (Object.keys(missing).length) {
+      setErrors(missing);
       return;
     }
     setBusy(true);
