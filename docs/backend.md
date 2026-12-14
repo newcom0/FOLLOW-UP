@@ -1987,7 +1987,7 @@ Every user object the server sends (`POST /auth/login`, `GET /auth/me`, `GET /us
 | Field | Type | Notes |
 | --- | --- | --- |
 | `special_member` | boolean | always sent, true or false, by the rule above |
-| `badge` | string, optional | the emoji the member picked: one of 💎 👑 🌟 🔥 🚀 🦁 🦅 ⚡ (💎 when not set); **not sent** for a non-member |
+| `badge` | string, optional | the emoji the member picked: one of 💎 👑 🌟 🔥 🚀 🦁 🦅 ⚡ 🦂 🐙 (💎 when not set); **not sent** for a non-member |
 | `banner` | string, optional | the member's banner: a design key or the address of their picture (21.1.1); **not sent** for a non-member |
 
 A member who loses it keeps the saved badge and banner on the server, unseen, and gets them back with the membership.

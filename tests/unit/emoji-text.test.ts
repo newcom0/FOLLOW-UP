@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EMOJI_GROUPS } from "@/features/chat/emoji";
 import { QUICK_REACTIONS } from "@/features/chat/rules";
+import { SPECIAL_BADGES } from "@/shared/lib/special";
 import { emojiKey, splitEmoji } from "@/shared/ui/emoji-text";
 
 // Yasser, 8 December 2026: emoji look the same on every device, as Fluent 3D pictures (public/emoji).
@@ -29,5 +30,9 @@ describe("emoji drawn as pictures", () => {
     const offered = [...new Set([...EMOJI_GROUPS.flatMap((g) => [g.icon, ...g.emoji]), ...QUICK_REACTIONS])];
     const missing = offered.filter((e) => !existsSync(`public/emoji/${emojiKey(e)}.webp`));
     expect(missing).toEqual(["🇮🇶"]);
+  });
+
+  it("has a picture for every special member badge", () => {
+    expect(SPECIAL_BADGES.filter((e) => !existsSync(`public/emoji/${emojiKey(e)}.webp`))).toEqual([]);
   });
 });
