@@ -5,7 +5,7 @@ import type { User } from "@/shared/api/types";
 import { isTyping, pastedFiles, pasteIsFiles } from "@/shared/lib/clipboard";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, errorText, IconButton } from "@/shared/ui";
+import { Avatar, errorText, IconButton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
 import { CHAT_LIMITS as L, emojiChoices, emojiQuery, longTextFile, mentionQuery } from "../rules";
 import type { ServerEmoji } from "../types";
@@ -360,7 +360,10 @@ export function Composer({
                 <button type="button" onClick={() => pick(u)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-chip">
                   <Avatar user={u} size="sm" />
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate">{nameOf(u)}</span>
+                    <span className="flex items-center gap-1">
+                      <span className="truncate">{nameOf(u)}</span>
+                      <SpecialBadge person={u} />
+                    </span>
                     {u.title && (
                       <span dir="auto" className="truncate text-[11px] text-muted">
                         {u.title}

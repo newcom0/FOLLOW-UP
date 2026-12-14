@@ -3,6 +3,7 @@
 export { ratingsApi, type RatingsApi } from "./api";
 export { canGiveRatings, canRatePerson, canRateTeam, canSeePersonRatings, canSeeTeam, canSeeTeamRatings, SCORE_WORDS } from "./rules";
 export { AverageMark, RateButton } from "./components/rate-button";
+export { MembershipButton } from "./components/membership-button";
 export { RatingDialog, type RatingTarget } from "./components/rating-dialog";
 export { RatingsPanel } from "./components/ratings-panel";
 export { TeamsToRate } from "./components/teams-to-rate";

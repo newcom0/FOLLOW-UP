@@ -10,7 +10,8 @@ import type { User } from "@/shared/api/types";
 import { signOut as endSession } from "@/shared/lib/session";
 import { USE_MOCK } from "@/shared/lib/config";
 import { setLang, useFmt } from "@/shared/lib/i18n";
-import { PALETTES, usePalette, useTheme } from "@/shared/lib/theme";
+import { isSpecialPalette, PALETTES, setPalette, usePalette, useTheme } from "@/shared/lib/theme";
+import { isSpecial } from "@/shared/lib/special";
 import { ThemeDialog } from "./theme-dialog";
 import { cn } from "@/shared/lib/utils";
 import { InstallMenuItem } from "@/shared/pwa";
@@ -82,6 +83,10 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
   const { tr, lang } = useFmt();
   const theme = useTheme();
   const paletteKey = usePalette();
+  // A special member's theme stays only while the person is one (it may have been chosen by someone else in this browser).
+  useEffect(() => {
+    if (isSpecialPalette(paletteKey) && !isSpecial(user)) setPalette("wine");
+  }, [paletteKey, user]);
   const palette = PALETTES.find((p) => p.key === paletteKey) ?? PALETTES[0];
   const [themesOpen, setThemesOpen] = useState(false);
   const router = useRouter();

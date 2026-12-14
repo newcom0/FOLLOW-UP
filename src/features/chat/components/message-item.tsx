@@ -8,7 +8,7 @@ import { splitCodes } from "@/shared/lib/codes";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, Emoji, PersonName, Mention } from "@/shared/ui";
+import { Avatar, Dialog, Emoji, PersonName, Mention, SpecialBadge } from "@/shared/ui";
 import { isTextFile, onlyEmojiWith, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
 import { RichEmojiText, useServerEmoji } from "./custom-emoji";
 import { TextFilePreview } from "./text-file-preview";
@@ -151,7 +151,10 @@ export function MessageItem({
         ))}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className={cn("flex flex-wrap items-baseline gap-x-2 text-sm", grouped && "sr-only")}>
-          <b className={cn("font-semibold", mine && "text-accent")}>{author ? <PersonName person={author} /> : nameOf(m.author_id)}</b>
+          <b className={cn("inline-flex items-baseline gap-1 font-semibold", mine && "text-accent")}>
+            {author ? <PersonName person={author} /> : nameOf(m.author_id)}
+            {author && <SpecialBadge person={author} />}
+          </b>
           {/* What the person does, next to their name (Yasser, 14 December 2026: "so I know what they are"). */}
           {author?.title && (
             <span dir="auto" className="text-xs text-muted">

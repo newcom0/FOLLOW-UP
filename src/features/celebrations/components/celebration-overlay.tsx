@@ -79,9 +79,9 @@ export function CelebrationOverlay({ moment, onClose }: { moment: Moment; onClos
           ))}
         </div>
       )}
-      <div className={cn("cel-card", moment.effect === "big" && "cel-card-big")}>
+      <div className={cn("cel-card", (moment.effect === "big" || moment.effect === "special") && "cel-card-big")}>
         <div className="cel-art" aria-hidden="true">
-          <span className={cn("cel-glow", moment.effect === "big" && "cel-rays")} />
+          <span className={cn("cel-glow", (moment.effect === "big" || moment.effect === "special") && "cel-rays")} />
           <span className="relative block size-full">
             <Art effect={moment.effect} />
           </span>

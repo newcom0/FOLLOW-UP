@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import { PALETTE_KEY, THEME_KEY } from "./boot";
 
 export type Theme = "light" | "dark";
-export type Palette = "wine" | "teal" | "amber" | "olive";
+export type Palette = "wine" | "teal" | "amber" | "olive" | "amethyst" | "aurora";
 
 /** The colours a theme's small preview is drawn with (the same values as its tokens in styles.css). */
 interface Swatch {
@@ -19,7 +19,7 @@ interface Swatch {
   onAccent: string;
 }
 
-export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; aboutEn: string; light: Swatch; dark: Swatch }[] = [
+export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; aboutEn: string; light: Swatch; dark: Swatch; special?: true }[] = [
   {
     key: "wine",
     ar: "عنّابي",
@@ -56,7 +56,31 @@ export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; 
     light: { bg: "#f7f7f2", card: "#ffffff", chip: "#e6ecd8", text: "#1c2416", accent: "#3f5f2a", onAccent: "#ffffff" },
     dark: { bg: "#0f130c", card: "#171d13", chip: "#222a1c", text: "#eef1e6", accent: "#b5cf86", onAccent: "#1a260f" },
   },
+  // The two themes of special members (shared/lib/special.ts, Yasser 14 December 2026).
+  {
+    key: "amethyst",
+    ar: "جمشت وذهب",
+    en: "Amethyst & gold",
+    aboutAr: "بنفسجي عميق ولمسة ذهبية. للأعضاء المميّزين.",
+    aboutEn: "Deep violet with a touch of gold. For special members.",
+    light: { bg: "#f7f5fc", card: "#ffffff", chip: "#e7e1f7", text: "#1b1530", accent: "#4c2a9e", onAccent: "#ffffff" },
+    dark: { bg: "#0f0b1c", card: "#18132b", chip: "#251e40", text: "#f1edfb", accent: "#e6c36a", onAccent: "#2a1d00" },
+    special: true,
+  },
+  {
+    key: "aurora",
+    ar: "شفق قطبي",
+    en: "Aurora",
+    aboutAr: "أزرق الليل ووهج أخضر كالشفق. للأعضاء المميّزين.",
+    aboutEn: "Night blue with a green glow, like the northern lights. For special members.",
+    light: { bg: "#f4f7fc", card: "#ffffff", chip: "#dce6fa", text: "#0f1a2e", accent: "#1d4fb3", onAccent: "#ffffff" },
+    dark: { bg: "#070d1a", card: "#0f1729", chip: "#18233b", text: "#e8f1ff", accent: "#5fe3c8", onAccent: "#04302a" },
+    special: true,
+  },
 ];
+
+/** A special member's theme (shared/lib/special.ts): others see it locked. */
+export const isSpecialPalette = (p: Palette) => PALETTES.some((x) => x.key === p && x.special);
 
 const listeners = new Set<() => void>();
 

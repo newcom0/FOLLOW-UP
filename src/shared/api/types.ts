@@ -38,6 +38,18 @@ export interface User {
    * a server that doesn't send it yet gets a careful guess instead (celebrations/rules.ts, welcomeStart).
    */
   created_at?: string;
+  /**
+   * A special member (shared/lib/special.ts, docs/backend.md section 21): true for an employee rated 4.6 stars or more,
+   * and for everyone above an employee.
+   */
+  special_member?: boolean;
+  /** A special member's badge emoji next to their name (one of SPECIAL_BADGES); none = the first. */
+  badge?: string;
+  /**
+   * A special member's profile banner: one of the site's gradients ("rose", "sky"…) or a picture's URL. Shown on the
+   * profile card when someone presses their name or picture in the chat. None = their theme colour.
+   */
+  banner?: string;
 }
 
 /**

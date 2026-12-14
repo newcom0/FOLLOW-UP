@@ -739,6 +739,11 @@ export function seed(now = new Date()): MockDb {
       id: 7, subject_type: "person", subject_id: 5, rater_id: 3, score: 5, reason_type: "quality", created_at: at(6, 12),
       reason: "صفحة الإعلانات مرتبة وسهلة القراءة على الهاتف، وكتبت ملاحظات مفيدة للمراجعة.",
     },
+    // A third good rating: Sara's average is 4.7, so she is a special member (shared/lib/special.ts).
+    {
+      id: 8, subject_type: "person", subject_id: 5, rater_id: 4, score: 5, reason_type: "teamwork", created_at: at(20, 11),
+      reason: "ساعدت زملاءها في مراجعة الواجهات قبل التسليم، وشرحت التصميم الجديد للفريق كله.",
+    },
   ].map((r) => ({ private: false, ...r }) as Rating);
 
   return {

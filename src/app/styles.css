@@ -255,6 +255,46 @@
   --st-progress: #2c3a1f; --st-progress-ink: #d2e4ad; --av-1: #2c3a1f; --av-1-ink: #d2e4ad;
 }
 
+/* The two themes of special members (shared/lib/special.ts): amethyst and gold, and aurora. */
+[data-theme="amethyst"] {
+  --bg: #f7f5fc; --card: #ffffff; --card-2: #f8f6fd; --chip: #e7e1f7;
+  --text: #1b1530; --muted: #554d70; --faint: #665e82; --line: #e4dff2; --line-strong: #a796d6;
+  --brand-a: #4c2a9e; --brand-b: #7a55c9; --brand-c: #c3b0ec; --brand-d: #ecd9a4;
+  --accent: #4c2a9e; --accent-hover: #3a1f7d; --accent-soft: #e7e1f7; --accent-ink: #3a1f7d; --on-accent: #ffffff;
+  --st-progress: #e7e1f7; --st-progress-ink: #3a1f7d; --av-1: #e7e1f7; --av-1-ink: #3a1f7d;
+  --scene-top: #0d0a1a; --scene-mid: #1a1233; --scene-low: #2c1f55;
+  --scene-glow: 236 217 164; --scene-glow-2: 195 176 236; --scene-glow-3: 76 42 158;
+  --ridge-far: #1f1640; --ridge-near: #0d0a1a; --hero-tint: #f1e3b8; --hero-soft: #e3ddf3; --hero-btn-ink: #1f1640;
+  --banner-1: #24164f; --banner-2: #4c2a9e; --banner-3: #b08a2e;
+  --desk-1: #3a2b6a; --desk-2: #241a45; --desk-3: #130e26; --desk-shadow: 13 10 26;
+}
+.dark[data-theme="amethyst"] {
+  --bg: #0f0b1c; --card: #18132b; --card-2: #130f24; --chip: #251e40;
+  --text: #f1edfb; --muted: #bdb5d6; --faint: #a59dc2; --line: #2b2446; --line-strong: #7a55c9;
+  --brand-a: #e6c36a; --brand-b: #b79cf0; --brand-c: #6b4bbd; --brand-d: #2c2350;
+  --accent: #e6c36a; --accent-hover: #f2d993; --accent-soft: #3a2f1a; --accent-ink: #f2d993; --on-accent: #2a1d00;
+  --st-progress: #2f2651; --st-progress-ink: #d9cdfa; --av-1: #2f2651; --av-1-ink: #d9cdfa;
+}
+[data-theme="aurora"] {
+  --bg: #f4f7fc; --card: #ffffff; --card-2: #f5f8fd; --chip: #dce6fa;
+  --text: #0f1a2e; --muted: #4a5770; --faint: #5b6882; --line: #dfe5f1; --line-strong: #8ea6d6;
+  --brand-a: #1d4fb3; --brand-b: #2f86c8; --brand-c: #7fd8c4; --brand-d: #d3f3ea;
+  --accent: #1d4fb3; --accent-hover: #173f8f; --accent-soft: #dce6fa; --accent-ink: #173f8f; --on-accent: #ffffff;
+  --st-progress: #dce6fa; --st-progress-ink: #173f8f; --av-1: #dce6fa; --av-1-ink: #173f8f;
+  --scene-top: #050a16; --scene-mid: #0c1830; --scene-low: #12304a;
+  --scene-glow: 95 227 200; --scene-glow-2: 127 167 255; --scene-glow-3: 29 79 179;
+  --ridge-far: #0e1f36; --ridge-near: #050a16; --hero-tint: #c9f6ea; --hero-soft: #dde6f6; --hero-btn-ink: #0b1a30;
+  --banner-1: #0b1f3d; --banner-2: #1d4fb3; --banner-3: #2bb59a;
+  --desk-1: #1d3556; --desk-2: #12223b; --desk-3: #081221; --desk-shadow: 5 10 22;
+}
+.dark[data-theme="aurora"] {
+  --bg: #070d1a; --card: #0f1729; --card-2: #0b1222; --chip: #18233b;
+  --text: #e8f1ff; --muted: #aebbd3; --faint: #95a3bd; --line: #1c2943; --line-strong: #2f86c8;
+  --brand-a: #5fe3c8; --brand-b: #7fa7ff; --brand-c: #2f6fb0; --brand-d: #15284a;
+  --accent: #5fe3c8; --accent-hover: #93efdc; --accent-soft: #10332f; --accent-ink: #93efdc; --on-accent: #04302a;
+  --st-progress: #16294a; --st-progress-ink: #b9cdf5; --av-1: #16294a; --av-1-ink: #b9cdf5;
+}
+
 /* The fallback while Readex Pro loads: Arial with Readex Pro's width, height and spacing (the numbers next/font uses,
    from Next.js's font table: x-width 483/1000 against Arial's 913/2048, ascent 1000, descent 250). So when the real
    font swaps in, text keeps its size and nothing on the page moves (Lighthouse: no layout shift on a slow phone). */
