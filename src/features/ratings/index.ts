@@ -9,4 +9,5 @@ export { RatingsPanel } from "./components/ratings-panel";
 export { TeamsToRate } from "./components/teams-to-rate";
 export { TeamPage } from "./pages/team-page";
 export { TeamsPage } from "./pages/teams-page";
+export { RatingsPage } from "./pages/ratings-page";
 export type * from "./types";

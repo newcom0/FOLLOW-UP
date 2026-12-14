@@ -96,6 +96,7 @@ const CHECKS: Record<string, () => boolean> = {
   // quick ratings (teams and people) and the team pages: a team the CEO is not in, a rating someone else wrote long ago
   canSeeTeam: () => ratings.canSeeTeam(ceo, { id: 3 }),
   canGiveRatings: () => ratings.canGiveRatings(ceo),
+  canSeeRatingsLog: () => ratings.canSeeRatingsLog(ceo),
   canRateTeam: () => ratings.canRateTeam(ceo, { id: 3 }, [someone], []),
   canSeeTeamRatings: () => ratings.canSeeTeamRatings(ceo, { id: 3 }, [someone], []),
   canRatePerson: () => ratings.canRatePerson(ceo, someone, []),

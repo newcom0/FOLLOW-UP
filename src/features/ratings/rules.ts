@@ -10,7 +10,7 @@
 // aren't private (read only). The admin sees the team page (its members), not ratings (they are about work).
 import type { Role, StatusTone, Team, User } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
-import type { Average, Rating, RatingInput, RatingSummary, ReasonType, RatingFactor } from "./types";
+import type { Average, Rating, RatingInput, RatingSummary, ReasonType, RatingFactor, PraiseKey, RankRow, RankWindow, SubjectType } from "./types";
 
 type U = Pick<User, "id" | "role" | "team_id">;
 type Member = Pick<User, "id" | "team_id" | "active">;
@@ -30,12 +30,19 @@ export const SCORE_WORDS: Record<number, { ar: string; en: string }> = {
 };
 
 /** The reason types in the order the form shows them ("other" last, always there), with a colour family each. */
-export const REASON_TYPES: ReasonType[] = ["quality", "deadlines", "teamwork", "attitude", "incident", "other"];
+export const REASON_TYPES: ReasonType[] = ["quality", "deadlines", "teamwork", "communication", "initiative", "problem_solving", "ownership", "learning", "helping", "creativity", "attitude", "incident", "other"];
 
 export const REASON_WORDS: Record<ReasonType, { ar: string; en: string; tone: StatusTone }> = {
   quality: { ar: "جودة العمل", en: "Quality of work", tone: "testing" },
   deadlines: { ar: "الالتزام بالمواعيد", en: "Meeting deadlines", tone: "review" },
-  teamwork: { ar: "التعاون والتواصل", en: "Teamwork and communication", tone: "todo" },
+  teamwork: { ar: "التعاون", en: "Teamwork", tone: "todo" },
+  communication: { ar: "التواصل", en: "Communication", tone: "todo" },
+  initiative: { ar: "المبادرة", en: "Initiative", tone: "progress" },
+  problem_solving: { ar: "حل المشكلات", en: "Problem solving", tone: "testing" },
+  ownership: { ar: "تحمّل المسؤولية", en: "Ownership", tone: "review" },
+  learning: { ar: "التعلّم والتطوّر", en: "Learning and growth", tone: "done" },
+  helping: { ar: "مساعدة الزملاء", en: "Helping colleagues", tone: "done" },
+  creativity: { ar: "الإبداع", en: "Creativity", tone: "testing" },
   attitude: { ar: "السلوك والانضباط", en: "Attitude and discipline", tone: "progress" },
   incident: { ar: "موقف أو حادثة", en: "An incident", tone: "blocked" },
   other: { ar: "سبب آخر", en: "Another reason", tone: "new" },
@@ -134,6 +141,11 @@ export function ratingProblems(input: Partial<RatingInput>): Record<string, { ar
     if (!Number.isInteger(input.score) || (input.score as number) < 1 || (input.score as number) > 5) e.score = { ar: "اختر درجة من 1 إلى 5.", en: "Choose a score from 1 to 5." };
     if (!input.reason_type || !REASON_TYPES.includes(input.reason_type)) e.reason_type = { ar: "اختر نوع السبب.", en: "Choose the kind of reason." };
   }
+  if (input.praise !== undefined) {
+    const p = input.praise;
+    if (!Array.isArray(p) || p.length > PRAISE_MAX || new Set(p).size !== p.length || p.some((k) => !PRAISES.some((x) => x.key === k)))
+      e.praise = { ar: `اختر حتى ${PRAISE_MAX} إطراءات من القائمة.`, en: `Choose up to ${PRAISE_MAX} compliments from the list.` };
+  }
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
   if (!reason) e.reason = { ar: "اكتب سبب التقييم بكلماتك.", en: "Write the reason in your own words." };
   else if (reason.length > RATING_LIMITS.reason) e.reason = { ar: `السبب حتى ${RATING_LIMITS.reason} حرف.`, en: `The reason is up to ${RATING_LIMITS.reason} letters.` };
@@ -182,3 +194,58 @@ export const trendOf = (s: Pick<RatingSummary, "recent" | "before">) =>
 
 /** The step a (possibly decimal) average sits on: 4.4 → 4 «Very good». */
 export const scoreStep = (average: number) => Math.min(5, Math.max(1, Math.round(average)));
+
+/** The compliments, in the order the form shows them, each with its emoji and words (14 December 2026). */
+export const PRAISES: { key: PraiseKey; emoji: string; ar: string; en: string }[] = [
+  { key: "great_work", emoji: "🌟", ar: "عمل رائع", en: "Great work" },
+  { key: "lifesaver", emoji: "🛟", ar: "أنقذ الموقف", en: "Saved the day" },
+  { key: "team_spirit", emoji: "🤝", ar: "روح الفريق", en: "Team spirit" },
+  { key: "fast", emoji: "⚡", ar: "إنجاز سريع", en: "Quick delivery" },
+  { key: "precise", emoji: "🎯", ar: "دقة عالية", en: "Spot on" },
+  { key: "creative", emoji: "💡", ar: "فكرة مبدعة", en: "Bright idea" },
+  { key: "mentor", emoji: "🎓", ar: "يعلّم غيره", en: "Helps others learn" },
+  { key: "beyond", emoji: "🚀", ar: "تجاوز المطلوب", en: "Went beyond" },
+];
+export const PRAISE_MAX = 3;
+export const praiseOf = (key: string) => PRAISES.find((p) => p.key === key);
+
+/** The first day a window counts from (null = everything): 7 days, a month, or 6 months back. */
+export function windowStart(w: RankWindow, now: Date): Date | null {
+  if (w === "all") return null;
+  const d = new Date(now);
+  if (w === "week") d.setDate(d.getDate() - 7);
+  else if (w === "month") d.setMonth(d.getMonth() - 1);
+  else d.setMonth(d.getMonth() - 6);
+  return d;
+}
+
+/** The period a rating is about, from a quick choice: the last week, month or 6 months up to today. */
+export function periodFor(w: Exclude<RankWindow, "all">, now: Date) {
+  const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return { from: day(windowStart(w, now)!), to: day(now) };
+}
+
+/**
+ * The leaderboard (14 December 2026: "a leaderboard based on that rate"): the teams or the people rated in the window,
+ * by their average stars, then by how many ratings (more is surer), then by compliments. Only the ratings the viewer
+ * may read count. Pure: the page draws it from the ratings log.
+ */
+export function leaderboard(ratings: Rating[], type: SubjectType, w: RankWindow, now: Date): RankRow[] {
+  const from = windowStart(w, now)?.getTime() ?? -Infinity;
+  const by = new Map<number, Rating[]>();
+  for (const r of ratings) {
+    if (r.subject_type !== type || new Date(r.created_at).getTime() < from) continue;
+    by.set(r.subject_id, [...(by.get(r.subject_id) ?? []), r]);
+  }
+  return [...by.entries()]
+    .map(([subject_id, list]) => {
+      const counts = new Map<PraiseKey, number>();
+      for (const r of list) for (const p of r.praise ?? []) counts.set(p, (counts.get(p) ?? 0) + 1);
+      const praise = [...counts.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || PRAISES.findIndex((p) => p.key === a.key) - PRAISES.findIndex((p) => p.key === b.key));
+      return { subject_id, average: list.reduce((n, r) => n + r.score, 0) / list.length, count: list.length, praise };
+    })
+    .sort((a, b) => b.average - a.average || b.count - a.count || b.praise.reduce((n, p) => n + p.count, 0) - a.praise.reduce((n, p) => n + p.count, 0) || a.subject_id - b.subject_id);
+}
+
+/** Who reads the whole ratings log and the leaderboard: the CEO and the monitoring officer. */
+export const canSeeRatingsLog = (user: Pick<User, "role">) => isCeo(user) || user.role === "monitor";

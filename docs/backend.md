@@ -209,6 +209,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 21 | `POST` | `/people/:id/ratings` | monitor, ceo; pm: people in their projects (never yourself) | Rate a person (they are told `person_rated` unless private) |
 | 21 | `PATCH` | `/ratings/:id` | its writer (24 h), ceo | Change a rating |
 | 21 | `DELETE` | `/ratings/:id` | its writer (24 h), ceo | Remove a rating (always written in the audit log) |
+| 21.0 | `GET` | `/ratings` | ceo, monitor | The ratings log: every rating this person may read (teams and people), newest first |
 | 21.1 | `PATCH` | `/me/special` | a special member | Pick my badge and banner design |
 | 21.1 | `PUT` | `/me/banner` | a special member | My own banner picture (multipart `file`, at most 400 KB) |
 | 21.1 | `DELETE` | `/me/banner` | a special member | Back to the first banner design |
@@ -1840,7 +1841,7 @@ One table holds both kinds (`subject_type`, `subject_id`), so a person's and a t
 **Several factors, as stars** (the client, 30 November 2026: "she can choose multiple factors to rate; the rating as
 stars, not numbers; whenever she rates, it shows for the CEO"):
 
-- `factors` (optional, so older clients and ratings keep working): 1–6 items, each `reason_type` once (422 on
+- `factors` (optional, so older clients and ratings keep working): 1–13 items (one per kind in `REASON_TYPES`), each `reason_type` once (422 on
   `factors`), each `score` a whole 1–5 (422 on `factors`). When `factors` is sent, **the server sets** `score` = the
   factors' average rounded to a whole number (4.5 → 5) and `reason_type` = the first factor's type, whatever the body
   said; `score`/`reason_type` are then not checked on their own. Store them (a `rating_factors` table or a JSON column)
@@ -1895,6 +1896,25 @@ ceo, pm and monitor), `/teams/:id` (people, the task numbers, the ratings: avera
 the performance page (the team cards and an «التقييم» column per person, each with "Rate"), the person's performance
 page (a «تقييمات سريعة» section apart from the periodic reviews), and the monitoring officer's dashboard ("Rate a
 team"). Every team name on the dashboard, the performance page, the reports and the admin's teams opens `/teams/:id`.
+
+## 21.0 The ratings page: more factors, compliments, the log and the leaderboard
+
+Yasser, 14 December 2026: "two sections, one for people and one for teams; easy for the monitor and the CEO to rate; a
+log; more things to rate about and ways to compliment them; a leaderboard; every rating saved and seen by the CEO and
+the monitor; they rate when they want, every week, month or 6 months". The page is `/ratings` (`src/features/ratings/pages/ratings-page.tsx`).
+
+- **New `reason_type` values** (accept them everywhere a kind is accepted, also inside `factors`): `communication`,
+  `initiative`, `problem_solving`, `ownership`, `learning`, `helping`, `creativity`. `teamwork` now reads only
+  "teamwork" («التعاون»); communication has its own kind.
+- **`praise`** (optional) on the body of `POST /teams/:id/ratings`, `POST /people/:id/ratings` and `PATCH /ratings/:id`,
+  and on the `Rating`: up to **3** keys, each once, from `great_work`, `lifesaver`, `team_spirit`, `fast`, `precise`,
+  `creative`, `mentor`, `beyond` (422 on `praise` otherwise). Leave it out of the `Rating` when empty.
+- **The period** is the existing `period {from, to}`; the page offers "this week / this month / last 6 months" as quick
+  choices (7 days, one month, six months back to today). Nothing new on the server.
+- **`GET /ratings`** (ceo, monitor; anyone else **403**): every rating the caller may read (so private ones only for the
+  CEO and their writer), teams and people together, newest first, as `Rating[]`. The page draws the leaderboard from it
+  (`leaderboard()` in `rules.ts`: by average stars in the window, then the number of ratings, then compliments). If the
+  log grows large, add `?from=YYYY-MM-DD` and paging; tell us and the page will send them.
 
 ## 21.1 Special membership (14 December 2026)
 

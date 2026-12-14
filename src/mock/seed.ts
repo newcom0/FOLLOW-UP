@@ -730,7 +730,7 @@ export function seed(now = new Date()): MockDb {
       reason: "تنسيق جيد بين الواجهات والخوادم في الدورة الثالثة، والاجتماعات اليومية قصيرة ومفيدة.",
     },
     {
-      id: 4, subject_type: "team", subject_id: 1, rater_id: 3, score: 5, reason_type: "incident", created_at: at(12, 22),
+      id: 4, subject_type: "team", subject_id: 1, rater_id: 3, score: 5, reason_type: "incident", created_at: at(12, 22), praise: ["lifesaver"],
       reason: "توقف خادم الاختبار ليلة الخميس، فأعاده الفريق خلال ساعة وكتب ما حدث وكيف يُمنع تكراره.",
     },
     {
@@ -743,13 +743,36 @@ export function seed(now = new Date()): MockDb {
       reason: "سلّمت شاشات الحجز في موعدها رغم تغيّر التصميم في آخر لحظة.",
     },
     {
-      id: 7, subject_type: "person", subject_id: 5, rater_id: 3, score: 5, reason_type: "quality", created_at: at(6, 12),
+      id: 7, subject_type: "person", subject_id: 5, rater_id: 3, score: 5, reason_type: "quality", created_at: at(6, 12), praise: ["great_work", "precise"],
       reason: "صفحة الإعلانات مرتبة وسهلة القراءة على الهاتف، وكتبت ملاحظات مفيدة للمراجعة.",
     },
     // A third good rating: Sara's average is 4.7, so she is a special member (shared/lib/special.ts).
     {
-      id: 8, subject_type: "person", subject_id: 5, rater_id: 4, score: 5, reason_type: "teamwork", created_at: at(20, 11),
+      id: 8, subject_type: "person", subject_id: 5, rater_id: 4, score: 5, reason_type: "teamwork", created_at: at(20, 11), praise: ["team_spirit"],
       reason: "ساعدت زملاءها في مراجعة الواجهات قبل التسليم، وشرحت التصميم الجديد للفريق كله.",
+    },
+    // For the ratings page's leaderboard and log (14 December 2026). Ali and Zainab stay under 3 ratings (not special).
+    {
+      id: 9, subject_type: "person", subject_id: 4, rater_id: 3, score: 5, reason_type: "helping", created_at: at(4, 13), praise: ["mentor"],
+      factors: [{ type: "helping", score: 5 }, { type: "ownership", score: 5 }],
+      reason: "رتّب جلسة قصيرة لشرح طريقة المراجعة للموظفين الجدد، وتابع أسئلتهم بنفسه.",
+    },
+    {
+      id: 10, subject_type: "person", subject_id: 4, rater_id: 1, score: 4, reason_type: "deadlines", created_at: at(70, 10),
+      reason: "خطة الدورة واضحة، مع تأخر بسيط في توزيع المهام أول الأسبوع.",
+    },
+    {
+      id: 11, subject_type: "person", subject_id: 6, rater_id: 3, score: 4, reason_type: "problem_solving", created_at: at(9, 15), praise: ["fast"],
+      factors: [{ type: "problem_solving", score: 5 }, { type: "communication", score: 3 }],
+      reason: "وجد سبب بطء صفحة الحجز في يوم واحد. يحتاج أن يكتب ما فعله ليعرفه الفريق.",
+    },
+    {
+      id: 12, subject_type: "person", subject_id: 2, rater_id: 1, score: 4, reason_type: "communication", created_at: at(25, 9), praise: ["team_spirit"],
+      reason: "تقارير أسبوعية منتظمة وواضحة للعميل وللإدارة.",
+    },
+    {
+      id: 13, subject_type: "person", subject_id: 7, rater_id: 3, score: 3, reason_type: "learning", created_at: at(40, 12),
+      reason: "تتعلّم أدوات الاختبار بسرعة، وما زالت تحتاج مراجعة قبل رفع التقارير.",
     },
   ].map((r) => ({ private: false, ...r }) as Rating);
 

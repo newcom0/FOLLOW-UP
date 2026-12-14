@@ -15,6 +15,8 @@ export interface RatingsApi {
   people(): Promise<PersonRatingRow[]>;
   /** A team's or a person's ratings this person may read, newest first, and whether they may add one (403 otherwise). */
   ratings(subject: Subject): Promise<RatingList>;
+  /** Every rating this person may read, newest first (`GET /ratings`): the CEO and the monitoring officer only (403). */
+  log(): Promise<Rating[]>;
   /** Rate a team or a person. The team's leader, or the person, is told unless it is private. */
   rate(subject: Subject, input: RatingInput): Promise<Rating>;
   /** Change a rating: its writer within 24 hours, or the CEO. */
@@ -30,6 +32,7 @@ export const ratingsHttp: RatingsApi = {
   team: (id) => data(http.get<TeamDetail>(`/teams/${id}`)),
   people: () => data(http.get<PersonRatingRow[]>("/people/ratings/summary")),
   ratings: (subject) => data(http.get<RatingList>(ratingsPath(subject))),
+  log: () => data(http.get<Rating[]>("/ratings")),
   rate: (subject, input) => data(http.post<Rating>(ratingsPath(subject), input)),
   updateRating: (id, input) => data(http.patch<Rating>(`/ratings/${id}`, input)),
   deleteRating: (id) => data(http.delete<void>(`/ratings/${id}`)),
