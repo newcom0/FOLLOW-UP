@@ -7,7 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
-import { canManageServer, SERVER_LIMITS as S } from "../../rules";
+import { canOpenServerSettings, SERVER_LIMITS as S, serverCan } from "../../rules";
 import type { Channel, Server, ServerCategory } from "../../types";
 import { ChannelIcon } from "./channel-icon";
 import { NameDialog } from "./name-dialog";
@@ -49,7 +49,11 @@ export function ServerSidebar({
   const { tr } = useFmt();
   const toast = useToast();
   const router = useRouter();
-  const manage = canManageServer(me, server);
+  // Each part by its permission (the owner and the CEO have them all), like Discord.
+  const manage = serverCan(server, "manage_channels");
+  const invite = serverCan(server, "invite_members");
+  const settings = canOpenServerSettings(server);
+  const leaves = server.owner_id !== me.id && server.member_ids.includes(me.id);
   const [menu, setMenu] = useState(false);
   const [closed, setClosed] = useState<number[]>(readClosed);
   const [naming, setNaming] = useState<{ category?: ServerCategory } | null>(null);
@@ -114,16 +118,25 @@ export function ServerSidebar({
         </button>
         {menu && (
           <div role="menu" aria-label={tr(`قائمة ${server.name}`, `${server.name} menu`)} className="menu-pop absolute inset-x-2 top-full z-30 mt-1 flex flex-col rounded-xl border border-line bg-card p-1.5 shadow-xl">
+            {invite && (
+              <button type="button" role="menuitem" onClick={() => (setMenu(false), onInvite())} className={cn(item, "text-accent-ink")}>
+                <UserPlus size={16} aria-hidden="true" />
+                {tr("ادعُ زملاءك", "Invite people")}
+              </button>
+            )}
+            {settings && (
+              <button type="button" role="menuitem" onClick={() => (setMenu(false), onSettings())} className={item}>
+                <Settings size={16} aria-hidden="true" />
+                <span className="flex-1">{tr("إعدادات الخادم", "Server settings")}</span>
+                {server.requests > 0 && (
+                  <span className="rounded-full bg-danger px-1.5 text-[11px] font-bold text-white" aria-label={tr(`${server.requests} طلبات انضمام`, `${server.requests} join requests`)}>
+                    {server.requests}
+                  </span>
+                )}
+              </button>
+            )}
             {manage && (
               <>
-                <button type="button" role="menuitem" onClick={() => (setMenu(false), onInvite())} className={cn(item, "text-accent-ink")}>
-                  <UserPlus size={16} aria-hidden="true" />
-                  {tr("ادعُ زملاءك", "Invite people")}
-                </button>
-                <button type="button" role="menuitem" onClick={() => (setMenu(false), onSettings())} className={item}>
-                  <Settings size={16} aria-hidden="true" />
-                  {tr("إعدادات الخادم", "Server settings")}
-                </button>
                 <button type="button" role="menuitem" onClick={() => (setMenu(false), onNewChannel(server.categories[0]?.id ?? null))} className={item}>
                   <Plus size={16} aria-hidden="true" />
                   {tr("أنشئ قناة", "Create channel")}
@@ -134,9 +147,9 @@ export function ServerSidebar({
                 </button>
               </>
             )}
-            {server.owner_id !== me.id && server.member_ids.includes(me.id) && (
+            {leaves && (
               <>
-                {manage && <span aria-hidden="true" className="mx-2 my-1 border-t border-line" />}
+                {(invite || settings || manage) && <span aria-hidden="true" className="mx-2 my-1 border-t border-line" />}
                 <button type="button" role="menuitem" onClick={() => void leave()} className={cn(item, "text-danger hover:bg-danger hover:text-white focus-visible:bg-danger focus-visible:text-white")}>
                   <LogOut size={16} aria-hidden="true" className="rtl:-scale-x-100" />
                   {tr("غادر الخادم", "Leave server")}

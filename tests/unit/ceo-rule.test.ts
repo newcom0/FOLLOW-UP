@@ -62,6 +62,8 @@ const CHECKS: Record<string, () => boolean> = {
   canManageGroupChat: () => chat.canManageGroupChat(ceo, { created_by: 7 }),
   canCreateServer: () => chat.canCreateServer(ceo),
   canManageServer: () => chat.canManageServer(ceo, { owner_id: 7 }),
+  canOpenServerSettings: () => chat.canOpenServerSettings({ my_permissions: chat.permissionsOf(ceo, { owner_id: 7, everyone: [], roles: [], member_roles: {} }) }),
+  serverCan: () => chat.serverCan({ my_permissions: chat.permissionsOf(ceo, { owner_id: 7, everyone: [], roles: [], member_roles: {} }) }, "manage_server"),
   canDeleteForEveryone: () => chat.canDeleteForEveryone(ceo, { kind: "group", created_by: 7 }),
   // monitoring
   canWriteNotes: () => monitoring.canWriteNotes(ceo),

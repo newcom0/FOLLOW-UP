@@ -3,7 +3,7 @@
 import type { Role, User } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
 import { matches } from "@/shared/lib/utils";
-import type { ChatKey, ChatKind, Conversation, MuteFor } from "./types";
+import type { ChatKey, ChatKind, Conversation, MuteFor, RoleColor, ServerPermission } from "./types";
 
 /**
  * `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker.
@@ -168,11 +168,66 @@ export function sameRun(before: { author_id: number; created_at: string } | unde
 const SERVER_MAKERS: Role[] = ["lead", "pm", "monitor", "ceo"];
 export const canCreateServer = (user: Pick<User, "role">) => SERVER_MAKERS.includes(user.role);
 
-/** Who may change a server (its name, picture, people, categories and channels) and delete it: its owner, and the CEO. */
+/** Who owns a server fully (every permission, and deleting it): its owner, and the CEO. */
 export const canManageServer = (user: Pick<User, "id" | "role">, server: { owner_id: number }) => isCeo(user) || server.owner_id === user.id;
 
+/**
+ * The permissions of a server, in the order its settings show them, with what each allows (like Discord's, the few
+ * that matter here). `manage_server` covers the profile, the access and the audit log.
+ */
+export const PERMISSIONS: { key: ServerPermission; ar: string; en: string; body_ar: string; body_en: string }[] = [
+  { key: "manage_server", ar: "إدارة الخادم", en: "Manage server", body_ar: "تغيير اسم الخادم وصورته وغلافه، ومن يدخله وقواعده، وقراءة سجل التدقيق.", body_en: "Change the server's name, icon and banner, who may join and its rules, and read the audit log." },
+  { key: "manage_roles", ar: "إدارة الأدوار", en: "Manage roles", body_ar: "إنشاء الأدوار وتعديلها وحذفها، ومنحها للأعضاء، وتغيير صلاحيات الجميع.", body_en: "Create, edit and delete roles, give them to members, and change @everyone's permissions." },
+  { key: "manage_channels", ar: "إدارة القنوات", en: "Manage channels", body_ar: "إنشاء القنوات والفئات وتعديلها وحذفها.", body_en: "Create, edit and delete channels and categories." },
+  { key: "invite_members", ar: "دعوة الأعضاء", en: "Invite members", body_ar: "إضافة زملاء إلى الخادم، وقبول طلبات الانضمام أو رفضها.", body_en: "Add colleagues to the server, and accept or deny join requests." },
+  { key: "kick_members", ar: "طرد الأعضاء", en: "Kick members", body_ar: "إخراج عضو من الخادم. يمكنه العودة إن دُعي أو طلب ذلك.", body_en: "Remove a member from the server. They can come back if invited or accepted." },
+  { key: "ban_members", ar: "حظر الأعضاء", en: "Ban members", body_ar: "إخراج عضو ومنعه من العودة، ورفع الحظر.", body_en: "Remove a member and stop them coming back, and lift bans." },
+  { key: "manage_messages", ar: "إدارة الرسائل", en: "Manage messages", body_ar: "حذف رسائل الآخرين للجميع في قنوات الخادم.", body_en: "Delete other people's messages for everyone in the server's channels." },
+];
+export const ALL_PERMISSIONS = PERMISSIONS.map((p) => p.key);
+
+/**
+ * What a person may do in a server: everything for its owner and the CEO; otherwise what @everyone may do, and what
+ * each of their roles may do.
+ */
+export function permissionsOf(
+  user: Pick<User, "id" | "role">,
+  server: { owner_id: number; everyone: ServerPermission[]; roles: { id: number; permissions: ServerPermission[] }[]; member_roles: Record<number, number[]> },
+): ServerPermission[] {
+  if (canManageServer(user, server)) return [...ALL_PERMISSIONS];
+  const mine = server.member_roles[user.id] ?? [];
+  const granted = new Set<ServerPermission>(server.everyone);
+  for (const r of server.roles) if (mine.includes(r.id)) r.permissions.forEach((p) => granted.add(p));
+  return ALL_PERMISSIONS.filter((p) => granted.has(p));
+}
+
+/** May this person do this here? (The server tells each person their permissions: `my_permissions`.) */
+export const serverCan = (server: { my_permissions: ServerPermission[] }, permission: ServerPermission) => server.my_permissions.includes(permission);
+
+/** Any of the settings beyond the profile: the settings open for these people too. */
+export const canOpenServerSettings = (server: { my_permissions: ServerPermission[] }) => server.my_permissions.some((p) => p !== "manage_messages" && p !== "manage_channels");
+
+/** The role colours (fixed: a role's colour is its own, in both themes), by name. */
+export const ROLE_COLORS: Record<RoleColor, string> = {
+  gray: "#8a8f98",
+  red: "#e0453a",
+  orange: "#e67e22",
+  yellow: "#d4a106",
+  green: "#2e9e5b",
+  teal: "#13a3a0",
+  blue: "#3b82f6",
+  violet: "#8b5cf6",
+  pink: "#e0457d",
+};
+
+/** A member's colour: their top role's (the first in the server's order they have), or none. */
+export function memberColor(roles: { id: number; color: RoleColor }[], roleIds: number[] | undefined) {
+  const top = roles.find((r) => roleIds?.includes(r.id));
+  return top ? ROLE_COLORS[top.color] : undefined;
+}
+
 /** Server and channel name lengths (the server refuses longer ones too). */
-export const SERVER_LIMITS = { name: 100, channel: 100, category: 100, topic: 1024 } as const;
+export const SERVER_LIMITS = { name: 100, channel: 100, category: 100, topic: 1024, role: 100, rule: 300, rules: 10, reason: 512 } as const;
 
 /**
  * A channel's name the way Discord writes them: small letters, no spaces (a dash instead), nothing but letters, digits,

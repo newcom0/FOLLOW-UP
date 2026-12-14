@@ -48,7 +48,7 @@ test("an employee sees the server's channels but not its private one, and can't 
   await expect(list.getByRole("link", { name: /القادة/ })).toHaveCount(0);
   await expect(servers(page).getByRole("button", { name: "أضف خادماً" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /أنشئ قناة في/ })).toHaveCount(0);
-  // Her menu has only "Leave server".
+  // Her menu has only "Leave server" (her role gives no permissions).
   await page.getByRole("button", { name: "استوديو منصة الحجز" }).first().click();
   await expect(page.getByRole("menuitem")).toHaveText(["غادر الخادم"]);
   // A channel she can't see is like one that doesn't exist.
@@ -61,7 +61,7 @@ test("the owner renames the server and picks a banner in its settings; Escape cl
   await signInAs(page, /أحمد كريم/);
   await page.goto("/chat/c-1");
   await page.getByRole("button", { name: "استوديو منصة الحجز" }).first().click();
-  await page.getByRole("menuitem", { name: "إعدادات الخادم" }).click();
+  await page.getByRole("menuitem", { name: /إعدادات الخادم/ }).click();
   await page.getByLabel("الاسم", { exact: true }).fill("استوديو الحجز");
   await page.getByRole("radio", { name: "سماوي" }).click();
   await page.getByRole("button", { name: "احفظ التغييرات" }).click();

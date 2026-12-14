@@ -23,13 +23,14 @@ import { Thread } from "../components/thread";
 import { ChannelDialog } from "../components/servers/channel-dialog";
 import { ChannelIcon } from "../components/servers/channel-icon";
 import { CreateServerDialog } from "../components/servers/create-server-dialog";
+import { ExploreDialog } from "../components/servers/explore-dialog";
 import { InviteDialog } from "../components/servers/invite-dialog";
 import { MembersPanel } from "../components/servers/members-panel";
 import { rememberChannel, ServerRail } from "../components/servers/server-rail";
 import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
 import { ServerWelcome } from "../components/servers/server-welcome";
-import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canManageServer, chatMatches, chatTitle, serverOf } from "../rules";
+import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, chatMatches, chatTitle, serverCan, serverOf } from "../rules";
 import { channelChat } from "../servers";
 import type { Channel, ChatKind, Conversation, Server } from "../types";
 
@@ -64,6 +65,7 @@ export function ChatPage() {
   };
   // The servers' windows: a new server, inviting people, the settings, a new or changed channel.
   const [creating, setCreating] = useState(false);
+  const [exploring, setExploring] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [settings, setSettings] = useState(false);
   const [channelEdit, setChannelEdit] = useState<{ categoryId?: number | null; channel?: Channel } | null>(null);
@@ -103,7 +105,7 @@ export function ChatPage() {
   const shownList = list?.filter((c) => (only === "all" || c.kind === only) && chatMatches(c, search, people, me.id));
   const searching = !!search.trim() || only !== "all";
   usePageTitle(channel ? `#${channel.name} · ${server!.name}` : server ? server.name : (title ?? tr("المحادثات", "Chats")));
-  const manage = !!server && canManageServer(me, server);
+  const manage = !!server && serverCan(server, "manage_channels");
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[28rem] w-full max-w-[110rem] flex-col gap-3">
@@ -116,7 +118,7 @@ export function ChatPage() {
           {/* The servers' column and, beside it, Home's chats or the open server's channels: always on a computer; on
               a phone only when no chat or channel is open. */}
           <div className={cn("flex min-h-0 shrink-0 border-line bg-card-2 max-md:flex-1 md:w-[calc(4.5rem+17rem)] md:border-e", !listOnPhone && "max-md:hidden")}>
-            <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} />
+            <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onExplore={() => setExploring(true)} />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-ss-2xl border-s border-t border-line bg-card max-md:rounded-ss-none max-md:border-t-0">
           {inServer && server && (
             <ServerSidebar
@@ -324,12 +326,12 @@ export function ChatPage() {
                       people={people}
                       members={open.member_ids.flatMap((id) => people.get(id) ?? [])}
                       me={me}
-                      canDeleteAll={canDeleteForEveryone(me, open)}
+                      canDeleteAll={server ? serverCan(server, "manage_messages") : canDeleteForEveryone(me, open)}
                       onShowFrom={(id) => setInfo({ tab: "media", from: id })}
                       placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : undefined}
                     />
                   </div>
-                  {server && channel && membersShown && <MembersPanel ids={open.member_ids} ownerId={server.owner_id} people={people} />}
+                  {server && channel && membersShown && <MembersPanel ids={open.member_ids} server={server} people={people} />}
                 </div>
               </>
             )}
@@ -344,6 +346,7 @@ export function ChatPage() {
 
       <NewDirectDialog open={starting} onClose={() => setStarting(false)} people={users} me={me.id} />
       <GroupDialog open={grouping} onClose={() => setGrouping(false)} people={users} me={me.id} onCreated={setMade} />
+      <ExploreDialog open={exploring} onClose={() => setExploring(false)} onJoined={load.reload} />
       <CreateServerDialog open={creating} onClose={() => setCreating(false)} me={me} onCreated={(s) => (setMadeServer(s), load.reload())} />
       {server && (
         <>
@@ -357,7 +360,7 @@ export function ChatPage() {
             people={people}
             onSaved={load.reload}
           />
-          {manage && <ServerSettings key={server.id} server={server} open={settings} onClose={() => setSettings(false)} onChanged={load.reload} />}
+          {canOpenServerSettings(server) && <ServerSettings key={server.id} server={server} me={me} people={people} open={settings} onClose={() => setSettings(false)} onChanged={load.reload} />}
         </>
       )}
     </div>

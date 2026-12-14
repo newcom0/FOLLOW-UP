@@ -144,6 +144,108 @@ export interface Server {
   categories: ServerCategory[];
   /** Only the channels this person may see (a private channel shows to its people, the owner and the CEO), in order. */
   channels: Channel[];
+  /** Who may come in: only the people its staff add, people who ask and are accepted, or anyone in the company. */
+  access: ServerAccess;
+  /** The server's rules, shown to people who ask to join (and in its welcome). */
+  rules: string[];
+  /** Its roles, top first (the order decides a member's colour). */
+  roles: ServerRole[];
+  /** What everyone in the server may do (Discord's @everyone). */
+  everyone: ServerPermission[];
+  /** What this person may do here: everything for the owner and the CEO, else @everyone's and their roles'. */
+  my_permissions: ServerPermission[];
+  /** Each member's roles, by person: `{ "5": [2] }`. */
+  member_roles: Record<number, number[]>;
+  /** Waiting join requests, for the people who may accept them (else 0). */
+  requests: number;
+}
+
+/**
+ * What a role may do in a server, like Discord's permissions (a few that matter here). The owner and the CEO may do
+ * all of them; deleting the server is only theirs.
+ */
+export type ServerPermission = "manage_server" | "manage_roles" | "manage_channels" | "invite_members" | "kick_members" | "ban_members" | "manage_messages";
+
+/** "invite": only people added by its staff; "apply": people ask and are accepted; "open": anyone in the company joins. */
+export type ServerAccess = "invite" | "apply" | "open";
+
+export interface ServerRole {
+  id: number;
+  name: string;
+  /** A colour of the site's role palette, by name (members' names show in it). */
+  color: RoleColor;
+  permissions: ServerPermission[];
+}
+
+export type RoleColor = "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink";
+
+/** One person in a server, for its settings: since when, and their roles. */
+export interface ServerMember {
+  user_id: number;
+  joined_at: string;
+  role_ids: number[];
+}
+
+export interface ServerBan {
+  user_id: number;
+  reason?: string;
+  by: number;
+  at: string;
+}
+
+export interface JoinRequest {
+  id: number;
+  server_id: number;
+  user_id: number;
+  at: string;
+}
+
+export type ServerAuditAction =
+  | "server_updated"
+  | "icon_changed"
+  | "access_changed"
+  | "category_created"
+  | "category_updated"
+  | "category_deleted"
+  | "channel_created"
+  | "channel_updated"
+  | "channel_deleted"
+  | "role_created"
+  | "role_updated"
+  | "role_deleted"
+  | "member_roles_changed"
+  | "member_added"
+  | "member_joined"
+  | "member_left"
+  | "member_kicked"
+  | "member_banned"
+  | "member_unbanned"
+  | "request_approved"
+  | "request_denied";
+
+/** One line of a server's audit log: who did what, to what (a name), when. */
+export interface ServerAuditEntry {
+  id: number;
+  actor_id: number;
+  action: ServerAuditAction;
+  /** What it was done to, as it was named then: "#عام", "المصممون", a person's id as text for people. */
+  target?: string;
+  /** For people: who it was done to. */
+  user_id?: number;
+  at: string;
+}
+
+/** A server someone can find in "Explore": open to everyone, or taking requests. */
+export interface DiscoverableServer {
+  id: number;
+  name: string;
+  icon_url?: string;
+  banner: ServerBanner;
+  access: Exclude<ServerAccess, "invite">;
+  rules: string[];
+  member_count: number;
+  /** This person asked already and waits. */
+  requested: boolean;
 }
 
 export interface ServerCategory {
@@ -183,6 +285,15 @@ export interface ServerInput {
 export interface ServerChange {
   name?: string;
   banner?: ServerBanner;
+  access?: ServerAccess;
+  rules?: string[];
+  everyone?: ServerPermission[];
+}
+
+export interface RoleInput {
+  name: string;
+  color: RoleColor;
+  permissions: ServerPermission[];
 }
 
 /** A new channel: its name and kind, its category, and for a private one its people. */

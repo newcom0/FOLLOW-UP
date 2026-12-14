@@ -1,4 +1,4 @@
-import { MessagesSquare, Plus } from "lucide-react";
+import { Compass, MessagesSquare, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
@@ -36,7 +36,7 @@ function serverHref(server: Server) {
  * top, then each server's picture, then "Add a Server" for the people who may make one. The open one has a long mark
  * on its edge, one with unread messages a short one; pointing at a picture shows its name beside it.
  */
-export function ServerRail({ servers, active, home, onAdd }: { servers: Server[]; active?: number; home: boolean; onAdd?: () => void }) {
+export function ServerRail({ servers, active, home, onAdd, onExplore }: { servers: Server[]; active?: number; home: boolean; onAdd?: () => void; onExplore: () => void }) {
   const { tr } = useFmt();
   const [tip, setTip] = useState<{ label: string; top: number; side: React.CSSProperties } | null>(null);
   const show = (label: string) => (e: React.SyntheticEvent<HTMLElement>) => {
@@ -99,6 +99,17 @@ export function ServerRail({ servers, active, home, onAdd }: { servers: Server[]
           </button>
         </RailItem>
       )}
+      <RailItem active={false} unread={false}>
+        <button
+          type="button"
+          onClick={onExplore}
+          aria-label={tr("استكشف الخوادم", "Explore servers")}
+          {...tipProps(tr("استكشف الخوادم", "Explore servers"))}
+          className="flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-white"
+        >
+          <Compass size={22} aria-hidden="true" />
+        </button>
+      </RailItem>
       {tip && (
         <span
           aria-hidden="true"

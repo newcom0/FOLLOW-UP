@@ -1,28 +1,49 @@
-import { Check, Trash2, UserRound, X } from "lucide-react";
+import { Ban, Check, DoorOpen, Inbox, ScrollText, Shield, Trash2, UserRound, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
+import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Button, Field, Input, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
-import { SERVER_LIMITS as S } from "../../rules";
+import { canManageServer, SERVER_LIMITS as S, serverCan } from "../../rules";
 import { BANNERS, bannerBg, squareIcon } from "../../servers";
 import type { Server, ServerBanner } from "../../types";
 import { ServerIcon } from "./server-icon";
+import { AccessSection } from "./settings/access-section";
+import { AuditSection } from "./settings/audit-section";
+import { BansSection } from "./settings/bans-section";
+import { MembersSection } from "./settings/members-section";
+import { RequestsSection } from "./settings/requests-section";
+import { RolesSection } from "./settings/roles-section";
 
-type Section = "profile" | "delete";
+type Section = "profile" | "roles" | "members" | "access" | "requests" | "bans" | "audit" | "delete";
 
 /**
  * A server's settings, over the whole screen like Discord's: the parts on the side, the open part beside them, and a
- * round "×" (or Escape) to go back. Now: the server's profile (name, picture, banner colour, with a preview card) and
- * deleting it. Members, roles, invites, access and emoji join the side list next.
+ * round "×" (or Escape) to go back. Each part shows to the people whose permissions allow it (the owner and the CEO see
+ * them all; deleting the server is only theirs).
  */
-export function ServerSettings({ server, open, onClose, onChanged }: { server: Server; open: boolean; onClose: () => void; onChanged: () => void }) {
+export function ServerSettings({
+  server,
+  me,
+  people,
+  open,
+  onClose,
+  onChanged,
+}: {
+  server: Server;
+  me: User;
+  people: Map<number, User>;
+  open: boolean;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
   const { tr } = useFmt();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [section, setSection] = useState<Section>("profile");
+  const can = (p: Parameters<typeof serverCan>[1]) => serverCan(server, p);
 
   useEffect(() => {
     const d = ref.current;
@@ -31,10 +52,20 @@ export function ServerSettings({ server, open, onClose, onChanged }: { server: S
     if (!open && d.open) d.close();
   }, [open]);
 
-  const SECTIONS: { key: Section; label: string; icon: React.ReactNode; danger?: boolean }[] = [
-    { key: "profile", label: tr("ملف الخادم", "Server profile"), icon: <UserRound size={17} aria-hidden="true" /> },
-    { key: "delete", label: tr("احذف الخادم", "Delete server"), icon: <Trash2 size={17} aria-hidden="true" />, danger: true },
+  const ALL: { key: Section; label: string; icon: React.ReactNode; show: boolean; badge?: number; danger?: boolean }[] = [
+    { key: "profile", label: tr("ملف الخادم", "Server profile"), icon: <UserRound size={17} aria-hidden="true" />, show: can("manage_server") },
+    { key: "roles", label: tr("الأدوار", "Roles"), icon: <Shield size={17} aria-hidden="true" />, show: can("manage_roles") },
+    { key: "members", label: tr("الأعضاء", "Members"), icon: <Users size={17} aria-hidden="true" />, show: can("manage_roles") || can("kick_members") || can("ban_members") },
+    { key: "access", label: tr("الدخول", "Access"), icon: <DoorOpen size={17} aria-hidden="true" />, show: can("manage_server") },
+    { key: "requests", label: tr("طلبات الانضمام", "Join requests"), icon: <Inbox size={17} aria-hidden="true" />, show: can("invite_members") && (server.access === "apply" || server.requests > 0), badge: server.requests },
+    { key: "bans", label: tr("المحظورون", "Bans"), icon: <Ban size={17} aria-hidden="true" />, show: can("ban_members") },
+    { key: "audit", label: tr("سجل التدقيق", "Audit log"), icon: <ScrollText size={17} aria-hidden="true" />, show: can("manage_server") },
+    { key: "delete", label: tr("احذف الخادم", "Delete server"), icon: <Trash2 size={17} aria-hidden="true" />, show: canManageServer(me, server), danger: true },
   ];
+  const SECTIONS = ALL.filter((s) => s.show);
+  const [picked, setSection] = useState<Section>();
+  // The part picked, or the first this person may open.
+  const section = picked && SECTIONS.some((s) => s.key === picked) ? picked : SECTIONS[0]?.key;
 
   return (
     <dialog
@@ -67,7 +98,8 @@ export function ServerSettings({ server, open, onClose, onChanged }: { server: S
                       )}
                     >
                       {s.icon}
-                      {s.label}
+                      <span className="flex-1">{s.label}</span>
+                      {!!s.badge && <span className="rounded-full bg-danger px-1.5 text-[11px] font-bold text-white">{s.badge}</span>}
                     </button>
                   </li>
                 ))}
@@ -77,6 +109,12 @@ export function ServerSettings({ server, open, onClose, onChanged }: { server: S
           <div className="relative min-h-0 flex-1 overflow-y-auto bg-card">
             <div className="mx-auto max-w-3xl px-5 py-8 md:px-10 md:py-14">
               {section === "profile" && <ProfileSection server={server} onChanged={onChanged} />}
+              {section === "roles" && <RolesSection server={server} onChanged={onChanged} />}
+              {section === "members" && <MembersSection server={server} me={me} people={people} onChanged={onChanged} />}
+              {section === "access" && <AccessSection server={server} onChanged={onChanged} />}
+              {section === "requests" && <RequestsSection server={server} people={people} onChanged={onChanged} />}
+              {section === "bans" && <BansSection server={server} people={people} onChanged={onChanged} />}
+              {section === "audit" && <AuditSection server={server} people={people} />}
               {section === "delete" && <DeleteSection server={server} onDone={onClose} onChanged={onChanged} />}
             </div>
             <button
