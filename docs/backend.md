@@ -21,7 +21,7 @@ Cloudflare Pages preview address.
 **The real server today** (compared with its OpenAPI, https://followapi.ama8.uk/docs, on 21 November 2026): the base
 `https://followapi.ama8.uk/api/v1`, Sanctum Bearer tokens, `Accept-Language`, the `{ success, data }` answer and the
 error shape (`{ success: false, message, code, errors: { field: "message" } }`) all match the front end, and **73 of
-the front end's 126 calls** are there (the 5 request and sharing calls, the 9 rating calls, the 2 push calls and the 6 admin console calls of 22 November, and the 3 celebration calls and 9 trial team calls of 24 November are new). Still to build on the server (each is in its section below; the demo backend in
+the front end's 126 calls** are there (the 5 request and sharing calls, the 9 rating calls, the 2 push calls and the 6 admin console calls of 22 November, and the 3 celebration calls of 24 November are new; the 9 trial team calls of 24 November were removed on 14 December 2026, section 24). Still to build on the server (each is in its section below; the demo backend in
 `src/features/<feature>/mock.ts` is the reference):
 
 | Feature | Calls | Section |
@@ -39,7 +39,7 @@ the front end's 126 calls** are there (the 5 request and sharing calls, the 9 ra
 | Quick ratings of teams and people, the team pages | `GET /teams/ratings/summary`, `GET /teams/:id`, `GET`/`POST /teams/:id/ratings`, `GET /people/ratings/summary`, `GET`/`POST /people/:id/ratings`, `PATCH`/`DELETE /ratings/:id` | 21 |
 | Push notifications (the installed app, when it is closed) | `POST`/`DELETE /me/push-subscriptions`, sending Web Push with VAPID keys | 22 |
 | Celebrations | `POST /celebrations`, `GET /me/celebrations`, `POST /celebrations/:id/seen`; the monitor's `GET`/`POST /admin/users` (14) | 23 |
-| Trial teams (the monitor's only) | `GET`/`POST /trials`, `GET`/`PATCH`/`DELETE /trials/:id`, `POST /trials/:id/members`, `PATCH`/`DELETE /trials/members/:id`, `POST /trials/members/:id/entries`, `DELETE /trials/entries/:id`, `POST /trials/:id/tasks`, `PATCH`/`DELETE /trials/tasks/:id` | 24 |
+| The trial mark («تجريبي») on teams (it replaces the trial teams calls, which are gone) | `trial` on `Team`, `POST /admin/teams` and `PATCH /admin/teams/:id`: set by the `monitor` and the `ceo` only | 14, 24 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `User` gets `avatar_url` (19), `custom_role` (17.1), `birth_date` and `birthday` (20), and `special_member`, `badge` and `banner` (21.1); `Notification` gets `team_id` and the kinds `team_rated`, `person_rated` (7, 21); the audit log gets `rating_changed`, `rating_deleted` (14); the custom roles' actions get `give_ratings` (17.1); `GET /admin/users` gets `created_at` and `GET /admin/health` gets `storage`, `storage_quota_bytes`, `backup` and `server_version` (14.3); error codes `FEATURE_OFF` (403) and
@@ -164,7 +164,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 14 | `POST` | `/admin/users` | admin, ceo | Add an account (an optional `birth_date`, §20) |
 | 14 | `PATCH` | `/admin/users/:id` | admin, ceo | Change, stop, restart, unlock; give or clear a custom role (`custom_role`, §17.1); set or clear `birth_date` (§20) |
 | 14 | `GET` | `/teams` | signed in | Teams |
-| 14 | `POST` | `/admin/teams` | admin, ceo, monitor | Add a team `{name, name_en?, lead_id?, member_ids?}` |
+| 14 | `POST` | `/admin/teams` | admin, ceo, monitor | Add a team `{name, name_en?, lead_id?, member_ids?, trial?}` (`trial`: monitor, ceo only, 24) |
 | 14 | `PATCH` | `/admin/teams/:id` | admin, ceo, monitor | Change a team: its name, leader and people |
 | 14 | `GET` | `/admin/settings` | admin, ceo | Platform settings |
 | 14 | `PUT` | `/admin/settings` | admin, ceo | Save them |
@@ -1201,7 +1201,7 @@ password is ever stored). After `lock_after` wrong passwords in a row the accoun
 `login_locked`, notify every active admin `account_locked`. While locked, sign-in answers **429 `RATE_LIMITED`** (even
 with the right password). A good sign-in resets the count and sets `last_login_at`.
 
-**Teams** (`GET /teams`; `POST /admin/teams`, `PATCH /admin/teams/:id` `{name, name_en?, lead_id?, member_ids?}` → `Team`):
+**Teams** (`GET /teams`; `POST /admin/teams`, `PATCH /admin/teams/:id` `{name, name_en?, lead_id?, member_ids?, trial?}` → `Team`; `trial`: section 24):
 made and changed by the `admin`, the `ceo` and the `monitor` (Yasser for the client, 14 December 2026: "monitor and
 ceo should be able to create a new team, edit the old ones"); **403 `FORBIDDEN`** for every other job, on both calls.
 Rule: `canManageTeams` in `src/features/admin/rules.ts`; the moves: `teamMoves` in
@@ -1975,57 +1975,23 @@ Shapes: `src/features/celebrations/types.ts`; rules: `src/features/celebrations/
 `birthday_soon` notifications (section 20), unread ones only, so each person's and the CEO's choices about them apply.
 Each is shown once per browser, and each person can turn all celebrations off on their device (the account menu).
 
-## 24. Trial teams (24 November 2026)
+## 24. Trial teams: removed, now a mark on normal teams (14 December 2026)
 
-The client: "a page for the monitor with new teams under test: she can create a team and create the new members; in
-it she rates them and adds notes; she can make a PDF or send it to the CEO; usually it's just for the monitor, no one
-else can see it". Shapes: `src/features/trials/types.ts`; rules: `src/features/trials/rules.ts`; the demo backend:
-`src/features/trials/mock.ts`; tests: `tests/unit/trials.test.ts`, `tests/e2e/trials.spec.ts`.
+Yasser for the client, 14 December 2026: "remove the trial teams; only the monitor and the CEO, when making a team or a
+project, can tick a box, and a sign called trial shows near those teams and projects, with the normal pages". So:
 
-**Who.** The roles `monitor` and `ceo` (anyone else: **403**). Each trial team belongs to the monitor who made it
-(`created_by`): another monitor's answers **404** (nobody learns which exist). **The `ceo` sees and works on every
-monitor's trial teams** (the client, 8 December 2026: "let the CEO see the trial teams"; until then the CEO got 403 here,
-the one exception to the CEO rule): `GET /trials` lists all of them, and every call below works for the CEO on any team,
-like for its monitor. The site hides "Send to the CEO" for the CEO. Rule: `canUseTrials` in `src/features/trials/rules.ts`.
-
-**The people on trial are not accounts.** No sign-in, no email is sent to them; a name and what they do are enough.
-
-Three tables (and `trial_tasks`, below): `trial_teams` (`id`, `name` ≤ 80, `goal` ≤ 500 or null, `started_on`, `status` `running`|`ended`,
-`ended_on`, `created_by`, `created_at`), `trial_members` (`id`, `team_id`, `user_id` or null (an existing employee), `name` ≤ 120, `specialty` ≤ 80,
-`phone` ≤ 30, `email`, `joined_on`, `decision` `pending`|`accepted`|`rejected`, `created_at`; at most 50 per team),
-`trial_entries` (`id`, `member_id`, `score` 1–5 or null, `text` ≤ 1000 or null, `by_id`, `at`).
-
-| Call | What |
-|---|---|
-| `GET /trials` | Her trial teams, running first then newest: each `TrialTeam` with `members`, `average` (all scores, 1 decimal), `entries`, `accepted` |
-| `POST /trials` `{ name, goal?, started_on }` | 422 on `name` (empty/too long), `started_on` (not a real day, or in the future) |
-| `GET /trials/:id` | `{ team, members, entries }`: each member with `average`, `scores`, `notes`, `last_at`; every entry, newest first |
-| `DELETE /trials/:id` | Deletes the team **for good** with its members, their entries and its tasks (the client, 7 December 2026: "the monitor can delete trial teams"). The site asks first. A report already sent to the CEO (a monitoring note) is not touched. Same owner rule: others 403, another monitor 404. |
-| `PATCH /trials/:id` `{ name?, goal?, started_on?, status? }` | `status: "ended"` sets `ended_on` = today (Asia/Baghdad); back to `"running"` clears it |
-| `POST /trials/:id/members` `{ name, specialty, phone?, email?, joined_on? }` **or** `{ user_id, joined_on? }` | A new person: `joined_on` defaults to today; `email` valid, kept lower case; 422 by field. **An employee already on the platform** (3 December 2026: "choose from the employees we have, or make a new one"): `user_id` of an **active** account that is not the `ceo`, the `admin` or the monitor herself (else 422 on `user_id`), and not already on this team (422 on `user_id`). The server copies `name`, `specialty` (the account's `title`), `phone` and `email` from the account and stores `user_id` on the member; the other fields are ignored. Nothing is sent to that employee, and they still don't see trials. |
-| `PATCH /trials/members/:id` | the same fields, and `decision` |
-| `DELETE /trials/members/:id` | removes the person **with their entries** (added by mistake) |
-| `POST /trials/members/:id/entries` `{ score?, text? }` | a score 1–5 and/or words; neither: 422 on `text`; a score out of range: 422 on `score` |
-| `DELETE /trials/entries/:id` | removes one line |
-| `POST /trials/:id/tasks` `{ title, note?, member_id?, due? }` | A task (below). `status` starts `todo`. |
-| `PATCH /trials/tasks/:id` `{ title?, note?, member_id?, due?, status? }` | `member_id: null` = the whole team; `due: null` clears it; `note: ""` clears it. `status: "done"` sets `done_at` = now; any other status clears it. |
-| `DELETE /trials/tasks/:id` | removes the task |
-
-**Tasks on a trial team** (the client, 7 December 2026: "a simple task manager in the trial teams; the monitor can
-assign tasks for them"). A fourth table `trial_tasks`: `id`, `team_id`, `title` ≤ 200, `note` ≤ 1000 or null,
-`member_id` (a member of **this** team, else 422 on `member_id`; null = the whole team), `due` (a real day or null, 422
-on `due`), `status` `todo`|`doing`|`done` (else 422 on `status`), `done_at`, `created_by`, `created_at`; at most 200 per
-team. The same owner rule as the rest: only the monitor who made the team (others 403, another monitor 404). The people
-on trial are **not told** (most have no account), and the tasks never show in anyone's `/me/tasks`. Removing a member
-keeps their tasks for the whole team (`member_id` → null). `GET /trials/:id` adds `tasks`: not done first (`doing`,
-then `todo`, then `done`), then by `due` (none last), then newest; `GET /trials` adds `open_tasks` (not `done`) to each
-team. Until the server sends them the page shows no tasks (both are optional). Rules: `src/features/trials/rules.ts`
-(`sortTrialTasks`, `isTaskLate`); tests: `tests/unit/trial-tasks.test.ts`.
-
-**PDF** is the browser's print window ("Save as PDF"): nothing from the server. **Send to the CEO** uses the monitoring
-notes that exist (section 16): `POST /monitoring/notes` with `kind: "report"`, `about: { type: "general" }`, the
-title "تقرير الفريق التجريبي: …", the report as text (`src/features/trials/report.ts`) and `send: true`. The CEO reads
-and answers it in her inbox; the trial team itself stays private.
+- **Gone:** the `/trials` page and every `/trials…` call (teams, people on trial, their ratings and notes, trial tasks,
+  the PDF and "send to the CEO"). **Don't build them**; if the tables `trial_teams`, `trial_members`, `trial_entries`
+  and `trial_tasks` exist, they can be dropped (the demo had no trial data). Reports already sent to the CEO are
+  ordinary monitoring notes (16) and stay.
+- **New:** `trial` (boolean, default `false`) on `Team` (`GET /teams`, `GET /teams/:id`,
+  `GET /teams/ratings/summary` carry it). It is sent on `POST /admin/teams` and `PATCH /admin/teams/:id` (14).
+  **Only the `monitor` and the `ceo` may send the key** (`true` or `false`): from anyone else, the admin included,
+  the call is **403 `FORBIDDEN`**, even with the value it already has. Absent from a `PATCH`: it stays. A change is
+  in the audit log (`team_created` / `team_changed`, field `trial`, `"yes"` / `"no"`).
+- Everyone who sees the team sees the sign «تجريبي / Trial» next to its name (the teams list, the team page). Nothing
+  else changes: a trial team is a normal team (its people, leader, chat, ratings).
+- Rule: `canMarkTrial` in `src/shared/lib/access.ts`; tests: `tests/unit/team-manage.test.ts`.
 
 ## 25. Live updates: the WebSocket (24 November 2026)
 

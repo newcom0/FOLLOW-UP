@@ -122,6 +122,7 @@ export const FIELD_WORDS: Record<string, { ar: string; en: string }> = {
   lead: { ar: "قائد الفريق", en: "Team leader" },
   members_added: { ar: "انضم إلى الفريق", en: "Joined the team" },
   members_removed: { ar: "خرج من الفريق", en: "Left the team" },
+  trial: { ar: "تجريبي", en: "Trial" },
   pm: { ar: "مدير القسم", en: "Department manager" },
   template: { ar: "من القالب", en: "From template" },
   moved_to: { ar: "نُقل ما تبقى إلى", en: "Remaining work moved to" },
@@ -155,6 +156,7 @@ export function valueWords(field: string, value: string | undefined, tr: Tr) {
   }
   if (field === "moved_to" && value === "backlog") return tr("قائمة الانتظار", "Backlog");
   if (field === "source" && value === "import") return tr("استيراد ملف CSV", "CSV import");
+  if (field === "trial" && (value === "yes" || value === "no")) return value === "yes" ? tr("نعم", "Yes") : tr("لا", "No");
   return value;
 }
 

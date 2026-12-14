@@ -4,6 +4,7 @@ import { useState } from "react";
 import { canManageTeams, TeamDialog } from "@/features/admin";
 import Link from "next/link";
 import { CelebrateButton } from "@/features/celebrations";
+import { TrialMark } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useRouteParam } from "@/shared/lib/route-param";
@@ -58,9 +59,12 @@ export function TeamPage() {
             <Users size={24} />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h1 dir="auto" className="text-2xl font-semibold">
-              {name}
-            </h1>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h1 dir="auto" className="text-2xl font-semibold">
+                {name}
+              </h1>
+              {team.trial && <TrialMark kind="team" />}
+            </div>
             <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
               {lead ? (
                 <>
