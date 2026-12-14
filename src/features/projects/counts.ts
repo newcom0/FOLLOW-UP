@@ -57,8 +57,12 @@ export function countTasks(project: Pick<Project, "statuses">, tasks: Task[], to
   };
 }
 
-/** Where a sprint's plan should be on a day, 0–1, if work is spread evenly across its days. */
-export function plannedRatio(start: string, end: string, today: string) {
+/**
+ * Where a sprint's plan should be on a day, 0–1, if work is spread evenly across its days. A project with no deadline
+ * (no `end`) plans nothing by a day: 0, so it is never "behind the plan".
+ */
+export function plannedRatio(start: string, end: string | undefined, today: string) {
+  if (!end) return 0;
   const length = daysBetween(start, end);
   if (length <= 0) return 1;
   return Math.min(1, Math.max(0, daysBetween(start, today) / length));

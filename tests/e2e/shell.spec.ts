@@ -83,7 +83,7 @@ test("each page keeps its own tab title after a full load", async ({ page }) => 
   // Next.js used to write its default title a moment after the page set its own (see src/app/layout.tsx).
   await signInAs(page, /أحمد كريم/);
   await page.goto("/bugs");
-  await expect(page.getByRole("heading", { level: 1, name: "الأخطاء البرمجية" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "الأخطاء البرمجية في المشاريع" })).toBeVisible();
   await page.waitForTimeout(1000); // the late default title came after the page had drawn
   await expect(page).toHaveTitle("الأخطاء البرمجية · منصة المشاريع");
 });
@@ -108,7 +108,7 @@ test("the pages rail: on the left on a computer (at the bottom on a phone), the 
   if (!isMobile) {
     await expect(page.locator("header").getByText("المحادثات", { exact: true })).toBeVisible();
     // Pointing at an icon shows its name beside the rail.
-    await nav.getByRole("link", { name: "الأخطاء البرمجية" }).hover();
-    await expect(page.locator(".rail-tip")).toHaveText("الأخطاء البرمجية");
+    await nav.getByRole("link", { name: "الإعلانات" }).hover();
+    await expect(page.locator(".rail-tip")).toHaveText("الإعلانات");
   }
 });

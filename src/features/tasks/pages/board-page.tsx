@@ -31,8 +31,11 @@ import type { Task } from "../types";
  * One project: its header, the sprint against the plan, what needs attention, the numbers, and the board.
  * Each project picks its board (the brief): a project that works in sprints gets the Scrum board (the sprint, the
  * backlog, and all its tasks); the others get the Kanban board of all their tasks.
+ *
+ * `bugs`: the project's Bugs button, next to Files. It comes from the bugs feature through app/ (bugs build on tasks,
+ * so this feature can't import them).
  */
-export function BoardPage() {
+export function BoardPage({ bugs }: { bugs?: (project: Project) => React.ReactNode } = {}) {
   const id = Number(useRouteParam("projects"));
   const load = useLoad(
     () => Promise.all([projectsApi.project(id), tasksApi.tasks(id), authApi.users(), projectsApi.sprints(id)]),
@@ -54,13 +57,13 @@ export function BoardPage() {
   }
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   const [project, tasks, users, sprints] = load.state.data;
-  return <Board project={project} tasks={tasks} users={users} sprints={sprints} reload={load.reload} />;
+  return <Board project={project} tasks={tasks} users={users} sprints={sprints} reload={load.reload} bugs={bugs} />;
 }
 
 type View = "sprint" | "backlog" | "all" | "timeline";
 const VIEWS: View[] = ["sprint", "backlog", "all", "timeline"];
 
-function Board({ project, tasks, users, sprints, reload }: { project: Project; tasks: Task[]; users: User[]; sprints: Sprint[]; reload: () => void }) {
+function Board({ project, tasks, users, sprints, reload, bugs }: { project: Project; tasks: Task[]; users: User[]; sprints: Sprint[]; reload: () => void; bugs?: (project: Project) => React.ReactNode }) {
   const { tr, lang, pct, num, day } = useFmt();
   const user = useUser();
   const live = useSiteLive();
@@ -101,6 +104,9 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
       ];
   const tab = views.some((v) => v.key === view) ? view : views[0].key;
+  // The open tasks (not in a done status) next to "All tasks" (the client, 14 December 2026). From the same list as the
+  // board, so it follows every change the board shows.
+  const openCount = counts.total - counts.done;
   const members = users.filter((u) => project.member_ids.includes(u.id));
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
   usePageTitle(name);
@@ -146,7 +152,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
         ) : (
           <div className="flex w-full flex-col gap-2 sm:w-[320px]">
             <div className="flex justify-between gap-3 text-[13px]">
-              <span className="text-muted">{tr(`ينتهي المشروع ${day(project.end)}`, `Project ends ${day(project.end)}`)}</span>
+              <span className="text-muted">{project.end ? tr(`ينتهي المشروع ${day(project.end)}`, `Project ends ${day(project.end)}`) : tr("بلا موعد نهائي", "No deadline")}</span>
               <b className="num">{pct(counts.ratio)}</b>
             </div>
             <ProgressBar value={counts.ratio} label={tr(`إنجاز ${name}`, `${name} progress`)} />
@@ -191,10 +197,16 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
                 id={`view-${v.key}`}
                 aria-controls="board-panel"
                 aria-selected={tab === v.key}
+                aria-label={v.key === "all" ? tr(`${v.ar}، ${openCount} مفتوحة`, `${v.en}, ${openCount} open`) : undefined}
                 onClick={() => setView(v.key)}
-                className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap", tab === v.key ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
+                className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap", tab === v.key ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
               >
                 {tr(v.ar, v.en)}
+                {v.key === "all" && (
+                  <span aria-hidden="true" className={cn("num min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold", tab === v.key ? "bg-accent text-on-accent" : "bg-card text-text")}>
+                    {num(openCount)}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -230,6 +242,7 @@ function Board({ project, tasks, users, sprints, reload }: { project: Project; t
             {/* On a phone only the icon shows; screen readers still hear the name. */}
             <span className="sr-only sm:not-sr-only">{tr("الملفات", "Files")}</span>
           </ButtonLink>
+          {bugs?.(project)}
           <RenameProjectButton project={project} user={user} onDone={reload} />
           <ChangeLeaderButton project={project} user={user} users={users} onDone={reload} />
           <EndProjectButton project={project} user={user} onDone={reload} />

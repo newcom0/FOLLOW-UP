@@ -32,6 +32,12 @@ export interface Bug {
   closed_at?: string;
 }
 
+/** `GET /bugs?project_id=&task_id=`: the bugs of one project or one task (bugs live inside them, 14 December 2026). */
+export interface BugFilter {
+  project_id?: number;
+  task_id?: number;
+}
+
 export interface BugInput {
   title: string;
   description: string;

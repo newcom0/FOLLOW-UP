@@ -7,7 +7,8 @@
 import { isDone, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
 import { canTakePart, isCeo, isMember } from "@/shared/lib/access";
-import type { Task } from "./types";
+import { today } from "@/shared/lib/utils";
+import type { Task, TaskEventKind } from "./types";
 
 type P = Pick<Project, "pm_id" | "member_ids" | "statuses">;
 
@@ -94,6 +95,33 @@ export function planMove(user: User, project: P, task: Pick<Task, "status" | "as
     return task.approval?.state === "pending" && task.approval.to === to ? "same" : "request_approval";
   }
   return "move";
+}
+
+/**
+ * The start day of a new task when none is chosen: the day it is made, in the maker's time zone (the client, 14 December
+ * 2026). A due day before it (a task written down late) moves the start back to that day, so start ≤ due still holds.
+ */
+export function defaultStart(due?: string, now = new Date()) {
+  const day = today(0, now);
+  return due && due < day ? due : day;
+}
+
+/** The history lines that change a task's status (move it to another column). They set `moved_at`. */
+export const MOVE_KINDS: ReadonlySet<TaskEventKind> = new Set<TaskEventKind>(["status", "blocked", "unblocked", "approved", "rejected"]);
+
+/** When the task last moved to another status; a task that never moved (or an older server): when it was made. */
+export const movedAt = (task: Pick<Task, "moved_at" | "created_at">) => task.moved_at ?? task.created_at;
+
+/** True when the task has moved since it was made (so a "moved" time says something new). */
+export const hasMoved = (task: Pick<Task, "moved_at" | "created_at">) => !!task.moved_at && task.moved_at !== task.created_at;
+
+/**
+ * `moved_at` from a task's history: the time of its latest status line, else when it was made. Used by the demo's
+ * seed, and for data saved before `moved_at` existed.
+ */
+export function movedAtFrom(task: Pick<Task, "created_at">, events: { kind: TaskEventKind; at: string }[]) {
+  const moves = events.filter((e) => MOVE_KINDS.has(e.kind)).map((e) => e.at);
+  return moves.sort().at(-1) ?? task.created_at;
 }
 
 /** Limits that the form and the server share. */

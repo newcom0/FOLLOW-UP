@@ -9,7 +9,7 @@ import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canSeeProject } from "@/shared/lib/access";
 import type { TasksApi } from "./api";
-import { canAddTasks, canApprove, canBringIntoProject, canComment, canManageTasks, cleanHelpers, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
+import { canAddTasks, canApprove, canBringIntoProject, canComment, canManageTasks, cleanHelpers, defaultStart, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
 import type { Task, TaskEvent, TaskPatch } from "./types";
 
 const data = getDb;
@@ -123,6 +123,9 @@ export const tasksMock: TasksApi = {
     if (target.tone === "blocked" || target.tone === "done") return invalid("status", "ابدأ المهمة بحالة أخرى.", "Start the task in another status.");
     const db = data();
     const id = ++db.seq.task;
+    const made = nowIso();
+    // Every task has a start day: the one chosen, else the day it is made (the front end sends the maker's own day).
+    const start = fields.start || defaultStart(fields.due || undefined);
     const task: Task = {
       id,
       code: codeOf("task", 1000 + id),
@@ -133,18 +136,19 @@ export const tasksMock: TasksApi = {
       ...(helpers.length ? { helper_ids: helpers } : {}),
       priority: fields.priority,
       due: fields.due || undefined,
-      start: fields.start || undefined,
+      start,
       sprint_id: project.uses_sprints ? fields.sprint_id : undefined,
       phase_id: fields.phase_id || undefined,
       status,
       subtasks_done: 0,
       subtasks_total: 0,
       created_by: user.id,
-      created_at: nowIso(),
-      updated_at: nowIso(),
+      created_at: made,
+      moved_at: made,
+      updated_at: made,
     };
     db.tasks.push(task);
-    log({ task_id: id, actor_id: user.id, kind: "created" });
+    log({ task_id: id, actor_id: user.id, kind: "created", to: start });
     notify(peopleOn(task), "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
     commit();
     return wait(task);
@@ -163,6 +167,8 @@ export const tasksMock: TasksApi = {
     const helpersChanged = helpersAfter.length !== helpersBefore.length || helpersAfter.some((id, i) => id !== helpersBefore[i]);
     if (helpersChanged && patch.helper_ids !== undefined) requireAction(user, "reassign_task");
     if (patch.due !== undefined && (patch.due || undefined) !== task.due) requireAction(user, "change_due");
+    // A task keeps a start day once it has one: it can move to another day, not be emptied.
+    if (patch.start !== undefined && !patch.start && task.start) invalid("start", "اختر تاريخ البدء.", "Choose the start date.");
     const p = { ...patch };
     checkFields(project, { ...p, start: p.start ?? task.start, due: p.due ?? task.due });
     joinProject(project, p.assignee_id, user.id);
@@ -173,6 +179,7 @@ export const tasksMock: TasksApi = {
       ["assignee_id", "assignee"],
       ["priority", "priority"],
       ["due", "due"],
+      ["start", "start"],
       ["phase_id", "phase"],
     ];
     for (const [field, kind] of changes) {
@@ -203,7 +210,6 @@ export const tasksMock: TasksApi = {
       task.helper_ids = helpersAfter.length ? helpersAfter : undefined;
       notify(helpersAfter.filter((h) => !helpersBefore.includes(h)), "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
     }
-    if (p.start !== undefined) task.start = p.start || undefined;
     if (p.sprint_id !== undefined && project.uses_sprints && (p.sprint_id ?? undefined) !== task.sprint_id) {
       // In or out of a sprint (the Scrum board's backlog), with a line in the history: the sprints' names.
       const name = (sid?: number) => data().sprints.find((s) => s.id === sid)?.name;
@@ -242,6 +248,7 @@ export const tasksMock: TasksApi = {
     const target = statusOf(project, move.status)!;
     const leavingBlocked = statusOf(project, from)?.tone === "blocked";
     task.status = move.status;
+    task.moved_at = nowIso();
     if (target.tone === "blocked") {
       task.blocked_reason = reason;
       log({ task_id: id, actor_id: user.id, kind: "blocked", from, to: move.status, note: reason });
@@ -314,12 +321,14 @@ export const tasksMock: TasksApi = {
       a.state = "approved";
       log({ task_id: id, actor_id: user.id, kind: "approved", from: task.status, to: a.to, note: a.note });
       task.status = a.to;
+      task.moved_at = nowIso();
       task.blocked_reason = undefined;
     } else {
       // Sent back: the task returns to where it was asked from (the brief: back to review or testing).
       a.state = "rejected";
       log({ task_id: id, actor_id: user.id, kind: "rejected", from: a.to, to: a.from, note });
       task.status = a.from;
+      task.moved_at = nowIso();
     }
     if (decision.approve) freeWaiting(project, task, user.id);
     notify([a.requested_by], "approval_decided", {

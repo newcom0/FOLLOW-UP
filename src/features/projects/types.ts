@@ -18,8 +18,11 @@ export interface Project {
   pm_id: number;
   member_ids: number[];
   start: string;
-  /** The expected end day. */
-  end: string;
+  /**
+   * The expected end day (the deadline). Optional since 14 December 2026: the forms have a switch next to it, and a
+   * project may have none ("no deadline"). Without it the project is never late and nothing is planned by a day.
+   */
+  end?: string;
   state: ProjectState;
   priority: Priority;
   /** Some projects work in sprints, some don't (the brief): the board shows the sprint only when true. */
@@ -76,7 +79,8 @@ export interface ProjectInput {
   pm_id: number;
   member_ids: number[];
   start: string;
-  end: string;
+  /** Left out (or "" on a change) = no deadline. */
+  end?: string;
   priority: Priority;
   uses_sprints: boolean;
   /** Start from a template: its statuses, phases and tasks are copied into the new project. */

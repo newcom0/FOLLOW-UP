@@ -59,6 +59,18 @@ export function bugLateDays(bug: Pick<Bug, "status" | "due">, today: string) {
   return Math.max(0, daysBetween(bug.due, today));
 }
 
+/** The one choice on a project's bug list (and in the dashboard's links): open, late, closed or all. */
+export type BugShow = "open" | "late" | "closed" | "all";
+export const BUG_SHOWS = ["open", "late", "closed", "all"] as const;
+
+/** Does this bug belong in the chosen list? */
+export function showsBug(show: BugShow, bug: Pick<Bug, "status" | "due">, today: string) {
+  if (show === "open") return isOpen(bug);
+  if (show === "late") return bugLateDays(bug, today) > 0;
+  if (show === "closed") return !isOpen(bug);
+  return true;
+}
+
 /** Most severe first, for sorting. */
 export const SEVERITY_ORDER: Severity[] = ["critical", "high", "medium", "low"];
 

@@ -30,7 +30,7 @@ export function projectRow(project: Project, tasks: Task[], today: string): Proj
     blocked: c.blocked,
     ratio: c.ratio,
     planned_ratio: planned,
-    overdue: project.state !== "done" && project.end < today,
+    overdue: project.state !== "done" && !!project.end && project.end < today,
     behind: project.state === "active" && c.ratio + BEHIND_BY < planned,
   };
 }

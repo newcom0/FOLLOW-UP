@@ -8,11 +8,16 @@ export interface ProjectValues {
   description: string;
   pm_id: string;
   start: string;
+  /** The tick box next to the expected end (14 December 2026): off = the project has no deadline. */
+  has_end: boolean;
   end: string;
   priority: Priority;
   uses_sprints: boolean;
   state: ProjectState;
 }
+
+/** The deadline as it is saved: none ("") while the box is unticked. */
+export const endOf = (v: Pick<ProjectValues, "has_end" | "end">) => (v.has_end ? v.end : "");
 
 export const valuesOf = (p?: Project, pmId?: number): ProjectValues => ({
   name: p?.name ?? "",
@@ -20,6 +25,7 @@ export const valuesOf = (p?: Project, pmId?: number): ProjectValues => ({
   description: p?.description ?? "",
   pm_id: String(p?.pm_id ?? pmId ?? ""),
   start: p?.start ?? "",
+  has_end: !!p?.end,
   end: p?.end ?? "",
   priority: p?.priority ?? "medium",
   uses_sprints: p?.uses_sprints ?? false,

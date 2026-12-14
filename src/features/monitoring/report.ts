@@ -70,7 +70,8 @@ export function countReport({ about, period, today, users, projects, tasks, bugs
       if (finished <= t.due) onTime++;
     }
   }
-  const planProjects = scope.filter((p) => involved.has(p.id));
+  // Only projects with a deadline have a plan to compare with.
+  const planProjects = scope.filter((p) => involved.has(p.id) && !!p.end);
   const theBugs = bugs.filter((b) => projectOf.has(b.project_id) && (about.type === "project" || (!!b.assignee_id && ids.has(b.assignee_id))));
 
   return {
