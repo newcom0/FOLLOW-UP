@@ -57,7 +57,7 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
     { Icon: ImageIcon, ar: "بانر خاص على بطاقتك، يراه من يضغط على اسمك أو صورتك.", en: "A banner of your own on your card, seen by whoever presses your name or picture." },
     { Icon: Eye, ar: "ترى من قرأ رسائلك ومن لم يقرأها بعد.", en: "See who has read your messages and who hasn't yet." },
     { Icon: Palette, ar: "سمتان جديدتان في المظهر: «جمشت وذهب» و«شفق قطبي».", en: "Two more themes in Appearance: Amethyst & gold, and Aurora." },
-    { Icon: Bell, ar: "احتفال خاص بك كلما دخلت المنصة.", en: "A celebration of your own each time you come in." },
+    { Icon: Bell, ar: "احتفال خاص بك عند حصولك على العضوية.", en: "A celebration of your own when you earn it." },
   ];
 
   return (
