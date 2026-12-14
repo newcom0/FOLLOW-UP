@@ -40,6 +40,7 @@ export const KIND_WORDS: Record<NotificationKind, { ar: string; en: string; hint
   review_final: { ar: "تقييم أدائك", en: "Your performance review", hint_ar: "عند اعتماد تقييم لأدائك.", hint_en: "When a review of your work is made final." },
   watch_task_created: { ar: "مهمة جديدة في مشروع تراقبه", en: "A new task in a project you watch", hint_ar: "عند تشغيلك Overwatch في مشروع.", hint_en: "When you turned Overwatch on in a project." },
   watch_task_done: { ar: "إنجاز مهمة في مشروع تراقبه", en: "A task done in a project you watch", hint_ar: "عند تشغيلك Overwatch في مشروع.", hint_en: "When you turned Overwatch on in a project." },
+  daily_checkin: { ar: "تذكير الصباح بالمهام", en: "The morning task reminder", hint_ar: "كل يوم الساعة 10 لمن في مشروع مفتوح.", hint_en: "Every day at 10 for people in an open project." },
   dependency_done: { ar: "انتهاء ما تنتظره مهمتك", en: "A task yours waits for is done", hint_ar: "عند إنجاز آخر مهمة كانت مهمتك تنتظرها.", hint_en: "When the last task yours was waiting for is done." },
   approval_decided: { ar: "قرار الاعتماد", en: "Approval is decided", hint_ar: "عند اعتماد إكمال مهمة طلبتَه أو إرجاعها.", hint_en: "When a completion you asked for is approved or sent back." },
   project_added: { ar: "إضافتك إلى مشروع", en: "You're added to a project", hint_ar: "عند إضافتك إلى أعضاء مشروع.", hint_en: "When you become a project member." },
@@ -115,6 +116,9 @@ export function notificationText(n: Notification, fmt: Fmt, people: Map<number, 
       return tr(`${who} أضاف ${task} في ${project}`, `${who} added ${task} in ${project}`);
     case "watch_task_done":
       return tr(`${who} أنجز ${task} في ${project}`, `${who} finished ${task} in ${project}`);
+    case "daily_checkin":
+      // d.note = how many open projects the person is in.
+      return tr(`صباح الخير: راجع مهامك في مشاريعك المفتوحة (${d.note ?? "-"}) وأضف ما استجدّ منها`, `Good morning: check your tasks in your open projects (${d.note ?? "-"}) and add the new ones`);
     case "dependency_done":
       // d.note = the task that was finished; the notification is about the task that can go on now.
       return tr(`أُنجزت ${d.note ?? "-"}، ويمكن متابعة ${task}`, `${d.note ?? "-"} is done: ${task} can go on`);
@@ -166,6 +170,8 @@ export function notificationText(n: Notification, fmt: Fmt, people: Map<number, 
 
 /** A second, smaller line: the task's or bug's title, or a reason, when there is one. */
 export function notificationDetail(n: Notification) {
+  // The morning reminder's note is a count, already in its sentence.
+  if (n.kind === "daily_checkin") return undefined;
   return n.data.note || n.data.task_title || n.data.bug_title || undefined;
 }
 
@@ -178,6 +184,8 @@ export function notificationLink(n: Notification, viewer?: Pick<User, "id" | "ro
     const person = n.data.person_id ? people?.get(n.data.person_id) : undefined;
     return (viewer && person && personHref(viewer, person)) || "/dashboard#birthdays-title";
   }
+  // The morning reminder: the people who follow every project go to the projects, the others to their tasks.
+  if (n.kind === "daily_checkin") return viewer && (viewer.role === "ceo" || viewer.role === "monitor") ? "/" : "/my-tasks";
   if (n.task_id) return `/tasks/${n.task_id}`;
   if (n.announcement_id) return `/announcements/${n.announcement_id}`;
   if (n.bug_id) return `/bugs/${n.bug_id}`;

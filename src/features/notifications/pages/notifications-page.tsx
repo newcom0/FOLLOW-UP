@@ -9,6 +9,7 @@ import { useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Button, Empty, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
 import { notificationsApi } from "../api";
+import { CheckinForm } from "../components/checkin-form";
 import { DeviceAlerts } from "../components/device-alerts";
 import { NotificationItem } from "../components/notification-item";
 import { PrefsForm } from "../components/prefs-form";
@@ -47,7 +48,8 @@ export function NotificationsPage() {
 /** The list (all or unread only) and the preferences, once everything has loaded. */
 function NotificationsView({ list, users, prefs, convs }: { list: Notification[]; users: User[]; prefs: NotificationPrefs; convs: Conversation[] }) {
   const { tr } = useFmt();
-  const me = useUser().id;
+  const user = useUser();
+  const me = user.id;
   const [only, setOnly] = useState<"all" | "unread">("all");
   const people = new Map(users.map((u) => [u.id, u]));
   const unread = list.filter((n) => !n.read).length;
@@ -110,6 +112,18 @@ function NotificationsView({ list, users, prefs, convs }: { list: Notification[]
         </div>
         <DeviceAlerts />
       </section>
+
+      {(user.role === "monitor" || user.role === "ceo") && (
+        <section aria-labelledby="checkin-title" className="flex flex-col gap-3">
+          <div>
+            <h2 id="checkin-title" className="text-lg font-semibold">
+              {tr("تذكير الصباح", "Morning reminder")}
+            </h2>
+            <p className="text-sm text-muted">{tr("كل من في مشروع مفتوح يصله تذكير بمراجعة مهامه وإضافة الجديد. لك أن توقفه لنفسك أو تغيّر موعده.", "Everyone in an open project is reminded to check their tasks and add new ones. You may turn yours off or change when it comes.")}</p>
+          </div>
+          <CheckinForm />
+        </section>
+      )}
 
       <section aria-labelledby="prefs-title" className="flex flex-col gap-3">
         <div>

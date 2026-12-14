@@ -1,6 +1,7 @@
 // The demo data: invented people and projects (never real ones), with dates around today so "late",
 // "due today" and the sprint always look current. Demo accounts exist only here, in the demo build.
 import type { AdvancedRules, SettingsChange } from "@/features/advanced";
+import type { CheckinSettings } from "@/shared/api/notification-kinds";
 import type { Announcement } from "@/features/announcements";
 import type { Attachment } from "@/features/attachments";
 import type { Bug, BugEvent } from "@/features/bugs";
@@ -176,6 +177,8 @@ export interface MockDb {
   celebrations?: StoredCelebration[];
   /** Each person's notification choices, by user id. */
   notification_prefs: Record<number, NotificationPrefs>;
+  /** The morning reminder, for the monitor and the CEO who changed theirs (section 7.2). */
+  checkin_settings: Record<number, CheckinSettings>;
   /** The CEO's advanced settings: only what differs from the defaults (the security numbers live in `settings`). */
   advanced: Partial<AdvancedRules>;
   /** Every save of the advanced settings, oldest first. */
@@ -800,7 +803,7 @@ export function seed(now = new Date()): MockDb {
 
   return {
     monitor_notes, ratings,
-    users, projects, sprints, tasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, attachments,
+    users, projects, sprints, tasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
     announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],

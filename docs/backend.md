@@ -21,7 +21,7 @@ Cloudflare Pages preview address.
 **The real server today** (compared with its OpenAPI, https://followapi.ama8.uk/docs, on 21 November 2026): the base
 `https://followapi.ama8.uk/api/v1`, Sanctum Bearer tokens, `Accept-Language`, the `{ success, data }` answer and the
 error shape (`{ success: false, message, code, errors: { field: "message" } }`) all match the front end, and **73 of
-the front end's 126 calls** are there (the 5 request and sharing calls, the 9 rating calls, the 2 push calls and the 6 admin console calls of 22 November, and the 3 celebration calls of 24 November are new; the 9 trial team calls of 24 November were removed on 14 December 2026, section 24). Still to build on the server (each is in its section below; the demo backend in
+the front end's 126 calls** are there (the 5 request and sharing calls, the 9 rating calls, the 2 push calls and the 6 admin console calls of 22 November, and the 3 celebration calls of 24 November are new, and so are the 14 calls of 14 December 2026: Overwatch, the morning reminder, comment and message editing, broadcast channels and the ratings log; the 9 trial team calls of 24 November were removed on 14 December 2026, section 24). Still to build on the server (each is in its section below; the demo backend in
 `src/features/<feature>/mock.ts` is the reference):
 
 | Feature | Calls | Section |
@@ -40,6 +40,10 @@ the front end's 126 calls** are there (the 5 request and sharing calls, the 9 ra
 | Push notifications (the installed app, when it is closed) | `POST`/`DELETE /me/push-subscriptions`, sending Web Push with VAPID keys | 22 |
 | Celebrations | `POST /celebrations`, `GET /me/celebrations`, `POST /celebrations/:id/seen`; the monitor's `GET`/`POST /admin/users` (14) | 23 |
 | The trial mark («تجريبي») on teams and projects (it replaces the trial teams calls, which are gone) | `trial` on `Team` and `Project`, on `POST /admin/teams`, `PATCH /admin/teams/:id`, `POST /projects` and `PATCH /projects/:id`: set by the `monitor` and the `ceo` only | 2, 14, 24 |
+| Overwatch on a project, the morning reminder (14 December 2026) | `PUT`/`DELETE /projects/:id/watch`, `Project.watching`, the kinds `watch_task_created`, `watch_task_done`, `daily_checkin` (a daily job at 10:00), `GET`/`PUT /notifications/checkin` | 7.1, 7.2 |
+| Replies to comments; editing and deleting your own comments and messages within an hour (14 December 2026) | `parent_id` on `POST /tasks/:id/comments`, `PATCH`/`DELETE /comments/:id`, `PATCH /messages/:id`, the writer on `DELETE /messages/:id` | 2, 11 |
+| Broadcast channels in chat (14 December 2026) | `POST /broadcasts`, `GET /broadcasts/discover`, `POST /broadcasts/:id/join`, `POST /broadcasts/:id/leave`, `PATCH`/`DELETE /broadcasts/:id`; the chat calls on `b-<id>` | 11f |
+| The ratings page (14 December 2026) | `GET /ratings`, `praise` on ratings, seven new `reason_type` values | 21.0 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
@@ -100,6 +104,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 5 | `GET` | `/projects/:id` | see §2 | One project with its statuses, phases, members |
 | 6 | `POST` | `/projects` | ceo, pm, monitor | Create a project (a pm becomes its manager; the ceo and the monitor pick one) |
 | 6 | `PATCH` | `/projects/:id` | its pm, ceo | Details, members, dates (changing `pm_id`: ceo only) |
+| 7.1 | `PUT` | `/projects/:id/watch` | sees the project (not the admin) | Turn Overwatch on for me |
+| 7.1 | `DELETE` | `/projects/:id/watch` | sees the project (not the admin) | Turn Overwatch off for me |
 | 6 | `PUT` | `/projects/:id/statuses` | its pm, ceo | The project's statuses, in board order |
 | 6 | `PUT` | `/projects/:id/phases` | its pm, ceo | The project's phases |
 | 6 | `GET` | `/projects/:projectId/sprints` | see §2 | Sprints |
@@ -121,6 +127,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 4 | `POST` | `/tasks/:id/approval` | approvers (§2) | Approve or send back a completion |
 | 5 | `GET` | `/tasks/:taskId/comments` | see §2 | Comments |
 | 5 | `POST` | `/tasks/:taskId/comments` | takes part (§2) | Add a comment |
+| 5 | `PATCH` | `/comments/:id` | its writer, within 60 minutes | Edit my comment (`edited_at`) |
+| 5 | `DELETE` | `/comments/:id` | its writer, within 60 minutes | Delete my comment (kept as `deleted` when it has replies) |
 | 5 | `GET` | `/tasks/:taskId/history` | see §2 | The task's history |
 | 8 | `GET` | `/{tasks\|bugs\|projects\|messages}/:id/attachments` | sees the owner | Files |
 | 8 | `POST` | `/{tasks\|bugs\|projects\|messages}/:id/attachments` | takes part | Upload one file (multipart); on a message, a voice recording with `voice` (§11) |
@@ -130,6 +138,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 7 | `POST` | `/notifications/read-all` | signed in | Mark all read |
 | 7 | `GET` | `/notifications/preferences` | signed in | My notification choices |
 | 7 | `PUT` | `/notifications/preferences` | signed in | Save them (required kinds stay on) |
+| 7.2 | `GET` | `/notifications/checkin` | monitor, ceo | My morning reminder setting `{on, every_days, hour}` |
+| 7.2 | `PUT` | `/notifications/checkin` | monitor, ceo | Change it |
 | 22 | `POST` | `/me/push-subscriptions` | signed in | Keep this device's push address `{endpoint, keys: {p256dh, auth}, device}` (again: no change) |
 | 22 | `DELETE` | `/me/push-subscriptions` | signed in | Forget this device's push address `{endpoint}` |
 | 9 | `GET` | `/announcements` | signed in | Announcements, important first |
@@ -153,6 +163,13 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 11 | `POST` | `/chats/groups` | monitor, pm, lead, ceo | Make a group chat `{name, member_ids}` |
 | 11 | `PATCH` | `/chats/:key` | the group's maker, ceo | Rename a group, change its members |
 | 11 | `POST` | `/chats/:key/leave` | its members | Leave a group |
+| 11 | `PATCH` | `/messages/:id` | its writer, within 60 minutes | Edit my message (`edited_at`) |
+| 11f | `POST` | `/broadcasts` | signed in (not admin) | Make a broadcast channel |
+| 11f | `GET` | `/broadcasts/discover` | signed in (not admin) | Channels I'm not in, most members first |
+| 11f | `POST` | `/broadcasts/:id/join` | signed in (not admin) | Join (all old posts count as read) |
+| 11f | `POST` | `/broadcasts/:id/leave` | its members except the owner | Leave |
+| 11f | `PATCH` | `/broadcasts/:id` | its owner, ceo | Name, description, admins |
+| 11f | `DELETE` | `/broadcasts/:id` | its owner, ceo | Delete it with its posts |
 | 12 | `GET` | `/reports/overview` | ceo, pm, monitor, lead | Every number of the dashboard and the reports |
 | 13 | `GET` | `/performance` | ceo, pm, monitor, lead | People and teams' numbers for a period |
 | 13 | `GET` | `/performance/people/:userId` | see §13 | One person's numbers and reviews |
@@ -658,6 +675,7 @@ a kind the person turned off isn't sent (unless it is required). Each person rea
 | `team_rated` | a team gets a quick rating that isn't private, or one is made visible (`team_id`; data: `team_name`, `team_name_en`, `score`, `note` = the reason's start) | the team's leader (section 21) |
 | `person_rated` | a person gets a quick rating that isn't private, or one is made visible (data: `score`, `note` = the reason's start) | that person (section 21) |
 | `watch_task_created` | a task is created in a project (data: the task's words) | everyone with **Overwatch** on in that project (section 7.1) |
+| `daily_checkin` | the morning reminder: "check your tasks and add the new ones" (data: `due` = the day, `note` = how many open projects) | everyone in an open project, every day at 10:00 (section 7.2). **Required** |
 | `watch_task_done` | a task in that project becomes done: moved to a done status, or its completion approved | the same (section 7.1) |
 
 **Reminders** (`task_due_soon`, `task_overdue`, and the birthdays of section 20) come from the calendar, not from an action: the real server should make
@@ -681,6 +699,22 @@ completed". A switch on the project's page, **for the person themselves**: anyon
 - While on, the person gets `watch_task_created` and `watch_task_done` for that project (the table above), never for their own
   action, and like any kind they can turn those two off in their preferences. Not required.
 - When someone leaves the project or loses sight of it, drop their pair.
+
+### 7.2 The morning reminder (14 December 2026)
+
+Yasser: "for anyone in an open project, the site sends them a notification every day at 10 am reminding them to check tasks
+and make new ones; monitor and CEO can turn it off for themselves or change the period".
+
+- **Who:** every active person who is the manager or a member of a project that is not `done` (planned, active or paused),
+  plus every active `monitor` and the `ceo` while any project is open (they follow every project). Never the system admin.
+- **When:** a scheduled job, **once a day at 10:00 Asia/Baghdad**. One `daily_checkin` per person per day; `data.due` = that day,
+  `data.note` = how many open projects they are in. It opens `/my-tasks` (the projects page for the monitor and the CEO).
+- **Required** for everyone: not in the ordinary preferences (`daily_checkin: false` there → 422).
+- **The monitor's and the CEO's own setting:** `GET /notifications/checkin` → `{on, every_days, hour}` (default
+  `{on: true, every_days: 1, hour: 10}`); `PUT /notifications/checkin` with the same shape. `every_days` ∈ 1, 2, 3, 7;
+  `hour` 0–23 (the site offers 7–16). Anyone else → 403 (they always get the default). Bad values → 422 on that field.
+  With `on: false` they get none; otherwise one at `hour` once `every_days` days have passed since the last one.
+- The demo makes it when the list is read (the open app reads it every 30 s), from the hour on.
 
 Live updates: the bell should update without a reload. Today the site refreshes when this browser saves something, and the
 open app asks `GET /notifications` and `GET /chats` again **every 30 seconds** (to ring and show a system notification for

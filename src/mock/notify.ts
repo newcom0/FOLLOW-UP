@@ -3,7 +3,7 @@
 import type { Notification, NotificationData } from "@/features/notifications";
 import type { Project } from "@/features/projects";
 import type { Task } from "@/features/tasks";
-import { REQUIRED_NOTIFICATIONS, type NotificationKind } from "@/shared/api/notification-kinds";
+import { CHECKIN_CHANGERS, CHECKIN_DEFAULT, REQUIRED_NOTIFICATIONS, type CheckinSettings, type NotificationKind } from "@/shared/api/notification-kinds";
 import type { Role } from "@/shared/api/types";
 import { birthdayReminder } from "@/shared/lib/birthday";
 import { daysBetween, today } from "@/shared/lib/utils";
@@ -119,4 +119,33 @@ export function remindLateBugs(userId: number) {
     const sent = db.notifications.some((n) => n.user_id === userId && n.kind === "bug_late" && n.bug_id === bug.id && n.data.due === bug.due);
     if (!sent) notify([userId], "bug_late", { project_id: project.id, bug_id: bug.id, data: { bug_code: bug.code, bug_title: bug.title, due: bug.due } });
   }
+}
+
+/** A person's morning reminder: their own choice if they may change it (monitor, CEO), otherwise every day at 10. */
+export function checkinOf(userId: number): CheckinSettings {
+  const db = getDb();
+  const role = db.users.find((u) => u.id === userId)?.role;
+  const mine = db.checkin_settings[userId];
+  return role && (CHECKIN_CHANGERS as readonly string[]).includes(role) && mine ? mine : CHECKIN_DEFAULT;
+}
+
+/**
+ * The morning reminder (docs/backend.md section 7.2): "check your tasks and add the new ones", to everyone in an open
+ * project (its manager or a member; the monitoring officers and the CEO follow every project), once a day from the
+ * hour, or every few days for a monitor or the CEO who chose so. Once per day: the day it was sent is kept in `due`.
+ * A real server runs it as a scheduled job at the hour; the demo runs it when the list is read (every 30 s while open).
+ */
+export function remindCheckin(userId: number, now = new Date()) {
+  const db = getDb();
+  const me = db.users.find((u) => u.id === userId);
+  if (!me?.active || me.role === "admin") return;
+  const follower = (CHECKIN_CHANGERS as readonly string[]).includes(me.role);
+  const open = db.projects.filter((p) => p.state !== "done" && (follower || p.pm_id === userId || p.member_ids.includes(userId)));
+  if (!open.length) return;
+  const s = checkinOf(userId);
+  if (!s.on || now.getHours() < s.hour) return;
+  const day = today(0, now);
+  const last = db.notifications.filter((x) => x.user_id === userId && x.kind === "daily_checkin" && x.data.due).map((x) => x.data.due!).sort().at(-1);
+  if (last && daysBetween(last, day) < s.every_days) return;
+  notify([userId], "daily_checkin", { data: { due: day, note: String(open.length) } });
 }

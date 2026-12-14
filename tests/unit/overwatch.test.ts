@@ -13,7 +13,6 @@ globalThis.localStorage = {
   length: 0,
 } as Storage;
 
-const { notificationsMock: api } = await import("@/features/notifications/mock");
 const { tasksMock: tasks } = await import("@/features/tasks/mock");
 const { projectsMock: projects } = await import("@/features/projects/mock");
 const { setDbForTests, getDb } = await import("@/mock/db");

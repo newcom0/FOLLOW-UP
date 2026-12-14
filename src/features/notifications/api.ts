@@ -2,6 +2,7 @@
 // `notificationsApi`; the .env switch decides if it is the real server or the demo backend (./mock.ts).
 import { http, lazyApi } from "@/shared/api";
 import type { PushSubscriptionInput } from "@/shared/pwa";
+import type { CheckinSettings } from "@/shared/api/notification-kinds";
 import type { Notification, NotificationPrefs } from "./types";
 
 export interface NotificationsApi {
@@ -11,6 +12,10 @@ export interface NotificationsApi {
   markAllRead(): Promise<void>;
   prefs(): Promise<NotificationPrefs>;
   savePrefs(prefs: NotificationPrefs): Promise<NotificationPrefs>;
+  /** My morning reminder (`GET /notifications/checkin`). */
+  checkin(): Promise<CheckinSettings>;
+  /** Change it (`PUT`): the monitoring officers and the CEO only, 403 for anyone else; 422 on a bad value. */
+  saveCheckin(s: CheckinSettings): Promise<CheckinSettings>;
   /** This device may get push notifications while the app is closed (docs/backend.md, "Push notifications"). */
   addPushSubscription(sub: PushSubscriptionInput): Promise<void>;
   /** This device stops getting them (its push address). */
@@ -32,6 +37,8 @@ export const notificationsHttp: NotificationsApi = {
     const sent = Object.fromEntries(Object.entries(prefs).filter(([k, v]) => !(NEWER_KINDS.includes(k) && v !== false)));
     return data(http.put<NotificationPrefs>("/notifications/preferences", sent));
   },
+  checkin: () => data(http.get<CheckinSettings>("/notifications/checkin")),
+  saveCheckin: (s) => data(http.put<CheckinSettings>("/notifications/checkin", s)),
   addPushSubscription: (sub) => data(http.post<void>("/me/push-subscriptions", sub)),
   removePushSubscription: (endpoint) => data(http.delete<void>("/me/push-subscriptions", { data: { endpoint } })),
 };
