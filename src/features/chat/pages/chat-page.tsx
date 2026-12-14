@@ -1,6 +1,6 @@
 import { arN, W } from "@/shared/lib/count-words";
-import { ArrowRight, MessageSquarePlus, MessagesSquare, Search, UsersRound } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, MessageSquarePlus, MessagesSquare, Search, Settings, Users, UsersRound } from "lucide-react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
 import { useFmt } from "@/shared/lib/i18n";
@@ -20,12 +20,24 @@ import { GroupActions } from "../components/group-actions";
 import { GroupDialog } from "../components/group-dialog";
 import { NewDirectDialog } from "../components/new-direct-dialog";
 import { Thread } from "../components/thread";
-import { canCreateGroupChat, canDeleteForEveryone, chatMatches, chatTitle } from "../rules";
-import type { ChatKind, Conversation } from "../types";
+import { ChannelDialog } from "../components/servers/channel-dialog";
+import { ChannelIcon } from "../components/servers/channel-icon";
+import { CreateServerDialog } from "../components/servers/create-server-dialog";
+import { InviteDialog } from "../components/servers/invite-dialog";
+import { MembersPanel } from "../components/servers/members-panel";
+import { rememberChannel, ServerRail } from "../components/servers/server-rail";
+import { ServerSettings } from "../components/servers/server-settings";
+import { ServerSidebar } from "../components/servers/server-sidebar";
+import { ServerWelcome } from "../components/servers/server-welcome";
+import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canManageServer, chatMatches, chatTitle, serverOf } from "../rules";
+import { channelChat } from "../servers";
+import type { Channel, ChatKind, Conversation, Server } from "../types";
 
 /**
- * The internal chat (/chat and /chat/p-3). On a computer: the list of chats beside the open chat. On a phone: the list,
- * or the open chat with a way back to the list.
+ * The internal chat, laid out like Discord (Yasser, 14 December 2026). On a computer, side by side: the servers (with
+ * "Home" on top), the open server's channels or Home's chats (/chat), the open channel or chat (/chat/c-12, /chat/p-3),
+ * and on a wide screen the channel's members. A server's own page (/chat/s-3) welcomes. On a phone: the servers with
+ * the list, or the open chat with a way back.
  */
 export function ChatPage() {
   const { tr, lang, num } = useFmt();
@@ -33,7 +45,7 @@ export function ChatPage() {
   // The CEO may switch new group chats off (advanced settings).
   const live = useSiteLive();
   const key = useRouteParam("chat");
-  const load = useLoad(() => Promise.all([chatApi.conversations(), authApi.users()]));
+  const load = useLoad(() => Promise.all([chatApi.conversations(), authApi.users(), chatApi.servers()]));
   // The list keeps up with other people's messages while it is shown (the open chat asks more often, thread.tsx).
   usePoll(load.reload, 10_000);
   const [starting, setStarting] = useState(false);
@@ -48,15 +60,36 @@ export function ChatPage() {
     team: tr("محادثة الفريق", "Team chat"),
     direct: tr("محادثة خاصة", "Private chat"),
     group: tr("مجموعة", "Group chat"),
+    channel: tr("قناة", "Channel"),
   };
+  // The servers' windows: a new server, inviting people, the settings, a new or changed channel.
+  const [creating, setCreating] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [channelEdit, setChannelEdit] = useState<{ categoryId?: number | null; channel?: Channel } | null>(null);
+  const [membersShown, setMembersShown] = useState(true);
+  const [madeServer, setMadeServer] = useState<Server>();
 
   const list = load.data?.[0];
   const users = load.data?.[1] ?? [];
+  const loadedServers = load.data?.[2];
+  // A server made a moment ago shows at once, before the list has loaded again with it.
+  const servers = loadedServers && madeServer && !loadedServers.some((x) => x.id === madeServer.id) ? [...loadedServers, madeServer] : loadedServers;
+  // In a server: its own page ("s-3") or one of its channels ("c-12").
+  const inServer = !!key && /^[sc]-/.test(key);
+  const server = servers ? serverOf(servers, key) : undefined;
+  const channel = server?.channels.find((c) => c.key === key);
+  // On a phone the list shows when nothing is open, and on a server's own page (its channels).
+  const listOnPhone = !key || key.startsWith("s-");
   const people = new Map(users.map((u) => [u.id, u]));
   // A group made a moment ago shows at once, before the list has loaded again with it.
   const [made, setMade] = useState<Conversation>();
   if (made && list?.some((c) => c.key === made.key)) setMade(undefined); // the list has it now
-  const open = list?.find((c) => c.key === key) ?? (list && made?.key === key ? made : undefined);
+  const open = inServer ? (server && channel ? channelChat(server, channel) : undefined) : (list?.find((c) => c.key === key) ?? (list && made?.key === key ? made : undefined));
+  // Going back to a server opens the channel last read there.
+  useEffect(() => {
+    if (server && channel) rememberChannel(server.id, channel.key);
+  }, [server, channel]);
   const title = open ? chatTitle(open, people, me.id, lang) : undefined;
   const FILTERS: { kind: ChatKind | "all"; label: string }[] = [
     { kind: "all", label: tr("الكل", "All") },
@@ -69,18 +102,41 @@ export function ChatPage() {
   const filters = FILTERS.filter((f) => f.kind === "all" || list?.some((c) => c.kind === f.kind));
   const shownList = list?.filter((c) => (only === "all" || c.kind === only) && chatMatches(c, search, people, me.id));
   const searching = !!search.trim() || only !== "all";
-  usePageTitle(title ?? tr("المحادثات", "Chats"));
+  usePageTitle(channel ? `#${channel.name} · ${server!.name}` : server ? server.name : (title ?? tr("المحادثات", "Chats")));
+  const manage = !!server && canManageServer(me, server);
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-13.25rem)] md:h-[calc(100dvh-8.5rem)] min-h-[28rem] w-full max-w-6xl flex-col gap-3">
-      <h1 className={cn("text-2xl font-semibold", key && "max-md:sr-only")}>{tr("المحادثات", "Chats")}</h1>
+    <div className="mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[28rem] w-full max-w-[110rem] flex-col gap-3">
+      <h1 className="sr-only">{tr("المحادثات", "Chats")}</h1>
 
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
 
       {load.state.status !== "error" && (
-        <div className="grid min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card max-md:grid-cols-1 md:grid-cols-[19rem_minmax(0,1fr)]">
-          {/* The list: always on a computer; on a phone only when no chat is open. */}
-          <nav aria-label={tr("قائمة المحادثات", "Chat list")} className={cn("flex min-h-0 flex-col border-line md:border-e", key && "max-md:hidden")}>
+        <div className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card">
+          {/* The servers' column and, beside it, Home's chats or the open server's channels: always on a computer; on
+              a phone only when no chat or channel is open. */}
+          <div className={cn("flex min-h-0 shrink-0 border-line bg-card-2 max-md:flex-1 md:w-[calc(4.5rem+17rem)] md:border-e", !listOnPhone && "max-md:hidden")}>
+            <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} />
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-ss-2xl border-s border-t border-line bg-card max-md:rounded-ss-none max-md:border-t-0">
+          {inServer && server && (
+            <ServerSidebar
+              server={server}
+              me={me}
+              active={key}
+              onChanged={load.reload}
+              onInvite={() => setInviting(true)}
+              onSettings={() => setSettings(true)}
+              onNewChannel={(categoryId) => setChannelEdit({ categoryId })}
+              onEditChannel={(c) => setChannelEdit({ channel: c })}
+            />
+          )}
+          {inServer && !server && (
+            <div className="m-auto p-6 text-center text-sm text-muted">
+              {servers ? tr("لم يُعثر على الخادم.", "Server not found.") : <MessagesSquare size={24} aria-hidden="true" className="text-faint" />}
+            </div>
+          )}
+          {!inServer && (
+          <nav aria-label={tr("قائمة المحادثات", "Chat list")} className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
               <span className="flex-1 text-sm font-medium text-muted">{list ? tr(`${num(list.length)} محادثة`, `${num(list.length)} chats`) : " "}</span>
               {canCreateGroupChat(me) && featureOn(live, "group_chats", me.role) && roleAllows(live, me, "create_group_chat") && (
@@ -105,7 +161,7 @@ export function ChatPage() {
                     onKeyDown={(e) => {
                       if (e.key === "Escape") setSearch("");
                     }}
-                    placeholder={tr("ابحث باسم مجموعة أو فريق أو شخص", "Search by group, team or person")}
+                    placeholder={tr("ابحث في المحادثات", "Search the chats")}
                     className="h-9 w-full rounded-lg border border-line bg-card-2 ps-9 pe-3 text-sm outline-none placeholder:text-faint focus:border-accent focus:bg-card focus:ring-2 focus:ring-accent-soft"
                   />
                 </label>
@@ -159,9 +215,13 @@ export function ChatPage() {
               </p>
             </div>
           </nav>
+          )}
+            </div>
+          </div>
 
-          {/* The open chat. */}
-          <section aria-label={title ?? tr("المحادثة", "Chat")} className={cn("flex min-h-0 flex-col", !key && "max-md:hidden")}>
+          {/* The open chat or channel, or a server's welcome page. */}
+          <section aria-label={channel ? `#${channel.name}` : (title ?? server?.name ?? tr("المحادثة", "Chat"))} className={cn("flex min-h-0 min-w-0 flex-1 flex-col", listOnPhone && "max-md:hidden")}>
+            {server && key?.startsWith("s-") && <ServerWelcome server={server} me={me} onInvite={() => setInviting(true)} onSettings={() => setSettings(true)} />}
             {!key && (
               <div className="m-auto p-6">
                 <Empty
@@ -170,7 +230,7 @@ export function ChatPage() {
                 />
               </div>
             )}
-            {key && list && !open && (
+            {key && !key.startsWith("s-") && list && servers && !open && (
               <div className="m-auto p-6">
                 <Empty
                   title={tr("لم يُعثر على المحادثة", "Chat not found")}
@@ -185,12 +245,37 @@ export function ChatPage() {
             )}
             {open && (
               <>
-                <header className="flex items-center gap-2 border-b border-line px-3 py-2">
-                  <Link href="/chat" aria-label={tr("رجوع إلى المحادثات", "Back to the chats")} className="rounded-lg p-1.5 text-muted hover:bg-chip md:hidden">
+                <header className="flex min-h-12 items-center gap-2 border-b border-line px-3 py-2">
+                  <Link
+                    href={server ? `/chat/s-${server.id}` : "/chat"}
+                    aria-label={server ? tr(`رجوع إلى قنوات ${server.name}`, `Back to ${server.name}'s channels`) : tr("رجوع إلى المحادثات", "Back to the chats")}
+                    className="rounded-lg p-1.5 text-muted hover:bg-chip md:hidden"
+                  >
                     <ArrowRight size={18} aria-hidden="true" className="ltr:-scale-x-100" />
                   </Link>
                   {/* The name and the faces are one button: the chat's details and its members (and from there its
                       project, team or person). */}
+                  {channel ? (
+                    <button
+                      type="button"
+                      onClick={() => setInfo({})}
+                      aria-label={tr(`معلومات القناة #${channel.name}`, `About #${channel.name}`)}
+                      className="-my-1 flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
+                    >
+                      <ChannelIcon channel={channel} size={20} className="shrink-0 text-faint" />
+                      <span dir="auto" className="shrink-0 truncate font-semibold max-sm:min-w-0 max-sm:shrink">
+                        {channel.name}
+                      </span>
+                      {channel.topic && (
+                        <>
+                          <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line-strong max-sm:hidden" />
+                          <span dir="auto" className="min-w-0 truncate text-sm text-muted max-sm:hidden">
+                            {channel.topic}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  ) : (
                   <button
                     type="button"
                     onClick={() => setInfo({})}
@@ -211,22 +296,44 @@ export function ChatPage() {
                       <AvatarStack users={open.member_ids.flatMap((id) => people.get(id) ?? [])} max={4} />
                     </span>
                   </button>
+                  )}
                   <MuteButton chat={open} onChanged={load.reload} />
                   {open.kind === "group" && <GroupActions group={open} people={users} me={me} />}
+                  {channel && manage && (
+                    <IconButton label={tr(`إعدادات #${channel.name}`, `#${channel.name} settings`)} onClick={() => setChannelEdit({ channel })} className="bg-transparent">
+                      <Settings size={18} aria-hidden="true" />
+                    </IconButton>
+                  )}
+                  {channel && (
+                    <IconButton
+                      label={membersShown ? tr("أخفِ قائمة الأعضاء", "Hide the member list") : tr("اعرض قائمة الأعضاء", "Show the member list")}
+                      aria-pressed={membersShown}
+                      onClick={() => setMembersShown(!membersShown)}
+                      className={cn("bg-transparent max-lg:hidden", membersShown && "text-text")}
+                    >
+                      <Users size={18} aria-hidden="true" />
+                    </IconButton>
+                  )}
                 </header>
                 {info && <ChatInfo key={`info-${open.key}`} start={info} onClose={() => setInfo(null)} chat={open} title={title ?? ""} kindLabel={KIND[open.kind]} people={people} me={me} />}
-                <Thread
-                  key={open.key}
-                  chatKey={open.key}
-                  people={people}
-                  members={open.member_ids.flatMap((id) => people.get(id) ?? [])}
-                  me={me}
-                  canDeleteAll={canDeleteForEveryone(me, open)}
-                  onShowFrom={(id) => setInfo({ tab: "media", from: id })}
-                />
+                <div className="flex min-h-0 flex-1">
+                  <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <Thread
+                      key={open.key}
+                      chatKey={open.key}
+                      people={people}
+                      members={open.member_ids.flatMap((id) => people.get(id) ?? [])}
+                      me={me}
+                      canDeleteAll={canDeleteForEveryone(me, open)}
+                      onShowFrom={(id) => setInfo({ tab: "media", from: id })}
+                      placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : undefined}
+                    />
+                  </div>
+                  {server && channel && membersShown && <MembersPanel ids={open.member_ids} ownerId={server.owner_id} people={people} />}
+                </div>
               </>
             )}
-            {key && !list && (
+            {key && (!list || !servers) && !open && (
               <div className="m-auto text-faint">
                 <MessagesSquare size={28} aria-hidden="true" />
               </div>
@@ -237,6 +344,22 @@ export function ChatPage() {
 
       <NewDirectDialog open={starting} onClose={() => setStarting(false)} people={users} me={me.id} />
       <GroupDialog open={grouping} onClose={() => setGrouping(false)} people={users} me={me.id} onCreated={setMade} />
+      <CreateServerDialog open={creating} onClose={() => setCreating(false)} me={me} onCreated={(s) => (setMadeServer(s), load.reload())} />
+      {server && (
+        <>
+          <InviteDialog open={inviting} onClose={() => setInviting(false)} server={server} people={users} onSaved={load.reload} />
+          <ChannelDialog
+            open={!!channelEdit}
+            onClose={() => setChannelEdit(null)}
+            server={server}
+            categoryId={channelEdit?.categoryId}
+            channel={channelEdit?.channel}
+            people={people}
+            onSaved={load.reload}
+          />
+          {manage && <ServerSettings key={server.id} server={server} open={settings} onClose={() => setSettings(false)} onChanged={load.reload} />}
+        </>
+      )}
     </div>
   );
 }

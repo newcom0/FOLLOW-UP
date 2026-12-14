@@ -5,7 +5,7 @@ import type { Announcement } from "@/features/announcements";
 import type { Attachment } from "@/features/attachments";
 import type { Bug, BugEvent } from "@/features/bugs";
 import type { StoredCelebration } from "@/features/celebrations";
-import type { Message } from "@/features/chat";
+import type { Message, ServerBanner } from "@/features/chat";
 import type { Criteria, Review } from "@/features/performance";
 import type { AuditEntry, SessionRecord, Settings } from "@/features/admin";
 import type { GithubItem, GithubSettings } from "@/features/github";
@@ -124,6 +124,10 @@ export interface MockDb {
   /** Group chats: a name, the people in it, and who manages it (`created_by`). */
   groups: { id: number; name: string; created_by: number; member_ids: number[]; created_at: string }[];
   messages: Omit<Message, "files">[];
+  /** Servers like Discord's (docs/backend.md section 11b): their categories and channels are kept apart, by id. */
+  servers: { id: number; name: string; icon_url?: string; banner: ServerBanner; owner_id: number; member_ids: number[]; created_at: string }[];
+  server_categories: { id: number; server_id: number; name: string; position: number }[];
+  channels: { id: number; server_id: number; category_id: number | null; name: string; kind: "text" | "voice"; topic?: string; private: boolean; member_ids: number[]; position: number; created_at: string }[];
   /** The last message each person has read in each chat. */
   chat_reads: { chat: string; user_id: number; last_id: number }[];
   /** Messages a person deleted for themself only ("delete for me"). */
@@ -166,7 +170,7 @@ export interface MockDb {
   seq: {
     project: number; task: number; comment: number; event: number; phase: number; sprint: number; project_event: number; notification: number;
     attachment: number; announcement: number; bug: number; bug_event: number; direct: number; group: number; message: number; template: number; review: number; audit: number; team: number;
-    note: number; advanced_change: number; rating: number;
+    note: number; advanced_change: number; rating: number; server: number; category: number; channel: number;
   };
 }
 
@@ -453,6 +457,19 @@ export function seed(now = new Date()): MockDb {
   const msg = (chat: string, author_id: number, body: string, when: string, extra: Partial<Message> = {}) => ({
     id: ++messageId, chat, author_id, body, mentions: [], created_at: when, ...extra,
   });
+  // One server (like Discord's): Ahmed's "Booking platform studio", with Mustafa, Sara, Ali and Zainab in it. Two
+  // categories; #general has a few messages; #leads is private to Ahmed and Mustafa.
+  const servers: MockDb["servers"] = [{ id: 1, name: "استوديو منصة الحجز", banner: "rose", owner_id: 2, member_ids: [2, 4, 5, 6, 7], created_at: at(3, 9) }];
+  const server_categories: MockDb["server_categories"] = [
+    { id: 1, server_id: 1, name: "القنوات النصية", position: 0 },
+    { id: 2, server_id: 1, name: "الإطلاق", position: 1 },
+  ];
+  const channels: MockDb["channels"] = [
+    { id: 1, server_id: 1, category_id: 1, name: "عام", kind: "text", topic: "كل ما يخص المنصة، وأسئلة الفريق اليومية", private: false, member_ids: [], position: 0, created_at: at(3, 9) },
+    { id: 2, server_id: 1, category_id: 1, name: "أفكار", kind: "text", private: false, member_ids: [], position: 1, created_at: at(3, 9) },
+    { id: 3, server_id: 1, category_id: 2, name: "خطة-الإطلاق", kind: "text", topic: "مواعيد الإطلاق وما بقي قبله", private: false, member_ids: [], position: 0, created_at: at(3, 9) },
+    { id: 4, server_id: 1, category_id: 2, name: "القادة", kind: "text", private: true, member_ids: [4], position: 1, created_at: at(3, 9) },
+  ];
   const messages: MockDb["messages"] = [
     msg("p-1", 2, "صباح الخير. نبدأ اليوم الدورة 4، الأولوية لربط اللوحة بالخادم.", at(2, 9)),
     msg("p-1", 4, "تمام. سأراجع نقاط الاتصال مع علي قبل الظهر.", at(2, 10)),
@@ -464,6 +481,12 @@ export function seed(now = new Date()): MockDb {
     msg("g-1", 2, "شكراً هدى. الدورة الحالية تنتهي الخميس، والتأخير الوحيد في ربط اللوحة.", at(1, 9, 15)),
     msg("g-1", 4, "أنهى الفريق نقاط الاتصال، وبقيت التجربة على الهاتف.", at(1, 13), { reactions: [{ emoji: "👍", user_ids: [3, 2] }] }),
     msg("g-1", 1, "جيد. أريد ملخصاً قصيراً قبل اجتماع الإدارة يوم الأحد.", at(0, 8, 45)),
+    // The server's channels (after the others, so the older chats keep their message numbers).
+    msg("c-1", 2, "أهلاً بالجميع في خادم المنصة. هنا نتكلم في كل ما يخصها، ولكل موضوع قناته.", at(3, 9, 5)),
+    msg("c-1", 5, "رائع، شكراً أحمد.", at(3, 9, 7)),
+    msg("c-1", 5, "هل نضع روابط التصاميم في #أفكار؟", at(3, 9, 8)),
+    msg("c-1", 2, "نعم، وكل ما يخص موعد الإطلاق في #خطة-الإطلاق.", at(3, 9, 12)),
+    msg("c-3", 4, "الإطلاق التجريبي يوم الخميس القادم إن شاء الله.", at(2, 13)),
   ];
   const chat_reads = [
     { chat: "p-1", user_id: 5, last_id: 2 },
@@ -671,7 +694,7 @@ export function seed(now = new Date()): MockDb {
   return {
     monitor_notes, ratings,
     users, projects, sprints, tasks, comments, events, project_events, project_notes, notifications, notification_prefs: {}, attachments,
-    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
+    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, servers, server_categories, channels, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
     seq: {
@@ -679,6 +702,7 @@ export function seed(now = new Date()): MockDb {
       project_event: projectEventId, notification: notificationId, attachment: attachments.length, announcement: announcements.length,
       bug: bugs.length, bug_event: bugEventId, direct: directs.length, group: groups.length, message: messageId, template: templates.length, review: reviews.length, audit: audit.length, team: teams.length,
       note: monitor_notes.length, advanced_change: 0, rating: ratings.length,
+      server: servers.length, category: server_categories.length, channel: channels.length,
     },
   };
 }

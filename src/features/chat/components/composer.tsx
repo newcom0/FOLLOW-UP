@@ -36,6 +36,7 @@ export function Composer({
   replyTo,
   replyName,
   onCancelReply,
+  placeholder,
 }: {
   chatKey: ChatKey;
   members: User[];
@@ -45,6 +46,7 @@ export function Composer({
   replyTo?: Message;
   replyName?: string;
   onCancelReply: () => void;
+  placeholder?: string;
 }) {
   const { tr, lang } = useFmt();
   const [text, setText] = useState("");
@@ -283,7 +285,7 @@ export function Composer({
   const showMic = voiceOn && ((!text.trim() && attached.length === 0) || voiceState === "recording" || voiceState === "asking");
 
   return (
-    <div className={cn("relative flex flex-col gap-2 border-t border-line p-3 transition-colors", dropping && "bg-accent-soft")}>
+    <div className={cn("relative flex flex-col gap-2 px-3 pt-1 pb-3 transition-colors", dropping && "bg-accent-soft")}>
       {dropping && (
         <p aria-hidden="true" className="pointer-events-none absolute inset-1 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-card/90 text-sm font-medium text-accent-ink">
           {tr("أفلت الملفات هنا لإرفاقها", "Drop the files here to attach them")}
@@ -318,7 +320,8 @@ export function Composer({
       <p role="status" className="sr-only">
         {voiceState === "recording" ? tr("بدأ التسجيل", "Recording started") : voiceState === "preview" && rec.take ? tr(`التسجيل جاهز، مدته ${spokenDuration(rec.take.duration_s, "ar")}`, `Recording ready, ${spokenDuration(rec.take.duration_s, "en")}`) : ""}
       </p>
-      <div className="relative flex items-end gap-2">
+      {/* One bar, like Discord's: the buttons, the text and the send button (or the microphone) inside it. */}
+      <div className="relative flex items-end gap-1 rounded-xl border border-line bg-card-2 p-1 transition-colors focus-within:border-accent/60 focus-within:bg-card">
         {choices.length > 0 && (
           <ul role="listbox" aria-label={tr("اختر من تذكره", "Choose who to mention")} className="absolute start-0 bottom-full z-10 mb-1 w-64 rounded-xl border border-line bg-card p-1 shadow-lg">
             {choices.map((u, i) => (
@@ -383,7 +386,7 @@ export function Composer({
               rows={1}
               maxLength={L.body}
               value={text}
-              placeholder={tr("اكتب رسالة… استخدم @ لذكر زميل", "Write a message… use @ to mention someone")}
+              placeholder={placeholder ?? tr("اكتب رسالة… استخدم @ لذكر زميل", "Write a message… use @ to mention someone")}
               onChange={(e) => {
                 setText(e.target.value);
                 rec.clearProblem();
@@ -412,7 +415,7 @@ export function Composer({
                 }
                 if (e.key === "Escape") setQuery(null);
               }}
-              className="max-h-40 min-h-10 flex-1 resize-y rounded-xl border border-line bg-card px-3 py-2.5 text-sm outline-none placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent-soft"
+              className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent field-sizing-content px-2 py-2.5 text-sm outline-none placeholder:text-faint"
             />
           </>
         )}
@@ -428,7 +431,7 @@ export function Composer({
             onDrag={setDrag}
           />
         ) : (
-          <IconButton key="send" label={tr("أرسل", "Send")} onClick={send} disabled={busy || (!text.trim() && !attached.length)} className="size-10 bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-50">
+          <IconButton key="send" label={tr("أرسل", "Send")} onClick={send} disabled={busy || (!text.trim() && !attached.length)} className="size-10 shrink-0 rounded-full bg-accent text-on-accent shadow-sm hover:bg-accent-hover disabled:opacity-50">
             <Send size={17} aria-hidden="true" className="rtl:-scale-x-100" />
           </IconButton>
         )}

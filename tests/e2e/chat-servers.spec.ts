@@ -1,0 +1,83 @@
+import { expect, test, type Page } from "@playwright/test";
+import { signInAs } from "./helpers";
+
+// Servers and channels in the chat, like Discord (Yasser, 14 December 2026).
+const servers = (page: Page) => page.getByRole("navigation", { name: "الخوادم" });
+const channels = (page: Page, server: string) => page.getByRole("navigation", { name: `قنوات ${server}` });
+
+test("Mustafa makes a server: it opens on #general, he adds a channel and a person, and writes in it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the making steps are the same on a phone; the phone layout is checked below");
+  await signInAs(page, /مصطفى جواد/);
+  await page.goto("/chat");
+  await servers(page).getByRole("button", { name: "أضف خادماً" }).click();
+  const make = page.getByRole("dialog", { name: "خصّص خادمك" });
+  await expect(make.getByLabel(/اسم الخادم/)).toHaveValue("خادم مصطفى");
+  await make.getByLabel(/اسم الخادم/).fill("فريق التطوير");
+  await make.getByRole("button", { name: "أنشئ", exact: true }).click();
+  await expect(page).toHaveURL(/\/chat\/c-\d+$/);
+  await expect(servers(page).getByRole("link", { name: "فريق التطوير" })).toHaveAttribute("aria-current", "page");
+  await expect(channels(page, "فريق التطوير").getByRole("link", { name: /عام/ })).toHaveAttribute("aria-current", "page");
+
+  // A new channel in the first category: its name is written the channel way.
+  await page.getByRole("button", { name: "أنشئ قناة في القنوات النصية" }).click();
+  const create = page.getByRole("dialog", { name: /أنشئ قناة/ });
+  await expect(create.getByRole("radio", { name: /صوتية/ })).toBeDisabled();
+  await create.getByLabel("اسم القناة").fill("Code Review");
+  await create.getByRole("button", { name: "أنشئ القناة" }).click();
+  await expect(page.getByRole("link", { name: /code-review/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByLabel("اكتب رسالة")).toHaveAttribute("placeholder", "اكتب في #code-review");
+
+  // Invite Sara from the server's menu.
+  await page.getByRole("button", { name: "فريق التطوير" }).first().click();
+  await page.getByRole("menuitem", { name: "ادعُ زملاءك" }).click();
+  const invite = page.getByRole("dialog", { name: /ادعُ زملاءك/ });
+  await invite.getByRole("checkbox", { name: /سارة علي/ }).check();
+  await invite.getByRole("button", { name: "أضفهم" }).click();
+  await expect(page.getByRole("complementary", { name: "أعضاء القناة" }).getByText("سارة علي")).toBeVisible();
+
+  await page.getByLabel("اكتب رسالة").fill("أهلاً بكم في قناة المراجعة");
+  await page.getByLabel("اكتب رسالة").press("Enter");
+  await expect(page.getByText("أهلاً بكم في قناة المراجعة")).toBeVisible();
+});
+
+test("an employee sees the server's channels but not its private one, and can't add servers or channels", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/s-1");
+  const list = channels(page, "استوديو منصة الحجز");
+  await expect(list.getByRole("link", { name: /عام/ })).toBeVisible();
+  await expect(list.getByRole("link", { name: /القادة/ })).toHaveCount(0);
+  await expect(servers(page).getByRole("button", { name: "أضف خادماً" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /أنشئ قناة في/ })).toHaveCount(0);
+  // Her menu has only "Leave server".
+  await page.getByRole("button", { name: "استوديو منصة الحجز" }).first().click();
+  await expect(page.getByRole("menuitem")).toHaveText(["غادر الخادم"]);
+  // A channel she can't see is like one that doesn't exist.
+  await page.goto("/chat/c-4");
+  await expect(page.getByText("لم يُعثر على المحادثة")).toBeVisible();
+});
+
+test("the owner renames the server and picks a banner in its settings; Escape closes them", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the settings are checked on a computer");
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/c-1");
+  await page.getByRole("button", { name: "استوديو منصة الحجز" }).first().click();
+  await page.getByRole("menuitem", { name: "إعدادات الخادم" }).click();
+  await page.getByLabel("الاسم", { exact: true }).fill("استوديو الحجز");
+  await page.getByRole("radio", { name: "سماوي" }).click();
+  await page.getByRole("button", { name: "احفظ التغييرات" }).click();
+  await expect(page.getByRole("region", { name: "تغييرات غير محفوظة" })).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(servers(page).getByRole("link", { name: "استوديو الحجز" })).toBeVisible();
+});
+
+test("on a phone: the server's channels, then the channel with a way back", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/s-1");
+  await channels(page, "استوديو منصة الحجز").getByRole("link", { name: /عام/ }).click();
+  await expect(channels(page, "استوديو منصة الحجز")).toBeHidden();
+  await expect(page.getByText("أهلاً بالجميع في خادم المنصة", { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole("link", { name: "رجوع إلى قنوات استوديو منصة الحجز" }).click();
+  await expect(channels(page, "استوديو منصة الحجز")).toBeVisible();
+});
