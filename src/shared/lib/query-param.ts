@@ -11,12 +11,13 @@ const TYPING_MS = 1000;
 /**
  * One value from the address. `allowed` (optional) keeps it to known values: anything else reads as the fallback.
  * Setting it adds a history step, so the back arrow returns to the view, tab or filter before (Yasser, 14 December
- * 2026: "tabs should be steps"); changes of the same key within a second replace that step (typing). The fallback
- * removes it from the address, for a clean one.
+ * 2026: "tabs should be steps"); a free value (no `allowed` list) changed again within a second replaces that step
+ * (typing a search). The fallback removes it from the address, for a clean one.
  */
 export function useQueryParam<T extends string = string>(key: string, fallback: T, allowed?: readonly T[]): [T, (value: T) => void] {
   const v = useSearchParams().get(key);
   const value = v === null || (allowed && !allowed.includes(v as T)) ? fallback : (v as T);
+  const free = !allowed;
   const set = useCallback(
     (next: T) => {
       const url = new URL(window.location.href);
@@ -24,12 +25,13 @@ export function useQueryParam<T extends string = string>(key: string, fallback: 
       else url.searchParams.set(key, next);
       if (url.href === window.location.href) return;
       const now = Date.now();
-      const typing = now - (lastSet.get(key) ?? 0) < TYPING_MS;
+      // Typing: a free value (a search, no `allowed` list) changed again within a second. A tab is always a step.
+      const typing = free && now - (lastSet.get(key) ?? 0) < TYPING_MS;
       lastSet.set(key, now);
       if (typing) window.history.replaceState(null, "", url);
       else window.history.pushState(null, "", url);
     },
-    [key, fallback],
+    [key, fallback, free],
   );
   return [value, set];
 }
