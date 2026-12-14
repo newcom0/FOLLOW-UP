@@ -23,7 +23,7 @@ export const PREF_GROUPS: PrefGroup[] = [
     en: "Tasks",
     hint_ar: "الإسناد، وتغيير الحالة والمواعيد، والتأخير.",
     hint_en: "Assigning, status and date changes, and lateness.",
-    keys: ["task_assigned", "task_status", "task_due_changed", "task_due_soon", "task_overdue", "dependency_done", "github_pr_merged"],
+    keys: ["task_assigned", "task_status", "task_due_changed", "task_due_soon", "task_overdue", "dependency_done", "github_pr_merged", "daily_checkin"],
   },
   { id: "approvals", ar: "الاعتماد", en: "Approvals", hint_ar: "طلبات اعتماد إكمال المهام وقراراتها.", hint_en: "Requests to approve finished tasks, and the decisions.", keys: ["approval_requested", "approval_decided"] },
   { id: "projects", ar: "المشاريع", en: "Projects", hint_ar: "إضافتك إلى مشروع، وتغيير مسؤوله أو خطته.", hint_en: "Being added to a project, and changes to its lead or plan.", keys: ["project_added", "project_pm", "project_plan", "watch_task_created", "watch_task_done"] },

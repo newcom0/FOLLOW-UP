@@ -658,6 +658,7 @@ a kind the person turned off isn't sent (unless it is required). Each person rea
 | `team_rated` | a team gets a quick rating that isn't private, or one is made visible (`team_id`; data: `team_name`, `team_name_en`, `score`, `note` = the reason's start) | the team's leader (section 21) |
 | `person_rated` | a person gets a quick rating that isn't private, or one is made visible (data: `score`, `note` = the reason's start) | that person (section 21) |
 | `watch_task_created` | a task is created in a project (data: the task's words) | everyone with **Overwatch** on in that project (section 7.1) |
+| `daily_checkin` | the morning reminder: "check your tasks and add the new ones" (data: `due` = the day, `note` = how many open projects) | everyone in an open project, every day at 10:00 (section 7.2). **Required** |
 | `watch_task_done` | a task in that project becomes done: moved to a done status, or its completion approved | the same (section 7.1) |
 
 **Reminders** (`task_due_soon`, `task_overdue`, and the birthdays of section 20) come from the calendar, not from an action: the real server should make
@@ -681,6 +682,22 @@ completed". A switch on the project's page, **for the person themselves**: anyon
 - While on, the person gets `watch_task_created` and `watch_task_done` for that project (the table above), never for their own
   action, and like any kind they can turn those two off in their preferences. Not required.
 - When someone leaves the project or loses sight of it, drop their pair.
+
+### 7.2 The morning reminder (14 December 2026)
+
+Yasser: "for anyone in an open project, the site sends them a notification every day at 10 am reminding them to check tasks
+and make new ones; monitor and CEO can turn it off for themselves or change the period".
+
+- **Who:** every active person who is the manager or a member of a project that is not `done` (planned, active or paused),
+  plus every active `monitor` and the `ceo` while any project is open (they follow every project). Never the system admin.
+- **When:** a scheduled job, **once a day at 10:00 Asia/Baghdad**. One `daily_checkin` per person per day; `data.due` = that day,
+  `data.note` = how many open projects they are in. It opens `/my-tasks` (the projects page for the monitor and the CEO).
+- **Required** for everyone: not in the ordinary preferences (`daily_checkin: false` there → 422).
+- **The monitor's and the CEO's own setting:** `GET /notifications/checkin` → `{on, every_days, hour}` (default
+  `{on: true, every_days: 1, hour: 10}`); `PUT /notifications/checkin` with the same shape. `every_days` ∈ 1, 2, 3, 7;
+  `hour` 0–23 (the site offers 7–16). Anyone else → 403 (they always get the default). Bad values → 422 on that field.
+  With `on: false` they get none; otherwise one at `hour` once `every_days` days have passed since the last one.
+- The demo makes it when the list is read (the open app reads it every 30 s), from the hour on.
 
 Live updates: the bell should update without a reload. Today the site refreshes when this browser saves something, and the
 open app asks `GET /notifications` and `GET /chats` again **every 30 seconds** (to ring and show a system notification for
