@@ -9,7 +9,7 @@ import { canChangePm, PROJECT_LIMITS as L, mayRunProject } from "../../rules";
 import type { Project, ProjectPatch } from "../../types";
 import { FormError } from "../form-error";
 import { ProjectFields } from "../project-fields";
-import { valuesOf, type ProjectValues } from "../project-values";
+import { endOf, valuesOf, type ProjectValues } from "../project-values";
 
 /** The project's main fields. A change to the plan (dates) or the state asks why; the reason goes into the history. */
 export function DetailsTab({ project, user, people }: { project: Project; user: User; people: User[] }) {
@@ -19,7 +19,7 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
   const { busy, errors, formError, save } = useSave();
   const set = <K extends keyof ProjectValues>(k: K, value: ProjectValues[K]) => setV((old) => ({ ...old, [k]: value }));
 
-  const planChanged = v.start !== project.start || v.end !== project.end;
+  const planChanged = v.start !== project.start || endOf(v) !== (project.end ?? "");
   const stateChanged = v.state !== project.state;
   const started = project.start <= today();
 
@@ -31,7 +31,8 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
       // Only a new leader is sent: the same one again is no change (and a CEO who leads it would not pass the check).
       ...(Number(v.pm_id) !== project.pm_id ? { pm_id: Number(v.pm_id) } : {}),
       start: v.start,
-      end: v.end,
+      // "" takes the deadline away (the box unticked).
+      end: endOf(v),
       priority: v.priority,
       uses_sprints: v.uses_sprints,
       state: v.state,

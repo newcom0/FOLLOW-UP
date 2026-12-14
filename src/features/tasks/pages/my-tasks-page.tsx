@@ -11,6 +11,7 @@ import { daysBetween, today as todayIso } from "@/shared/lib/utils";
 import { Empty, ErrorBox, Greeting, LoadingBlock, PriorityPill, Skeleton, StatusPill } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { MySummary, MySummarySkeleton, type ListPlace } from "../components/my-summary";
+import { TaskTimes } from "../components/task-times";
 import { statusOf } from "../rules";
 import type { Task } from "../types";
 
@@ -133,6 +134,7 @@ function MyTasks({ tasks, projects }: { tasks: Task[]; projects: ProjectSummary[
                           <span dir="ltr">{t.code}</span> · {p ? (lang === "en" && p.name_en ? p.name_en : p.name) : ""}
                         </span>
                         <span className="font-medium">{t.title}</span>
+                        <TaskTimes task={t} className="mt-0.5" />
                       </span>
                       <span className="flex flex-wrap items-center gap-2">
                         {status && <StatusPill status={status} />}

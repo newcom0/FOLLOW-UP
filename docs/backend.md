@@ -42,7 +42,9 @@ the front end's 126 calls** are there (the 5 request and sharing calls, the 9 ra
 | The trial mark («تجريبي») on teams (it replaces the trial teams calls, which are gone) | `trial` on `Team`, `POST /admin/teams` and `PATCH /admin/teams/:id`: set by the `monitor` and the `ceo` only | 14, 24 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
-Also on existing calls: `User` gets `avatar_url` (19), `custom_role` (17.1), `birth_date` and `birthday` (20), and `special_member`, `badge` and `banner` (21.1); `Notification` gets `team_id` and the kinds `team_rated`, `person_rated` (7, 21); the audit log gets `rating_changed`, `rating_deleted` (14); the custom roles' actions get `give_ratings` (17.1); `GET /admin/users` gets `created_at` and `GET /admin/health` gets `storage`, `storage_quota_bytes`, `backup` and `server_version` (14.3); error codes `FEATURE_OFF` (403) and
+Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
+December 2026); `Task` gets `moved_at`, a new task always gets a `start` day, and the task history gets the
+kind `start` and the start day on `created` (4, 14 December 2026); `User` gets `avatar_url` (19), `custom_role` (17.1), `birth_date` and `birthday` (20), and `special_member`, `badge` and `banner` (21.1); `Notification` gets `team_id` and the kinds `team_rated`, `person_rated` (7, 21); the audit log gets `rating_changed`, `rating_deleted` (14); the custom roles' actions get `give_ratings` (17.1); `GET /admin/users` gets `created_at` and `GET /admin/health` gets `storage`, `storage_quota_bytes`, `backup` and `server_version` (14.3); error codes `FEATURE_OFF` (403) and
 `READ_ONLY` (423) (17); `POST /projects` is allowed to the `monitor` too, who sends `pm_id` (2); `POST /chats/direct`
 with the CEO as the other person is 403 for every job **except the `monitor`** (16); requests (`kind: "request"`) come from
 every job except the CEO and **reach the monitoring officer first** (16, since 22 November 2026); the `pm` job is now
@@ -325,24 +327,57 @@ bring people in as before. Editing, approving and dependencies stay the managers
 - A new task starts in the project's first status, or a given one that is **not** blocked or done (422 on `status`).
 - `code` is made by the server (`TSK-…`), unique.
 - Edits log one event per changed field: `title`, `description` (without the texts), `assignee` (ids),
-  `priority`, `due` (old and new days, with `due_note` as `note`, the reason for the change). An unchanged field logs nothing.
+  `priority`, `due` (old and new days, with `due_note` as `note`, the reason for the change), `start` (old and new
+  days, 14 December 2026). An unchanged field logs nothing.
 - **The timeline** (29 November 2026, the project page's "Timeline" tab, `?view=timeline`) draws each task from `start` to
   `due` and needs **no new call**. Dragging a bar sends the ordinary `PATCH /tasks/:id` with `start`, `due` or both in one
   body (moving a whole bar changes both). The same rules apply: managers only, the `change_due` permission when `due`
   changes (§17.1), `due` not before `start`, and a `due` change logs `due` and tells the assignee (`task_due_changed`).
-  `start` alone may change without logging an event.
+  A `start` change logs `start` (since 14 December 2026, see "Start day, made and moved" below), with no notification.
   Like Jira (30 November 2026) it also uses, still with **no new call**: `POST /projects/:id/tasks` with only `title`,
   `priority` and the group's `phase_id` / `assignee_id` / `sprint_id` ("+ Task" in a group: a task with no days);
   `PATCH /tasks/:id {start, due}` (a click on an empty row schedules it for 5 days); `PATCH /tasks/:id {assignee_id}`
   and the status change from the side panel; `PUT /tasks/:id/dependencies` (a link drawn from bar to bar, or removed from
   an arrow), with the same checks: no loop, at most 10, same project.
 
+**Optional due day** (the client, 14 December 2026: "the limit date should have a button near it, if ticked it enables
+us to write a date"). `due` was already optional on tasks; the form now has a tick box next to it ("لها موعد تسليم").
+Unticked, a new task is sent without `due`, and an edit sends `due: ""` (or `null`), which **takes the due day away**
+(logs `due` with `to` left out, and `task_due_changed` as before). A task without `due` is never late. No new call.
+
+**The open count on "All tasks"** (14 December 2026): the board's "كل المهام" tab shows how many of the project's tasks
+are open (not in a `done`-family status), from the same `GET /projects/:id/tasks` list. No new call.
+
+**Start day, made and moved** (the client, 14 December 2026: "when I make a task it always has a starting date, the
+day I started it, and every task shows when it was created and when it moved, with a log"):
+
+- **`start` on a new task.** The site fills the form with today **in the person's own time zone** and always sends
+  `start` on `POST /projects/:id/tasks`; the person may choose another day. If a call leaves it out, the server sets
+  the day the task is made, in the company's time zone (`Asia/Baghdad`); when `due` is earlier than that day, `start` =
+  `due` (so `due` is never before `start`). Tasks made from a project template (§6) keep no days, as before.
+- **`start` can move, not be emptied.** `PATCH /tasks/:id {start: ""}` (or `null`) on a task that has a `start` →
+  **422 on `start`** ("اختر تاريخ البدء." / "Choose the start date."). A task without one (made before this rule, or
+  from a template) may stay without one. A change logs `start` with the old and new days (`from` / `to`).
+- **`Task.moved_at`** (new, ISO 8601 time): when the task last **changed status** (moved to another column). Set to
+  `created_at` when the task is made (the very same value), and to the time of the change each time the status really
+  changes: `POST /tasks/:id/status` that moves it (events `status`, `blocked`, `unblocked`, `approved`), and
+  `POST /tasks/:id/approval` (both `approve: true` and sending back). **Not** changed by an approval request (the status
+  stays), the same status, comments or other edits (those change `updated_at` only). Old tasks: fill it once from
+  the history (the latest `status`/`blocked`/`unblocked`/`approved`/`rejected` event, else `created_at`). Until the
+  server sends it, the site shows `created_at` and "not moved yet", so nothing breaks.
+- **`created_at` must be sent** on every `Task` (the site shows it with the time, on the card, the "My tasks" row and the
+  task page).
+- **The log is the existing history** (`GET /tasks/:id/history`), no new call: the `created` event now carries the
+  start day in `to` (`"2026-12-14"`), and the new kind `start`. The site shows each line as who + what + the date and
+  time + how long ago, in Arabic and English. The rules: `defaultStart`, `movedAt`, `hasMoved`, `MOVE_KINDS` and
+  `movedAtFrom` in `src/features/tasks/rules.ts`; tests: `tests/unit/task-times.test.ts`.
+
 **Comments** (`POST /tasks/:id/comments {body, mentions?}`): trimmed, not empty, ≤ 2000 letters (422 on `body`); log `comment`. `mentions`: user ids called with @ (29 November 2026); keep only the project's **PM and members**, never the writer, and store them on the comment (`TaskComment.mentions`, left out when empty).
 
 **History** (`GET /tasks/:id/history`): every event `{id, task_id, actor_id, kind, from?, to?, note?, at}`.
 **It can't be edited or deleted by anyone through the API**, and normal users can't hide it (the brief).
-`kind`: `created`, `status`, `blocked`, `unblocked`, `approval_requested`, `approved`, `rejected`,
-`assignee`, `due`, `priority`, `title`, `description`, `phase` (old and new phase ids), `sprint` (old and new sprint **names**; none = the backlog), `comment`, `attachment_added` (`to`: the file name),
+`kind`: `created` (`to`: the start day, 14 December 2026), `status`, `blocked`, `unblocked`, `approval_requested`, `approved`, `rejected`,
+`assignee`, `due`, `start` (old and new days), `priority`, `title`, `description`, `phase` (old and new phase ids), `sprint` (old and new sprint **names**; none = the backlog), `comment`, `attachment_added` (`to`: the file name),
 `attachment_removed` (`from`: the file name), `helpers` (`from` / `to`: the participants' ids, comma-separated), `dependency_added` (`to`: a task code), `dependency_removed` (`from`: a task code).
 
 **Participants** (the client, 7 December 2026: "choose more than one person in a task"). `Task.helper_ids?: number[]`:
@@ -464,10 +499,16 @@ Every change updates the task's `updated_at`.
 they are optional). Shapes: `src/features/projects/types.ts`. Rules: `src/features/projects/rules.ts`.
 The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 
-**Creating** (`POST /projects {name, name_en?, description, pm_id, member_ids, start, end, priority, uses_sprints}`):
+**Creating** (`POST /projects {name, name_en?, description, pm_id, member_ids, start, end?, priority, uses_sprints}`):
 
-- `name` required, trimmed, ≤ 120 (422 on `name`). `description` ≤ 5000. `start` and `end` required days, `end` not
-  before `start` (422 on `end`).
+- `name` required, trimmed, ≤ 120 (422 on `name`). `description` ≤ 5000. `start` a required day. **`end` (the deadline)
+  is optional since 14 December 2026** (the form has a tick box next to it, "له موعد إنجاز"): left out = no deadline,
+  stored and sent back as no `end` (or `null`). When given it is a day, not before `start` (422 on `end`).
+- On `PATCH /projects/:id`, `end: ""` (or `null`) **takes the deadline away**; left out keeps it. Like a date change, it
+  logs `dates` (`"2026-12-01 → -"`: `-` = no deadline) and sends `project_plan`.
+- A project with no `end` is **never overdue** (`overdue: false`), plans nothing by a day (`planned_ratio: 0`, so never
+  `behind`), and is left out of the "planned" averages of the monitoring report (§16) and the team numbers (§13).
+  The site shows "بلا موعد نهائي" / "No deadline" where the day was.
 - `pm_id`: an active user with role `pm` or `lead` (422 on `pm_id`); the site calls it the project lead. A `lead` who runs a project has the same project powers as a `pm` there (everything that checks `pm_id`). `member_ids`: active users, never an `admin`
   (422 on `member_ids`). The PM is always added to `member_ids`.
 - The server makes `code` (`PRJ-…`), starts the project with the seven base statuses and `phases: []`, and sets
@@ -1110,7 +1151,7 @@ sprints: SprintRow[], bugs: {open, late, closed, critical_open}}`.
 - **Who:** `ceo`, `pm`, `monitor`, `lead` (403 for `employee` and `admin`). **Everything is counted over the projects
   this person may see** (section 2): a PM or team leader sees their projects' numbers, the CEO and M&E all.
 - `ProjectRow`: the project's fields + `total, done, late, blocked, ratio` (done / total), `planned_ratio` (days gone /
-  project length, 0–1), `overdue` (not done and past `end`), `behind` (active and `ratio + 0.15 < planned_ratio`).
+  project length, 0–1; 0 with no `end`), `overdue` (not done and past `end`; never without one), `behind` (active and `ratio + 0.15 < planned_ratio`).
   *(Assumption: "late project" = overdue or more than 15 points behind the plan; to confirm with the client.)*
 - `PersonRow`: per assignee in those projects: `open, done, late, blocked, in_review`, `team_id`.
 - `TeamRow`: per team with tasks: `members` (active people with the `team_id`), `open, done, late, ratio`.

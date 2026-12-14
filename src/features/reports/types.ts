@@ -10,7 +10,8 @@ export interface ProjectRow {
   state: ProjectState;
   pm_id: number;
   start: string;
-  end: string;
+  /** None: the project has no deadline. */
+  end?: string;
   total: number;
   done: number;
   late: number;
