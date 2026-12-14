@@ -155,13 +155,14 @@ describe("servers in the demo backend", () => {
   it("a member leaves; the owner can't leave but deletes the server with everything in it", async () => {
     as(6);
     await api.leaveServer(1);
-    expect(await api.servers()).toEqual([]);
+    expect((await api.servers()).map((s) => s.id)).toEqual([2]);
     as(2);
     expect((await fails(api.leaveServer(1)))?.status).toBe(422);
     await api.deleteServer(1);
     expect(await api.servers()).toEqual([]);
-    expect(getDb().channels).toHaveLength(0);
-    expect(getDb().messages.some((m) => m.chat.startsWith("c-"))).toBe(false);
+    expect(getDb().channels.map((c) => c.server_id)).toEqual([2]);
+    expect(getDb().messages.some((m) => ["c-1", "c-3"].includes(m.chat))).toBe(false);
+    expect(getDb().server_roles.some((r) => r.server_id === 1)).toBe(false);
   });
 
   it("the server's owner deletes any channel message for everyone; a member only for themself", async () => {

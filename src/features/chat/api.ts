@@ -2,7 +2,7 @@
 // (./mock.ts). Both follow `ChatApi`. Files go through the attachments feature (owner type "message").
 import { http, lazyApi } from "@/shared/api";
 import type { Attachment } from "@/features/attachments";
-import type { Channel, ChannelChange, ChannelInput, ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, Server, ServerCategory, ServerChange, ServerInput, Shared } from "./types";
+import type { Channel, ChannelChange, ChannelInput, ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, RoleInput, Server, ServerAuditEntry, ServerBan, ServerCategory, ServerChange, ServerInput, ServerMember, ServerRole, Shared, DiscoverableServer, JoinRequest } from "./types";
 
 export interface ChatApi {
   /** This person's chats: their projects, their team, their private chats; the latest message first. */
@@ -61,6 +61,28 @@ export interface ChatApi {
   updateChannel(channelId: number, change: ChannelChange): Promise<Channel>;
   /** The channel and all its messages. */
   deleteChannel(channelId: number): Promise<void>;
+  // The server's settings (docs/backend.md section 11c): members, roles, bans, join requests, the audit log.
+  /** Its members, with since when and their roles (any member may read it). */
+  serverMembers(serverId: number): Promise<ServerMember[]>;
+  /** Removes a member (they may come back). Needs `kick_members`. */
+  kickMember(serverId: number, userId: number): Promise<void>;
+  setMemberRoles(serverId: number, userId: number, roleIds: number[]): Promise<ServerMember>;
+  createRole(serverId: number, input: RoleInput): Promise<ServerRole>;
+  updateRole(roleId: number, change: Partial<RoleInput>): Promise<ServerRole>;
+  deleteRole(roleId: number): Promise<void>;
+  bans(serverId: number): Promise<ServerBan[]>;
+  ban(serverId: number, userId: number, reason?: string): Promise<void>;
+  unban(serverId: number, userId: number): Promise<void>;
+  joinRequests(serverId: number): Promise<JoinRequest[]>;
+  /** Accept (the person is in at once) or deny a request. */
+  decideRequest(requestId: number, accept: boolean): Promise<void>;
+  serverAudit(serverId: number): Promise<ServerAuditEntry[]>;
+  /** "Explore": the servers open to everyone or taking requests that this person isn't in. */
+  discoverServers(): Promise<DiscoverableServer[]>;
+  /** Joins an open server, or asks to join one that takes requests (`requested: true`). */
+  joinServer(serverId: number): Promise<{ joined: boolean }>;
+  /** Takes back one's own waiting request. */
+  cancelJoinRequest(serverId: number): Promise<void>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -100,6 +122,21 @@ export const chatHttp: ChatApi = {
   createChannel: (serverId, input) => data(http.post<Channel>(`/servers/${serverId}/channels`, input)),
   updateChannel: (id, change) => data(http.patch<Channel>(`/channels/${id}`, change)),
   deleteChannel: (id) => data(http.delete<void>(`/channels/${id}`)),
+  serverMembers: (id) => data(http.get<ServerMember[]>(`/servers/${id}/members`)),
+  kickMember: (id, userId) => data(http.delete<void>(`/servers/${id}/members/${userId}`)),
+  setMemberRoles: (id, userId, roleIds) => data(http.put<ServerMember>(`/servers/${id}/members/${userId}/roles`, { role_ids: roleIds })),
+  createRole: (id, input) => data(http.post<ServerRole>(`/servers/${id}/roles`, input)),
+  updateRole: (id, change) => data(http.patch<ServerRole>(`/roles/${id}`, change)),
+  deleteRole: (id) => data(http.delete<void>(`/roles/${id}`)),
+  bans: (id) => data(http.get<ServerBan[]>(`/servers/${id}/bans`)),
+  ban: (id, userId, reason) => data(http.post<void>(`/servers/${id}/bans`, { user_id: userId, reason })),
+  unban: (id, userId) => data(http.delete<void>(`/servers/${id}/bans/${userId}`)),
+  joinRequests: (id) => data(http.get<JoinRequest[]>(`/servers/${id}/requests`)),
+  decideRequest: (id, accept) => data(http.post<void>(`/requests/${id}/${accept ? "accept" : "deny"}`)),
+  serverAudit: (id) => data(http.get<ServerAuditEntry[]>(`/servers/${id}/audit`)),
+  discoverServers: () => data(http.get<DiscoverableServer[]>("/servers/discover")),
+  joinServer: (id) => data(http.post<{ joined: boolean }>(`/servers/${id}/join`)),
+  cancelJoinRequest: (id) => data(http.delete<void>(`/servers/${id}/join`)),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

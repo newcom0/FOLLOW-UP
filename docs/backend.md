@@ -922,8 +922,9 @@ Shapes: `Server`, `ServerCategory`, `Channel` in `src/features/chat/types.ts`; r
 **Who:**
 - **Makes a server:** roles `lead`, `pm`, `monitor`, `ceo` (403 for the others). The maker is its **owner** and its
   first member.
-- **Changes a server** (name, picture, banner, people, categories, channels) and **deletes it:** its owner, or the `ceo`.
-  Anyone else → 403 (a member) or 404 (not a member).
+- **Changes a server** (name, picture, banner, people, categories, channels): its owner, the `ceo`, and the members whose
+  roles give the permission for that change (section 11c). **Deletes it:** only its owner or the `ceo`. Anyone else → 403
+  (a member) or 404 (not a member).
 - **Sees a server:** its members, and the `ceo` (all servers). Nobody is added by themself: the `monitor` too is in a
   server only when its owner adds her. Not a member → **404**, like a chat.
 - **A channel's people:** every member of its server; a **private** channel: only its owner and the `member_ids`
@@ -973,8 +974,71 @@ group's. A channel is **not** in `GET /chats` (the list of Home): the site reads
 categories or its channels change, and the usual `chat_message {chat: "c-12"}` for channel messages. Until then the
 site reloads `GET /servers` when the chat page loads and after each change it makes.
 
-**Not built yet:** voice channels, roles and permissions per server, invite links and "apply to join", bans, the server's
-audit log, custom emoji (the next parts), reordering by dragging.
+**Not built yet:** voice channels, custom emoji (the next part), reordering by dragging. Roles, access, bans and the audit
+log: section 11c.
+
+## 11c. A server's settings: roles, members, access, requests, bans, audit log (14 December 2026)
+
+Like Discord's server settings. Shapes: `ServerRole`, `ServerPermission`, `ServerMember`, `ServerBan`, `JoinRequest`,
+`ServerAuditEntry`, `DiscoverableServer` in `src/features/chat/types.ts`; rules (`PERMISSIONS`, `permissionsOf`,
+`serverCan`, `ROLE_COLORS`) in `src/features/chat/rules.ts`; the demo backend in `src/features/chat/mock.ts`.
+
+**Permissions** (`ServerPermission`):
+
+| Key | Allows |
+|---|---|
+| `manage_server` | name, icon, banner, access and rules (`PATCH /servers/:id` without `everyone`), reading the audit log |
+| `manage_roles` | roles, giving and taking them, `everyone` (@everyone's permissions) |
+| `manage_channels` | categories and channels (section 11b calls that were "owner only") |
+| `invite_members` | `POST /servers/:id/members`, reading and deciding join requests |
+| `kick_members` | `DELETE /servers/:id/members/:userId` |
+| `ban_members` | bans and lifting them |
+| `manage_messages` | deleting other people's messages for everyone in the server's channels |
+
+- A person's permissions = **all of them** for the server's owner and the `ceo`; otherwise `everyone` plus the
+  permissions of each role they have (`permissionsOf` in rules.ts). Deleting the server stays the owner's and the
+  CEO's only. Without the permission → **403** with the permission's name in the message.
+- `Server` (section 11b) gains: `access`, `rules`, `roles` (top first), `everyone`, `member_roles` (`{ "5": [2] }`),
+  `my_permissions` (what **this** person may do: the site shows and hides by it), and `requests` (the number of
+  waiting join requests, **0** for people without `invite_members`).
+- A new server starts with `access: "invite"`, no rules, no roles and `everyone: []`.
+
+**Access** (`access`): `invite` = only people added by someone with `invite_members`; `apply` = shown in Explore,
+people ask after reading the rules and are accepted or denied; `open` = shown in Explore, anyone in the company joins at
+once. Changing to `invite` drops the waiting requests. `rules`: at most 10, each at most 300 letters, empty ones dropped.
+
+| Call | Body | Answer | Needs |
+|---|---|---|---|
+| `GET /servers/:id/members` | | `ServerMember[]` `{user_id, joined_at, role_ids}` | a member (or the CEO) |
+| `DELETE /servers/:id/members/:userId` | | 204; out of the server, its private channels and its roles | `kick_members`; never the owner or oneself (422) |
+| `PUT /servers/:id/members/:userId/roles` | `{role_ids}` (unknown ids dropped) | `ServerMember` | `manage_roles` |
+| `POST /servers/:id/roles` | `{name, color, permissions}` | **201** `ServerRole`, last in order | `manage_roles` |
+| `PATCH /roles/:id` | `{name?, color?, permissions?}` | `ServerRole` | `manage_roles` |
+| `DELETE /roles/:id` | | 204; taken from every member | `manage_roles` |
+| `GET /servers/:id/bans` | | `ServerBan[]` `{user_id, reason?, by, at}` | `ban_members` |
+| `POST /servers/:id/bans` | `{user_id, reason?}` (reason at most 512) | 204; out of the server, their request dropped | `ban_members`; never the owner or oneself (422) |
+| `DELETE /servers/:id/bans/:userId` | | 204 | `ban_members` |
+| `GET /servers/:id/requests` | | `JoinRequest[]` `{id, server_id, user_id, at}`, oldest first | `invite_members` |
+| `POST /requests/:id/accept` · `/deny` | | 204; accept puts the person in at once. Already decided → 404 | `invite_members` |
+| `GET /servers/:id/audit` | | `ServerAuditEntry[]` newest first, at most 200 | `manage_server` |
+| `GET /servers/discover` | | `DiscoverableServer[]` `{id, name, icon_url?, banner, access, rules, member_count, requested}` | signed in: the `apply` and `open` servers they aren't in and aren't banned from |
+| `POST /servers/:id/join` | | `{joined: true}` (open, or already a member) or `{joined: false}` (a request, one per person) | not banned (403); an `invite` server → 404 |
+| `DELETE /servers/:id/join` | | 204; takes back one's own waiting request | signed in |
+
+- `color` of a role: `gray`, `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `pink` (the site draws them).
+  A role's name: required, at most 100.
+- A banned person can't be added (422 on `user_ids`), can't join or ask (403), and doesn't see the server in Explore.
+- **The audit log** (`ServerAuditEntry {id, actor_id, action, target?, user_id?, at}`): one line for each change:
+  `server_updated`, `icon_changed`, `access_changed` (target = the new access), `category_created|updated|deleted`,
+  `channel_created|updated|deleted` (target = "#name"), `role_created|updated|deleted` (target = the role's name),
+  `member_roles_changed` (user_id, target = the role names), `member_added`, `member_joined`, `member_left`,
+  `member_kicked`, `member_banned` (target = the reason), `member_unbanned`, `request_approved`, `request_denied`. It is
+  kept with the server and deleted with it. (It is separate from the company audit log of section 14.)
+- **Live:** please send `servers_changed {server_id}` (section 11b) also when roles, members, bans or requests change,
+  to the server's members and to the person a request, kick or ban was about.
+
+**Not built yet:** invite links, roles per channel (channel permission overwrites), dragging roles to reorder them,
+timeouts, AutoMod, custom emoji (next part).
 
 ## 12. Dashboard and reports
 

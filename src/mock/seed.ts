@@ -5,7 +5,7 @@ import type { Announcement } from "@/features/announcements";
 import type { Attachment } from "@/features/attachments";
 import type { Bug, BugEvent } from "@/features/bugs";
 import type { StoredCelebration } from "@/features/celebrations";
-import type { Message, ServerBanner } from "@/features/chat";
+import type { Message, RoleColor, ServerAccess, ServerAuditAction, ServerBanner, ServerPermission } from "@/features/chat";
 import type { Criteria, Review } from "@/features/performance";
 import type { AuditEntry, SessionRecord, Settings } from "@/features/admin";
 import type { GithubItem, GithubSettings } from "@/features/github";
@@ -125,7 +125,15 @@ export interface MockDb {
   groups: { id: number; name: string; created_by: number; member_ids: number[]; created_at: string }[];
   messages: Omit<Message, "files">[];
   /** Servers like Discord's (docs/backend.md section 11b): their categories and channels are kept apart, by id. */
-  servers: { id: number; name: string; icon_url?: string; banner: ServerBanner; owner_id: number; member_ids: number[]; created_at: string }[];
+  servers: {
+    id: number; name: string; icon_url?: string; banner: ServerBanner; owner_id: number; member_ids: number[]; created_at: string;
+    /** Section 11c: who may come in, its rules, @everyone's permissions, each member's roles and since when. */
+    access: ServerAccess; rules: string[]; everyone: ServerPermission[]; member_roles: Record<number, number[]>; joined: Record<number, string>;
+  }[];
+  server_roles: { id: number; server_id: number; name: string; color: RoleColor; permissions: ServerPermission[]; position: number }[];
+  server_bans: { server_id: number; user_id: number; reason?: string; by: number; at: string }[];
+  server_requests: { id: number; server_id: number; user_id: number; at: string }[];
+  server_audit: { id: number; server_id: number; actor_id: number; action: ServerAuditAction; target?: string; user_id?: number; at: string }[];
   server_categories: { id: number; server_id: number; name: string; position: number }[];
   channels: { id: number; server_id: number; category_id: number | null; name: string; kind: "text" | "voice"; topic?: string; private: boolean; member_ids: number[]; position: number; created_at: string }[];
   /** The last message each person has read in each chat. */
@@ -170,7 +178,7 @@ export interface MockDb {
   seq: {
     project: number; task: number; comment: number; event: number; phase: number; sprint: number; project_event: number; notification: number;
     attachment: number; announcement: number; bug: number; bug_event: number; direct: number; group: number; message: number; template: number; review: number; audit: number; team: number;
-    note: number; advanced_change: number; rating: number; server: number; category: number; channel: number;
+    note: number; advanced_change: number; rating: number; server: number; category: number; channel: number; role: number; request: number; server_audit: number;
   };
 }
 
@@ -459,7 +467,36 @@ export function seed(now = new Date()): MockDb {
   });
   // One server (like Discord's): Ahmed's "Booking platform studio", with Mustafa, Sara, Ali and Zainab in it. Two
   // categories; #general has a few messages; #leads is private to Ahmed and Mustafa.
-  const servers: MockDb["servers"] = [{ id: 1, name: "استوديو منصة الحجز", banner: "rose", owner_id: 2, member_ids: [2, 4, 5, 6, 7], created_at: at(3, 9) }];
+  // Mustafa is its "Moderator" (channels, inviting, messages); Sara and Ali are "Designers"/"Developers". People ask to
+  // join it (Huda is waiting), and its rules are shown to them.
+  const servers: MockDb["servers"] = [
+    {
+      id: 1, name: "استوديو منصة الحجز", banner: "rose", owner_id: 2, member_ids: [2, 4, 5, 6, 7], created_at: at(3, 9),
+      access: "apply",
+      rules: ["احترم زملاءك، والنقد للعمل لا للأشخاص.", "كل موضوع في قناته.", "لا تشارك بيانات العملاء الحقيقية هنا."],
+      everyone: [],
+      member_roles: { 4: [1], 5: [2], 6: [3] },
+      joined: { 2: at(3, 9), 4: at(3, 9, 5), 5: at(3, 9, 6), 6: at(3, 9, 6), 7: at(2, 11) },
+    },
+    // A second server, open to everyone in the company: Mustafa's "Code review" (people find it in Explore).
+    {
+      id: 2, name: "مراجعة الشيفرة", banner: "sky", owner_id: 4, member_ids: [4, 6], created_at: at(1, 12),
+      access: "open", rules: [], everyone: [], member_roles: {}, joined: { 4: at(1, 12), 6: at(1, 12, 30) },
+    },
+  ];
+  const server_roles: MockDb["server_roles"] = [
+    { id: 1, server_id: 1, name: "مشرف", color: "teal", permissions: ["manage_channels", "invite_members", "kick_members", "manage_messages"], position: 0 },
+    { id: 2, server_id: 1, name: "المصممون", color: "pink", permissions: [], position: 1 },
+    { id: 3, server_id: 1, name: "المطورون", color: "blue", permissions: [], position: 2 },
+  ];
+  const server_requests: MockDb["server_requests"] = [{ id: 1, server_id: 1, user_id: 3, at: at(0, 8, 20) }];
+  const server_audit: MockDb["server_audit"] = [
+    { id: 1, server_id: 1, actor_id: 2, action: "role_created", target: "مشرف", at: at(3, 9, 2) },
+    { id: 2, server_id: 1, actor_id: 2, action: "member_roles_changed", user_id: 4, target: "مشرف", at: at(3, 9, 6) },
+    { id: 3, server_id: 1, actor_id: 4, action: "channel_created", target: "#خطة-الإطلاق", at: at(3, 9, 10) },
+    { id: 4, server_id: 1, actor_id: 2, action: "member_added", user_id: 7, at: at(2, 11) },
+    { id: 5, server_id: 1, actor_id: 2, action: "access_changed", target: "apply", at: at(1, 10) },
+  ];
   const server_categories: MockDb["server_categories"] = [
     { id: 1, server_id: 1, name: "القنوات النصية", position: 0 },
     { id: 2, server_id: 1, name: "الإطلاق", position: 1 },
@@ -469,6 +506,7 @@ export function seed(now = new Date()): MockDb {
     { id: 2, server_id: 1, category_id: 1, name: "أفكار", kind: "text", private: false, member_ids: [], position: 1, created_at: at(3, 9) },
     { id: 3, server_id: 1, category_id: 2, name: "خطة-الإطلاق", kind: "text", topic: "مواعيد الإطلاق وما بقي قبله", private: false, member_ids: [], position: 0, created_at: at(3, 9) },
     { id: 4, server_id: 1, category_id: 2, name: "القادة", kind: "text", private: true, member_ids: [4], position: 1, created_at: at(3, 9) },
+    { id: 5, server_id: 2, category_id: null, name: "طلبات-المراجعة", kind: "text", topic: "ضع رابط طلب الدمج هنا ومن يراجعه", private: false, member_ids: [], position: 0, created_at: at(1, 12) },
   ];
   const messages: MockDb["messages"] = [
     msg("p-1", 2, "صباح الخير. نبدأ اليوم الدورة 4، الأولوية لربط اللوحة بالخادم.", at(2, 9)),
@@ -694,7 +732,7 @@ export function seed(now = new Date()): MockDb {
   return {
     monitor_notes, ratings,
     users, projects, sprints, tasks, comments, events, project_events, project_notes, notifications, notification_prefs: {}, attachments,
-    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, servers, server_categories, channels, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
+    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
     seq: {
@@ -703,6 +741,7 @@ export function seed(now = new Date()): MockDb {
       bug: bugs.length, bug_event: bugEventId, direct: directs.length, group: groups.length, message: messageId, template: templates.length, review: reviews.length, audit: audit.length, team: teams.length,
       note: monitor_notes.length, advanced_change: 0, rating: ratings.length,
       server: servers.length, category: server_categories.length, channel: channels.length,
+      role: server_roles.length, request: server_requests.length, server_audit: server_audit.length,
     },
   };
 }
