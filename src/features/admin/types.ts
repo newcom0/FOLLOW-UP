@@ -41,8 +41,13 @@ export type UserPatch = Partial<UserInput> & { active?: boolean; unlock?: boolea
 export interface TeamInput {
   name: string;
   name_en?: string;
-  /** A team leader (role "lead"); they join the team. null = none. */
+  /** A team leader (role "lead"); they join the team. null = none; absent from a change: the leader stays. */
   lead_id?: number | null;
+  /**
+   * The team's people, all of them (active employees and team leaders; the leader is added if missing). Whoever is in
+   * another team leaves it (a person has one team); whoever is left out leaves this one. Absent: the people stay.
+   */
+  member_ids?: number[];
 }
 
 /** The platform's settings: each one changes what the platform does. */

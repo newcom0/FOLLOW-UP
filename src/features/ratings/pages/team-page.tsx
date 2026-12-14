@@ -1,7 +1,7 @@
 import { arN, W } from "@/shared/lib/count-words";
 import { BarChart3, Pencil, Users } from "lucide-react";
 import { useState } from "react";
-import { canRenameTeams, RenameTeamDialog } from "@/features/admin";
+import { canManageTeams, TeamDialog } from "@/features/admin";
 import Link from "next/link";
 import { CelebrateButton } from "@/features/celebrations";
 import { useFmt } from "@/shared/lib/i18n";
@@ -24,7 +24,7 @@ export function TeamPage() {
   const id = Number(useRouteParam("teams"));
   const load = useLoad(() => ratingsApi.team(id), [id]);
   const me = useUser();
-  const [renaming, setRenaming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const team = load.data?.team;
   const name = team ? (lang === "en" && team.name_en ? team.name_en : team.name) : "";
   usePageTitle(name || tr("الفريق", "Team"));
@@ -74,11 +74,11 @@ export function TeamPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* The monitor, the admin and the CEO change the team's name here (the leader stays the admin's, in /admin). */}
-          {canRenameTeams(me) && (
-            <Button variant="secondary" pill onClick={() => setRenaming(true)}>
+          {/* The monitor, the CEO and the admin change the team here: its name, its leader and its people. */}
+          {canManageTeams(me) && (
+            <Button variant="secondary" pill onClick={() => setEditing(true)}>
               <Pencil size={15} aria-hidden="true" />
-              {tr("غيّر الاسم", "Rename")}
+              {tr("عدّل الفريق", "Edit the team")}
             </Button>
           )}
           {/* The monitoring officer (and the CEO) celebrate the team: its people see it the next time they open the platform. */}
@@ -131,7 +131,7 @@ export function TeamPage() {
           rateLabel={tr("قيّم الفريق", "Rate this team")}
         />
       )}
-      {renaming && <RenameTeamDialog team={team} onClose={() => setRenaming(false)} onSaved={load.reload} />}
+      {editing && <TeamDialog team={team} onClose={() => setEditing(false)} onSaved={load.reload} />}
     </div>
   );
 }

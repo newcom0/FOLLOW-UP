@@ -120,6 +120,8 @@ export const FIELD_WORDS: Record<string, { ar: string; en: string }> = {
   team: { ar: "الفريق", en: "Team" },
   birth_date: { ar: "تاريخ الميلاد", en: "Birth date" },
   lead: { ar: "قائد الفريق", en: "Team leader" },
+  members_added: { ar: "انضم إلى الفريق", en: "Joined the team" },
+  members_removed: { ar: "خرج من الفريق", en: "Left the team" },
   pm: { ar: "مدير القسم", en: "Department manager" },
   template: { ar: "من القالب", en: "From template" },
   moved_to: { ar: "نُقل ما تبقى إلى", en: "Remaining work moved to" },

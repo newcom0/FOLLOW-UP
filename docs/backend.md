@@ -50,7 +50,10 @@ with the CEO as the other person is 403 for every job **except the `monitor`** (
 every job except the CEO and **reach the monitoring officer first** (16, since 22 November 2026); the `pm` job is now
 called «مدير القسم» / "Department manager" on every screen (the code `pm` is unchanged); `POST /messages/:id/attachments` also takes a chat **voice message** (an audio file and a
 `voice` field with its length and waveform: 8, 11). The front end now calls `POST /auth/logout` when someone signs out (the server already
-has it). `null` for an empty `name_en`, `phone` or `team_id` is fine: the front end treats it as empty.
+has it). `null` for an empty `name_en`, `phone` or `team_id` is fine: the front end treats it as empty. **Teams (14 December
+2026):** `POST /admin/teams` and `PATCH /admin/teams/:id` take `member_ids` (the team's people) and are open to the
+`monitor` as well as the `admin` and the `ceo` (the monitor's old "name only" limit is gone); the audit log gets the
+fields `members_added` and `members_removed` (14).
 
 **See every screen working before you build:** `npm ci`, then `NEXT_PUBLIC_USE_MOCK=true npm run dev`, open
 http://localhost:3000 and sign in with any one-tap demo account (password `123456`). Each screen there is exactly
@@ -163,8 +166,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 14 | `POST` | `/admin/users` | admin, ceo | Add an account (an optional `birth_date`, §20) |
 | 14 | `PATCH` | `/admin/users/:id` | admin, ceo | Change, stop, restart, unlock; give or clear a custom role (`custom_role`, §17.1); set or clear `birth_date` (§20) |
 | 14 | `GET` | `/teams` | signed in | Teams |
-| 14 | `POST` | `/admin/teams` | admin, ceo | Add a team |
-| 14 | `PATCH` | `/admin/teams/:id` | admin, ceo (monitor: name only) | Change a team |
+| 14 | `POST` | `/admin/teams` | admin, ceo, monitor | Add a team `{name, name_en?, lead_id?, member_ids?}` |
+| 14 | `PATCH` | `/admin/teams/:id` | admin, ceo, monitor | Change a team: its name, leader and people |
 | 14 | `GET` | `/admin/settings` | admin, ceo | Platform settings |
 | 14 | `PUT` | `/admin/settings` | admin, ceo | Save them |
 | 14 | `GET` | `/admin/health` | admin, ceo | Data checks, storage by kind and quota, the last backup (14.3) |
@@ -223,7 +226,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | Dashboard, reports, performance | ✓ | ✓ | ✓ | ✓ | their own page | |
 | Review criteria | ✓ | | | | | |
 | Post announcements | ✓ | | ✓ | | | ✓ |
-| Accounts, teams, settings, sessions, import, health, audit log | ✓ | | | | | ✓ |
+| Accounts, settings, sessions, import, health, audit log | ✓ | | | | | ✓ |
+| Make and change teams (name, leader, people) | ✓ | | ✓ | | | ✓ |
 | Set or remove my own picture | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Remove someone else's picture | ✓ | | | | | ✓ |
 | Monitoring notes | ✓ | | ✓ | | | |
@@ -448,7 +452,7 @@ Every change updates the task's `updated_at`.
 | `GET /performance/criteria`, `PUT …`, `POST …/approve` | read: signed in; change: `ceo` | `Criteria` |
 | `POST /reviews`, `PATCH /reviews/:id`, `POST /reviews/:id/finalize` | the direct manager (section 13) | `Review` |
 | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` | `admin` (the `monitor`: list, add, and `{ active }` only) | `AdminUser[]` / `User` (section 14) |
-| `GET /teams`, `POST /admin/teams`, `PATCH /admin/teams/:id` | read: signed in; change: `admin` (the `monitor`: the name only) | `Team` |
+| `GET /teams`, `POST /admin/teams`, `PATCH /admin/teams/:id` | read: signed in; make and change: `admin`, `ceo`, `monitor` | `Team` |
 | `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/health` | `admin` | `Settings` / `DataHealth` |
 | `GET /audit` `?action&actor_id&from&to` | `ceo`, `admin` | `AuditEntry[]` |
 | `GET /projects/:id/github`, `PUT /projects/:id/github` | read: can see it; change: its PM, `ceo` | `GithubSettings` (section 15) |
@@ -1246,16 +1250,35 @@ password is ever stored). After `lock_after` wrong passwords in a row the accoun
 `login_locked`, notify every active admin `account_locked`. While locked, sign-in answers **429 `RATE_LIMITED`** (even
 with the right password). A good sign-in resets the count and sets `last_login_at`.
 
-**Teams** (`GET /teams`; `POST /admin/teams`, `PATCH /admin/teams/:id` `{name, name_en?, lead_id?}`): admin only. Name
-required ≤ 80 and unique; `lead_id` an active user with role `lead` (422). The leader joins the team (`team_id`) and is
-told `team_joined`. Members are set on each user. *(Assumption: a team is fixed, BRIEF question 6.)*
+**Teams** (`GET /teams`; `POST /admin/teams`, `PATCH /admin/teams/:id` `{name, name_en?, lead_id?, member_ids?}` → `Team`):
+made and changed by the `admin`, the `ceo` and the `monitor` (Yasser for the client, 14 December 2026: "monitor and
+ceo should be able to create a new team, edit the old ones"); **403 `FORBIDDEN`** for every other job, on both calls.
+Rule: `canManageTeams` in `src/features/admin/rules.ts`; the moves: `teamMoves` in
+`src/features/admin/team-members.ts`; tests: `tests/unit/team-manage.test.ts`. The checks, each **422 `VALIDATION`**
+on its field:
 
-**`lead_id` absent from a `PATCH` body: the leader stays** (only `null` removes it). **The monitor renames teams** (the
-client, 7 December 2026: "the monitor can change a team's name"): she may send `PATCH /admin/teams/:id` with only
-`{ name, name_en? }` (the same 422 checks; logged `team_changed` with her as the actor). Any other key, `lead_id`
-included: **403**; `POST /admin/teams` stays **403** for her. The site shows "Rename" on `/teams/:id` to the admin,
-the CEO and the monitor. Rule: `canRenameTeams` in `src/features/admin/rules.ts`; tests:
-`tests/unit/monitor-rename-team.test.ts`.
+- `name` required, ≤ 80, unique; `name_en` optional, ≤ 80, unique among teams ignoring case and spaces at the ends.
+- `lead_id`: an active user whose job is already `lead`. **Choosing a leader changes the team only, never the person's
+  job** (a job is changed on the account: `PATCH /admin/users/:id`, admin and CEO).
+- `member_ids`: active users whose job is `lead` or `employee` (the CEO, PMs, monitoring and the admin work across
+  teams).
+
+What the server does, in one transaction (the demo: `placePeople` in `src/features/admin/mock.ts`):
+
+- **The leader is always a member:** `lead_id` missing from `member_ids` is added.
+- **A person has one team** (`users.team_id`): whoever in `member_ids` is in another team leaves it; active members of
+  this team left out of `member_ids` leave it and are in no team (stopped accounts keep their `team_id`). A leader who
+  led another team leaves it **with no leader** (`lead_id = null` there).
+- **Absent keys keep what is there:** no `lead_id` → the leader stays (only `null` removes it); no `name_en` → it stays;
+  no `member_ids` → the people stay (only the leader joins, as before).
+- Everyone who joins is told `team_joined`. Team chats (`t-<id>`) read `team_id` each time, so the people move chats
+  at once; the leader's page rights (their team's people) follow `team_id` too.
+- **Audit:** `team_created` / `team_changed` with the changes `name`, `name_en`, `lead`, `members_added` and
+  `members_removed` (names joined by «، »). Every other team that lost its leader or people gets its own
+  `team_changed` line, with the same actor.
+
+The site: "New team" on `/teams` and in `/admin?tab=teams`, a pencil on each row of `/teams` and "Edit the team" on
+`/teams/:id`, shown only to those three jobs; the window says who moves before it saves.
 
 **Settings** (`GET/PUT /admin/settings`): `{due_soon_days 1–7, lock_after 3–10, lock_minutes 5–120}` (422 on the field).
 `due_soon_days` decides when `task_due_soon` starts. **Data health** (`GET /admin/health`): counts of users (active,

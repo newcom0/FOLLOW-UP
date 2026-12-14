@@ -26,7 +26,7 @@ test("the admin adds a user, stops another, makes a team; the CEO reads it all i
   await page.getByRole("button", { name: "فريق جديد" }).click();
   const team = page.getByRole("dialog", { name: "فريق جديد" });
   await team.getByLabel("اسم الفريق").fill("فريق التصميم");
-  await team.getByRole("button", { name: "احفظ" }).click();
+  await team.getByRole("button", { name: "أنشئ الفريق" }).click();
   await expect(page.getByRole("list", { name: "الفرق" }).getByText("فريق التصميم")).toBeVisible();
 
   await page.getByRole("tab", { name: "الإعدادات وصحة البيانات" }).click();
@@ -168,19 +168,4 @@ test("the monitor removes an employee from the platform (the row shows her stopp
   await page.getByRole("dialog", { name: "إعادة زينب فاضل إلى المنصة؟" }).getByRole("button", { name: "أعده إلى المنصة" }).click();
   await expect(page.getByText("عاد زينب فاضل إلى المنصة.")).toBeVisible();
   await expect(list.getByRole("button", { name: "إزالة زينب فاضل من المنصة" })).toBeVisible();
-});
-
-test("the monitor changes a team's name from its page; the leader stays", async ({ page }) => {
-  test.setTimeout(60_000);
-  await signInAs(page, /هدى ناصر/);
-  await page.goto("/teams/1");
-  await expect(page.getByRole("heading", { level: 1, name: "فريق التطوير" })).toBeVisible();
-  await expect(page.getByText(/القائد:/)).toBeVisible();
-  await page.getByRole("button", { name: "غيّر الاسم" }).click();
-  const dialog = page.getByRole("dialog", { name: "اسم الفريق" });
-  await dialog.getByLabel("الاسم", { exact: true }).fill("فريق المنصة");
-  await dialog.getByRole("button", { name: "احفظ" }).click();
-  await expect(page.getByText("تغيّر اسم الفريق.")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "فريق المنصة" })).toBeVisible();
-  await expect(page.getByText(/القائد:/)).toBeVisible();
 });

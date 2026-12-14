@@ -30,10 +30,12 @@ export const canStopUser = (actor: Pick<User, "id" | "role">, target: Pick<User,
   actor.id !== target.id && (canAdminister(actor) || (actor.role === "monitor" && rolesToGive(actor).includes(target.role)));
 
 /**
- * Changing a team's name (Arabic and English) without touching its leader: the admin, the CEO, and the monitor (the
- * client, 7 December 2026: "the monitor can change a team's name"). Making teams and choosing leaders stay the admin's.
+ * Making teams and changing them (the name, the leader and the people): the admin, the CEO, and the monitor (Yasser for
+ * the client, 14 December 2026: "monitor and ceo should be able to create a new team, edit the old ones"; it replaces
+ * her rename-only right of 7 December). Choosing a leader changes the team only, never the person's job: the leader
+ * must already have the team leader job (a job is changed on the account, by the admin or the CEO).
  */
-export const canRenameTeams = (user: Pick<User, "role">) => canAdminister(user) || user.role === "monitor";
+export const canManageTeams = (user: Pick<User, "role">) => canAdminister(user) || user.role === "monitor";
 
 /** The audit log: the admin and the CEO. Read only; nobody can change or remove a line (the brief). */
 export const canSeeAudit = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin";

@@ -12,7 +12,9 @@ import type { AdminApi } from "./api";
 import { deviceWords, ipMatches, parseUserAgent, searchText, shortSession } from "./audit-detail";
 import { ACTION_KIND, ACTION_WORDS } from "./audit-words";
 import { checkImportRows, IMPORT_LIMIT, roleFromText, teamFromText } from "./csv-import";
-import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canRenameTeams, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
+import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canManageTeams, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
+import { TEAM_JOBS } from "./health";
+import { teamMoves } from "./team-members";
 import { activeSessions, endSessionProblem, securitySummary, sessionsToEnd, type SessionRecord } from "./security";
 import { dayOf } from "./summary";
 import type { AdminUser, AuditEntry, ImportCheck, TeamInput, UserInput, UserPatch } from "./types";
@@ -20,6 +22,13 @@ import type { AdminUser, AuditEntry, ImportCheck, TeamInput, UserInput, UserPatc
 function admin() {
   const user = currentUser();
   if (!canAdminister(user)) return fail(403, "FORBIDDEN", "هذه الصفحة لمسؤول النظام والمدير التنفيذي.", "This page is for the system admin and the CEO.");
+  return user;
+}
+
+/** Making and changing teams (the name, the leader, the people): the admin, the CEO and the monitor (canManageTeams). */
+function teamManager() {
+  const user = currentUser();
+  if (!canManageTeams(user)) return fail(403, "FORBIDDEN", "إنشاء الفرق وتعديلها للمتابِعة والمدير التنفيذي ومسؤول النظام.", "Making and changing teams is for the monitor, the CEO and the system admin.");
   return user;
 }
 
@@ -70,24 +79,56 @@ function managesOpenProjects(userId: number) {
 
 function checkTeam(input: TeamInput, selfId?: number) {
   const db = getDb();
-  const name = input.name.trim();
+  const name = (input.name ?? "").trim();
+  const nameEn = input.name_en?.trim().toLowerCase();
   if (!name || name.length > L.teamName) invalid("name", "اكتب اسم الفريق.", "Enter the team's name.");
   if (db.teams.some((t) => t.name === name && t.id !== selfId)) invalid("name", "يوجد فريق بهذا الاسم.", "A team with this name exists.");
+  if (nameEn && (nameEn.length > L.teamName || db.teams.some((t) => t.name_en?.trim().toLowerCase() === nameEn && t.id !== selfId))) invalid("name_en", "يوجد فريق بهذا الاسم الإنجليزي.", "A team with this English name exists.");
   if (input.lead_id !== undefined && input.lead_id !== null) {
     const lead = db.users.find((u) => u.id === input.lead_id);
     if (!lead || !lead.active || lead.role !== "lead") invalid("lead_id", "اختر قائد فريق (دوره «قائد فريق»).", "Choose a team leader (role: team leader).");
   }
+  if (input.member_ids !== undefined) {
+    const ok = (id: unknown) => db.users.some((u) => u.id === id && u.active && (TEAM_JOBS as readonly string[]).includes(u.role));
+    if (!Array.isArray(input.member_ids) || !input.member_ids.every(ok)) invalid("member_ids", "اختر الأعضاء من الموظفين وقادة الفرق النشطين.", "Pick the people from active employees and team leaders.");
+  }
   return name;
 }
 
-/** The leader joins the team; they are told (the brief: a new team is logged and the right people are told). */
-function joinLead(team: Team, leadId: number | null | undefined, actorId: number) {
-  if (!leadId) return;
-  const lead = getDb().users.find((u) => u.id === leadId)!;
-  if (lead.team_id !== team.id) {
-    lead.team_id = team.id;
-    notify([lead.id], "team_joined", { actor_id: actorId, team_id: team.id, data: { note: team.name } });
+/**
+ * Puts the leader and the chosen people in the team and takes out those left out (teamMoves). A person has one team:
+ * whoever comes from another team leaves it, and a leader who led another team leaves it with no leader; those teams
+ * get their own audit line. Newcomers are told (team_joined). Returns the lines for this team's audit entry.
+ */
+function placePeople(team: Team, memberIds: number[] | undefined, actorId: number) {
+  const db = getDb();
+  const moves = teamMoves(team, db.teams, db.users, memberIds);
+  const userName = (id: number) => db.users.find((u) => u.id === id)?.name;
+  const names = (ids: number[]) => ids.map(userName).join("، ");
+  // The other teams that lose their leader or some people: one line each.
+  const others = new Map<number, { lead?: number; left: number[] }>();
+  const of = (teamId: number) => others.get(teamId) ?? others.set(teamId, { left: [] }).get(teamId)!;
+  for (const otherId of moves.leaderless) {
+    const other = db.teams.find((t) => t.id === otherId)!;
+    of(otherId).lead = other.lead_id;
+    other.lead_id = undefined;
   }
+  for (const { id, from } of moves.joining) {
+    if (from && db.teams.some((t) => t.id === from)) of(from).left.push(id);
+    db.users.find((u) => u.id === id)!.team_id = team.id;
+    notify([id], "team_joined", { actor_id: actorId, team_id: team.id, data: { note: team.name } });
+  }
+  for (const id of moves.leaving) db.users.find((u) => u.id === id)!.team_id = undefined;
+  for (const [otherId, { lead, left }] of others) {
+    audit(actorId, "team_changed", { type: "team", id: otherId, label: db.teams.find((t) => t.id === otherId)?.name ?? "" }, [
+      ...(lead ? [{ field: "lead", from: userName(lead), to: undefined }] : []),
+      ...(left.length ? [{ field: "members_removed", to: names(left) }] : []),
+    ]);
+  }
+  return [
+    ...(moves.joining.length ? [{ field: "members_added", to: names(moves.joining.map((j) => j.id)) }] : []),
+    ...(moves.leaving.length ? [{ field: "members_removed", to: names(moves.leaving) }] : []),
+  ];
 }
 
 export const adminMock: AdminApi = {
@@ -231,36 +272,35 @@ export const adminMock: AdminApi = {
   },
 
   async createTeam(input) {
-    const actor = admin();
+    const actor = teamManager();
     const name = checkTeam(input);
     const db = getDb();
     const team: Team = { id: ++db.seq.team, name, name_en: input.name_en?.trim() || undefined, lead_id: input.lead_id ?? undefined };
     db.teams.push(team);
-    joinLead(team, input.lead_id, actor.id);
-    audit(actor.id, "team_created", { type: "team", id: team.id, label: team.name }, team.lead_id ? [{ field: "lead", to: db.users.find((u) => u.id === team.lead_id)?.name }] : undefined);
+    const people = placePeople(team, input.member_ids, actor.id);
+    audit(actor.id, "team_created", { type: "team", id: team.id, label: team.name }, [...(team.lead_id ? [{ field: "lead", to: db.users.find((u) => u.id === team.lead_id)?.name }] : []), ...people]);
     commit();
     return wait(team);
   },
 
   async updateTeam(id, patch) {
-    // The monitor renames a team: a body of only name / name_en (canRenameTeams). The leader is the admin's.
-    const actor = currentUser();
-    const nameOnly = Object.keys(patch).every((k) => k === "name" || k === "name_en");
-    if (!canAdminister(actor) && !(canRenameTeams(actor) && nameOnly)) admin();
+    const actor = teamManager();
     const db = getDb();
     const team = db.teams.find((t) => t.id === id);
     if (!team) return fail(404, "NOT_FOUND", "لم يُعثر على الفريق.", "Team not found.");
     const name = checkTeam(patch, id);
     const person = (uid?: number) => db.users.find((u) => u.id === uid)?.name;
-    // No lead_id in the body: the leader stays.
+    // No lead_id in the body: the leader stays; no name_en: the English name stays; no member_ids: the people stay.
     const leadId = "lead_id" in patch ? (patch.lead_id ?? undefined) : team.lead_id;
+    const nameEn = "name_en" in patch ? patch.name_en?.trim() || undefined : team.name_en;
     const changes: NonNullable<AuditEntry["changes"]> = [];
     if (name !== team.name) changes.push({ field: "name", from: team.name, to: name });
+    if (nameEn !== team.name_en) changes.push({ field: "name_en", from: team.name_en, to: nameEn });
     if (leadId !== team.lead_id) changes.push({ field: "lead", from: person(team.lead_id), to: person(leadId) });
     team.name = name;
-    team.name_en = patch.name_en?.trim() || undefined;
+    team.name_en = nameEn;
     team.lead_id = leadId;
-    if ("lead_id" in patch) joinLead(team, patch.lead_id, actor.id);
+    if ("lead_id" in patch || patch.member_ids !== undefined) changes.push(...placePeople(team, patch.member_ids, actor.id));
     if (changes.length) audit(actor.id, "team_changed", { type: "team", id, label: team.name }, changes);
     commit();
     return wait(team);
