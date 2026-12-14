@@ -60,6 +60,8 @@ const CHECKS: Record<string, () => boolean> = {
   canStartDirect: () => chat.canStartDirect(ceo, someone),
   canWriteInDirect: () => chat.canWriteInDirect(ceo, someone, false),
   canManageGroupChat: () => chat.canManageGroupChat(ceo, { created_by: 7 }),
+  canCreateServer: () => chat.canCreateServer(ceo),
+  canManageServer: () => chat.canManageServer(ceo, { owner_id: 7 }),
   canDeleteForEveryone: () => chat.canDeleteForEveryone(ceo, { kind: "group", created_by: 7 }),
   // monitoring
   canWriteNotes: () => monitoring.canWriteNotes(ceo),

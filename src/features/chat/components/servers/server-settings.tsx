@@ -1,0 +1,279 @@
+import { Check, Trash2, UserRound, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { ApiError } from "@/shared/api";
+import { useFmt } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
+import { Button, Field, Input, errorText, useToast } from "@/shared/ui";
+import { chatApi } from "../../api";
+import { SERVER_LIMITS as S } from "../../rules";
+import { BANNERS, bannerBg, squareIcon } from "../../servers";
+import type { Server, ServerBanner } from "../../types";
+import { ServerIcon } from "./server-icon";
+
+type Section = "profile" | "delete";
+
+/**
+ * A server's settings, over the whole screen like Discord's: the parts on the side, the open part beside them, and a
+ * round "×" (or Escape) to go back. Now: the server's profile (name, picture, banner colour, with a preview card) and
+ * deleting it. Members, roles, invites, access and emoji join the side list next.
+ */
+export function ServerSettings({ server, open, onClose, onChanged }: { server: Server; open: boolean; onClose: () => void; onChanged: () => void }) {
+  const { tr } = useFmt();
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [section, setSection] = useState<Section>("profile");
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+
+  const SECTIONS: { key: Section; label: string; icon: React.ReactNode; danger?: boolean }[] = [
+    { key: "profile", label: tr("ملف الخادم", "Server profile"), icon: <UserRound size={17} aria-hidden="true" /> },
+    { key: "delete", label: tr("احذف الخادم", "Delete server"), icon: <Trash2 size={17} aria-hidden="true" />, danger: true },
+  ];
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="drawer-in m-0 h-dvh max-h-none w-full max-w-none bg-card-2 p-0 text-text backdrop:bg-black/40"
+    >
+      {open && (
+        <div className="flex h-full flex-col md:flex-row">
+          <nav aria-labelledby={titleId} className="flex shrink-0 gap-1 overflow-x-auto border-line bg-card-2 p-3 max-md:border-b md:w-[min(40%,20rem)] md:flex-col md:items-end md:overflow-y-auto md:py-14 md:pe-3">
+            <div className="flex w-full flex-col gap-0.5 md:max-w-56">
+              <h2 id={titleId} dir="auto" className="mb-1 truncate px-2.5 text-xs font-bold text-muted uppercase max-md:sr-only">
+                {server.name}
+              </h2>
+              <ul className="flex gap-1 md:flex-col md:gap-0.5">
+                {SECTIONS.map((s, i) => (
+                  <li key={s.key} className={cn(s.danger && i > 0 && "md:mt-2 md:border-t md:border-line md:pt-2")}>
+                    <button
+                      type="button"
+                      onClick={() => setSection(s.key)}
+                      aria-current={section === s.key ? "page" : undefined}
+                      className={cn(
+                        "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start text-[15px] whitespace-nowrap transition-colors",
+                        section === s.key ? "bg-chip font-medium text-text" : "text-muted hover:bg-chip/60 hover:text-text",
+                        s.danger && "text-danger hover:text-danger",
+                      )}
+                    >
+                      {s.icon}
+                      {s.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </nav>
+          <div className="relative min-h-0 flex-1 overflow-y-auto bg-card">
+            <div className="mx-auto max-w-3xl px-5 py-8 md:px-10 md:py-14">
+              {section === "profile" && <ProfileSection server={server} onChanged={onChanged} />}
+              {section === "delete" && <DeleteSection server={server} onDone={onClose} onChanged={onChanged} />}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={tr("أغلق الإعدادات", "Close the settings")}
+              className="absolute end-4 top-4 flex flex-col items-center gap-1 text-[11px] font-semibold text-muted hover:text-text md:end-8 md:top-12"
+            >
+              <span className="flex size-9 items-center justify-center rounded-full border-2 border-current">
+                <X size={18} aria-hidden="true" />
+              </span>
+              <span aria-hidden="true">ESC</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+/** The server's name, picture and banner colour, with a card showing how it looks; "Save" appears when something changed. */
+function ProfileSection({ server, onChanged }: { server: Server; onChanged: () => void }) {
+  const { tr, lang } = useFmt();
+  const toast = useToast();
+  const id = useId();
+  const file = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState(server.name);
+  const [banner, setBanner] = useState<ServerBanner>(server.banner);
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const dirty = name.trim() !== server.name || banner !== server.banner;
+
+  const save = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await chatApi.updateServer(server.id, { name, banner });
+      toast(tr("حُفظ ملف الخادم.", "The server profile is saved."));
+      onChanged();
+    } catch (e) {
+      setError(e instanceof ApiError && e.errors?.name ? e.errors.name : errorText(e, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const setIcon = async (picked: File | null) => {
+    setBusy(true);
+    try {
+      await chatApi.setServerIcon(server.id, picked ? await squareIcon(picked) : null);
+      toast(picked ? tr("تغيّرت صورة الخادم.", "The server icon changed.") : tr("أُزيلت صورة الخادم.", "The server icon is removed."));
+      onChanged();
+    } catch (e) {
+      toast(errorText(e, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const since = new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { month: "short", year: "numeric" }).format(new Date(server.created_at));
+
+  return (
+    <section aria-labelledby={`${id}-h`} className="flex flex-col gap-8">
+      <div>
+        <h3 id={`${id}-h`} className="text-xl font-semibold">
+          {tr("ملف الخادم", "Server profile")}
+        </h3>
+        <p className="mt-1 text-sm text-muted">{tr("كيف يظهر خادمك لأعضائه.", "How your server looks to its members.")}</p>
+      </div>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="flex flex-col gap-8">
+          <Field label={tr("الاسم", "Name")} htmlFor={`${id}-name`} error={error}>
+            <Input id={`${id}-name`} dir="auto" maxLength={S.name} value={name} invalid={!!error} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <div className="border-t border-line pt-6">
+            <p className="font-semibold">{tr("الصورة", "Icon")}</p>
+            <p className="mt-1 text-sm text-muted">{tr("ننصح بصورة لا تقل عن 512×512، وتُقصّ من وسطها مربعاً.", "We recommend an image of at least 512×512; its middle is cut square.")}</p>
+            <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => void setIcon(e.target.files?.[0] ?? null)} />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button onClick={() => file.current?.click()} disabled={busy}>
+                {tr("غيّر صورة الخادم", "Change server icon")}
+              </Button>
+              {server.icon_url && (
+                <Button variant="ghost" onClick={() => void setIcon(null)} disabled={busy}>
+                  {tr("أزل الصورة", "Remove icon")}
+                </Button>
+              )}
+            </div>
+          </div>
+          <fieldset className="border-t border-line pt-6">
+            <legend className="sr-only">{tr("لون الغلاف", "Banner")}</legend>
+            <p aria-hidden="true" className="mb-3 font-semibold">
+              {tr("الغلاف", "Banner")}
+            </p>
+            <div role="radiogroup" aria-label={tr("لون الغلاف", "Banner colour")} className="grid grid-cols-3 gap-3">
+              {BANNERS.map((b) => (
+                <button
+                  key={b.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={banner === b.key}
+                  aria-label={tr(b.ar, b.en)}
+                  onClick={() => setBanner(b.key)}
+                  style={{ background: b.bg }}
+                  className={cn("relative h-14 rounded-lg ring-offset-2 ring-offset-card transition-shadow", banner === b.key ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-line-strong")}
+                >
+                  {banner === b.key && (
+                    <span className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-white text-black">
+                      <Check size={13} aria-hidden="true" />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        {/* The preview card: the banner, the picture, the name and its people, like Discord's. */}
+        <div aria-hidden="true" className="h-fit overflow-hidden rounded-2xl border border-line bg-card-2 shadow-card lg:sticky lg:top-0">
+          <div className="h-24" style={{ background: bannerBg(banner) }} />
+          <div className="-mt-9 px-4 pb-4">
+            <div className="w-fit rounded-[1.1rem] border-4 border-card-2">
+              <ServerIcon server={{ ...server, name: name || server.name, banner }} className="size-16 rounded-xl text-base" />
+            </div>
+            <p dir="auto" className="mt-2 truncate font-semibold">
+              {name || server.name}
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+              <span className="size-2 rounded-full bg-faint" />
+              {tr(`${server.member_ids.length} عضو`, `${server.member_ids.length} members`)}
+            </p>
+            <p className="mt-0.5 text-xs text-muted">{tr(`منذ ${since}`, `Est. ${since}`)}</p>
+          </div>
+        </div>
+      </div>
+      {dirty && (
+        <div role="region" aria-label={tr("تغييرات غير محفوظة", "Unsaved changes")} className="menu-pop sticky bottom-4 flex items-center justify-between gap-3 rounded-xl bg-text px-4 py-3 text-card shadow-xl">
+          <p className="text-sm font-medium">{tr("انتبه، لديك تغييرات لم تُحفظ!", "Careful, you have unsaved changes!")}</p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setName(server.name);
+                setBanner(server.banner);
+              }}
+              className="rounded-lg px-3 py-1.5 text-sm hover:underline"
+            >
+              {tr("تراجع", "Reset")}
+            </button>
+            <Button onClick={save} disabled={busy} className="bg-success text-white hover:bg-success/90">
+              {tr("احفظ التغييرات", "Save changes")}
+            </Button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Deleting the server: its name must be typed first, like Discord asks. Every channel and message goes with it. */
+function DeleteSection({ server, onDone, onChanged }: { server: Server; onDone: () => void; onChanged: () => void }) {
+  const { tr } = useFmt();
+  const toast = useToast();
+  const router = useRouter();
+  const id = useId();
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await chatApi.deleteServer(server.id);
+      toast(tr(`حُذف ${server.name}.`, `${server.name} is deleted.`));
+      onDone();
+      onChanged();
+      router.push("/chat");
+    } catch (e) {
+      setError(errorText(e, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby={`${id}-h`} className="flex max-w-lg flex-col gap-5">
+      <h3 id={`${id}-h`} className="text-xl font-semibold">
+        {tr(`احذف «${server.name}»`, `Delete '${server.name}'`)}
+      </h3>
+      <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm leading-relaxed text-danger">
+        {tr("هل أنت متأكد؟ ستُحذف كل قنوات الخادم ورسائلها لكل أعضائه، ولا يمكن التراجع عن هذا.", "Are you sure? All the server's channels and messages are deleted for every member, and this can't be undone.")}
+      </p>
+      <Field label={tr("اكتب اسم الخادم", "Enter the server name")} htmlFor={`${id}-name`} error={error}>
+        <Input id={`${id}-name`} dir="auto" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={server.name} />
+      </Field>
+      <Button onClick={remove} disabled={busy || typed.trim() !== server.name} className="self-start bg-danger text-white hover:bg-danger/90">
+        {tr("احذف الخادم", "Delete server")}
+      </Button>
+    </section>
+  );
+}

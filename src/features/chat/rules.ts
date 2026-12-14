@@ -17,9 +17,9 @@ export const longTextFile = (text: string) => new File([text], "message.txt", { 
 /** Files whose text the chat shows in the message (the first lines, then all of it): Markdown and plain text. */
 export const isTextFile = (name: string) => /\.(md|txt)$/i.test(name);
 
-const PREFIX: Record<ChatKind, string> = { project: "p", team: "t", direct: "d", group: "g" };
+const PREFIX: Record<ChatKind, string> = { project: "p", team: "t", direct: "d", group: "g", channel: "c" };
 
-/** "p-3", "t-1", "d-7", "g-2". */
+/** "p-3", "t-1", "d-7", "g-2", "c-12". */
 export const chatKey = (kind: ChatKind, id: number): ChatKey => `${PREFIX[kind]}-${id}`;
 
 /** The jobs that may make group chats: the monitoring officer (the client asked for her), PMs and team leaders. */
@@ -43,9 +43,10 @@ export function canCreateGroupChat(user: Pick<User, "role">) {
 /**
  * Who may delete a message for everyone: in a group, the person who manages it (the client, 28 November 2026: "the one
  * that made the group chat can delete messages for all; everyone else deletes on their end only"), and the CEO, who may
- * do everything any job can (tests/unit/ceo-rule.test.ts). Not in project, team or private chats.
+ * do everything any job can (tests/unit/ceo-rule.test.ts). In a server's channel, its owner (`created_by` is the
+ * server's owner there). Not in project, team or private chats.
  */
-export const canDeleteForEveryone = (user: Pick<User, "id" | "role">, chat: { kind: ChatKind; created_by?: number }) => chat.kind === "group" && (isCeo(user) || chat.created_by === user.id);
+export const canDeleteForEveryone = (user: Pick<User, "id" | "role">, chat: { kind: ChatKind; created_by?: number }) => (chat.kind === "group" || chat.kind === "channel") && (isCeo(user) || chat.created_by === user.id);
 
 /** The reactions offered first under a message; the smile opens all the emoji. */
 export const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
@@ -65,7 +66,7 @@ export const mayJoinGroup =(u: Pick<User, "active" | "role">) => u.active && u.r
 
 /** The kind and id inside a key, or null for a key that isn't one. */
 export function parseKey(key: ChatKey): { kind: ChatKind; id: number } | null {
-  const m = /^([ptdg])-(\d+)$/.exec(key);
+  const m = /^([ptdgc])-(\d+)$/.exec(key);
   if (!m) return null;
   const kind = (Object.keys(PREFIX) as ChatKind[]).find((k) => PREFIX[k] === m[1])!;
   return { kind, id: Number(m[2]) };
@@ -149,4 +150,70 @@ export function chatTitle(c: Conversation, people: Map<number, User>, me: number
     return other ? (lang === "en" && other.name_en ? other.name_en : other.name) : "-";
   }
   return lang === "en" && c.title_en ? c.title_en : c.title;
+}
+
+/** Five minutes: a person's messages closer than this read as one run (one picture and name for all of them). */
+const RUN_MS = 5 * 60 * 1000;
+
+/** Does `m` carry on the run of the message just before it (same person, a short while later)? */
+export function sameRun(before: { author_id: number; created_at: string } | undefined, m: { author_id: number; created_at: string }) {
+  if (!before || before.author_id !== m.author_id) return false;
+  const gap = new Date(m.created_at).getTime() - new Date(before.created_at).getTime();
+  return gap >= 0 && gap < RUN_MS;
+}
+
+// ───────────── Servers (docs/backend.md section 11b) ─────────────
+
+/** Who may make a server: a team leader and every job above (PM, CEO), and the monitoring officer (Yasser, 14 December 2026). */
+const SERVER_MAKERS: Role[] = ["lead", "pm", "monitor", "ceo"];
+export const canCreateServer = (user: Pick<User, "role">) => SERVER_MAKERS.includes(user.role);
+
+/** Who may change a server (its name, picture, people, categories and channels) and delete it: its owner, and the CEO. */
+export const canManageServer = (user: Pick<User, "id" | "role">, server: { owner_id: number }) => isCeo(user) || server.owner_id === user.id;
+
+/** Server and channel name lengths (the server refuses longer ones too). */
+export const SERVER_LIMITS = { name: 100, channel: 100, category: 100, topic: 1024 } as const;
+
+/**
+ * A channel's name the way Discord writes them: small letters, no spaces (a dash instead), nothing but letters, digits,
+ * dashes and underscores, no dash at either end. Arabic letters stay as they are. "Launch Plan!" → "launch-plan".
+ */
+export function channelName(raw: string) {
+  return raw
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N}\p{M}_-]/gu, "")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, SERVER_LIMITS.channel);
+}
+
+/**
+ * A server's initials for its picture when it has none, like Discord's ("Booking Studio" → "BS"): the first letter of
+ * up to three words. Arabic skips "ال" ("استوديو منصة الحجز" → "ا م ح"), and its letters are kept apart by a
+ * hair space, or they would look like one word.
+ */
+export function serverInitials(name: string) {
+  const letters = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((w) => [...(/^ال./u.test(w) ? w.slice(2) : w)][0]);
+  return letters.join(letters.some((l) => /\p{Script=Arabic}/u.test(l)) ? "\u200a" : "");
+}
+
+/** "s-3": a server's own address in the chat (its welcome page). Channels use their chat key, "c-12". */
+export const serverKey = (id: number) => `s-${id}`;
+export const parseServerKey = (key: string | undefined) => {
+  const m = key ? /^s-(\d+)$/.exec(key) : null;
+  return m ? Number(m[1]) : null;
+};
+
+/** The server a chat key belongs to: the server's own key, or one of its channels. */
+export function serverOf<S extends { id: number; channels: { key: string }[] }>(servers: S[], key: string | undefined): S | undefined {
+  if (!key) return undefined;
+  const id = parseServerKey(key);
+  if (id !== null) return servers.find((s) => s.id === id);
+  return servers.find((s) => s.channels.some((c) => c.key === key));
 }

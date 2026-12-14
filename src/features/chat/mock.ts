@@ -1,16 +1,17 @@
 // The demo backend for the chat, with the rules the real server must keep (docs/backend.md, section 11).
 // Only the demo build loads it (see ./api.ts).
-import { chatMembers } from "@/mock/chat";
+import { channelPeople, chatMembers } from "@/mock/chat";
 import { commit, getDb } from "@/mock/db";
-import { currentUser, fail, invalid, nowIso, wait } from "@/mock/helpers";
+import { currentUser, fail, invalid, msg, nowIso, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import { requireAction, requireFeature } from "@/mock/site";
 import { ApiError, NETWORK_ERROR } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
+import { canCreateServer, canManageServer, channelName, SERVER_LIMITS as S } from "./rules";
 import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
-import type { ChatKey, Conversation, Message, Shared } from "./types";
+import type { Channel, ChatKey, Conversation, Message, Server, ServerBanner, Shared } from "./types";
 import { DEMO_GIFS } from "./gifs-demo";
 import { matches } from "@/shared/lib/utils";
 
@@ -63,6 +64,11 @@ function conversation(key: ChatKey, userId: number): Conversation {
     const g = db.groups.find((x) => x.id === id)!;
     title = g.name;
     created_by = g.created_by;
+  } else if (kind === "channel") {
+    const c = db.channels.find((x) => x.id === id)!;
+    title = c.name;
+    // A channel's messages are deleted for everyone by its server's owner (and the CEO).
+    created_by = db.servers.find((x) => x.id === c.server_id)?.owner_id;
   }
   const mute = db.chat_mutes.find((x) => x.chat === key && x.user_id === userId);
   const muted = mute && isMuted({ muted: { until: mute.until } }) ? { until: mute.until } : undefined;
@@ -78,6 +84,87 @@ function conversation(key: ChatKey, userId: number): Conversation {
     unread: messages.filter((m) => m.id > lastRead && m.author_id !== userId).length,
   };
 }
+
+// ───────────── Servers (docs/backend.md section 11b) ─────────────
+
+const BANNERS: ServerBanner[] = ["night", "rose", "red", "orange", "yellow", "violet", "sky", "mint", "olive"];
+type StoredServer = ReturnType<typeof getDb>["servers"][number];
+
+/** A server this person can open: they are in it, or they are the CEO. Otherwise like a server that doesn't exist. */
+function serverFor(user: User, id: number) {
+  const server = getDb().servers.find((x) => x.id === id);
+  if (!server || !(server.member_ids.includes(user.id) || user.role === "ceo")) return fail(404, "NOT_FOUND", "لم يُعثر على الخادم.", "Server not found.");
+  return server;
+}
+
+/** A server this person may change: its owner, or the CEO. */
+function managedServer(user: User, id: number) {
+  const server = serverFor(user, id);
+  if (!canManageServer(user, server)) return fail(403, "FORBIDDEN", "لا يغيّر الخادم إلا صاحبه أو المدير التنفيذي.", "Only the server's owner or the CEO changes it.");
+  return server;
+}
+
+function channelView(c: ReturnType<typeof getDb>["channels"][number], userId: number): Channel {
+  const key = chatKey("channel", c.id);
+  const lastRead = getDb().chat_reads.find((r) => r.chat === key && r.user_id === userId)?.last_id ?? 0;
+  return {
+    id: c.id,
+    server_id: c.server_id,
+    category_id: c.category_id,
+    name: c.name,
+    kind: c.kind,
+    topic: c.topic,
+    private: c.private,
+    member_ids: c.private ? c.member_ids : [],
+    key,
+    unread: visible(key, userId).filter((m) => m.id > lastRead && m.author_id !== userId).length,
+  };
+}
+
+/** The server as this person sees it: its categories in order, and the channels they may read, in order. */
+function serverView(server: StoredServer, user: User): Server {
+  const db = getDb();
+  const categories = db.server_categories.filter((c) => c.server_id === server.id).sort((a, b) => a.position - b.position);
+  const order = new Map(categories.map((c, i) => [c.id, i]));
+  const channels = db.channels
+    .filter((c) => c.server_id === server.id && channelPeople(c, server, db.users).includes(user.id))
+    .sort((a, b) => (a.category_id === null ? -1 : order.get(a.category_id)!) - (b.category_id === null ? -1 : order.get(b.category_id)!) || a.position - b.position);
+  return {
+    id: server.id,
+    name: server.name,
+    icon_url: server.icon_url,
+    banner: server.banner,
+    owner_id: server.owner_id,
+    member_ids: server.member_ids,
+    created_at: server.created_at,
+    categories: categories.map((c) => ({ id: c.id, name: c.name })),
+    channels: channels.map((c) => channelView(c, user.id)),
+  };
+}
+
+function checkServerName(field: string, raw: string, max: number) {
+  const name = raw.trim();
+  if (!name) invalid(field, "اكتب الاسم.", "Write the name.");
+  if (name.length > max) invalid(field, `الاسم أطول من ${max} حرفاً.`, `The name is longer than ${max} characters.`);
+  return name;
+}
+
+function checkChannelName(raw: string) {
+  const name = channelName(raw);
+  if (!name) invalid("name", "اكتب اسم القناة بحروف أو أرقام.", "Write the channel's name with letters or digits.");
+  return name;
+}
+
+/** A channel this person may change: in a server they manage. */
+function managedChannel(user: User, id: number) {
+  const channel = getDb().channels.find((c) => c.id === id);
+  if (!channel) return fail(404, "NOT_FOUND", "لم يُعثر على القناة.", "Channel not found.");
+  managedServer(user, channel.server_id);
+  return channel;
+}
+
+/** Only people of the server can be in its private channels. */
+const keepServerPeople = (server: StoredServer, ids: number[] | undefined) => [...new Set(ids ?? [])].filter((id) => server.member_ids.includes(id) && id !== server.owner_id);
 
 export const chatMock: ChatApi = {
   async conversations() {
@@ -235,8 +322,10 @@ export const chatMock: ChatApi = {
     const m = messageFor(user, messageId);
     const parsed = parseKey(m.chat);
     const group = parsed?.kind === "group" ? getDb().groups.find((g) => g.id === parsed.id) : undefined;
-    if (!group || !canDeleteForEveryone(user, { kind: "group", created_by: group.created_by })) {
-      return fail(403, "FORBIDDEN", "لا يحذف الرسالة للجميع إلا مدير المجموعة أو المدير التنفيذي. يمكنك حذفها عندك فقط.", "Only the group's manager or the CEO deletes a message for everyone. You can delete it for yourself.");
+    const channel = parsed?.kind === "channel" ? getDb().channels.find((c) => c.id === parsed.id) : undefined;
+    const owner = group?.created_by ?? (channel && getDb().servers.find((x) => x.id === channel.server_id)?.owner_id);
+    if (!(group || channel) || !canDeleteForEveryone(user, { kind: group ? "group" : "channel", created_by: owner })) {
+      return fail(403, "FORBIDDEN", "لا يحذف الرسالة للجميع إلا مدير المجموعة أو صاحب الخادم أو المدير التنفيذي. يمكنك حذفها عندك فقط.", "Only the group's manager, the server's owner or the CEO deletes a message for everyone. You can delete it for yourself.");
     }
     // It stays in place as "deleted": its text, mentions, reactions and files go.
     const db = getDb();
@@ -306,6 +395,189 @@ export const chatMock: ChatApi = {
     // If the manager leaves, the next member manages the group, so it is never left with nobody to change it.
     if (group.created_by === user.id && group.member_ids.length) group.created_by = group.member_ids[0];
     db.chat_reads = db.chat_reads.filter((r) => !(r.chat === key && r.user_id === user.id));
+    commit();
+    return wait(undefined);
+  },
+
+  async servers() {
+    const user = currentUser();
+    requireFeature(user, "chat");
+    const db = getDb();
+    const list = db.servers.filter((x) => x.member_ids.includes(user.id) || user.role === "ceo");
+    return wait(list.map((x) => serverView(x, user)));
+  },
+
+  async createServer(input) {
+    const user = currentUser();
+    requireFeature(user, "chat");
+    if (!canCreateServer(user)) return fail(403, "FORBIDDEN", "ينشئ الخوادم قادة الفرق ومن فوقهم وموظف المتابعة.", "Team leaders and above, and the monitoring officer, make servers.");
+    const name = checkServerName("name", input.name ?? "", S.name);
+    const banner = input.banner && BANNERS.includes(input.banner) ? input.banner : "night";
+    const db = getDb();
+    const server = { id: ++db.seq.server, name, banner, owner_id: user.id, member_ids: [user.id], created_at: nowIso() };
+    db.servers.push(server);
+    // Like Discord: a new server starts with a "Text channels" category and its #general channel.
+    const category = { id: ++db.seq.category, server_id: server.id, name: msg("القنوات النصية", "Text channels"), position: 0 };
+    db.server_categories.push(category);
+    db.channels.push({ id: ++db.seq.channel, server_id: server.id, category_id: category.id, name: msg("عام", "general"), kind: "text", private: false, member_ids: [], position: 0, created_at: nowIso() });
+    commit();
+    return wait(serverView(server, user));
+  },
+
+  async updateServer(id, change) {
+    const user = currentUser();
+    const server = managedServer(user, id);
+    if (change.name !== undefined) server.name = checkServerName("name", change.name, S.name);
+    if (change.banner !== undefined) {
+      if (!BANNERS.includes(change.banner)) invalid("banner", "لون غير معروف.", "Unknown colour.");
+      server.banner = change.banner;
+    }
+    commit();
+    return wait(serverView(server, user));
+  },
+
+  async setServerIcon(id, picture) {
+    const user = currentUser();
+    const server = managedServer(user, id);
+    if (!picture) delete server.icon_url;
+    else {
+      const bytes = new Uint8Array(await picture.arrayBuffer());
+      if (!bytes.length) invalid("file", "الملف فارغ.", "The file is empty.");
+      if (bytes.length > 512 * 1024) invalid("file", "الصورة أكبر من 512 ك.ب.", "The picture is bigger than 512 KB.");
+      let bin = "";
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      server.icon_url = `data:${picture.type || "image/webp"};base64,${btoa(bin)}`;
+    }
+    commit();
+    return wait(serverView(server, user));
+  },
+
+  async deleteServer(id) {
+    const user = currentUser();
+    const server = managedServer(user, id);
+    const db = getDb();
+    const keys = new Set(db.channels.filter((c) => c.server_id === server.id).map((c) => chatKey("channel", c.id)));
+    const gone = new Set(db.messages.filter((m) => keys.has(m.chat)).map((m) => m.id));
+    db.messages = db.messages.filter((m) => !gone.has(m.id));
+    db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && gone.has(a.owner_id)));
+    db.chat_reads = db.chat_reads.filter((r) => !keys.has(r.chat));
+    db.chat_mutes = db.chat_mutes.filter((r) => !keys.has(r.chat));
+    db.channels = db.channels.filter((c) => c.server_id !== server.id);
+    db.server_categories = db.server_categories.filter((c) => c.server_id !== server.id);
+    db.servers = db.servers.filter((x) => x.id !== server.id);
+    commit();
+    return wait(undefined);
+  },
+
+  async addServerMembers(id, userIds) {
+    const user = currentUser();
+    const server = managedServer(user, id);
+    const db = getDb();
+    const ok = [...new Set(userIds)].filter((uid) => db.users.some((u) => u.id === uid && mayJoinGroup(u)));
+    if (!ok.length) invalid("user_ids", "اختر زميلاً واحداً على الأقل.", "Pick at least one person.");
+    server.member_ids = [...new Set([...server.member_ids, ...ok])];
+    commit();
+    return wait(serverView(server, user));
+  },
+
+  async leaveServer(id) {
+    const user = currentUser();
+    const server = serverFor(user, id);
+    if (server.owner_id === user.id) return fail(422, "VALIDATION", "صاحب الخادم لا يغادره: احذفه من إعداداته.", "The server's owner doesn't leave it: delete it from its settings.");
+    const db = getDb();
+    server.member_ids = server.member_ids.filter((x) => x !== user.id);
+    db.channels.filter((c) => c.server_id === server.id).forEach((c) => (c.member_ids = c.member_ids.filter((x) => x !== user.id)));
+    commit();
+    return wait(undefined);
+  },
+
+  async createCategory(serverId, name) {
+    const user = currentUser();
+    const server = managedServer(user, serverId);
+    const db = getDb();
+    const position = Math.max(-1, ...db.server_categories.filter((c) => c.server_id === server.id).map((c) => c.position)) + 1;
+    const category = { id: ++db.seq.category, server_id: server.id, name: checkServerName("name", name, S.category), position };
+    db.server_categories.push(category);
+    commit();
+    return wait({ id: category.id, name: category.name });
+  },
+
+  async renameCategory(categoryId, name) {
+    const user = currentUser();
+    const category = getDb().server_categories.find((c) => c.id === categoryId);
+    if (!category) return fail(404, "NOT_FOUND", "لم يُعثر على الفئة.", "Category not found.");
+    managedServer(user, category.server_id);
+    category.name = checkServerName("name", name, S.category);
+    commit();
+    return wait({ id: category.id, name: category.name });
+  },
+
+  async deleteCategory(categoryId) {
+    const user = currentUser();
+    const db = getDb();
+    const category = db.server_categories.find((c) => c.id === categoryId);
+    if (!category) return fail(404, "NOT_FOUND", "لم يُعثر على الفئة.", "Category not found.");
+    managedServer(user, category.server_id);
+    // Its channels stay, above the categories.
+    db.channels.filter((c) => c.category_id === category.id).forEach((c) => (c.category_id = null));
+    db.server_categories = db.server_categories.filter((c) => c.id !== category.id);
+    commit();
+    return wait(undefined);
+  },
+
+  async createChannel(serverId, input) {
+    const user = currentUser();
+    const server = managedServer(user, serverId);
+    if (input.kind !== "text") invalid("kind", "القنوات الصوتية قريباً.", "Voice channels are coming soon.");
+    const db = getDb();
+    if (input.category_id !== null && !db.server_categories.some((c) => c.id === input.category_id && c.server_id === server.id)) invalid("category_id", "الفئة ليست في هذا الخادم.", "The category isn't in this server.");
+    const position = Math.max(-1, ...db.channels.filter((c) => c.server_id === server.id && c.category_id === input.category_id).map((c) => c.position)) + 1;
+    const channel = {
+      id: ++db.seq.channel,
+      server_id: server.id,
+      category_id: input.category_id,
+      name: checkChannelName(input.name ?? ""),
+      kind: "text" as const,
+      private: !!input.private,
+      member_ids: input.private ? keepServerPeople(server, input.member_ids) : [],
+      position,
+      created_at: nowIso(),
+    };
+    db.channels.push(channel);
+    commit();
+    return wait(channelView(channel, user.id));
+  },
+
+  async updateChannel(channelId, change) {
+    const user = currentUser();
+    const channel = managedChannel(user, channelId);
+    const db = getDb();
+    const server = db.servers.find((x) => x.id === channel.server_id)!;
+    if (change.name !== undefined) channel.name = checkChannelName(change.name);
+    if (change.topic !== undefined) {
+      if (change.topic.length > S.topic) invalid("topic", "الوصف أطول من المسموح.", "The topic is too long.");
+      channel.topic = change.topic.trim() || undefined;
+    }
+    if (change.category_id !== undefined) {
+      if (change.category_id !== null && !db.server_categories.some((c) => c.id === change.category_id && c.server_id === server.id)) invalid("category_id", "الفئة ليست في هذا الخادم.", "The category isn't in this server.");
+      channel.category_id = change.category_id;
+    }
+    if (change.private !== undefined) channel.private = change.private;
+    if (change.member_ids !== undefined || change.private !== undefined) channel.member_ids = channel.private ? keepServerPeople(server, change.member_ids ?? channel.member_ids) : [];
+    commit();
+    return wait(channelView(channel, user.id));
+  },
+
+  async deleteChannel(channelId) {
+    const user = currentUser();
+    const channel = managedChannel(user, channelId);
+    const db = getDb();
+    const key = chatKey("channel", channel.id);
+    const gone = new Set(db.messages.filter((m) => m.chat === key).map((m) => m.id));
+    db.messages = db.messages.filter((m) => !gone.has(m.id));
+    db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && gone.has(a.owner_id)));
+    db.chat_reads = db.chat_reads.filter((r) => r.chat !== key);
+    db.channels = db.channels.filter((c) => c.id !== channel.id);
     commit();
     return wait(undefined);
   },

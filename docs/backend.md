@@ -911,6 +911,71 @@ keeps one signed-in person per tab, so two tabs can be two people.
 **Not built yet** (*the brief doesn't ask*): editing and deleting messages, reactions, typing dots, search in chats,
 written versions of voice messages.
 
+## 11b. Servers and channels (like Discord, 14 December 2026)
+
+Yasser asked for the chat to work like Discord: **servers** with **channels** inside them, made by the people who lead.
+The chats above (project, team, private, group) stay as they are, under "Home" (like Discord's private messages).
+Shapes: `Server`, `ServerCategory`, `Channel` in `src/features/chat/types.ts`; rules (`canCreateServer`,
+`canManageServer`, `channelName`, `SERVER_LIMITS`) in `src/features/chat/rules.ts`; the demo backend in
+`src/features/chat/mock.ts` and `channelPeople` in `src/mock/chat.ts` is the reference.
+
+**Who:**
+- **Makes a server:** roles `lead`, `pm`, `monitor`, `ceo` (403 for the others). The maker is its **owner** and its
+  first member.
+- **Changes a server** (name, picture, banner, people, categories, channels) and **deletes it:** its owner, or the `ceo`.
+  Anyone else → 403 (a member) or 404 (not a member).
+- **Sees a server:** its members, and the `ceo` (all servers). Nobody is added by themself: the `monitor` too is in a
+  server only when its owner adds her. Not a member → **404**, like a chat.
+- **A channel's people:** every member of its server; a **private** channel: only its owner and the `member_ids`
+  picked for it (people of the server). The `ceo` sees every channel. Not one of them → 404 for the channel and its
+  messages, like a chat.
+
+**Shapes:**
+- `Server`: `{id, name, icon_url?, banner, owner_id, member_ids, created_at, categories: ServerCategory[], channels: Channel[]}`.
+  `categories` in their order; `channels` **only the ones this person may see**, in order (those with no category first,
+  then category by category).
+- `banner`: one of `night`, `rose`, `red`, `orange`, `yellow`, `violet`, `sky`, `mint`, `olive` (the site draws the colours).
+- `ServerCategory`: `{id, name}`.
+- `Channel`: `{id, server_id, category_id (null: above the categories), name, kind: "text"|"voice", topic?, private,
+  member_ids (a private channel's picked people, else []), key: "c-<id>", unread}`.
+
+**A channel is a chat:** its key is `c-<id>`, and **all the chat calls of section 11 work on it unchanged**: `GET/POST
+/chats/c-12/messages`, read, mute, reactions, files, GIFs, voice notes, deleting. Delete a message for everyone: its
+writer's server's **owner** (or the `ceo`), like a group's manager. Mentions and notifications of a channel work like a
+group's. A channel is **not** in `GET /chats` (the list of Home): the site reads channels from `GET /servers`.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /servers` | | the servers this person is in (the `ceo`: all) |
+| `POST /servers` | `{name, banner?}` | **201** the `Server`, with one category "القنوات النصية" and its channel `#عام`, like Discord |
+| `PATCH /servers/:id` | `{name?, banner?}` | the `Server` |
+| `PUT /servers/:id/icon` | multipart `file` (PNG, JPEG, WebP or GIF, at most 512 KB; the site sends a 256 px square) | the `Server` with `icon_url` |
+| `DELETE /servers/:id/icon` | | the `Server` without `icon_url` |
+| `DELETE /servers/:id` | | 204; its categories, channels and all their messages and files go |
+| `POST /servers/:id/members` | `{user_ids}` (active people only) | the `Server` |
+| `POST /servers/:id/leave` | | 204; the owner can't leave (422: they delete it instead). They also leave its private channels |
+| `POST /servers/:id/categories` | `{name}` | **201** `ServerCategory`, last in order |
+| `PATCH /categories/:id` | `{name}` | `ServerCategory` |
+| `DELETE /categories/:id` | | 204; **its channels stay**, with `category_id: null` |
+| `POST /servers/:id/channels` | `{name, kind, category_id, private?, member_ids?}` | **201** `Channel`, last in its category |
+| `PATCH /channels/:id` | `{name?, topic?, category_id?, private?, member_ids?}` | `Channel` |
+| `DELETE /channels/:id` | | 204; its messages and files go |
+
+**Checks (422 on the field, Arabic and English like the others):**
+- `name` of a server: required, at most 100. A category: required, at most 100. A topic: at most 1024.
+- A channel's `name` is **written the channel way** by the server too: lower case, spaces → `-`, only letters (any
+  language), digits, `_` and `-`, no `-` at the ends, at most 100 (`channelName` in rules.ts). Nothing left → 422.
+- `kind: "voice"` → 422 for now (**voice channels come later**; the site shows them as "coming soon").
+- `category_id` must be a category of the same server. `member_ids` of a private channel: only people of the server
+  (others are dropped; the owner is never listed, they always see it).
+
+**Live:** with the WebSocket (section 25), please send `servers_changed {server_id}` to a server's members when it, its
+categories or its channels change, and the usual `chat_message {chat: "c-12"}` for channel messages. Until then the
+site reloads `GET /servers` when the chat page loads and after each change it makes.
+
+**Not built yet:** voice channels, roles and permissions per server, invite links and "apply to join", bans, the server's
+audit log, custom emoji (the next parts), reordering by dragging.
+
 ## 12. Dashboard and reports
 
 Shapes: `src/features/reports/types.ts`. **The counting is `src/features/reports/compute.ts`** (pure functions, tested):

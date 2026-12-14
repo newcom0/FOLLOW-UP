@@ -2,7 +2,7 @@
 // (./mock.ts). Both follow `ChatApi`. Files go through the attachments feature (owner type "message").
 import { http, lazyApi } from "@/shared/api";
 import type { Attachment } from "@/features/attachments";
-import type { ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, Shared } from "./types";
+import type { Channel, ChannelChange, ChannelInput, ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, Server, ServerCategory, ServerChange, ServerInput, Shared } from "./types";
 
 export interface ChatApi {
   /** This person's chats: their projects, their team, their private chats; the latest message first. */
@@ -37,6 +37,30 @@ export interface ChatApi {
   gifs(q: string, pos?: string): Promise<GifPage>;
   /** Attach a GIF from the search to a message (the server downloads and keeps it). Only the message's writer. */
   sendGif(messageId: number, gifId: string): Promise<Attachment>;
+
+  // Servers (docs/backend.md section 11b). A channel's messages go through the calls above, with its key "c-12".
+  /** The servers this person is in (the CEO: all of them), each with its categories and the channels they may see. */
+  servers(): Promise<Server[]>;
+  /** A new server (team leaders and above, and the monitoring officer). Its maker owns it; it starts with a "Text
+   *  channels" category and a #general channel. */
+  createServer(input: ServerInput): Promise<Server>;
+  /** Rename it or change its banner (its owner and the CEO). */
+  updateServer(id: number, change: ServerChange): Promise<Server>;
+  /** Its picture: a square the browser made (WebP or JPEG), or null to remove it. */
+  setServerIcon(id: number, picture: Blob | null): Promise<Server>;
+  deleteServer(id: number): Promise<void>;
+  /** Put people in the server (its owner and the CEO). */
+  addServerMembers(id: number, userIds: number[]): Promise<Server>;
+  /** This person leaves the server (not its owner: they delete it, or give it away later). */
+  leaveServer(id: number): Promise<void>;
+  createCategory(serverId: number, name: string): Promise<ServerCategory>;
+  renameCategory(categoryId: number, name: string): Promise<ServerCategory>;
+  /** Its channels move above the categories, they are not deleted. */
+  deleteCategory(categoryId: number): Promise<void>;
+  createChannel(serverId: number, input: ChannelInput): Promise<Channel>;
+  updateChannel(channelId: number, change: ChannelChange): Promise<Channel>;
+  /** The channel and all its messages. */
+  deleteChannel(channelId: number): Promise<void>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -57,6 +81,25 @@ export const chatHttp: ChatApi = {
   shared: (key, from) => data(http.get<Shared>(`/chats/${key}/shared`, { params: from ? { from } : undefined })),
   gifs: (q, pos) => data(http.get<GifPage>(q.trim() ? "/gifs/search" : "/gifs/trending", { params: { q: q.trim() || undefined, limit: 24, pos } })),
   sendGif: (id, gifId) => data(http.post<Attachment>(`/messages/${id}/gif`, { gif_id: gifId })),
+  servers: () => data(http.get<Server[]>("/servers")),
+  createServer: (input) => data(http.post<Server>("/servers", input)),
+  updateServer: (id, change) => data(http.patch<Server>(`/servers/${id}`, change)),
+  setServerIcon: (id, picture) => {
+    if (!picture) return data(http.delete<Server>(`/servers/${id}/icon`));
+    // Like the profile picture: "multipart/form-data" with one field, `file`.
+    const form = new FormData();
+    form.append("file", picture, picture.type === "image/webp" ? "icon.webp" : "icon.jpg");
+    return data(http.put<Server>(`/servers/${id}/icon`, form));
+  },
+  deleteServer: (id) => data(http.delete<void>(`/servers/${id}`)),
+  addServerMembers: (id, userIds) => data(http.post<Server>(`/servers/${id}/members`, { user_ids: userIds })),
+  leaveServer: (id) => data(http.post<void>(`/servers/${id}/leave`)),
+  createCategory: (serverId, name) => data(http.post<ServerCategory>(`/servers/${serverId}/categories`, { name })),
+  renameCategory: (id, name) => data(http.patch<ServerCategory>(`/categories/${id}`, { name })),
+  deleteCategory: (id) => data(http.delete<void>(`/categories/${id}`)),
+  createChannel: (serverId, input) => data(http.post<Channel>(`/servers/${serverId}/channels`, input)),
+  updateChannel: (id, change) => data(http.patch<Channel>(`/channels/${id}`, change)),
+  deleteChannel: (id) => data(http.delete<void>(`/channels/${id}`)),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

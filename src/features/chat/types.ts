@@ -5,10 +5,11 @@ import type { Attachment } from "@/features/attachments";
  * The kinds of chat: one per project, one per team, private messages between two people (the brief), and group chats
  * that a person makes with a name and the people they pick (the client asked for these for the monitoring officer).
  */
-export type ChatKind = "project" | "team" | "direct" | "group";
+export type ChatKind = "project" | "team" | "direct" | "group" | "channel";
 
 /**
- * A chat's key, safe in a web address: "p-3" (project 3), "t-1" (team 1), "d-7" (private chat 7), "g-2" (group 2).
+ * A chat's key, safe in a web address: "p-3" (project 3), "t-1" (team 1), "d-7" (private chat 7), "g-2" (group 2),
+ * "c-12" (channel 12 of a server).
  * Project and team chats exist by themselves; a private chat is made the first time someone writes; a group is made
  * by the person who creates it.
  */
@@ -119,4 +120,84 @@ export interface GroupChange {
 export interface MessagePage {
   before?: number;
   limit?: number;
+}
+
+// ───────────── Servers (like Discord's, Yasser, 14 December 2026; docs/backend.md section 11b) ─────────────
+
+/** The colour of a server's banner (its card and its settings): one of the site's soft gradients, by name. */
+export type ServerBanner = "night" | "rose" | "red" | "orange" | "yellow" | "violet" | "sky" | "mint" | "olive";
+
+/**
+ * A server: a place of its own with its channels, made by a team leader or anyone above (and the monitoring officer).
+ * Its owner adds people, makes categories and channels, and changes or deletes it; the CEO may do all of that too.
+ */
+export interface Server {
+  id: number;
+  name: string;
+  /** Its picture (a square), or missing: then its initials show. */
+  icon_url?: string;
+  banner: ServerBanner;
+  owner_id: number;
+  member_ids: number[];
+  created_at: string;
+  /** In their order. A channel with no category sits above them all. */
+  categories: ServerCategory[];
+  /** Only the channels this person may see (a private channel shows to its people, the owner and the CEO), in order. */
+  channels: Channel[];
+}
+
+export interface ServerCategory {
+  id: number;
+  name: string;
+}
+
+/** Text channels now; voice channels later (they need the server to carry the calls). */
+export type ChannelKind = "text" | "voice";
+
+export interface Channel {
+  id: number;
+  server_id: number;
+  /** Its category, or null: above the categories. */
+  category_id: number | null;
+  /** Like Discord: small letters, dashes for spaces ("general", "عام", "خطة-الإطلاق"). */
+  name: string;
+  kind: ChannelKind;
+  /** What the channel is for, under its name. */
+  topic?: string;
+  /** Only its people (and the server's owner and the CEO) see it. */
+  private: boolean;
+  /** A private channel's people. */
+  member_ids: number[];
+  /** Messages from others since this person last read it, as in the other chats. */
+  unread: number;
+  /** The chat key of its messages: "c-12". */
+  key: ChatKey;
+}
+
+/** A new server: its name (its picture is set after, with `setServerIcon`). */
+export interface ServerInput {
+  name: string;
+  banner?: ServerBanner;
+}
+
+export interface ServerChange {
+  name?: string;
+  banner?: ServerBanner;
+}
+
+/** A new channel: its name and kind, its category, and for a private one its people. */
+export interface ChannelInput {
+  name: string;
+  kind: ChannelKind;
+  category_id: number | null;
+  private?: boolean;
+  member_ids?: number[];
+}
+
+export interface ChannelChange {
+  name?: string;
+  topic?: string;
+  category_id?: number | null;
+  private?: boolean;
+  member_ids?: number[];
 }

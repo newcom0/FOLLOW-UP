@@ -46,7 +46,8 @@ function useDismiss(open: boolean, close: () => void, box: React.RefObject<HTMLE
 const actionBtn = "flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted hover:bg-chip hover:text-text focus-visible:opacity-100";
 
 /**
- * One message: who wrote it and when, the message it answers (a click jumps to it), the text with @mentions in colour,
+ * One message, as a row like Discord's: the picture and the name on the first message of a run, then only the text
+ * (the time shows beside it when the mouse is on it). The parts: who wrote it and when, the message it answers (a click jumps to it), the text with @mentions in colour,
  * its voice recording (a player), its images and files, and the emoji people reacted with. Beside it: react (six quick
  * emoji, or any), "رد" to answer it, and more (copy the text, delete). The author's picture shows what they shared.
  */
@@ -62,8 +63,11 @@ export function MessageItem({
   onReact,
   onDelete,
   onShowFrom,
+  grouped,
 }: {
   m: Message;
+  /** The same person's message just before, a short while ago: no picture and no name again (Discord's runs). */
+  grouped?: boolean;
   replied?: Message;
   people: Map<number, User>;
   mine: boolean;
@@ -83,6 +87,7 @@ export function MessageItem({
   onShowFrom?: (authorId: number) => void;
 }) {
   const { tr, lang, dateTime } = useFmt();
+  const clock = (iso: string) => new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const [reacting, setReacting] = useState(false);
   const [allEmoji, setAllEmoji] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -120,18 +125,26 @@ export function MessageItem({
   const [viewing, setViewing] = useState<number | null>(null);
 
   return (
-    <li id={`msg-${m.id}`} className={cn("group flex gap-2.5 rounded-lg px-2 py-1.5 transition-colors duration-700 target:bg-accent-soft hover:bg-card-2", flash && "bg-accent-soft")}>
-      {author &&
+    <li
+      id={`msg-${m.id}`}
+      className={cn("group relative flex gap-3 px-3 py-0.5 transition-colors duration-700 target:bg-accent-soft hover:bg-card-2 md:px-4", !grouped && "mt-3", flash && "bg-accent-soft")}
+    >
+      {grouped ? (
+        // The picture's place in a run: the time, when the mouse is on the message.
+        <time dateTime={m.created_at} title={dateTime(m.created_at)} className="w-8 shrink-0 pt-1 text-center text-[10px] leading-4 text-faint opacity-0 tabular-nums group-hover:opacity-100 md:w-10">
+          {clock(m.created_at)}
+        </time>
+      ) : author &&
         (onShowFrom ? (
           // The picture opens what this person shared in the chat (pictures, files, links), like WhatsApp and Telegram.
           <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className="self-start rounded-full transition-transform hover:scale-105">
-            <Avatar user={author} size="sm" />
+            <Avatar user={author} size="md" className="md:size-10" />
           </button>
         ) : (
-          <Avatar user={author} size="sm" />
+          <Avatar user={author} size="md" className="self-start md:size-10" />
         ))}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+        <p className={cn("flex flex-wrap items-baseline gap-x-2 text-sm", grouped && "sr-only")}>
           <b className={cn("font-semibold", mine && "text-accent")}>{author ? <PersonName person={author} /> : nameOf(m.author_id)}</b>
           <time dateTime={m.created_at} className="text-xs text-faint">
             {dateTime(m.created_at)}
@@ -262,7 +275,16 @@ export function MessageItem({
           </ul>
         )}
       </div>
-      <div ref={actions} className="relative flex shrink-0 items-start gap-0.5 self-start">
+      {/* React, reply and more: on a computer a small bar on the message's corner when the mouse is on it, like Discord;
+          on a phone always beside it. */}
+      <div
+        ref={actions}
+        className={cn(
+          "relative flex shrink-0 items-start gap-0.5 self-start",
+          "md:absolute md:-top-4 md:end-4 md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
+          (reacting || menu) && "md:opacity-100",
+        )}
+      >
         {!m.deleted && (
           <button
             type="button"
@@ -315,7 +337,7 @@ export function MessageItem({
             className={cn(actionBtn, "px-2", !onReply && "invisible")}
           >
             <Reply size={13} aria-hidden="true" className="rtl:-scale-x-100" />
-            <span className="max-sm:sr-only">{tr("رد", "Reply")}</span>
+            <span className="max-sm:sr-only md:sr-only">{tr("رد", "Reply")}</span>
           </button>
         )}
         <button

@@ -8,7 +8,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { Button, Dialog, ErrorBox, errorText, LoadingBlock, Skeleton } from "@/shared/ui";
 import { chatApi } from "../api";
 import type { ChatKey, Message } from "../types";
-import { canWriteInDirect } from "../rules";
+import { canWriteInDirect, sameRun } from "../rules";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 
@@ -59,6 +59,7 @@ export function Thread({
   me,
   canDeleteAll = false,
   onShowFrom,
+  placeholder,
 }: {
   chatKey: ChatKey;
   people: Map<number, User>;
@@ -68,6 +69,8 @@ export function Thread({
   canDeleteAll?: boolean;
   /** Show what a person shared in this chat (their picture in a message). */
   onShowFrom?: (authorId: number) => void;
+  /** The writing box's hint (a channel says "Message #general", like Discord). */
+  placeholder?: string;
 }) {
   const { tr, lang } = useFmt();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
@@ -304,9 +307,10 @@ export function Thread({
           </div>
         )}
         {messages && messages.length > 0 && (
-          <ol ref={list} aria-label={tr("الرسائل", "Messages")} className="flex flex-col gap-0.5">
-            {messages.map((m) => (
+          <ol ref={list} aria-label={tr("الرسائل", "Messages")} className="flex flex-col">
+            {messages.map((m, i) => (
               <MessageItem
+                grouped={sameRun(messages[i - 1], m)}
                 key={shownAs[m.id] ?? m.id}
                 m={m}
                 replied={m.reply_to ? byId.get(m.reply_to) : undefined}
@@ -382,7 +386,7 @@ export function Thread({
           </Link>
         </p>
       ) : (
-        <Composer chatKey={chatKey} members={members} me={me} outbox={outbox} replyTo={replyTo} replyName={replyTo && nameOf(replyTo.author_id)} onCancelReply={() => setReplyTo(undefined)} />
+        <Composer chatKey={chatKey} members={members} me={me} outbox={outbox} replyTo={replyTo} replyName={replyTo && nameOf(replyTo.author_id)} onCancelReply={() => setReplyTo(undefined)} placeholder={placeholder} />
       )}
     </div>
   );
