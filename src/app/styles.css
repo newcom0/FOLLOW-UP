@@ -255,25 +255,25 @@
   --st-progress: #2c3a1f; --st-progress-ink: #d2e4ad; --av-1: #2c3a1f; --av-1-ink: #d2e4ad;
 }
 
-/* The two themes of special members (shared/lib/special.ts): amethyst and gold, and aurora. */
-[data-theme="amethyst"] {
-  --bg: #f7f5fc; --card: #ffffff; --card-2: #f8f6fd; --chip: #e7e1f7;
-  --text: #1b1530; --muted: #554d70; --faint: #665e82; --line: #e4dff2; --line-strong: #a796d6;
-  --brand-a: #4c2a9e; --brand-b: #7a55c9; --brand-c: #c3b0ec; --brand-d: #ecd9a4;
-  --accent: #4c2a9e; --accent-hover: #3a1f7d; --accent-soft: #e7e1f7; --accent-ink: #3a1f7d; --on-accent: #ffffff;
-  --st-progress: #e7e1f7; --st-progress-ink: #3a1f7d; --av-1: #e7e1f7; --av-1-ink: #3a1f7d;
-  --scene-top: #0d0a1a; --scene-mid: #1a1233; --scene-low: #2c1f55;
-  --scene-glow: 236 217 164; --scene-glow-2: 195 176 236; --scene-glow-3: 76 42 158;
-  --ridge-far: #1f1640; --ridge-near: #0d0a1a; --hero-tint: #f1e3b8; --hero-soft: #e3ddf3; --hero-btn-ink: #1f1640;
-  --banner-1: #24164f; --banner-2: #4c2a9e; --banner-3: #b08a2e;
-  --desk-1: #3a2b6a; --desk-2: #241a45; --desk-3: #130e26; --desk-shadow: 13 10 26;
+/* The two themes of special members (shared/lib/special.ts): onyx and gold, and aurora. */
+[data-theme="onyx"] {
+  --bg: #f7f6f3; --card: #ffffff; --card-2: #faf9f6; --chip: #ece7da;
+  --text: #17150f; --muted: #57524a; --faint: #6b655b; --line: #e6e1d6; --line-strong: #b9a77a;
+  --brand-a: #1c1a15; --brand-b: #8a6d24; --brand-c: #d4b45f; --brand-d: #efe1b5;
+  --accent: #7a5c12; --accent-hover: #5f470c; --accent-soft: #f1e7c9; --accent-ink: #5f470c; --on-accent: #ffffff;
+  --st-progress: #f1e7c9; --st-progress-ink: #5f470c; --av-1: #f1e7c9; --av-1-ink: #5f470c;
+  --scene-top: #0a0907; --scene-mid: #16130d; --scene-low: #2a2214;
+  --scene-glow: 230 195 106; --scene-glow-2: 255 236 179; --scene-glow-3: 122 92 18;
+  --ridge-far: #1d1810; --ridge-near: #0a0907; --hero-tint: #f3e2ae; --hero-soft: #ece7da; --hero-btn-ink: #1d1810;
+  --banner-1: #14110b; --banner-2: #3a2f18; --banner-3: #c9a24a;
+  --desk-1: #2e271a; --desk-2: #1c1810; --desk-3: #0d0b07; --desk-shadow: 10 9 7;
 }
-.dark[data-theme="amethyst"] {
-  --bg: #0f0b1c; --card: #18132b; --card-2: #130f24; --chip: #251e40;
-  --text: #f1edfb; --muted: #bdb5d6; --faint: #a59dc2; --line: #2b2446; --line-strong: #7a55c9;
-  --brand-a: #e6c36a; --brand-b: #b79cf0; --brand-c: #6b4bbd; --brand-d: #2c2350;
-  --accent: #e6c36a; --accent-hover: #f2d993; --accent-soft: #3a2f1a; --accent-ink: #f2d993; --on-accent: #2a1d00;
-  --st-progress: #2f2651; --st-progress-ink: #d9cdfa; --av-1: #2f2651; --av-1-ink: #d9cdfa;
+.dark[data-theme="onyx"] {
+  --bg: #0b0a08; --card: #15130f; --card-2: #100e0b; --chip: #221e17;
+  --text: #f4efe2; --muted: #c2b9a5; --faint: #a89f8b; --line: #2a251c; --line-strong: #8a7442;
+  --brand-a: #e3bd5e; --brand-b: #f2d78f; --brand-c: #9a7a2e; --brand-d: #2b2417;
+  --accent: #e3bd5e; --accent-hover: #f2d78f; --accent-soft: #3a2f17; --accent-ink: #f2d78f; --on-accent: #1f1600;
+  --st-progress: #2b251a; --st-progress-ink: #ecdcae; --av-1: #2b251a; --av-1-ink: #ecdcae;
 }
 [data-theme="aurora"] {
   --bg: #f4f7fc; --card: #ffffff; --card-2: #f5f8fd; --chip: #dce6fa;
@@ -1360,4 +1360,35 @@ html[data-hold] body > * {
 
 @media (prefers-reduced-motion: reduce) {
   .cel-dialog *, .cel-dialog::backdrop { animation: none !important; }
+}
+
+/* The side rail's logo (shared/ui/brand-mark.tsx, animated): the cards drop into their columns one by one (--i is the
+   order: right column first, "done" last), then a small wave runs over them every 9 s, and a hop on hover. Only
+   transform and opacity; still with "reduce motion". */
+.brand-anim rect {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation:
+    brand-drop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) calc(0.15s + var(--i) * 0.09s) both,
+    brand-wave 9s ease-in-out calc(2s + var(--i) * 0.11s) infinite;
+}
+.brand-link:hover .brand-anim rect,
+.brand-link:focus-visible .brand-anim rect {
+  animation: brand-hop 0.5s ease-out calc(var(--i) * 0.06s) both;
+}
+@keyframes brand-drop {
+  from { transform: translateY(-16px) scale(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes brand-wave {
+  0%, 90%, 100% { transform: none; }
+  93% { transform: translateY(-3px); }
+  96% { transform: none; }
+}
+@keyframes brand-hop {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(-4px) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-anim rect { animation: none !important; }
 }

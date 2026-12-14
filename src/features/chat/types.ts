@@ -5,11 +5,12 @@ import type { Attachment } from "@/features/attachments";
  * The kinds of chat: one per project, one per team, private messages between two people (the brief), and group chats
  * that a person makes with a name and the people they pick (the client asked for these for the monitoring officer).
  */
-export type ChatKind = "project" | "team" | "direct" | "group" | "channel";
+export type ChatKind = "project" | "team" | "direct" | "group" | "channel" | "broadcast";
 
 /**
  * A chat's key, safe in a web address: "p-3" (project 3), "t-1" (team 1), "d-7" (private chat 7), "g-2" (group 2),
- * "c-12" (channel 12 of a server).
+ * "c-12" (channel 12 of a server), "b-4" (broadcast channel 4, like Telegram's: its owner and admins post, the
+ * others read and react).
  * Project and team chats exist by themselves; a private chat is made the first time someone writes; a group is made
  * by the person who creates it.
  */
@@ -23,8 +24,12 @@ export interface Conversation {
   title_en?: string;
   /** Who can read and write here (the brief: only the project's members, the team's members, or the two people). */
   member_ids: number[];
-  /** A group only: the person who manages it (the one who made it, or the next member if they left). */
+  /** A group: the person who manages it (the one who made it, or the next member if they left). A broadcast: its owner. */
   created_by?: number;
+  /** A broadcast channel only: what it is about. */
+  description?: string;
+  /** A broadcast channel only: the members its owner picked to post with them (the owner is not listed). */
+  admin_ids?: number[];
   last_message?: Message;
   /** Messages from others since this person last opened the chat. */
   unread: number;
@@ -336,4 +341,31 @@ export interface ChannelChange {
 export interface ChatRead {
   user_id: number;
   last_id: number;
+}
+
+// ───────────── Broadcast channels (like Telegram's, Yasser, 14 December 2026; docs/backend.md section 11f) ─────────────
+
+/** A new broadcast channel: its name and, if wanted, what it is about. Its maker owns it. */
+export interface BroadcastInput {
+  name: string;
+  description?: string;
+}
+
+/** A change to a broadcast channel (its owner): a new name or description, and/or the full list of its admins. */
+export interface BroadcastChange {
+  name?: string;
+  description?: string;
+  /** Members only; the owner is never listed (they always post). */
+  admin_ids?: number[];
+}
+
+/** A broadcast channel someone can find in "Explore" and join (one they are not in yet). */
+export interface DiscoverableBroadcast {
+  id: number;
+  /** Its chat key: "b-4". */
+  key: ChatKey;
+  name: string;
+  description?: string;
+  owner_id: number;
+  member_count: number;
 }

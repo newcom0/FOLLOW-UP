@@ -4,7 +4,7 @@
 // space, at most 1.5 MB each, and the demo keeps the audio of the newest 6 only: an older one keeps its bubble (length
 // and bars) but its audio is dropped to make room (the real server keeps every recording).
 import { canManageProject } from "@/features/projects";
-import { chatMembers } from "@/mock/chat";
+import { chatMembers, chatPosters } from "@/mock/chat";
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, nowIso, wait } from "@/mock/helpers";
 import { requireFeature } from "@/mock/site";
@@ -47,7 +47,9 @@ function access(user: User, owner: AttachmentOwner) {
     const message = getDb().messages.find((m) => m.id === owner.id);
     const members = message && chatMembers(message.chat);
     if (!message || !members?.includes(user.id)) return fail(404, "NOT_FOUND", "لم يُعثر على المطلوب.", "Not found.");
-    return { canAdd: message.author_id === user.id, canRemoveAny: false };
+    // In a broadcast channel only its posters add files, even to a message they wrote before they stopped being one.
+    const posters = chatPosters(message.chat);
+    return { canAdd: message.author_id === user.id && (!posters || posters.includes(user.id)), canRemoveAny: false };
   }
   const project = projectOf(user, owner);
   return { canAdd: canTakePart(user, project), canRemoveAny: canManageProject(user, project) };

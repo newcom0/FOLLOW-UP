@@ -123,6 +123,11 @@ export interface MockDb {
   /** Group chats: a name, the people in it, and who manages it (`created_by`). */
   groups: { id: number; name: string; created_by: number; member_ids: number[]; created_at: string }[];
   messages: Omit<Message, "files">[];
+  /**
+   * Broadcast channels like Telegram's (docs/backend.md section 11f): the owner and the admins they pick post, the other
+   * members read and react. `member_ids` has everyone in it, the owner and the admins too.
+   */
+  broadcasts: { id: number; name: string; description?: string; owner_id: number; admin_ids: number[]; member_ids: number[]; created_at: string }[];
   /** Servers like Discord's (docs/backend.md section 11b): their categories and channels are kept apart, by id. */
   servers: {
     id: number; name: string; icon_url?: string; banner: ServerBanner; owner_id: number; member_ids: number[]; created_at: string;
@@ -178,6 +183,7 @@ export interface MockDb {
     project: number; task: number; comment: number; event: number; phase: number; sprint: number; project_event: number; notification: number;
     attachment: number; announcement: number; bug: number; bug_event: number; direct: number; group: number; message: number; template: number; review: number; audit: number; team: number;
     note: number; advanced_change: number; rating: number; server: number; category: number; channel: number; role: number; request: number; server_audit: number; emoji: number;
+    broadcast: number;
   };
 }
 
@@ -541,6 +547,18 @@ export function seed(now = new Date()): MockDb {
     msg("c-1", 4, "رفعت رموز الخادم :قهوة: جرّبوها", at(1, 10)),
     msg("c-1", 6, ":lgtm:", at(1, 10, 2)),
   ];
+  // Broadcast channels (section 11f, invented): the CEO's "Company news", where Huda posts with him and Ahmed and
+  // Mustafa read and react; and Mustafa's "Design tips", with nobody else in it yet (people find it in Explore). Their
+  // messages come last, so the older chats keep their message numbers, and everyone in them has read them.
+  const broadcasts: MockDb["broadcasts"] = [
+    { id: 1, name: "أخبار الشركة", description: "إعلانات الإدارة وما يهم الجميع، أولاً بأول.", owner_id: 1, admin_ids: [3], member_ids: [1, 3, 2, 4], created_at: at(5, 9) },
+    { id: 2, name: "نصائح التصميم", description: "نصيحة قصيرة كل أسبوع لواجهات أوضح.", owner_id: 4, admin_ids: [], member_ids: [4], created_at: at(4, 12) },
+  ];
+  messages.push(
+    msg("b-1", 1, "أهلاً بكم في قناة أخبار الشركة. ننشر هنا ما يهم الجميع، ويمكنكم التفاعل مع المنشورات.", at(5, 9, 5)),
+    msg("b-1", 3, "تذكير: تقارير المتابعة الشهرية تُسلَّم يوم الخميس.", at(4, 10), { reactions: [{ emoji: "👍", user_ids: [2, 4] }] }),
+    msg("b-2", 4, "اجعل لكل شاشة إجراءً رئيسياً واحداً واضحاً.", at(4, 12, 10)),
+  );
   const chat_reads = [
     { chat: "p-1", user_id: 5, last_id: 2 },
     { chat: "t-1", user_id: 5, last_id: 3 },
@@ -552,6 +570,8 @@ export function seed(now = new Date()): MockDb {
     { chat: "c-1", user_id: 2, last_id: 17 },
     { chat: "c-1", user_id: 4, last_id: 16 },
     { chat: "c-1", user_id: 6, last_id: 17 },
+    ...[1, 3, 2, 4].map((user_id) => ({ chat: "b-1", user_id, last_id: messageId - 1 })),
+    { chat: "b-2", user_id: 4, last_id: messageId },
   ];
   notifications.push({
     id: ++notificationId, user_id: 5, kind: "chat_mention", actor_id: 2, chat_key: "p-1",
@@ -779,7 +799,7 @@ export function seed(now = new Date()): MockDb {
   return {
     monitor_notes, ratings,
     users, projects, sprints, tasks, comments, events, project_events, project_notes, notifications, notification_prefs: {}, attachments,
-    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
+    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
     seq: {
@@ -789,6 +809,7 @@ export function seed(now = new Date()): MockDb {
       note: monitor_notes.length, advanced_change: 0, rating: ratings.length,
       server: servers.length, category: server_categories.length, channel: channels.length,
       role: server_roles.length, request: server_requests.length, server_audit: server_audit.length, emoji: server_emoji.length,
+      broadcast: broadcasts.length,
     },
   };
 }

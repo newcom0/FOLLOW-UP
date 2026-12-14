@@ -109,6 +109,12 @@ export function ChatInfo({
           )}
         </div>
 
+        {chat.kind === "broadcast" && chat.description && (
+          <p dir="auto" className="-mt-2 text-sm leading-relaxed text-muted">
+            {chat.description}
+          </p>
+        )}
+
         <div role="tablist" aria-label={tr("أقسام المحادثة", "Chat sections")} className="flex gap-1 rounded-xl bg-chip p-1">
           {TABS.map((t) => (
             <button
@@ -163,6 +169,9 @@ export function ChatInfo({
                     </span>
                   </span>
                   {chat.kind === "group" && chat.created_by === u.id && <span className="shrink-0 rounded-md bg-chip px-2 py-0.5 text-xs text-muted">{tr("مدير المجموعة", "Group manager")}</span>}
+                  {chat.kind === "broadcast" && (chat.created_by === u.id || chat.admin_ids?.includes(u.id)) && (
+                    <span className="shrink-0 rounded-md bg-chip px-2 py-0.5 text-xs text-muted">{chat.created_by === u.id ? tr("صاحب القناة", "Owner") : tr("مشرف", "Admin")}</span>
+                  )}
                   {/* Above the row's link: a private message to this member (not in a private chat, not to oneself). */}
                   {chat.kind !== "direct" && u.id !== me.id && u.active && canStartDirect(me, u) && (
                     <button

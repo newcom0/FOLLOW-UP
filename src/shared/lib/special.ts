@@ -21,7 +21,7 @@ export const isSpecial = (person: Pick<User, "role" | "special_member">) => pers
 export const earnedSpecial = (person: Pick<User, "role" | "special_member">) => person.role === "employee" && person.special_member === true;
 
 /** The badges a member may pick to show next to their name (the first one when they picked none). */
-export const SPECIAL_BADGES = ["💎", "👑", "🌟", "🔥", "🚀", "🦁", "🦅", "⚡"] as const;
+export const SPECIAL_BADGES = ["💎", "👑", "🌟", "🔥", "🚀", "🦁", "🦅", "⚡", "🦂", "🐙"] as const;
 
 /**
  * The banners a member may pick for their profile card, like Discord's: eight designs drawn by the site, or a picture

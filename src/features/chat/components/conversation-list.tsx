@@ -1,4 +1,4 @@
-import { BellOff, FolderKanban, Users, UsersRound } from "lucide-react";
+import { BellOff, FolderKanban, Megaphone, Users, UsersRound } from "lucide-react";
 import Link from "next/link";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -34,6 +34,11 @@ export function ConversationList({ list, people, me, active }: { list: Conversat
                 <span aria-hidden="true">
                   <Avatar user={other} size="lg" />
                 </span>
+              ) : c.kind === "broadcast" ? (
+                // A broadcast channel: a rounded square (not a circle), like a channel's badge, with a megaphone.
+                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink ring-1 ring-accent/15">
+                  <Megaphone size={18} />
+                </span>
               ) : c.kind === "group" ? (
                 <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
                   <UsersRound size={18} />
@@ -55,6 +60,7 @@ export function ConversationList({ list, people, me, active }: { list: Conversat
                       <span className="sr-only">{tr(" أعضاء في المجموعة", " group members")}</span>
                     </span>
                   )}
+                  {c.kind === "broadcast" && <span className="sr-only">{tr(" (قناة بث)", " (broadcast channel)")}</span>}
                   {isMuted(c) && (
                     <span className="shrink-0 self-center text-faint" title={tr("مكتومة", "Muted")}>
                       <BellOff size={12} aria-hidden="true" />

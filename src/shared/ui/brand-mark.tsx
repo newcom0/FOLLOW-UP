@@ -1,3 +1,4 @@
+import type React from "react";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -10,9 +11,27 @@ import { cn } from "@/shared/lib/utils";
  * - `on`: what it sits on. "page" follows the theme (`--brand-a…d` in app/styles.css); "accent" is for a wine tile (the
  *   app icon look: light columns on wine); "light" keeps the light-theme colours on any background (the welcome card).
  *
+ * - `animated` (the side rail, Yasser 14 December 2026: "make this animated"): the cards drop into their columns one by
+ *   one when the page opens, right to left like tasks reaching "done", then a small wave runs over them now and then,
+ *   and a hop on hover (app/styles.css .brand-anim). Still with "reduce motion".
+ *
  * Decoration next to the platform's written name, so it is hidden from screen readers unless given a `label`.
  */
-export function BrandMark({ size = "small", on = "page", label, className }: { size?: "full" | "small"; on?: "page" | "accent" | "light"; label?: string; className?: string }) {
+export function BrandMark({
+  size = "small",
+  on = "page",
+  label,
+  animated = false,
+  className,
+}: {
+  size?: "full" | "small";
+  on?: "page" | "accent" | "light";
+  label?: string;
+  animated?: boolean;
+  className?: string;
+}) {
+  // The order the cards arrive in: the right column first, "done" (left) last, each column from the bottom up.
+  const at = (i: number) => (animated ? ({ "--i": i } as React.CSSProperties) : undefined);
   const c =
     on === "accent"
       ? { a: "#f2dace", b: "#d49a9a", c: "#c07a92", d: "#5c0a32" }
@@ -20,7 +39,7 @@ export function BrandMark({ size = "small", on = "page", label, className }: { s
         ? { a: "#7c0e44", b: "#aa5e7a", c: "#d49a9a", d: "#f2dace" }
         : { a: "var(--brand-a)", b: "var(--brand-b)", c: "var(--brand-c)", d: "var(--brand-d)" };
   return (
-    <svg viewBox="0 0 64 64" className={cn("shrink-0", className)} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg viewBox="0 0 64 64" className={cn("shrink-0", animated && "brand-anim", className)} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {size === "full" ? (
         <>
           <rect x="44" y="45" width="13" height="10" rx="3" fill={c.c} />
@@ -36,12 +55,12 @@ export function BrandMark({ size = "small", on = "page", label, className }: { s
         </>
       ) : (
         <>
-          <rect x="44" y="41" width="13" height="14" rx="3.5" fill={c.c} />
-          <rect x="25.5" y="41" width="13" height="14" rx="3.5" fill={c.b} />
-          <rect x="25.5" y="24" width="13" height="14" rx="3.5" fill={c.b} />
-          <rect x="7" y="41" width="13" height="14" rx="3.5" fill={c.a} />
-          <rect x="7" y="24" width="13" height="14" rx="3.5" fill={c.a} />
-          <rect x="7" y="7" width="13" height="14" rx="3.5" fill={c.a} />
+          <rect style={at(0)} x="44" y="41" width="13" height="14" rx="3.5" fill={c.c} />
+          <rect style={at(1)} x="25.5" y="41" width="13" height="14" rx="3.5" fill={c.b} />
+          <rect style={at(2)} x="25.5" y="24" width="13" height="14" rx="3.5" fill={c.b} />
+          <rect style={at(3)} x="7" y="41" width="13" height="14" rx="3.5" fill={c.a} />
+          <rect style={at(4)} x="7" y="24" width="13" height="14" rx="3.5" fill={c.a} />
+          <rect style={at(5)} x="7" y="7" width="13" height="14" rx="3.5" fill={c.a} />
         </>
       )}
     </svg>

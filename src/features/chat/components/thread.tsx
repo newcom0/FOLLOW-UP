@@ -62,6 +62,7 @@ export function Thread({
   canDeleteAll = false,
   onShowFrom,
   placeholder,
+  readOnlyBar,
 }: {
   chatKey: ChatKey;
   people: Map<number, User>;
@@ -73,6 +74,11 @@ export function Thread({
   onShowFrom?: (authorId: number) => void;
   /** The writing box's hint (a channel says "Message #general", like Discord). */
   placeholder?: string;
+  /**
+   * This person reads and reacts only (a broadcast channel they don't post in): this bar takes the writing box's
+   * place, and messages can't be answered or edited.
+   */
+  readOnlyBar?: React.ReactNode;
 }) {
   const { tr, lang } = useFmt();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
@@ -317,7 +323,9 @@ export function Thread({
           </LoadingBlock>
         )}
         {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} backHref="/chat" />}
-        {messages && messages.length === 0 && <p className="p-6 text-center text-sm text-muted">{tr("لا رسائل بعد. ابدأ المحادثة.", "No messages yet. Start the conversation.")}</p>}
+        {messages && messages.length === 0 && (
+          <p className="p-6 text-center text-sm text-muted">{readOnlyBar ? tr("لم يُنشر شيء هنا بعد.", "Nothing has been posted here yet.") : tr("لا رسائل بعد. ابدأ المحادثة.", "No messages yet. Start the conversation.")}</p>
+        )}
         {hasOlder && (
           // Loads by itself near the top; the button is there for the keyboard and when the list is short.
           <div className="flex justify-center pb-2">
@@ -337,10 +345,10 @@ export function Thread({
                 people={people}
                 mine={m.author_id === me.id}
                 me={me.id}
-                onReply={m.id > 0 ? setReplyTo : undefined}
+                onReply={m.id > 0 && !readOnlyBar ? setReplyTo : undefined}
                 onReact={m.id > 0 ? react : undefined}
                 onDelete={m.id > 0 ? setDeleting : undefined}
-                onEdit={ownInHour(m) && m.body ? (x) => setEditing({ m: x, text: x.body }) : undefined}
+                onEdit={ownInHour(m) && m.body && !readOnlyBar ? (x) => setEditing({ m: x, text: x.body }) : undefined}
                 onShowFrom={onShowFrom}
                 seen={reads.data && m.author_id === me.id && m.id > 0 && !m.deleted ? seenBy(reads.data, m.id) : undefined}
                 onJump={jumpTo}
@@ -438,7 +446,7 @@ export function Thread({
           {unseen === 1 ? tr("رسالة جديدة", "1 new message") : tr(`رسائل جديدة: ${unseen}`, `${unseen} new messages`)}
         </button>
       )}
-      {readOnly ? (
+      {readOnlyBar ?? (readOnly ? (
         <p className="border-t border-line bg-card-2 px-4 py-3 text-sm text-muted">
           {tr("لا يُراسَل المدير التنفيذي مباشرةً. ", "You don't message the CEO directly. ")}
           <Link href="/requests" className="font-medium text-accent-ink underline">
@@ -447,7 +455,7 @@ export function Thread({
         </p>
       ) : (
         <Composer chatKey={chatKey} members={members} me={me} outbox={outbox} replyTo={replyTo} replyName={replyTo && nameOf(replyTo.author_id)} onCancelReply={() => setReplyTo(undefined)} placeholder={placeholder} />
-      )}
+      ))}
     </div>
   );
 }

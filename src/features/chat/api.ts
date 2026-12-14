@@ -2,6 +2,7 @@
 // (./mock.ts). Both follow `ChatApi`. Files go through the attachments feature (owner type "message").
 import { http, lazyApi } from "@/shared/api";
 import type { Attachment } from "@/features/attachments";
+import type { BroadcastChange, BroadcastInput, DiscoverableBroadcast } from "./types";
 import type { Channel, ChannelChange, ChatRead, ChannelInput, ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, RoleInput, Server, ServerAuditEntry, ServerBan, ServerCategory, ServerChange, ServerInput, ServerEmoji, ServerMember, ServerRole, Shared, DiscoverableServer, JoinRequest } from "./types";
 
 export interface ChatApi {
@@ -94,6 +95,21 @@ export interface ChatApi {
   joinServer(serverId: number): Promise<{ joined: boolean }>;
   /** Takes back one's own waiting request. */
   cancelJoinRequest(serverId: number): Promise<void>;
+
+  // Broadcast channels (docs/backend.md section 11f). Their messages go through the chat calls above, with the key "b-4";
+  // only the owner and the admins send there (403 for the others), and every member reacts.
+  /** A new broadcast channel (anyone but the system admin). Its maker owns it and is its first member. */
+  createBroadcast(input: BroadcastInput): Promise<Conversation>;
+  /** "Explore": the broadcast channels this person isn't in yet. */
+  discoverBroadcasts(): Promise<DiscoverableBroadcast[]>;
+  /** Joins a broadcast channel (to read it and react). The channel as this person sees it now. */
+  joinBroadcast(id: number): Promise<Conversation>;
+  /** Leaves it (not its owner: they delete it instead, 422). */
+  leaveBroadcast(id: number): Promise<void>;
+  /** Renames it, changes its description, or sets its admins (members only). Its owner and the CEO. */
+  updateBroadcast(id: number, change: BroadcastChange): Promise<Conversation>;
+  /** Deletes it with all its messages and files. Its owner and the CEO. */
+  deleteBroadcast(id: number): Promise<void>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -158,6 +174,12 @@ export const chatHttp: ChatApi = {
   discoverServers: () => data(http.get<DiscoverableServer[]>("/servers/discover")),
   joinServer: (id) => data(http.post<{ joined: boolean }>(`/servers/${id}/join`)),
   cancelJoinRequest: (id) => data(http.delete<void>(`/servers/${id}/join`)),
+  createBroadcast: (input) => data(http.post<Conversation>("/broadcasts", input)),
+  discoverBroadcasts: () => data(http.get<DiscoverableBroadcast[]>("/broadcasts/discover")),
+  joinBroadcast: (id) => data(http.post<Conversation>(`/broadcasts/${id}/join`)),
+  leaveBroadcast: (id) => data(http.post<void>(`/broadcasts/${id}/leave`)),
+  updateBroadcast: (id, change) => data(http.patch<Conversation>(`/broadcasts/${id}`, change)),
+  deleteBroadcast: (id) => data(http.delete<void>(`/broadcasts/${id}`)),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

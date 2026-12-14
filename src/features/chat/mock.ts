@@ -1,6 +1,6 @@
 // The demo backend for the chat, with the rules the real server must keep (docs/backend.md, section 11).
 // Only the demo build loads it (see ./api.ts).
-import { channelPeople, chatMembers } from "@/mock/chat";
+import { channelPeople, chatMembers, chatPosters } from "@/mock/chat";
 import { EDIT_WINDOW_MINUTES, withinEditWindow } from "@/shared/lib/edit-window";
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, msg, nowIso, wait } from "@/mock/helpers";
@@ -11,6 +11,7 @@ import { ApiError, NETWORK_ERROR } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
+import { BROADCAST_LIMITS as B, canManageBroadcast, canUseBroadcasts, keepBroadcastAdmins } from "./rules";
 import { ALL_PERMISSIONS, canCreateServer, canManageServer, channelName, customReaction, emojiName, permissionsOf, ROLE_COLORS, SERVER_EMOJI, SERVER_LIMITS as S } from "./rules";
 import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
 import type { Channel, ChatKey, ChatRead, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, Shared } from "./types";
@@ -54,6 +55,7 @@ function conversation(key: ChatKey, userId: number): Conversation {
   let title = "";
   let title_en: string | undefined;
   let created_by: number | undefined;
+  let broadcast: { description?: string; admin_ids: number[] } | undefined;
   if (kind === "project") {
     const p = db.projects.find((x) => x.id === id)!;
     title = p.name;
@@ -71,6 +73,11 @@ function conversation(key: ChatKey, userId: number): Conversation {
     title = c.name;
     // A channel's messages are deleted for everyone by its server's owner (and the CEO).
     created_by = db.servers.find((x) => x.id === c.server_id)?.owner_id;
+  } else if (kind === "broadcast") {
+    const b = db.broadcasts.find((x) => x.id === id)!;
+    title = b.name;
+    created_by = b.owner_id;
+    broadcast = { description: b.description, admin_ids: b.admin_ids };
   }
   const mute = db.chat_mutes.find((x) => x.chat === key && x.user_id === userId);
   const muted = mute && isMuted({ muted: { until: mute.until } }) ? { until: mute.until } : undefined;
@@ -81,6 +88,7 @@ function conversation(key: ChatKey, userId: number): Conversation {
     title_en,
     member_ids: members,
     created_by,
+    ...broadcast,
     muted,
     last_message: last && withFiles(last),
     unread: messages.filter((m) => m.id > lastRead && m.author_id !== userId).length,
@@ -261,6 +269,7 @@ export const chatMock: ChatApi = {
       ...db.teams.map((t) => chatKey("team", t.id)),
       ...db.directs.map((d) => chatKey("direct", d.id)),
       ...db.groups.map((g) => chatKey("group", g.id)),
+      ...db.broadcasts.map((b) => chatKey("broadcast", b.id)),
     ].filter((k) => chatMembers(k)?.includes(user.id));
     const list = keys.map((k) => conversation(k, user.id));
     // The chat with the newest message first; chats with no message yet at the end.
@@ -287,6 +296,8 @@ export const chatMock: ChatApi = {
     const user = currentUser();
     requireFeature(user, "chat");
     const members = membersFor(user, key);
+    // A broadcast channel: only its owner and admins post (with replies, files and voice notes); the others react.
+    requirePoster(user, key);
     // An employee answers the CEO in a private chat only once the CEO has written there (they send requests instead).
     if (key.startsWith("d-")) {
       const other = getDb().users.find((u) => u.id !== user.id && members.includes(u.id));
@@ -415,12 +426,15 @@ export const chatMock: ChatApi = {
     const group = parsed?.kind === "group" ? getDb().groups.find((g) => g.id === parsed.id) : undefined;
     const channel = parsed?.kind === "channel" ? getDb().channels.find((c) => c.id === parsed.id) : undefined;
     const server = channel && getDb().servers.find((x) => x.id === channel.server_id);
+    const broadcast = parsed?.kind === "broadcast" ? getDb().broadcasts.find((b) => b.id === parsed.id) : undefined;
+    // In a broadcast channel: its owner and the CEO.
+    const mayInBroadcast = !!broadcast && canManageBroadcast(user, { created_by: broadcast.owner_id });
     // In a channel: its server's owner, the CEO, and the roles with "manage messages". Anywhere: its writer, within the
     // hour after sending it (14 December 2026).
     const mayInChannel = !!server && permissionsIn(user, server).includes("manage_messages");
     const ownInHour = m.author_id === user.id && !m.deleted && withinEditWindow(m.created_at);
-    if (!ownInHour && (!(group || channel) || !(mayInChannel || canDeleteForEveryone(user, { kind: "group", created_by: group?.created_by })))) {
-      return fail(403, "FORBIDDEN", "لا يحذف الرسالة للجميع إلا مدير المجموعة أو صاحب الخادم أو المدير التنفيذي. يمكنك حذفها عندك فقط.", "Only the group's manager, the server's owner or the CEO deletes a message for everyone. You can delete it for yourself.");
+    if (!ownInHour && !mayInBroadcast && (!(group || channel) || !(mayInChannel || canDeleteForEveryone(user, { kind: "group", created_by: group?.created_by })))) {
+      return fail(403, "FORBIDDEN", "لا يحذف الرسالة للجميع إلا مدير المجموعة أو صاحب الخادم أو صاحب قناة البث أو المدير التنفيذي. يمكنك حذفها عندك فقط.", "Only the group's manager, the server's or broadcast channel's owner, or the CEO deletes a message for everyone. You can delete it for yourself.");
     }
     // It stays in place as "deleted": its text, mentions, reactions and files go.
     const db = getDb();
@@ -434,6 +448,7 @@ export const chatMock: ChatApi = {
     const user = currentUser();
     const m = messageFor(user, messageId);
     if (m.author_id !== user.id || m.deleted) return fail(403, "FORBIDDEN", "يعدّل الرسالة كاتبها فقط.", "Only its writer edits a message.");
+    requirePoster(user, m.chat);
     if (!withinEditWindow(m.created_at)) return fail(403, "FORBIDDEN", `مضت أكثر من ${EDIT_WINDOW_MINUTES} دقيقة على إرسالها: لم يعد يمكن تعديلها.`, `More than ${EDIT_WINDOW_MINUTES} minutes have passed: it can't be edited any more.`);
     const text = body.trim();
     if (!text) return invalid("body", "اكتب نص الرسالة.", "Write the message.");
@@ -490,6 +505,7 @@ export const chatMock: ChatApi = {
     requireFeature(user, "gifs");
     const m = messageFor(user, messageId);
     if (m.author_id !== user.id) fail(403, "FORBIDDEN", "تُرفق الصورة برسالتك أنت فقط.", "You can attach a GIF to your own message only.");
+    requirePoster(user, m.chat);
     const gif = DEMO_GIFS.find((g) => g.id === gifId);
     if (!gif) return invalid("gif_id", "لم يُعثر على هذه الصورة.", "That GIF wasn't found.");
     const db = getDb();
@@ -971,7 +987,142 @@ export const chatMock: ChatApi = {
     commit();
     return wait(undefined);
   },
+
+  // ───────────── Broadcast channels (section 11f) ─────────────
+
+  async createBroadcast(input) {
+    const user = currentUser();
+    requireBroadcasts(user);
+    const name = checkBroadcastName(input.name);
+    const db = getDb();
+    const channel = { id: ++db.seq.broadcast, name, description: checkDescription(input.description), owner_id: user.id, admin_ids: [], member_ids: [user.id], created_at: nowIso() };
+    db.broadcasts.push(channel);
+    commit();
+    return wait(conversation(chatKey("broadcast", channel.id), user.id));
+  },
+
+  async discoverBroadcasts() {
+    const user = currentUser();
+    requireBroadcasts(user);
+    return wait(
+      getDb()
+        .broadcasts.filter((b) => !b.member_ids.includes(user.id))
+        // The busiest first, then the newest.
+        .sort((a, b) => b.member_ids.length - a.member_ids.length || b.created_at.localeCompare(a.created_at))
+        .map((b) => ({ id: b.id, key: chatKey("broadcast", b.id), name: b.name, description: b.description, owner_id: b.owner_id, member_count: b.member_ids.length })),
+    );
+  },
+
+  async joinBroadcast(id) {
+    const user = currentUser();
+    requireBroadcasts(user);
+    const db = getDb();
+    const channel = db.broadcasts.find((b) => b.id === id);
+    if (!channel) return fail(404, "NOT_FOUND", "لم يُعثر على القناة.", "Channel not found.");
+    const key = chatKey("broadcast", channel.id);
+    if (!channel.member_ids.includes(user.id)) {
+      channel.member_ids.push(user.id);
+      // A new member starts with what was posted before as read, so their list isn't full of old news.
+      const lastId = db.messages.filter((m) => m.chat === key).at(-1)?.id ?? 0;
+      db.chat_reads = db.chat_reads.filter((r) => !(r.chat === key && r.user_id === user.id));
+      db.chat_reads.push({ chat: key, user_id: user.id, last_id: lastId });
+      commit();
+    }
+    return wait(conversation(key, user.id));
+  },
+
+  async leaveBroadcast(id) {
+    const user = currentUser();
+    const channel = broadcastFor(user, id);
+    if (!channel.member_ids.includes(user.id)) return fail(422, "VALIDATION", "لست عضواً في هذه القناة.", "You aren't a member of this channel.");
+    if (channel.owner_id === user.id) return fail(422, "VALIDATION", "صاحب القناة لا يغادرها: احذفها من إعداداتها.", "The channel's owner doesn't leave it: delete it from its settings.");
+    const db = getDb();
+    const key = chatKey("broadcast", channel.id);
+    channel.member_ids = channel.member_ids.filter((x) => x !== user.id);
+    channel.admin_ids = channel.admin_ids.filter((x) => x !== user.id);
+    db.chat_reads = db.chat_reads.filter((r) => !(r.chat === key && r.user_id === user.id));
+    db.chat_mutes = db.chat_mutes.filter((r) => !(r.chat === key && r.user_id === user.id));
+    commit();
+    return wait(undefined);
+  },
+
+  async updateBroadcast(id, change) {
+    const user = currentUser();
+    const channel = managedBroadcast(user, id);
+    const name = change.name === undefined ? channel.name : checkBroadcastName(change.name);
+    const description = change.description === undefined ? channel.description : checkDescription(change.description);
+    let admins = channel.admin_ids;
+    if (change.admin_ids !== undefined) {
+      admins = keepBroadcastAdmins(change.admin_ids, channel.member_ids, channel.owner_id);
+      const asked = new Set(change.admin_ids.filter((x) => x !== channel.owner_id));
+      if (asked.size !== admins.length) invalid("admin_ids", "المشرفون يُختارون من أعضاء القناة فقط.", "Admins are picked from the channel's members only.");
+    }
+    Object.assign(channel, { name, description, admin_ids: admins });
+    commit();
+    return wait(conversation(chatKey("broadcast", channel.id), user.id));
+  },
+
+  async deleteBroadcast(id) {
+    const user = currentUser();
+    const channel = managedBroadcast(user, id);
+    const db = getDb();
+    const key = chatKey("broadcast", channel.id);
+    const gone = new Set(db.messages.filter((m) => m.chat === key).map((m) => m.id));
+    db.messages = db.messages.filter((m) => !gone.has(m.id));
+    db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && gone.has(a.owner_id)));
+    db.chat_hidden = db.chat_hidden.filter((h) => !gone.has(h.message_id));
+    db.chat_reads = db.chat_reads.filter((r) => r.chat !== key);
+    db.chat_mutes = db.chat_mutes.filter((r) => r.chat !== key);
+    db.broadcasts = db.broadcasts.filter((b) => b.id !== channel.id);
+    commit();
+    return wait(undefined);
+  },
 };
+
+// ───────────── Broadcast channels: the checks (section 11f) ─────────────
+
+/** In a broadcast channel only its owner, its admins and the CEO post: 403 for the others (they react). */
+function requirePoster(user: User, key: ChatKey) {
+  const posters = chatPosters(key);
+  if (posters && !posters.includes(user.id)) {
+    fail(403, "FORBIDDEN", "في قناة البث ينشر صاحبها ومشرفوها فقط. يمكنك التفاعل مع المنشورات.", "Only the channel's owner and admins post in a broadcast channel. You can react to the posts.");
+  }
+}
+
+/** Broadcast channels are for everyone signed in, except the system admin. */
+function requireBroadcasts(user: User) {
+  requireFeature(user, "chat");
+  if (!canUseBroadcasts(user)) fail(403, "FORBIDDEN", "قنوات البث لموظفي الشركة، لا لمدير النظام.", "Broadcast channels are for the company's staff, not the system admin.");
+}
+
+/** A broadcast channel this person is in (the CEO: any). Otherwise like one that doesn't exist. */
+function broadcastFor(user: User, id: number) {
+  const channel = getDb().broadcasts.find((b) => b.id === id);
+  if (!channel || !(channel.member_ids.includes(user.id) || user.role === "ceo")) return fail(404, "NOT_FOUND", "لم يُعثر على القناة.", "Channel not found.");
+  return channel;
+}
+
+/** A broadcast channel this person may change and delete: its owner and the CEO (403 for its other members). */
+function managedBroadcast(user: User, id: number) {
+  const channel = broadcastFor(user, id);
+  if (!canManageBroadcast(user, { created_by: channel.owner_id })) return fail(403, "FORBIDDEN", "لا يغيّر قناة البث إلا صاحبها أو المدير التنفيذي.", "Only the channel's owner or the CEO changes a broadcast channel.");
+  return channel;
+}
+
+/** A broadcast channel's name: required, and no longer than a group's. */
+function checkBroadcastName(raw: string) {
+  const name = (raw ?? "").trim();
+  if (!name) invalid("name", "اكتب اسم القناة.", "Enter the channel's name.");
+  if (name.length > B.name) invalid("name", `الاسم أطول من ${B.name} حرفاً.`, `The name is longer than ${B.name} letters.`);
+  return name;
+}
+
+/** What a broadcast channel is about: optional (empty = none), at most 300 letters. */
+function checkDescription(raw: string | undefined) {
+  const text = (raw ?? "").trim();
+  if (text.length > B.description) invalid("description", `الوصف أطول من ${B.description} حرفاً.`, `The description is longer than ${B.description} letters.`);
+  return text || undefined;
+}
 
 /** A group this person is in. Another kind of chat, or a group they aren't in, answers like one that doesn't exist. */
 function groupFor(user: User, key: ChatKey) {
