@@ -478,7 +478,7 @@ test("delete: anyone for themself only; the group's manager (and the CEO) also f
   await expect(page.getByRole("dialog", { name: "حذف الرسالة" }).getByRole("button", { name: "احذف للجميع" })).toHaveCount(0);
 });
 
-test("a person's picture in a message shows what they shared: pictures, files and links, like WhatsApp", async ({ page }) => {
+test("a person's card in a message leads to what they shared: pictures, files and links, like WhatsApp", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/chat/p-1");
   await page.locator('input[type="file"]').first().setInputFiles([
@@ -490,7 +490,9 @@ test("a person's picture in a message shows what they shared: pictures, files an
   const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "التصميم هنا" });
   await expect(sent.getByRole("button", { name: "اعرض الصورة واجهة.png" })).toBeVisible();
 
-  await sent.getByRole("button", { name: "مشاركات سارة علي في المحادثة" }).click();
+  // The picture opens her card (like Discord); the card leads to what she shared.
+  await sent.getByRole("button", { name: "بطاقة سارة علي" }).click();
+  await page.getByRole("dialog", { name: /سارة علي/ }).getByRole("button", { name: "ما شاركه في هذه المحادثة" }).click();
   const info = page.getByRole("dialog", { name: "معلومات المحادثة" });
   await expect(info.getByRole("tab", { name: "الصور" })).toHaveAttribute("aria-selected", "true");
   await expect(info.getByLabel("من:")).toHaveValue(/\d+/);

@@ -1,10 +1,12 @@
-// The demo backend for profile pictures, with the rules the real server must keep (docs/backend.md, section 18). Only
+// The demo backend for profile pictures and a special member's badge and banner (section 21.1), with the rules the real server must keep (docs/backend.md, section 18). Only
 // the demo build loads it. The demo keeps the picture inside the browser's storage as a "data:" link; the real server
 // keeps the file in its file storage and answers its address.
 import { audit } from "@/mock/audit";
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, passwordMin, wait } from "@/mock/helpers";
 import { DEMO_PASSWORD } from "@/mock/seed";
+import { specialOf, withSpecial } from "@/mock/special";
+import { BANNER_PICTURE, isBannerKey, SPECIAL_BADGES } from "@/shared/lib/special";
 import { passwordProblem } from "@/shared/lib/password";
 import type { ProfileApi } from "./api";
 import { canRemovePicture, PICTURE, pictureKind, uploadProblem } from "./rules";
@@ -18,6 +20,13 @@ function base64(bytes: Uint8Array) {
 
 /** The stored person (not a copy), by id. */
 const stored = (id: number) => getDb().users.find((u) => u.id === id);
+
+/** The signed-in person, stored, when they are a special member (403 otherwise: the server decides, not the page). */
+function member() {
+  const me = currentUser();
+  if (!specialOf(me)) fail(403, "FORBIDDEN", "الشارة والبانر للأعضاء المميّزين فقط.", "The badge and the banner are for special members only.");
+  return stored(me.id)!;
+}
 
 export const profileMock: ProfileApi = {
   async changeMyPassword(current, password) {
@@ -48,7 +57,7 @@ export const profileMock: ProfileApi = {
     user.avatar_url = `data:${pictureKind(bytes)};base64,${base64(bytes)}`;
     // A person's own picture is their own bookkeeping: read-only mode allows it (like their notification choices).
     commit({ own: true });
-    return wait(user);
+    return wait(withSpecial(user));
   },
 
   async removeMyPicture() {
@@ -56,7 +65,38 @@ export const profileMock: ProfileApi = {
     const user = stored(me.id)!;
     delete user.avatar_url;
     commit({ own: true });
-    return wait(user);
+    return wait(withSpecial(user));
+  },
+
+  async setMySpecial(change) {
+    const user = member();
+    if (change.badge !== undefined && !(SPECIAL_BADGES as readonly string[]).includes(change.badge)) invalid("badge", "اختر شارة من القائمة.", "Pick a badge from the list.");
+    if (change.banner !== undefined && !isBannerKey(change.banner)) invalid("banner", "اختر تصميماً من القائمة.", "Pick a design from the list.");
+    if (change.badge !== undefined) user.badge = change.badge;
+    if (change.banner !== undefined) user.banner = change.banner;
+    // Like the picture: a person's own look, allowed in read-only mode.
+    commit({ own: true });
+    return wait(withSpecial(user));
+  },
+
+  async setMyBanner(picture) {
+    const user = member();
+    const bytes = new Uint8Array(await picture.arrayBuffer());
+    const problem = uploadProblem(bytes, BANNER_PICTURE.maxUploadBytes);
+    if (problem === "empty") invalid("file", "الملف فارغ.", "The file is empty.");
+    if (problem === "size")
+      invalid("file", `الصورة أكبر من ${BANNER_PICTURE.maxUploadBytes / 1024} ك.ب.`, `The picture is bigger than ${BANNER_PICTURE.maxUploadBytes / 1024} KB.`);
+    if (problem === "type") invalid("file", "هذا الملف ليس صورة JPEG أو PNG أو WebP.", "This file is not a JPEG, PNG or WebP picture.");
+    user.banner = `data:${pictureKind(bytes)};base64,${base64(bytes)}`;
+    commit({ own: true });
+    return wait(withSpecial(user));
+  },
+
+  async removeMyBanner() {
+    const user = member();
+    delete user.banner;
+    commit({ own: true });
+    return wait(withSpecial(user));
   },
 
   async removePictureOf(userId) {

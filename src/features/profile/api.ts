@@ -1,4 +1,4 @@
-// The person's own profile: their picture. Pages call `profileApi`; the .env switch decides if it is the real server
+// The person's own profile: their picture, and a special member's badge and banner (section 21.1). Pages call `profileApi`; the .env switch decides if it is the real server
 // (`profileHttp`) or the demo backend (./mock.ts). Both follow `ProfileApi`. docs/backend.md section 18.
 import { http, lazyApi } from "@/shared/api";
 import type { User } from "@/shared/api/types";
@@ -12,6 +12,15 @@ export interface ProfileApi {
   removePictureOf(userId: number): Promise<User>;
   /** Changes my own password: `PUT /me/password {current_password, password}` (422 on a wrong current one). */
   changeMyPassword(current: string, password: string): Promise<void>;
+  /**
+   * A special member's badge and banner design: `PATCH /me/special {badge?, banner?}` (a badge of SPECIAL_BADGES, a
+   * banner design key of SPECIAL_BANNERS). 403 for someone who is not a member, 422 for an unknown badge or design.
+   */
+  setMySpecial(change: { badge?: string; banner?: string }): Promise<User>;
+  /** A special member's own banner picture (the 960×320 copy the browser made): `PUT /me/banner`. Answers me. */
+  setMyBanner(picture: Blob): Promise<User>;
+  /** Back to the first design: `DELETE /me/banner`. Answers me. */
+  removeMyBanner(): Promise<User>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -26,6 +35,13 @@ export const profileHttp: ProfileApi = {
   removeMyPicture: () => data(http.delete<User>("/me/avatar")),
   removePictureOf: (userId) => data(http.delete<User>(`/users/${userId}/avatar`)),
   changeMyPassword: (current, password) => data(http.put<void>("/me/password", { current_password: current, password })),
+  setMySpecial: (change) => data(http.patch<User>("/me/special", change)),
+  setMyBanner: (picture) => {
+    const form = new FormData();
+    form.append("file", picture, picture.type === "image/webp" ? "banner.webp" : "banner.jpg");
+    return data(http.put<User>("/me/banner", form));
+  },
+  removeMyBanner: () => data(http.delete<User>("/me/banner")),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

@@ -80,3 +80,49 @@ test("in the chat, members have their badge next to their name", async ({ page }
   await expect(messages.getByRole("listitem").filter({ hasText: "رائع، شكراً أحمد." }).getByRole("img", { name: "عضو مميّز" })).toBeVisible();
   await expect(messages.getByRole("listitem").filter({ hasText: "مطور خوادم" }).getByRole("img", { name: "عضو مميّز" })).toHaveCount(0);
 });
+
+test("pressing a name in the chat opens the person's card, like Discord", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/chat/c-1");
+  const messages = page.getByRole("list", { name: "الرسائل" });
+  await messages.getByRole("button", { name: "مصطفى جواد", exact: true }).first().click();
+  const card = page.getByRole("dialog", { name: /مصطفى جواد/ });
+  await expect(card.getByText("قائد فريق التطوير")).toBeVisible();
+  await expect(card.getByText("عضو مميّز", { exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "ما شاركه في هذه المحادثة" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+
+  // Ali (no ratings yet) has a plain card: no member tag.
+  await messages.getByRole("button", { name: "بطاقة علي حسين" }).first().click();
+  const ali = page.getByRole("dialog", { name: /علي حسين/ });
+  await expect(ali.getByText("مطور خوادم")).toBeVisible();
+  await expect(ali.getByText("عضو مميّز", { exact: true })).toHaveCount(0);
+});
+
+test("Sara picks her badge and banner in her profile; they stay after a reload", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  const openProfile = async () => {
+    await page.getByRole("button", { name: /حسابي/ }).click();
+    await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
+    return page.getByRole("dialog", { name: "ملفي الشخصي" });
+  };
+  let profile = await openProfile();
+  await profile.getByRole("radio", { name: "الشارة 👑" }).click();
+  await expect(page.getByText("حُفظت الشارة.")).toBeVisible();
+  await profile.getByRole("radio", { name: "البانر محيط" }).click();
+  await expect(page.getByText("حُفظ البانر.")).toBeVisible();
+  await page.reload();
+  profile = await openProfile();
+  await expect(profile.getByRole("radio", { name: "الشارة 👑" })).toHaveAttribute("aria-checked", "true");
+  await expect(profile.getByRole("radio", { name: "البانر محيط" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("Zainab's profile says the badge and banner are for members", async ({ page }) => {
+  await signInAsZainab(page);
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
+  const profile = page.getByRole("dialog", { name: "ملفي الشخصي" });
+  await expect(profile.getByRole("heading", { name: "الشارة والبانر" })).toBeVisible();
+  await expect(profile.getByRole("radio", { name: /الشارة/ })).toHaveCount(0);
+});

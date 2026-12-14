@@ -27,6 +27,7 @@ import { CreateServerDialog } from "../components/servers/create-server-dialog";
 import { ExploreDialog } from "../components/servers/explore-dialog";
 import { InviteDialog } from "../components/servers/invite-dialog";
 import { MembersPanel } from "../components/servers/members-panel";
+import { PersonCardProvider } from "../components/person-card";
 import { rememberChannel, ServerRail } from "../components/servers/server-rail";
 import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
@@ -330,8 +331,10 @@ export function ChatPage() {
                   )}
                 </header>
                 {info && <ChatInfo key={`info-${open.key}`} start={info} onClose={() => setInfo(null)} chat={open} title={title ?? ""} kindLabel={KIND[open.kind]} people={people} me={me} />}
-                <div className="flex min-h-0 flex-1">
-                  <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                {/* A name or picture in the messages or the member list opens the person's card (Discord). */}
+                <PersonCardProvider onShowFrom={(id) => setInfo({ tab: "media", from: id })}>
+                  <div className="flex min-h-0 flex-1">
+                    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <ServerEmojiProvider server={server}>
                       <Thread
                         key={open.key}
@@ -346,7 +349,8 @@ export function ChatPage() {
                     </ServerEmojiProvider>
                   </div>
                   {server && channel && membersShown && <MembersPanel ids={open.member_ids} server={server} people={people} />}
-                </div>
+                  </div>
+                </PersonCardProvider>
               </>
             )}
             {key && (!list || !servers) && !open && (

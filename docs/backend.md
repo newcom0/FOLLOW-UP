@@ -203,6 +203,9 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 21 | `POST` | `/people/:id/ratings` | monitor, ceo; pm: people in their projects (never yourself) | Rate a person (they are told `person_rated` unless private) |
 | 21 | `PATCH` | `/ratings/:id` | its writer (24 h), ceo | Change a rating |
 | 21 | `DELETE` | `/ratings/:id` | its writer (24 h), ceo | Remove a rating (always written in the audit log) |
+| 21.1 | `PATCH` | `/me/special` | a special member | Pick my badge and banner design |
+| 21.1 | `PUT` | `/me/banner` | a special member | My own banner picture (multipart `file`, at most 400 KB) |
+| 21.1 | `DELETE` | `/me/banner` | a special member | Back to the first banner design |
 
 ### Who may do what (summary)
 
@@ -1804,7 +1807,7 @@ Every user object the server sends (`POST /auth/login`, `GET /auth/me`, `GET /us
 | --- | --- | --- |
 | `special_member` | boolean | always sent, true or false, by the rule above |
 | `badge` | string, optional | the emoji the member picked: one of 💎 👑 🌟 🔥 🚀 🦁 🦅 ⚡ (💎 when not set); **not sent** for a non-member |
-| `banner` | string, optional | the member's banner (next pull request: a gradient key or a picture URL); **not sent** for a non-member |
+| `banner` | string, optional | the member's banner: a design key or the address of their picture (21.1.1); **not sent** for a non-member |
 
 A member who loses it keeps the saved badge and banner on the server, unseen, and gets them back with the membership.
 
@@ -1816,6 +1819,21 @@ The front end:
 - shows an employee who earned it a celebration card each time they come in (once per browser tab visit);
 - offers the two new themes (Amethyst & gold, Aurora) only to members. **Themes are client-only**: nothing to store
   on the server.
+
+### 21.1.1 A member's badge and banner, and the person card in the chat
+
+| Call | Who | Body | Answers |
+| --- | --- | --- | --- |
+| `PATCH /me/special` | a special member (else **403** `FORBIDDEN`) | `{ "badge"?: "👑", "banner"?: "ocean" }`: a badge of the eight, a design key of the eight (`royal`, `dusk`, `aurora`, `ocean`, `ember`, `forest`, `rose`, `night`). Anything else: **422** with the field's error | me (the user object, with the new values) |
+| `PUT /me/banner` | a special member (else 403) | multipart, one field `file`: the 960×320 WebP or JPEG the browser made (the server checks the real content, like the profile picture, at most **400 KB**; else 422) | me, with `banner` = the picture's address |
+| `DELETE /me/banner` | a special member (else 403) | none | me, without `banner` (the first design shows) |
+
+- `banner` is either one of the design keys or the address of the member's picture; the site tells them apart by the
+  key list. The picture is kept like a profile picture (section 19): one per person, the old one deleted.
+- These change only the person's own look: allowed in read-only mode (like the profile picture).
+- In the chat, pressing a person's name or picture (in the messages and the member list) opens their card: banner,
+  picture, name and badge, job title, role, "what they shared in this chat" and their performance page when the viewer
+  may open it (section 21). Nothing new on the server: it uses the user objects it already has.
 
 ## 22. Push notifications (the installed app, while it is closed)
 

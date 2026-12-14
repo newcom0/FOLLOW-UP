@@ -50,10 +50,10 @@ export function pictureKind(bytes: Uint8Array): PictureKind | null {
   return null;
 }
 
-/** The server's check of an upload: a real PNG, JPEG or WebP, not empty, at most `maxUploadBytes`. */
-export function uploadProblem(bytes: Uint8Array): PickProblem | null {
+/** The server's check of an upload: a real PNG, JPEG or WebP, not empty, at most `max` bytes (a profile picture's by default). */
+export function uploadProblem(bytes: Uint8Array, max: number = PICTURE.maxUploadBytes): PickProblem | null {
   if (bytes.length === 0) return "empty";
-  if (bytes.length > PICTURE.maxUploadBytes) return "size";
+  if (bytes.length > max) return "size";
   if (!pictureKind(bytes)) return "type";
   return null;
 }
