@@ -22,9 +22,9 @@ test("the monitor makes a team with people from another team; the window says wh
   const changes = dialog.getByRole("list", { name: "ما سيتغيّر" });
   await expect(changes.getByText("علي حسين ينتقل من فريق التطوير (للشخص فريق واحد).")).toBeVisible();
   // A leader who leads another team leaves it with no leader: the window says so; she changes her mind.
-  await dialog.getByLabel("قائد الفريق").selectOption({ label: "مصطفى جواد (يقود فريق التطوير)" });
+  await dialog.getByRole("combobox", { name: "قائد الفريق" }).selectOption({ label: "مصطفى جواد (يقود فريق التطوير)" });
   await expect(changes.getByText("فريق التطوير يبقى بلا قائد.")).toBeVisible();
-  await dialog.getByLabel("قائد الفريق").selectOption({ label: "بلا قائد" });
+  await dialog.getByRole("combobox", { name: "قائد الفريق" }).selectOption({ label: "بلا قائد" });
   await expect(changes.getByText("فريق التطوير يبقى بلا قائد.")).toHaveCount(0);
   await dialog.getByRole("button", { name: "أنشئ الفريق" }).click();
   await expect(page.getByText("أُنشئ فريق التصميم.")).toBeVisible();
@@ -49,7 +49,7 @@ test("the CEO changes a team from its row and from its page: a new name, one per
   await dialog.getByRole("checkbox", { name: /زينب فاضل/ }).uncheck();
   await expect(dialog.getByText("زينب فاضل يخرج من الفريق ويبقى بلا فريق.")).toBeVisible();
   // The leader stays one of the people: unticking him changes nothing.
-  await dialog.getByRole("checkbox", { name: /مصطفى جواد/ }).uncheck();
+  await dialog.getByRole("checkbox", { name: /مصطفى جواد/ }).click();
   await expect(dialog.getByRole("checkbox", { name: /مصطفى جواد/ })).toBeChecked();
   await dialog.getByRole("button", { name: "احفظ" }).click();
   await expect(page.getByText("حُفظ الفريق.")).toBeVisible();
