@@ -134,6 +134,8 @@ export interface MockDb {
   server_bans: { server_id: number; user_id: number; reason?: string; by: number; at: string }[];
   server_requests: { id: number; server_id: number; user_id: number; at: string }[];
   server_audit: { id: number; server_id: number; actor_id: number; action: ServerAuditAction; target?: string; user_id?: number; at: string }[];
+  /** Section 11d: each server's own emoji. */
+  server_emoji: { id: number; server_id: number; name: string; url: string; by: number; at: string }[];
   server_categories: { id: number; server_id: number; name: string; position: number }[];
   channels: { id: number; server_id: number; category_id: number | null; name: string; kind: "text" | "voice"; topic?: string; private: boolean; member_ids: number[]; position: number; created_at: string }[];
   /** The last message each person has read in each chat. */
@@ -178,7 +180,7 @@ export interface MockDb {
   seq: {
     project: number; task: number; comment: number; event: number; phase: number; sprint: number; project_event: number; notification: number;
     attachment: number; announcement: number; bug: number; bug_event: number; direct: number; group: number; message: number; template: number; review: number; audit: number; team: number;
-    note: number; advanced_change: number; rating: number; server: number; category: number; channel: number; role: number; request: number; server_audit: number;
+    note: number; advanced_change: number; rating: number; server: number; category: number; channel: number; role: number; request: number; server_audit: number; emoji: number;
   };
 }
 
@@ -485,11 +487,18 @@ export function seed(now = new Date()): MockDb {
     },
   ];
   const server_roles: MockDb["server_roles"] = [
-    { id: 1, server_id: 1, name: "مشرف", color: "teal", permissions: ["manage_channels", "invite_members", "kick_members", "manage_messages"], position: 0 },
+    { id: 1, server_id: 1, name: "مشرف", color: "teal", permissions: ["manage_channels", "manage_emoji", "invite_members", "kick_members", "manage_messages"], position: 0 },
     { id: 2, server_id: 1, name: "المصممون", color: "pink", permissions: [], position: 1 },
     { id: 3, server_id: 1, name: "المطورون", color: "blue", permissions: [], position: 2 },
   ];
   const server_requests: MockDb["server_requests"] = [{ id: 1, server_id: 1, user_id: 3, at: at(0, 8, 20) }];
+  // Its own emoji, drawn here as small pictures (a real upload is a PNG, JPEG, WebP or GIF).
+  const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`)}`;
+  const server_emoji: MockDb["server_emoji"] = [
+    { id: 1, server_id: 1, name: "تم", by: 4, at: at(4, 11), url: svg('<rect x="4" y="4" width="56" height="56" rx="16" fill="#1f9d63"/><path d="M19 33l9 9 18-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>') },
+    { id: 2, server_id: 1, name: "lgtm", by: 4, at: at(4, 11), url: svg('<rect x="2" y="14" width="60" height="36" rx="10" fill="#3b6fd8"/><text x="32" y="38.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#fff">LGTM</text>') },
+    { id: 3, server_id: 1, name: "قهوة", by: 2, at: at(4, 12), url: svg('<path d="M24 6c-4 5 4 7 0 12M34 6c-4 5 4 7 0 12" fill="none" stroke="#b9a7a0" stroke-width="3" stroke-linecap="round"/><path d="M10 24h38v16a15 15 0 0 1-15 15h-8a15 15 0 0 1-15-15z" fill="#8a1846"/><path d="M48 29h4a7 7 0 0 1 0 14h-5" fill="none" stroke="#8a1846" stroke-width="5"/><ellipse cx="29" cy="25" rx="17" ry="3" fill="#5c3a2e"/>') },
+  ];
   const server_audit: MockDb["server_audit"] = [
     { id: 1, server_id: 1, actor_id: 2, action: "role_created", target: "مشرف", at: at(3, 9, 2) },
     { id: 2, server_id: 1, actor_id: 2, action: "member_roles_changed", user_id: 4, target: "مشرف", at: at(3, 9, 6) },
@@ -523,8 +532,11 @@ export function seed(now = new Date()): MockDb {
     msg("c-1", 2, "أهلاً بالجميع في خادم المنصة. هنا نتكلم في كل ما يخصها، ولكل موضوع قناته.", at(3, 9, 5)),
     msg("c-1", 5, "رائع، شكراً أحمد.", at(3, 9, 7)),
     msg("c-1", 5, "هل نضع روابط التصاميم في #أفكار؟", at(3, 9, 8)),
-    msg("c-1", 2, "نعم، وكل ما يخص موعد الإطلاق في #خطة-الإطلاق.", at(3, 9, 12)),
+    msg("c-1", 2, "نعم، وكل ما يخص موعد الإطلاق في #خطة-الإطلاق.", at(3, 9, 12), { reactions: [{ emoji: ":تم:", user_ids: [5, 4] }] }),
     msg("c-3", 4, "الإطلاق التجريبي يوم الخميس القادم إن شاء الله.", at(2, 13)),
+    // Section 11d: the server's own emoji in a message (shown large when the message is only emoji).
+    msg("c-1", 4, "رفعت رموز الخادم :قهوة: جرّبوها", at(1, 10)),
+    msg("c-1", 6, ":lgtm:", at(1, 10, 2)),
   ];
   const chat_reads = [
     { chat: "p-1", user_id: 5, last_id: 2 },
@@ -732,7 +744,7 @@ export function seed(now = new Date()): MockDb {
   return {
     monitor_notes, ratings,
     users, projects, sprints, tasks, comments, events, project_events, project_notes, notifications, notification_prefs: {}, attachments,
-    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
+    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
     seq: {
@@ -741,7 +753,7 @@ export function seed(now = new Date()): MockDb {
       bug: bugs.length, bug_event: bugEventId, direct: directs.length, group: groups.length, message: messageId, template: templates.length, review: reviews.length, audit: audit.length, team: teams.length,
       note: monitor_notes.length, advanced_change: 0, rating: ratings.length,
       server: servers.length, category: server_categories.length, channel: channels.length,
-      role: server_roles.length, request: server_requests.length, server_audit: server_audit.length,
+      role: server_roles.length, request: server_requests.length, server_audit: server_audit.length, emoji: server_emoji.length,
     },
   };
 }

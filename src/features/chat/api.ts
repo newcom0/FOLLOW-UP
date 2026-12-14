@@ -2,7 +2,7 @@
 // (./mock.ts). Both follow `ChatApi`. Files go through the attachments feature (owner type "message").
 import { http, lazyApi } from "@/shared/api";
 import type { Attachment } from "@/features/attachments";
-import type { Channel, ChannelChange, ChannelInput, ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, RoleInput, Server, ServerAuditEntry, ServerBan, ServerCategory, ServerChange, ServerInput, ServerMember, ServerRole, Shared, DiscoverableServer, JoinRequest } from "./types";
+import type { Channel, ChannelChange, ChannelInput, ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, RoleInput, Server, ServerAuditEntry, ServerBan, ServerCategory, ServerChange, ServerInput, ServerEmoji, ServerMember, ServerRole, Shared, DiscoverableServer, JoinRequest } from "./types";
 
 export interface ChatApi {
   /** This person's chats: their projects, their team, their private chats; the latest message first. */
@@ -61,6 +61,10 @@ export interface ChatApi {
   updateChannel(channelId: number, change: ChannelChange): Promise<Channel>;
   /** The channel and all its messages. */
   deleteChannel(channelId: number): Promise<void>;
+  /** Uploads one of the server's emoji (multipart: `file`, `name`). Needs `manage_emoji`. */
+  addEmoji(serverId: number, file: Blob, name: string): Promise<ServerEmoji>;
+  renameEmoji(emojiId: number, name: string): Promise<ServerEmoji>;
+  deleteEmoji(emojiId: number): Promise<void>;
   // The server's settings (docs/backend.md section 11c): members, roles, bans, join requests, the audit log.
   /** Its members, with since when and their roles (any member may read it). */
   serverMembers(serverId: number): Promise<ServerMember[]>;
@@ -122,6 +126,14 @@ export const chatHttp: ChatApi = {
   createChannel: (serverId, input) => data(http.post<Channel>(`/servers/${serverId}/channels`, input)),
   updateChannel: (id, change) => data(http.patch<Channel>(`/channels/${id}`, change)),
   deleteChannel: (id) => data(http.delete<void>(`/channels/${id}`)),
+  addEmoji: (id, file, name) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("name", name);
+    return data(http.post<ServerEmoji>(`/servers/${id}/emoji`, form));
+  },
+  renameEmoji: (id, name) => data(http.patch<ServerEmoji>(`/emoji/${id}`, { name })),
+  deleteEmoji: (id) => data(http.delete<void>(`/emoji/${id}`)),
   serverMembers: (id) => data(http.get<ServerMember[]>(`/servers/${id}/members`)),
   kickMember: (id, userId) => data(http.delete<void>(`/servers/${id}/members/${userId}`)),
   setMemberRoles: (id, userId, roleIds) => data(http.put<ServerMember>(`/servers/${id}/members/${userId}/roles`, { role_ids: roleIds })),

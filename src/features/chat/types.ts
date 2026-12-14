@@ -158,13 +158,27 @@ export interface Server {
   member_roles: Record<number, number[]>;
   /** Waiting join requests, for the people who may accept them (else 0). */
   requests: number;
+  /** Its own emoji (at most 50), written ":name:" in its channels' messages and reactions. */
+  emoji: ServerEmoji[];
+}
+
+/** A server's own emoji, like Discord's: a small square picture with a name. */
+export interface ServerEmoji {
+  id: number;
+  /** Letters, digits and "_", 2 to 32 long: "lgtm", "تم". Unique in the server. */
+  name: string;
+  /** The picture (a square WebP, or the GIF as it was, so it moves). */
+  url: string;
+  /** Who uploaded it, and when. */
+  by: number;
+  at: string;
 }
 
 /**
  * What a role may do in a server, like Discord's permissions (a few that matter here). The owner and the CEO may do
  * all of them; deleting the server is only theirs.
  */
-export type ServerPermission = "manage_server" | "manage_roles" | "manage_channels" | "invite_members" | "kick_members" | "ban_members" | "manage_messages";
+export type ServerPermission = "manage_server" | "manage_roles" | "manage_channels" | "manage_emoji" | "invite_members" | "kick_members" | "ban_members" | "manage_messages";
 
 /** "invite": only people added by its staff; "apply": people ask and are accepted; "open": anyone in the company joins. */
 export type ServerAccess = "invite" | "apply" | "open";
@@ -213,6 +227,9 @@ export type ServerAuditAction =
   | "role_created"
   | "role_updated"
   | "role_deleted"
+  | "emoji_created"
+  | "emoji_updated"
+  | "emoji_deleted"
   | "member_roles_changed"
   | "member_added"
   | "member_joined"

@@ -179,6 +179,7 @@ export const PERMISSIONS: { key: ServerPermission; ar: string; en: string; body_
   { key: "manage_server", ar: "إدارة الخادم", en: "Manage server", body_ar: "تغيير اسم الخادم وصورته وغلافه، ومن يدخله وقواعده، وقراءة سجل التدقيق.", body_en: "Change the server's name, icon and banner, who may join and its rules, and read the audit log." },
   { key: "manage_roles", ar: "إدارة الأدوار", en: "Manage roles", body_ar: "إنشاء الأدوار وتعديلها وحذفها، ومنحها للأعضاء، وتغيير صلاحيات الجميع.", body_en: "Create, edit and delete roles, give them to members, and change @everyone's permissions." },
   { key: "manage_channels", ar: "إدارة القنوات", en: "Manage channels", body_ar: "إنشاء القنوات والفئات وتعديلها وحذفها.", body_en: "Create, edit and delete channels and categories." },
+  { key: "manage_emoji", ar: "إدارة الرموز التعبيرية", en: "Manage emoji", body_ar: "رفع رموز الخادم وتسميتها وحذفها.", body_en: "Upload, rename and delete the server's emoji." },
   { key: "invite_members", ar: "دعوة الأعضاء", en: "Invite members", body_ar: "إضافة زملاء إلى الخادم، وقبول طلبات الانضمام أو رفضها.", body_en: "Add colleagues to the server, and accept or deny join requests." },
   { key: "kick_members", ar: "طرد الأعضاء", en: "Kick members", body_ar: "إخراج عضو من الخادم. يمكنه العودة إن دُعي أو طلب ذلك.", body_en: "Remove a member from the server. They can come back if invited or accepted." },
   { key: "ban_members", ar: "حظر الأعضاء", en: "Ban members", body_ar: "إخراج عضو ومنعه من العودة، ورفع الحظر.", body_en: "Remove a member and stop them coming back, and lift bans." },
@@ -225,6 +226,72 @@ export function memberColor(roles: { id: number; color: RoleColor }[], roleIds: 
   const top = roles.find((r) => roleIds?.includes(r.id));
   return top ? ROLE_COLORS[top.color] : undefined;
 }
+
+// ───────────── A server's own emoji (docs/backend.md section 11d) ─────────────
+
+/** How many emoji a server may have, and how big each file may be (Discord's numbers). */
+export const SERVER_EMOJI = { max: 50, bytes: 256 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif"] } as const;
+
+/** ":name:" in a message: a server emoji's name between colons. */
+const CUSTOM = /:([\p{L}\p{N}_]{2,32}):/gu;
+
+/**
+ * An emoji's name from what is typed or from its file's name, the way Discord makes them: no extension, spaces and
+ * dashes become "_", only letters (any language), digits and "_", 2 to 32 long ("Thumbs up.png" → "Thumbs_up").
+ * Empty when nothing usable is left.
+ */
+export function emojiName(raw: string) {
+  const name = raw
+    .trim()
+    .replace(/\.(png|jpe?g|webp|gif)$/i, "")
+    .replace(/[\s-]+/g, "_")
+    .replace(/[^\p{L}\p{N}_]/gu, "")
+    .slice(0, 32);
+  return name.length >= 2 ? name : "";
+}
+
+/** Text cut into plain parts and the server's emoji (":lgtm:" only when the server has "lgtm"). */
+export function splitCustomEmoji(text: string, names: { has: (name: string) => boolean }): { text?: string; name?: string }[] {
+  const out: { text?: string; name?: string }[] = [];
+  let at = 0;
+  for (const m of text.matchAll(CUSTOM)) {
+    if (!names.has(m[1])) continue;
+    if (m.index > at) out.push({ text: text.slice(at, m.index) });
+    out.push({ name: m[1] });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}
+
+/** Like onlyEmoji, counting the server's emoji too: one to three of them (any mix), nothing else. */
+export function onlyEmojiWith(body: string, names: { has: (name: string) => boolean }) {
+  let custom = 0;
+  const rest = body.replace(CUSTOM, (all, name: string) => (names.has(name) ? (custom++, "") : all));
+  if (!custom) return onlyEmoji(body);
+  const t = rest.replace(/\s/g, "");
+  const others = t ? (onlyEmoji(t) ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(t)].length : Infinity) : 0;
+  return custom + others <= 3;
+}
+
+/** What is typed after ":" right before the cursor ("thumbs" in "ok :thumbs"), for the suggestions; null when none. */
+export function emojiQuery(text: string, cursor: number | null) {
+  const m = /(?:^|\s):([\p{L}\p{N}_]{1,32})$/u.exec(text.slice(0, cursor ?? text.length));
+  return m ? m[1] : null;
+}
+
+/** The server's emoji whose names have what is typed, the ones starting with it first; at most 8. */
+export function emojiChoices<E extends { name: string }>(list: E[], query: string | null) {
+  if (query === null) return [];
+  const q = query.toLowerCase();
+  return list
+    .filter((e) => e.name.toLowerCase().includes(q))
+    .sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)))
+    .slice(0, 8);
+}
+
+/** A reaction with a server emoji is written ":name:". */
+export const customReaction = (s: string) => /^:([\p{L}\p{N}_]{2,32}):$/u.exec(s)?.[1];
 
 /** Server and channel name lengths (the server refuses longer ones too). */
 export const SERVER_LIMITS = { name: 100, channel: 100, category: 100, topic: 1024, role: 100, rule: 300, rules: 10, reason: 512 } as const;

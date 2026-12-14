@@ -40,3 +40,22 @@ export async function squareIcon(file: Blob): Promise<Blob> {
   if (webp && webp.type === "image/webp") return webp;
   return (await make("image/jpeg"))!;
 }
+
+/**
+ * A server emoji's picture, ready to upload: the whole picture made to fit 128×128 (not cut, like Discord), with its
+ * transparency kept, as WebP (PNG where the browser can't make WebP). A GIF is sent as it is so that it still moves.
+ */
+export async function emojiPicture(file: File): Promise<Blob> {
+  if (file.type === "image/gif") return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 128 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const make = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.92));
+  const webp = await make("image/webp");
+  if (webp && webp.type === "image/webp") return webp;
+  return (await make("image/png"))!;
+}
