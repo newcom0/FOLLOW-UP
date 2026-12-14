@@ -545,6 +545,10 @@ export function seed(now = new Date()): MockDb {
     { chat: "d-1", user_id: 2, last_id: 4 },
     { chat: "g-1", user_id: 3, last_id: 9 },
     { chat: "g-1", user_id: 1, last_id: 10 },
+    // Section 11e: in #عام, Ahmed, Mustafa and Ali have read Sara's messages; Zainab hasn't opened it yet.
+    { chat: "c-1", user_id: 2, last_id: 17 },
+    { chat: "c-1", user_id: 4, last_id: 16 },
+    { chat: "c-1", user_id: 6, last_id: 17 },
   ];
   notifications.push({
     id: ++notificationId, user_id: 5, kind: "chat_mention", actor_id: 2, chat_key: "p-1",

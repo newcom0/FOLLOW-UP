@@ -4,6 +4,7 @@ import { channelPeople, chatMembers } from "@/mock/chat";
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, msg, nowIso, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
+import { specialOf } from "@/mock/special";
 import { requireAction, requireFeature } from "@/mock/site";
 import { ApiError, NETWORK_ERROR } from "@/shared/api";
 import type { User } from "@/shared/api/types";
@@ -11,7 +12,7 @@ import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
 import { ALL_PERMISSIONS, canCreateServer, canManageServer, channelName, customReaction, emojiName, permissionsOf, ROLE_COLORS, SERVER_EMOJI, SERVER_LIMITS as S } from "./rules";
 import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
-import type { Channel, ChatKey, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, Shared } from "./types";
+import type { Channel, ChatKey, ChatRead, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, Shared } from "./types";
 import { DEMO_GIFS } from "./gifs-demo";
 import { matches } from "@/shared/lib/utils";
 
@@ -424,6 +425,21 @@ export const chatMock: ChatApi = {
     db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && a.owner_id === m.id));
     commit();
     return wait(withFiles(m));
+  },
+
+  async reads(key) {
+    const user = currentUser();
+    const members = membersFor(user, key);
+    // The server decides who may see it: a special member only (shared/lib/special.ts).
+    if (!specialOf(user)) fail(403, "FORBIDDEN", "معرفة من قرأ الرسائل للأعضاء المميّزين فقط.", "Seeing who read the messages is for special members only.");
+    const db = getDb();
+    // A channel counts the server's own members (the member list): the CEO may read every channel without being one.
+    const { kind, id: chatId } = parseKey(key)!;
+    const server = kind === "channel" ? db.servers.find((x) => x.id === db.channels.find((c) => c.id === chatId)?.server_id) : undefined;
+    const reads: ChatRead[] = members
+      .filter((id) => id !== user.id && (!server || server.member_ids.includes(id) || id === server.owner_id))
+      .map((id) => ({ user_id: id, last_id: db.chat_reads.find((x) => x.chat === key && x.user_id === id)?.last_id ?? 0 }));
+    return wait(reads);
   },
 
   async shared(key, from) {

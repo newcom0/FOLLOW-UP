@@ -2,7 +2,7 @@
 // (./mock.ts). Both follow `ChatApi`. Files go through the attachments feature (owner type "message").
 import { http, lazyApi } from "@/shared/api";
 import type { Attachment } from "@/features/attachments";
-import type { Channel, ChannelChange, ChannelInput, ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, RoleInput, Server, ServerAuditEntry, ServerBan, ServerCategory, ServerChange, ServerInput, ServerEmoji, ServerMember, ServerRole, Shared, DiscoverableServer, JoinRequest } from "./types";
+import type { Channel, ChannelChange, ChatRead, ChannelInput, ChatKey, Conversation, GifPage, GroupChange, GroupInput, Message, MessageInput, MessagePage, MuteFor, RoleInput, Server, ServerAuditEntry, ServerBan, ServerCategory, ServerChange, ServerInput, ServerEmoji, ServerMember, ServerRole, Shared, DiscoverableServer, JoinRequest } from "./types";
 
 export interface ChatApi {
   /** This person's chats: their projects, their team, their private chats; the latest message first. */
@@ -33,6 +33,11 @@ export interface ChatApi {
   deleteMessage(messageId: number): Promise<Message>;
   /** The pictures, files and links shared in a chat, newest first (optionally only what one person sent). */
   shared(key: ChatKey, from?: number): Promise<Shared>;
+  /**
+   * Who has read how far in a chat: every other member with the last message they saw (docs/backend.md section 11e).
+   * Only for a special member (403 otherwise): they see who has seen their messages and who hasn't.
+   */
+  reads(key: ChatKey): Promise<ChatRead[]>;
   /** GIFs: the ones matching `q`, or the popular ones when `q` is empty; `pos` is a page's `next`. */
   gifs(q: string, pos?: string): Promise<GifPage>;
   /** Attach a GIF from the search to a message (the server downloads and keeps it). Only the message's writer. */
@@ -105,6 +110,7 @@ export const chatHttp: ChatApi = {
   hideMessage: (id) => data(http.post<void>(`/messages/${id}/hide`)),
   deleteMessage: (id) => data(http.delete<Message>(`/messages/${id}`)),
   shared: (key, from) => data(http.get<Shared>(`/chats/${key}/shared`, { params: from ? { from } : undefined })),
+  reads: (key) => data(http.get<ChatRead[]>(`/chats/${key}/reads`)),
   gifs: (q, pos) => data(http.get<GifPage>(q.trim() ? "/gifs/search" : "/gifs/trending", { params: { q: q.trim() || undefined, limit: 24, pos } })),
   sendGif: (id, gifId) => data(http.post<Attachment>(`/messages/${id}/gif`, { gif_id: gifId })),
   servers: () => data(http.get<Server[]>("/servers")),

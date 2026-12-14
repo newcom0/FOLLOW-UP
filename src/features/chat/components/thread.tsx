@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { isSpecial } from "@/shared/lib/special";
 import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, Dialog, ErrorBox, errorText, LoadingBlock, Skeleton } from "@/shared/ui";
 import { chatApi } from "../api";
 import type { ChatKey, Message } from "../types";
-import { canWriteInDirect, sameRun } from "../rules";
+import { canWriteInDirect, sameRun, seenBy } from "../rules";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 
@@ -75,6 +76,10 @@ export function Thread({
   const { tr, lang } = useFmt();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
   usePoll(load.reload, POLL_MS);
+  // A special member sees who has seen their messages (docs/backend.md section 11e): asked with the messages.
+  const special = isSpecial(me);
+  const reads = useLoad(() => (special ? chatApi.reads(chatKey) : Promise.resolve(null)), [chatKey, special]);
+  usePoll(reads.reload, POLL_MS, special);
   const [older, setOlder] = useState<Message[]>([]);
   const [noOlder, setNoOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -321,6 +326,7 @@ export function Thread({
                 onReact={m.id > 0 ? react : undefined}
                 onDelete={m.id > 0 ? setDeleting : undefined}
                 onShowFrom={onShowFrom}
+                seen={reads.data && m.author_id === me.id && m.id > 0 && !m.deleted ? seenBy(reads.data, m.id) : undefined}
                 onJump={jumpTo}
                 flash={flash === m.id}
               />
