@@ -22,6 +22,7 @@ import { NewDirectDialog } from "../components/new-direct-dialog";
 import { Thread } from "../components/thread";
 import { ChannelDialog } from "../components/servers/channel-dialog";
 import { ChannelIcon } from "../components/servers/channel-icon";
+import { ServerEmojiProvider } from "../components/custom-emoji";
 import { CreateServerDialog } from "../components/servers/create-server-dialog";
 import { ExploreDialog } from "../components/servers/explore-dialog";
 import { InviteDialog } from "../components/servers/invite-dialog";
@@ -320,16 +321,18 @@ export function ChatPage() {
                 {info && <ChatInfo key={`info-${open.key}`} start={info} onClose={() => setInfo(null)} chat={open} title={title ?? ""} kindLabel={KIND[open.kind]} people={people} me={me} />}
                 <div className="flex min-h-0 flex-1">
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    <Thread
-                      key={open.key}
-                      chatKey={open.key}
-                      people={people}
-                      members={open.member_ids.flatMap((id) => people.get(id) ?? [])}
-                      me={me}
-                      canDeleteAll={server ? serverCan(server, "manage_messages") : canDeleteForEveryone(me, open)}
-                      onShowFrom={(id) => setInfo({ tab: "media", from: id })}
-                      placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : undefined}
-                    />
+                    <ServerEmojiProvider server={server}>
+                      <Thread
+                        key={open.key}
+                        chatKey={open.key}
+                        people={people}
+                        members={open.member_ids.flatMap((id) => people.get(id) ?? [])}
+                        me={me}
+                        canDeleteAll={server ? serverCan(server, "manage_messages") : canDeleteForEveryone(me, open)}
+                        onShowFrom={(id) => setInfo({ tab: "media", from: id })}
+                        placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : undefined}
+                      />
+                    </ServerEmojiProvider>
                   </div>
                   {server && channel && membersShown && <MembersPanel ids={open.member_ids} server={server} people={people} />}
                 </div>

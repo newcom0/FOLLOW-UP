@@ -60,7 +60,7 @@ describe("roles and permissions in the demo backend", () => {
   it("each person is told their permissions; the moderator may manage channels but not the server", async () => {
     as(4);
     const s = await server1();
-    expect(s.my_permissions).toEqual(["manage_channels", "invite_members", "kick_members", "manage_messages"]);
+    expect(s.my_permissions).toEqual(["manage_channels", "manage_emoji", "invite_members", "kick_members", "manage_messages"]);
     expect(s.requests).toBe(1);
     expect(await api.createChannel(1, { name: "مراجعات", kind: "text", category_id: 1 })).toMatchObject({ name: "مراجعات" });
     expect((await fails(api.updateServer(1, { name: "x" })))?.status).toBe(403);

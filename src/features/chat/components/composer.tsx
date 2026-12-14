@@ -7,7 +7,9 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn, matches } from "@/shared/lib/utils";
 import { Avatar, errorText, IconButton } from "@/shared/ui";
 import { chatApi } from "../api";
-import { CHAT_LIMITS as L, longTextFile, mentionQuery } from "../rules";
+import { CHAT_LIMITS as L, emojiChoices, emojiQuery, longTextFile, mentionQuery } from "../rules";
+import type { ServerEmoji } from "../types";
+import { CustomEmoji, useServerEmoji } from "./custom-emoji";
 import type { ChatKey, GifItem, Message } from "../types";
 import type { Outbox } from "./thread";
 import { messageSummary, spokenDuration } from "../voice";
@@ -53,6 +55,10 @@ export function Composer({
   const [mentioned, setMentioned] = useState<User[]>([]);
   const [attached, setFiles] = useState<File[]>([]);
   const [query, setQuery] = useState<string | null>(null);
+  // In a server's channel, ":" and a few letters suggest the server's own emoji, like Discord.
+  const shelf = useServerEmoji();
+  const [emojiTyped, setEmojiTyped] = useState<string | null>(null);
+  const emojiList = emojiChoices(shelf?.list ?? [], emojiTyped);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const box = useRef<HTMLTextAreaElement>(null);
@@ -167,6 +173,16 @@ export function Composer({
     setMentioned((list) => (list.some((x) => x.id === u.id) ? list : [...list, u]));
     setQuery(null);
     caret.current = at + u.name.length + 2;
+  };
+
+  const pickEmoji = (e: ServerEmoji) => {
+    const cursor = box.current!.selectionStart;
+    const at = text.slice(0, cursor).lastIndexOf(":");
+    // Replace ":lg" with ":lgtm: " and keep typing after it.
+    const next = `${text.slice(0, at)}:${e.name}: ${text.slice(cursor)}`.slice(0, L.body);
+    setText(next);
+    setEmojiTyped(null);
+    caret.current = Math.min(at + e.name.length + 3, next.length);
   };
 
   // After a name is picked, put the cursor right after it as soon as the new text is drawn (before the next key press).
@@ -322,6 +338,21 @@ export function Composer({
       </p>
       {/* One bar, like Discord's: the buttons, the text and the send button (or the microphone) inside it. */}
       <div className="relative flex items-end gap-1 rounded-xl border border-line bg-card-2 p-1 transition-colors focus-within:border-accent/60 focus-within:bg-card">
+        {emojiList.length > 0 && (
+          <ul role="listbox" aria-label={tr(`رموز الخادم المطابقة لـ :${emojiTyped}`, `Server emoji matching :${emojiTyped}`)} className="absolute start-0 bottom-full z-10 mb-1 w-64 rounded-xl border border-line bg-card p-1 shadow-lg">
+            <li aria-hidden="true" className="px-2 pt-1 pb-1.5 text-[11px] font-semibold text-muted">
+              {tr("رموز تطابق", "Emoji matching")} <span dir="auto" className="text-text">:{emojiTyped}</span>
+            </li>
+            {emojiList.map((e, i) => (
+              <li key={e.id} role="option" aria-selected={i === 0}>
+                <button type="button" onClick={() => pickEmoji(e)} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-chip", i === 0 && "bg-chip/60")}>
+                  <CustomEmoji emoji={e} className="size-6 align-baseline" />
+                  <span dir="auto">:{e.name}:</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {choices.length > 0 && (
           <ul role="listbox" aria-label={tr("اختر من تذكره", "Choose who to mention")} className="absolute start-0 bottom-full z-10 mb-1 w-64 rounded-xl border border-line bg-card p-1 shadow-lg">
             {choices.map((u, i) => (
@@ -391,6 +422,7 @@ export function Composer({
                 setText(e.target.value);
                 rec.clearProblem();
                 setQuery(mentionQuery(e.target.value, e.target.selectionStart));
+                setEmojiTyped(emojiQuery(e.target.value, e.target.selectionStart));
               }}
               onPaste={(e) => {
                 // A picture or file on the clipboard joins the message as a file, also when its only text is its own
@@ -407,13 +439,21 @@ export function Composer({
                 }
               }}
               onKeyDown={(e) => {
+                if (e.key === "Tab" && emojiList.length) {
+                  e.preventDefault();
+                  pickEmoji(emojiList[0]);
+                }
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  // With the list of people open, Enter picks the first one; otherwise it sends.
-                  if (choices.length) pick(choices[0]);
+                  // With a list open (emoji or people), Enter picks its first one; otherwise it sends.
+                  if (emojiList.length) pickEmoji(emojiList[0]);
+                  else if (choices.length) pick(choices[0]);
                   else send();
                 }
-                if (e.key === "Escape") setQuery(null);
+                if (e.key === "Escape") {
+                  setQuery(null);
+                  setEmojiTyped(null);
+                }
               }}
               className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent field-sizing-content px-2 py-2.5 text-sm outline-none placeholder:text-faint"
             />

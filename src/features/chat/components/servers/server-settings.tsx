@@ -1,4 +1,4 @@
-import { Ban, Check, DoorOpen, Inbox, ScrollText, Shield, Trash2, UserRound, Users, X } from "lucide-react";
+import { Ban, Check, DoorOpen, Inbox, ScrollText, Shield, Smile, Trash2, UserRound, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
@@ -14,11 +14,12 @@ import { ServerIcon } from "./server-icon";
 import { AccessSection } from "./settings/access-section";
 import { AuditSection } from "./settings/audit-section";
 import { BansSection } from "./settings/bans-section";
+import { EmojiSection } from "./settings/emoji-section";
 import { MembersSection } from "./settings/members-section";
 import { RequestsSection } from "./settings/requests-section";
 import { RolesSection } from "./settings/roles-section";
 
-type Section = "profile" | "roles" | "members" | "access" | "requests" | "bans" | "audit" | "delete";
+type Section = "profile" | "roles" | "emoji" | "members" | "access" | "requests" | "bans" | "audit" | "delete";
 
 /**
  * A server's settings, over the whole screen like Discord's: the parts on the side, the open part beside them, and a
@@ -55,6 +56,7 @@ export function ServerSettings({
   const ALL: { key: Section; label: string; icon: React.ReactNode; show: boolean; badge?: number; danger?: boolean }[] = [
     { key: "profile", label: tr("ملف الخادم", "Server profile"), icon: <UserRound size={17} aria-hidden="true" />, show: can("manage_server") },
     { key: "roles", label: tr("الأدوار", "Roles"), icon: <Shield size={17} aria-hidden="true" />, show: can("manage_roles") },
+    { key: "emoji", label: tr("الرموز التعبيرية", "Emoji"), icon: <Smile size={17} aria-hidden="true" />, show: can("manage_emoji") },
     { key: "members", label: tr("الأعضاء", "Members"), icon: <Users size={17} aria-hidden="true" />, show: can("manage_roles") || can("kick_members") || can("ban_members") },
     { key: "access", label: tr("الدخول", "Access"), icon: <DoorOpen size={17} aria-hidden="true" />, show: can("manage_server") },
     { key: "requests", label: tr("طلبات الانضمام", "Join requests"), icon: <Inbox size={17} aria-hidden="true" />, show: can("invite_members") && (server.access === "apply" || server.requests > 0), badge: server.requests },
@@ -110,6 +112,7 @@ export function ServerSettings({
             <div className="mx-auto max-w-3xl px-5 py-8 md:px-10 md:py-14">
               {section === "profile" && <ProfileSection server={server} onChanged={onChanged} />}
               {section === "roles" && <RolesSection server={server} onChanged={onChanged} />}
+              {section === "emoji" && <EmojiSection server={server} people={people} onChanged={onChanged} />}
               {section === "members" && <MembersSection server={server} me={me} people={people} onChanged={onChanged} />}
               {section === "access" && <AccessSection server={server} onChanged={onChanged} />}
               {section === "requests" && <RequestsSection server={server} people={people} onChanged={onChanged} />}

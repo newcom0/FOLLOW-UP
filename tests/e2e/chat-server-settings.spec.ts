@@ -88,5 +88,5 @@ test("a moderator's settings show only what his role allows", async ({ page }) =
   await page.goto("/chat/c-1");
   await openSettings(page);
   const parts = page.getByRole("dialog").getByRole("navigation").getByRole("button");
-  await expect(parts).toHaveText(["الأعضاء", /طلبات الانضمام/]);
+  await expect(parts).toHaveText(["الرموز التعبيرية", "الأعضاء", /طلبات الانضمام/]);
 });

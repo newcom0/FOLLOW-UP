@@ -974,7 +974,7 @@ group's. A channel is **not** in `GET /chats` (the list of Home): the site reads
 categories or its channels change, and the usual `chat_message {chat: "c-12"}` for channel messages. Until then the
 site reloads `GET /servers` when the chat page loads and after each change it makes.
 
-**Not built yet:** voice channels, custom emoji (the next part), reordering by dragging. Roles, access, bans and the audit
+**Not built yet:** voice channels, reordering by dragging. Custom emoji: section 11d. Roles, access, bans and the audit
 log: section 11c.
 
 ## 11c. A server's settings: roles, members, access, requests, bans, audit log (14 December 2026)
@@ -990,6 +990,7 @@ Like Discord's server settings. Shapes: `ServerRole`, `ServerPermission`, `Serve
 | `manage_server` | name, icon, banner, access and rules (`PATCH /servers/:id` without `everyone`), reading the audit log |
 | `manage_roles` | roles, giving and taking them, `everyone` (@everyone's permissions) |
 | `manage_channels` | categories and channels (section 11b calls that were "owner only") |
+| `manage_emoji` | the server's own emoji (section 11d) |
 | `invite_members` | `POST /servers/:id/members`, reading and deciding join requests |
 | `kick_members` | `DELETE /servers/:id/members/:userId` |
 | `ban_members` | bans and lifting them |
@@ -1038,7 +1039,37 @@ once. Changing to `invite` drops the waiting requests. `rules`: at most 10, each
   to the server's members and to the person a request, kick or ban was about.
 
 **Not built yet:** invite links, roles per channel (channel permission overwrites), dragging roles to reorder them,
-timeouts, AutoMod, custom emoji (next part).
+timeouts, AutoMod. Custom emoji: section 11d.
+
+## 11d. A server's own emoji (14 December 2026)
+
+Like Discord's custom emoji. Shape: `ServerEmoji {id, name, url, by, at}` in `src/features/chat/types.ts`; rules
+(`SERVER_EMOJI`, `emojiName`, `splitCustomEmoji`, `customReaction`) in `src/features/chat/rules.ts`.
+
+- `Server` (sections 11b and 11c) gains `emoji: ServerEmoji[]`, the server's emoji in the order they were added, sent
+  to every member with the server.
+- A new permission, `manage_emoji` (section 11c's list): upload, rename and delete the server's emoji. The owner and
+  the `ceo` have it, like every permission. The audit log gains `emoji_created`, `emoji_updated` and `emoji_deleted`
+  (target = `":name:"`, or `":old: → :new:"` for a rename).
+- **At most 50 per server.** A file is a PNG, JPEG, WebP or GIF, **at most 256 KB**. The site shrinks pictures to fit
+  128×128 (WebP) before sending; a GIF is sent as it is, so it stays animated. Please keep GIFs animated when you
+  store them.
+- **Name:** 2 to 32 characters, only letters (any language, Arabic too), digits and `_`
+  (`^[\p{L}\p{N}_]{2,32}$`). It must be unique in the server, ignoring upper/lower case (`LGTM` = `lgtm`). The site
+  makes it from the file's name (`party-time.png` → `party_time`, adding `_2` when it is taken).
+
+| Call | Body | Answer | Needs |
+|---|---|---|---|
+| `POST /servers/:id/emoji` | multipart: `file`, `name` | **201** `ServerEmoji` | `manage_emoji`; 422 `file` (type, size, empty, 50 already), 422 `name` (bad or taken) |
+| `PATCH /emoji/:id` | `{name}` | `ServerEmoji` | `manage_emoji`; 422 `name` |
+| `DELETE /emoji/:id` | | 204 | `manage_emoji` |
+
+- **In messages:** the text keeps `:name:` as written. The site draws it as the picture when the channel's server has
+  an emoji with that name, and leaves it as text otherwise. Nothing changes in the message calls.
+- **In reactions** (`POST /messages/:id/reactions`, section 11): `emoji` may also be `":name:"`, accepted only on a
+  message in a channel of a server that has that emoji (else **422** `emoji`). Renaming an emoji renames the reactions
+  already given with it. Deleting an emoji keeps those reactions; the site shows them as `:name:` text.
+- **Live:** `servers_changed {server_id}` (section 11b) when the server's emoji change.
 
 ## 12. Dashboard and reports
 

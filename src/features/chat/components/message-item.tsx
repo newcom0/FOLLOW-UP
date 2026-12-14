@@ -8,14 +8,17 @@ import { splitCodes } from "@/shared/lib/codes";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, Emoji, EmojiText, PersonName, Mention } from "@/shared/ui";
-import { isTextFile, onlyEmoji, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
+import { Avatar, Dialog, Emoji, PersonName, Mention } from "@/shared/ui";
+import { isTextFile, onlyEmojiWith, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
+import { RichEmojiText, useServerEmoji } from "./custom-emoji";
 import { TextFilePreview } from "./text-file-preview";
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
 import { EmojiPanel } from "./emoji-picker";
 import { ReactionChip } from "./reaction-chip";
 import { VoiceNote } from "./voice-note";
+
+const NO_NAMES = new Set<string>();
 
 /** Closes a small menu on a press outside it or on Escape (the focus goes back to the button that opened it). */
 function useDismiss(open: boolean, close: () => void, box: React.RefObject<HTMLElement | null>) {
@@ -90,6 +93,9 @@ export function MessageItem({
   const clock = (iso: string) => new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const [reacting, setReacting] = useState(false);
   const [allEmoji, setAllEmoji] = useState(false);
+  // In a server's channel: its own emoji (":lgtm:") are drawn too.
+  const shelf = useServerEmoji();
+  const big = !!m.body && onlyEmojiWith(m.body, shelf?.byName ?? NO_NAMES);
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const actions = useRef<HTMLDivElement>(null);
@@ -178,7 +184,8 @@ export function MessageItem({
         )}
         {m.body && (
           // A message of one to three emoji only is shown large, like in other chat apps.
-          <p dir="auto" className={cn("break-words whitespace-pre-wrap", onlyEmoji(m.body) ? "text-4xl leading-tight" : "text-sm leading-relaxed")}>
+          // Only emoji: no letters to take a direction from, so it follows the page (on the right in Arabic).
+          <p dir={big ? undefined : "auto"} className={cn("break-words whitespace-pre-wrap", big ? "text-4xl leading-tight" : "text-sm leading-relaxed")}>
             {splitMentions(m.body, mentionNames).map((part, i) =>
               typeof part === "string" ? (
                 // Web addresses open in a new tab; the chat stays where it was.
@@ -186,7 +193,7 @@ export function MessageItem({
                   {splitLinks(part).map((bit, j) =>
                   typeof bit === "string" ? (
                     // "TSK-104", "BUG-3", "PRJ-1" in the text open what they name.
-                    splitCodes(bit).map((c, k) => (typeof c === "string" ? <EmojiText key={`t-${i}-${j}-${k}`} text={c} /> : <CodeLink key={`${i}-${j}-${k}`} {...c} />))
+                    splitCodes(bit).map((c, k) => (typeof c === "string" ? <RichEmojiText key={`t-${i}-${j}-${k}`} text={c} /> : <CodeLink key={`${i}-${j}-${k}`} {...c} />))
                   ) : (
                     <a key={`${i}-${j}`} href={bit.href} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="font-medium break-all text-accent-ink underline decoration-accent/40 underline-offset-2 hover:decoration-accent">
                       {bit.link}

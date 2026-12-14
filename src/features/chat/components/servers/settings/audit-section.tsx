@@ -1,4 +1,4 @@
-import { FolderPlus, Gavel, Hash, ImageIcon, KeyRound, LogIn, LogOut, Pencil, Shield, Trash2, UserCheck, UserMinus, UserPlus, UserX } from "lucide-react";
+import { FolderPlus, Gavel, Hash, ImageIcon, KeyRound, LogIn, LogOut, Pencil, Shield, Smile, SmilePlus, Trash2, UserCheck, UserMinus, UserPlus, UserX } from "lucide-react";
 import { useId, useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -21,6 +21,9 @@ const ICONS: Record<ServerAuditAction, React.ComponentType<{ size?: number; clas
   role_created: Shield,
   role_updated: Shield,
   role_deleted: Trash2,
+  emoji_created: SmilePlus,
+  emoji_updated: Smile,
+  emoji_deleted: Trash2,
   member_roles_changed: Shield,
   member_added: UserPlus,
   member_joined: LogIn,
@@ -62,6 +65,9 @@ export function AuditSection({ server, people }: { server: Server; people: Map<n
       role_created: [`${a} أنشأ الدور ${t}`, `${a} created the role ${t}`],
       role_updated: [`${a} عدّل الدور ${t}`, `${a} updated the role ${t}`],
       role_deleted: [`${a} حذف الدور ${t}`, `${a} deleted the role ${t}`],
+      emoji_created: [`${a} رفع الرمز ${t}`, `${a} uploaded the emoji ${t}`],
+      emoji_updated: [`${a} غيّر اسم الرمز ${t}`, `${a} renamed the emoji ${t}`],
+      emoji_deleted: [`${a} حذف الرمز ${t}`, `${a} deleted the emoji ${t}`],
       member_roles_changed: [t ? `${a} جعل أدوار ${u}: ${t}` : `${a} نزع أدوار ${u}`, t ? `${a} set ${u}'s roles: ${t}` : `${a} took ${u}'s roles`],
       member_added: [`${a} أضاف ${u}`, `${a} added ${u}`],
       member_joined: [`${u} دخل الخادم`, `${u} joined the server`],

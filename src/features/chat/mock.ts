@@ -9,9 +9,9 @@ import { ApiError, NETWORK_ERROR } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
-import { ALL_PERMISSIONS, canCreateServer, canManageServer, channelName, permissionsOf, ROLE_COLORS, SERVER_LIMITS as S } from "./rules";
+import { ALL_PERMISSIONS, canCreateServer, canManageServer, channelName, customReaction, emojiName, permissionsOf, ROLE_COLORS, SERVER_EMOJI, SERVER_LIMITS as S } from "./rules";
 import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
-import type { Channel, ChatKey, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerPermission, ServerRole, Shared } from "./types";
+import type { Channel, ChatKey, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, Shared } from "./types";
 import { DEMO_GIFS } from "./gifs-demo";
 import { matches } from "@/shared/lib/utils";
 
@@ -107,6 +107,7 @@ const PERMISSION_WORDS: Record<ServerPermission, [string, string]> = {
   manage_server: ["إدارة الخادم", "Manage server"],
   manage_roles: ["إدارة الأدوار", "Manage roles"],
   manage_channels: ["إدارة القنوات", "Manage channels"],
+  manage_emoji: ["إدارة الرموز التعبيرية", "Manage emoji"],
   invite_members: ["دعوة الأعضاء", "Invite members"],
   kick_members: ["طرد الأعضاء", "Kick members"],
   ban_members: ["حظر الأعضاء", "Ban members"],
@@ -198,7 +199,30 @@ function serverView(server: StoredServer, user: User): Server {
     my_permissions: mine,
     member_roles: server.member_roles,
     requests: mine.includes("invite_members") ? db.server_requests.filter((r) => r.server_id === server.id).length : 0,
+    emoji: emojiOf(server.id),
   };
+}
+
+// ───── Section 11d: a server's own emoji ─────
+const emojiOf = (serverId: number): ServerEmoji[] =>
+  getDb()
+    .server_emoji.filter((e) => e.server_id === serverId)
+    .map((e) => ({ id: e.id, name: e.name, url: e.url, by: e.by, at: e.at }));
+
+/** A usable, free name for an emoji, or a 422 that says why not. */
+function checkEmojiName(serverId: number, raw: string, except?: number) {
+  const name = emojiName(raw);
+  if (!name || name !== raw.trim())
+    invalid("name", "الاسم من حرفين إلى 32: حروف وأرقام و _ فقط.", "The name is 2 to 32 letters, digits or _ only.");
+  if (getDb().server_emoji.some((e) => e.server_id === serverId && e.id !== except && e.name.toLowerCase() === name.toLowerCase()))
+    invalid("name", "في الخادم رمز بهذا الاسم.", "The server already has an emoji with this name.");
+  return name;
+}
+
+function managedEmoji(user: User, id: number) {
+  const emoji = getDb().server_emoji.find((e) => e.id === id);
+  if (!emoji) return fail(404, "NOT_FOUND", "لم يُعثر على الرمز.", "Emoji not found.");
+  return { emoji, server: managedServer(user, emoji.server_id, "manage_emoji") };
 }
 
 function checkServerName(field: string, raw: string, max: number) {
@@ -354,7 +378,13 @@ export const chatMock: ChatApi = {
     requireFeature(user, "chat");
     const m = messageFor(user, messageId);
     if (m.deleted) invalid("emoji", "لا يُتفاعل مع رسالة محذوفة.", "You can't react to a deleted message.");
-    if (emoji !== null && !isOneEmoji(emoji)) invalid("emoji", "اختر رمزاً تعبيرياً واحداً.", "Choose one emoji.");
+    // A server's own emoji (":name:") only in that server's channels, and only while the server has it.
+    const custom = emoji === null ? undefined : customReaction(emoji);
+    if (custom !== undefined) {
+      const { kind, id } = parseKey(m.chat)!;
+      const serverId = kind === "channel" ? getDb().channels.find((c) => c.id === id)?.server_id : undefined;
+      if (!getDb().server_emoji.some((e) => e.server_id === serverId && e.name === custom)) invalid("emoji", "هذا الرمز غير موجود في الخادم.", "This server has no such emoji.");
+    } else if (emoji !== null && !isOneEmoji(emoji)) invalid("emoji", "اختر رمزاً تعبيرياً واحداً.", "Choose one emoji.");
     // One reaction per person: theirs is taken away first, then the new one (if any) is added.
     const rest = (m.reactions ?? []).map((x) => ({ ...x, user_ids: x.user_ids.filter((id) => id !== user.id) })).filter((x) => x.user_ids.length);
     if (emoji) {
@@ -548,6 +578,7 @@ export const chatMock: ChatApi = {
     db.server_roles = db.server_roles.filter((r) => r.server_id !== server.id);
     db.server_bans = db.server_bans.filter((r) => r.server_id !== server.id);
     db.server_requests = db.server_requests.filter((r) => r.server_id !== server.id);
+    db.server_emoji = db.server_emoji.filter((e) => e.server_id !== server.id);
     db.server_audit = db.server_audit.filter((r) => r.server_id !== server.id);
     db.servers = db.servers.filter((x) => x.id !== server.id);
     commit();
@@ -676,6 +707,51 @@ export const chatMock: ChatApi = {
   },
 
   // ───────────── The server's settings (section 11c) ─────────────
+
+  async addEmoji(serverId, file, rawName) {
+    const user = currentUser();
+    const server = managedServer(user, serverId, "manage_emoji");
+    const db = getDb();
+    if (db.server_emoji.filter((e) => e.server_id === server.id).length >= SERVER_EMOJI.max)
+      invalid("file", `امتلأت خانات الرموز (${SERVER_EMOJI.max}). احذف رمزاً أولاً.`, `All ${SERVER_EMOJI.max} emoji slots are used. Delete one first.`);
+    if (!(SERVER_EMOJI.types as readonly string[]).includes(file.type)) invalid("file", "الرمز صورة PNG أو JPEG أو WebP أو GIF.", "An emoji is a PNG, JPEG, WebP or GIF picture.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!bytes.length) invalid("file", "الملف فارغ.", "The file is empty.");
+    if (bytes.length > SERVER_EMOJI.bytes) invalid("file", "الرمز أكبر من 256 ك.ب.", "The emoji is bigger than 256 KB.");
+    const name = checkEmojiName(server.id, rawName);
+    let bin = "";
+    bytes.forEach((b) => (bin += String.fromCharCode(b)));
+    const row = { id: ++db.seq.emoji, server_id: server.id, name, url: `data:${file.type};base64,${btoa(bin)}`, by: user.id, at: nowIso() };
+    db.server_emoji.push(row);
+    log(server, user, "emoji_created", { target: `:${name}:` });
+    commit();
+    return wait(emojiOf(server.id).find((e) => e.id === row.id)!);
+  },
+
+  async renameEmoji(id, rawName) {
+    const user = currentUser();
+    const { emoji, server } = managedEmoji(user, id);
+    const name = checkEmojiName(server.id, rawName, id);
+    if (name !== emoji.name) {
+      // Reactions already given with the old name follow it.
+      const keys = new Set(getDb().channels.filter((c) => c.server_id === server.id).map((c) => chatKey("channel", c.id)));
+      for (const m of getDb().messages) if (keys.has(m.chat)) for (const r of m.reactions ?? []) if (r.emoji === `:${emoji.name}:`) r.emoji = `:${name}:`;
+      log(server, user, "emoji_updated", { target: `:${emoji.name}: → :${name}:` });
+      emoji.name = name;
+      commit();
+    }
+    return wait(emojiOf(server.id).find((e) => e.id === id)!);
+  },
+
+  async deleteEmoji(id) {
+    const user = currentUser();
+    const { emoji, server } = managedEmoji(user, id);
+    const db = getDb();
+    db.server_emoji = db.server_emoji.filter((e) => e.id !== id);
+    log(server, user, "emoji_deleted", { target: `:${emoji.name}:` });
+    commit();
+    return wait(undefined);
+  },
 
   async serverMembers(serverId) {
     const user = currentUser();
