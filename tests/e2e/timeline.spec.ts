@@ -113,7 +113,7 @@ test.describe("with a mouse", () => {
     await expect(peekOf(page)).toHaveCount(0); // the drop didn't open the task
   });
 
-  test("a task added in place has no days; a click on its row schedules it", async ({ page }) => {
+  test("a task added in place starts today (every new task has a start day, 14 December 2026)", async ({ page }) => {
     await signInAs(page, /أحمد كريم/);
     await page.goto("/projects/1?view=timeline");
     await page.getByRole("radio", { name: "أسابيع" }).click();
@@ -127,15 +127,9 @@ test.describe("with a mouse", () => {
     const row = timeline.getByRole("link", { name: /مراجعة تصميم لوحة التحكم/ }).first();
     await expect(row).toBeVisible();
     await expect(row.getByRole("img", { name: "سارة علي" })).toBeAttached();
-    await expect(timeline.getByText("بلا مواعيد · مرّر الفأرة هنا وانقر لجدولتها")).toBeVisible();
-
-    // The row's calendar: a faint bar follows the mouse, and a click places the task there.
-    const r = (await row.boundingBox())!;
-    await page.mouse.move(r.x - 300, r.y + r.height / 2);
-    await expect(timeline.getByText("انقر للجدولة")).toBeVisible();
-    await page.mouse.click(r.x - 300, r.y + r.height / 2);
-    await expect(page.getByText(/^مواعيد TSK-\d+ الآن: .+ – .+$/)).toBeVisible();
-    await expect(timeline.getByRole("link", { name: /^TSK-\d+، مراجعة تصميم لوحة التحكم، .+ – .+$/ })).toBeVisible();
+    // It is never "no dates": it has a bar from today (its start day), named with its day.
+    await expect(timeline.getByText("بلا مواعيد · مرّر الفأرة هنا وانقر لجدولتها")).toHaveCount(0);
+    await expect(timeline.getByRole("link", { name: /^TSK-\d+، مراجعة تصميم لوحة التحكم، .+$/ })).toBeVisible();
   });
 
   test("dragging from a bar's end dot to another task links them; pressing the arrow removes it", async ({ page }) => {

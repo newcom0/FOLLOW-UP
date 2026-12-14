@@ -9,7 +9,7 @@ import { projectsApi } from "../api";
 import { canChangePm, canUseTemplates, mayLeadNewProject } from "../rules";
 import { MemberPicker } from "./member-picker";
 import { ProjectFields } from "./project-fields";
-import { valuesOf, type ProjectValues } from "./project-values";
+import { endOf, valuesOf, type ProjectValues } from "./project-values";
 
 /**
  * Create a project: its main fields and its members. It starts with the seven base statuses and no phases (the
@@ -55,7 +55,7 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
     if (!v.name.trim()) missing.name = tr("اكتب اسم المشروع.", "Enter the project's name.");
     if (!v.pm_id) missing.pm_id = tr("اختر مسؤول المشروع: مدير قسم أو قائد فريق.", "Choose the project lead: a department manager or a team leader.");
     if (!v.start) missing.start = tr("اختر تاريخ البدء.", "Choose the start date.");
-    if (!v.end) missing.end = tr("اختر التاريخ المتوقع للإنجاز.", "Choose the expected end date.");
+    if (v.has_end && !v.end) missing.end = tr("اختر التاريخ المتوقع للإنجاز، أو أزل العلامة.", "Choose the expected end date, or untick it.");
     if (Object.keys(missing).length) return setErrors(missing);
 
     setBusy(true);
@@ -69,7 +69,7 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
         pm_id: Number(v.pm_id),
         member_ids: members,
         start: v.start,
-        end: v.end,
+        end: endOf(v) || undefined,
         priority: v.priority,
         uses_sprints: v.uses_sprints,
         template_id: template?.id,

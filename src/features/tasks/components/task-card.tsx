@@ -7,6 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn, daysBetween } from "@/shared/lib/utils";
 import type { Task } from "../types";
 import { HelperFaces } from "./helper-faces";
+import { TaskTimes } from "./task-times";
 
 interface CardProps {
   task: Task;
@@ -22,7 +23,8 @@ interface CardProps {
 
 /**
  * What a task card shows (board D): code and priority, the title, a waiting approval, the reason when it is
- * blocked, sub-tasks in the column's colour, and who has it with the due day (red when late).
+ * blocked, sub-tasks in the column's colour, who has it with the due day (red when late), and when it was made and
+ * last moved.
  */
 export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, waiting = 0 }: CardProps) {
   const { tr, lang, due, day } = useFmt();
@@ -87,6 +89,8 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
           </span>
         )}
       </div>
+
+      <TaskTimes task={task} />
     </>
   );
 }

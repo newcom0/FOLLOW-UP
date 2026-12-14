@@ -1,13 +1,13 @@
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
-import { Button, Dialog, Field, Input, PeoplePicker, PRIORITY, Select, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, Field, Input, OptionalDateField, PeoplePicker, PRIORITY, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { isClosed, type Project, type Sprint } from "@/features/projects";
 import { ApiError } from "@/shared/api";
 import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { tasksApi } from "../api";
-import { canBringIntoProject, cleanHelpers, LIMITS } from "../rules";
+import { canBringIntoProject, cleanHelpers, defaultStart, LIMITS } from "../rules";
 import { HelperFaces } from "./helper-faces";
 import type { Task, TaskPatch } from "../types";
 import { today } from "@/shared/lib/utils";
@@ -19,6 +19,8 @@ interface Values {
   helper_ids: number[];
   priority: Priority;
   start: string;
+  /** The tick box next to the due day (the client, 14 December 2026): off = the task has no due day. */
+  has_due: boolean;
   due: string;
   due_note: string;
   sprint_id: string;
@@ -32,7 +34,9 @@ const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint): Value
   assignee_id: t?.assignee_id ? String(t.assignee_id) : "",
   helper_ids: t?.helper_ids ?? [],
   priority: t?.priority ?? "medium",
-  start: t?.start ?? "",
+  // A new task starts today (the client, 14 December 2026); the person may choose another day.
+  start: t ? (t.start ?? "") : defaultStart(),
+  has_due: !!t?.due,
   due: t?.due ?? "",
   due_note: "",
   sprint_id: t ? (t.sprint_id ? String(t.sprint_id) : "") : sprint ? String(sprint.id) : "",
@@ -89,7 +93,9 @@ export function TaskForm({
   const helperPeople = v.helper_ids.flatMap((id) => people.find((u) => u.id === id) ?? []);
   const joins = [v.assignee_id, ...v.helper_ids.map(String)].some((id) => !!id && others.some((u) => String(u.id) === id));
   const setAssignee = (id: string) => setV((old) => ({ ...old, assignee_id: id, helper_ids: cleanHelpers(old.helper_ids, id ? Number(id) : undefined) }));
-  const dueChanged = !!task && v.due !== (task.due ?? "");
+  // What is saved as the due day: none while the box is unticked.
+  const dueDay = v.has_due ? v.due : "";
+  const dueChanged = !!task && dueDay !== (task.due ?? "");
 
   // Each time the window opens, it starts from the task (or empty), not from what was typed last time.
   const [wasOpen, setWasOpen] = useState(open);
@@ -105,8 +111,13 @@ export function TaskForm({
 
   const save = async () => {
     const title = v.title.trim();
-    if (!title) {
-      setErrors({ title: tr("اكتب عنوان المهمة.", "Enter the task's title.") });
+    const missing: Record<string, string> = {};
+    if (!title) missing.title = tr("اكتب عنوان المهمة.", "Enter the task's title.");
+    // Every new task has a start day, and a task that has one keeps it (it can change, not be emptied).
+    if (!v.start && (!task || task.start)) missing.start = tr("اختر تاريخ البدء.", "Choose the start date.");
+    if (v.has_due && !v.due) missing.due = tr("اختر موعد التسليم، أو أزل العلامة.", "Choose the due date, or untick it.");
+    if (Object.keys(missing).length) {
+      setErrors(missing);
       return;
     }
     setBusy(true);
@@ -122,7 +133,7 @@ export function TaskForm({
           helper_ids: v.helper_ids,
           priority: v.priority,
           start: v.start,
-          due: v.due,
+          due: dueDay,
           due_note: dueChanged ? v.due_note : undefined,
           // "" = out of its sprint (back to the backlog); a task in an ended sprint isn't sent (it can't move).
           sprint_id: inClosed || !project.uses_sprints ? undefined : v.sprint_id ? Number(v.sprint_id) : null,
@@ -137,7 +148,7 @@ export function TaskForm({
           ...(v.helper_ids.length ? { helper_ids: v.helper_ids } : {}),
           priority: v.priority,
           start: v.start || undefined,
-          due: v.due || undefined,
+          due: dueDay || undefined,
           sprint_id: v.sprint_id ? Number(v.sprint_id) : undefined,
           phase_id: v.phase_id ? Number(v.phase_id) : undefined,
           status: v.status,
@@ -271,9 +282,18 @@ export function TaskForm({
             <Input id="task-start" type="date" value={v.start} invalid={!!errors.start} onChange={(e) => set("start", e.target.value)} />
           </Field>
 
-          <Field label={tr("موعد التسليم", "Due")} htmlFor="task-due" error={errors.due}>
-            <Input id="task-due" type="date" value={v.due} min={v.start || undefined} invalid={!!errors.due} onChange={(e) => set("due", e.target.value)} />
-          </Field>
+          <OptionalDateField
+            id="task-due"
+            label={tr("موعد التسليم", "Due")}
+            switchLabel={tr("لها موعد تسليم", "Has a due date")}
+            offText={tr("بلا موعد تسليم", "No due date")}
+            on={v.has_due}
+            onToggle={(on) => set("has_due", on)}
+            value={v.due}
+            onChange={(d) => set("due", d)}
+            min={v.start || undefined}
+            error={errors.due}
+          />
 
           {project.phases.length > 0 && (
             <Field label={tr("المرحلة", "Phase")} htmlFor="task-phase" error={errors.phase_id}>

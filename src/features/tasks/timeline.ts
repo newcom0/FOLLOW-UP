@@ -39,7 +39,7 @@ export function barOf(project: Pick<Project, "statuses">, task: Pick<Task, "star
 
 /** The days the timeline shows: the project, its sprints, every bar and today, with a week before and two after. */
 export function timelineRange(project: Pick<Project, "start" | "end">, bars: Bar[], sprints: Pick<Sprint, "start" | "end">[], today: string) {
-  const days = [project.start, project.end, today, ...bars.flatMap((b) => [b.start, b.end]), ...sprints.flatMap((s) => [s.start, s.end])].filter(Boolean).sort();
+  const days = [project.start, project.end, today, ...bars.flatMap((b) => [b.start, b.end]), ...sprints.flatMap((s) => [s.start, s.end])].filter((d): d is string => !!d).sort();
   const from = addDays(days[0], -7);
   const to = addDays(days[days.length - 1], 14);
   return { from, to, days: daysBetween(from, to) + 1 };

@@ -21,7 +21,7 @@ export function ClosingFile({ project, user, users, onReopened }: { project: Pro
       <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-(--st-done-ink)/30 bg-(--st-done) px-4 py-3 text-sm text-(--st-done-ink)">
         <CircleCheck size={18} aria-hidden="true" />
         <b>{tr("مشروع مكتمل", "Completed project")}</b>
-        <span>· {tr(`كان موعده المخطط ${day(project.end)}. لا يظهر في قوائم المشاريع؛ مكانه «المشاريع المكتملة».`, `It was planned to end ${day(project.end)}. It isn't in the project lists; it's under "Completed projects".`)}</span>
+        <span>· {project.end ? tr(`كان موعده المخطط ${day(project.end)}. `, `It was planned to end ${day(project.end)}. `) : ""}{tr(`لا يظهر في قوائم المشاريع؛ مكانه «المشاريع المكتملة».`, `It isn't in the project lists; it's under "Completed projects".`)}</span>
         <Link href="/?show=done" className="ms-auto font-semibold underline underline-offset-2">
           {tr("كل المشاريع المكتملة", "All completed projects")}
         </Link>

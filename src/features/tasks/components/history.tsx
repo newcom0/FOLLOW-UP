@@ -49,7 +49,8 @@ function eventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "
 
   switch (e.kind) {
     case "created":
-      return tr("أنشأ المهمة", "created the task");
+      // `to`: the start day it was made with (older lines have none).
+      return e.to ? tr(`أنشأ المهمة، وتبدأ في ${day(e.to)}`, `created the task, starting ${day(e.to)}`) : tr("أنشأ المهمة", "created the task");
     case "status":
       return tr(`نقلها من ${status(e.from)} إلى ${status(e.to)}`, `moved it from ${status(e.from)} to ${status(e.to)}`);
     case "blocked":
@@ -79,6 +80,8 @@ function eventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "
       return e.to ? tr(`أسندها إلى ${person(e.to)}`, `assigned it to ${person(e.to)}`) : tr("ألغى إسنادها", "unassigned it");
     case "due":
       return tr(`غيّر موعد التسليم من ${e.from ? day(e.from) : "-"} إلى ${e.to ? day(e.to) : "-"}`, `changed the due date from ${e.from ? day(e.from) : "-"} to ${e.to ? day(e.to) : "-"}`);
+    case "start":
+      return tr(`غيّر تاريخ البدء من ${e.from ? day(e.from) : "-"} إلى ${e.to ? day(e.to) : "-"}`, `changed the start date from ${e.from ? day(e.from) : "-"} to ${e.to ? day(e.to) : "-"}`);
     case "priority":
       return tr(`غيّر الأولوية إلى «${priority(e.to)}»`, `set the priority to "${priority(e.to)}"`);
     case "title":
@@ -105,7 +108,13 @@ function eventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "
   }
 }
 
-/** The task's history, newest first. Read-only: nobody can edit or hide a line (the brief). */
+/** Less than a week ago: "how long ago" still says more than the date itself. */
+const withinWeek = (iso: string, now = Date.now()) => now - new Date(iso).getTime() < 7 * 86_400_000;
+
+/**
+ * The task's log, newest first: who did what, and when (the date and the time, then how long ago). Read-only: nobody
+ * can edit or hide a line (the brief).
+ */
 export function History({
   events,
   project,
@@ -136,9 +145,18 @@ export function History({
                 <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b> <EventLine e={e} text={eventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks, sprints)} project={project} />
               </p>
               {e.note && <p className="text-[13px] text-muted">«{e.note}»</p>}
-              <time dateTime={e.at} title={fmt.dateTime(e.at)} className="text-xs text-faint">
-                {fmt.ago(e.at)}
-              </time>
+              <p className="text-xs text-faint">
+                <time dateTime={e.at} className="num">
+                  {fmt.dateTime(e.at)}
+                </time>
+                {/* "How long ago" only while it says more than the date (a week; after that it is the date again). */}
+                {withinWeek(e.at) && (
+                  <>
+                    <span aria-hidden="true"> · </span>
+                    <span>{fmt.ago(e.at)}</span>
+                  </>
+                )}
+              </p>
             </div>
           </li>
         );

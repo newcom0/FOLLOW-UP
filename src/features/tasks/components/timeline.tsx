@@ -630,9 +630,11 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                     {s.name}
                   </div>
                 ))}
-                <span className="absolute bottom-0 z-10 rounded-t-[4px] border border-b-0 border-dashed border-line-strong bg-card px-1.5 text-[11px] leading-5 text-muted" style={{ insetInlineStart: x(project.end) + dw }}>
-                  {tr("نهاية المشروع", "Project end")}
-                </span>
+                {project.end && (
+                  <span className="absolute bottom-0 z-10 rounded-t-[4px] border border-b-0 border-dashed border-line-strong bg-card px-1.5 text-[11px] leading-5 text-muted" style={{ insetInlineStart: x(project.end) + dw }}>
+                    {tr("نهاية المشروع", "Project end")}
+                  </span>
+                )}
                 <span className="absolute bottom-0 z-10 -translate-x-1/2 rounded-t-[5px] bg-accent px-1.5 text-[11px] leading-5 font-semibold text-on-accent rtl:translate-x-1/2" style={{ insetInlineStart: x(today) + dw / 2 }}>
                   {tr("اليوم", "Today")}
                 </span>
@@ -652,7 +654,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                 .map((s) => (
                   <span key={s.id} className="absolute inset-y-0 bg-accent-soft/30" style={{ insetInlineStart: x(s.start), width: (daysBetween(s.start, s.end) + 1) * dw }} />
                 ))}
-              <span className="absolute inset-y-0 border-s-2 border-dashed border-line-strong" style={{ insetInlineStart: x(project.end) + dw }} />
+              {project.end && <span className="absolute inset-y-0 border-s-2 border-dashed border-line-strong" style={{ insetInlineStart: x(project.end) + dw }} />}
               <span className="absolute inset-y-0 w-0.5 bg-accent" style={{ insetInlineStart: x(today) + dw / 2 - 1 }} />
             </div>
 
