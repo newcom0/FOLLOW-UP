@@ -70,6 +70,9 @@ function trialAllowed(user: User, body: { trial?: boolean }) {
   if (body.trial !== undefined && !canMarkTrial(user)) fail(403, "FORBIDDEN", "وسم «تجريبي» للمتابِعة والمدير التنفيذي.", "The trial mark is for the monitor and the CEO.");
 }
 
+/** Is Overwatch on for this person in this project? */
+const watching = (projectId: number, userId: number) => getDb().project_watchers.some((w) => w.project_id === projectId && w.user_id === userId);
+
 export const projectsMock: ProjectsApi = {
   async projects() {
     const user = currentUser();
@@ -79,13 +82,25 @@ export const projectsMock: ProjectsApi = {
       .filter((p) => canSeeProject(user, p))
       .map((p) => {
         const c = countTasks(p, db.tasks.filter((t) => t.project_id === p.id), day);
-        return { ...p, tasks_total: c.total, tasks_done: c.done, tasks_late: c.late, tasks_blocked: c.blocked };
+        return { ...p, tasks_total: c.total, tasks_done: c.done, tasks_late: c.late, tasks_blocked: c.blocked, watching: watching(p.id, user.id) };
       });
     return wait(list);
   },
 
   async project(id) {
-    return wait(projectFor(currentUser(), id));
+    const user = currentUser();
+    return wait({ ...projectFor(user, id), watching: watching(id, user.id) });
+  },
+
+  async watch(id, on) {
+    const user = currentUser();
+    // Anyone who may see the project may watch it; it is their own choice, so read-only mode allows it.
+    const project = projectFor(user, id);
+    const db = getDb();
+    db.project_watchers = db.project_watchers.filter((w) => !(w.project_id === id && w.user_id === user.id));
+    if (on) db.project_watchers.push({ project_id: id, user_id: user.id });
+    commit({ own: true });
+    return wait({ ...project, watching: on });
   },
 
   async sprints(projectId) {

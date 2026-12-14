@@ -657,6 +657,8 @@ a kind the person turned off isn't sent (unless it is required). Each person rea
 | `rating_given` | the **monitoring officer** gives a quick rating, private ones too (30 November 2026: "whenever she rates, it shows for the CEO"); `team_id` for a team; data: `score`, `note` = the reason's start, `factors` = `"quality:5,deadlines:3"`, and `team_name`/`team_name_en` or `person_id`/`person_name`/`person_name_en` | every active `ceo`; not required |
 | `team_rated` | a team gets a quick rating that isn't private, or one is made visible (`team_id`; data: `team_name`, `team_name_en`, `score`, `note` = the reason's start) | the team's leader (section 21) |
 | `person_rated` | a person gets a quick rating that isn't private, or one is made visible (data: `score`, `note` = the reason's start) | that person (section 21) |
+| `watch_task_created` | a task is created in a project (data: the task's words) | everyone with **Overwatch** on in that project (section 7.1) |
+| `watch_task_done` | a task in that project becomes done: moved to a done status, or its completion approved | the same (section 7.1) |
 
 **Reminders** (`task_due_soon`, `task_overdue`, and the birthdays of section 20) come from the calendar, not from an action: the real server should make
 them **once a day** (a scheduled job). The demo makes them when someone opens their notifications.
@@ -665,6 +667,20 @@ them **once a day** (a scheduled job). The demo makes them when someone opens th
 turned off** (`false` → 422 on `prefs`), and unknown kinds → 422. *Assumption, to confirm with the client:* the required ones
 are `task_assigned`, `task_overdue`, `approval_requested`, `approval_decided`, `project_added`, `announcement` (the brief says
 employees receive a notification for each new announcement), `bug_assigned`.
+
+### 7.1 Overwatch: follow a whole project (14 December 2026)
+
+Yasser: "anyone can enable a button in projects, called Overwatch, and make it notify who enabled it every new task or a task
+completed". A switch on the project's page, **for the person themselves**: anyone who may see the project may turn it on or off
+(not the system admin, who sees no projects). It is a personal choice, so it works in read-only mode too.
+
+- `PUT /projects/:id/watch` turns it on, `DELETE /projects/:id/watch` turns it off. Both return the `Project`; 404 when the person
+  can't see the project. Doing it twice is not an error.
+- `Project.watching` (boolean, in `GET /projects` and `GET /projects/:id`): is it on **for the person asking**. Store it as
+  `(project_id, user_id)` pairs; nobody else's list is ever shown.
+- While on, the person gets `watch_task_created` and `watch_task_done` for that project (the table above), never for their own
+  action, and like any kind they can turn those two off in their preferences. Not required.
+- When someone leaves the project or loses sight of it, drop their pair.
 
 Live updates: the bell should update without a reload. Today the site refreshes when this browser saves something, and the
 open app asks `GET /notifications` and `GET /chats` again **every 30 seconds** (to ring and show a system notification for

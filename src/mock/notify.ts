@@ -47,6 +47,15 @@ export const aboutTask = (task: Task, project: Project): NotificationData => ({
   project_name_en: project.name_en,
 });
 
+/**
+ * Overwatch (docs/backend.md section 7.1): everyone who turned it on in this project hears of each new task and each
+ * finished one, except the person who did it.
+ */
+export function notifyWatchers(project: Project, task: Task, kind: "watch_task_created" | "watch_task_done", actorId: number) {
+  const watchers = getDb().project_watchers.filter((w) => w.project_id === project.id).map((w) => w.user_id);
+  notify(watchers, kind, { actor_id: actorId, project_id: project.id, task_id: task.id, data: aboutTask(task, project) });
+}
+
 /** The words of a project, copied into its notifications. */
 export const aboutProject = (project: Project): NotificationData => ({ project_name: project.name, project_name_en: project.name_en });
 

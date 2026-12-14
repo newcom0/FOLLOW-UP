@@ -35,6 +35,8 @@ export interface Project {
   created_by?: number;
   /** A project being tried out («تجريبي»): set by the monitor or the CEO (canMarkTrial), shown next to its name. */
   trial?: boolean;
+  /** Overwatch is on for the person asking: they hear of every new and finished task here (section 7.1). */
+  watching?: boolean;
 }
 
 /** A project in a list, with its counts (worked out by the server). */

@@ -38,6 +38,8 @@ export const KIND_WORDS: Record<NotificationKind, { ar: string; en: string; hint
   team_joined: { ar: "انضمامك إلى فريق", en: "You join a team", hint_ar: "عند إضافتك إلى فريق أو جعلك قائده.", hint_en: "When you are put in a team or made its leader." },
   account_locked: { ar: "قفل حساب", en: "An account is locked", hint_ar: "للمسؤول: عند قفل حساب بعد محاولات دخول خاطئة.", hint_en: "For the admin: when an account locks after wrong passwords." },
   review_final: { ar: "تقييم أدائك", en: "Your performance review", hint_ar: "عند اعتماد تقييم لأدائك.", hint_en: "When a review of your work is made final." },
+  watch_task_created: { ar: "مهمة جديدة في مشروع تراقبه", en: "A new task in a project you watch", hint_ar: "عند تشغيلك Overwatch في مشروع.", hint_en: "When you turned Overwatch on in a project." },
+  watch_task_done: { ar: "إنجاز مهمة في مشروع تراقبه", en: "A task done in a project you watch", hint_ar: "عند تشغيلك Overwatch في مشروع.", hint_en: "When you turned Overwatch on in a project." },
   dependency_done: { ar: "انتهاء ما تنتظره مهمتك", en: "A task yours waits for is done", hint_ar: "عند إنجاز آخر مهمة كانت مهمتك تنتظرها.", hint_en: "When the last task yours was waiting for is done." },
   approval_decided: { ar: "قرار الاعتماد", en: "Approval is decided", hint_ar: "عند اعتماد إكمال مهمة طلبتَه أو إرجاعها.", hint_en: "When a completion you asked for is approved or sent back." },
   project_added: { ar: "إضافتك إلى مشروع", en: "You're added to a project", hint_ar: "عند إضافتك إلى أعضاء مشروع.", hint_en: "When you become a project member." },
@@ -109,6 +111,10 @@ export function notificationText(n: Notification, fmt: Fmt, people: Map<number, 
     case "review_final":
       // d.note = the review's period.
       return tr(`${who} اعتمد تقييم أدائك للفترة ${d.note ?? ""}`, `${who} made your performance review final (${d.note ?? ""})`);
+    case "watch_task_created":
+      return tr(`${who} أضاف ${task} في ${project}`, `${who} added ${task} in ${project}`);
+    case "watch_task_done":
+      return tr(`${who} أنجز ${task} في ${project}`, `${who} finished ${task} in ${project}`);
     case "dependency_done":
       // d.note = the task that was finished; the notification is about the task that can go on now.
       return tr(`أُنجزت ${d.note ?? "-"}، ويمكن متابعة ${task}`, `${d.note ?? "-"} is done: ${task} can go on`);

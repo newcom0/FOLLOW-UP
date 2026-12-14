@@ -26,7 +26,7 @@ export const PREF_GROUPS: PrefGroup[] = [
     keys: ["task_assigned", "task_status", "task_due_changed", "task_due_soon", "task_overdue", "dependency_done", "github_pr_merged"],
   },
   { id: "approvals", ar: "الاعتماد", en: "Approvals", hint_ar: "طلبات اعتماد إكمال المهام وقراراتها.", hint_en: "Requests to approve finished tasks, and the decisions.", keys: ["approval_requested", "approval_decided"] },
-  { id: "projects", ar: "المشاريع", en: "Projects", hint_ar: "إضافتك إلى مشروع، وتغيير مسؤوله أو خطته.", hint_en: "Being added to a project, and changes to its lead or plan.", keys: ["project_added", "project_pm", "project_plan"] },
+  { id: "projects", ar: "المشاريع", en: "Projects", hint_ar: "إضافتك إلى مشروع، وتغيير مسؤوله أو خطته.", hint_en: "Being added to a project, and changes to its lead or plan.", keys: ["project_added", "project_pm", "project_plan", "watch_task_created", "watch_task_done"] },
   { id: "bugs", ar: "الأخطاء البرمجية", en: "Bugs", hint_ar: "تسجيل المشكلات وتحويلها وتغيير حالتها.", hint_en: "Bugs reported, handed over and moved.", keys: ["bug_reported", "bug_assigned", "bug_status", "bug_late"] },
   { id: "monitoring", ar: "المتابعة والتقييم", en: "Monitoring", hint_ar: "ملاحظات المتابعة إلى المدير التنفيذي وردوده.", hint_en: "Monitoring notes to the CEO, and the answers.", keys: ["note_sent", "note_answered"] },
   {

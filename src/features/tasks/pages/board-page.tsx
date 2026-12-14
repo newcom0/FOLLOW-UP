@@ -2,7 +2,7 @@ import { MessagesSquare, Paperclip, Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
-import { canManageProject, countTasks, EndProjectButton, currentSprint, isClosed, PROJECT_STATE, projectsApi, RenameProjectButton, ChangeLeaderButton, sprintNumbers, TrialMark, type Project, type Sprint } from "@/features/projects";
+import { canManageProject, countTasks, EndProjectButton, OverwatchButton, currentSprint, isClosed, PROJECT_STATE, projectsApi, RenameProjectButton, ChangeLeaderButton, sprintNumbers, TrialMark, type Project, type Sprint } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -230,6 +230,7 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
             onChange={(id) => setFilter({ assignee: id })}
             settingsHref={canManageProject(user, project) ? `/projects/${project.id}/settings` : undefined}
           />
+          <OverwatchButton project={project} user={user} onDone={reload} />
           {/* The project's chat: its members, the CEO and M&E are in it (not the system admin). */}
           {user.role !== "admin" && featureOn(live, "chat", user.role) && (
             <ButtonLink href={`/chat/p-${project.id}`} variant="secondary" pill>
