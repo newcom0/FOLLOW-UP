@@ -122,6 +122,8 @@ export const NAV: NavItem[] = [
   { key: "announcements", ar: "الإعلانات", en: "Announcements", href: "/announcements", roles: ALL, ready: true },
   { key: "performance", ar: "الأداء", en: "Performance", href: "/performance", roles: WORK, ready: true },
   { key: "teams", ar: "الفرق", en: "Teams", href: "/teams", roles: ["ceo", "pm", "monitor"], ready: true },
+  // People and teams rated, the leaderboard and the log (14 December 2026).
+  { key: "ratings", ar: "التقييمات", en: "Ratings", href: "/ratings", roles: ["ceo", "monitor"], ready: true },
   { key: "reports", ar: "التقارير", en: "Reports", href: "/reports", roles: ["ceo", "pm", "monitor", "lead"], ready: true },
   { key: "monitoring", ar: "المتابعة", en: "Monitoring", href: "/monitoring", roles: ["monitor"], ready: true, notForCeo: true },
   // The monitor adds accounts here (from her account menu: the top bar is full); the CEO and the admin have the whole

@@ -103,7 +103,7 @@ test("the monitoring officer rates several factors with stars; the CEO is told a
     score: "ممتاز، 5 من 5",
     more: [
       ["الالتزام بالمواعيد", "جيد، 3 من 5"],
-      ["التعاون والتواصل", "جيد جداً، 4 من 5"],
+      ["التعاون", "جيد جداً، 4 من 5"],
     ],
     reason: "أطلق الفريق الإصدار بجودة عالية رغم ضيق الوقت.",
   });

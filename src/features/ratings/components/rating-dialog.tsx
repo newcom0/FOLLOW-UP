@@ -7,8 +7,8 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, errorText, Field, Input, Pill, Select, Textarea, useToast } from "@/shared/ui";
 import { ratingsApi } from "../api";
-import { factorsOf, RATING_LIMITS, REASON_TYPES, REASON_WORDS, SCORE_WORDS, scoreOf } from "../rules";
-import type { Rating, ReasonType, Subject } from "../types";
+import { factorsOf, periodFor, PRAISE_MAX, PRAISES, RATING_LIMITS, REASON_TYPES, REASON_WORDS, SCORE_WORDS, scoreOf } from "../rules";
+import type { PraiseKey, Rating, ReasonType, Subject } from "../types";
 import { ScoreBars, StarPicker } from "./score-scale";
 
 /** A team or a person to rate, with its name in the reader's language. */
@@ -51,6 +51,11 @@ export function RatingDialog({
   const [from, setFrom] = useState(editing?.period?.from ?? "");
   const [to, setTo] = useState(editing?.period?.to ?? "");
   const [isPrivate, setPrivate] = useState(editing?.private ?? false);
+  const [praise, setPraise] = useState<PraiseKey[]>(editing?.praise ?? []);
+  const togglePraise = (k: PraiseKey) => setPraise(praise.includes(k) ? praise.filter((x) => x !== k) : praise.length < PRAISE_MAX ? [...praise, k] : praise);
+  // The quick period choices: the week, month or 6 months up to today, or none.
+  const presets = (["week", "month", "half"] as const).map((w) => ({ w, ...periodFor(w, new Date()) }));
+  const preset = !from && !to ? "none" : (presets.find((p) => p.from === from && p.to === to)?.w ?? "custom");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const projects = useLoad(() => projectsApi.projects().catch(() => []));
@@ -77,6 +82,7 @@ export function RatingDialog({
       reason,
       project_id: projectId ? Number(projectId) : null,
       period: from || to ? { from, to } : null,
+      praise,
       private: isPrivate,
     };
     try {
@@ -195,6 +201,62 @@ export function RatingDialog({
           )}
         </fieldset>
 
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium">
+            {tr("إطراء", "A compliment")} <span className="font-normal text-muted">{tr(`(اختياري، حتى ${PRAISE_MAX})`, `(optional, up to ${PRAISE_MAX})`)}</span>
+          </legend>
+          <div className="flex flex-wrap gap-1.5">
+            {PRAISES.map((p) => {
+              const chosen = praise.includes(p.key);
+              const full = !chosen && praise.length >= PRAISE_MAX;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  aria-pressed={chosen}
+                  disabled={full}
+                  onClick={() => togglePraise(p.key)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors disabled:opacity-40",
+                    chosen ? "border-accent bg-accent text-on-accent shadow-card" : "border-line bg-card hover:border-line-strong",
+                  )}
+                >
+                  <span aria-hidden="true">{p.emoji}</span>
+                  {tr(p.ar, p.en)}
+                </button>
+              );
+            })}
+          </div>
+          {errors.praise && <p className="text-[13px] text-danger">{errors.praise}</p>}
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium">{tr("عن أي فترة؟", "For which period?")}</legend>
+          <div role="radiogroup" aria-label={tr("الفترة", "Period")} className="flex flex-wrap gap-1 rounded-xl bg-chip p-1">
+            {[
+              { k: "none", ar: "بلا فترة", en: "Any time" },
+              { k: "week", ar: "هذا الأسبوع", en: "This week" },
+              { k: "month", ar: "هذا الشهر", en: "This month" },
+              { k: "half", ar: "آخر 6 أشهر", en: "Last 6 months" },
+            ].map((o) => (
+              <button
+                key={o.k}
+                type="button"
+                role="radio"
+                aria-checked={preset === o.k}
+                onClick={() => {
+                  const p = presets.find((x) => x.w === o.k);
+                  setFrom(p?.from ?? "");
+                  setTo(p?.to ?? "");
+                }}
+                className={cn("flex-1 rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap", preset === o.k ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
+              >
+                {tr(o.ar, o.en)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
         <Field
           label={tr("السبب بكلماتك", "The reason, in your words")}
           htmlFor="rating-reason"
@@ -214,7 +276,7 @@ export function RatingDialog({
         <details className="group rounded-xl border border-line" open={!!(editing?.project_id || editing?.period || errors.period || errors.project_id)}>
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden">
             <span>
-              {tr("عن مشروع أو فترة", "About a project or a period")} <span className="font-normal text-muted">{tr("(اختياري)", "(optional)")}</span>
+              {tr("عن مشروع، أو فترة بتاريخين", "About a project, or a period between two days")} <span className="font-normal text-muted">{tr("(اختياري)", "(optional)")}</span>
             </span>
             <ChevronDown size={16} aria-hidden="true" className="text-muted transition-transform group-open:rotate-180" />
           </summary>

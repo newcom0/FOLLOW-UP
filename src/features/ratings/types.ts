@@ -15,7 +15,24 @@ export interface Subject {
  * What a rating is mostly about, so they can be grouped and counted. "other" is always there: the monitoring officer
  * may rate for any reason at all (the client, 22 November 2026).
  */
-export type ReasonType = "quality" | "deadlines" | "teamwork" | "attitude" | "incident" | "other";
+export type ReasonType =
+  | "quality"
+  | "deadlines"
+  | "teamwork"
+  | "attitude"
+  // More things to rate (Yasser, 14 December 2026: "with more things to rate about").
+  | "communication"
+  | "initiative"
+  | "problem_solving"
+  | "ownership"
+  | "learning"
+  | "helping"
+  | "creativity"
+  | "incident"
+  | "other";
+
+/** A compliment given with a rating (14 December 2026: "ways to compliment them"): a small badge with a word. */
+export type PraiseKey = "great_work" | "lifesaver" | "team_spirit" | "fast" | "precise" | "creative" | "mentor" | "beyond";
 
 /**
  * One factor of a rating, with its own stars (the client, 30 November 2026: "she can choose multiple factors to rate,
@@ -49,6 +66,8 @@ export interface Rating {
   factors?: RatingFactor[];
   /** In the rater's own words (required, at most 1000 letters). */
   reason: string;
+  /** Compliments given with it (at most 3, each once). Left out when none. */
+  praise?: PraiseKey[];
   /** Optional: the project it is about, with its name copied when it was written (so it reads right later). */
   project_id?: number;
   project_name?: string;
@@ -70,6 +89,8 @@ export interface RatingInput {
   /** The factors rated (at least one, each kind once, 1–5 stars each). `score` and `reason_type` follow from them. */
   factors?: RatingFactor[];
   reason: string;
+  /** Compliments (at most 3, each once, from the list). */
+  praise?: PraiseKey[];
   /** null = not about one project. */
   project_id?: number | null;
   /** null = no period. */
@@ -136,4 +157,16 @@ export interface PersonRatingRow {
   user_id: number;
   ratings: RatingSummary;
   can_rate: boolean;
+}
+
+/** The window a leaderboard counts: this week, this month, the last 6 months, or everything. */
+export type RankWindow = "week" | "month" | "half" | "all";
+
+/** One line of a leaderboard: a team or a person, their average stars in the window, and their compliments. */
+export interface RankRow {
+  subject_id: number;
+  average: number;
+  count: number;
+  /** Compliments received in the window, the most given first. */
+  praise: { key: PraiseKey; count: number }[];
 }

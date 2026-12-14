@@ -24,8 +24,7 @@ import {
   factorsOf,
   scoreOf,
   SCORE_WORDS,
-  summarize,
-} from "./rules";
+  summarize, canSeeRatingsLog } from "./rules";
 import type { Rating, RatingInput, Subject, TeamTasks } from "./types";
 
 const NOT_FOUND: [string, string] = ["لم يُعثر على المطلوب.", "Not found."];
@@ -92,7 +91,7 @@ function check(user: User, input: RatingInput) {
 }
 
 /** The fields a rating keeps from the form (the project's name is copied, so the rating reads right later). */
-function fieldsOf(input: RatingInput): Pick<Rating, "score" | "reason_type" | "factors" | "reason" | "project_id" | "project_name" | "project_name_en" | "period" | "private"> {
+function fieldsOf(input: RatingInput): Pick<Rating, "score" | "reason_type" | "factors" | "reason" | "praise" | "project_id" | "project_name" | "project_name_en" | "period" | "private"> {
   const project = input.project_id ? getDb().projects.find((p) => p.id === input.project_id) : undefined;
   // With factors, the stars and the kind follow from them (whatever the form sent as score and kind).
   const factors = input.factors?.map((f) => ({ type: f.type, score: f.score }));
@@ -105,6 +104,7 @@ function fieldsOf(input: RatingInput): Pick<Rating, "score" | "reason_type" | "f
     project_name: project?.name,
     project_name_en: project?.name_en,
     period: input.period ? { from: input.period.from, to: input.period.to } : undefined,
+    praise: input.praise?.length ? [...input.praise] : undefined,
     private: input.private === true,
   };
 }
@@ -200,6 +200,12 @@ export const ratingsMock: RatingsApi = {
         can_rate: canRatePerson(user, u, db.projects) && roleMay(user, "give_ratings"),
       }));
     return wait(rows);
+  },
+
+  async log() {
+    const user = currentUser();
+    if (!canSeeRatingsLog(user)) return fail(403, "FORBIDDEN", "سجل التقييمات للمدير التنفيذي ومسؤول المتابعة.", "The ratings log is for the CEO and the monitoring officer.");
+    return wait(getDb().ratings.filter((r) => canSeeRating(user, r)).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id));
   },
 
   async ratings(subject) {
