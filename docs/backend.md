@@ -779,7 +779,8 @@ Shapes: `src/features/chat/types.ts`. Rules (keys, limits, mentions): `src/featu
 (`src/features/chat/mock.ts`, and who belongs to which chat in `src/mock/chat.ts`) is the reference.
 
 **The chats** (the brief: project, team and private chats; the client added group chats). A chat's key is safe in a web
-address: `p-3` (project 3), `t-1` (team 1), `d-7` (private chat 7), `g-2` (group 2).
+address: `p-3` (project 3), `t-1` (team 1), `d-7` (private chat 7), `g-2` (group 2); a server's channel is `c-12` (section 11b) and a
+broadcast channel `b-4` (section 11f).
 
 | Kind | Members | Exists |
 |---|---|---|
@@ -1158,6 +1159,63 @@ built on what the server already keeps: each member's last read message (`POST /
   section 25 is up). When the socket is up, a `chat_read` event `{ chat, user_id, last_id }` to the chat's members
   would let it refresh at once (optional: the timer is enough).
 - It is never shown to the person who read: nobody is told that a member looked at who read their message.
+
+## 11f. Broadcast channels: the owner and admins post, members react (14 December 2026)
+
+Yasser asked for channels besides servers in the chat's "new" menu, like Telegram's broadcast channels: the **owner**,
+and the **admins** the owner picks, post; **anyone who joins reads and reacts only** (no writing, no replies, no files,
+no voice notes). They are called "broadcast" (`قناة بث`) so they are not mixed up with a server's text channels
+(section 11b, key `c-…`). Shapes: `Conversation` (with `description` and `admin_ids`), `BroadcastInput`,
+`BroadcastChange`, `DiscoverableBroadcast` in `src/features/chat/types.ts`; rules (`canUseBroadcasts`,
+`canPostInBroadcast`, `canManageBroadcast`, `keepBroadcastAdmins`, `BROADCAST_LIMITS`) in
+`src/features/chat/rules.ts`; the demo backend in `src/features/chat/mock.ts` (and `chatPosters` in
+`src/mock/chat.ts`) is the reference.
+
+Stored: `broadcasts: {id, name, description?, owner_id, admin_ids, member_ids, created_at}`. `member_ids` has everyone
+in it, the owner and the admins too; `admin_ids` never has the owner.
+
+**Who:**
+- **Makes, finds and joins:** anyone signed in **except the system admin** (`admin` → 403 on every call below). The
+  maker is its **owner** and its first member.
+- **Posts** (sends a message, with `reply_to`, files, GIFs and voice notes; edits their own post within the hour):
+  the owner, the admins, and the `ceo` (the CEO rule: the CEO may do what any job can). Anyone else → **403**
+  `FORBIDDEN` "في قناة البث ينشر صاحبها ومشرفوها فقط. يمكنك التفاعل مع المنشورات." / "Only the channel's owner and admins
+  post in a broadcast channel. You can react to the posts." An admin taken off the list stops posting at once, and
+  can no longer attach files to their older posts.
+- **Reads, reacts, mutes, marks read, deletes for themself, sees what was shared:** every member, as in section 11.
+- **Changes it** (name, description, admins) **and deletes it:** the owner and the `ceo` → else 403 (a member) or 404
+  (not a member). **Deletes a post for everyone:** its writer within the hour (as everywhere), the owner, the `ceo`.
+- **Sees it:** its members (and the `ceo`, for the owner's calls). Not a member → **404** for its messages and every
+  chat call, like any chat. Nobody is a member by their job: the `ceo` and the `monitor` join like everyone.
+
+**A broadcast channel is a chat:** its key is `b-<id>`, and **all the chat calls of section 11 work on it** with the
+rule above for posting: `GET/POST /chats/b-4/messages`, `POST /chats/b-4/read`, `PUT /chats/b-4/mute`, reactions,
+`GET /chats/b-4/shared`, `GET /chats/b-4/reads` (section 11e: every other member). **It is in `GET /chats`** (Home's
+list) for its members, as a `Conversation` with `kind: "broadcast"`, `title` = its name, `created_by` = the owner,
+`description?`, `admin_ids`, and `unread` counted like the other chats.
+
+| Call | Body | Answer | Needs |
+|---|---|---|---|
+| `POST /broadcasts` | `{name, description?}` | **201** the `Conversation` (`b-<id>`, the maker its only member) | not `admin` |
+| `GET /broadcasts/discover` | | `DiscoverableBroadcast[]` `{id, key, name, description?, owner_id, member_count}`: the ones this person isn't in, the most members first, then the newest | not `admin` |
+| `POST /broadcasts/:id/join` | | the `Conversation`. Already a member → the same, nothing changes. **Everything posted before counts as read** (their read mark moves to the newest post) | not `admin`; no such channel → 404 |
+| `POST /broadcasts/:id/leave` | | 204; they stop being an admin too, their read mark and mute go | a member (404 otherwise); **the owner → 422** (they delete it instead) |
+| `PATCH /broadcasts/:id` | `{name?, description?, admin_ids?}` | the `Conversation` | the owner or the `ceo` (403) |
+| `DELETE /broadcasts/:id` | | 204; its messages, their files, read marks and mutes go | the owner or the `ceo` (403) |
+
+**Checks (422 on the field, Arabic and English like the others):**
+- `name`: trimmed, required, at most **60** (the same as a group's name).
+- `description`: trimmed, at most **300**; empty = none.
+- `admin_ids`: the **full list** of admins. Only **members** of the channel (someone who isn't → 422 on `admin_ids`);
+  the owner is dropped if sent (they always post); each id once.
+
+**Live:** with the WebSocket (section 25), the usual `chat_message {chat: "b-4"}` to the channel's members, and
+`chat_changed {chat: "b-4"}` (section 25, as for a group) to its members when it is made, renamed, its admins change,
+someone joins or leaves, or it is deleted. Until then the site reloads `GET /chats` every 10 seconds while the chat page
+is open.
+
+**Not built yet:** handing a channel over to another owner (the owner deletes it instead), private channels joined by
+an invite link, a channel's picture, comments under a post, and push for every post (the site counts them as unread).
 
 ## 12. Dashboard and reports
 

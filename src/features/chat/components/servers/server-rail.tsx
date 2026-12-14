@@ -1,4 +1,4 @@
-import { Compass, MessagesSquare, Plus } from "lucide-react";
+import { Compass, Megaphone, MessagesSquare, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
@@ -33,10 +33,25 @@ function serverHref(server: Server) {
 
 /**
  * The column of servers on the side of the chat, like Discord's: "Home" (the private, group, project and team chats) on
- * top, then each server's picture, then "Add a Server" for the people who may make one. The open one has a long mark
+ * top, then each server's picture, then "Add a Server" for the people who may make one, and "New broadcast channel"
+ * (section 11f) for everyone who may make one. The open one has a long mark
  * on its edge, one with unread messages a short one; pointing at a picture shows its name beside it.
  */
-export function ServerRail({ servers, active, home, onAdd, onExplore }: { servers: Server[]; active?: number; home: boolean; onAdd?: () => void; onExplore: () => void }) {
+export function ServerRail({
+  servers,
+  active,
+  home,
+  onAdd,
+  onNewBroadcast,
+  onExplore,
+}: {
+  servers: Server[];
+  active?: number;
+  home: boolean;
+  onAdd?: () => void;
+  onNewBroadcast?: () => void;
+  onExplore: () => void;
+}) {
   const { tr } = useFmt();
   const [tip, setTip] = useState<{ label: string; top: number; side: React.CSSProperties } | null>(null);
   const show = (label: string) => (e: React.SyntheticEvent<HTMLElement>) => {
@@ -96,6 +111,20 @@ export function ServerRail({ servers, active, home, onAdd, onExplore }: { server
             className="flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-white"
           >
             <Plus size={22} aria-hidden="true" />
+          </button>
+        </RailItem>
+      )}
+      {onNewBroadcast && (
+        <RailItem active={false} unread={false}>
+          <button
+            type="button"
+            onClick={onNewBroadcast}
+            aria-label={tr("قناة بث جديدة", "New broadcast channel")}
+            {...tipProps(tr("قناة بث جديدة", "New broadcast channel"))}
+            className="relative flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-white"
+          >
+            <Megaphone size={21} aria-hidden="true" />
+            <Plus size={11} strokeWidth={3} aria-hidden="true" className="absolute end-2.5 top-2.5" />
           </button>
         </RailItem>
       )}

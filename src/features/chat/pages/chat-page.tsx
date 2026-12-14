@@ -1,5 +1,5 @@
 import { arN, W } from "@/shared/lib/count-words";
-import { ArrowRight, MessageSquarePlus, MessagesSquare, Search, Settings, Users, UsersRound } from "lucide-react";
+import { ArrowRight, MessageSquarePlus, MessagesSquare, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
@@ -13,6 +13,9 @@ import { cn } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
 import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
+import { BroadcastActions, BroadcastReadOnlyBar } from "../components/broadcasts/broadcast-bar";
+import { CreateBroadcastDialog } from "../components/broadcasts/broadcast-dialog";
+import { BroadcastExploreDialog } from "../components/broadcasts/broadcast-explore";
 import { ChatInfo } from "../components/chat-info";
 import { MuteButton } from "../components/mute-button";
 import { ConversationList } from "../components/conversation-list";
@@ -32,6 +35,7 @@ import { rememberChannel, ServerRail } from "../components/servers/server-rail";
 import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
 import { ServerWelcome } from "../components/servers/server-welcome";
+import { canPostInBroadcast, canUseBroadcasts } from "../rules";
 import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, chatMatches, chatTitle, serverCan, serverOf } from "../rules";
 import { channelChat } from "../servers";
 import type { Channel, ChatKind, Conversation, Server } from "../types";
@@ -64,6 +68,7 @@ export function ChatPage() {
     direct: tr("محادثة خاصة", "Private chat"),
     group: tr("مجموعة", "Group chat"),
     channel: tr("قناة", "Channel"),
+    broadcast: tr("قناة بث", "Broadcast channel"),
   };
   // The servers' windows: a new server, inviting people, the settings, a new or changed channel.
   const [creating, setCreating] = useState(false);
@@ -73,6 +78,10 @@ export function ChatPage() {
   const [channelEdit, setChannelEdit] = useState<{ categoryId?: number | null; channel?: Channel } | null>(null);
   const [membersShown, setMembersShown] = useState(true);
   const [madeServer, setMadeServer] = useState<Server>();
+  // Broadcast channels (section 11f): a new one, and the list of the ones to join.
+  const [newBroadcast, setNewBroadcast] = useState(false);
+  const [findingBroadcasts, setFindingBroadcasts] = useState(false);
+  const broadcasts = canUseBroadcasts(me);
 
   const list = load.data?.[0];
   const users = load.data?.[1] ?? [];
@@ -102,6 +111,7 @@ export function ChatPage() {
     { kind: "team", label: tr("الفرق", "Teams") },
     { kind: "project", label: tr("المشاريع", "Projects") },
     { kind: "direct", label: tr("الخاصة", "Private") },
+    { kind: "broadcast", label: tr("القنوات", "Channels") },
   ];
   // Only the kinds this person has chats of.
   const filters = FILTERS.filter((f) => f.kind === "all" || list?.some((c) => c.kind === f.kind));
@@ -121,7 +131,7 @@ export function ChatPage() {
           {/* The servers' column and, beside it, Home's chats or the open server's channels: always on a computer; on
               a phone only when no chat or channel is open. min-w-0: on a phone its chip row scrolls instead of widening the page. */}
           <div className={cn("flex min-h-0 min-w-0 shrink-0 border-line bg-card-2 max-md:flex-1 md:w-[calc(4.5rem+17rem)] md:border-e", !listOnPhone && "max-md:hidden")}>
-            <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onExplore={() => setExploring(true)} />
+            <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onNewBroadcast={broadcasts ? () => setNewBroadcast(true) : undefined} onExplore={() => setExploring(true)} />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-ss-2xl border-s border-t border-line bg-card max-md:rounded-ss-none max-md:border-t-0">
           {inServer && server && (
             <ServerSidebar
@@ -152,6 +162,11 @@ export function ChatPage() {
               <IconButton label={tr("محادثة خاصة جديدة", "New private chat")} onClick={() => setStarting(true)} className="bg-transparent">
                 <MessageSquarePlus size={18} aria-hidden="true" />
               </IconButton>
+              {broadcasts && (
+                <IconButton label={tr("قنوات البث", "Broadcast channels")} onClick={() => setFindingBroadcasts(true)} className="bg-transparent">
+                  <Radio size={18} aria-hidden="true" />
+                </IconButton>
+              )}
             </div>
             {list && list.length > 0 && (
               <div className="flex flex-col gap-2 border-b border-line px-3 py-2.5">
@@ -314,6 +329,7 @@ export function ChatPage() {
                   )}
                   <MuteButton chat={open} onChanged={load.reload} />
                   {open.kind === "group" && <GroupActions group={open} people={users} me={me} />}
+                  {open.kind === "broadcast" && <BroadcastActions channel={open} me={me} people={people} onChanged={load.reload} />}
                   {channel && manage && (
                     <IconButton label={tr(`إعدادات #${channel.name}`, `#${channel.name} settings`)} onClick={() => setChannelEdit({ channel })} className="bg-transparent">
                       <Settings size={18} aria-hidden="true" />
@@ -344,7 +360,8 @@ export function ChatPage() {
                         me={me}
                         canDeleteAll={server ? serverCan(server, "manage_messages") : canDeleteForEveryone(me, open)}
                         onShowFrom={(id) => setInfo({ tab: "media", from: id })}
-                        placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : undefined}
+                        placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : open.kind === "broadcast" ? tr(`انشر في ${title}`, `Post in ${title}`) : undefined}
+                        readOnlyBar={open.kind === "broadcast" && !canPostInBroadcast(me, open) ? <BroadcastReadOnlyBar channel={open} onLeft={load.reload} /> : undefined}
                       />
                     </ServerEmojiProvider>
                   </div>
@@ -364,6 +381,8 @@ export function ChatPage() {
 
       <NewDirectDialog open={starting} onClose={() => setStarting(false)} people={users} me={me.id} />
       <GroupDialog open={grouping} onClose={() => setGrouping(false)} people={users} me={me.id} onCreated={setMade} />
+      <CreateBroadcastDialog open={newBroadcast} onClose={() => setNewBroadcast(false)} onCreated={setMade} />
+      <BroadcastExploreDialog open={findingBroadcasts} onClose={() => setFindingBroadcasts(false)} people={people} onJoined={(c) => (setMade(c), load.reload())} onNew={() => setNewBroadcast(true)} />
       <ExploreDialog open={exploring} onClose={() => setExploring(false)} onJoined={load.reload} />
       <CreateServerDialog open={creating} onClose={() => setCreating(false)} me={me} onCreated={(s) => (setMadeServer(s), load.reload())} />
       {server && (

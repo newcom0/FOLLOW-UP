@@ -65,6 +65,9 @@ const CHECKS: Record<string, () => boolean> = {
   canOpenServerSettings: () => chat.canOpenServerSettings({ my_permissions: chat.permissionsOf(ceo, { owner_id: 7, everyone: [], roles: [], member_roles: {} }) }),
   serverCan: () => chat.serverCan({ my_permissions: chat.permissionsOf(ceo, { owner_id: 7, everyone: [], roles: [], member_roles: {} }) }, "manage_server"),
   canDeleteForEveryone: () => chat.canDeleteForEveryone(ceo, { kind: "group", created_by: 7 }),
+  canUseBroadcasts: () => chat.canUseBroadcasts(ceo),
+  canPostInBroadcast: () => chat.canPostInBroadcast(ceo, { created_by: 7, admin_ids: [] }),
+  canManageBroadcast: () => chat.canManageBroadcast(ceo, { created_by: 7 }),
   // monitoring
   canWriteNotes: () => monitoring.canWriteNotes(ceo),
   // The one exception (the client: requests go TO the CEO, "who will he request?"): checked below, not here.

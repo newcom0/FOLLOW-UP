@@ -17,9 +17,9 @@ export const longTextFile = (text: string) => new File([text], "message.txt", { 
 /** Files whose text the chat shows in the message (the first lines, then all of it): Markdown and plain text. */
 export const isTextFile = (name: string) => /\.(md|txt)$/i.test(name);
 
-const PREFIX: Record<ChatKind, string> = { project: "p", team: "t", direct: "d", group: "g", channel: "c" };
+const PREFIX: Record<ChatKind, string> = { project: "p", team: "t", direct: "d", group: "g", channel: "c", broadcast: "b" };
 
-/** "p-3", "t-1", "d-7", "g-2", "c-12". */
+/** "p-3", "t-1", "d-7", "g-2", "c-12", "b-4". */
 export const chatKey = (kind: ChatKind, id: number): ChatKey => `${PREFIX[kind]}-${id}`;
 
 /** The jobs that may make group chats: the monitoring officer (the client asked for her), PMs and team leaders. */
@@ -44,9 +44,10 @@ export function canCreateGroupChat(user: Pick<User, "role">) {
  * Who may delete a message for everyone: in a group, the person who manages it (the client, 28 November 2026: "the one
  * that made the group chat can delete messages for all; everyone else deletes on their end only"), and the CEO, who may
  * do everything any job can (tests/unit/ceo-rule.test.ts). In a server's channel, its owner (`created_by` is the
- * server's owner there). Not in project, team or private chats.
+ * server's owner there). In a broadcast channel, its owner (`created_by`). Not in project, team or private chats.
  */
-export const canDeleteForEveryone = (user: Pick<User, "id" | "role">, chat: { kind: ChatKind; created_by?: number }) => (chat.kind === "group" || chat.kind === "channel") && (isCeo(user) || chat.created_by === user.id);
+export const canDeleteForEveryone = (user: Pick<User, "id" | "role">, chat: { kind: ChatKind; created_by?: number }) =>
+  (chat.kind === "group" || chat.kind === "channel" || chat.kind === "broadcast") && (isCeo(user) || chat.created_by === user.id);
 
 /** The reactions offered first under a message; the smile opens all the emoji. */
 export const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
@@ -66,7 +67,7 @@ export const mayJoinGroup =(u: Pick<User, "active" | "role">) => u.active && u.r
 
 /** The kind and id inside a key, or null for a key that isn't one. */
 export function parseKey(key: ChatKey): { kind: ChatKind; id: number } | null {
-  const m = /^([ptdgc])-(\d+)$/.exec(key);
+  const m = /^([ptdgcb])-(\d+)$/.exec(key);
   if (!m) return null;
   const kind = (Object.keys(PREFIX) as ChatKind[]).find((k) => PREFIX[k] === m[1])!;
   return { kind, id: Number(m[2]) };
@@ -350,3 +351,28 @@ export function seenBy(reads: { user_id: number; last_id: number }[], messageId:
   for (const r of reads) (r.last_id >= messageId ? seen : waiting).push(r.user_id);
   return { seen, waiting };
 }
+
+// ───────────── Broadcast channels (docs/backend.md section 11f) ─────────────
+
+/**
+ * A broadcast channel (Yasser, 14 December 2026: "a channel, not just a server"), like Telegram's: its owner, and the
+ * admins the owner picks, post; everyone who joins reads and reacts only (no writing, replies or files). Its name is as
+ * long as a group's at most; its description at most `description` letters.
+ */
+export const BROADCAST_LIMITS = { name: CHAT_LIMITS.groupName, description: 300 } as const;
+
+/** Who may make, find and join broadcast channels: anyone signed in except the system admin (they manage accounts). */
+export const canUseBroadcasts = (user: Pick<User, "role">) => user.role !== "admin";
+
+/**
+ * Who posts in a broadcast channel: its owner (`created_by`), the admins the owner picked, and the CEO, who may do
+ * everything any job can (tests/unit/ceo-rule.test.ts). Everyone else there reads and reacts.
+ */
+export const canPostInBroadcast = (user: Pick<User, "id" | "role">, channel: { created_by?: number; admin_ids?: number[] }) =>
+  isCeo(user) || channel.created_by === user.id || (channel.admin_ids ?? []).includes(user.id);
+
+/** Who renames a broadcast channel, changes its description and admins, and deletes it: its owner, and the CEO. */
+export const canManageBroadcast = (user: Pick<User, "id" | "role">, channel: { created_by?: number }) => isCeo(user) || channel.created_by === user.id;
+
+/** A broadcast channel's admins as they may be saved: members only, each once, never its owner (who always posts). */
+export const keepBroadcastAdmins = (ids: number[] | undefined, members: number[], owner: number) => [...new Set(ids ?? [])].filter((id) => id !== owner && members.includes(id));
