@@ -10,16 +10,16 @@ async function openSettings(page: Page, part?: string | RegExp) {
   if (part) await page.getByRole("dialog").getByRole("button", typeof part === "string" ? { name: part, exact: true } : { name: part }).click();
 }
 
-test("the owner makes a role and gives it to Zainab: her name takes its colour in the member list", async ({ page }) => {
+test("the owner makes a label role and gives it to Zainab: her name takes its colour in the member list", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/chat/c-1");
   await openSettings(page, "الأدوار");
   await page.getByRole("button", { name: "أنشئ دوراً" }).click();
   await page.getByLabel("اسم الدور").fill("الجودة");
   await page.getByRole("radio", { name: "برتقالي" }).click();
-  await page.getByRole("switch", { name: /إدارة القنوات/ }).check({ force: true });
+  await expect(page.getByRole("switch", { name: /مشرف/ })).not.toBeChecked();
   await page.getByRole("button", { name: "أنشئ الدور" }).click();
-  await expect(page.getByRole("button", { name: /الجودة/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^الجودة/ })).toBeVisible();
 
   await page.getByRole("dialog").getByRole("button", { name: "الأعضاء", exact: true }).click();
   await page.getByRole("button", { name: "أدوار زينب فاضل" }).click();
@@ -30,6 +30,40 @@ test("the owner makes a role and gives it to Zainab: her name takes its colour i
   const list = page.getByRole("complementary", { name: "أعضاء القناة" });
   await expect(list.getByRole("heading", { name: /الجودة — 1/ })).toBeVisible();
   await expect(list.getByText("زينب فاضل")).toHaveCSS("color", "rgb(230, 126, 34)");
+});
+
+// 14 December 2026 (Yasser): only admins run a server, and only the owner and the CEO make admins.
+test("the owner makes Zainab an admin: the server's settings open for her; Mustafa, an admin too, can't change admins", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/c-1");
+  await openSettings(page, "الأدوار");
+  await page.getByRole("button", { name: "أنشئ دوراً" }).click();
+  await page.getByLabel("اسم الدور").fill("الخلفية");
+  await page.getByRole("switch", { name: /مشرف/ }).check({ force: true });
+  await page.getByRole("button", { name: "أنشئ الدور" }).click();
+  await expect(page.getByRole("button", { name: /^الخلفية/ })).toContainText("مشرف");
+  await page.getByRole("dialog").getByRole("button", { name: "الأعضاء", exact: true }).click();
+  await page.getByRole("button", { name: "أدوار زينب فاضل" }).click();
+  await page.getByRole("group", { name: "أدوار زينب فاضل" }).getByRole("checkbox", { name: /الخلفية/ }).click();
+  await expect(page.getByRole("row", { name: /زينب فاضل/ }).getByText("الخلفية")).toBeVisible();
+
+  // Mustafa runs the server too, but the admins are not his to change: no kick for Zainab, the admin roles locked.
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await signInAs(page, /مصطفى جواد/);
+  await page.goto("/chat/c-1");
+  await openSettings(page, "الأعضاء");
+  await expect(page.getByRole("button", { name: "اطرد علي حسين" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "اطرد زينب فاضل" })).toHaveCount(0);
+  await page.getByRole("button", { name: "أدوار علي حسين" }).click();
+  await expect(page.getByRole("group", { name: "أدوار علي حسين" }).getByRole("checkbox", { name: /الخلفية/ })).toBeDisabled();
+  await page.getByRole("button", { name: "أدوار علي حسين" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "الأدوار", exact: true }).click();
+  await expect(page.getByText("صاحب الخادم والمدير التنفيذي فقط يعيّنان المشرفين.")).toBeVisible();
+  await page.getByRole("button", { name: /^الخلفية/ }).click();
+  await expect(page.getByRole("switch", { name: /مشرف/ })).toBeDisabled();
+  await expect(page.getByLabel("اسم الدور")).toBeDisabled();
 });
 
 test("Huda asks to join from Explore after reading the rules", async ({ page }) => {
@@ -48,7 +82,7 @@ test("Huda asks to join from Explore after reading the rules", async ({ page }) 
   await expect(page.getByRole("dialog", { name: "استكشف الخوادم" }).getByText("طلبك ينتظر")).toBeVisible();
 });
 
-test("Mustafa (moderator) accepts Huda's waiting request: she is a member", async ({ page }) => {
+test("Mustafa (an admin) accepts Huda's waiting request: she is a member", async ({ page }) => {
   await signInAs(page, /مصطفى جواد/);
   await page.goto("/chat/s-1");
   await openSettings(page, /^طلبات الانضمام/);
@@ -81,12 +115,26 @@ test("the owner bans Zainab with a reason; the ban list shows it and the audit l
   await expect(page.getByText("رسائل خارج الموضوع")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "سجل التدقيق", exact: true }).click();
   await expect(page.getByText("أحمد كريم حظر زينب فاضل: رسائل خارج الموضوع")).toBeVisible();
+  // The filters: kicks and bans only, then words; a line opens to its details.
+  await page.getByRole("group", { name: "نوع التغيير" }).getByRole("button", { name: /الطرد والحظر/ }).click();
+  const lines = page.getByRole("dialog").locator("ol > li");
+  await expect(lines).toHaveCount(1);
+  await lines.first().getByRole("button", { expanded: false }).click();
+  await expect(lines.first().getByText("رسائل خارج الموضوع").last()).toBeVisible();
+  await page.getByRole("button", { name: "امسح المرشحات" }).click();
+  await page.getByLabel("ابحث في السجل").fill("مشرف");
+  await expect(lines.filter({ hasText: "حظر" })).toHaveCount(0);
+  await expect(lines.filter({ hasText: "مشرف" }).first()).toBeVisible();
 });
 
-test("a moderator's settings show only what his role allows", async ({ page }) => {
-  await signInAs(page, /مصطفى جواد/);
+test("with a label role only, Sara has no server settings; she still reads and writes", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
   await page.goto("/chat/c-1");
-  await openSettings(page);
-  const parts = page.getByRole("dialog").getByRole("navigation").getByRole("button");
-  await expect(parts).toHaveText(["الرموز التعبيرية", "الأعضاء", /طلبات الانضمام/]);
+  await page.getByRole("button", { name: "استوديو منصة الحجز" }).first().click();
+  await expect(page.getByRole("menuitem", { name: /إعدادات الخادم/ })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "ادعُ زملاءك" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByLabel("اكتب رسالة").fill("صباح الخير");
+  await page.getByLabel("اكتب رسالة").press("Enter");
+  await expect(page.getByText("صباح الخير")).toBeVisible();
 });

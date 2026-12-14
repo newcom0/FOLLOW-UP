@@ -21,7 +21,7 @@ Cloudflare Pages preview address.
 **The real server today** (compared with its OpenAPI, https://followapi.ama8.uk/docs, on 21 November 2026): the base
 `https://followapi.ama8.uk/api/v1`, Sanctum Bearer tokens, `Accept-Language`, the `{ success, data }` answer and the
 error shape (`{ success: false, message, code, errors: { field: "message" } }`) all match the front end, and **73 of
-the front end's 126 calls** are there (the 5 request and sharing calls, the 9 rating calls, the 2 push calls and the 6 admin console calls of 22 November, and the 3 celebration calls of 24 November are new, and so are the 14 calls of 14 December 2026: Overwatch, the morning reminder, comment and message editing, broadcast channels and the ratings log; the 9 trial team calls of 24 November were removed on 14 December 2026, section 24). Still to build on the server (each is in its section below; the demo backend in
+the front end's 127 calls** are there (the 5 request and sharing calls, the 9 rating calls, the 2 push calls and the 6 admin console calls of 22 November, and the 3 celebration calls of 24 November are new, and so are the 15 calls of 14 December 2026: Overwatch, the morning reminder, comment and message editing, broadcast channels, the ratings log and the roles' order (with the admin-only server rules of section 11c); the 9 trial team calls of 24 November were removed on 14 December 2026, section 24). Still to build on the server (each is in its section below; the demo backend in
 `src/features/<feature>/mock.ts` is the reference):
 
 | Feature | Calls | Section |
@@ -1115,9 +1115,23 @@ Like Discord's server settings. Shapes: `ServerRole`, `ServerPermission`, `Serve
 | `ban_members` | bans and lifting them |
 | `manage_messages` | deleting other people's messages for everyone in the server's channels |
 
-- A person's permissions = **all of them** for the server's owner and the `ceo`; otherwise `everyone` plus the
-  permissions of each role they have (`permissionsOf` in rules.ts). Deleting the server stays the owner's and the
-  CEO's only. Without the permission → **403** with the permission's name in the message.
+- **Changed 14 December 2026 (Yasser): only admins run a server.** A role's `permissions` is now either
+  `["administrator"]` (an **admin** role) or `[]` (a **label**, such as "Frontend" or "Backend": a name and a colour
+  that group people, no powers). Any other key in an old role is ignored.
+- A person's permissions (`my_permissions`) = **all of the keys above** for the server's owner, the `ceo` and anyone
+  with an admin role; **none** for everyone else (`permissionsOf`, `isServerAdmin` in rules.ts). `everyone` gives
+  nothing: it is always `[]`, and `PATCH /servers/:id` with a non-empty `everyone` → **422** on `everyone`.
+  Deleting the server stays the owner's and the CEO's only. Without the permission → **403**.
+- **Every member, with no role at all, still** reads and writes in the channels they can see, replies, reacts, edits
+  and deletes their own messages, sends files, and leaves. Powers only add to that.
+- **Only the owner and the CEO appoint admins** (`canAppointAdmins`): an admin gets **403** "Only the server's owner
+  and the CEO make or remove admins." when they create, change or delete an admin role, make a label an admin role,
+  give or take an admin role, or kick or ban an admin. Admins manage the labels and everything else.
+- **Roles never touch the server's creator**: the owner always has every power, whatever roles they hold, and
+  `PUT /servers/:id/members/:ownerId/roles` by anyone but the owner or the CEO → **403**.
+- **Order**: `roles` come top first. A member's **highest** role gives their name's colour and their group in the
+  member list. `PUT /servers/:id/roles/order` with `{role_ids}` (every role of the server, each once, top first) sets
+  it; a list that is not exactly the server's roles → **422** on `role_ids`.
 - `Server` (section 11b) gains: `access`, `rules`, `roles` (top first), `everyone`, `member_roles` (`{ "5": [2] }`),
   `my_permissions` (what **this** person may do: the site shows and hides by it), and `requests` (the number of
   waiting join requests, **0** for people without `invite_members`).
@@ -1130,13 +1144,14 @@ once. Changing to `invite` drops the waiting requests. `rules`: at most 10, each
 | Call | Body | Answer | Needs |
 |---|---|---|---|
 | `GET /servers/:id/members` | | `ServerMember[]` `{user_id, joined_at, role_ids}` | a member (or the CEO) |
-| `DELETE /servers/:id/members/:userId` | | 204; out of the server, its private channels and its roles | `kick_members`; never the owner or oneself (422) |
-| `PUT /servers/:id/members/:userId/roles` | `{role_ids}` (unknown ids dropped) | `ServerMember` | `manage_roles` |
-| `POST /servers/:id/roles` | `{name, color, permissions}` | **201** `ServerRole`, last in order | `manage_roles` |
-| `PATCH /roles/:id` | `{name?, color?, permissions?}` | `ServerRole` | `manage_roles` |
-| `DELETE /roles/:id` | | 204; taken from every member | `manage_roles` |
+| `DELETE /servers/:id/members/:userId` | | 204; out of the server, its private channels and its roles | `kick_members`; never the owner or oneself (422); an admin: owner or CEO only (403) |
+| `PUT /servers/:id/members/:userId/roles` | `{role_ids}` (unknown ids dropped) | `ServerMember` | `manage_roles`; giving or taking an admin role, or the owner's roles: owner or CEO only |
+| `POST /servers/:id/roles` | `{name, color, permissions}` (`[]` or `["administrator"]`) | **201** `ServerRole`, last in order | `manage_roles`; an admin role: owner or CEO only |
+| `PATCH /roles/:id` | `{name?, color?, permissions?}` | `ServerRole` | `manage_roles`; an admin role, or making one: owner or CEO only |
+| `DELETE /roles/:id` | | 204; taken from every member | `manage_roles`; an admin role: owner or CEO only |
+| `PUT /servers/:id/roles/order` | `{role_ids}` top first, every role once | `ServerRole[]` in the new order | `manage_roles` |
 | `GET /servers/:id/bans` | | `ServerBan[]` `{user_id, reason?, by, at}` | `ban_members` |
-| `POST /servers/:id/bans` | `{user_id, reason?}` (reason at most 512) | 204; out of the server, their request dropped | `ban_members`; never the owner or oneself (422) |
+| `POST /servers/:id/bans` | `{user_id, reason?}` (reason at most 512) | 204; out of the server, their request dropped | `ban_members`; never the owner or oneself (422); an admin: owner or CEO only (403) |
 | `DELETE /servers/:id/bans/:userId` | | 204 | `ban_members` |
 | `GET /servers/:id/requests` | | `JoinRequest[]` `{id, server_id, user_id, at}`, oldest first | `invite_members` |
 | `POST /requests/:id/accept` · `/deny` | | 204; accept puts the person in at once. Already decided → 404 | `invite_members` |
@@ -1145,12 +1160,15 @@ once. Changing to `invite` drops the waiting requests. `rules`: at most 10, each
 | `POST /servers/:id/join` | | `{joined: true}` (open, or already a member) or `{joined: false}` (a request, one per person) | not banned (403); an `invite` server → 404 |
 | `DELETE /servers/:id/join` | | 204; takes back one's own waiting request | signed in |
 
-- `color` of a role: `gray`, `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `pink` (the site draws them).
+- `color` of a role: `gray`, `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `pink` (the site draws them),
+  **or any colour as `#rrggbb`** from the colour wheel (14 December 2026; store it lower-case; `#abc`, other names → 422 on `color`).
+- The audit log's filters (kind, who did it, who it was done to, how far back, words) and its CSV download work on the
+  site from `GET /servers/:id/audit`'s 200 lines: no new call. If logs grow past 200, `?before=<id>` paging is welcome.
   A role's name: required, at most 100.
 - A banned person can't be added (422 on `user_ids`), can't join or ask (403), and doesn't see the server in Explore.
 - **The audit log** (`ServerAuditEntry {id, actor_id, action, target?, user_id?, at}`): one line for each change:
   `server_updated`, `icon_changed`, `access_changed` (target = the new access), `category_created|updated|deleted`,
-  `channel_created|updated|deleted` (target = "#name"), `role_created|updated|deleted` (target = the role's name),
+  `channel_created|updated|deleted` (target = "#name"), `role_created|updated|deleted` (target = the role's name), `roles_reordered` (target = the names in the new order, "A › B"),
   `member_roles_changed` (user_id, target = the role names), `member_added`, `member_joined`, `member_left`,
   `member_kicked`, `member_banned` (target = the reason), `member_unbanned`, `request_approved`, `request_denied`. It is
   kept with the server and deleted with it. (It is separate from the company audit log of section 14.)

@@ -12,9 +12,9 @@ import type { User } from "@/shared/api/types";
 import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
 import { BROADCAST_LIMITS as B, canManageBroadcast, canUseBroadcasts, keepBroadcastAdmins } from "./rules";
-import { ALL_PERMISSIONS, canCreateServer, canManageServer, channelName, customReaction, emojiName, permissionsOf, ROLE_COLORS, SERVER_EMOJI, SERVER_LIMITS as S } from "./rules";
+import { canAppointAdmins, isAdminRole, isServerAdmin, canCreateServer, canManageServer, channelName, customReaction, emojiName, permissionsOf, isRoleColor, SERVER_EMOJI, SERVER_LIMITS as S } from "./rules";
 import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
-import type { Channel, ChatKey, ChatRead, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, Shared } from "./types";
+import type { Channel, ChatKey, ChatRead, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, RolePower, Shared } from "./types";
 import { DEMO_GIFS } from "./gifs-demo";
 import { matches } from "@/shared/lib/utils";
 
@@ -145,7 +145,19 @@ function log(server: StoredServer, actor: User, action: ServerAuditAction, more:
 }
 
 const rolesOf = (serverId: number) => getDb().server_roles.filter((r) => r.server_id === serverId).sort((a, b) => a.position - b.position);
-const roleView = (r: ReturnType<typeof rolesOf>[number]): ServerRole => ({ id: r.id, name: r.name, color: r.color, permissions: ALL_PERMISSIONS.filter((p) => r.permissions.includes(p)) });
+const roleView = (r: ReturnType<typeof rolesOf>[number]): ServerRole => ({ id: r.id, name: r.name, color: r.color, permissions: powersOf(r.permissions) });
+
+/** A role's powers as stored: only "administrator" counts (older roles' other keys are dropped). */
+const powersOf = (list: readonly string[] | undefined): RolePower[] => (list?.includes("administrator") ? ["administrator"] : []);
+
+/** Making, changing or removing admins is the owner's and the CEO's (403 for an admin, who can't make more admins). */
+function mustAppoint(user: User, server: StoredServer) {
+  if (!canAppointAdmins(user, server))
+    fail(403, "FORBIDDEN", "صاحب الخادم والمدير التنفيذي فقط يعيّنان المشرفين أو يزيلونهم.", "Only the server's owner and the CEO make or remove admins.");
+}
+
+/** Is this member an admin of the server (an admin role)? */
+const adminHere = (server: StoredServer, userId: number) => isServerAdmin(userId, { roles: rolesOf(server.id), member_roles: server.member_roles });
 
 /** Take a person out of a server: its members, its private channels, their roles. */
 function removeFromServer(server: StoredServer, userId: number) {
@@ -205,7 +217,7 @@ function serverView(server: StoredServer, user: User): Server {
     access: server.access,
     rules: server.rules,
     roles: rolesOf(server.id).map(roleView),
-    everyone: ALL_PERMISSIONS.filter((p) => server.everyone.includes(p)),
+    everyone: [],
     my_permissions: mine,
     member_roles: server.member_roles,
     requests: mine.includes("invite_members") ? db.server_requests.filter((r) => r.server_id === server.id).length : 0,
@@ -587,7 +599,11 @@ export const chatMock: ChatApi = {
       if (rules.some((r) => r.length > S.rule)) invalid("rules", `القاعدة أطول من ${S.rule} حرفاً.`, `A rule is longer than ${S.rule} characters.`);
       server.rules = rules;
     }
-    if (change.everyone !== undefined) server.everyone = ALL_PERMISSIONS.filter((p) => change.everyone!.includes(p));
+    // @everyone gives no powers any more (only admins run a server): an empty list is all it takes.
+    if (change.everyone !== undefined) {
+      if (change.everyone.length) invalid("everyone", "لا صلاحيات للجميع: اجعل من يدير الخادم مشرفاً.", "@everyone has no permissions: make the people who run the server admins.");
+      server.everyone = [];
+    }
     if (server.name !== before.name || server.banner !== before.banner || change.rules !== undefined || change.everyone !== undefined) log(server, user, "server_updated");
     if (server.access !== before.access) log(server, user, "access_changed", { target: server.access });
     commit();
@@ -812,6 +828,7 @@ export const chatMock: ChatApi = {
     const server = managedServer(user, serverId, "kick_members");
     if (!server.member_ids.includes(userId)) return fail(404, "NOT_FOUND", "ليس عضواً في الخادم.", "Not a member of the server.");
     if (userId === server.owner_id || userId === user.id) return fail(422, "VALIDATION", "لا يُطرد صاحب الخادم، ولا تطرد نفسك (غادر الخادم بدلاً من ذلك).", "The owner can't be kicked, and you don't kick yourself (leave the server instead).");
+    if (adminHere(server, userId)) mustAppoint(user, server);
     removeFromServer(server, userId);
     log(server, user, "member_kicked", { user_id: userId });
     commit();
@@ -822,8 +839,14 @@ export const chatMock: ChatApi = {
     const user = currentUser();
     const server = managedServer(user, serverId, "manage_roles");
     if (!server.member_ids.includes(userId)) return fail(404, "NOT_FOUND", "ليس عضواً في الخادم.", "Not a member of the server.");
+    // Roles never touch the server's creator: their own roles are theirs (and the CEO's) to change.
+    if (userId === server.owner_id) mustAppoint(user, server);
     const own = rolesOf(server.id).map((r) => r.id);
     const ids = own.filter((id) => roleIds.includes(id));
+    // Giving or taking an admin role makes or removes an admin.
+    const admins = new Set(rolesOf(server.id).filter(isAdminRole).map((r) => r.id));
+    const had = (server.member_roles[userId] ?? []).filter((id) => admins.has(id)).sort().join();
+    if (had !== ids.filter((id) => admins.has(id)).sort().join()) mustAppoint(user, server);
     if (ids.length) server.member_roles[userId] = ids;
     else delete server.member_roles[userId];
     const names = rolesOf(server.id).filter((r) => ids.includes(r.id)).map((r) => r.name);
@@ -837,8 +860,10 @@ export const chatMock: ChatApi = {
     const server = managedServer(user, serverId, "manage_roles");
     const db = getDb();
     const name = checkServerName("name", input.name ?? "", S.role);
-    if (!(input.color in ROLE_COLORS)) invalid("color", "لون غير معروف.", "Unknown colour.");
-    const role = { id: ++db.seq.role, server_id: server.id, name, color: input.color as RoleColor, permissions: ALL_PERMISSIONS.filter((p) => input.permissions?.includes(p)), position: Math.max(-1, ...rolesOf(server.id).map((r) => r.position)) + 1 };
+    if (!isRoleColor(input.color)) invalid("color", "لون غير معروف: اسم لون أو #rrggbb.", "Unknown colour: a colour's name or #rrggbb.");
+    const permissions = powersOf(input.permissions);
+    if (permissions.length) mustAppoint(user, server);
+    const role = { id: ++db.seq.role, server_id: server.id, name, color: input.color.toLowerCase() as RoleColor, permissions, position: Math.max(-1, ...rolesOf(server.id).map((r) => r.position)) + 1 };
     db.server_roles.push(role);
     log(server, user, "role_created", { target: name });
     commit();
@@ -850,12 +875,14 @@ export const chatMock: ChatApi = {
     const role = getDb().server_roles.find((r) => r.id === roleId);
     if (!role) return fail(404, "NOT_FOUND", "لم يُعثر على الدور.", "Role not found.");
     const server = managedServer(user, role.server_id, "manage_roles");
+    // An admin role, or making one, is the owner's and the CEO's.
+    if (isAdminRole(role) || (change.permissions !== undefined && powersOf(change.permissions).length)) mustAppoint(user, server);
     if (change.name !== undefined) role.name = checkServerName("name", change.name, S.role);
     if (change.color !== undefined) {
-      if (!(change.color in ROLE_COLORS)) invalid("color", "لون غير معروف.", "Unknown colour.");
-      role.color = change.color;
+      if (!isRoleColor(change.color)) invalid("color", "لون غير معروف: اسم لون أو #rrggbb.", "Unknown colour: a colour's name or #rrggbb.");
+      role.color = change.color.toLowerCase() as RoleColor;
     }
-    if (change.permissions !== undefined) role.permissions = ALL_PERMISSIONS.filter((p) => change.permissions!.includes(p));
+    if (change.permissions !== undefined) role.permissions = powersOf(change.permissions);
     log(server, user, "role_updated", { target: role.name });
     commit();
     return wait(roleView(role));
@@ -867,6 +894,7 @@ export const chatMock: ChatApi = {
     const role = db.server_roles.find((r) => r.id === roleId);
     if (!role) return fail(404, "NOT_FOUND", "لم يُعثر على الدور.", "Role not found.");
     const server = managedServer(user, role.server_id, "manage_roles");
+    if (isAdminRole(role)) mustAppoint(user, server);
     db.server_roles = db.server_roles.filter((r) => r.id !== roleId);
     for (const [uid, ids] of Object.entries(server.member_roles)) {
       const left = ids.filter((id) => id !== roleId);
@@ -876,6 +904,19 @@ export const chatMock: ChatApi = {
     log(server, user, "role_deleted", { target: role.name });
     commit();
     return wait(undefined);
+  },
+
+  async orderRoles(serverId, roleIds) {
+    const user = currentUser();
+    const server = managedServer(user, serverId, "manage_roles");
+    const roles = rolesOf(server.id);
+    // Every role of the server, each once: anything else is refused (a stale list after someone else's change).
+    const same = roleIds.length === roles.length && new Set(roleIds).size === roles.length && roles.every((r) => roleIds.includes(r.id));
+    if (!same) invalid("role_ids", "قائمة الأدوار تغيّرت. أعد فتح الصفحة.", "The roles have changed. Open the page again.");
+    roleIds.forEach((id, i) => (roles.find((r) => r.id === id)!.position = i));
+    log(server, user, "roles_reordered", { target: rolesOf(server.id).map((r) => r.name).join(" › ") });
+    commit();
+    return wait(rolesOf(server.id).map(roleView));
   },
 
   async bans(serverId) {
@@ -890,6 +931,7 @@ export const chatMock: ChatApi = {
     const db = getDb();
     if (!db.users.some((u) => u.id === userId)) return fail(404, "NOT_FOUND", "لم يُعثر على الشخص.", "Person not found.");
     if (userId === server.owner_id || userId === user.id) return fail(422, "VALIDATION", "لا يُحظر صاحب الخادم، ولا تحظر نفسك.", "The owner can't be banned, and you don't ban yourself.");
+    if (adminHere(server, userId)) mustAppoint(user, server);
     if ((reason ?? "").length > S.reason) invalid("reason", "السبب أطول من المسموح.", "The reason is too long.");
     removeFromServer(server, userId);
     db.server_requests = db.server_requests.filter((r) => !(r.server_id === server.id && r.user_id === userId));
