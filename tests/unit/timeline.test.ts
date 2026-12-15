@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, barOf, canLink, categoryOf, dayX, dependencyLinks, dragBar, dragPatch, groupSpan, groupTasks, scheduleAt, segments, statusSplit, timelineFilter, timelineRange, warningOf, zoomFor } from "@/features/tasks/timeline";
+import { addDays, barOf, canLink, categoryOf, dayX, dependencyLinks, dragBar, dragPatch, groupSpan, groupTasks, scheduleAt, segments, statusSplit, usableDay, timelineFilter, timelineRange, warningOf, zoomFor } from "@/features/tasks/timeline";
 import type { Task } from "@/features/tasks";
 import { seed } from "@/mock/seed";
 
@@ -190,5 +190,30 @@ describe("like Jira: status kinds, search, scheduling, links, warnings", () => {
     expect(warningOf(links, task("TSK-092"), barOf(booking, task("TSK-092"), today))).toBe("clash");
     expect(warningOf(links, task("TSK-109"), barOf(booking, task("TSK-109"), today))).toBe("late");
     expect(warningOf(links, task("TSK-104"), barOf(booking, task("TSK-104"), today))).toBeUndefined();
+  });
+});
+
+describe("bad days never freeze the timeline (15 December 2026: it froze on the live site)", () => {
+  const statuses = { statuses: seed().projects[0].statuses };
+
+  it("only real YYYY-MM-DD days within ten years count", () => {
+    expect(usableDay("2026-12-17", today)).toBe(true);
+    expect(usableDay("2030-01-01", today)).toBe(true);
+    for (const bad of ["0001-01-01", "0202-12-14", "2206-12-14", "2026-1-5", "2026-02-30", "2026-12-14T00:00:00Z", "", undefined, null, 20261214]) {
+      expect(usableDay(bad, today)).toBe(false);
+    }
+  });
+
+  it("a task with a bad day has no bar (or a point from its good day), and the range stays small", () => {
+    expect(barOf(statuses, { start: "0001-01-01", due: undefined, status: "todo" }, today)).toBeUndefined();
+    expect(barOf(statuses, { start: "0001-01-01", due: "2026-11-20", status: "todo" }, today)).toMatchObject({ start: "2026-11-20", end: "2026-11-20", point: true });
+    const range = timelineRange({ start: "0001-01-01", end: "9999-12-31" }, [], [{ start: "2026-1-5", end: "" }], today);
+    expect(range.days).toBe(22); // today, a week before, two after
+  });
+
+  it("the header never loops for ever", () => {
+    expect(segments("NaN-NaN-NaN", "NaN-NaN-NaN", "day")).toEqual([]);
+    expect(segments("2026-11-16", "2026-11-14", "week")).toEqual([]);
+    expect(segments("2000-01-01", "2099-12-31", "day").length).toBe(8000);
   });
 });
