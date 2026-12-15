@@ -385,7 +385,7 @@ export function seenBy(reads: { user_id: number; last_id: number }[], messageId:
  * admins the owner picks, post; everyone who joins reads and reacts only (no writing, replies or files). Its name is as
  * long as a group's at most; its description at most `description` letters.
  */
-export const BROADCAST_LIMITS = { name: CHAT_LIMITS.groupName, description: 300 } as const;
+export const BROADCAST_LIMITS = { name: CHAT_LIMITS.groupName, description: 300, members: 500 } as const;
 
 /** Who may make, find and join broadcast channels: anyone signed in except the system admin (they manage accounts). */
 export const canUseBroadcasts = (user: Pick<User, "role">) => user.role !== "admin";

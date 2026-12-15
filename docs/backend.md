@@ -169,7 +169,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 11f | `GET` | `/broadcasts/discover` | signed in (not admin) | Channels I'm not in, most members first |
 | 11f | `POST` | `/broadcasts/:id/join` | signed in (not admin) | Join (all old posts count as read) |
 | 11f | `POST` | `/broadcasts/:id/leave` | its members except the owner | Leave |
-| 11f | `PATCH` | `/broadcasts/:id` | its owner, ceo | Name, description, admins |
+| 11f | `PATCH` | `/broadcasts/:id` | its owner, ceo | Name, description, admins, members (members: 15 December 2026) |
 | 11f | `DELETE` | `/broadcasts/:id` | its owner, ceo | Delete it with its posts |
 | 12 | `GET` | `/reports/overview` | ceo, pm, monitor, lead | Every number of the dashboard and the reports |
 | 13 | `GET` | `/performance` | ceo, pm, monitor, lead | People and teams' numbers for a period |
@@ -1282,7 +1282,7 @@ list) for its members, as a `Conversation` with `kind: "broadcast"`, `title` = i
 | `GET /broadcasts/discover` | | `DiscoverableBroadcast[]` `{id, key, name, description?, owner_id, member_count}`: the ones this person isn't in, the most members first, then the newest | not `admin` |
 | `POST /broadcasts/:id/join` | | the `Conversation`. Already a member → the same, nothing changes. **Everything posted before counts as read** (their read mark moves to the newest post) | not `admin`; no such channel → 404 |
 | `POST /broadcasts/:id/leave` | | 204; they stop being an admin too, their read mark and mute go | a member (404 otherwise); **the owner → 422** (they delete it instead) |
-| `PATCH /broadcasts/:id` | `{name?, description?, admin_ids?}` | the `Conversation` | the owner or the `ceo` (403) |
+| `PATCH /broadcasts/:id` | `{name?, description?, admin_ids?, member_ids?}` | the `Conversation` | the owner or the `ceo` (403) |
 | `DELETE /broadcasts/:id` | | 204; its messages, their files, read marks and mutes go | the owner or the `ceo` (403) |
 
 **Checks (422 on the field, Arabic and English like the others):**
@@ -1290,10 +1290,15 @@ list) for its members, as a `Conversation` with `kind: "broadcast"`, `title` = i
 - `description`: trimmed, at most **300**; empty = none.
 - `admin_ids`: the **full list** of admins. Only **members** of the channel (someone who isn't → 422 on `admin_ids`);
   the owner is dropped if sent (they always post); each id once.
+- `member_ids` (15 December 2026, Yasser: "make that we can add people to broadcast channels"): the **full list** of
+  members besides the owner. New ids are added (the channel shows in their chat list at once, like a joined one),
+  missing ones are taken out (like leaving; one who was an admin stops being one). Only **active** people who are not
+  the system `admin` (422 on `member_ids`); the owner always stays, sent or not; each id once; at most **500** members
+  with the owner (422). `admin_ids` in the same call is checked against the **new** members.
 
 **Live:** with the WebSocket (section 25), the usual `chat_message {chat: "b-4"}` to the channel's members, and
 `chat_changed {chat: "b-4"}` (section 25, as for a group) to its members when it is made, renamed, its admins change,
-someone joins or leaves, or it is deleted. Until then the site reloads `GET /chats` every 10 seconds while the chat page
+someone joins, leaves, is added or taken out (also to the people added or taken out), or it is deleted. Until then the site reloads `GET /chats` every 10 seconds while the chat page
 is open.
 
 **Not built yet:** handing a channel over to another owner (the owner deletes it instead), private channels joined by
