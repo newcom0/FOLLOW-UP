@@ -57,3 +57,21 @@ test("the monitoring officer posts an announcement too", async ({ page }) => {
   await dialog.getByRole("button", { name: "انشر لكل الشركة" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "زيارة متابعة يوم الأحد" })).toBeVisible();
 });
+
+test("web addresses in an announcement open as links in a new tab; the rest stays text (15 December 2026)", async ({ page }) => {
+  await signInAs(page, /مريم العبيدي/);
+  await page.goto("/announcements");
+  await page.getByRole("button", { name: "إعلان جديد" }).click();
+  const dialog = page.getByRole("dialog", { name: "إعلان جديد" });
+  await dialog.getByLabel("العنوان").fill("تغيّر عنوان الموقع");
+  await dialog.getByLabel("النص").fill("العنوان الجديد:\nhttps://follow.example.dev/\nوالموارد البشرية www.hr.example.dev، وشكراً.");
+  await dialog.getByRole("button", { name: "انشر لكل الشركة" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "تغيّر عنوان الموقع" })).toBeVisible();
+  const first = page.getByRole("link", { name: "https://follow.example.dev/" });
+  await expect(first).toHaveAttribute("href", "https://follow.example.dev/");
+  await expect(first).toHaveAttribute("target", "_blank");
+  await expect(first).toHaveAttribute("rel", /noopener/);
+  // "www." opens on https, and the comma after it stays with the sentence.
+  await expect(page.getByRole("link", { name: "www.hr.example.dev", exact: true })).toHaveAttribute("href", "https://www.hr.example.dev");
+  await expect(page.getByText("العنوان الجديد:")).toBeVisible();
+});
