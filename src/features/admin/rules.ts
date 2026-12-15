@@ -30,6 +30,14 @@ export const canStopUser = (actor: Pick<User, "id" | "role">, target: Pick<User,
   actor.id !== target.id && (canAdminister(actor) || (actor.role === "monitor" && rolesToGive(actor).includes(target.role)));
 
 /**
+ * Deleting an account (the monitor, 15 December 2026: "able to delete users"): whoever may stop it, and only once it is
+ * stopped, so a delete is always a second, deliberate step. A deleted account leaves every list and can't come back;
+ * its name stays on its tasks, comments and messages (nothing else is deleted), and its email is free again.
+ */
+export const canDeleteUser = (actor: Pick<User, "id" | "role">, target: Pick<User, "id" | "role" | "active">) =>
+  !target.active && canStopUser(actor, target);
+
+/**
  * Making teams and changing them (the name, the leader and the people): the admin, the CEO, and the monitor (Yasser for
  * the client, 14 December 2026: "monitor and ceo should be able to create a new team, edit the old ones"; it replaces
  * her rename-only right of 7 December). Choosing a leader changes the team only, never the person's job: the leader

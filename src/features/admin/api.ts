@@ -26,6 +26,8 @@ export interface AdminApi {
   endUserSessions(userId: number): Promise<{ ended: number }>;
   /** End a sign-in lock now (409 when the account isn't locked). */
   unlockUser(userId: number): Promise<AdminUser>;
+  /** Deletes a stopped account for good (canDeleteUser). */
+  deleteUser(id: number): Promise<void>;
   /** Failed sign-ins of the last 7 days by account and by address, locked accounts, accounts never used. */
   securitySummary(): Promise<SecuritySummary>;
   /** Check accounts from a CSV (dry run), or create the valid ones; the others are skipped with their reasons. */
@@ -50,6 +52,7 @@ export const adminHttp: AdminApi = {
   endSession: (id) => data(http.delete<void>(`/admin/sessions/${encodeURIComponent(id)}`)),
   endUserSessions: (userId) => data(http.delete<{ ended: number }>(`/admin/users/${userId}/sessions`)),
   unlockUser: (userId) => data(http.post<AdminUser>(`/admin/users/${userId}/unlock`)),
+  deleteUser: (id) => data(http.delete<void>(`/admin/users/${id}`)),
   securitySummary: () => data(http.get<SecuritySummary>("/admin/security/summary")),
   importUsers: (rows, dryRun) => data(http.post<ImportResult>("/admin/users/import", { rows, dry_run: dryRun })),
 };

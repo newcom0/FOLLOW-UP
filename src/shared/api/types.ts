@@ -22,6 +22,11 @@ export interface User {
   team_id?: number;
   active: boolean;
   /**
+   * When the account was deleted (15 December 2026, the monitor: "able to delete users"). Only a stopped account can be
+   * deleted; it is then gone from every list and can't come back, but its name stays on its old work.
+   */
+  deleted_at?: string;
+  /**
    * The person's profile picture (square, 256×256), or none: then their initial on a colour shows instead. The real
    * server gives a URL; the demo keeps the picture itself as a "data:" link. Only the person sets it (docs/backend.md §18).
    */

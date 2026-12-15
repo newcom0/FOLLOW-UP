@@ -189,6 +189,7 @@ export type AuditAction =
   | "user_changed"
   | "user_stopped"
   | "user_restarted"
+  | "user_deleted"
   | "user_unlocked"
   | "team_created"
   | "team_changed"

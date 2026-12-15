@@ -14,7 +14,7 @@ export const authMock: AuthApi = {
   async login(identifier, password) {
     const db = getDb();
     const id = identifier.trim().toLowerCase();
-    const user = db.users.find((u) => u.email === id || u.phone === id);
+    const user = db.users.find((u) => !u.deleted_at && (u.email === id || u.phone === id));
     const now = nowIso();
     let login = user && db.logins.find((l) => l.user_id === user.id);
     if (user && !login) {
