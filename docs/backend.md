@@ -49,6 +49,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
 | The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
 | Deleting stopped accounts (15 December 2026) | `DELETE /admin/users/:id`, `User.deleted_at`, the `user_deleted` audit action | 14 |
+| A server's colour can be any colour (TSK-1105, 15 December 2026) | `banner` on `POST /servers` and `PATCH /servers/:id` also takes `#rrggbb` | 11b |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
@@ -1095,7 +1096,9 @@ Shapes: `Server`, `ServerCategory`, `Channel` in `src/features/chat/types.ts`; r
 - `Server`: `{id, name, icon_url?, banner, owner_id, member_ids, created_at, categories: ServerCategory[], channels: Channel[]}`.
   `categories` in their order; `channels` **only the ones this person may see**, in order (those with no category first,
   then category by category).
-- `banner`: one of `night`, `rose`, `red`, `orange`, `yellow`, `violet`, `sky`, `mint`, `olive` (the site draws the colours).
+- `banner`: one of `night`, `rose`, `red`, `orange`, `yellow`, `violet`, `sky`, `mint`, `olive` (the site draws the colours),
+  **or any colour as `#rrggbb`** (TSK-1105, 15 December 2026, like Discord). Keep it as sent, lower-case; anything else is
+  **422** with `errors.banner`. The site writes the initials dark on a light colour.
 - `ServerCategory`: `{id, name}`.
 - `Channel`: `{id, server_id, category_id (null: above the categories), name, kind: "text"|"voice", topic?, private,
   member_ids (a private channel's picked people, else []), key: "c-<id>", unread}`.

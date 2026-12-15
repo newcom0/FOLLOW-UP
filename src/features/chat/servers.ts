@@ -1,12 +1,12 @@
 // Small helpers of the chat's servers that the pages share: the banner colours, a channel as a chat, and the server's
 // picture made square in the browser before it is sent.
-import type { Channel, Conversation, Server, ServerBanner } from "./types";
+import type { Channel, Conversation, PresetServerBanner, Server, ServerBanner } from "./types";
 
 /**
  * The banner colours a server can have (its card and settings), like Discord's choices: soft gradients from light at the
  * bottom to deep at the top. Fixed colours on purpose: they are the server's own, not the site's theme.
  */
-export const BANNERS: { key: ServerBanner; ar: string; en: string; bg: string }[] = [
+export const BANNERS: { key: PresetServerBanner; ar: string; en: string; bg: string }[] = [
   { key: "night", ar: "ليلي", en: "Night", bg: "linear-gradient(180deg,#2b2a33 0%,#4a4954 60%,#6f6e78 100%)" },
   { key: "rose", ar: "وردي", en: "Rose", bg: "linear-gradient(180deg,#b0124f 0%,#e0457d 60%,#f6a3c0 100%)" },
   { key: "red", ar: "أحمر", en: "Red", bg: "linear-gradient(180deg,#b3121b 0%,#e2403d 60%,#f39a86 100%)" },
@@ -18,7 +18,26 @@ export const BANNERS: { key: ServerBanner; ar: string; en: string; bg: string }[
   { key: "olive", ar: "زيتوني", en: "Olive", bg: "linear-gradient(180deg,#2f4a12 0%,#5d7f2a 60%,#a9c27a 100%)" },
 ];
 
-export const bannerBg = (key: ServerBanner) => (BANNERS.find((b) => b.key === key) ?? BANNERS[0]).bg;
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Whether a value is a server colour the server accepts: a ready one's name, or any colour as "#rrggbb". */
+export const isServerBanner = (b: unknown): b is ServerBanner => typeof b === "string" && (HEX.test(b) || BANNERS.some((x) => x.key === b));
+
+/** Whether the server's colour is one picked from the wheel (not a ready one). */
+export const isCustomBanner = (b: ServerBanner) => HEX.test(b);
+
+/** What to paint for a server's colour: a ready one's gradient, the picked colour itself, or the first one for anything else. */
+export const bannerBg = (key: ServerBanner) => (HEX.test(key) ? key.toLowerCase() : (BANNERS.find((b) => b.key === key) ?? BANNERS[0]).bg);
+
+/**
+ * The colour of the initials on the server's colour: white on the ready ones (all deep at the top) and on dark picked
+ * colours, near-black on light ones (a white server, #FFFFFF, would hide white letters). By the colour's brightness.
+ */
+export function bannerInk(key: ServerBanner): string {
+  if (!HEX.test(key)) return "#ffffff";
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(key.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#111214" : "#ffffff";
+}
 
 /** A channel as one of the chats, so the message list, the mute button and the details window work for it unchanged. */
 export function channelChat(server: Server, channel: Channel): Conversation {

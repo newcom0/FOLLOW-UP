@@ -132,7 +132,9 @@ export interface MessagePage {
 // ───────────── Servers (like Discord's, Yasser, 14 December 2026; docs/backend.md section 11b) ─────────────
 
 /** The colour of a server's banner (its card and its settings): one of the site's soft gradients, by name. */
-export type ServerBanner = "night" | "rose" | "red" | "orange" | "yellow" | "violet" | "sky" | "mint" | "olive";
+export type PresetServerBanner = "night" | "rose" | "red" | "orange" | "yellow" | "violet" | "sky" | "mint" | "olive";
+/** A server's colour: one of the ready ones by name, or any colour as "#rrggbb" (TSK-1105, 15 December 2026). */
+export type ServerBanner = PresetServerBanner | `#${string}`;
 
 /**
  * A server: a place of its own with its channels, made by a team leader or anyone above (and the monitoring officer).
