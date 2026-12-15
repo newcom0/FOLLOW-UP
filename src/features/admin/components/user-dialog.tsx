@@ -13,6 +13,7 @@ import { adminApi } from "../api";
 import { ROLES as ROLE_WORDS } from "@/shared/lib/access";
 import { useSiteLive } from "@/shared/lib/site";
 import { isLocked, rolesToGive } from "../rules";
+import { DeleteUserButton } from "./delete-user";
 import type { AdminUser, UserInput } from "../types";
 
 /**
@@ -245,11 +246,24 @@ export function UserDialog({ user, teams, me, onClose, onSaved }: { user?: Admin
                 {tr("أوقف الحساب", "Stop the account")}
               </Button>
             ) : (
-              <Button variant="secondary" disabled={busy} onClick={() => run(() => adminApi.updateUser(user.id, { active: true }), tr("أُعيد تفعيل الحساب.", "Account restarted."))}>
-                {tr("أعد تفعيل الحساب", "Restart the account")}
-              </Button>
+              <>
+                <Button variant="secondary" disabled={busy} onClick={() => run(() => adminApi.updateUser(user.id, { active: true }), tr("أُعيد تفعيل الحساب.", "Account restarted."))}>
+                  {tr("أعد تفعيل الحساب", "Restart the account")}
+                </Button>
+                <DeleteUserButton
+                  user={user}
+                  onDeleted={() => {
+                    onSaved();
+                    onClose();
+                  }}
+                />
+              </>
             ))}
-          <span className="text-xs text-muted">{tr("لا يُحذف أي حساب: الإيقاف يمنع الدخول ويبقي سجله.", "No account is deleted: stopping blocks sign-in and keeps its history.")}</span>
+          <span className="text-xs text-muted">
+            {user.active
+              ? tr("الإيقاف يمنع الدخول ويبقي سجله؛ وبعده يمكن حذف الحساب.", "Stopping blocks sign-in and keeps its history; after it the account can be deleted.")
+              : tr("الحذف لا رجعة فيه، ويبقى اسمه على عمله القديم.", "Deleting can't be undone; the name stays on old work.")}
+          </span>
         </div>
       )}
       {errors.form && (

@@ -13,7 +13,7 @@ import type { AdminApi } from "./api";
 import { deviceWords, ipMatches, parseUserAgent, searchText, shortSession } from "./audit-detail";
 import { ACTION_KIND, ACTION_WORDS } from "./audit-words";
 import { checkImportRows, IMPORT_LIMIT, roleFromText, teamFromText } from "./csv-import";
-import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canManageTeams, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
+import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canManageTeams, canDeleteUser, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
 import { TEAM_JOBS } from "./health";
 import { teamMoves } from "./team-members";
 import { activeSessions, endSessionProblem, securitySummary, sessionsToEnd, type SessionRecord } from "./security";
@@ -51,7 +51,7 @@ function checkUser(input: Partial<UserInput>, selfId?: number) {
   if (input.email !== undefined) {
     const email = input.email.trim().toLowerCase();
     if (!isEmail(email)) invalid("email", "اكتب بريداً إلكترونياً صحيحاً.", "Enter a valid email.");
-    if (db.users.some((u) => u.email === email && u.id !== selfId)) invalid("email", "هذا البريد مستعمل لحساب آخر.", "Another account uses this email.");
+    if (db.users.some((u) => u.email === email && u.id !== selfId && !u.deleted_at)) invalid("email", "هذا البريد مستعمل لحساب آخر.", "Another account uses this email.");
   }
   if (input.role !== undefined && !ROLE_KEYS.includes(input.role)) invalid("role", "دور غير معروف.", "Unknown role.");
   if (input.title !== undefined && input.title.length > L.title) invalid("title", "المسمى أطول من المسموح.", "The title is too long.");
@@ -135,6 +135,19 @@ function placePeople(team: Team, memberIds: number[] | undefined, actorId: numbe
 }
 
 export const adminMock: AdminApi = {
+  async deleteUser(id) {
+    const actor = currentUser();
+    const db = getDb();
+    const user = db.users.find((u) => u.id === id && !u.deleted_at);
+    if (!user) return fail(404, "NOT_FOUND", "لم يُعثر على المستخدم.", "User not found.");
+    if (user.active) return fail(422, "VALIDATION", "أوقف الحساب أولاً، ثم احذفه.", "Stop the account first, then delete it.");
+    if (!canDeleteUser(actor, user)) return fail(403, "FORBIDDEN", "لا تستطيع حذف هذا الحساب.", "You can't delete this account.");
+    user.deleted_at = new Date().toISOString();
+    audit(actor.id, "user_deleted", { type: "user", id: user.id, label: user.name });
+    commit();
+    return wait(undefined);
+  },
+
   async users() {
     const viewer = adder();
     return wait(adminUsers().map((u) => ({ ...u, ...birthdayView(viewer, u) })));
@@ -185,7 +198,7 @@ export const adminMock: AdminApi = {
     const onlyActive = patch.active !== undefined && Object.keys(patch).every((k) => k === "active");
     if (!canAdminister(actor) && !(actor.role === "monitor" && onlyActive)) admin();
     const db = getDb();
-    const user = db.users.find((u) => u.id === id);
+    const user = db.users.find((u) => u.id === id && !u.deleted_at);
     if (!user) return fail(404, "NOT_FOUND", "لم يُعثر على المستخدم.", "User not found.");
     if (!canAdminister(actor) && id !== actor.id && !canStopUser(actor, user)) {
       return fail(403, "FORBIDDEN", "تستطيع المتابِعة إيقاف أي حساب عدا المدير التنفيذي ومسؤول النظام.", "The monitor can stop any account but the CEO's and the system admin's.");
@@ -336,7 +349,7 @@ export const adminMock: AdminApi = {
     const now = nowIso();
     return wait({
       users_active: db.users.filter((u) => u.active).length,
-      users_stopped: db.users.filter((u) => !u.active).length,
+      users_stopped: db.users.filter((u) => !u.active && !u.deleted_at).length,
       users_locked: db.logins.filter((l) => l.locked_until && l.locked_until > now).length,
       projects: db.projects.length,
       tasks: db.tasks.length,
@@ -476,7 +489,7 @@ function adminUsers(): AdminUser[] {
   const db = getDb();
   // When an account was made: its "added" line in the log (the seeded people from before the log have none).
   const made = new Map(db.audit.filter((e) => e.action === "user_created" && e.target.id !== undefined).map((e) => [e.target.id!, e.at]));
-  return db.users.map((u) => {
+  return db.users.filter((u) => !u.deleted_at).map((u) => {
     const login = db.logins.find((l) => l.user_id === u.id);
     const created = made.get(u.id);
     return { ...u, failed_logins: login?.failed ?? 0, locked_until: login?.locked_until, last_login_at: login?.last_login_at, ...(created ? { created_at: created } : {}) };

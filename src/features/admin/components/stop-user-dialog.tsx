@@ -5,11 +5,12 @@ import { roleName } from "@/shared/lib/site";
 import { Avatar, Button, Dialog, errorText, useToast } from "@/shared/ui";
 import { adminApi } from "../api";
 import type { AdminUser } from "../types";
+import { DeleteUserButton } from "./delete-user";
 
 /**
  * The monitor's window for one account: she can't change it, but she can remove the person from the platform (stop the
  * account) or bring them back. It asks first, says what stopping does, and shows the server's reason when it refuses
- * (for example a project manager who still runs unfinished projects).
+ * (for example a project manager who still runs unfinished projects). A stopped account can also be deleted from here.
  */
 export function StopUserDialog({ user, onClose, onSaved }: { user: AdminUser; onClose: () => void; onSaved: () => void }) {
   const { tr, lang } = useFmt();
@@ -76,6 +77,18 @@ export function StopUserDialog({ user, onClose, onSaved }: { user: AdminUser; on
             )
           : tr("يستطيع الدخول من جديد بكلمة مروره نفسها، ويجد مهامه كما تركها.", "They can sign in again with the same password and find their tasks as they left them.")}
       </p>
+      {!user.active && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+          <DeleteUserButton
+            user={user}
+            onDeleted={() => {
+              onSaved();
+              onClose();
+            }}
+          />
+          <span className="text-xs text-muted">{tr("لا يعود بعد الحذف.", "There is no way back after deleting.")}</span>
+        </div>
+      )}
       {error && (
         <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}

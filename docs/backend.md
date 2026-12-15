@@ -46,6 +46,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | The ratings page (14 December 2026) | `GET /ratings`, `praise` on ratings, seven new `reason_type` values | 21.0 |
 | Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
 | The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
+| Deleting stopped accounts (15 December 2026) | `DELETE /admin/users/:id`, `User.deleted_at`, the `user_deleted` audit action | 14 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
@@ -193,6 +194,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 14.1 | `GET` | `/admin/sessions` | admin, ceo | Every active sign-in session: person, IP, device, signed in, last seen, `current` |
 | 14.1 | `DELETE` | `/admin/sessions/:id` | admin, ceo | Sign this session out (409 for your own current one) |
 | 14.1 | `DELETE` | `/admin/users/:id/sessions` | admin, ceo | Sign a person out everywhere (but the session making the request) → `{ ended }` |
+| 14 | `DELETE` | `/admin/users/:id` | admin, ceo, monitor | Delete a **stopped** account for good (15 December 2026; see below) |
 | 14.1 | `POST` | `/admin/users/:id/unlock` | admin, ceo | End a sign-in lock now (409 when not locked) |
 | 14.1 | `GET` | `/admin/security/summary` | admin, ceo | Failed sign-ins of the last 7 days by account and by IP, locked accounts, never signed in |
 | 14.2 | `POST` | `/admin/users/import` | admin, ceo | `{ rows, dry_run }`: check every row; with `dry_run: false` create the valid ones |
@@ -492,6 +494,15 @@ Every change updates the task's `updated_at`.
 | `GET /performance/criteria`, `PUT …`, `POST …/approve` | read: signed in; change: `ceo` | `Criteria` |
 | `POST /reviews`, `PATCH /reviews/:id`, `POST /reviews/:id/finalize` | the direct manager (section 13) | `Review` |
 | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` | `admin` (the `monitor`: list, add, and `{ active }` only) | `AdminUser[]` / `User` (section 14) |
+| `DELETE /admin/users/:id` | whoever may stop the account (`admin`, `ceo`; the `monitor` for the jobs she may stop), never their own | `{ success: true, data: null }` |
+
+**Deleting an account** (the monitor, 15 December 2026: "able to delete users"): only a **stopped** account (`active:
+false`; an active one → 422 "Stop the account first"), so a delete is always a second step. Keep the row and set
+`deleted_at`: the person's name must still show on their old tasks, comments, messages and the audit log (`GET /users`
+keeps sending them for that, with `deleted_at`). From then on: not in `GET /admin/users` nor in the counts of stopped
+accounts, can't sign in, can't be changed or restarted (404), and the email is **free** for a new account (the
+"email is used" check skips deleted accounts). Log `user_deleted` on the person. 403 for anyone else, 404 when it
+doesn't exist or is already deleted.
 | `GET /teams`, `POST /admin/teams`, `PATCH /admin/teams/:id` | read: signed in; make and change: `admin`, `ceo`, `monitor` | `Team` |
 | `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/health` | `admin` | `Settings` / `DataHealth` |
 | `GET /audit` `?action&actor_id&from&to` | `ceo`, `admin` | `AuditEntry[]` |
