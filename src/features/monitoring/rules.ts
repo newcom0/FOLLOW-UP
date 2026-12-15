@@ -37,4 +37,13 @@ export const canUseCeoInbox = (user: Pick<User, "role">) => isCeo(user);
 export const canDiscussRequest = (user: Pick<User, "role">, note: Pick<MonitorNote, "kind" | "sent_at">) =>
   note.kind === "request" && !!note.sent_at && (isCeo(user) || user.role === "monitor");
 
+/**
+ * The monitoring officer changes or deletes a request she sent the CEO (Yasser, 15 December 2026). She changes it until
+ * the CEO answers it or marks it done; she may delete it at any time.
+ */
+export const canEditRequest = (user: Pick<User, "id" | "role">, note: Pick<MonitorNote, "kind" | "author_id" | "ceo_reply" | "ceo_state">) =>
+  note.kind === "request" && note.author_id === user.id && user.role === "monitor" && !note.ceo_reply && note.ceo_state !== "done";
+export const canDeleteRequest = (user: Pick<User, "id" | "role">, note: Pick<MonitorNote, "kind" | "author_id">) =>
+  note.kind === "request" && note.author_id === user.id && user.role === "monitor";
+
 export const NOTE_LIMITS = { title: 160, body: 5000, reply: 2000, subject: 120, people: 30 };

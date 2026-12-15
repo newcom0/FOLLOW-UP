@@ -11,6 +11,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
+import { RequestActions } from "../components/request-actions";
 import { canSendRequests, NOTE_LIMITS as L } from "../rules";
 import type { MonitorNote } from "../types";
 
@@ -33,6 +34,8 @@ export function RequestsPage() {
   const [tab, setTab] = useQueryParam<Tab>("tab", "mine", TABS);
   const [writing, setWriting] = useState(false);
   const [added, setAdded] = useState<MonitorNote[]>([]);
+  // Deleted here (the monitoring officer's own requests): gone from the list at once.
+  const [gone, setGone] = useState<number[]>([]);
   const [opened, setOpened] = useState<number | null>(null);
   const [subject, setSubject] = useState("");
   const [title, setTitle] = useState("");
@@ -44,8 +47,9 @@ export function RequestsPage() {
   const mine = useMemo(() => {
     const byId = new Map((load.data?.[0] ?? []).filter((n) => n.kind === "request" && n.author_id === user.id).map((n) => [n.id, n]));
     for (const n of added) byId.set(n.id, n);
+    for (const id of gone) byId.delete(id);
     return [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  }, [load.data, added, user.id]);
+  }, [load.data, added, gone, user.id]);
   const received = load.data?.[1] ?? [];
   const unread = received.filter((n) => !n.shared_with?.find((s) => s.id === user.id)?.seen_at).length;
 
@@ -148,7 +152,12 @@ export function RequestsPage() {
           <ul aria-label={tr("طلباتي", "My requests")} className="flex flex-col gap-3">
             {mine.map((n) => (
               <li key={n.id}>
-                <NoteCard note={n} open={opened === n.id} onToggle={() => setOpened(opened === n.id ? null : n.id)} />
+                <NoteCard
+                  note={n}
+                  open={opened === n.id}
+                  onToggle={() => setOpened(opened === n.id ? null : n.id)}
+                  actions={<RequestActions note={n} onChanged={(x) => setAdded((list) => [...list.filter((y) => y.id !== x.id), x])} onDeleted={(id) => setGone((g) => [...g, id])} />}
+                />
               </li>
             ))}
           </ul>

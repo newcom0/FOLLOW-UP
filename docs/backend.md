@@ -45,6 +45,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | Broadcast channels in chat (14 December 2026) | `POST /broadcasts`, `GET /broadcasts/discover`, `POST /broadcasts/:id/join`, `POST /broadcasts/:id/leave`, `PATCH`/`DELETE /broadcasts/:id`; the chat calls on `b-<id>` | 11f |
 | The ratings page (14 December 2026) | `GET /ratings`, `praise` on ratings, seven new `reason_type` values | 21.0 |
 | Comments on requests between the monitoring officer and the CEO (15 December 2026) | `POST /monitoring/notes/:id/comments`, `comments` on a request, the `note_comment` notification | 16 |
+| The monitoring officer edits or deletes a request she sent the CEO (15 December 2026) | `PATCH`/`DELETE /monitoring/notes/:id`, `edited_at` on a note | 16 |
 | Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
 | The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
@@ -209,6 +210,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 16 | `GET` | `/monitoring/received` | signed in | The notes sent to me |
 | 16 | `POST` | `/monitoring/notes/:id/seen` | a person it was sent to | I opened it (the writer sees it) |
 | 16 | `POST` | `/monitoring/notes/:id/comments` | monitor, ceo | Comment on a request that reached the CEO (15 December 2026) |
+| 16 | `PATCH` | `/monitoring/notes/:id` | the monitor who sent the request | Change her own request to the CEO `{subject, title, body}` (15 December 2026) |
+| 16 | `DELETE` | `/monitoring/notes/:id` | the monitor who sent the request | Delete her own request to the CEO (15 December 2026) |
 | 16 | `POST` | `/monitoring/requests/:id/forward` | monitor, ceo | Send a waiting request on to the CEO (optional note) |
 | 16 | `POST` | `/monitoring/requests/:id/answer` | monitor, ceo | Answer a waiting request herself (it never reaches the CEO) |
 | 16 | `GET` | `/monitoring/report-facts` | monitor, ceo | The report builder: counted numbers about a team, person or project over a period |
@@ -1671,6 +1674,8 @@ ReportFacts {
 | `POST /monitoring/requests/:id/forward` | `monitor`, `ceo` | Body: `{ note? }` (≤2000, for the CEO's eyes). Only a `triage: "pending"` request (else **409 `BAD_STATE`**). Sets `triage: "forwarded"`, `triaged_by`, `triaged_at`, `forward_note`, then sends it to the CEO like `/send` (`sent_at`, `ceo_state: "new"`, `note_sent` to the CEOs). |
 | `POST /monitoring/requests/:id/answer` | `monitor`, `ceo` | Body: `{ reply }` (required, ≤2000: **422** `reply`). Only a pending request (**409**). Sets `triage: "answered"`, `monitor_reply`, `triaged_by`, `triaged_at`; it is **not** sent to the CEO. Notifies the writer: kind `note_answered`, `data.title`, `data.note` = the reply, `data.note_kind: "request"`. |
 | `POST /monitoring/notes/:id/comments` | `monitor`, `ceo` | Body: `{ body }` (trimmed, 1–2000, 422 on `body`). The monitor's note (15 December 2026): "comments in the requests section, with Dr. Ali". Only on a **request** that has **reached the CEO** (`sent_at` set: forwarded, or sent straight to her); otherwise, and for anyone else, **403**; a note they can't see: 404. Adds `{ id, author_id, label, label_en, body, created_at }` (the name copied) to `comments` and answers the note. Tells the other side with **`note_comment`** `{ title }`: the CEOs, and the monitoring officers with `queue: "monitor"` (not the writer). **Only the monitor and the CEO get `comments`**: leave the field out of the note for everyone else, the person who asked included (like `forward_note`). New notification kind `note_comment` (group "monitoring", may be switched off). |
+| `PATCH /monitoring/notes/:id` | the `monitor` who wrote it | Yasser, 15 December 2026: the monitoring officer changes a request she sent the CEO. Only `kind: "request"` written by her (else **403**). Body: `{ subject, title, body }`, each trimmed and required, the same limits as `POST` (**422** on the field). Not once the CEO has answered it (`ceo_reply`) or marked it done: **409 `BAD_STATE`**. Sets `edited_at` (only when something changed) → the note; the CEO's inbox shows it marked edited. |
+| `DELETE /monitoring/notes/:id` | the `monitor` who wrote it | Deletes her own request (`kind: "request"`, else **403**) at any time, with its files, comments and the CEO's answer; it leaves the CEO's inbox. → **204**. Others: **403**; unknown: **404**. |
 | `GET /ceo/inbox` | `ceo` | Every sent note, newest first. Others: **403**. |
 | `POST /ceo/inbox/:id/answer` | `ceo` | Body: `{ state: "seen" | "done", reply?, reopen? }`. Opening a note sends "seen". A reply notifies the writer: kind `note_answered`, `data.title`, `data.note` = the reply. "done" stays done when only opened again; `reopen: true` (with "seen") takes a done note back to "seen". Done notes are never deleted: the inbox shows them under "Done" (the CEO's archive), so `GET /ceo/inbox` keeps returning them. |
 

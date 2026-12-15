@@ -66,7 +66,7 @@ export function NoteCard({
   open?: boolean;
   onToggle?: () => void;
 }) {
-  const { tr, lang, ago } = useFmt();
+  const { tr, lang, ago, dateTime } = useFmt();
   const Icon = KIND_ICON[note.kind];
   const AboutIcon = ABOUT_ICON[note.about.type];
   const about = note.about.type === "general" ? tr("عام", "General") : lang === "en" && note.about.label_en ? note.about.label_en : note.about.label;
@@ -98,6 +98,8 @@ export function NoteCard({
         <span className="ms-auto">
           {author && `${author} · `}
           {ago(note.sent_at ?? note.created_at)}
+          {/* Changed by its writer after sending (the CEO sees it too). */}
+          {note.edited_at && <span title={dateTime(note.edited_at)}>{tr(" · عُدّل", " · edited")}</span>}
         </span>
         <PrintButton compact target={() => box.current} className={inner} />
       </header>

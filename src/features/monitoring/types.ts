@@ -29,6 +29,8 @@ export interface MonitorNote {
   people?: { id: number; label: string; label_en?: string }[];
   author_id: number;
   created_at: string;
+  /** Its writer changed it after sending (a request the monitoring officer sent the CEO, 15 December 2026). */
+  edited_at?: string;
   /** When it was sent to the CEO (missing: not sent). */
   sent_at?: string;
   ceo_state?: CeoState;

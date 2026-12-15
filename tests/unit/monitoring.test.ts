@@ -315,3 +315,46 @@ describe("comments on requests (15 December 2026)", () => {
     expect((await fails(api.comment(report.id, "x")))?.status).toBe(403);
   });
 });
+
+describe("the monitoring officer edits or deletes a request she sent the CEO (15 December 2026)", () => {
+  const ask = () => api.create({ kind: "request", subject: "ميزانية", title: "طلب ميزانية", body: "نحتاج ميزانية للتدريب.", about: { type: "general" }, send: true });
+
+  it("she changes it until the CEO answers; the CEO sees the new text marked as edited", async () => {
+    as(3);
+    const sent = await ask();
+    const changed = await api.editRequest(sent.id, { subject: "ميزانية", title: "طلب ميزانية التدريب", body: "نحتاج ميزانية لتدريب الفريق." });
+    expect(changed).toMatchObject({ title: "طلب ميزانية التدريب", body: "نحتاج ميزانية لتدريب الفريق." });
+    expect(changed.edited_at).toBeTruthy();
+    expect((await fails(api.editRequest(sent.id, { subject: "ميزانية", title: " ", body: "x" })))?.status).toBe(422);
+    as(1);
+    expect((await api.inbox()).find((n) => n.id === sent.id)).toMatchObject({ title: "طلب ميزانية التدريب", edited_at: changed.edited_at });
+    await api.answer(sent.id, { reply: "موافق.", state: "seen" });
+    as(3);
+    expect(rules.canEditRequest(getDb().users.find((u) => u.id === 3)!, getDb().monitor_notes.find((n) => n.id === sent.id)!)).toBe(false);
+    expect((await fails(api.editRequest(sent.id, { subject: "ميزانية", title: "أخرى", body: "أخرى" })))?.status).toBe(409);
+  });
+
+  it("she deletes it, even after an answer: it leaves the CEO's inbox", async () => {
+    as(3);
+    const sent = await ask();
+    as(1);
+    await api.answer(sent.id, { reply: "سننظر فيه.", state: "seen" });
+    as(3);
+    await api.remove(sent.id);
+    expect(getDb().monitor_notes.some((n) => n.id === sent.id)).toBe(false);
+    as(1);
+    expect((await api.inbox()).some((n) => n.id === sent.id)).toBe(false);
+  });
+
+  it("nobody else: not the CEO, and not an employee's request", async () => {
+    as(3);
+    const sent = await ask();
+    as(1);
+    expect((await fails(api.editRequest(sent.id, { subject: "س", title: "ع", body: "ن" })))?.status).toBe(403);
+    expect((await fails(api.remove(sent.id)))?.status).toBe(403);
+    as(5);
+    const theirs = await ask();
+    expect((await fails(api.remove(theirs.id)))?.status).toBe(403);
+    expect(rules.canEditRequest({ id: 5, role: "employee" }, theirs)).toBe(false);
+  });
+});

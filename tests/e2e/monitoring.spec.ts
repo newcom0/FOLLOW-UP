@@ -251,3 +251,45 @@ test("on a forwarded request the monitoring officer and the CEO comment to each 
   await expect(page.getByText("ابحثي عن عرضين آخرين أولاً.")).toHaveCount(0);
   await expect(page.getByRole("region", { name: /تعليقات المتابعة/ })).toHaveCount(0);
 });
+
+test("the monitoring officer edits a request she sent the CEO, the CEO sees it marked edited, then she deletes it (15 December 2026)", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/requests");
+  await page.getByRole("button", { name: "طلب جديد" }).click();
+  await page.getByLabel("الموضوع").fill("التدريب");
+  await page.getByLabel("العنوان").fill("دورة تدريبية للفريق");
+  await page.getByLabel("الطلب").fill("أرجو الموافقة على دورة الشهر القادم.");
+  await page.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  const card = () => page.getByRole("list", { name: "طلباتي" }).getByRole("article").filter({ hasText: "دورة" });
+  await expect(card()).toBeVisible();
+
+  // Edit: the window opens with her text; she changes the title.
+  await card().getByRole("button", { name: "عدّل" }).click();
+  const edit = page.getByRole("dialog", { name: "تعديل الطلب" });
+  await expect(edit.getByLabel("العنوان")).toHaveValue("دورة تدريبية للفريق");
+  await edit.getByLabel("العنوان").fill("دورة تدريبية لفريق التطوير");
+  await edit.getByRole("button", { name: "احفظ" }).click();
+  await expect(edit).toBeHidden();
+  await expect(card().getByRole("heading", { name: "دورة تدريبية لفريق التطوير" })).toBeVisible();
+  await expect(card()).toContainText("عُدّل");
+
+  // The CEO sees the new title, marked as edited.
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await page.getByRole("button", { name: /مريم العبيدي/ }).click();
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  await page.goto("/inbox");
+  const inCeo = page.getByRole("list", { name: "ملاحظات المتابعة" }).getByRole("article").filter({ hasText: "دورة تدريبية لفريق التطوير" });
+  await expect(inCeo).toContainText("عُدّل");
+
+  // She deletes it, after one more question: it leaves her list and the CEO's inbox.
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await page.getByRole("button", { name: /هدى ناصر/ }).click();
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  await page.goto("/requests");
+  await card().getByRole("button", { name: "احذف" }).click();
+  await page.getByRole("dialog", { name: "حذف الطلب؟" }).getByRole("button", { name: "احذف الطلب" }).click();
+  await expect(card()).toHaveCount(0);
+});

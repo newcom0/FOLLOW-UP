@@ -23,6 +23,10 @@ export interface MonitoringApi {
   received(): Promise<MonitorNote[]>;
   /** I opened a note sent to me (its writer sees it). */
   markSeen(id: number): Promise<MonitorNote>;
+  /** The monitoring officer changes a request she sent the CEO (canEditRequest). */
+  editRequest(id: number, change: { subject: string; title: string; body: string }): Promise<MonitorNote>;
+  /** The monitoring officer deletes a request she sent the CEO (canDeleteRequest): it leaves the CEO's inbox too. */
+  remove(id: number): Promise<void>;
   /** A comment on a request, between the monitoring officer and the CEO (canDiscussRequest); answers the request. */
   comment(id: number, body: string): Promise<MonitorNote>;
   /** The report builder: the counted numbers about a team, a person or a project over a period. */
@@ -42,6 +46,8 @@ export const monitoringHttp: MonitoringApi = {
   share: (id, userIds) => data(http.post<MonitorNote>(`/monitoring/notes/${id}/share`, { user_ids: userIds })),
   received: () => data(http.get<MonitorNote[]>("/monitoring/received")),
   markSeen: (id) => data(http.post<MonitorNote>(`/monitoring/notes/${id}/seen`, {})),
+  editRequest: (id, change) => data(http.patch<MonitorNote>(`/monitoring/notes/${id}`, change)),
+  remove: (id) => http.delete(`/monitoring/notes/${id}`).then(() => undefined),
   comment: (id, body) => data(http.post<MonitorNote>(`/monitoring/notes/${id}/comments`, { body })),
   reportFacts: (about, period) => data(http.get<ReportFacts>("/monitoring/report-facts", { params: { type: about.type, id: about.id, ...period } })),
 };

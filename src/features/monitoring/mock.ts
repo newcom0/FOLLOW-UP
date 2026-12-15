@@ -6,7 +6,7 @@ import { notify } from "@/mock/notify";
 import { requireFeature } from "@/mock/site";
 import { today } from "@/shared/lib/utils";
 import type { MonitoringApi } from "./api";
-import { canDiscussRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L } from "./rules";
+import { canDeleteRequest, canDiscussRequest, canEditRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L } from "./rules";
 import { countReport } from "./report";
 import type { MonitorNote, NoteAbout, ReportPeriod } from "./types";
 
@@ -228,6 +228,39 @@ export const monitoringMock: MonitoringApi = {
     const user = currentUser();
     if (!canUseCeoInbox(user)) return fail(403, "FORBIDDEN", "ملاحظات المتابعة للمدير التنفيذي.", "Monitoring notes are for the CEO.");
     return wait(getDb().monitor_notes.filter((n) => n.sent_at).sort(newestFirst));
+  },
+
+  async editRequest(id, change) {
+    const user = currentUser();
+    const note = find(id);
+    if (note.kind !== "request" || note.author_id !== user.id || user.role !== "monitor") return fail(403, "FORBIDDEN", "يعدّل الطلبَ مسؤولُ المتابعة الذي أرسله.", "Only the monitoring officer who sent it changes it.");
+    if (!canEditRequest(user, note)) return fail(409, "BAD_STATE", "أجاب المدير التنفيذي عن هذا الطلب، فلا يُعدَّل.", "The CEO has answered this request, so it can't be changed.");
+    const subject = change.subject?.trim() ?? "";
+    const title = change.title?.trim() ?? "";
+    const body = change.body?.trim() ?? "";
+    if (!subject) invalid("subject", "اكتب عن ماذا طلبك.", "Write what your request is about.");
+    if (subject.length > L.subject) invalid("subject", "الموضوع أطول من المسموح.", "The subject is too long.");
+    if (!title) invalid("title", "اكتب عنواناً.", "Enter a title.");
+    if (title.length > L.title) invalid("title", "العنوان أطول من المسموح.", "The title is too long.");
+    if (!body) invalid("body", "اكتب النص.", "Enter the text.");
+    if (body.length > L.body) invalid("body", "النص أطول من المسموح.", "The text is too long.");
+    if (subject !== note.subject || title !== note.title || body !== note.body) {
+      Object.assign(note, { subject, title, body, edited_at: nowIso() });
+      commit();
+    }
+    return wait(view(note));
+  },
+
+  async remove(id) {
+    const user = currentUser();
+    const note = find(id);
+    if (!canDeleteRequest(user, note)) return fail(403, "FORBIDDEN", "يحذف الطلبَ مسؤولُ المتابعة الذي أرسله.", "Only the monitoring officer who sent it deletes it.");
+    const db = getDb();
+    db.monitor_notes = db.monitor_notes.filter((n) => n.id !== id);
+    // Its files go with it.
+    db.attachments = db.attachments.filter((f) => !(f.owner_type === "note" && f.owner_id === id));
+    commit();
+    return wait(undefined);
   },
 
   async comment(id, raw) {
