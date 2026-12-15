@@ -241,7 +241,9 @@ test("on a forwarded request the monitoring officer and the CEO comment to each 
   await expect(ceoThread.getByText("الكلفة معقولة، وسبق أن طلبها الفريق.")).toBeVisible();
   await ceoThread.getByLabel("اكتب تعليقاً").fill("ابحثي عن عرضين آخرين أولاً.");
   await ceoThread.getByRole("button", { name: "علّق" }).click();
-  await expect(ceoThread.getByText("ابحثي عن عرضين آخرين أولاً.")).toBeVisible();
+  // Looked for in the list only: for a moment the writing box still holds the same words before it empties.
+  await expect(ceoThread.getByRole("list", { name: "التعليقات" }).getByText("ابحثي عن عرضين آخرين أولاً.")).toHaveCount(1);
+  await expect(ceoThread.getByLabel("اكتب تعليقاً")).toHaveValue("");
 
   // The person who asked sees the request, not the comments.
   await switchTo(/أحمد كريم/);
