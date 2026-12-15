@@ -1420,3 +1420,22 @@ form.file-drop[data-dropping] {
   unicode-bidi: plaintext;
   text-align: start;
 }
+
+/* The colour picker's rainbow bar (shared/ui/color-picker.tsx): a white ring for its thumb, like Discord's. */
+.hue-bar::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.3);
+}
+.hue-bar::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.3);
+}

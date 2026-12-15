@@ -8,7 +8,7 @@ export function HexField({ value, onChange, disabled }: { value: string; onChang
   const id = useId();
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
-  // The wheel or a quick pick changed it: show the new value.
+  // The colour square or a quick pick changed it: show the new value.
   if (value !== seen) {
     setSeen(value);
     setText(value);

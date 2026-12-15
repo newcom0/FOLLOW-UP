@@ -5,7 +5,7 @@ import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Button, ColorWheel, Field, Input, errorText, useToast } from "@/shared/ui";
+import { Button, ColorPicker, Field, Input, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
 import { canManageServer, SERVER_LIMITS as S, serverCan } from "../../rules";
 import { BANNERS, bannerBg, bannerInk, isCustomBanner, squareIcon } from "../../servers";
@@ -147,7 +147,7 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
   const file = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(server.name);
   const [banner, setBanner] = useState<ServerBanner>(server.banner);
-  // The last colour picked from the wheel, kept while a ready one is tried, so coming back to "Custom" finds it.
+  // The last colour picked on the square, kept while a ready one is tried, so coming back to "Custom" finds it.
   const [custom, setCustom] = useState<string>(isCustomBanner(server.banner) ? server.banner : "#5865f2");
   const pickCustom = (hex: string) => {
     setCustom(hex);
@@ -260,10 +260,10 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
             </div>
             {customOn && (
               <div className="mt-5 flex flex-wrap items-center gap-6 rounded-xl border border-line bg-card-2 p-4">
-                <ColorWheel value={custom} onChange={pickCustom} label={tr("عجلة الألوان", "Colour wheel")} />
+                <ColorPicker value={custom} onChange={pickCustom} label={tr("مربع الألوان", "Colour square")} />
                 <div className="flex flex-col gap-2">
                   <p className="text-sm font-medium">{tr("أي لون تريده", "Any colour you like")}</p>
-                  <p className="max-w-56 text-xs text-muted">{tr("اختره من العجلة، أو اكتب رمزه مثل #FFFFFF.", "Pick it on the wheel, or type its code such as #FFFFFF.")}</p>
+                  <p className="max-w-56 text-xs text-muted">{tr("اختره من المربع والشريط، أو اكتب رمزه مثل #FFFFFF.", "Pick it on the square and the bar, or type its code such as #FFFFFF.")}</p>
                   <HexField value={custom} onChange={pickCustom} />
                 </div>
               </div>

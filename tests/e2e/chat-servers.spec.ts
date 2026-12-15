@@ -72,7 +72,7 @@ test("the owner renames the server and picks a banner in its settings; Escape cl
   await expect(servers(page).getByRole("link", { name: "استوديو الحجز" })).toBeVisible();
 });
 
-test("the owner gives the server any colour, like Discord: the wheel's tile, a typed #FFFFFF, and its initials turn dark", async ({ page, isMobile }) => {
+test("the owner gives the server any colour, like Discord: the any-colour tile, a typed #FFFFFF, and its initials turn dark", async ({ page, isMobile }) => {
   test.skip(isMobile, "the settings are checked on a computer");
   await signInAs(page, /أحمد كريم/);
   await page.goto("/chat/c-1");
@@ -88,6 +88,35 @@ test("the owner gives the server any colour, like Discord: the wheel's tile, a t
   const tile = servers(page).getByRole("link", { name: "استوديو منصة الحجز" }).locator("span[style]").first();
   await expect(tile).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(tile).toHaveCSS("color", "rgb(17, 18, 20)");
+});
+
+test("the colour square and the rainbow bar, like Discord's: dragging past the square's top right corner gives the bar's pure colour (Ali, TSK-1105)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the settings are checked on a computer");
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/c-1");
+  await page.getByRole("button", { name: "استوديو منصة الحجز" }).first().click();
+  await page.getByRole("menuitem", { name: /إعدادات الخادم/ }).click();
+  await page.getByRole("radio", { name: "لون من اختيارك" }).click();
+  const hex = page.getByLabel("الرمز");
+  // The bar to green (hue 120), then the square's top right corner: the strongest, brightest green.
+  await page.getByRole("slider", { name: "درجة اللون" }).fill("120");
+  const square = page.getByRole("slider", { name: "مربع الألوان" });
+  const box = (await square.boundingBox())!;
+  // Dragged from the middle to beyond a corner: the square keeps the pointer and stops at its edge (its corners are
+  // rounded, so the very corner can't be clicked).
+  const drag = async (x: number, y: number) => {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await drag(box.x + box.width + 30, box.y - 30);
+  await expect(hex).toHaveValue("#00ff00");
+  // Its bottom left is black; the arrows step from there.
+  await drag(box.x - 30, box.y + box.height + 30);
+  await expect(hex).toHaveValue("#000000");
+  await square.press("Shift+ArrowUp");
+  await expect(hex).not.toHaveValue("#000000");
 });
 
 test("on a phone: the server's channels, then the channel with a way back", async ({ page }) => {

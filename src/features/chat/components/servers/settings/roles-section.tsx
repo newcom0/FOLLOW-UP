@@ -4,7 +4,7 @@ import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Button, ColorWheel, Field, Input, errorText, useToast } from "@/shared/ui";
+import { Button, ColorPicker, Field, Input, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../../api";
 import { canAppointAdmins, isAdminRole, ROLE_COLORS, roleColor, SERVER_LIMITS as S } from "../../../rules";
 import type { PresetRoleColor, RoleColor, RolePower, Server, ServerRole } from "../../../types";
@@ -197,7 +197,7 @@ function RoleEditor({ server, appoint, editing, onBack, onChanged }: { server: S
         <fieldset disabled={locked}>
           <legend className="mb-3 text-sm font-medium">{tr("لون الدور", "Role colour")}</legend>
           <div className="flex flex-wrap items-start gap-6">
-          <ColorWheel value={roleColor(color)} onChange={(hex) => setColor(hex as RoleColor)} disabled={locked} label={tr("عجلة الألوان", "Colour wheel")} />
+          <ColorPicker value={roleColor(color)} onChange={(hex) => setColor(hex as RoleColor)} disabled={locked} label={tr("مربع الألوان", "Colour square")} />
           <div className="flex min-w-52 flex-1 flex-col gap-4">
           {/* How a member's name will look, on a light and on a dark background. */}
           <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-line text-sm font-semibold">
