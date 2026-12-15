@@ -96,6 +96,8 @@ describe("moving a task", () => {
   });
 
   it("an approval request doesn't move it; approving and sending back do", async () => {
+    // A participant (not the person it is given to) still asks for approval (15 December 2026).
+    Object.assign(getDb().tasks.find((t) => t.code === "TSK-109")!, { assignee_id: 6, helper_ids: [5] });
     as(5); // Sara asks to mark her task done: it stays where it is
     const id = idOf("TSK-109");
     const before = getDb().tasks.find((t) => t.id === id)!.moved_at;

@@ -45,6 +45,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | Broadcast channels in chat (14 December 2026) | `POST /broadcasts`, `GET /broadcasts/discover`, `POST /broadcasts/:id/join`, `POST /broadcasts/:id/leave`, `PATCH`/`DELETE /broadcasts/:id`; the chat calls on `b-<id>` | 11f |
 | The ratings page (14 December 2026) | `GET /ratings`, `praise` on ratings, seven new `reason_type` values | 21.0 |
 | Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
+| The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
@@ -124,7 +125,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 5 | `POST` | `/projects/:projectId/tasks` | managers (§2) | Create a task |
 | 5 | `PATCH` | `/tasks/:id` | managers (§2) | Change a task |
 | 5 | `PUT` | `/tasks/:id/dependencies` | managers (§2) | The tasks it waits for (no loops) |
-| 4 | `POST` | `/tasks/:id/status` | managers, assignee | Move a task (may become an approval request) |
+| 4 | `POST` | `/tasks/:id/status` | managers, assignee, participants | Move a task (a participant's Done becomes an approval request) |
 | 4 | `POST` | `/tasks/:id/approval` | approvers (§2) | Approve or send back a completion |
 | 5 | `GET` | `/tasks/:taskId/comments` | see §2 | Comments |
 | 5 | `POST` | `/tasks/:taskId/comments` | takes part (§2) | Add a comment |
@@ -317,10 +318,11 @@ The server must filter, not only the pages:
 4. A `blocked`-family status without `blocked_reason` (spaces don't count) → 422 on `blocked_reason`.
    With one: save it on the task (≤ 300 letters) and log `blocked` with the reason as `note`.
 5. Leaving a blocked status clears `blocked_reason` and logs `unblocked`.
-6. A `done`-family status by someone who **may not approve**: the status does **not** change. Save
+6. A `done`-family status by someone who **may not approve** and is **not the task's assignee** (a participant): the status does **not** change. Save
    `approval = {state: "pending", from: <current status>, to: <the done status>, requested_by, requested_at}`,
    log `approval_requested`, and answer `outcome: "approval_requested"`.
-7. A `done`-family status by someone who **may** approve: move it, save `approval.state = "approved"` with
+7. A `done`-family status by someone who **may** approve, **or by the task's assignee** (`assignee_id`; Yasser, 15 December
+   2026: "anyone doing a task can move it how he wants"): move it, save `approval.state = "approved"` with
    `decided_by`/`decided_at`, and log `approved`.
 8. Moving a task with a pending request to any other non-done status cancels the request.
 

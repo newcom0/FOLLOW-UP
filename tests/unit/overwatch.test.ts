@@ -72,6 +72,8 @@ describe("Overwatch", () => {
   });
 
   it("an approved completion counts as finished; a move that isn't done doesn't", async () => {
+    // A participant (not the person it is given to) still asks for approval (15 December 2026).
+    Object.assign(getDb().tasks.find((t) => t.code === "TSK-109")!, { assignee_id: 6, helper_ids: [5] });
     as(6);
     await projects.watch(1, true);
     as(5);

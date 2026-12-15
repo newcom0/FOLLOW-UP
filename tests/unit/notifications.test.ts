@@ -56,6 +56,8 @@ describe("tasks", () => {
   });
 
   it("an approval request reaches the PM and the team leaders; the decision reaches the person who asked", async () => {
+    // A participant (not the person it is given to) still asks for approval (15 December 2026).
+    Object.assign(getDb().tasks.find((t) => t.code === "TSK-109")!, { assignee_id: 6, helper_ids: [5] });
     as(5);
     await tasks.moveTask(idOf("TSK-109"), { status: "completed" });
     expect(newFor(2)).toContain("approval_requested");

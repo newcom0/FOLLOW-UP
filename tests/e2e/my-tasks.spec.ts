@@ -49,23 +49,21 @@ test("a project's pill in the summary opens the project's board", async ({ page 
   await expect(page.getByRole("heading", { level: 1, name: /منصة الحجز الإلكتروني/ })).toBeVisible();
 });
 
-test("a completion that waits for approval counts as in review, and the task stays open", async ({ page }) => {
+test("Sara marks her own task done: it is done at once, no approval, and her summary counts it (15 December 2026)", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/my-tasks");
-  const review = tiles(page).filter({ hasText: "قيد المراجعة" });
-  await expect(review).toHaveText(/^0\s*قيد المراجعة$/);
+  await expect(tiles(page).filter({ hasText: "مهام مفتوحة" })).toHaveText(/^2\s*مهام مفتوحة/);
 
-  // Sara asks to mark TSK-109 done: an employee's "done" becomes an approval request.
+  // TSK-109 is given to Sara: she moves it as she wants, done included.
   await page.getByRole("link", { name: /TSK-109/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "صفحة إعلانات الشركة" })).toBeVisible();
   await page.getByLabel("الحالة").selectOption({ label: "مكتملة" });
-  await expect(page.getByText("أُرسل طلب اعتماد الإكمال إلى مدير القسم.")).toBeVisible();
+  await expect(page.getByLabel("الحالة")).toHaveValue("completed");
+  await expect(page.getByText("أُرسل طلب اعتماد الإكمال إلى مدير القسم.")).toHaveCount(0);
 
   await page.goto("/my-tasks");
-  await expect(review).toHaveText(/^1\s*قيد المراجعة\s*بانتظار الاعتماد: 1$/);
-  // Until the department manager approves, nothing is done yet.
-  await expect(tiles(page).filter({ hasText: "مهام مفتوحة" })).toHaveText(/^2\s*مهام مفتوحة/);
-  await expect(page.getByRole("img", { name: "المنجز: 0 من 2 (0%)" })).toBeVisible();
+  await expect(tiles(page).filter({ hasText: "مهام مفتوحة" })).toHaveText(/^1\s*مهام مفتوحة/);
+  await expect(page.getByRole("img", { name: "المنجز: 1 من 2 (50%)" })).toBeVisible();
 });
 
 test("the summary speaks English, left to right, and fits the screen", async ({ page }) => {

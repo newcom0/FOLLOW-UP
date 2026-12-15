@@ -43,14 +43,17 @@ describe("planMove", () => {
     expect(planMove(ali, booking, t, "blocked", "بانتظار الخادم")).toBe("move");
   });
 
-  it("turns 'done' into an approval request for someone who may not approve", () => {
-    expect(planMove(ali, booking, t, "completed")).toBe("request_approval");
+  it("the person it is given to moves it as they want, done included; a participant asks for approval (15 December 2026)", () => {
+    expect(planMove(ali, booking, t, "completed")).toBe("move");
+    expect(planMove(ali, booking, { ...t, assignee_id: 5, helper_ids: [6] }, "completed")).toBe("request_approval");
     expect(planMove(user(2), booking, t, "completed")).toBe("move");
   });
 
   it("does nothing twice: the same status, or the same pending request", () => {
     expect(planMove(ali, booking, t, "new")).toBe("same");
-    expect(planMove(ali, booking, task("TSK-099"), "completed")).toBe("same"); // already waiting
+    const waiting = task("TSK-099");
+    const asker = user(waiting.approval!.requested_by);
+    expect(planMove(asker, booking, { ...waiting, assignee_id: 5, helper_ids: [asker.id] }, waiting.approval!.to)).toBe("same"); // already waiting
   });
 
   it("refuses others and unknown statuses", () => {
