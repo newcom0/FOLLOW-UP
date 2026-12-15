@@ -46,7 +46,7 @@ test("the PM saves a project as a template, and a new project starts from a temp
   await page.getByRole("button", { name: "مشروع جديد" }).click();
   const dialog = page.getByRole("dialog", { name: "مشروع جديد" });
   await dialog.getByLabel("ابدأ من قالب (اختياري)").selectOption({ label: "تطبيق جوال" });
-  await expect(dialog.getByText(/من القالب «تطبيق جوال»: 7 حالات، 3 مراحل، 5 مهام/)).toBeVisible();
+  await expect(dialog.getByText(/من القالب «تطبيق جوال»: 8 حالات، 3 مراحل، 5 مهام/)).toBeVisible();
   await dialog.getByLabel("اسم المشروع").fill("تطبيق التوصيل");
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
   // The deadline is optional: tick its box first (14 December 2026).
