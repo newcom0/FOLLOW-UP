@@ -1,6 +1,7 @@
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button, Dialog, Field, Input, OptionalDateField, PeoplePicker, PRIORITY, Select, Textarea, errorText, useToast } from "@/shared/ui";
+import { FilePicker, MAX_TASK_FILES, uploadFiles } from "@/features/attachments";
 import { isClosed, type Project, type Sprint } from "@/features/projects";
 import { ApiError } from "@/shared/api";
 import type { Priority, User } from "@/shared/api/types";
@@ -78,6 +79,8 @@ export function TaskForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Files to attach (TSK-1060): chosen or dropped on the form, uploaded once the task is saved.
+  const [files, setFiles] = useState<File[]>([]);
   // Who can be given the task: anyone active except the system admin. The project's members come first. A member who
   // is not a manager (an employee adding a task) chooses only from the people already in the project.
   const isIn = (u: User) => u.id === project.pm_id || project.member_ids.includes(u.id);
@@ -106,6 +109,7 @@ export function TaskForm({
       setHelpersOpen(!!task?.helper_ids?.length);
       setErrors({});
       setFormError(undefined);
+      setFiles([]);
     }
   }
 
@@ -154,7 +158,10 @@ export function TaskForm({
           status: v.status,
         });
       }
+      // The task exists now: its files go up one by one. One that fails doesn't undo the task; the person is told.
+      const failed = files.length ? await uploadFiles({ type: "task", id: saved.id }, files) : [];
       toast(task ? tr("حُفظت التعديلات.", "Changes saved.") : tr(`أُضيفت المهمة ${saved.code}.`, `Task ${saved.code} added.`));
+      if (failed.length) toast(tr(`لم يُرفع: ${failed.join("، ")}. أرفقه من صفحة المهمة.`, `Not uploaded: ${failed.join(", ")}. Attach it from the task's page.`), "danger");
       // A server that doesn't keep participants yet gives the task back without them: say so, rather than lose them quietly.
       if (v.helper_ids.length && !saved.helper_ids?.length) {
         toast(tr("لم يحفظ الخادم المشاركين بعد: سيُحفظون حين يدعمهم.", "The server doesn't keep participants yet: they'll be saved once it does."), "info");
@@ -209,6 +216,14 @@ export function TaskForm({
             onChange={(e) => set("description", e.target.value)}
           />
         </Field>
+
+        {/* The picker has its own label (its button); this heading names the group. */}
+        <div role="group" aria-labelledby="task-files-title" className="flex flex-col gap-1.5">
+          <p id="task-files-title" className="text-sm font-medium">
+            {task ? tr("ملفات تُضاف إلى المهمة", "Files to add to the task") : tr("المرفقات", "Attachments")}
+          </p>
+          <FilePicker files={files} onChange={setFiles} disabled={busy} max={MAX_TASK_FILES} />
+        </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
