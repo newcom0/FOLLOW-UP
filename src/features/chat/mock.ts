@@ -14,6 +14,7 @@ import { isImage } from "@/features/attachments";
 import { BROADCAST_LIMITS as B, canManageBroadcast, canUseBroadcasts, keepBroadcastAdmins } from "./rules";
 import { canAppointAdmins, isAdminRole, isServerAdmin, canCreateServer, canManageServer, channelName, customReaction, emojiName, permissionsOf, isRoleColor, SERVER_EMOJI, SERVER_LIMITS as S } from "./rules";
 import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
+import { isServerBanner } from "./servers";
 import type { Channel, ChatKey, ChatRead, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, RolePower, Shared } from "./types";
 import { DEMO_GIFS } from "./gifs-demo";
 import { matches } from "@/shared/lib/utils";
@@ -97,7 +98,6 @@ function conversation(key: ChatKey, userId: number): Conversation {
 
 // ───────────── Servers (docs/backend.md section 11b) ─────────────
 
-const BANNERS: ServerBanner[] = ["night", "rose", "red", "orange", "yellow", "violet", "sky", "mint", "olive"];
 type StoredServer = ReturnType<typeof getDb>["servers"][number];
 
 /** A server this person can open: they are in it, or they are the CEO. Otherwise like a server that doesn't exist. */
@@ -563,7 +563,7 @@ export const chatMock: ChatApi = {
     requireFeature(user, "chat");
     if (!canCreateServer(user)) return fail(403, "FORBIDDEN", "ينشئ الخوادم قادة الفرق ومن فوقهم وموظف المتابعة.", "Team leaders and above, and the monitoring officer, make servers.");
     const name = checkServerName("name", input.name ?? "", S.name);
-    const banner = input.banner && BANNERS.includes(input.banner) ? input.banner : "night";
+    const banner: ServerBanner = input.banner && isServerBanner(input.banner) ? (input.banner.toLowerCase() as ServerBanner) : "night";
     const db = getDb();
     const server = { id: ++db.seq.server, name, banner, owner_id: user.id, member_ids: [user.id], created_at: nowIso(), access: "invite" as const, rules: [], everyone: [], member_roles: {}, joined: { [user.id]: nowIso() } };
     db.servers.push(server);
@@ -584,8 +584,8 @@ export const chatMock: ChatApi = {
     const before = { name: server.name, banner: server.banner, access: server.access };
     if (change.name !== undefined) server.name = checkServerName("name", change.name, S.name);
     if (change.banner !== undefined) {
-      if (!BANNERS.includes(change.banner)) invalid("banner", "لون غير معروف.", "Unknown colour.");
-      server.banner = change.banner;
+      if (!isServerBanner(change.banner)) invalid("banner", "لون غير معروف: اسم لون أو #rrggbb.", "Unknown colour: a colour's name or #rrggbb.");
+      server.banner = change.banner.toLowerCase() as ServerBanner;
     }
     if (change.access !== undefined) {
       if (!ACCESS.includes(change.access)) invalid("access", "طريقة دخول غير معروفة.", "Unknown access.");

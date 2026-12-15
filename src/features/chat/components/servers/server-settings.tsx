@@ -1,20 +1,21 @@
-import { Ban, Check, DoorOpen, Inbox, ScrollText, Shield, Smile, Trash2, UserRound, Users, X } from "lucide-react";
+import { Ban, Check, DoorOpen, Inbox, Pipette, ScrollText, Shield, Smile, Trash2, UserRound, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Button, Field, Input, errorText, useToast } from "@/shared/ui";
+import { Button, ColorWheel, Field, Input, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
 import { canManageServer, SERVER_LIMITS as S, serverCan } from "../../rules";
-import { BANNERS, bannerBg, squareIcon } from "../../servers";
+import { BANNERS, bannerBg, bannerInk, isCustomBanner, squareIcon } from "../../servers";
 import type { Server, ServerBanner } from "../../types";
 import { ServerIcon } from "./server-icon";
 import { AccessSection } from "./settings/access-section";
 import { AuditSection } from "./settings/audit-section";
 import { BansSection } from "./settings/bans-section";
 import { EmojiSection } from "./settings/emoji-section";
+import { HexField } from "./settings/hex-field";
 import { MembersSection } from "./settings/members-section";
 import { RequestsSection } from "./settings/requests-section";
 import { RolesSection } from "./settings/roles-section";
@@ -146,6 +147,13 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
   const file = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(server.name);
   const [banner, setBanner] = useState<ServerBanner>(server.banner);
+  // The last colour picked from the wheel, kept while a ready one is tried, so coming back to "Custom" finds it.
+  const [custom, setCustom] = useState<string>(isCustomBanner(server.banner) ? server.banner : "#5865f2");
+  const pickCustom = (hex: string) => {
+    setCustom(hex);
+    setBanner(hex as ServerBanner);
+  };
+  const customOn = isCustomBanner(banner);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const dirty = name.trim() !== server.name || banner !== server.banner;
@@ -212,7 +220,8 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
             <p aria-hidden="true" className="mb-3 font-semibold">
               {tr("الغلاف", "Banner")}
             </p>
-            <div role="radiogroup" aria-label={tr("لون الغلاف", "Banner colour")} className="grid grid-cols-3 gap-3">
+            <p className="-mt-2 mb-3 text-sm text-muted">{tr("لون خادمك في غلافه، وخلف حروف اسمه حين لا تكون له صورة.", "Your server's colour, in its banner and behind its initials when it has no icon.")}</p>
+            <div role="radiogroup" aria-label={tr("لون الغلاف", "Banner colour")} className="grid grid-cols-5 gap-2.5">
               {BANNERS.map((b) => (
                 <button
                   key={b.key}
@@ -222,7 +231,7 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
                   aria-label={tr(b.ar, b.en)}
                   onClick={() => setBanner(b.key)}
                   style={{ background: b.bg }}
-                  className={cn("relative h-14 rounded-lg ring-offset-2 ring-offset-card transition-shadow", banner === b.key ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-line-strong")}
+                  className={cn("relative h-12 rounded-lg ring-offset-2 ring-offset-card transition-shadow", banner === b.key ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-line-strong")}
                 >
                   {banner === b.key && (
                     <span className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-white text-black">
@@ -231,7 +240,34 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
                   )}
                 </button>
               ))}
+              {/* Any colour, like Discord's last tile: it shows the colour picked last, with a dropper on it. */}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={customOn}
+                aria-label={tr("لون من اختيارك", "A colour of your choice")}
+                onClick={() => setBanner(custom as ServerBanner)}
+                style={{ background: custom, color: bannerInk(custom as ServerBanner) }}
+                className={cn("relative flex h-12 items-center justify-center rounded-lg border border-line ring-offset-2 ring-offset-card transition-shadow", customOn ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-line-strong")}
+              >
+                <Pipette size={17} aria-hidden="true" />
+                {customOn && (
+                  <span className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-white text-black shadow-sm">
+                    <Check size={13} aria-hidden="true" />
+                  </span>
+                )}
+              </button>
             </div>
+            {customOn && (
+              <div className="mt-5 flex flex-wrap items-center gap-6 rounded-xl border border-line bg-card-2 p-4">
+                <ColorWheel value={custom} onChange={pickCustom} label={tr("عجلة الألوان", "Colour wheel")} />
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm font-medium">{tr("أي لون تريده", "Any colour you like")}</p>
+                  <p className="max-w-56 text-xs text-muted">{tr("اختره من العجلة، أو اكتب رمزه مثل #FFFFFF.", "Pick it on the wheel, or type its code such as #FFFFFF.")}</p>
+                  <HexField value={custom} onChange={pickCustom} />
+                </div>
+              </div>
+            )}
           </fieldset>
         </div>
         {/* The preview card: the banner, the picture, the name and its people, like Discord's. */}

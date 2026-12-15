@@ -72,6 +72,24 @@ test("the owner renames the server and picks a banner in its settings; Escape cl
   await expect(servers(page).getByRole("link", { name: "استوديو الحجز" })).toBeVisible();
 });
 
+test("the owner gives the server any colour, like Discord: the wheel's tile, a typed #FFFFFF, and its initials turn dark", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the settings are checked on a computer");
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/c-1");
+  await page.getByRole("button", { name: "استوديو منصة الحجز" }).first().click();
+  await page.getByRole("menuitem", { name: /إعدادات الخادم/ }).click();
+  await page.getByRole("radio", { name: "لون من اختيارك" }).click();
+  await expect(page.getByRole("radio", { name: "لون من اختيارك" })).toHaveAttribute("aria-checked", "true");
+  await page.getByLabel("الرمز").fill("#FFFFFF");
+  await page.getByRole("button", { name: "احفظ التغييرات" }).click();
+  await expect(page.getByRole("region", { name: "تغييرات غير محفوظة" })).toBeHidden();
+  await page.keyboard.press("Escape");
+  // The server's tile in the list: white, with dark initials so they still read.
+  const tile = servers(page).getByRole("link", { name: "استوديو منصة الحجز" }).locator("span[style]").first();
+  await expect(tile).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(tile).toHaveCSS("color", "rgb(17, 18, 20)");
+});
+
 test("on a phone: the server's channels, then the channel with a way back", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await signInAs(page, /سارة علي/);
