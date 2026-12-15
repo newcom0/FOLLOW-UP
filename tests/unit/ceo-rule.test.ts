@@ -76,6 +76,7 @@ const CHECKS: Record<string, () => boolean> = {
   canAddNoteFiles: () => monitoring.canAddNoteFiles(ceo, { author_id: 3, kind: "request" }),
   canSendToCeo: () => monitoring.canSendToCeo(ceo, { author_id: 3 }),
   canTriageRequests: () => monitoring.canTriageRequests(ceo),
+  canDiscussRequest: () => monitoring.canDiscussRequest(ceo, { kind: "request", sent_at: "2026-12-15T08:00:00Z" }),
   canShareNote: () => monitoring.canShareNote(ceo, { author_id: 3, kind: "report" }),
   canUseCeoInbox: () => monitoring.canUseCeoInbox(ceo),
   // performance
@@ -123,6 +124,9 @@ const CHECKS: Record<string, () => boolean> = {
 /** Rules the CEO is meant to fail, each with the client's reason. Nothing else may be added here. */
 const EXCEPTIONS: Record<string, () => boolean> = {
   canSendRequests: () => monitoring.canSendRequests(ceo),
+  // The CEO sends no requests, so there is none of his to change or delete (the monitoring officer's own, 15 December 2026).
+  canEditRequest: () => monitoring.canEditRequest(ceo, { kind: "request", author_id: ceo.id }),
+  canDeleteRequest: () => monitoring.canDeleteRequest(ceo, { kind: "request", author_id: ceo.id }),
 };
 
 /** The names of every exported `can…` rule in the features' rules.ts and in shared/lib/access.ts. */

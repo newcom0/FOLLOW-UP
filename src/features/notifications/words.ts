@@ -52,6 +52,7 @@ export const KIND_WORDS: Record<NotificationKind, { ar: string; en: string; hint
   bug_late: { ar: "تأخر إصلاح مشكلة", en: "A bug fix is late", hint_ar: "للمطور ومدير القسم بعد الموعد المتوقع.", hint_en: "For the developer and the department manager, after the expected day." },
   announcement: { ar: "إعلان جديد من الإدارة", en: "A new announcement", hint_ar: "عند نشر إعلان لكل الشركة.", hint_en: "When the management posts one for everyone." },
   note_sent: { ar: "وارد من المتابعة والطلبات", en: "Notes and requests sent to you", hint_ar: "عند إرسال تقرير أو ملاحظة أو مشكلة إليك، أو طلب ينتظر مسؤول المتابعة.", hint_en: "When a report, feedback or a problem is sent to you, or a request waits for the monitoring officer." },
+  note_comment: { ar: "تعليق على طلب", en: "A comment on a request", hint_ar: "بين مسؤول المتابعة والمدير التنفيذي، على الطلبات.", hint_en: "Between the monitoring officer and the CEO, on requests." },
   note_answered: { ar: "رد على ما أرسلته", en: "An answer to what you sent", hint_ar: "عند رد المدير التنفيذي أو مسؤول المتابعة على ما أرسلته.", hint_en: "When the CEO or the monitoring officer answers what you sent." },
   person_rated: { ar: "تقييم سريع لك", en: "A quick rating of you", hint_ar: "عند تقييمك تقييماً سريعاً غير خاص.", hint_en: "When someone gives you a quick rating that isn't private." },
   rating_given: { ar: "تقييمات مسؤولة المتابعة", en: "Monitoring's ratings", hint_ar: "للمدير التنفيذي: كل تقييم سريع تعطيه مسؤولة المتابعة لفريق أو شخص.", hint_en: "For the CEO: every quick rating the monitoring officer gives a team or a person." },
@@ -138,6 +139,8 @@ export function notificationText(n: Notification, fmt: Fmt, people: Map<number, 
       return tr(`${who} أرسل إليك: ${d.title ?? ""}`, `${who} sent you: ${d.title ?? ""}`);
     case "note_answered":
       return tr(`${who} ردّ على: ${d.title ?? ""}`, `${who} answered: ${d.title ?? ""}`);
+    case "note_comment":
+      return tr(`${who} علّق على الطلب: ${d.title ?? ""}`, `${who} commented on the request: ${d.title ?? ""}`);
     case "person_rated": {
       const [ar, en] = scoreWords[d.score ?? ""] ?? ["-", "-"];
       return tr(`${who} قيّمك تقييماً سريعاً: ${ar} (${d.score ?? "-"} من 5)`, `${who} gave you a quick rating: ${en} (${d.score ?? "-"} of 5)`);
@@ -195,6 +198,8 @@ export function notificationLink(n: Notification, viewer?: Pick<User, "id" | "ro
   // A request waiting for the monitoring officer opens her queue; a note sent to me opens what I received.
   if (n.kind === "note_sent") return n.data.queue === "monitor" ? "/monitoring?show=requests" : n.data.queue === "received" ? "/requests?tab=received" : "/inbox";
   if (n.kind === "note_answered") return n.data.note_kind === "request" ? "/requests" : "/monitoring";
+  // A comment on a request: the CEO reads it in her inbox, the monitoring officer in her requests.
+  if (n.kind === "note_comment") return n.data.queue === "monitor" ? "/monitoring?show=requests" : "/inbox";
   if (n.kind === "account_locked") return "/admin/security#locked";
   if (n.kind === "person_rated") return `/performance/${n.user_id}#ratings`;
   if ((n.kind === "team_rated" || n.kind === "team_joined") && n.team_id) return `/teams/${n.team_id}`;

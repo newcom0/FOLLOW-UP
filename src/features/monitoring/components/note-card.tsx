@@ -7,7 +7,9 @@ import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { NoteFiles } from "@/features/attachments";
 import { MaybeLink, Pill, PrintButton } from "@/shared/ui";
+import { canDiscussRequest } from "../rules";
 import type { MonitorNote, ReportFacts } from "../types";
+import { RequestComments } from "./request-comments";
 import { KIND } from "./note-dialog";
 
 const KIND_ICON = { report: FileText, feedback: MessageSquareHeart, problem: TriangleAlert, request: HandHelping };
@@ -64,7 +66,7 @@ export function NoteCard({
   open?: boolean;
   onToggle?: () => void;
 }) {
-  const { tr, lang, ago } = useFmt();
+  const { tr, lang, ago, dateTime } = useFmt();
   const Icon = KIND_ICON[note.kind];
   const AboutIcon = ABOUT_ICON[note.about.type];
   const about = note.about.type === "general" ? tr("عام", "General") : lang === "en" && note.about.label_en ? note.about.label_en : note.about.label;
@@ -96,6 +98,8 @@ export function NoteCard({
         <span className="ms-auto">
           {author && `${author} · `}
           {ago(note.sent_at ?? note.created_at)}
+          {/* Changed by its writer after sending (the CEO sees it too). */}
+          {note.edited_at && <span title={dateTime(note.edited_at)}>{tr(" · عُدّل", " · edited")}</span>}
         </span>
         <PrintButton compact target={() => box.current} className={inner} />
       </header>
@@ -185,6 +189,7 @@ export function NoteCard({
           </p>
         </div>
       )}
+      {open && viewer && canDiscussRequest(viewer, note) && <RequestComments note={note} />}
       {(state || actions) && (
         <footer className="relative flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
           {state ? (
