@@ -337,7 +337,12 @@ export function Composer({
         {voiceState === "recording" ? tr("بدأ التسجيل", "Recording started") : voiceState === "preview" && rec.take ? tr(`التسجيل جاهز، مدته ${spokenDuration(rec.take.duration_s, "ar")}`, `Recording ready, ${spokenDuration(rec.take.duration_s, "en")}`) : ""}
       </p>
       {/* One bar, like Discord's: the buttons, the text and the send button (or the microphone) inside it. */}
-      <div className="relative flex items-end gap-1 rounded-xl border border-line bg-card-2 p-1 transition-colors focus-within:border-accent/60 focus-within:bg-card">
+      {/*
+        The writing box (TSK-1058, 15 December 2026: "more room to write"): the text takes the whole width on top and
+        grows up to 16 lines; the buttons sit on a slim row under it, the send (or mic) button at the far end. Done with
+        wrapping (the text is first and full width), so the voice bars still fill one row when recording.
+      */}
+      <div className="relative flex flex-wrap items-end gap-x-0.5 rounded-2xl border border-line bg-card-2 p-1.5 transition-colors focus-within:border-accent/60 focus-within:bg-card">
         {emojiList.length > 0 && (
           <ul role="listbox" aria-label={tr(`رموز الخادم المطابقة لـ :${emojiTyped}`, `Server emoji matching :${emojiTyped}`)} className="absolute start-0 bottom-full z-10 mb-1 w-64 rounded-xl border border-line bg-card p-1 shadow-lg">
             <li aria-hidden="true" className="px-2 pt-1 pb-1.5 text-[11px] font-semibold text-muted">
@@ -465,11 +470,12 @@ export function Composer({
                   setEmojiTyped(null);
                 }
               }}
-              className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent field-sizing-content px-2 py-2.5 text-sm outline-none placeholder:text-faint"
+              className="order-first max-h-[min(24rem,45vh)] min-h-12 min-w-0 basis-full resize-none bg-transparent field-sizing-content px-2.5 pt-2.5 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-faint"
             />
           </>
         )}
         {voiceState === "preview" ? null : showMic ? (
+          <span className="ms-auto flex">
           <MicButton
             key="mic"
             rec={rec}
@@ -480,8 +486,9 @@ export function Composer({
             }}
             onDrag={setDrag}
           />
+          </span>
         ) : (
-          <IconButton key="send" label={tr("أرسل", "Send")} onClick={send} disabled={busy || (!text.trim() && !attached.length)} className="size-10 shrink-0 rounded-full bg-accent text-on-accent shadow-sm hover:bg-accent-hover disabled:opacity-50">
+          <IconButton key="send" label={tr("أرسل", "Send")} onClick={send} disabled={busy || (!text.trim() && !attached.length)} className="ms-auto size-10 shrink-0 rounded-full bg-accent text-on-accent shadow-sm hover:bg-accent-hover disabled:opacity-50">
             <Send size={17} aria-hidden="true" className="rtl:-scale-x-100" />
           </IconButton>
         )}
