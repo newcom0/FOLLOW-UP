@@ -20,10 +20,17 @@ export function HistoryButtons({ className }: { className?: string }) {
   useEffect(() => {
     const nav = navigationApi();
     if (!nav) return;
-    const update = () => setCan({ back: nav.canGoBack, forward: nav.canGoForward });
-    update();
+    let alive = true;
+    const read = () => alive && setCan({ back: nav.canGoBack, forward: nav.canGoForward });
+    read();
+    // Next.js changes the address inside React's insertion step, where a state update is not allowed ("useInsertionEffect
+    // must not schedule updates"): read the history a moment later, once that step is over.
+    const update = () => queueMicrotask(read);
     nav.addEventListener("currententrychange", update);
-    return () => nav.removeEventListener("currententrychange", update);
+    return () => {
+      alive = false;
+      nav.removeEventListener("currententrychange", update);
+    };
   }, []);
 
   const button = "flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-chip hover:text-text disabled:pointer-events-none disabled:opacity-35";
