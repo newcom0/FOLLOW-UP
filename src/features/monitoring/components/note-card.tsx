@@ -7,7 +7,9 @@ import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { NoteFiles } from "@/features/attachments";
 import { MaybeLink, Pill, PrintButton } from "@/shared/ui";
+import { canDiscussRequest } from "../rules";
 import type { MonitorNote, ReportFacts } from "../types";
+import { RequestComments } from "./request-comments";
 import { KIND } from "./note-dialog";
 
 const KIND_ICON = { report: FileText, feedback: MessageSquareHeart, problem: TriangleAlert, request: HandHelping };
@@ -185,6 +187,7 @@ export function NoteCard({
           </p>
         </div>
       )}
+      {open && viewer && canDiscussRequest(viewer, note) && <RequestComments note={note} />}
       {(state || actions) && (
         <footer className="relative flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
           {state ? (

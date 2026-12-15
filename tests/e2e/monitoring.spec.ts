@@ -202,3 +202,52 @@ test("the monitoring officer sends the CEO a request with a file; the CEO opens 
   await inbox.getByRole("button", { name: "ميزانية الربع القادم" }).click();
   await expect(inbox.getByRole("link", { name: /الميزانية\.csv/ })).toHaveAttribute("download", "الميزانية.csv");
 });
+
+test("on a forwarded request the monitoring officer and the CEO comment to each other; the person who asked doesn't see it (15 December 2026)", async ({ page }) => {
+  test.setTimeout(90_000);
+  const switchTo = async (who: RegExp) => {
+    await page.getByRole("button", { name: /حسابي/ }).click();
+    await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+    await page.getByRole("button", { name: who }).click();
+    await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  };
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/requests");
+  await page.getByRole("button", { name: "طلب جديد" }).click();
+  await page.getByLabel("الموضوع").fill("تدريب");
+  await page.getByLabel("العنوان").fill("دورة تدريبية للفريق");
+  await page.getByLabel("الطلب").fill("دورة في الاختبارات الآلية للفريق كله.");
+  await page.getByRole("button", { name: "أرسل الطلب" }).click();
+  await expect(page.getByRole("list", { name: "طلباتي" }).getByText("دورة تدريبية للفريق")).toBeVisible();
+
+  // The monitoring officer sends it on, then comments on it.
+  await switchTo(/هدى ناصر/);
+  await page.goto("/monitoring?show=requests");
+  const card = page.getByRole("list", { name: "الطلبات الواردة" }).getByRole("article").filter({ hasText: "دورة تدريبية للفريق" });
+  await expect(card.getByRole("region", { name: /تعليقات المتابعة/ })).toHaveCount(0); // not while it waits with her
+  await card.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  const thread = card.getByRole("region", { name: /تعليقات المتابعة/ });
+  await thread.getByLabel("اكتب تعليقاً").fill("الكلفة معقولة، وسبق أن طلبها الفريق.");
+  await thread.getByRole("button", { name: "علّق" }).click();
+  await expect(thread.getByRole("list", { name: "التعليقات" }).getByText("الكلفة معقولة")).toBeVisible();
+
+  // The CEO reads it in her inbox and answers in the thread.
+  await switchTo(/مريم العبيدي/);
+  await page.goto("/inbox");
+  const inbox = page.getByRole("list", { name: "ملاحظات المتابعة" });
+  await inbox.getByRole("button", { name: "دورة تدريبية للفريق" }).click();
+  const ceoThread = inbox.getByRole("region", { name: /تعليقات المتابعة/ });
+  await expect(ceoThread.getByText("الكلفة معقولة، وسبق أن طلبها الفريق.")).toBeVisible();
+  await ceoThread.getByLabel("اكتب تعليقاً").fill("ابحثي عن عرضين آخرين أولاً.");
+  await ceoThread.getByRole("button", { name: "علّق" }).click();
+  await expect(ceoThread.getByText("ابحثي عن عرضين آخرين أولاً.")).toBeVisible();
+
+  // The person who asked sees the request, not the comments.
+  await switchTo(/أحمد كريم/);
+  await page.goto("/requests");
+  const mine = page.getByRole("list", { name: "طلباتي" });
+  await mine.getByRole("button", { name: "دورة تدريبية للفريق" }).click();
+  await expect(page.getByText("ابحثي عن عرضين آخرين أولاً.")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /تعليقات المتابعة/ })).toHaveCount(0);
+});

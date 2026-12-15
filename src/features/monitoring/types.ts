@@ -50,8 +50,24 @@ export interface MonitorNote {
   monitor_reply?: string;
   triaged_by?: number;
   triaged_at?: string;
+  /**
+   * Requests only: the comments between the monitoring officer and the CEO (the monitor, 15 December 2026: "comments in
+   * the requests section, with Dr. Ali"). Only they two see them, not the person who asked (like `forward_note`).
+   */
+  comments?: NoteComment[];
   /** Anyone else she chose to send the note to (besides the CEO), with when each one opened it. */
   shared_with?: { id: number; label: string; label_en?: string; at: string; seen_at?: string }[];
+}
+
+/** One comment on a request. */
+export interface NoteComment {
+  id: number;
+  author_id: number;
+  /** The writer's name, copied when written. */
+  label: string;
+  label_en?: string;
+  body: string;
+  created_at: string;
 }
 
 /** A period of days, both ends included ("YYYY-MM-DD"). */

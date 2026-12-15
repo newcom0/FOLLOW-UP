@@ -60,7 +60,7 @@ export interface NotificationData {
   person_id?: number;
   person_name?: string;
   person_name_en?: string;
-  /** note_sent: whose queue it lands in: "monitor" (a request waiting for the monitoring officer) or "received" (a note sent to me); none: the CEO's inbox. */
+  /** note_sent and note_comment: whose queue it lands in (note_comment: "monitor" for the monitoring officer, none for the CEO): "monitor" (a request waiting for the monitoring officer) or "received" (a note sent to me); none: the CEO's inbox. */
   queue?: "monitor" | "received";
 }
 

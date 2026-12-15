@@ -27,6 +27,7 @@ export type NotificationKind =
   | "github_pr_merged"
   | "note_sent"
   | "note_answered"
+  | "note_comment"
   | "team_rated"
   | "rating_given"
   | "person_rated"
@@ -62,6 +63,7 @@ export const NOTIFICATION_KINDS: NotificationKind[] = [
   "github_pr_merged",
   "note_sent",
   "note_answered",
+  "note_comment",
   "team_rated",
   "rating_given",
   "person_rated",

@@ -282,3 +282,36 @@ describe("the report builder", () => {
     expect(againstPlan({ completion: 0.3, planned: 0.5 })).toBe("behind");
   });
 });
+
+describe("comments on requests (15 December 2026)", () => {
+  const ask = () => api.create({ kind: "request", subject: "إجازة", title: "إجازة يومين", body: "أحتاج إجازة يومي الأحد والإثنين.", about: { type: "general" } });
+
+  it("the monitoring officer and the CEO comment on a request; each hears the other; the employee never sees them", async () => {
+    as(5);
+    const r = await ask();
+    as(3);
+    // Not while it waits with her: the CEO can't open it yet.
+    expect((await fails(api.comment(r.id, "مبكر")))?.status).toBe(403);
+    await api.forwardRequest(r.id);
+    const c1 = await api.comment(r.id, "  ما رأيك؟ أنصح بالموافقة.  ");
+    expect(c1.comments).toMatchObject([{ author_id: 3, label: "هدى ناصر", body: "ما رأيك؟ أنصح بالموافقة." }]);
+    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 1, kind: "note_comment", actor_id: 3 });
+    as(1);
+    const c2 = await api.comment(r.id, "موافقة، أخبريها.");
+    expect(c2.comments?.map((c) => c.author_id)).toEqual([3, 1]);
+    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 3, kind: "note_comment", actor_id: 1, data: { queue: "monitor" } });
+    expect((await fails(api.comment(r.id, "   ")))?.errors?.body).toBeTruthy();
+    // The employee still sees the request, without the comments, and can't comment.
+    as(5);
+    expect((await fails(api.comment(r.id, "متى؟")))?.status).toBe(403);
+    const mine = (await api.notes()).find((n) => n.id === r.id)!;
+    expect(mine.comments).toBeUndefined();
+  });
+
+  it("only on requests: not on reports or feedback", async () => {
+    as(3);
+    const report = await api.create({ kind: "report", title: "تقرير الأسبوع", body: "كل شيء على ما يرام.", about: { type: "general" } });
+    expect(rules.canDiscussRequest({ role: "monitor" }, report)).toBe(false);
+    expect((await fails(api.comment(report.id, "x")))?.status).toBe(403);
+  });
+});

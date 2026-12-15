@@ -6,7 +6,7 @@ import { notify } from "@/mock/notify";
 import { requireFeature } from "@/mock/site";
 import { today } from "@/shared/lib/utils";
 import type { MonitoringApi } from "./api";
-import { canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L } from "./rules";
+import { canDiscussRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L } from "./rules";
 import { countReport } from "./report";
 import type { MonitorNote, NoteAbout, ReportPeriod } from "./types";
 
@@ -36,6 +36,14 @@ function shareTo(note: MonitorNote, ids: number[], actorId: number) {
     added.push(u.id);
   }
   if (added.length) notify(added, "note_sent", { actor_id: actorId, data: { title: note.title, queue: "received" } });
+}
+
+/** A note as this person may see it: the comments on a request only for the monitoring officer and the CEO. */
+function view(note: MonitorNote): MonitorNote {
+  if (!note.comments || canDiscussRequest(currentUser(), note)) return note;
+  const rest = { ...note };
+  delete rest.comments;
+  return rest;
 }
 
 function find(id: number) {
@@ -85,7 +93,7 @@ function sendNow(note: MonitorNote, actorId: number) {
 export const monitoringMock: MonitoringApi = {
   async notes() {
     const user = currentUser();
-    return wait(getDb().monitor_notes.filter((n) => canSeeNote(user, n)).sort(newestFirst));
+    return wait(getDb().monitor_notes.filter((n) => canSeeNote(user, n)).sort(newestFirst).map(view));
   },
 
   async create(input) {
@@ -146,7 +154,7 @@ export const monitoringMock: MonitoringApi = {
     }
     db.monitor_notes.push(note);
     commit();
-    return wait(note);
+    return wait(view(note));
   },
 
   async send(id) {
@@ -155,7 +163,7 @@ export const monitoringMock: MonitoringApi = {
     if (!canSendToCeo(user, note)) return fail(403, "FORBIDDEN", "يرسلها من كتبها.", "Only its writer sends it.");
     sendNow(note, user.id);
     commit();
-    return wait(note);
+    return wait(view(note));
   },
 
   async forwardRequest(id, raw) {
@@ -170,7 +178,7 @@ export const monitoringMock: MonitoringApi = {
     if (text) note.forward_note = text;
     sendNow(note, user.id);
     commit();
-    return wait(note);
+    return wait(view(note));
   },
 
   async answerRequest(id, raw) {
@@ -186,7 +194,7 @@ export const monitoringMock: MonitoringApi = {
     note.monitor_reply = reply;
     notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: "request" } });
     commit();
-    return wait(note);
+    return wait(view(note));
   },
 
   async share(id, userIds) {
@@ -196,12 +204,12 @@ export const monitoringMock: MonitoringApi = {
     if (!Array.isArray(userIds) || !userIds.length) invalid("share_ids", "اختر شخصاً واحداً على الأقل.", "Choose at least one person.");
     shareTo(note, userIds, user.id);
     commit();
-    return wait(note);
+    return wait(view(note));
   },
 
   async received() {
     const user = currentUser();
-    return wait(getDb().monitor_notes.filter((n) => n.shared_with?.some((s) => s.id === user.id)).sort((a, b) => b.created_at.localeCompare(a.created_at)));
+    return wait(getDb().monitor_notes.filter((n) => n.shared_with?.some((s) => s.id === user.id)).sort((a, b) => b.created_at.localeCompare(a.created_at)).map(view));
   },
 
   async markSeen(id) {
@@ -213,13 +221,31 @@ export const monitoringMock: MonitoringApi = {
       mine.seen_at = nowIso();
       commit({ own: true });
     }
-    return wait(note);
+    return wait(view(note));
   },
 
   async inbox() {
     const user = currentUser();
     if (!canUseCeoInbox(user)) return fail(403, "FORBIDDEN", "ملاحظات المتابعة للمدير التنفيذي.", "Monitoring notes are for the CEO.");
     return wait(getDb().monitor_notes.filter((n) => n.sent_at).sort(newestFirst));
+  },
+
+  async comment(id, raw) {
+    const user = currentUser();
+    const note = find(id);
+    if (!canDiscussRequest(user, note)) return fail(403, "FORBIDDEN", "التعليقات على الطلبات بين مسؤول المتابعة والمدير التنفيذي.", "Comments on requests are between the monitoring officer and the CEO.");
+    const body = typeof raw === "string" ? raw.trim() : "";
+    if (!body) invalid("body", "اكتب تعليقك.", "Write your comment.");
+    if (body.length > L.reply) invalid("body", "التعليق أطول من المسموح.", "The comment is too long.");
+    const db = getDb();
+    const id_ = Math.max(0, ...db.monitor_notes.flatMap((n) => n.comments ?? []).map((c) => c.id)) + 1;
+    (note.comments ??= []).push({ id: id_, author_id: user.id, label: user.name, label_en: user.name_en, body, created_at: nowIso() });
+    // The other side hears it: the CEO (her inbox), and the monitoring officers (their requests).
+    const others = (ids: number[]) => ids.filter((x) => x !== user.id);
+    notify(others(ceos()), "note_comment", { actor_id: user.id, data: { title: note.title } });
+    notify(others(monitors()), "note_comment", { actor_id: user.id, data: { title: note.title, queue: "monitor" } });
+    commit();
+    return wait(view(note));
   },
 
   async reportFacts(about, period) {
@@ -245,6 +271,6 @@ export const monitoringMock: MonitoringApi = {
       notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: note.kind } });
     }
     commit();
-    return wait(note);
+    return wait(view(note));
   },
 };
