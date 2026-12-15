@@ -1,7 +1,8 @@
 import { ArrowDown } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { User } from "@/shared/api/types";
+import { cn } from "@/shared/lib/utils";
 import { useFmt } from "@/shared/lib/i18n";
 import { isSpecial } from "@/shared/lib/special";
 import { usePoll } from "@/shared/lib/poll";
@@ -10,7 +11,7 @@ import { Button, Dialog, ErrorBox, errorText, Field, LoadingBlock, Skeleton, Tex
 import { editMinutesLeft, withinEditWindow } from "@/shared/lib/edit-window";
 import { chatApi } from "../api";
 import type { ChatKey, Message } from "../types";
-import { CHAT_LIMITS, canWriteInDirect, sameRun, seenBy } from "../rules";
+import { CHAT_LIMITS, canWriteInDirect, localDay, sameRun, seenBy, startsDay } from "../rules";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 
@@ -63,6 +64,7 @@ export function Thread({
   onShowFrom,
   placeholder,
   readOnlyBar,
+  posts = false,
 }: {
   chatKey: ChatKey;
   people: Map<number, User>;
@@ -79,8 +81,10 @@ export function Thread({
    * place, and messages can't be answered or edited.
    */
   readOnlyBar?: React.ReactNode;
+  /** A broadcast channel: its messages show as posts, like a Telegram channel, with a date above each day's first. */
+  posts?: boolean;
 }) {
-  const { tr, lang } = useFmt();
+  const { tr, lang, day } = useFmt();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
   usePoll(load.reload, POLL_MS);
   // A special member sees who has seen their messages (docs/backend.md section 11e): asked with the messages.
@@ -313,7 +317,7 @@ export function Thread({
           // Near the top: the next 10 older messages come in.
           if (el.scrollTop < 160 && hasOlder && !loadingOlder) void loadOlder();
         }}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3"
+        className={cn("relative min-h-0 flex-1 overflow-y-auto overscroll-contain", posts ? "channel-wall py-2" : "px-2 py-3")}
       >
         {load.state.status === "loading" && (
           <LoadingBlock className="flex flex-col gap-3 p-2">
@@ -337,9 +341,16 @@ export function Thread({
         {messages && messages.length > 0 && (
           <ol ref={list} aria-label={tr("الرسائل", "Messages")} className="flex flex-col">
             {messages.map((m, i) => (
+              <Fragment key={shownAs[m.id] ?? m.id}>
+              {posts && startsDay(messages[i - 1], m) && (
+                // The day, like Telegram's channels: a small pill that stays at the top while its posts scroll by.
+                <li className="pointer-events-none sticky top-2 z-[2] flex justify-center py-2">
+                  <span className="rounded-full bg-card px-3 py-1 text-xs font-medium text-muted shadow-sm ring-1 ring-line">{day(localDay(m.created_at))}</span>
+                </li>
+              )}
               <MessageItem
+                post={posts}
                 grouped={sameRun(messages[i - 1], m)}
-                key={shownAs[m.id] ?? m.id}
                 m={m}
                 replied={m.reply_to ? byId.get(m.reply_to) : undefined}
                 people={people}
@@ -354,6 +365,7 @@ export function Thread({
                 onJump={jumpTo}
                 flash={flash === m.id}
               />
+              </Fragment>
             ))}
           </ol>
         )}

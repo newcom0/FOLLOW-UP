@@ -1400,3 +1400,11 @@ form.file-drop[data-dropping] {
   outline-offset: 6px;
   border-radius: 12px;
 }
+
+/* A broadcast channel's wall, like Telegram's channels (15 December 2026): a quiet dotted ground under the post cards,
+   tinted with the theme's accent, so the cards stand out on it. Drawn once by the browser, it does not move. */
+.channel-wall {
+  background-color: color-mix(in oklab, var(--bg) 86%, var(--accent));
+  background-image: radial-gradient(color-mix(in oklab, var(--bg) 70%, var(--accent)) 1.1px, transparent 1.6px);
+  background-size: 18px 18px;
+}

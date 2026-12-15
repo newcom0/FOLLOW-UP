@@ -1,4 +1,4 @@
-import { Ban, Copy, FileText, MoreHorizontal, Plus, Reply, SmilePlus, PencilLine, Trash2 } from "lucide-react";
+import { Ban, Copy, Eye, FileText, MoreHorizontal, Plus, Reply, SmilePlus, PencilLine, Trash2 } from "lucide-react";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { copyImage } from "@/shared/lib/clipboard";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -71,8 +71,14 @@ export function MessageItem({
   onShowFrom,
   seen,
   grouped,
+  post = false,
 }: {
   m: Message;
+  /**
+   * A broadcast channel's post, like Telegram's channels (Yasser, 15 December 2026): a card in a calm column, the
+   * picture on top, the writer's name, the views and the time at its foot. No picture or name row beside it.
+   */
+  post?: boolean;
   /** The same person's message just before, a short while ago: no picture and no name again (Discord's runs). */
   grouped?: boolean;
   replied?: Message;
@@ -141,9 +147,14 @@ export function MessageItem({
   return (
     <li
       id={`msg-${m.id}`}
-      className={cn("group relative flex gap-3 px-3 py-0.5 transition-colors duration-700 target:bg-accent-soft hover:bg-card-2 md:px-4", !grouped && "mt-3", flash && "bg-accent-soft")}
+      className={cn(
+        "group relative flex gap-3 transition-colors duration-700",
+        post ? "px-3 py-1.5 md:px-6" : "px-3 py-0.5 target:bg-accent-soft hover:bg-card-2 md:px-4",
+        !grouped && !post && "mt-3",
+        flash && !post && "bg-accent-soft",
+      )}
     >
-      {grouped ? (
+      {post ? null : grouped ? (
         // The picture's place in a run: the time, when the mouse is on the message.
         <time dateTime={m.created_at} title={dateTime(m.created_at)} className="w-8 shrink-0 pt-1 text-center text-[10px] leading-4 text-faint opacity-0 tabular-nums group-hover:opacity-100 md:w-10">
           {clock(m.created_at)}
@@ -167,8 +178,15 @@ export function MessageItem({
           <Avatar user={author} size="md" className="md:size-10" />
         </PersonCardButton>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className={cn("flex flex-wrap items-baseline gap-x-2 text-sm", grouped && "sr-only")}>
+      <div className={cn(post ? "relative mx-auto flex w-full max-w-2xl items-start gap-2" : "contents")}>
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col gap-1",
+          post && "post-card gap-2 rounded-2xl rounded-es-md border border-line bg-card px-3.5 pt-3 pb-2 shadow-sm transition-[box-shadow,border-color] duration-700",
+          post && flash && "border-accent shadow-[0_0_0_3px_var(--accent-soft)]",
+        )}
+      >
+        <p className={cn("flex flex-wrap items-baseline gap-x-2 text-sm", (grouped || post) && "sr-only")}>
           <b className={cn("inline-flex items-baseline gap-1 font-semibold", mine && "text-accent")}>
             {author ? (
               <PersonCardButton person={author} label={nameOf(m.author_id)} className="font-semibold hover:underline" fallback={<PersonName person={author} />}>
@@ -223,7 +241,7 @@ export function MessageItem({
         {m.body && (
           // A message of one to three emoji only is shown large, like in other chat apps.
           // Only emoji: no letters to take a direction from, so it follows the page (on the right in Arabic).
-          <p dir={big ? undefined : "auto"} className={cn("break-words whitespace-pre-wrap select-text", big ? "text-4xl leading-tight" : "text-sm leading-relaxed")}>
+          <p dir={big ? undefined : "auto"} className={cn("break-words whitespace-pre-wrap select-text", big ? "text-4xl leading-tight" : post ? "text-[15px] leading-7" : "text-sm leading-relaxed")}>
             {splitMentions(m.body, mentionNames).map((part, i) =>
               typeof part === "string" ? (
                 // Web addresses open in a new tab; the chat stays where it was.
@@ -258,7 +276,7 @@ export function MessageItem({
           />
         ))}
         {pictures.length > 0 && (
-          <ul className="flex flex-wrap gap-2" aria-label={tr("صور", "Pictures")}>
+          <ul className={cn("flex flex-wrap gap-2", post && "-mx-1.5 gap-1 [&>li]:min-w-[30%] [&>li]:flex-1", post && m.body && "order-first", post && m.body && "-mt-1.5")} aria-label={tr("صور", "Pictures")}>
             {pictures.map((f, i) => (
               <li key={f.id}>
                 <button
@@ -272,7 +290,7 @@ export function MessageItem({
                     }
                   }}
                   aria-label={tr(`اعرض الصورة ${f.name}`, `View the picture ${f.name}`)}
-                  className="group block overflow-hidden rounded-xl border border-line bg-card-2 transition-colors hover:border-accent"
+                  className={cn("group block overflow-hidden border-line bg-card-2 transition-colors hover:border-accent", post ? "w-full rounded-xl border-0" : "rounded-xl border")}
                 >
                   {/* A user's file (a data: link in the demo, a short-lived link later): next/image can't optimise those. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -280,7 +298,10 @@ export function MessageItem({
                     src={stableUrl(f.url)}
                     alt=""
                     loading="lazy"
-                    className={cn("block object-cover transition-transform duration-300 group-hover:scale-[1.02]", pictures.length === 1 ? "max-h-72 w-auto max-w-[min(18rem,70vw)]" : "size-32")}
+                    className={cn(
+                      "block object-cover transition-transform duration-300 group-hover:scale-[1.02]",
+                      post ? (pictures.length === 1 ? "max-h-[26rem] w-full" : "h-40 w-full") : pictures.length === 1 ? "max-h-72 w-auto max-w-[min(18rem,70vw)]" : "size-32",
+                    )}
                   />
                 </button>
               </li>
@@ -319,7 +340,28 @@ export function MessageItem({
             ))}
           </ul>
         )}
-        {seen && <SeenMark seen={seen} people={people} />}
+        {post ? (
+          // The foot of a post, like Telegram: who wrote it, how many have seen it (only special members get the
+          // count, docs/backend.md 11e), whether it was edited, and the time.
+          <p className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[11px] leading-4 text-faint">
+            <span dir="auto" className="me-auto truncate">
+              {nameOf(m.author_id)}
+            </span>
+            {seen && seen.seen.length + seen.waiting.length > 0 && (
+              <span className="inline-flex items-center gap-1 tabular-nums" title={tr("المشاهدات", "Views")}>
+                <Eye size={12} aria-hidden="true" />
+                <span className="sr-only">{tr("المشاهدات:", "Views:")}</span>
+                {seen.seen.length}
+              </span>
+            )}
+            {m.edited_at && !m.deleted && <span title={dateTime(m.edited_at)}>{tr("عُدّلت", "edited")}</span>}
+            <time dateTime={m.created_at} title={dateTime(m.created_at)} className="tabular-nums">
+              {clock(m.created_at)}
+            </time>
+          </p>
+        ) : (
+          seen && <SeenMark seen={seen} people={people} />
+        )}
       </div>
       {/* React, reply and more: on a computer a small bar on the message's corner when the mouse is on it, like Discord;
           on a phone always beside it. */}
@@ -327,7 +369,8 @@ export function MessageItem({
         ref={actions}
         className={cn(
           "relative flex shrink-0 items-start gap-0.5 self-start",
-          "md:absolute md:-top-4 md:end-4 md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
+          "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
+          post ? "md:-top-3 md:end-3" : "md:-top-4 md:end-4",
           (reacting || menu) && "md:opacity-100",
         )}
       >
@@ -454,6 +497,7 @@ export function MessageItem({
         <span role="status" className="sr-only">
           {copied ? tr("نُسخ النص", "Text copied") : ""}
         </span>
+      </div>
       </div>
     </li>
   );

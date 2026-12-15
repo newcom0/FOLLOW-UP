@@ -1,5 +1,5 @@
-import { arN, W } from "@/shared/lib/count-words";
-import { ArrowRight, MessageSquarePlus, MessagesSquare, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
+import { arN, enN, W } from "@/shared/lib/count-words";
+import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
@@ -302,6 +302,12 @@ export function ChatPage() {
                     aria-label={tr(`معلومات المحادثة وأعضاؤها: ${title}`, `About this chat and its members: ${title}`)}
                     className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
                   >
+                    {open.kind === "broadcast" && (
+                      // A broadcast channel's own round picture, like Telegram's channel header.
+                      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm">
+                        <Megaphone size={19} className="rtl:-scale-x-100" />
+                      </span>
+                    )}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex min-w-0 items-center gap-1.5 font-semibold">
                         <span dir="auto" className="truncate">
@@ -317,12 +323,15 @@ export function ChatPage() {
                           <>
                             {KIND[open.kind]}
                             {" · "}
-                            {tr(`${arN(open.member_ids.length, W.member)}`, `${num(open.member_ids.length)} members`)}
+                            {/* A broadcast channel counts subscribers, like Telegram. */}
+                            {open.kind === "broadcast"
+                              ? tr(arN(open.member_ids.length, W.subscriber), enN(open.member_ids.length, W.subscriber))
+                              : tr(`${arN(open.member_ids.length, W.member)}`, `${num(open.member_ids.length)} members`)}
                           </>
                         )}
                       </span>
                     </span>
-                    <span className="max-sm:hidden">
+                    <span className={cn("max-sm:hidden", open.kind === "broadcast" && "hidden")}>
                       <AvatarStack users={open.member_ids.flatMap((id) => people.get(id) ?? [])} max={4} />
                     </span>
                   </button>
@@ -361,7 +370,8 @@ export function ChatPage() {
                         canDeleteAll={server ? serverCan(server, "manage_messages") : canDeleteForEveryone(me, open)}
                         onShowFrom={(id) => setInfo({ tab: "media", from: id })}
                         placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : open.kind === "broadcast" ? tr(`انشر في ${title}`, `Post in ${title}`) : undefined}
-                        readOnlyBar={open.kind === "broadcast" && !canPostInBroadcast(me, open) ? <BroadcastReadOnlyBar channel={open} onLeft={load.reload} /> : undefined}
+                        posts={open.kind === "broadcast"}
+                        readOnlyBar={open.kind === "broadcast" && !canPostInBroadcast(me, open) ? <BroadcastReadOnlyBar channel={open} onChanged={load.reload} /> : undefined}
                       />
                     </ServerEmojiProvider>
                   </div>
