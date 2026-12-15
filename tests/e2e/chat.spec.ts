@@ -306,9 +306,9 @@ test("emoji: the picker puts them where the cursor is, remembers the last ones, 
   await page.keyboard.press("Escape");
   await expect(picker).toBeHidden();
   await box.press("Enter");
-  // The emoji is drawn as a 3D picture (the same on every device), its text kept as the picture's name.
+  // The emoji is drawn as a flat picture (the same on every device), its text kept as the picture's name.
   const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "تم" }).last();
-  await expect(sent.getByRole("img", { name: "👍" })).toHaveAttribute("src", "/emoji/1f44d.webp");
+  await expect(sent.getByRole("img", { name: "👍" })).toHaveAttribute("src", "/emoji-flat/1f44d.webp");
   await expect(sent.getByRole("img", { name: "👍" })).toHaveJSProperty("complete", true);
 
   // Next time the emoji used last come first; a message of emoji only is shown large.

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EMOJI_GROUPS } from "@/features/chat/emoji";
 import { QUICK_REACTIONS } from "@/features/chat/rules";
@@ -26,13 +26,19 @@ describe("emoji drawn as pictures", () => {
     expect(emojiKey("👩‍💻")).toBe("1f469-200d-1f4bb");
   });
 
-  it("has a picture for every emoji the picker and the quick reactions offer (the set has no country flags)", () => {
+  // Both sets, flat (the default) and 3D (15 December 2026).
+  it.each(["public/emoji-flat", "public/emoji"])("%s has a picture for every emoji the picker and the quick reactions offer (no country flags)", (dir) => {
     const offered = [...new Set([...EMOJI_GROUPS.flatMap((g) => [g.icon, ...g.emoji]), ...QUICK_REACTIONS])];
-    const missing = offered.filter((e) => !existsSync(`public/emoji/${emojiKey(e)}.webp`));
+    const missing = offered.filter((e) => !existsSync(`${dir}/${emojiKey(e)}.webp`));
     expect(missing).toEqual(["🇮🇶"]);
   });
 
-  it("has a picture for every special member badge", () => {
-    expect(SPECIAL_BADGES.filter((e) => !existsSync(`public/emoji/${emojiKey(e)}.webp`))).toEqual([]);
+  it.each(["public/emoji-flat", "public/emoji"])("%s has a picture for every special member badge", (dir) => {
+    expect(SPECIAL_BADGES.filter((e) => !existsSync(`${dir}/${emojiKey(e)}.webp`))).toEqual([]);
+  });
+
+  it("the flat and 3D sets have the same emoji", () => {
+    const names = (dir: string) => readdirSync(dir).filter((f) => f.endsWith(".webp")).sort();
+    expect(names("public/emoji-flat")).toEqual(names("public/emoji"));
   });
 });
