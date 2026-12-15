@@ -99,3 +99,18 @@ export function sourceSquare(img: { w: number; h: number }, view: number, crop: 
   const sy = Math.min(img.h - side, Math.max(0, -crop.y / s));
   return { sx, sy, side };
 }
+
+/** A name's longest length (the same as the admin's form, ADMIN_LIMITS.name). */
+export const NAME_MAX = 120;
+
+/**
+ * What is wrong with a name someone gives themself (TSK-1061), field by field; empty = nothing. The Arabic name is
+ * needed (it is the name everywhere on the site); the English one may be empty (the site then shows the Arabic one).
+ */
+export function nameProblems(name: string, nameEn: string): Record<"name" | "name_en", { ar: string; en: string }> | Record<string, never> {
+  const out: Record<string, { ar: string; en: string }> = {};
+  if (!name.trim()) out.name = { ar: "اكتب اسمك.", en: "Enter your name." };
+  else if (name.trim().length > NAME_MAX) out.name = { ar: `الاسم أطول من ${NAME_MAX} حرفاً.`, en: `The name is over ${NAME_MAX} letters.` };
+  if (nameEn.trim().length > NAME_MAX) out.name_en = { ar: `الاسم أطول من ${NAME_MAX} حرفاً.`, en: `The name is over ${NAME_MAX} letters.` };
+  return out;
+}
