@@ -34,6 +34,8 @@ test("Mustafa makes a server: it opens on #general, he adds a channel and a pers
   await invite.getByRole("checkbox", { name: /سارة علي/ }).check();
   await invite.getByRole("button", { name: "أضفهم" }).click();
   await expect(page.getByRole("complementary", { name: "أعضاء القناة" }).getByText("سارة علي")).toBeVisible();
+  // The member list refreshes a moment before the window closes: typing before that lands behind the open window.
+  await expect(invite).toBeHidden();
 
   await page.getByLabel("اكتب رسالة").fill("أهلاً بكم في قناة المراجعة");
   await page.getByLabel("اكتب رسالة").press("Enter");

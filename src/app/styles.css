@@ -1410,3 +1410,13 @@ form.file-drop[data-dropping] {
   background-image: radial-gradient(color-mix(in oklab, var(--bg) 70%, var(--accent)) 1.1px, transparent 1.6px);
   background-size: 18px 18px;
 }
+
+/* Writing direction follows the writing (the CEO, 15 December 2026, TSK-1062: "the direction of writing in any text or
+   rich text must change by itself with the language"): every text box, text area and editable area takes each
+   paragraph's direction from its first letter, so English typed on the Arabic site runs left to right and Arabic on the
+   English site right to left, line by line. An empty box keeps the page's direction (the placeholder stays put). A
+   field that fixes its own direction (dir="ltr" for a code, an address) is left alone. */
+:where(input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"]), textarea, [contenteditable="true"], [contenteditable=""]):not([dir="ltr"], [dir="rtl"]) {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
