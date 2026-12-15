@@ -230,9 +230,9 @@ export function seed(now = new Date()): MockDb {
 
   // A non-software project with its own status (the brief: projects may add statuses).
   const campaignStatuses: TaskStatus[] = [
-    ...DEFAULT_STATUSES.filter((s) => s.key !== "testing" && s.key !== "completed" && s.key !== "blocked"),
+    ...DEFAULT_STATUSES.filter((s) => s.key !== "testing" && s.key !== "completed" && s.key !== "blocked" && s.key !== "cancelled"),
     { key: "approval", name: "بانتظار موافقة الإدارة", name_en: "Awaiting approval", tone: "review" },
-    ...DEFAULT_STATUSES.filter((s) => s.key === "completed" || s.key === "blocked"),
+    ...DEFAULT_STATUSES.filter((s) => s.key === "completed" || s.key === "blocked" || s.key === "cancelled"),
   ];
 
   const projects: Project[] = [

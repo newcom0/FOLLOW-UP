@@ -15,9 +15,23 @@ export function isDone(project: Pick<Project, "statuses">, task: Pick<Task, "sta
   return keysOfTone(project, "done").has(task.status);
 }
 
-/** Days past the due day (0 = not late). A done task, or one with no due day, is never late. */
+/**
+ * Cancelled (15 December 2026): the task stays in the project, in its own column, but it is no longer work to do. It
+ * counts nowhere: not open, not late, not blocked, not done, and not in the total a progress percentage divides by.
+ */
+export function isCancelled(project: Pick<Project, "statuses">, task: Pick<Task, "status">) {
+  return keysOfTone(project, "cancelled").has(task.status);
+}
+
+/** No more work on it: done or cancelled. "Open" means not finished. */
+export const isFinished = (project: Pick<Project, "statuses">, task: Pick<Task, "status">) => isDone(project, task) || isCancelled(project, task);
+
+/** The tasks that count (every one but the cancelled). */
+export const counted = <T extends Pick<Task, "status">>(project: Pick<Project, "statuses">, tasks: T[]) => tasks.filter((t) => !isCancelled(project, t));
+
+/** Days past the due day (0 = not late). A done or cancelled task, or one with no due day, is never late. */
 export function lateDays(project: Pick<Project, "statuses">, task: Pick<Task, "status" | "due">, today: string) {
-  if (!task.due || isDone(project, task)) return 0;
+  if (!task.due || isFinished(project, task)) return 0;
   return Math.max(0, daysBetween(task.due, today));
 }
 
@@ -32,7 +46,10 @@ export function groupByStatus(project: Pick<Project, "statuses">, tasks: Task[])
 }
 
 export interface ProjectCounts {
+  /** Every task but the cancelled ones. */
   total: number;
+  /** Cancelled tasks (not in `total`). */
+  cancelled: number;
   done: number;
   late: number;
   blocked: number;
@@ -41,14 +58,16 @@ export interface ProjectCounts {
   ratio: number;
 }
 
-export function countTasks(project: Pick<Project, "statuses">, tasks: Task[], today: string): ProjectCounts {
+export function countTasks(project: Pick<Project, "statuses">, all: Task[], today: string): ProjectCounts {
   const done = keysOfTone(project, "done");
   const blocked = keysOfTone(project, "blocked");
   const review = keysOfTone(project, "review");
+  const tasks = counted(project, all);
   const total = tasks.length;
   const doneN = tasks.filter((t) => done.has(t.status)).length;
   return {
     total,
+    cancelled: all.length - total,
     done: doneN,
     late: tasks.filter((t) => lateDays(project, t, today) > 0).length,
     blocked: tasks.filter((t) => blocked.has(t.status)).length,

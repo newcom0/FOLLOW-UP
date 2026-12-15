@@ -9,7 +9,10 @@ import { isBaseStatus, PROJECT_LIMITS as L } from "../../rules";
 import type { Project, StatusInput } from "../../types";
 import { FormError } from "../form-error";
 
-/** What each colour family means. The family decides the rules: "blocked" needs a reason, "done" needs approval. */
+/**
+ * What each colour family means. The family decides the rules: "blocked" needs a reason, "done" needs approval,
+ * "cancelled" is for the people who manage the tasks and takes the task out of every count.
+ */
 const TONES: { tone: StatusTone; ar: string; en: string }[] = [
   { tone: "new", ar: "جديدة", en: "New" },
   { tone: "todo", ar: "قيد الانتظار", en: "To do" },
@@ -18,12 +21,13 @@ const TONES: { tone: StatusTone; ar: string; en: string }[] = [
   { tone: "testing", ar: "قيد الاختبار", en: "Testing" },
   { tone: "done", ar: "مكتملة (تحتاج اعتماداً)", en: "Done (needs approval)" },
   { tone: "blocked", ar: "متوقفة (تحتاج سبباً)", en: "Blocked (needs a reason)" },
+  { tone: "cancelled", ar: "ملغاة (لا تُحسب)", en: "Cancelled (not counted)" },
 ];
 
 type Row = StatusInput & { rowId: number };
 
 /**
- * The project's columns. The seven base statuses (the brief) are locked: they can move but not be renamed or
+ * The project's columns. The base statuses (the brief, and «ملغاة») are locked: they can move but not be renamed or
  * removed. The project's own statuses can be added, renamed, moved and removed (if no task is in them).
  */
 export function StatusesTab({ project }: { project: Project }) {

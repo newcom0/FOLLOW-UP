@@ -74,7 +74,7 @@ export interface Session {
  * The colour family of a status. Projects may add their own statuses (the brief), so the board never
  * hard-codes the seven: each status says which family it belongs to, and the family picks the colour.
  */
-export type StatusTone = "new" | "todo" | "progress" | "review" | "testing" | "done" | "blocked";
+export type StatusTone = "new" | "todo" | "progress" | "review" | "testing" | "done" | "blocked" | "cancelled";
 
 export interface TaskStatus {
   key: string;

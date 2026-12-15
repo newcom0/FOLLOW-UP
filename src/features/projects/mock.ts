@@ -10,11 +10,11 @@ import { canMarkTrial, canSeeProject } from "@/shared/lib/access";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
-import { countTasks, isDone, plannedRatio } from "./counts";
+import { countTasks, isCancelled, isFinished, plannedRatio } from "./counts";
 import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canReopenProject, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, Sprint, SprintInput } from "./types";
 
-const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked"]);
+const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked", "cancelled"]);
 const isDay = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 function log(e: Omit<ProjectEvent, "id" | "at">) {
@@ -31,7 +31,7 @@ function manageable(user: User, id: number) {
 
 /** Tasks of the project that are not done, assigned to `userId`. */
 const openTasksOf = (project: Project, userId: number) =>
-  getDb().tasks.filter((t) => t.project_id === project.id && t.assignee_id === userId && !isDone(project, t)).length;
+  getDb().tasks.filter((t) => t.project_id === project.id && t.assignee_id === userId && !isFinished(project, t)).length;
 
 /** Checks the fields of a new project or a change. Returns the cleaned name. */
 /** `mayLead`: who may run it (creating: mayLeadNewProject for the creator; changing: mayRunProject). */
@@ -351,7 +351,7 @@ export const projectsMock: ProjectsApi = {
     });
     const names = next.map((s) => s.name);
     if (new Set(names).size !== names.length) invalid("statuses", "يوجد اسمان متطابقان لحالتين.", "Two statuses have the same name.");
-    if (next[0].tone === "blocked" || next[0].tone === "done") invalid("statuses", "لا يمكن أن يبدأ اللوح بحالة متوقفة أو مكتملة.", "The board can't start with a blocked or done status.");
+    if (next[0].tone === "blocked" || next[0].tone === "done" || next[0].tone === "cancelled") invalid("statuses", "لا يمكن أن يبدأ اللوح بحالة متوقفة أو مكتملة أو ملغاة.", "The board can't start with a blocked, done or cancelled status.");
 
     // A status that tasks still use can't be removed.
     for (const old of project.statuses) {
@@ -446,13 +446,15 @@ export const projectsMock: ProjectsApi = {
     }
     // The brief: unfinished tasks need handling. Done tasks stay in the sprint; the rest move on, each with a line in its history.
     const mine = db.tasks.filter((t) => t.sprint_id === id);
-    const left = mine.filter((t) => !isDone(project, t));
+    // Done and cancelled tasks stay in the sprint; a cancelled one was never part of its plan.
+    const left = mine.filter((t) => !isFinished(project, t));
+    const cancelledHere = mine.filter((t) => isCancelled(project, t)).length;
     for (const t of left) {
       t.sprint_id = target?.id;
       db.events.push({ id: ++db.seq.event, task_id: t.id, actor_id: user.id, kind: "sprint", from: s.name, to: target?.name, at: nowIso() });
     }
     s.closed_at = nowIso();
-    s.result = { planned: mine.length, done: mine.length - left.length, moved: left.length, moved_to: target?.id };
+    s.result = { planned: mine.length - cancelledHere, done: mine.length - left.length - cancelledHere, moved: left.length, moved_to: target?.id };
     log({
       project_id: s.project_id, actor_id: user.id, kind: "sprint_closed", from: s.name, to: target?.name,
       note: `${s.result.done}/${s.result.planned}`,

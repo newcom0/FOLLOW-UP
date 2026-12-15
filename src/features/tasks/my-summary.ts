@@ -2,7 +2,7 @@
 // the "done" gauge. Pure functions (no React, no network), tested in tests/unit/my-summary.test.ts.
 // They count the same way as the list under them (pages/my-tasks-page.tsx), so the two always agree: a task is done
 // when its project says so, and a task whose project isn't in the list stays open and is never late.
-import { isDone, lateDays, type Project } from "@/features/projects";
+import { isCancelled, isDone, isFinished, lateDays, type Project } from "@/features/projects";
 import type { StatusTone } from "@/shared/api/types";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { daysBetween } from "@/shared/lib/utils";
@@ -54,8 +54,13 @@ export interface MyNumbers {
 
 export function myNumbers(tasks: Task[], projects: P[], today: string): MyNumbers {
   const projectOf = new Map(projects.map((p) => [p.id, p]));
-  const n: MyNumbers = { total: tasks.length, open: 0, done: 0, ratio: 0, dueToday: 0, dueWeek: 0, late: 0, longestLate: 0, inReview: 0, awaitingApproval: 0 };
-  for (const t of tasks) {
+  // A cancelled task is no one's work: it counts nowhere.
+  const mine = tasks.filter((t) => {
+    const p = projectOf.get(t.project_id);
+    return !p || !isCancelled(p, t);
+  });
+  const n: MyNumbers = { total: mine.length, open: 0, done: 0, ratio: 0, dueToday: 0, dueWeek: 0, late: 0, longestLate: 0, inReview: 0, awaitingApproval: 0 };
+  for (const t of mine) {
     const p = projectOf.get(t.project_id);
     if (p && isDone(p, t)) {
       n.done++;
@@ -94,7 +99,7 @@ export interface ProjectBar {
  */
 export function openByProject(tasks: Task[], projects: P[]): ProjectBar[] {
   const rows = projects
-    .map((p) => ({ id: p.id, name: p.name, name_en: p.name_en, open: tasks.filter((t) => t.project_id === p.id && !isDone(p, t)).length }))
+    .map((p) => ({ id: p.id, name: p.name, name_en: p.name_en, open: tasks.filter((t) => t.project_id === p.id && !isFinished(p, t)).length }))
     .filter((r) => r.open > 0)
     .sort((a, b) => b.open - a.open);
   const most = rows[0]?.open ?? 0;

@@ -1,7 +1,7 @@
 // A project's sprints: which one the board shows, whether it can end, and its numbers (the brief: "a sprint's planned,
 // done and left tasks"). Pure functions, tested in tests/unit/sprints.test.ts. The server keeps the same rules.
 import type { Task } from "@/features/tasks";
-import { isDone } from "./counts";
+import { isCancelled, isDone } from "./counts";
 import type { Project, Sprint } from "./types";
 
 export const isClosed = (s: Pick<Sprint, "closed_at">) => !!s.closed_at;
@@ -42,7 +42,8 @@ export function sprintNumbers(project: Pick<Project, "statuses">, sprint: Sprint
     const { planned, done } = sprint.result;
     return { planned, done, left: planned - done, ratio: planned ? done / planned : 0 };
   }
-  const mine = tasks.filter((t) => t.sprint_id === sprint.id);
+  // A cancelled task isn't part of the plan any more.
+  const mine = tasks.filter((t) => t.sprint_id === sprint.id && !isCancelled(project, t));
   const done = mine.filter((t) => isDone(project, t)).length;
   return { planned: mine.length, done, left: mine.length - done, ratio: mine.length ? done / mine.length : 0 };
 }

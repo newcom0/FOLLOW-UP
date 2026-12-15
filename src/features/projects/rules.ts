@@ -85,7 +85,7 @@ export function canChangeLeader(user: Pick<User, "id" | "role">, project: { crea
   return canChangePm(user) || (user.role === "monitor" && project.created_by === user.id);
 }
 
-/** The seven base statuses (the brief): every project keeps them; they can't be renamed or removed. */
+/** The base statuses (the brief, plus «ملغاة» since 15 December 2026): every project keeps them; they can't be renamed or removed. */
 export const BASE_STATUS_KEYS = new Set(DEFAULT_STATUSES.map((s) => s.key));
 export const isBaseStatus = (key: string | undefined) => !!key && BASE_STATUS_KEYS.has(key);
 

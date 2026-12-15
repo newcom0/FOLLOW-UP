@@ -52,6 +52,10 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
       toast(tr("لا يحق لك تغيير حالة هذه المهمة.", "You can't change this task's status."), "danger");
       return;
     }
+    if (plan === "managers_only") {
+      toast(tr("إلغاء المهمة أو إرجاعها لقائد الفريق ومدير القسم.", "Only a team leader or the department manager cancels a task or brings it back."), "danger");
+      return;
+    }
     if (plan === "needs_reason") {
       setAsking({ task, to });
       return;

@@ -55,7 +55,7 @@ describe("who may set up projects (assumptions, docs/backend.md)", () => {
 });
 
 describe("creating a project", () => {
-  it("a PM creates one they manage, with the seven base statuses and no phases", async () => {
+  it("a PM creates one they manage, with the base statuses and no phases", async () => {
     as(2);
     const p = await api.createProject({ ...newProject, pm_id: 1 });
     expect(p.pm_id).toBe(2);

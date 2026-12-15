@@ -114,6 +114,7 @@ const CHECKS: Record<string, () => boolean> = {
   canAddTasks: () => tasks.canAddTasks(ceo, project),
   canBringIntoProject: () => tasks.canBringIntoProject(ceo, project),
   canApprove: () => tasks.canApprove(ceo, project),
+  canCancelTask: () => tasks.canCancelTask(ceo, project),
   canMoveTask: () => tasks.canMoveTask(ceo, project, { assignee_id: 7 }),
   canComment: () => tasks.canComment(ceo, project),
 };

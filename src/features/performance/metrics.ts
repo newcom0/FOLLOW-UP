@@ -1,7 +1,7 @@
 // What the system counts for people and teams over a period, and how a review's total is made. Pure functions, tested
 // in tests/unit/performance.test.ts. The demo backend uses them; the real server must count the same way
 // (docs/backend.md, section 13).
-import { isDone, keysOfTone, plannedRatio, type Project } from "@/features/projects";
+import { isCancelled, isDone, keysOfTone, plannedRatio, type Project } from "@/features/projects";
 import type { Task } from "@/features/tasks";
 import type { Team, User } from "@/shared/api/types";
 import type { BlockedTask, Criterion, Metric, Period, PersonPerf, TeamPerf } from "./types";
@@ -24,7 +24,8 @@ export function personPerf(userId: number, teamId: number | undefined, tasks: Ta
   let onTime = 0;
   for (const t of tasks) {
     const p = projectOf.get(t.project_id);
-    if (!p || t.assignee_id !== userId) continue;
+    // A cancelled task is nobody's work: it counts for no one (15 December 2026).
+    if (!p || t.assignee_id !== userId || isCancelled(p, t)) continue;
     const finished = doneAt(p, t)?.slice(0, 10);
     // Open at some point in the period: made before it ended, and not finished before it started.
     if ((t.created_at ?? "").slice(0, 10) > period.to || (finished && finished < period.from)) continue;

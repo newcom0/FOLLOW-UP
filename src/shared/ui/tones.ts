@@ -10,6 +10,7 @@ export const TONE_CLASS: Record<StatusTone, { pill: string; bar: string; text: s
   testing: { pill: "bg-(--st-testing) text-(--st-testing-ink)", bar: "bg-(--st-testing-ink)", text: "text-(--st-testing-ink)" },
   done: { pill: "bg-(--st-done) text-(--st-done-ink)", bar: "bg-(--st-done-ink)", text: "text-(--st-done-ink)" },
   blocked: { pill: "bg-(--st-blocked) text-(--st-blocked-ink)", bar: "bg-(--st-blocked-ink)", text: "text-(--st-blocked-ink)" },
+  cancelled: { pill: "bg-(--st-cancelled) text-(--st-cancelled-ink)", bar: "bg-(--st-cancelled-ink)", text: "text-(--st-cancelled-ink)" },
 };
 
 /** A priority's name, its soft background (cards that use it as a fill) and the colour of its signal bars. */

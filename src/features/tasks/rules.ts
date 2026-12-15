@@ -4,7 +4,7 @@
 //
 // Not yet decided by the client (BRIEF.md question 5, who approves completion): for now the project's PM, a team
 // leader in the project, and the CEO. Kept in `canApprove` only, so changing it later is one line.
-import { isDone, type Project } from "@/features/projects";
+import { isFinished, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
 import { canTakePart, isCeo, isMember } from "@/shared/lib/access";
 import { today } from "@/shared/lib/utils";
@@ -34,6 +34,11 @@ export function canAddTasks(user: User, project: P) {
  * the people already in the project (its manager and members), never someone from outside.
  */
 export function canBringIntoProject(user: User, project: P) {
+  return canManageTasks(user, project);
+}
+
+/** Cancel a task, or bring a cancelled one back: the people who manage the project's tasks. */
+export function canCancelTask(user: User, project: P) {
   return canManageTasks(user, project);
 }
 
@@ -79,17 +84,21 @@ export function statusOf(project: Pick<Project, "statuses">, key: string): TaskS
  * - "forbidden": they may not move this task;
  * - "same": it is already there;
  * - "unknown": the project has no such status;
+ * - "managers_only": cancelling a task, or bringing a cancelled one back, by someone who doesn't manage the tasks;
  * - "needs_reason": a blocked status without a reason (ask for one first);
  * - "request_approval": a done status by someone who may not approve: the task stays, a request is made;
  * - "move": the status changes.
  */
-export type MovePlan = "forbidden" | "same" | "unknown" | "needs_reason" | "request_approval" | "move";
+export type MovePlan = "forbidden" | "same" | "unknown" | "managers_only" | "needs_reason" | "request_approval" | "move";
 
 export function planMove(user: User, project: P, task: Pick<Task, "status" | "assignee_id" | "helper_ids" | "approval">, to: string, reason?: string): MovePlan {
   if (!canMoveTask(user, project, task)) return "forbidden";
   const target = statusOf(project, to);
   if (!target) return "unknown";
   if (task.status === to) return "same";
+  // Cancelling is a manager's decision (15 December 2026, Yasser: "a team leader can cancel a task"): the project's
+  // PM, its team leaders, the monitoring officer and the CEO. The same people bring a cancelled task back.
+  if ((target.tone === "cancelled" || statusOf(project, task.status)?.tone === "cancelled") && !canCancelTask(user, project)) return "managers_only";
   if (target.tone === "blocked" && !reason?.trim()) return "needs_reason";
   if (target.tone === "done" && !canApprove(user, project)) {
     return task.approval?.state === "pending" && task.approval.to === to ? "same" : "request_approval";
@@ -145,10 +154,10 @@ export const LIMITS = {
 
 type Dep = Pick<Task, "id" | "status" | "depends_on">;
 
-/** The tasks this one waits for that aren't done yet. While there are any, the task can't be marked done. */
+/** The tasks this one waits for that aren't finished yet (a cancelled one no longer holds it up). While there are any, the task can't be marked done. */
 export function openDependencies<T extends Dep>(project: Pick<Project, "statuses">, task: Pick<Task, "depends_on">, all: T[]): T[] {
   const ids = new Set(task.depends_on ?? []);
-  return all.filter((t) => ids.has(t.id) && !isDone(project, t));
+  return all.filter((t) => ids.has(t.id) && !isFinished(project, t));
 }
 
 /** The tasks that wait for this one. */

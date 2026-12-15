@@ -122,7 +122,7 @@ export const tasksMock: TasksApi = {
     const status = input.status ?? project.statuses[0].key;
     const target = statusOf(project, status);
     if (!target) return invalid("status", "حالة غير معروفة في هذا المشروع.", "Unknown status for this project.");
-    if (target.tone === "blocked" || target.tone === "done") return invalid("status", "ابدأ المهمة بحالة أخرى.", "Start the task in another status.");
+    if (target.tone === "blocked" || target.tone === "done" || target.tone === "cancelled") return invalid("status", "ابدأ المهمة بحالة أخرى.", "Start the task in another status.");
     const db = data();
     const id = ++db.seq.task;
     const made = nowIso();
@@ -234,6 +234,7 @@ export const tasksMock: TasksApi = {
     const plan = planMove(user, project, task, move.status, reason);
     if (plan === "forbidden") return fail(403, "FORBIDDEN", "لا يحق لك تغيير حالة هذه المهمة.", "You can't change this task's status.");
     if (plan === "unknown") return invalid("status", "حالة غير معروفة في هذا المشروع.", "Unknown status for this project.");
+    if (plan === "managers_only") return fail(403, "FORBIDDEN", "إلغاء المهمة أو إرجاعها لقائد الفريق ومدير القسم.", "Only a team leader or the department manager cancels a task or brings it back.");
     if (plan === "needs_reason") return invalid("blocked_reason", "اكتب سبب توقف المهمة.", "Write why the task is blocked.");
     if (plan === "same") return wait({ task, outcome: "moved" as const });
     if (statusOf(project, move.status)?.tone === "done") mustNotWait(project, task);

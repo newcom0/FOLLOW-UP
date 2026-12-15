@@ -2,7 +2,7 @@
 // network, no React), tested in tests/unit/reports.test.ts. The demo backend uses them; the real server must give the
 // same numbers (docs/backend.md, section 12).
 import { bugLateDays, isOpen, type Bug } from "@/features/bugs";
-import { countTasks, isDone, keysOfTone, lateDays, plannedRatio, sprintNumbers, type Project, type Sprint } from "@/features/projects";
+import { countTasks, isCancelled, isDone, keysOfTone, lateDays, plannedRatio, sprintNumbers, type Project, type Sprint } from "@/features/projects";
 import type { Task } from "@/features/tasks";
 import type { StatusTone, Team, User } from "@/shared/api/types";
 import { today as dayFrom, matches } from "@/shared/lib/utils";
@@ -46,6 +46,7 @@ export function overview(input: { projects: Project[]; tasks: Task[]; users: Use
   for (const t of tasks) {
     if (!t.assignee_id) continue;
     const p = projectOf.get(t.project_id)!;
+    if (isCancelled(p, t)) continue; // cancelled: no one's work any more
     const row = byPerson.get(t.assignee_id) ?? {
       user_id: t.assignee_id,
       team_id: users.find((u) => u.id === t.assignee_id)?.team_id,
@@ -135,7 +136,7 @@ export interface PlanTask {
 
 export function planTasks(groups: { project: Project; tasks: Task[] }[], today: string): PlanTask[] {
   return groups.flatMap(({ project, tasks }) =>
-    tasks.map((task) => {
+    tasks.filter((task) => !isCancelled(project, task)).map((task) => {
       const tone = project.statuses.find((s) => s.key === task.status)?.tone ?? "new";
       const progress = task.subtasks_total ? task.subtasks_done / task.subtasks_total : tone === "done" ? 1 : 0;
       return { task, project, tone, late: lateDays(project, task, today), progress };
@@ -197,7 +198,7 @@ export function calendarPills(days: CalendarDay[], span = 2, maxRows = 4): { pil
 /** The board's four columns, by status family. */
 export const PLAN_COLUMNS = ["todo", "doing", "review", "done"] as const;
 export type PlanColumn = (typeof PLAN_COLUMNS)[number];
-const COLUMN_OF: Record<StatusTone, PlanColumn> = { new: "todo", todo: "todo", progress: "doing", testing: "doing", blocked: "doing", review: "review", done: "done" };
+const COLUMN_OF: Record<StatusTone, PlanColumn> = { new: "todo", todo: "todo", progress: "doing", testing: "doing", blocked: "doing", review: "review", done: "done", cancelled: "done" };
 
 /** Every task in its column: the late ones first, then the nearest due day. */
 export function planColumns(items: PlanTask[]): Record<PlanColumn, PlanTask[]> {
