@@ -20,6 +20,18 @@ export type GroupBy = "phase" | "person" | "sprint" | "none";
 /** A day `n` days after `iso` (before it when negative). */
 export const addDays = (iso: string, n: number) => dayOf(n, new Date(iso + "T00:00:00"));
 
+/**
+ * A day the timeline can draw: "YYYY-MM-DD", a real date, within ten years of today. Anything else (a day the server
+ * stored in another shape, a typo such as the year 0202 or 2206) is left out, as if the task had no day: once, such a
+ * day made the timeline loop for ever and freeze the page (15 December 2026).
+ */
+export function usableDay(day: unknown, today: string): day is string {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const time = new Date(day + "T00:00:00").getTime();
+  if (Number.isNaN(time) || dayOf(0, new Date(time)) !== day) return false;
+  return Math.abs(daysBetween(today, day)) <= 3653;
+}
+
 /** The days a bar covers, both included. `point`: the task has only one of its two days (shown as a short mark). */
 export interface Bar {
   start: string;
@@ -31,15 +43,16 @@ export interface Bar {
 
 /** A task's bar, or none when it has neither a start nor a due day. */
 export function barOf(project: Pick<Project, "statuses">, task: Pick<Task, "start" | "due" | "status">, today: string): Bar | undefined {
-  const start = task.start ?? task.due;
-  const end = task.due ?? task.start;
+  const own = { start: usableDay(task.start, today) ? task.start : undefined, due: usableDay(task.due, today) ? task.due : undefined };
+  const start = own.start ?? own.due;
+  const end = own.due ?? own.start;
   if (!start || !end) return undefined;
-  return { start, end: end < start ? start : end, point: !task.start || !task.due, late: lateDays(project, task, today) };
+  return { start, end: end < start ? start : end, point: !own.start || !own.due, late: lateDays(project, { ...task, due: own.due }, today) };
 }
 
 /** The days the timeline shows: the project, its sprints, every bar and today, with a week before and two after. */
 export function timelineRange(project: Pick<Project, "start" | "end">, bars: Bar[], sprints: Pick<Sprint, "start" | "end">[], today: string) {
-  const days = [project.start, project.end, today, ...bars.flatMap((b) => [b.start, b.end]), ...sprints.flatMap((s) => [s.start, s.end])].filter((d): d is string => !!d).sort();
+  const days = [project.start, project.end, today, ...bars.flatMap((b) => [b.start, b.end]), ...sprints.flatMap((s) => [s.start, s.end])].filter((d) => usableDay(d, today)).sort();
   const from = addDays(days[0], -7);
   const to = addDays(days[days.length - 1], 14);
   return { from, to, days: daysBetween(from, to) + 1 };
@@ -60,8 +73,10 @@ export interface Segment {
  */
 export function segments(from: string, to: string, unit: "day" | "week" | "month" | "quarter"): Segment[] {
   const out: Segment[] = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return out;
   let day = from;
-  while (day <= to) {
+  // Never for ever: each step moves forward, and at most about 20 years of days.
+  while (day <= to && out.length < 8000) {
     const d = new Date(day + "T00:00:00");
     let next: string;
     if (unit === "day") next = addDays(day, 1);
@@ -72,6 +87,7 @@ export function segments(from: string, to: string, unit: "day" | "week" | "month
     }
     const end = next > to ? addDays(to, 1) : next;
     out.push({ start: day, days: daysBetween(day, end) });
+    if (!(next > day)) break;
     day = next;
   }
   return out;
