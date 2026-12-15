@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { auditKind, auditTone, filterAudit, isRoleColor, memberColor, roleColor, ROLE_COLORS } from "@/features/chat/rules";
 import type { ServerAuditAction } from "@/features/chat/types";
-import { hexToHsv, hsvToHex } from "@/shared/ui/color-wheel";
+import { hexToHsv, hsvToHex } from "@/shared/ui/color-picker";
 
 describe("the colour wheel", () => {
   it("turns hue, strength and brightness into #rrggbb and back", () => {
