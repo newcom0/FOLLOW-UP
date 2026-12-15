@@ -82,6 +82,8 @@ export interface ChatApi {
   createRole(serverId: number, input: RoleInput): Promise<ServerRole>;
   updateRole(roleId: number, change: Partial<RoleInput>): Promise<ServerRole>;
   deleteRole(roleId: number): Promise<void>;
+  /** The roles' order, top first: a member's top role gives their name's colour and their group in the member list. */
+  orderRoles(serverId: number, roleIds: number[]): Promise<ServerRole[]>;
   bans(serverId: number): Promise<ServerBan[]>;
   ban(serverId: number, userId: number, reason?: string): Promise<void>;
   unban(serverId: number, userId: number): Promise<void>;
@@ -165,6 +167,7 @@ export const chatHttp: ChatApi = {
   createRole: (id, input) => data(http.post<ServerRole>(`/servers/${id}/roles`, input)),
   updateRole: (id, change) => data(http.patch<ServerRole>(`/roles/${id}`, change)),
   deleteRole: (id) => data(http.delete<void>(`/roles/${id}`)),
+  orderRoles: (serverId, roleIds) => data(http.put<ServerRole[]>(`/servers/${serverId}/roles/order`, { role_ids: roleIds })),
   bans: (id) => data(http.get<ServerBan[]>(`/servers/${id}/bans`)),
   ban: (id, userId, reason) => data(http.post<void>(`/servers/${id}/bans`, { user_id: userId, reason })),
   unban: (id, userId) => data(http.delete<void>(`/servers/${id}/bans/${userId}`)),

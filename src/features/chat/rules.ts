@@ -3,7 +3,7 @@
 import type { Role, User } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
 import { matches } from "@/shared/lib/utils";
-import type { ChatKey, ChatKind, Conversation, MuteFor, RoleColor, ServerPermission } from "./types";
+import type { ChatKey, ChatKind, Conversation, MuteFor, PresetRoleColor, RoleColor, ServerAuditAction, ServerPermission } from "./types";
 
 /**
  * `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker.
@@ -188,20 +188,35 @@ export const PERMISSIONS: { key: ServerPermission; ar: string; en: string; body_
 ];
 export const ALL_PERMISSIONS = PERMISSIONS.map((p) => p.key);
 
+/** Is this role an admin role? (Its `permissions` hold "administrator"; older roles may still list other keys.) */
+export const isAdminRole = (role: { permissions: readonly string[] }) => role.permissions.includes("administrator");
+
 /**
- * What a person may do in a server: everything for its owner and the CEO; otherwise what @everyone may do, and what
- * each of their roles may do.
+ * Is this person one of the server's admins: a member holding an admin role? (The owner and the CEO are above them.)
+ */
+export function isServerAdmin(userId: number, server: { roles: { id: number; permissions: readonly string[] }[]; member_roles: Record<number, number[]> }) {
+  const mine = server.member_roles[userId] ?? [];
+  return server.roles.some((r) => mine.includes(r.id) && isAdminRole(r));
+}
+
+/**
+ * What a person may do in a server (Yasser, 14 December 2026: "if not admin, can't remove or add people or change
+ * things about the server"): everything for its owner, the CEO and its admins; nothing for anyone else. Roles that
+ * are not admin roles are labels (a name, a colour, a group in the member list), and @everyone gives nothing.
  */
 export function permissionsOf(
   user: Pick<User, "id" | "role">,
-  server: { owner_id: number; everyone: ServerPermission[]; roles: { id: number; permissions: ServerPermission[] }[]; member_roles: Record<number, number[]> },
+  server: { owner_id: number; roles: { id: number; permissions: readonly string[] }[]; member_roles: Record<number, number[]> },
 ): ServerPermission[] {
-  if (canManageServer(user, server)) return [...ALL_PERMISSIONS];
-  const mine = server.member_roles[user.id] ?? [];
-  const granted = new Set<ServerPermission>(server.everyone);
-  for (const r of server.roles) if (mine.includes(r.id)) r.permissions.forEach((p) => granted.add(p));
-  return ALL_PERMISSIONS.filter((p) => granted.has(p));
+  if (canManageServer(user, server) || isServerAdmin(user.id, server)) return [...ALL_PERMISSIONS];
+  return [];
 }
+
+/**
+ * Who makes and removes admins: only the owner and the CEO. That covers turning a role into an admin role (or back),
+ * changing or deleting an admin role, giving or taking one, and kicking or banning an admin.
+ */
+export const canAppointAdmins = canManageServer;
 
 /** May this person do this here? (The server tells each person their permissions: `my_permissions`.) */
 export const serverCan = (server: { my_permissions: ServerPermission[] }, permission: ServerPermission) => server.my_permissions.includes(permission);
@@ -210,7 +225,7 @@ export const serverCan = (server: { my_permissions: ServerPermission[] }, permis
 export const canOpenServerSettings = (server: { my_permissions: ServerPermission[] }) => server.my_permissions.some((p) => p !== "manage_messages" && p !== "manage_channels");
 
 /** The role colours (fixed: a role's colour is its own, in both themes), by name. */
-export const ROLE_COLORS: Record<RoleColor, string> = {
+export const ROLE_COLORS: Record<PresetRoleColor, string> = {
   gray: "#8a8f98",
   red: "#e0453a",
   orange: "#e67e22",
@@ -222,10 +237,21 @@ export const ROLE_COLORS: Record<RoleColor, string> = {
   pink: "#e0457d",
 };
 
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Whether a value is a role colour the server accepts: a named one, or "#rrggbb". */
+export const isRoleColor = (c: unknown): c is RoleColor => typeof c === "string" && (c in ROLE_COLORS || HEX.test(c));
+
+/** The colour to draw for a role's colour: a named one's, the "#rrggbb" itself, or gray for anything else. */
+export function roleColor(c: string): string {
+  if (c in ROLE_COLORS) return ROLE_COLORS[c as PresetRoleColor];
+  return HEX.test(c) ? c.toLowerCase() : ROLE_COLORS.gray;
+}
+
 /** A member's colour: their top role's (the first in the server's order they have), or none. */
 export function memberColor(roles: { id: number; color: RoleColor }[], roleIds: number[] | undefined) {
   const top = roles.find((r) => roleIds?.includes(r.id));
-  return top ? ROLE_COLORS[top.color] : undefined;
+  return top ? roleColor(top.color) : undefined;
 }
 
 // ───────────── A server's own emoji (docs/backend.md section 11d) ─────────────
@@ -376,3 +402,50 @@ export const canManageBroadcast = (user: Pick<User, "id" | "role">, channel: { c
 
 /** A broadcast channel's admins as they may be saved: members only, each once, never its owner (who always posts). */
 export const keepBroadcastAdmins = (ids: number[] | undefined, members: number[], owner: number) => [...new Set(ids ?? [])].filter((id) => id !== owner && members.includes(id));
+
+/** The audit log's kinds of change (its filter chips), in the order they show. */
+export const AUDIT_KINDS = ["server", "channels", "roles", "emoji", "members", "moderation"] as const;
+export type AuditKind = (typeof AUDIT_KINDS)[number];
+
+/** Which kind a line of the audit log is. */
+export function auditKind(action: ServerAuditAction): AuditKind {
+  if (action === "server_updated" || action === "icon_changed" || action === "access_changed") return "server";
+  if (action.startsWith("category_") || action.startsWith("channel_")) return "channels";
+  if (action.startsWith("role_") || action === "roles_reordered" || action === "member_roles_changed") return "roles";
+  if (action.startsWith("emoji_")) return "emoji";
+  if (action === "member_kicked" || action === "member_banned" || action === "member_unbanned") return "moderation";
+  return "members";
+}
+
+/** How a line reads at a glance: something taken away, something added, or a change. */
+export function auditTone(action: ServerAuditAction): "danger" | "success" | "neutral" {
+  if (/_deleted$|_kicked$|_banned$|_denied$|_left$/.test(action)) return "danger";
+  if (/_created$|_added$|_joined$|_approved$|_unbanned$/.test(action)) return "success";
+  return "neutral";
+}
+
+export interface AuditFilter {
+  kind?: AuditKind;
+  /** Who did it. */
+  actor?: number;
+  /** Who it was done to. */
+  about?: number;
+  /** Only lines from this many days back (1 = the last 24 hours). */
+  days?: number;
+  /** Words to find in the line as it reads (in the shown language). */
+  q?: string;
+}
+
+/** The lines that pass the filter, newest first as they came. `read` gives a line's words, for the search. */
+export function filterAudit<E extends { action: ServerAuditAction; actor_id: number; user_id?: number; at: string }>(entries: E[], f: AuditFilter, read: (e: E) => string, now = new Date()) {
+  const since = f.days ? now.getTime() - f.days * 86_400_000 : -Infinity;
+  const q = f.q?.trim().toLowerCase();
+  return entries.filter(
+    (e) =>
+      (!f.kind || auditKind(e.action) === f.kind) &&
+      (f.actor === undefined || e.actor_id === f.actor) &&
+      (f.about === undefined || e.user_id === f.about) &&
+      new Date(e.at).getTime() >= since &&
+      (!q || read(e).toLowerCase().includes(q)),
+  );
+}

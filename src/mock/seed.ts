@@ -6,7 +6,7 @@ import type { Announcement } from "@/features/announcements";
 import type { Attachment } from "@/features/attachments";
 import type { Bug, BugEvent } from "@/features/bugs";
 import type { StoredCelebration } from "@/features/celebrations";
-import type { Message, RoleColor, ServerAccess, ServerAuditAction, ServerBanner, ServerPermission } from "@/features/chat";
+import type { Message, RoleColor, RolePower, ServerAccess, ServerAuditAction, ServerBanner, ServerPermission } from "@/features/chat";
 import type { Criteria, Review } from "@/features/performance";
 import type { AuditEntry, SessionRecord, Settings } from "@/features/admin";
 import type { GithubItem, GithubSettings } from "@/features/github";
@@ -137,7 +137,7 @@ export interface MockDb {
     /** Section 11c: who may come in, its rules, @everyone's permissions, each member's roles and since when. */
     access: ServerAccess; rules: string[]; everyone: ServerPermission[]; member_roles: Record<number, number[]>; joined: Record<number, string>;
   }[];
-  server_roles: { id: number; server_id: number; name: string; color: RoleColor; permissions: ServerPermission[]; position: number }[];
+  server_roles: { id: number; server_id: number; name: string; color: RoleColor; permissions: RolePower[]; position: number }[];
   server_bans: { server_id: number; user_id: number; reason?: string; by: number; at: string }[];
   server_requests: { id: number; server_id: number; user_id: number; at: string }[];
   server_audit: { id: number; server_id: number; actor_id: number; action: ServerAuditAction; target?: string; user_id?: number; at: string }[];
@@ -501,7 +501,8 @@ export function seed(now = new Date()): MockDb {
     },
   ];
   const server_roles: MockDb["server_roles"] = [
-    { id: 1, server_id: 1, name: "مشرف", color: "teal", permissions: ["manage_channels", "manage_emoji", "invite_members", "kick_members", "manage_messages"], position: 0 },
+    // Ahmed is an admin (14 December 2026: admins run a server); the two others are labels, with no powers.
+    { id: 1, server_id: 1, name: "مشرف", color: "teal", permissions: ["administrator"], position: 0 },
     { id: 2, server_id: 1, name: "المصممون", color: "pink", permissions: [], position: 1 },
     { id: 3, server_id: 1, name: "المطورون", color: "blue", permissions: [], position: 2 },
   ];

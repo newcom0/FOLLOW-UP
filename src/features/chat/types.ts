@@ -187,18 +187,25 @@ export interface ServerEmoji {
  */
 export type ServerPermission = "manage_server" | "manage_roles" | "manage_channels" | "manage_emoji" | "invite_members" | "kick_members" | "ban_members" | "manage_messages";
 
+/** The one power a role can carry (Yasser, 14 December 2026): an admin runs the server. Any other role is a label. */
+export type RolePower = "administrator";
+
 /** "invite": only people added by its staff; "apply": people ask and are accepted; "open": anyone in the company joins. */
 export type ServerAccess = "invite" | "apply" | "open";
 
 export interface ServerRole {
   id: number;
   name: string;
-  /** A colour of the site's role palette, by name (members' names show in it). */
+  /** A colour of the site's role palette by name, or any colour as "#rrggbb" (members' names show in it). */
   color: RoleColor;
-  permissions: ServerPermission[];
+  /** `["administrator"]` for an admin role, `[]` for a label (a name and a colour only). */
+  permissions: RolePower[];
 }
 
-export type RoleColor = "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink";
+/** The named role colours (quick picks under the colour wheel). */
+export type PresetRoleColor = "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink";
+/** A role's colour: a named one, or any colour from the wheel as "#rrggbb" (14 December 2026). */
+export type RoleColor = PresetRoleColor | `#${string}`;
 
 /** One person in a server, for its settings: since when, and their roles. */
 export interface ServerMember {
@@ -234,6 +241,7 @@ export type ServerAuditAction =
   | "role_created"
   | "role_updated"
   | "role_deleted"
+  | "roles_reordered"
   | "emoji_created"
   | "emoji_updated"
   | "emoji_deleted"
@@ -317,7 +325,7 @@ export interface ServerChange {
 export interface RoleInput {
   name: string;
   color: RoleColor;
-  permissions: ServerPermission[];
+  permissions: RolePower[];
 }
 
 /** A new channel: its name and kind, its category, and for a private one its people. */

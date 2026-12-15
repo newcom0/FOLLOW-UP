@@ -21,6 +21,7 @@ export { bannerCss, ProfileBanner } from "./profile-banner";
 export { Mention } from "./mention";
 export { LoadingRing, Reveal } from "./motion";
 export { BrandMark } from "./brand-mark";
+export { ColorWheel, HEX_COLOR, hexToHsv, hsvToHex } from "./color-wheel";
 export { Greeting, greetingFor } from "./greeting";
 export { PrintButton, printPart } from "./print-button";
 export { LightThreads, Frost } from "./light-threads";

@@ -251,7 +251,6 @@ export const tasksMock: TasksApi = {
     const target = statusOf(project, move.status)!;
     const leavingBlocked = statusOf(project, from)?.tone === "blocked";
     task.status = move.status;
-    task.moved_at = nowIso();
     if (target.tone === "blocked") {
       task.blocked_reason = reason;
       log({ task_id: id, actor_id: user.id, kind: "blocked", from, to: move.status, note: reason });
@@ -259,6 +258,8 @@ export const tasksMock: TasksApi = {
       task.blocked_reason = undefined;
       log({ task_id: id, actor_id: user.id, kind: leavingBlocked ? "unblocked" : "status", from, to: move.status });
     }
+    // Stamped after the history line, so "moved at" is never earlier than the move it records.
+    task.moved_at = nowIso();
     if (target.tone === "done") {
       // Someone who may approve moved it to done: that is the approval (a pending request is answered too).
       task.approval = {

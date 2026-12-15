@@ -1,4 +1,4 @@
-import { Crown, Gavel, Plus, Search, UserMinus, X } from "lucide-react";
+import { Crown, Gavel, Plus, Search, ShieldCheck, UserMinus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -6,13 +6,15 @@ import { useLoad } from "@/shared/lib/use-load";
 import { matches } from "@/shared/lib/utils";
 import { Avatar, Button, Dialog, ErrorBox, Field, Skeleton, Textarea, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../../api";
-import { memberColor, ROLE_COLORS, SERVER_LIMITS as S, serverCan } from "../../../rules";
+import { canAppointAdmins, isAdminRole, isServerAdmin, memberColor, roleColor, SERVER_LIMITS as S, serverCan } from "../../../rules";
 import type { Server, ServerMember } from "../../../types";
 import { SectionHead } from "./parts";
 
 /**
  * Members, like Discord's table: each person with since when they are in the server and their roles. With "manage roles"
  * a "+" gives or takes roles; with "kick" and "ban" each row has those buttons (never for the owner or oneself).
+ * Admin roles, and kicking or banning an admin, are the owner's and the CEO's only (canAppointAdmins): an admin sees
+ * them but can't use them.
  */
 export function MembersSection({ server, me, people, onChanged }: { server: Server; me: User; people: Map<number, User>; onChanged: () => void }) {
   const { tr, lang } = useFmt();
@@ -25,6 +27,7 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
   const roles = serverCan(server, "manage_roles");
   const kick = serverCan(server, "kick_members");
   const ban = serverCan(server, "ban_members");
+  const appoint = canAppointAdmins(me, server);
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
   const date = (iso: string) => new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
@@ -86,7 +89,8 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
               {rows.map(({ m, u }) => {
                 const owner = u.id === server.owner_id;
                 const mine = server.roles.filter((r) => m.role_ids.includes(r.id));
-                const touchable = !owner && u.id !== me.id;
+                // An admin is the owner's and the CEO's to remove.
+                const touchable = !owner && u.id !== me.id && (appoint || !isServerAdmin(u.id, server));
                 return (
                   <tr key={u.id} className="group hover:bg-card-2">
                     <td className="px-4 py-2.5">
@@ -106,9 +110,9 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
                       <span className="flex flex-wrap items-center gap-1">
                         {mine.map((r) => (
                           <span key={r.id} className="flex items-center gap-1 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs">
-                            <span aria-hidden="true" className="size-2 rounded-full" style={{ background: ROLE_COLORS[r.color] }} />
+                            <span aria-hidden="true" className="size-2 rounded-full" style={{ background: roleColor(r.color) }} />
                             <span dir="auto">{r.name}</span>
-                            {roles && (
+                            {roles && (appoint || !isAdminRole(r)) && (
                               <button type="button" onClick={() => void setRoles(m, m.role_ids.filter((x) => x !== r.id))} aria-label={tr(`انزع ${r.name} من ${nameOf(u)}`, `Take ${r.name} from ${nameOf(u)}`)} className="rounded text-faint hover:text-danger">
                                 <X size={12} aria-hidden="true" />
                               </button>
@@ -119,6 +123,7 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
                           <RolePicker
                             server={server}
                             member={m}
+                            appoint={appoint}
                             label={tr(`أدوار ${nameOf(u)}`, `${nameOf(u)}'s roles`)}
                             open={rolesFor === u.id}
                             onOpen={(o) => setRolesFor(o ? u.id : null)}
@@ -166,7 +171,8 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
 }
 
 /** The "+" beside a member's roles: a small list of the server's roles to tick. */
-function RolePicker({ server, member, label, open, onOpen, onPick }: { server: Server; member: ServerMember; label: string; open: boolean; onOpen: (open: boolean) => void; onPick: (ids: number[]) => void }) {
+function RolePicker({ server, member, appoint, label, open, onOpen, onPick }: { server: Server; member: ServerMember; appoint: boolean; label: string; open: boolean; onOpen: (open: boolean) => void; onPick: (ids: number[]) => void }) {
+  const { tr } = useFmt();
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -188,13 +194,15 @@ function RolePicker({ server, member, label, open, onOpen, onPick }: { server: S
         <span role="group" aria-label={label} className="menu-pop absolute start-0 top-full z-20 mt-1 flex w-52 flex-col rounded-xl border border-line bg-card p-1.5 shadow-xl">
           {server.roles.map((r) => {
             const has = member.role_ids.includes(r.id);
+            const fixed = isAdminRole(r) && !appoint;
             return (
-              <label key={r.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-card-2">
-                <input type="checkbox" checked={has} onChange={() => onPick(has ? member.role_ids.filter((x) => x !== r.id) : [...member.role_ids, r.id])} className="size-4 accent-[var(--accent)]" />
-                <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: ROLE_COLORS[r.color] }} />
+              <label key={r.id} className={fixed ? "flex cursor-not-allowed items-center gap-2 rounded-md px-2 py-1.5 text-sm opacity-60" : "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-card-2"}>
+                <input type="checkbox" checked={has} disabled={fixed} onChange={() => onPick(has ? member.role_ids.filter((x) => x !== r.id) : [...member.role_ids, r.id])} className="size-4 accent-[var(--accent)]" />
+                <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: roleColor(r.color) }} />
                 <span dir="auto" className="truncate">
                   {r.name}
                 </span>
+                {isAdminRole(r) && <ShieldCheck size={13} aria-label={tr("مشرف", "Admin")} className="ms-auto shrink-0 text-muted" />}
               </label>
             );
           })}

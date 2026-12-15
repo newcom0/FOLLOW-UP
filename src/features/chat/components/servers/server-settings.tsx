@@ -111,7 +111,7 @@ export function ServerSettings({
           <div className="relative min-h-0 flex-1 overflow-y-auto bg-card">
             <div className="mx-auto max-w-3xl px-5 py-8 md:px-10 md:py-14">
               {section === "profile" && <ProfileSection server={server} onChanged={onChanged} />}
-              {section === "roles" && <RolesSection server={server} onChanged={onChanged} />}
+              {section === "roles" && <RolesSection server={server} me={me} onChanged={onChanged} />}
               {section === "emoji" && <EmojiSection server={server} people={people} onChanged={onChanged} />}
               {section === "members" && <MembersSection server={server} me={me} people={people} onChanged={onChanged} />}
               {section === "access" && <AccessSection server={server} onChanged={onChanged} />}
