@@ -1,9 +1,11 @@
 import { Fragment, useState } from "react";
+import { EMOJI_FOLDER, useEmojiStyle, type EmojiStyle } from "@/shared/lib/emoji-style";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * Emoji drawn as pictures, the same on every device: Microsoft's Fluent Emoji in 3D (MIT licence), round and shiny
- * like the iPhone's (Yasser, 8 December 2026), saved in public/emoji by scripts/make-emoji.mjs. Without this each
+ * Emoji drawn as pictures, the same on every device: Microsoft's Fluent Emoji (MIT licence), flat (public/emoji-flat,
+ * the default since 15 December 2026, Ali: "clearer, 2D") or in 3D like the iPhone's (public/emoji, Yasser, 8 December
+ * 2026), as each person picks in Appearance (shared/lib/emoji-style.ts); made by scripts/make-emoji.mjs. Without this each
  * device draws its own (flat ones on Windows). The text itself does not change: the picture's alt is the emoji, so
  * copying, searching and screen readers still get it. An emoji the set does not have (a new one, a skin tone) stays as
  * the device draws it.
@@ -34,19 +36,23 @@ export function splitEmoji(text: string): { text?: string; emoji?: string }[] {
   return out;
 }
 
-/** One emoji as a picture, as big as the text around it unless a size is given. */
-export function Emoji({ emoji, className }: { emoji: string; className?: string }) {
-  const [missing, setMissing] = useState(false);
-  if (missing) return <span className={className}>{emoji}</span>;
+/** One emoji as a picture, as big as the text around it unless a size is given. `look` fixes the style (a preview). */
+export function Emoji({ emoji, className, look }: { emoji: string; className?: string; look?: EmojiStyle }) {
+  const chosen = useEmojiStyle();
+  const style = look ?? chosen;
+  const src = `${EMOJI_FOLDER[style]}/${emojiKey(emoji)}.webp`;
+  // Remembered per picture, so switching the style tries the other set again.
+  const [missing, setMissing] = useState<string>();
+  if (missing === src) return <span className={className}>{emoji}</span>;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a small static picture; next/image adds nothing here
     <img
-      src={`/emoji/${emojiKey(emoji)}.webp`}
+      src={src}
       alt={emoji}
       draggable={false}
       loading="lazy"
       decoding="async"
-      onError={() => setMissing(true)}
+      onError={() => setMissing(src)}
       className={cn("inline-block size-[1.25em] shrink-0 align-[-0.3em] select-text", className)}
     />
   );
