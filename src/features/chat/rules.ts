@@ -163,6 +163,18 @@ export function sameRun(before: { author_id: number; created_at: string } | unde
   return gap >= 0 && gap < RUN_MS;
 }
 
+/** The day a message was sent on, in this person's time zone: "2026-12-15". */
+export function localDay(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** A broadcast channel's posts, like Telegram: a date pill above the first post of each day. */
+export function startsDay(before: { created_at: string } | undefined, m: { created_at: string }) {
+  return !before || localDay(before.created_at) !== localDay(m.created_at);
+}
+
 // ───────────── Servers (docs/backend.md section 11b) ─────────────
 
 /** Who may make a server: a team leader and every job above (PM, CEO), and the monitoring officer (Yasser, 14 December 2026). */

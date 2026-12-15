@@ -40,6 +40,14 @@ test("Mustafa makes a broadcast channel and posts; Zainab joins, can only react,
   await box.press("Enter");
   const post = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "مراجعة الشيفرة يوم الخميس" });
   await expect(post).toBeVisible();
+  // Like a Telegram channel (15 December 2026): the post is a card with the writer and the time at its foot, under a
+  // pill with the day; the header counts subscribers.
+  await expect(post.locator(".post-card")).toContainText("مصطفى جواد");
+  await expect(post.locator(".post-card time").last()).toHaveText(/\d{1,2}:\d{2}/);
+  const first = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").first();
+  await expect(first).not.toContainText("مراجعة الشيفرة"); // the day's pill comes first
+  await expect(first).toHaveText(/\S/);
+  await expect(page.getByText(/قناة بث · مشترك واحد/)).toBeVisible();
 
   // Zainab finds it in "Broadcast channels" and joins.
   const zainab = await zainabTab(context);
@@ -49,9 +57,14 @@ test("Mustafa makes a broadcast channel and posts; Zainab joins, can only react,
   await expect(zainab).toHaveURL(new RegExp(`/chat/${key}$`));
   const seen = zainab.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "مراجعة الشيفرة يوم الخميس" });
   await expect(seen).toBeVisible();
-  // No box to write in: a calm bar says who posts here, with a way to leave.
-  await expect(zainab.getByRole("note", { name: "قناة للقراءة" })).toContainText("ينشر في هذه القناة صاحبها ومشرفوها فقط");
-  await expect(zainab.getByRole("note", { name: "قناة للقراءة" }).getByRole("button", { name: "غادر" })).toBeVisible();
+  // No box to write in: like Telegram, one wide Mute button (leaving is in the header). It mutes and unmutes.
+  const bar = zainab.getByRole("note", { name: "قناة للقراءة" });
+  await expect(bar).toContainText("ينشر في هذه القناة صاحبها ومشرفوها فقط");
+  await bar.getByRole("button", { name: "كتم" }).click();
+  await expect(bar.getByRole("button", { name: "إلغاء الكتم" })).toHaveAttribute("aria-pressed", "true");
+  await bar.getByRole("button", { name: "إلغاء الكتم" }).click();
+  await expect(bar.getByRole("button", { name: "كتم" })).toHaveAttribute("aria-pressed", "false");
+  await expect(zainab.getByRole("button", { name: "مغادرة القناة" })).toBeVisible();
   await expect(zainab.getByLabel("اكتب رسالة")).toHaveCount(0);
   await expect(seen.getByRole("button", { name: "ردّ على رسالة مصطفى جواد" })).toHaveCount(0); // no replies either
   // The channel shows in her chats (beside the open chat on a computer; a phone shows one or the other).

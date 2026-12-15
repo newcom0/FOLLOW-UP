@@ -1,34 +1,54 @@
-import { LogOut, Megaphone, Settings2 } from "lucide-react";
+import { Bell, BellOff, LogOut, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { Button, Dialog, IconButton, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
-import { canManageBroadcast, parseKey } from "../../rules";
+import { canManageBroadcast, isMuted, parseKey } from "../../rules";
 import type { Conversation } from "../../types";
 import { BroadcastSettings } from "./broadcast-dialog";
 
 /**
- * In a broadcast channel, for a member who doesn't post: a calm bar where the writing box would be. It says who
- * writes here and that they can react, with a way to leave.
+ * In a broadcast channel, for a member who doesn't post: like a Telegram channel, one wide button where the writing
+ * box would be, to mute the channel or turn its sound back on (Yasser, 15 December 2026: "make it like Telegram
+ * channels"). Leaving is in the header. A hidden line tells screen readers who posts here.
  */
-export function BroadcastReadOnlyBar({ channel, onLeft }: { channel: Conversation; onLeft: () => void }) {
+export function BroadcastReadOnlyBar({ channel, onChanged }: { channel: Conversation; onChanged: () => void }) {
   const { tr } = useFmt();
-  const [leaving, setLeaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const muted = isMuted(channel);
+  const toggle = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await chatApi.mute(channel.key, muted ? null : "always");
+      onChanged();
+    } catch (e) {
+      setError(errorText(e, tr));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <div role="note" aria-label={tr("قناة للقراءة", "Read-only channel")} className="flex items-center gap-3 border-t border-line bg-card-2 px-4 py-3">
-      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-muted ring-1 ring-line">
-        <Megaphone size={16} />
-      </span>
-      <p className="min-w-0 flex-1 text-sm text-muted">
-        {tr("ينشر في هذه القناة صاحبها ومشرفوها فقط. يمكنك التفاعل مع المنشورات.", "Only the owner and admins post in this channel. You can react to the posts.")}
-      </p>
-      <Button variant="ghost" size="sm" onClick={() => setLeaving(true)} className="hover:text-danger">
-        <LogOut size={15} aria-hidden="true" className="rtl:-scale-x-100" />
-        {tr("غادر", "Leave")}
-      </Button>
-      <LeaveBroadcastDialog open={leaving} onClose={() => setLeaving(false)} channel={channel} onLeft={onLeft} />
+    <div role="note" aria-label={tr("قناة للقراءة", "Read-only channel")} className="border-t border-line bg-card">
+      <p className="sr-only">{tr("ينشر في هذه القناة صاحبها ومشرفوها فقط. يمكنك التفاعل مع المنشورات.", "Only the owner and admins post in this channel. You can react to the posts.")}</p>
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={busy}
+        aria-pressed={muted}
+        className="flex h-14 w-full items-center justify-center gap-2 text-sm font-semibold tracking-wide text-accent-ink uppercase transition-colors hover:bg-accent-soft/60 disabled:opacity-60"
+      >
+        {muted ? <Bell size={17} aria-hidden="true" /> : <BellOff size={17} aria-hidden="true" />}
+        {muted ? tr("إلغاء الكتم", "Unmute") : tr("كتم", "Mute")}
+      </button>
+      {error && (
+        <p role="alert" className="px-4 pb-2 text-center text-xs text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
