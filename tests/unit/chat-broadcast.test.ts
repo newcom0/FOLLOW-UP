@@ -193,4 +193,22 @@ describe("the demo backend", () => {
     as(2);
     expect((await api.conversations()).map((c) => c.key)).not.toContain("b-1");
   });
+
+  it("the owner adds people and takes them out; one taken out stops being an admin; members can't (15 December 2026)", async () => {
+    as(4); // channel 2 has only its owner
+    const added = await api.updateBroadcast(2, { member_ids: [5, 6] });
+    expect(added.member_ids).toEqual([4, 5, 6]);
+    as(6);
+    expect((await api.conversations()).map((c) => c.key)).toContain("b-2"); // it shows in their list at once
+    expect((await fails(api.updateBroadcast(2, { member_ids: [5, 6, 7] })))?.status).toBe(403);
+    as(4);
+    await api.updateBroadcast(2, { admin_ids: [5] });
+    const less = await api.updateBroadcast(2, { member_ids: [6] });
+    expect(less.member_ids).toEqual([4, 6]);
+    expect(less.admin_ids).toEqual([]);
+    // Only active staff: never the system admin (8).
+    expect((await fails(api.updateBroadcast(2, { member_ids: [6, 8] })))?.errors?.member_ids).toBeTruthy();
+    // The owner always stays, even when left out of the list.
+    expect((await api.updateBroadcast(2, { member_ids: [] })).member_ids).toEqual([4]);
+  });
 });

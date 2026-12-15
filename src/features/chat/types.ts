@@ -365,6 +365,11 @@ export interface BroadcastChange {
   description?: string;
   /** Members only; the owner is never listed (they always post). */
   admin_ids?: number[];
+  /**
+   * The full list of its members besides the owner (15 December 2026, Yasser: "make that we can add people to broadcast
+   * channels"): new ones are added, missing ones taken out (an admin taken out stops being an admin).
+   */
+  member_ids?: number[];
 }
 
 /** A broadcast channel someone can find in "Explore" and join (one they are not in yet). */

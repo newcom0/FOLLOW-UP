@@ -115,8 +115,9 @@ export function CreateBroadcastDialog({ open, onClose, onCreated }: { open: bool
 }
 
 /**
- * A broadcast channel's settings, for its owner (and the CEO): its name, its description, the members who post with
- * the owner (admins), and deleting it with everything posted in it (after a second question).
+ * A broadcast channel's settings, for its owner (and the CEO): its name, its description, its members (people can be
+ * added or taken out, 15 December 2026), the members who post with the owner (admins), and deleting it with everything
+ * posted in it (after a second question).
  */
 export function BroadcastSettings({ open, onClose, channel, people, onChanged }: { open: boolean; onClose: () => void; channel: Conversation; people: Map<number, User>; onChanged: () => void }) {
   const { tr } = useFmt();
@@ -127,6 +128,7 @@ export function BroadcastSettings({ open, onClose, channel, people, onChanged }:
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [admins, setAdmins] = useState<number[]>([]);
+  const [memberIds, setMemberIds] = useState<number[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -140,13 +142,20 @@ export function BroadcastSettings({ open, onClose, channel, people, onChanged }:
       setName(channel.title);
       setDescription(channel.description ?? "");
       setAdmins(channel.admin_ids ?? []);
+      setMemberIds(channel.member_ids.filter((x) => x !== channel.created_by));
       setErrors({});
       setFormError(undefined);
       setDeleting(false);
     }
   }
-  // The admins are picked from its members (the owner always posts, so they aren't in the list).
-  const members = channel.member_ids.filter((x) => x !== channel.created_by).flatMap((x) => people.get(x) ?? []);
+  // Who can be added: active staff, not the system admin (no chat), not the owner (always in it).
+  const candidates = [...people.values()].filter((u) => u.active && u.role !== "admin" && u.id !== channel.created_by);
+  // The admins are picked from its members as chosen above (the owner always posts, so they aren't in the list).
+  const members = memberIds.flatMap((x) => people.get(x) ?? []);
+  const setMembers = (ids: number[]) => {
+    setMemberIds(ids);
+    setAdmins((list) => list.filter((x) => ids.includes(x))); // someone taken out stops being an admin
+  };
 
   const save = async () => {
     if (!name.trim()) return setErrors({ name: tr("اكتب اسم القناة.", "Enter the channel's name.") });
@@ -154,7 +163,7 @@ export function BroadcastSettings({ open, onClose, channel, people, onChanged }:
     setErrors({});
     setFormError(undefined);
     try {
-      await chatApi.updateBroadcast(channelId, { name, description, admin_ids: admins });
+      await chatApi.updateBroadcast(channelId, { name, description, member_ids: memberIds, admin_ids: admins });
       toast(tr("حُفظت القناة.", "The channel is saved."));
       onChanged();
       onClose();
@@ -237,11 +246,18 @@ export function BroadcastSettings({ open, onClose, channel, people, onChanged }:
           <Field label={tr("الوصف", "Description")} htmlFor={`${id}-about`} error={errors.description}>
             <Textarea id={`${id}-about`} dir="auto" rows={3} maxLength={B.description} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
+          <PeoplePicker
+            people={candidates}
+            value={memberIds}
+            onChange={setMembers}
+            error={errors.member_ids}
+            legend={{ ar: "الأعضاء: يقرؤون القناة ويتفاعلون", en: "Members: they read and react" }}
+          />
           {members.length > 0 ? (
             <PeoplePicker people={members} value={admins} onChange={setAdmins} error={errors.admin_ids} legend={{ ar: "المشرفون: ينشرون معك", en: "Admins: they post with you" }} />
           ) : (
             <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">
-              {tr("تختار المشرفين من أعضاء القناة. لا أعضاء فيها غيرك بعد.", "Admins are picked from the channel's members. Nobody else has joined yet.")}
+              {tr("تختار المشرفين من أعضاء القناة. أضف أعضاء أولاً.", "Admins are picked from the channel's members. Add members first.")}
             </p>
           )}
           {formError && (

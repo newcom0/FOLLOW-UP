@@ -1093,13 +1093,24 @@ export const chatMock: ChatApi = {
     const channel = managedBroadcast(user, id);
     const name = change.name === undefined ? channel.name : checkBroadcastName(change.name);
     const description = change.description === undefined ? channel.description : checkDescription(change.description);
-    let admins = channel.admin_ids;
+    // Members (15 December 2026): the owner and the CEO add people or take them out. Only active people, never the
+    // system admin (they don't use the chat); the owner always stays.
+    let members = channel.member_ids;
+    if (change.member_ids !== undefined) {
+      const db = getDb();
+      const wanted = [...new Set(change.member_ids)].filter((x) => x !== channel.owner_id);
+      const bad = wanted.filter((x) => !db.users.some((u) => u.id === x && u.active && u.role !== "admin"));
+      if (bad.length) invalid("member_ids", "يُضاف إلى القناة الموظفون الفعّالون فقط.", "Only active staff can be added to the channel.");
+      if (wanted.length + 1 > B.members) invalid("member_ids", `${B.members} عضو على الأكثر.`, `At most ${B.members} members.`);
+      members = [channel.owner_id, ...wanted];
+    }
+    let admins = channel.admin_ids.filter((x) => members.includes(x));
     if (change.admin_ids !== undefined) {
-      admins = keepBroadcastAdmins(change.admin_ids, channel.member_ids, channel.owner_id);
+      admins = keepBroadcastAdmins(change.admin_ids, members, channel.owner_id);
       const asked = new Set(change.admin_ids.filter((x) => x !== channel.owner_id));
       if (asked.size !== admins.length) invalid("admin_ids", "المشرفون يُختارون من أعضاء القناة فقط.", "Admins are picked from the channel's members only.");
     }
-    Object.assign(channel, { name, description, admin_ids: admins });
+    Object.assign(channel, { name, description, admin_ids: admins, member_ids: members });
     commit();
     return wait(conversation(chatKey("broadcast", channel.id), user.id));
   },

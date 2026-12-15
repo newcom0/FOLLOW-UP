@@ -66,3 +66,30 @@ test("Mustafa makes a broadcast channel and posts; Zainab joins, can only react,
   await page.bringToFront();
   await expect(post.getByRole("list", { name: "التفاعلات" }).getByRole("button", { name: /^👍 (1|١)/ })).toBeVisible();
 });
+
+test("the owner adds Zainab to his channel from its settings; it shows in her chats at once (15 December 2026)", async ({ page, context, isMobile }) => {
+  await signInAs(page, /مصطفى جواد/);
+  await page.goto("/chat");
+  if (isMobile) {
+    await page.getByRole("button", { name: "قنوات البث" }).click();
+    await page.getByRole("dialog", { name: "قنوات البث" }).getByRole("button", { name: "قناة بث جديدة" }).click();
+  } else await page.getByRole("navigation", { name: "الخوادم" }).getByRole("button", { name: "قناة بث جديدة" }).click();
+  const make = page.getByRole("dialog", { name: "قناة بث جديدة" });
+  await make.getByLabel(/اسم القناة/).fill("مواعيد الفريق");
+  await make.getByRole("button", { name: "أنشئ القناة" }).click();
+  await expect(page).toHaveURL(/\/chat\/b-\d+$/);
+  const key = page.url().split("/").pop()!;
+
+  await page.getByRole("button", { name: "إعدادات القناة" }).click();
+  const settings = page.getByRole("dialog", { name: "إعدادات القناة" });
+  const members = settings.getByRole("group", { name: /الأعضاء: يقرؤون القناة/ });
+  await members.getByRole("searchbox").fill("زينب");
+  await members.getByRole("checkbox", { name: /زينب فاضل/ }).check();
+  await settings.getByRole("button", { name: "احفظ", exact: true }).click();
+  await expect(page.getByText("حُفظت القناة.")).toBeVisible();
+
+  const zainab = await zainabTab(context);
+  await zainab.goto(`/chat/${key}`);
+  await expect(zainab.getByLabel("اكتب رسالة")).toHaveCount(0); // a member reads and reacts, doesn't post
+  await expect(zainab.getByRole("note", { name: "قناة للقراءة" })).toBeVisible();
+});
