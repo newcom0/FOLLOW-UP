@@ -1,5 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
-import { CircleCheck, Link2 } from "lucide-react";
+import { Ban, CircleCheck, Link2 } from "lucide-react";
 import Link from "next/link";
 import { Avatar, PriorityPill, ProgressBar, TONE_CLASS } from "@/shared/ui";
 import type { StatusTone, User } from "@/shared/api/types";
@@ -40,9 +40,11 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
         <PriorityPill priority={task.priority} />
       </div>
 
-      <h3 className={cn("text-sm leading-relaxed font-medium", tone === "done" && "text-muted")}>
+      <h3 className={cn("text-sm leading-relaxed font-medium", tone === "done" && "text-muted", tone === "cancelled" && "text-muted")}>
         {tone === "done" && <CircleCheck size={15} aria-label={tr("مكتملة", "Done")} className="me-1.5 inline-block -translate-y-px text-(--st-done-ink)" />}
-        {task.title}
+        {tone === "cancelled" && <Ban size={14} aria-label={tr("ملغاة", "Cancelled")} className="me-1.5 inline-block -translate-y-px text-(--st-cancelled-ink)" />}
+        {/* A cancelled task's title is struck through: it is still there to read, but nobody works on it. */}
+        <span className={cn(tone === "cancelled" && "line-through decoration-(--st-cancelled-ink)/60")}>{task.title}</span>
       </h3>
 
       {waiting > 0 && (
@@ -116,7 +118,7 @@ export function TaskCard({ canDrag, justDragged, ...props }: CardProps & { canDr
       onClick={(e) => {
         if (justDragged()) e.preventDefault();
       }}
-      className={cn(cardClass, "touch-manipulation transition-[border-color,opacity] hover:border-accent", props.tone === "done" && "border-s-4 border-s-(--st-done-ink) bg-(--st-done)/35", isDragging && "opacity-40")}
+      className={cn(cardClass, "touch-manipulation transition-[border-color,opacity] hover:border-accent", props.tone === "done" && "border-s-4 border-s-(--st-done-ink) bg-(--st-done)/35", props.tone === "cancelled" && "border-dashed bg-(--st-cancelled)/40", isDragging && "opacity-40")}
     >
       <TaskCardBody {...props} />
     </Link>

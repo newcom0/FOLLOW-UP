@@ -71,7 +71,8 @@ export function remindDueTasks(userId: number) {
     // The main person and the participants are reminded.
     if ((task.assignee_id !== userId && !task.helper_ids?.includes(userId)) || !task.due) continue;
     const project = db.projects.find((p) => p.id === task.project_id);
-    if (!project || project.statuses.find((s) => s.key === task.status)?.tone === "done") continue;
+    const tone = project?.statuses.find((s) => s.key === task.status)?.tone;
+    if (!project || tone === "done" || tone === "cancelled") continue;
     const left = daysBetween(day, task.due);
     // How many days before the due day the reminder starts: the admin's setting (1 by default).
     const kind: NotificationKind | null = left < 0 ? "task_overdue" : left <= db.settings.due_soon_days ? "task_due_soon" : null;

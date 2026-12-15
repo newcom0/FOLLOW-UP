@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
-import { canManageProject, isClosed, isDone, type Project, type Sprint } from "@/features/projects";
+import { canManageProject, isClosed, isFinished, type Project, type Sprint } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { Avatar, Empty, errorText, PriorityPill, Select, StatusPill, useToast } from "@/shared/ui";
@@ -36,7 +36,7 @@ export function Backlog({
   const canPlan = canManageProject(user, project);
   const rank = { high: 0, medium: 1, low: 2 } as const;
   const list = tasks
-    .filter((t) => !t.sprint_id && !isDone(project, t))
+    .filter((t) => !t.sprint_id && !isFinished(project, t))
     .sort((a, b) => rank[a.priority] - rank[b.priority] || (a.due ?? "9").localeCompare(b.due ?? "9"));
 
   const plan = async (task: Task, sprintId: number) => {

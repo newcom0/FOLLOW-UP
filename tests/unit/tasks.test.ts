@@ -21,8 +21,8 @@ const task = (over: Partial<Task>): Task => ({
 });
 
 describe("the default statuses", () => {
-  it("has the seven statuses of the brief, in board order", () => {
-    expect(DEFAULT_STATUSES.map((s) => s.key)).toEqual(["new", "todo", "in_progress", "in_review", "testing", "completed", "blocked"]);
+  it("has the seven statuses of the brief and «ملغاة», in board order", () => {
+    expect(DEFAULT_STATUSES.map((s) => s.key)).toEqual(["new", "todo", "in_progress", "in_review", "testing", "completed", "blocked", "cancelled"]);
   });
 });
 
@@ -69,7 +69,7 @@ describe("countTasks", () => {
       task({ id: 3, status: "blocked", due: "2026-11-20" }),
       task({ id: 4, status: "in_review" }),
     ];
-    expect(countTasks(project, list, "2026-11-16")).toEqual({ total: 4, done: 1, late: 1, blocked: 1, inReview: 1, ratio: 0.25 });
+    expect(countTasks(project, list, "2026-11-16")).toEqual({ total: 4, cancelled: 0, done: 1, late: 1, blocked: 1, inReview: 1, ratio: 0.25 });
   });
 
   it("gives 0% for an empty project (no division by zero)", () => {

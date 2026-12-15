@@ -15,6 +15,7 @@ const TONE_LINE: Record<StatusTone, string> = {
   testing: "var(--st-testing-ink)",
   done: "var(--st-done-ink)",
   blocked: "var(--st-blocked-ink)",
+  cancelled: "var(--st-cancelled-ink)",
 };
 
 // The ring, in the units of its 160 x 160 drawing: the middle, the hole and the rim, the gap between two pieces, and

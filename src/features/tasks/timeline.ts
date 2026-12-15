@@ -215,7 +215,7 @@ export type StatusCategory = "todo" | "doing" | "blocked" | "done";
 export const STATUS_CATEGORIES: StatusCategory[] = ["todo", "doing", "blocked", "done"];
 
 export function categoryOf(tone: StatusTone): StatusCategory {
-  if (tone === "done") return "done";
+  if (tone === "done" || tone === "cancelled") return "done"; // finished
   if (tone === "blocked") return "blocked";
   if (tone === "new" || tone === "todo") return "todo";
   return "doing"; // in progress, in review, testing

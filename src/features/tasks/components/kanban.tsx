@@ -178,7 +178,8 @@ export function Kanban({
       <div ref={sideBoard} onScroll={onBoardScroll} className={cn("-mx-3 -mt-1 overflow-x-auto px-3 pt-1 pb-2 sm:-mx-7 sm:px-7", wide && "[scrollbar-width:none]")}>
         <div className="flex min-w-max gap-3">
           {columns.map(({ status, tasks: all }) => {
-            const done = status.tone === "done";
+            // Done and cancelled columns grow forever: the latest first, 5 at a time.
+            const done = status.tone === "done" || status.tone === "cancelled";
             const limit = doneShown[status.key] ?? DONE_SHOWN;
             const list = done ? latestFirst(all).slice(0, limit) : all;
             const more = all.length - list.length;

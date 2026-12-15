@@ -176,7 +176,7 @@ export function TaskForm({
   };
 
   // Statuses a new task may start in: not blocked (needs a reason) and not done (needs approval).
-  const startStatuses = project.statuses.filter((s) => s.tone !== "blocked" && s.tone !== "done");
+  const startStatuses = project.statuses.filter((s) => s.tone !== "blocked" && s.tone !== "done" && s.tone !== "cancelled");
 
   return (
     <Dialog

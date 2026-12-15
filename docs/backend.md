@@ -301,12 +301,18 @@ The server must filter, not only the pages:
 ## 3. Task statuses
 
 - Each project has its own `statuses: [{key, name, name_en, tone}]`, in board order. New projects start with
-  the seven defaults (`src/shared/lib/statuses.ts` `DEFAULT_STATUSES`): `new`, `todo`, `in_progress`, `in_review`, `testing`, `completed`, `blocked`.
-- `tone` is the family: `new`, `todo`, `progress`, `review`, `testing`, `done`, `blocked`. The rules work by
+  the eight defaults (`src/shared/lib/statuses.ts` `DEFAULT_STATUSES`): `new`, `todo`, `in_progress`, `in_review`, `testing`, `completed`, `blocked`, `cancelled`
+  («ملغاة», tone `cancelled`, added 15 December 2026). **Existing projects need `cancelled` added at the end of their list once.**
+- `tone` is the family: `new`, `todo`, `progress`, `review`, `testing`, `done`, `blocked`, `cancelled`. The rules work by
   family, so a project's own status (for example «بانتظار موافقة الإدارة», tone `review`) follows them too.
 - A task's `status` is one of its project's keys.
-- The seven base statuses stay in every project (the brief), with their names and families. A project's own
+- The base statuses stay in every project (the brief), with their names and families. A project's own
   statuses can be added, renamed, moved and removed (see section 6).
+- **Cancelled tasks** (15 December 2026): a task in a `cancelled`-family status stays in the project and on the board
+  (its own column), but it is no longer work. It counts **nowhere**: not open, not late, not blocked, not done, not
+  in `total` (so it doesn't lower a progress percentage), not in a person's or team's numbers, not in a sprint's
+  plan, no overdue notice. A task that waits for a cancelled one is no longer held up by it (it can be marked done).
+  The projects list may add `cancelled: number` next to `total` in its counts.
 
 ## 4. The task rules (the brief)
 
@@ -315,6 +321,9 @@ The server must filter, not only the pages:
 1. Not allowed to move it → 403.
 2. A status the project doesn't have → 422 on `status`.
 3. The same status → `outcome: "moved"`, nothing changes.
+3a. Moving a task **into** a `cancelled`-family status, or **out of** one, by someone who doesn't manage the project's
+   tasks (the PM, its team leaders, the monitoring officer, the CEO: `canManageTasks`) → 403 «إلغاء المهمة أو إرجاعها
+   لقائد الفريق ومدير القسم.». It is an ordinary move otherwise (log `status`, set `moved_at`).
 4. A `blocked`-family status without `blocked_reason` (spaces don't count) → 422 on `blocked_reason`.
    With one: save it on the task (≤ 300 letters) and log `blocked` with the reason as `note`.
 5. Leaving a blocked status clears `blocked_reason` and logs `unblocked`.
@@ -574,7 +583,7 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
   can't change.
 - A new status has no `key`: the server makes one that never changes (the site never sends its own).
 - Names: not empty, ≤ 40, unique in the project. `name_en` empty → the Arabic name. At most 15 statuses.
-  The first status can't be in the `blocked` or `done` family (new tasks start there). All: 422 on `statuses`.
+  The first status can't be in the `blocked`, `done` or `cancelled` family (new tasks start there). All: 422 on `statuses`.
 - Removing a status that tasks are in → **409**, with the count. Log `statuses` (`from`/`to`: the names).
 
 **Phases** (`PUT /projects/:id/phases {phases: [{id?, name}]}`, the whole list in order):

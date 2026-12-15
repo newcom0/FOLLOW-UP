@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { isDone, lateDays, projectsApi, type ProjectSummary } from "@/features/projects";
+import { isFinished, lateDays, projectsApi, type ProjectSummary } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
 import { isCeo } from "@/shared/lib/access";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -73,7 +73,7 @@ function MyTasks({ tasks, projects }: { tasks: Task[]; projects: ProjectSummary[
 
   const groupOf = (t: Task): GroupKey => {
     const p = projectOf.get(t.project_id);
-    if (p && isDone(p, t)) return "done";
+    if (p && isFinished(p, t)) return "done"; // finished: done or cancelled
     if (!t.due) return "none";
     if (p && lateDays(p, t, day) > 0) return "late";
     return daysBetween(day, t.due) <= 3 ? "soon" : "later";

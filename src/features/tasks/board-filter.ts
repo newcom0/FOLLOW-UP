@@ -1,6 +1,6 @@
 // What the project board shows when it was opened from a count, a person or a phase (?show=late&assignee=5&phase=2).
 // Pure functions, tested in tests/unit/board-filter.test.ts. The links are built by boardHref (shared/lib/board-link.ts).
-import { isDone, keysOfTone, lateDays, type Project } from "@/features/projects";
+import { isFinished, keysOfTone, lateDays, type Project } from "@/features/projects";
 import type { BoardShow } from "@/shared/lib/board-link";
 import { isOnTask } from "./rules";
 import type { Task } from "./types";
@@ -24,7 +24,7 @@ export function fitsFilter(project: Pick<Project, "statuses">, task: Task, f: Bo
   if (f.phase && (f.phase === "none" ? !!task.phase_id : String(task.phase_id) !== f.phase)) return false;
   switch (f.show) {
     case "open":
-      return !isDone(project, task);
+      return !isFinished(project, task);
     case "late":
       return lateDays(project, task, today) > 0;
     case "blocked":
