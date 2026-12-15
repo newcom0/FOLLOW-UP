@@ -44,6 +44,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | Replies to comments; editing and deleting your own comments and messages within an hour (14 December 2026) | `parent_id` on `POST /tasks/:id/comments`, `PATCH`/`DELETE /comments/:id`, `PATCH /messages/:id`, the writer on `DELETE /messages/:id` | 2, 11 |
 | Broadcast channels in chat (14 December 2026) | `POST /broadcasts`, `GET /broadcasts/discover`, `POST /broadcasts/:id/join`, `POST /broadcasts/:id/leave`, `PATCH`/`DELETE /broadcasts/:id`; the chat calls on `b-<id>` | 11f |
 | The ratings page (14 December 2026) | `GET /ratings`, `praise` on ratings, seven new `reason_type` values | 21.0 |
+| Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
@@ -216,6 +217,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 17 | `GET` | `/ceo/advanced/history` | ceo | Every save, from → to, newest first |
 | 17 | `GET` | `/site/live` | signed in | What this person must obey: features on/off, the banner for their job, read-only mode, the custom roles, their own job (`me`), the shortest password allowed (`password_min`) |
 | 14.5 | `PUT` | `/me/password` | signed in | Change my own password `{current_password, password}` |
+| 14.5 | `PATCH` | `/me` | signed in | Change my own name `{name, name_en}` (15 December 2026) |
 | 17.1 | `PUT` | `/ceo/advanced` (`rules.roles`) | ceo | Make, change, copy or remove the CEO's custom roles (a role in use can't be removed: 409) |
 | 21 | `GET` | `/teams/ratings/summary` | signed in | The teams this person may see, each with its members count, its ratings in numbers (or null) and `can_rate` |
 | 21 | `GET` | `/teams/:id` | ceo, monitor, pm, admin; lead and employee: their own team | One team, its active members (the leader first), `can_see_ratings` and the members' task numbers (`tasks`, or null) |
@@ -1575,6 +1577,12 @@ in any answer, never write it in the audit log or any other log.
   422 on `current_password` when it is wrong, 422 on `password` when too short or the same as the current one. Log
   `user_changed` on the person (`changes: [{ field: "password" }]`). Rate-limit it like the sign-in (a wrong current
   password counts as a failed attempt).
+- **`PATCH /me`** `{ name, name_en }` → the person (`User`), for **everyone** signed in (the CEO, 15 December 2026,
+  TSK-1061: "how can I update my name?"). `name` is needed (trimmed, 1–120, 422 on `name`); `name_en` may be empty
+  (kept as none: the site then shows the Arabic name in English too; over 120: 422 on `name_en`). Only these two:
+  the job, team, email and active state stay with the admin's `PATCH /admin/users/:id`. Log `user_changed` on the
+  person with the fields that changed (`changes: [{ field: "name", from, to }]`). The new name shows everywhere the
+  person is shown (it is the same `users` row). Until the server has it, the profile says so (on 404 or 405).
 - **`GET /site/live`** also sends `password_min`, so the forms say how long a password must be before sending.
 
 ## 15. GitHub

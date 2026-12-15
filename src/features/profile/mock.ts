@@ -9,7 +9,7 @@ import { specialOf, withSpecial } from "@/mock/special";
 import { BANNER_PICTURE, isBannerKey, SPECIAL_BADGES } from "@/shared/lib/special";
 import { passwordProblem } from "@/shared/lib/password";
 import type { ProfileApi } from "./api";
-import { canRemovePicture, PICTURE, pictureKind, uploadProblem } from "./rules";
+import { canRemovePicture, nameProblems, PICTURE, pictureKind, uploadProblem } from "./rules";
 
 /** The bytes as base64 text, in pieces (a long picture would be too many arguments at once). */
 function base64(bytes: Uint8Array) {
@@ -29,6 +29,23 @@ function member() {
 }
 
 export const profileMock: ProfileApi = {
+  async updateMyName(change) {
+    const me = currentUser();
+    const name = String(change?.name ?? "");
+    const nameEn = String(change?.name_en ?? "");
+    const problems = nameProblems(name, nameEn);
+    for (const [field, p] of Object.entries(problems)) invalid(field, p.ar, p.en);
+    const user = stored(me.id)!;
+    const before = { name: user.name, name_en: user.name_en };
+    user.name = name.trim();
+    // An empty English name is kept as none: the site shows the Arabic one in English too.
+    user.name_en = nameEn.trim() || undefined;
+    const changes = (["name", "name_en"] as const).filter((k) => (before[k] ?? "") !== (user[k] ?? "")).map((k) => ({ field: k, from: before[k], to: user[k] }));
+    if (changes.length) audit(user.id, "user_changed", { type: "user", id: user.id, label: user.name }, changes);
+    commit();
+    return wait(withSpecial(user));
+  },
+
   async changeMyPassword(current, password) {
     const user = currentUser();
     const db = getDb();

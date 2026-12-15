@@ -10,6 +10,11 @@ export interface ProfileApi {
   removeMyPicture(): Promise<User>;
   /** Removes someone's picture (the CEO and the admin, for a picture that is not appropriate). Answers that person. */
   removePictureOf(userId: number): Promise<User>;
+  /**
+   * Changes my own name (the CEO, 15 December 2026, TSK-1061 "how can I update my name?"): `PATCH /me {name, name_en}`.
+   * Answers me. 422 on `name` (empty or over 120) or `name_en` (over 120). The job, team and email stay with the admin.
+   */
+  updateMyName(change: { name: string; name_en: string }): Promise<User>;
   /** Changes my own password: `PUT /me/password {current_password, password}` (422 on a wrong current one). */
   changeMyPassword(current: string, password: string): Promise<void>;
   /**
@@ -34,6 +39,7 @@ export const profileHttp: ProfileApi = {
   },
   removeMyPicture: () => data(http.delete<User>("/me/avatar")),
   removePictureOf: (userId) => data(http.delete<User>(`/users/${userId}/avatar`)),
+  updateMyName: (change) => data(http.patch<User>("/me", change)),
   changeMyPassword: (current, password) => data(http.put<void>("/me/password", { current_password: current, password })),
   setMySpecial: (change) => data(http.patch<User>("/me/special", change)),
   setMyBanner: (picture) => {

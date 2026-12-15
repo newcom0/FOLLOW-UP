@@ -3,6 +3,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   canRemovePicture,
+  NAME_MAX,
+  nameProblems,
   centredCrop,
   clampCrop,
   PICTURE,
@@ -184,5 +186,34 @@ describe("the demo backend", () => {
     getDb().advanced = { read_only: { on: true, message: "" } };
     as(5);
     expect((await api.setMyPicture(picture("png"))).avatar_url).toBeDefined();
+  });
+});
+
+describe("changing my own name (TSK-1061)", () => {
+  it("the rules: the Arabic name is needed, both at most 120 letters, the English one may be empty", () => {
+    expect(nameProblems("سارة علي", "")).toEqual({});
+    expect(Object.keys(nameProblems("  ", ""))).toEqual(["name"]);
+    expect(Object.keys(nameProblems("س".repeat(NAME_MAX + 1), "x".repeat(NAME_MAX + 1)))).toEqual(["name", "name_en"]);
+  });
+
+  it("anyone changes their own name; an empty English name is kept as none; the log says what changed", async () => {
+    as(5);
+    const me = await api.updateMyName({ name: "  سارة علي حسن ", name_en: "Sara Ali Hasan" });
+    expect(me).toMatchObject({ id: 5, name: "سارة علي حسن", name_en: "Sara Ali Hasan" });
+    expect(stored(5).name).toBe("سارة علي حسن");
+    const again = await api.updateMyName({ name: "سارة علي حسن", name_en: "" });
+    expect(again.name_en).toBeUndefined();
+    const line = getDb().audit.at(-1)!;
+    expect(line).toMatchObject({ action: "user_changed", actor_id: 5 });
+  });
+
+  it("an empty or too long name is refused on its field (422)", async () => {
+    as(5);
+    const empty = await fails(api.updateMyName({ name: " ", name_en: "" }));
+    expect(empty?.status).toBe(422);
+    expect(empty?.errors?.name).toBeTruthy();
+    const long = await fails(api.updateMyName({ name: "سارة", name_en: "x".repeat(NAME_MAX + 1) }));
+    expect(long?.errors?.name_en).toBeTruthy();
+    expect(stored(5).name).toBe("سارة علي");
   });
 });

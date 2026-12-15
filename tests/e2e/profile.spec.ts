@@ -144,3 +144,19 @@ test("anyone changes their own password from their profile; the new one signs in
   await page.getByRole("button", { name: "دخول", exact: true }).click();
   await expect(page.getByRole("button", { name: /حسابي: سارة علي/ })).toBeVisible();
 });
+
+test("anyone changes their own name from their profile; the top bar shows the new one (TSK-1061)", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "ملفي الشخصي" }).click();
+  const dialog = page.getByRole("dialog", { name: "ملفي الشخصي" });
+  await dialog.getByRole("button", { name: /غيّر اسمك/ }).click();
+  await dialog.getByLabel("الاسم", { exact: true }).fill("");
+  await dialog.getByRole("button", { name: "احفظ الاسم" }).click();
+  await expect(dialog.getByText("اكتب اسمك.")).toBeVisible();
+  await dialog.getByLabel("الاسم", { exact: true }).fill("سارة علي حسن");
+  await dialog.getByLabel("الاسم بالإنجليزية").fill("Sara Ali Hasan");
+  await dialog.getByRole("button", { name: "احفظ الاسم" }).click();
+  await expect(page.getByText("تغيّر اسمك.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /غيّر اسمك/ })).toContainText("سارة علي حسن · Sara Ali Hasan");
+});
