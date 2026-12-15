@@ -44,9 +44,9 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | Replies to comments; editing and deleting your own comments and messages within an hour (14 December 2026) | `parent_id` on `POST /tasks/:id/comments`, `PATCH`/`DELETE /comments/:id`, `PATCH /messages/:id`, the writer on `DELETE /messages/:id` | 2, 11 |
 | Broadcast channels in chat (14 December 2026) | `POST /broadcasts`, `GET /broadcasts/discover`, `POST /broadcasts/:id/join`, `POST /broadcasts/:id/leave`, `PATCH`/`DELETE /broadcasts/:id`; the chat calls on `b-<id>` | 11f |
 | The ratings page (14 December 2026) | `GET /ratings`, `praise` on ratings, seven new `reason_type` values | 21.0 |
+| Comments on requests between the monitoring officer and the CEO (15 December 2026) | `POST /monitoring/notes/:id/comments`, `comments` on a request, the `note_comment` notification | 16 |
 | Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
 | The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
-| Comments on requests between the monitoring officer and the CEO (15 December 2026) | `POST /monitoring/notes/:id/comments`, `comments` on a request, the `note_comment` notification | 16 |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
