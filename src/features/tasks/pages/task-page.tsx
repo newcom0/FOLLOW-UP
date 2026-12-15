@@ -205,7 +205,8 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
               label={tr("الحالة", "Status")}
               htmlFor="task-status"
               hint={
-                !mayApprove && project.statuses.some((s) => s.tone === "done")
+                // The person it is given to finishes it straight away (15 December 2026); a participant still asks.
+                !mayApprove && task.assignee_id !== user.id && project.statuses.some((s) => s.tone === "done")
                   ? tr("اختيار حالة الإكمال يرسل طلب اعتماد إلى مدير القسم.", "Choosing a done status sends it for approval.")
                   : undefined
               }

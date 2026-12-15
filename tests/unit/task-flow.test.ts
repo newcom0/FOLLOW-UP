@@ -66,7 +66,17 @@ describe("moving a task", () => {
 });
 
 describe("completion approval (the brief)", () => {
-  it("an employee's 'done' becomes a request; the task stays where it was", async () => {
+  it("the person the task is given to moves it to done straight away, no approval (15 December 2026)", async () => {
+    as(6); // TSK-121 is Ali's
+    const res = await api.moveTask(idOf("TSK-121"), { status: "completed" });
+    expect(res.outcome).toBe("moved");
+    expect(res.task.status).toBe("completed");
+    expect(res.task.approval).toMatchObject({ state: "approved", decided_by: 6 }); // done by the person it is given to
+  });
+
+  it("a participant's 'done' becomes a request; the task stays where it was", async () => {
+    // Ali (6) helps on TSK-121, given to Sara (15 December 2026: the person it is given to moves it as they want).
+    Object.assign(getDb().tasks.find((t) => t.code === "TSK-121")!, { assignee_id: 5, helper_ids: [6] });
     as(6);
     const res = await api.moveTask(idOf("TSK-121"), { status: "completed" });
     expect(res.outcome).toBe("approval_requested");

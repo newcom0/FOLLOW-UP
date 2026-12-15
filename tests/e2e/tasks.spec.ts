@@ -99,7 +99,7 @@ test("the PM adds a task, and it opens from its card", async ({ page }) => {
   await expect(page.getByText("أنشأ المهمة")).toBeVisible();
 });
 
-test("an employee asks to approve 'done'; the PM approves", async ({ page }) => {
+test("the person a task is given to marks it done straight away; no approval needed (15 December 2026)", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/projects/1");
   // She works in the project, so she may add a task (the client, 7 December 2026); editing tasks stays the managers'.
@@ -108,17 +108,12 @@ test("an employee asks to approve 'done'; the PM approves", async ({ page }) => 
   await card(page, "TSK-109").click();
   await expect(page.getByRole("heading", { level: 1, name: "صفحة إعلانات الشركة" })).toBeVisible();
   await expect(page.getByRole("button", { name: "تعديل" })).toHaveCount(0);
+  // No "sends it for approval" hint for the person it is given to.
+  await expect(page.getByText("اختيار حالة الإكمال يرسل طلب اعتماد إلى مدير القسم.")).toHaveCount(0);
   await page.getByLabel("الحالة").selectOption({ label: "مكتملة" });
-  await expect(page.getByText("أُرسل طلب اعتماد الإكمال إلى مدير القسم.")).toBeVisible();
-  await expect(page.getByText(/بانتظار اعتماد الإكمال:/)).toBeVisible();
-  const url = page.url();
-
-  await signOut(page);
-  await signInAs(page, /أحمد كريم/);
-  await page.goto(url);
-  await page.getByRole("button", { name: "اعتمد الإكمال" }).click();
-  await expect(page.getByText("اعتُمد إكمال المهمة.")).toBeVisible();
   await expect(page.getByLabel("الحالة")).toHaveValue("completed");
+  await expect(page.getByText("أُرسل طلب اعتماد الإكمال إلى مدير القسم.")).toHaveCount(0);
+  await expect(page.getByText(/بانتظار اعتماد الإكمال:/)).toHaveCount(0);
 });
 
 test("the PM sends a completion back with a note", async ({ page }) => {

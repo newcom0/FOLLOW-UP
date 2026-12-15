@@ -91,7 +91,9 @@ export function planMove(user: User, project: P, task: Pick<Task, "status" | "as
   if (!target) return "unknown";
   if (task.status === to) return "same";
   if (target.tone === "blocked" && !reason?.trim()) return "needs_reason";
-  if (target.tone === "done" && !canApprove(user, project)) {
+  // The person the task is given to moves it as they want, Done included, with no approval (Yasser, 15 December 2026:
+  // "anyone doing a task can move it how he wants"). Participants and others still ask for approval.
+  if (target.tone === "done" && !canApprove(user, project) && task.assignee_id !== user.id) {
     return task.approval?.state === "pending" && task.approval.to === to ? "same" : "request_approval";
   }
   return "move";
