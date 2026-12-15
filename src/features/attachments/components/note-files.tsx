@@ -1,5 +1,6 @@
 import { FileText, Paperclip, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { cn } from "@/shared/lib/utils";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { attachmentsApi } from "../api";
@@ -9,15 +10,25 @@ import type { AttachmentOwner } from "../types";
 /** At most this many files go with one note or request. */
 export const MAX_NOTE_FILES = 5;
 
+/** At most this many files go with a new task, or are added at once while editing one. */
+export const MAX_TASK_FILES = 10;
+
 /**
- * Files chosen in a form before the note exists (14 December 2026, Yasser: "when a monitor sends a request to the CEO
- * she should be able to add a file with it"). They are uploaded with `uploadFiles` once the note is saved.
+ * Files chosen in a form before the thing they go with exists: a note or a request to the CEO (14 December 2026,
+ * Yasser: "when a monitor sends a request to the CEO she should be able to add a file with it"), a new task, or an
+ * edited one (15 December 2026, TSK-1060: "add files or images by drag & drop direct to the card of create new tasks,
+ * also with the update card"). They are uploaded with `uploadFiles` once it is saved.
+ *
+ * Files can be chosen with the button, or dropped anywhere on the form around the picker (its nearest `<form>`), which
+ * shows a dashed ring while files are held over it.
  */
-export function FilePicker({ files, onChange, disabled }: { files: File[]; onChange: (files: File[]) => void; disabled?: boolean }) {
+export function FilePicker({ files, onChange, disabled, max = MAX_NOTE_FILES }: { files: File[]; onChange: (files: File[]) => void; disabled?: boolean; max?: number }) {
   const { tr, lang } = useFmt();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<string>();
+  const [over, setOver] = useState(false);
 
   const add = (list: FileList | null) => {
     setProblem(undefined);
@@ -34,8 +45,8 @@ export function FilePicker({ files, onChange, disabled }: { files: File[]; onCha
         );
         continue;
       }
-      if (next.length >= MAX_NOTE_FILES) {
-        setProblem(tr(`${MAX_NOTE_FILES} ملفات على الأكثر.`, `At most ${MAX_NOTE_FILES} files.`));
+      if (next.length >= max) {
+        setProblem(tr(`${max} ملفات على الأكثر.`, `At most ${max} files.`));
         break;
       }
       if (!next.some((f) => f.name === file.name && f.size === file.size)) next.push(file);
@@ -44,18 +55,71 @@ export function FilePicker({ files, onChange, disabled }: { files: File[]; onCha
     if (input.current) input.current.value = "";
   };
 
+  // Dropping files on the form: the latest `add` is kept in a ref so the listeners, set once, never use old files.
+  const addRef = useRef(add);
+  useEffect(() => {
+    addRef.current = add;
+  });
+  useEffect(() => {
+    const form = box.current?.closest("form");
+    if (!form || disabled) return;
+    const holdsFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files");
+    let depth = 0; // dragenter/dragleave fire for every child: count them, so the ring doesn't flicker
+    const enter = (e: DragEvent) => {
+      if (!holdsFiles(e)) return;
+      depth++;
+      setOver(true);
+    };
+    const leave = (e: DragEvent) => {
+      if (!holdsFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (!depth) setOver(false);
+    };
+    const overIt = (e: DragEvent) => {
+      if (!holdsFiles(e)) return;
+      e.preventDefault(); // allows the drop
+      e.dataTransfer!.dropEffect = "copy";
+    };
+    const drop = (e: DragEvent) => {
+      if (!holdsFiles(e)) return;
+      e.preventDefault(); // the browser would open the file instead
+      depth = 0;
+      setOver(false);
+      addRef.current(e.dataTransfer!.files);
+    };
+    form.addEventListener("dragenter", enter);
+    form.addEventListener("dragleave", leave);
+    form.addEventListener("dragover", overIt);
+    form.addEventListener("drop", drop);
+    form.classList.add("file-drop");
+    return () => {
+      form.removeEventListener("dragenter", enter);
+      form.removeEventListener("dragleave", leave);
+      form.removeEventListener("dragover", overIt);
+      form.removeEventListener("drop", drop);
+      form.classList.remove("file-drop");
+    };
+  }, [disabled]);
+  useEffect(() => {
+    box.current?.closest("form")?.toggleAttribute("data-dropping", over);
+  }, [over]);
+
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={box} className={cn("flex flex-col gap-2 rounded-xl border border-dashed p-3 transition-colors", over ? "border-accent bg-accent-soft/40" : "border-line-strong")}>
       <div className="flex flex-wrap items-center gap-2">
         <input ref={input} id={id} type="file" multiple accept={ACCEPT} disabled={disabled} onChange={(e) => add(e.target.files)} className="sr-only" />
         <label
           htmlFor={id}
-          className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-line-strong px-3 text-sm font-medium text-muted transition-colors hover:border-accent hover:text-text has-[:disabled]:cursor-not-allowed"
+          className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-sm font-medium transition-colors hover:border-accent has-[:disabled]:cursor-not-allowed"
         >
           <Paperclip size={15} aria-hidden="true" />
           {tr("أرفق ملفاً", "Attach a file")}
         </label>
-        <span className="text-xs text-muted">{tr(`حتى ${MAX_NOTE_FILES} ملفات: صور، PDF، Word، Excel…`, `Up to ${MAX_NOTE_FILES} files: pictures, PDF, Word, Excel…`)}</span>
+        <span className="text-xs text-muted">
+          {over
+            ? tr("أفلت الملفات هنا", "Drop the files here")
+            : tr(`أو اسحبها إلى هنا · حتى ${max} ملفات: صور، PDF، Word، Excel…`, `or drag them here · up to ${max} files: pictures, PDF, Word, Excel…`)}
+        </span>
       </div>
       {problem && (
         <p role="alert" className="text-xs text-danger">

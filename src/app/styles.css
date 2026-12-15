@@ -1392,3 +1392,11 @@ html[data-hold] body > * {
 @media (prefers-reduced-motion: reduce) {
   .brand-anim rect { animation: none !important; }
 }
+
+/* A form that takes dropped files (attachments FilePicker): a dashed ring around the whole form while files are held
+   over it, so it is clear the drop lands anywhere on it. */
+form.file-drop[data-dropping] {
+  outline: 2px dashed var(--accent);
+  outline-offset: 6px;
+  border-radius: 12px;
+}

@@ -40,3 +40,39 @@ test("the project's files open from the board; a member can't remove the PM's fi
   await expect(page.getByRole("link", { name: /خطة-المشروع\.txt/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /احذف خطة-المشروع/ })).toHaveCount(0);
 });
+
+test("files go with a new task (chosen, or dropped anywhere on the card) and with the edit card (TSK-1060)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  await page.getByRole("button", { name: "مهمة جديدة" }).click();
+  const form = page.getByRole("dialog", { name: "مهمة جديدة" });
+  await form.getByLabel("العنوان").fill("مهمة بملفات");
+  // One file with the button…
+  await form.getByLabel("أرفق ملفاً").setInputFiles(textFile("المتطلبات.txt"));
+  // …and one dropped on the title field, far from the picker: the whole card takes it.
+  const drop = await page.evaluateHandle(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["صورة"], "التصميم.png", { type: "image/png" }));
+    return dt;
+  });
+  await form.getByLabel("العنوان").dispatchEvent("dragenter", { dataTransfer: drop });
+  await form.getByLabel("العنوان").dispatchEvent("dragover", { dataTransfer: drop });
+  await form.getByLabel("العنوان").dispatchEvent("drop", { dataTransfer: drop });
+  const chosen = form.getByRole("list", { name: "الملفات المرفقة" });
+  await expect(chosen.getByText("المتطلبات.txt")).toBeVisible();
+  await expect(chosen.getByText("التصميم.png")).toBeVisible();
+  await form.getByRole("button", { name: "أضف المهمة" }).click();
+
+  await page.getByRole("link", { name: /مهمة بملفات/ }).click();
+  const files = page.getByRole("region", { name: "المرفقات" });
+  await expect(files.getByRole("link", { name: /المتطلبات\.txt/ })).toBeVisible();
+  await expect(files.getByRole("link", { name: /التصميم\.png/ })).toBeVisible();
+
+  // The edit card adds more.
+  await page.getByRole("button", { name: "تعديل" }).click();
+  const edit = page.getByRole("dialog", { name: /تعديل TSK-/ });
+  await edit.getByLabel("أرفق ملفاً").setInputFiles(textFile("ملاحظات-إضافية.txt"));
+  await edit.getByRole("button", { name: "احفظ" }).click();
+  await expect(files.getByRole("link", { name: /ملاحظات-إضافية\.txt/ })).toBeVisible();
+});
