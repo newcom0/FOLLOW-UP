@@ -106,3 +106,38 @@ describe("removing", () => {
     expect(getDb().project_events.at(-1)).toMatchObject({ kind: "attachment_added", to: "محضر-اجتماع.txt" });
   });
 });
+
+// 14 December 2026 (Yasser): "when a monitor sends a request to the CEO she should be able to add a file with it".
+describe("files on monitoring notes and requests", () => {
+  it("the monitoring officer's own request carries her file to the CEO; others can't see or add", async () => {
+    const { monitoringMock: notes } = await import("@/features/monitoring/mock");
+    as(3);
+    const req = await notes.create({ kind: "request", subject: "ميزانية", title: "طلب ميزانية", body: "مرفق الجدول", about: { type: "general" }, send: true });
+    const owner = { type: "note" as const, id: req.id };
+    await api.upload(owner, file("الجدول.csv", "a,b"));
+    as(1);
+    expect((await api.list(owner)).map((a) => a.name)).toEqual(["الجدول.csv"]);
+    as(5);
+    expect((await fails(api.list(owner)))?.status).toBe(404);
+    expect((await fails(api.upload(owner, file("x.txt"))))?.status).toBe(404);
+  });
+
+  it("an employee's request: his file goes with it; what the monitoring officer adds when sending it on is for the CEO", async () => {
+    const { monitoringMock: notes } = await import("@/features/monitoring/mock");
+    as(5);
+    const req = await notes.create({ kind: "request", subject: "إجازة", title: "طلب إجازة", body: "أسبوع", about: { type: "general" }, send: true });
+    const owner = { type: "note" as const, id: req.id };
+    await api.upload(owner, file("طبي.pdf"));
+    as(3);
+    await notes.forwardRequest(req.id, "أوافق");
+    await api.upload(owner, file("رأيي.txt"));
+    as(1);
+    expect((await api.list(owner)).map((a) => a.name)).toEqual(["طبي.pdf", "رأيي.txt"]);
+    as(5);
+    expect((await api.list(owner)).map((a) => a.name)).toEqual(["طبي.pdf"]);
+    as(1);
+    expect((await fails(api.upload(owner, file("ceo.txt"))))?.status ?? 0).toBe(0); // the CEO may add to a request too
+    as(6);
+    expect((await fails(api.list(owner)))?.status).toBe(404);
+  });
+});

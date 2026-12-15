@@ -4,7 +4,8 @@
 // "-", without the invisible FE0F (the same key src/shared/ui/emoji-text.tsx makes). Default skin tone only.
 //
 // Run again only to update the set:  node scripts/make-emoji.mjs   (downloads about 100 MB, writes about 6 MB)
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const REPO = "microsoft/fluentui-emoji";
@@ -60,9 +61,17 @@ const work = async () => {
 };
 await Promise.all(Array.from({ length: 12 }, work));
 
+// The site's own drawings (scripts/emoji-own/<code>.svg) replace Fluent's: the scorpion since 14 December 2026.
+const OWN = new URL("emoji-own/", import.meta.url);
+for (const file of await readdir(OWN)) {
+  if (!file.endsWith(".svg")) continue;
+  const webp = await sharp(fileURLToPath(new URL(file, OWN)), { density: 600 }).resize(SIZE, SIZE).webp({ quality: 92 }).toBuffer();
+  await writeFile(new URL(file.replace(/\.svg$/, ".webp"), OUT), webp);
+}
+
 const licence = await get(raw("LICENSE"), "buffer");
 await writeFile(
   new URL("LICENSE.txt", OUT),
-  `The emoji pictures in this folder are Fluent Emoji by Microsoft (https://github.com/${REPO}, version ${sha}),\nresized to ${SIZE}x${SIZE} WebP. Licence:\n\n${licence}`,
+  `The emoji pictures in this folder are Fluent Emoji by Microsoft (https://github.com/${REPO}, version ${sha}),\nresized to ${SIZE}x${SIZE} WebP, except the site's own drawings from scripts/emoji-own (1f982, the scorpion). Licence:\n\n${licence}`,
 );
 console.log(`${done} emoji written, ${skipped} skipped, from ${REPO}@${sha.slice(0, 7)}`);

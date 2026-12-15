@@ -178,3 +178,27 @@ test("the monitoring officer answers a request herself; the answer reaches the e
   // Her answer shows on the card, under "the monitoring officer's reply".
   await expect(mine.getByText("اطلبيها من مدير القسم مباشرة.")).toBeVisible();
 });
+
+// 14 December 2026 (Yasser): "when a monitor sends a request to the CEO she should be able to add a file with it".
+test("the monitoring officer sends the CEO a request with a file; the CEO opens it and sees the file", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "طلباتي" }).click();
+  await page.getByRole("button", { name: "طلب جديد" }).click();
+  await page.getByLabel("الموضوع").fill("الميزانية");
+  await page.getByLabel("العنوان").fill("ميزانية الربع القادم");
+  await page.getByLabel("الطلب").fill("الجدول مرفق، أرجو الموافقة.");
+  await page.getByLabel("أرفق ملفاً").setInputFiles({ name: "الميزانية.csv", mimeType: "text/csv", buffer: Buffer.from("بند,مبلغ\nأجهزة,1200") });
+  await expect(page.getByRole("list", { name: "الملفات المرفقة" }).getByText("الميزانية.csv")).toBeVisible();
+  await page.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await expect(page.getByRole("list", { name: "طلباتي" }).getByRole("article").filter({ hasText: "ميزانية الربع القادم" })).toBeVisible();
+
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await page.getByRole("button", { name: /مريم العبيدي/ }).click();
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "ملاحظات المتابعة", exact: true }).click();
+  const inbox = page.getByRole("list", { name: "ملاحظات المتابعة" });
+  await inbox.getByRole("button", { name: "ميزانية الربع القادم" }).click();
+  await expect(inbox.getByRole("link", { name: /الميزانية\.csv/ })).toHaveAttribute("download", "الميزانية.csv");
+});

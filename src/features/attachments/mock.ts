@@ -9,7 +9,7 @@ import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, nowIso, wait } from "@/mock/helpers";
 import { requireFeature } from "@/mock/site";
 import type { User } from "@/shared/api/types";
-import { canSeeProject, canTakePart } from "@/shared/lib/access";
+import { canAddNoteFiles, canSeeNote, canSeeProject, canTakePart } from "@/shared/lib/access";
 import type { AttachmentsApi } from "./api";
 import { extensionOf, fileProblem, MAX_FILES, MAX_VOICE_SECONDS, sniffAudio, VOICE_MIME, voiceProblem } from "./rules";
 import type { Attachment, AttachmentOwner, VoiceMeta } from "./types";
@@ -43,6 +43,12 @@ function projectOf(user: User, owner: AttachmentOwner) {
  * follow the chat (its members see them; only the message's writer adds them); the rest follow the project.
  */
 function access(user: User, owner: AttachmentOwner) {
+  if (owner.type === "note") {
+    // A monitoring note or a request to the CEO: its files follow the note (who sees it sees them).
+    const note = getDb().monitor_notes.find((n) => n.id === owner.id);
+    if (!note || !canSeeNote(user, note)) return fail(404, "NOT_FOUND", "لم يُعثر على المطلوب.", "Not found.");
+    return { canAdd: canAddNoteFiles(user, note), canRemoveAny: false };
+  }
   if (owner.type === "message") {
     const message = getDb().messages.find((m) => m.id === owner.id);
     const members = message && chatMembers(message.chat);
@@ -59,7 +65,7 @@ function access(user: User, owner: AttachmentOwner) {
 function log(owner: AttachmentOwner, actorId: number, kind: "attachment_added" | "attachment_removed", name: string) {
   const db = getDb();
   const side = kind === "attachment_added" ? { to: name } : { from: name };
-  if (owner.type === "message") return;
+  if (owner.type === "message" || owner.type === "note") return;
   if (owner.type === "task") db.events.push({ id: ++db.seq.event, task_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
   else if (owner.type === "bug") db.bug_events.push({ id: ++db.seq.bug_event, bug_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
   else db.project_events.push({ id: ++db.seq.project_event, project_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
@@ -75,8 +81,14 @@ async function toDataUrl(file: File, mime: string) {
 
 export const attachmentsMock: AttachmentsApi = {
   async list(owner) {
-    access(currentUser(), owner);
-    return wait(getDb().attachments.filter((a) => a.owner_type === owner.type && a.owner_id === owner.id));
+    const user = currentUser();
+    access(user, owner);
+    const files = getDb().attachments.filter((a) => a.owner_type === owner.type && a.owner_id === owner.id);
+    // A request's writer sees only their own files: what the monitoring officer adds when she sends it on is for the
+    // CEO, like her note.
+    const note = owner.type === "note" ? getDb().monitor_notes.find((n) => n.id === owner.id) : undefined;
+    if (note?.kind === "request" && note.author_id === user.id) return wait(files.filter((a) => a.uploaded_by === user.id));
+    return wait(files);
   },
 
   async upload(owner, file, _onProgress, voice) {

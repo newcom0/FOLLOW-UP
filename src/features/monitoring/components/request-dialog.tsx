@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
+import { FilePicker, uploadFiles } from "@/features/attachments";
 import { Button, Dialog, Field, Textarea, errorText, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NOTE_LIMITS as L } from "../rules";
@@ -16,12 +17,14 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const [forId, setForId] = useState<number | null>(null);
   // A new request (or the other button): start empty.
   const key = note ? note.id * 2 + (mode === "answer" ? 1 : 0) : null;
   if (key !== forId) {
     setForId(key);
     setText("");
+    setFiles([]);
     setError(undefined);
   }
 
@@ -32,6 +35,9 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
     setBusy(true);
     try {
       const saved = forward ? await monitoringApi.forwardRequest(note.id, text.trim() || undefined) : await monitoringApi.answerRequest(note.id, text.trim());
+      // Her files go with it to the CEO (the person who asked doesn't see them, like her note).
+      const failed = forward ? await uploadFiles({ type: "note", id: note.id }, files) : [];
+      if (failed.length) toast(tr(`لم يُرفع: ${failed.join("، ")}`, `Not uploaded: ${failed.join(", ")}`), "danger");
       toast(forward ? tr("أُرسل الطلب إلى المدير التنفيذي.", "The request was sent on to the CEO.") : tr("أُرسل ردك إلى صاحب الطلب.", "Your answer was sent to the person who asked."));
       onDone(saved);
       onClose();
@@ -84,6 +90,7 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
           >
             <Textarea id="request-text" dir="auto" rows={4} maxLength={L.reply} value={text} invalid={!!error} onChange={(e) => setText(e.target.value)} />
           </Field>
+          {forward && <FilePicker files={files} onChange={setFiles} disabled={busy} />}
         </form>
       )}
     </Dialog>

@@ -1,5 +1,6 @@
 import { HandHelping, Inbox, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
+import { FilePicker, uploadFiles } from "@/features/attachments";
 import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -36,6 +37,7 @@ export function RequestsPage() {
   const [subject, setSubject] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
@@ -62,6 +64,7 @@ export function RequestsPage() {
     setSubject("");
     setTitle("");
     setBody("");
+    setFiles([]);
     setErrors({});
     setWriting(true);
   };
@@ -77,6 +80,8 @@ export function RequestsPage() {
     setBusy(true);
     try {
       const note = await monitoringApi.create({ kind: "request", subject, title, body, about: { type: "general" }, send: true });
+      const failed = await uploadFiles({ type: "note", id: note.id }, files);
+      if (failed.length) toast(tr(`لم يُرفع: ${failed.join("، ")}`, `Not uploaded: ${failed.join(", ")}`), "danger");
       setAdded((x) => [...x, note]);
       setWriting(false);
       toast(note.triage === "pending" ? tr("أُرسل طلبك إلى مسؤول المتابعة.", "Your request was sent to the monitoring officer.") : tr("أُرسل طلبك إلى المدير التنفيذي.", "Your request was sent to the CEO."));
@@ -196,6 +201,7 @@ export function RequestsPage() {
           <Field label={tr("الطلب", "Your request")} htmlFor="request-body" error={errors.body}>
             <Textarea id="request-body" dir="auto" rows={5} maxLength={L.body} value={body} invalid={!!errors.body} onChange={(e) => setBody(e.target.value)} />
           </Field>
+          <FilePicker files={files} onChange={setFiles} disabled={busy} />
         </form>
       </Dialog>
     </div>

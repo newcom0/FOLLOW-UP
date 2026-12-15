@@ -1,5 +1,5 @@
 The emoji pictures in this folder are Fluent Emoji by Microsoft (https://github.com/microsoft/fluentui-emoji, version 1ffb34c752ecf5d402f04cfb4b392c77f57c54bc),
-resized to 96x96 WebP. Licence:
+resized to 96x96 WebP, except the site's own drawings from scripts/emoji-own (1f982, the scorpion). Licence:
 
     MIT License
 

@@ -2,6 +2,7 @@
 export { attachmentsApi, type AttachmentsApi } from "./api";
 export { AttachmentsPanel } from "./components/attachments-panel";
 export { ImageViewer, type ViewerImage } from "./components/image-viewer";
+export { FilePicker, MAX_NOTE_FILES, NoteFiles, uploadFiles } from "./components/note-files";
 export { ACCEPT, fileProblem, isImage, MAX_FILE_BYTES, MAX_VOICE_BYTES, MAX_VOICE_SECONDS, sizeText, VOICE_PEAKS, voiceProblem } from "./rules";
 export { ProjectFilesPage } from "./pages/project-files-page";
 export type * from "./types";
