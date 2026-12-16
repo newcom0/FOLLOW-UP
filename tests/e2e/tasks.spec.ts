@@ -34,6 +34,17 @@ test.describe("on a computer", () => {
     await expect(column(page, "قيد التنفيذ").getByRole("link", { name: /TSK-118/ })).toBeVisible();
   });
 
+  test("a card says how long it has been in its column and who moved it there", async ({ page }) => {
+    await signInAs(page, /أحمد كريم/);
+    await page.goto("/projects/1");
+    const before = card(page, "TSK-118").getByText(/^في هذا العمود منذ /);
+    await expect(before).toBeVisible();
+    await drag(page, "TSK-118", "قيد التنفيذ");
+    const moved = column(page, "قيد التنفيذ").getByRole("link", { name: /TSK-118/ });
+    await expect(moved.getByText("في هذا العمود منذ أقل من دقيقة")).toBeVisible();
+    await expect(moved.getByText("· بواسطة أحمد كريم")).toBeVisible();
+  });
+
   test("a drag still lands on a narrower, scrolled page (the toolbar wraps)", async ({ page }) => {
     // The dragged copy once followed the page's animated box instead of the screen, so on a scrolled page it floated
     // far above the pointer and missed the column.

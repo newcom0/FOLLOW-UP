@@ -18,7 +18,7 @@ import { StatusPill } from "@/shared/ui";
 import { groupByStatus, lateDays, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { canMoveTask, DONE_SHOWN, latestFirst, openDependencies, planMove, statusOf } from "../rules";
+import { canMoveTask, DONE_SHOWN, latestFirst, movedBy, openDependencies, planMove, statusOf } from "../rules";
 import type { Task } from "../types";
 import { cn } from "@/shared/lib/utils";
 import { cardClass, TaskCard, TaskCardBody } from "./task-card";
@@ -234,6 +234,7 @@ export function Kanban({
                       late={lateDays(project, task, today)}
                       today={today}
                       waiting={openDependencies(project, task, allTasks ?? tasks).length}
+                      mover={byId.get(movedBy(task) ?? 0)}
                       canDrag={canMoveTask(user, project, task)}
                       justDragged={() => Date.now() - lastDrop.current < 300}
                     />
@@ -276,6 +277,7 @@ export function Kanban({
                 late={lateDays(project, dragging, today)}
                 today={today}
                 waiting={openDependencies(project, dragging, allTasks ?? tasks).length}
+                mover={byId.get(movedBy(dragging) ?? 0)}
               />
             </div>
           )}

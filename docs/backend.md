@@ -50,6 +50,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
 | Deleting stopped accounts (15 December 2026) | `DELETE /admin/users/:id`, `User.deleted_at`, the `user_deleted` audit action | 14 |
 | When the CEO opened a note or request (16 December 2026) | `MonitorNote.ceo_seen_at`, set by the first `POST /ceo/inbox/:id/answer`, cleared by `/send` and `/forward` | 16 |
+| Who moved a task to its column (16 December 2026) | `Task.moved_by` (user id), set with `moved_at` | 4 |
 | A server's colour can be any colour (TSK-1105, 15 December 2026) | `banner` on `POST /servers` and `PATCH /servers/:id` also takes `#rrggbb` | 11b |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
@@ -405,6 +406,12 @@ day I started it, and every task shows when it was created and when it moved, wi
   stays), the same status, comments or other edits (those change `updated_at` only). Old tasks: fill it once from
   the history (the latest `status`/`blocked`/`unblocked`/`approved`/`rejected` event, else `created_at`). Until the
   server sends it, the site shows `created_at` and "not moved yet", so nothing breaks.
+- **`Task.moved_by`** (new, user id, 16 December 2026): **who** made the change `moved_at` records, set at the very same
+  moments as `moved_at`: the person who moved it (`POST /tasks/:id/status`), or who approved it or sent it back
+  (`POST /tasks/:id/approval`). On a new task it is `created_by`. Not changed by anything that leaves `moved_at` alone.
+  Old tasks: fill it once from the same history line as `moved_at` (its `actor_id`), else `created_by`. The card shows
+  "في هذا العمود منذ 3 ساعات · بواسطة <name>" ("In this column for 3 h · by <name>"); until the server sends it, the
+  card shows the time alone.
 - **`created_at` must be sent** on every `Task` (the site shows it with the time, on the card, the "My tasks" row and the
   task page).
 - **The log is the existing history** (`GET /tasks/:id/history`), no new call: the `created` event now carries the
