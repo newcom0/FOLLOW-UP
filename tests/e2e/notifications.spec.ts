@@ -83,3 +83,46 @@ test("notification groups: all chats off with one switch, announcements stay loc
   await expect(page.getByRole("switch", { name: "كل إشعارات المحادثات" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("تغييرات لم تُحفظ بعد")).toBeVisible();
 });
+
+test("a long notifications list comes 10 a page, and the page is kept in the address (16 December 2026)", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  // 25 more notifications for Sara (copies of one she has), added to the demo data before the page loads.
+  await page.addInitScript(() => {
+    const raw = localStorage.getItem("p3.mock.db");
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    const db = saved.db ?? saved;
+    if (db.notifications.some((n: { id: number }) => n.id === 90001)) return;
+    const mine = db.notifications.find((n: { user_id: number }) => n.user_id === 5);
+    for (let i = 1; i <= 25; i++) {
+      db.notifications.push({ ...mine, id: 90000 + i, at: new Date(Date.now() - i * 60_000).toISOString(), read: true });
+    }
+    localStorage.setItem("p3.mock.db", JSON.stringify(saved));
+  });
+  await page.goto("/notifications");
+  const pager = page.getByRole("navigation", { name: "صفحات الإشعارات" });
+  await expect(pager).toContainText(/1–10\s*من\s*\d+/);
+  await expect(pager.getByRole("button", { name: "الصفحة 1" })).toHaveAttribute("aria-current", "page");
+  await expect(pager.getByRole("button", { name: "السابق" })).toBeDisabled();
+
+  await pager.getByRole("button", { name: "الصفحة 2" }).click();
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expect(pager).toContainText(/11–20\s*من/);
+  await expect(pager.getByRole("button", { name: "الصفحة 2" })).toHaveAttribute("aria-current", "page");
+
+  await pager.getByRole("button", { name: "التالي" }).click();
+  await expect(page).toHaveURL(/[?&]page=3/);
+  await expect(pager).toContainText(/21–/);
+
+  // The back arrow returns to page 2.
+  await page.goBack();
+  await expect(pager).toContainText(/11–20\s*من/);
+
+  // A page number that doesn't exist opens page 1; switching to "unread" starts again at page 1.
+  await page.goto("/notifications?page=99");
+  await expect(pager.getByRole("button", { name: "الصفحة 1" })).toHaveAttribute("aria-current", "page");
+  await pager.getByRole("button", { name: "الصفحة 3" }).click();
+  await expect(page).toHaveURL(/[?&]page=3/);
+  await page.getByRole("button", { name: /^غير المقروءة/ }).click();
+  await expect(page).not.toHaveURL(/page=/);
+});
