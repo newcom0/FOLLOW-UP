@@ -25,6 +25,10 @@ export interface Colors {
   st: Record<StatusTone, { bg: string; ink: string }>;
   /** Avatars: one pair per person, picked by their id. */
   av: { bg: string; ink: string }[];
+  /** The pages bar (the web's .rail): a dark pill in the theme's deep colour, top to bottom, in day and night. */
+  rail: { top: string; mid: string; bottom: string; icon: string };
+  /** The glossy ball under the page you are on (the web's .rail-ball), and the icon on it. */
+  ball: { tint: string; mid: string; edge: string; ink: string };
 }
 
 const light: Colors = {
@@ -60,6 +64,8 @@ const light: Colors = {
     { bg: "#fbe3ec", ink: "#8e1f4c" },
     { bg: "#dcedf8", ink: "#165f86" },
   ],
+  rail: { top: "#4a1730", mid: "#2a0d1b", bottom: "#1a0811", icon: "rgba(255,255,255,0.62)" },
+  ball: { tint: "#f2dace", mid: "#d49a9a", edge: "#aa5e7a", ink: "#3b0720" },
 };
 
 const dark: Colors = {
@@ -95,6 +101,8 @@ const dark: Colors = {
     { bg: "#3a1d2a", ink: "#ffb3cf" },
     { bg: "#14324a", ink: "#9fd3ff" },
   ],
+  rail: { top: "#4a1730", mid: "#2a0d1b", bottom: "#1a0811", icon: "rgba(255,255,255,0.62)" },
+  ball: { tint: "#f2dace", mid: "#9b5470", edge: "#c98aa3", ink: "#3b0720" },
 };
 
 export type Mode = "system" | "light" | "dark";

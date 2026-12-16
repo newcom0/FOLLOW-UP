@@ -1,4 +1,4 @@
-// Sign in: email (or phone) and password, like the web. The DEMO build also lists one account per job, signed in with
+// Sign in: email (or phone) and password, like the web. The demo build also lists one account per job, signed in with
 // one tap. The keyboard never covers the button (KeyboardAvoidingView), and "next" on the keyboard goes to the password.
 import { useRef, useState, type ComponentRef } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";

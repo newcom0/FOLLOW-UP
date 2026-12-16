@@ -3,3 +3,5 @@ export { Txt, type TxtProps } from "./txt";
 export { Button } from "./button";
 export { Field } from "./field";
 export { Avatar, Pill, ProgressBar } from "./bits";
+export { Row, Section } from "./list";
+export { Segmented } from "./segmented";
