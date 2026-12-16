@@ -8,7 +8,8 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores([".next/**", "out/**", "next-env.d.ts", "coverage/**", "playwright-report/**", "test-results/**"]),
+  // mobile/ is the phone app (Expo): its own tools check it (see mobile/README.md).
+  globalIgnores([".next/**", "out/**", "next-env.d.ts", "coverage/**", "playwright-report/**", "test-results/**", "mobile/**"]),
   // Next.js: its own rules (links, images, scripts), React, the rules of hooks, imports, and basic accessibility.
   ...nextVitals,
   ...nextTs,

@@ -49,6 +49,9 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
 | The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
 | Deleting stopped accounts (15 December 2026) | `DELETE /admin/users/:id`, `User.deleted_at`, the `user_deleted` audit action | 14 |
+| A reason to cancel a task (16 December 2026) | `cancel_reason` on `POST /tasks/:id/status` (required into a cancelled status), `Task.cancel_reason` | 4 |
+| When the CEO opened a note or request (16 December 2026) | `MonitorNote.ceo_seen_at`, set by the first `POST /ceo/inbox/:id/answer`, cleared by `/send` and `/forward` | 16 |
+| Who moved a task to its column (16 December 2026) | `Task.moved_by` (user id), set with `moved_at` | 4 |
 | A server's colour can be any colour (TSK-1105, 15 December 2026) | `banner` on `POST /servers` and `PATCH /servers/:id` also takes `#rrggbb` | 11b |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
@@ -324,7 +327,7 @@ The server must filter, not only the pages:
 
 ## 4. The task rules (the brief)
 
-**Moving** (`POST /tasks/:id/status {status, blocked_reason?}` → `{task, outcome}`):
+**Moving** (`POST /tasks/:id/status {status, blocked_reason?, cancel_reason?}` → `{task, outcome}`):
 
 1. Not allowed to move it → 403.
 2. A status the project doesn't have → 422 on `status`.
@@ -332,6 +335,13 @@ The server must filter, not only the pages:
 3a. Moving a task **into** a `cancelled`-family status, or **out of** one, by someone who doesn't manage the project's
    tasks (the PM, its team leaders, the monitoring officer, the CEO: `canManageTasks`) → 403 «إلغاء المهمة أو إرجاعها
    لقائد الفريق ومدير القسم.». It is an ordinary move otherwise (log `status`, set `moved_at`).
+3b. **A reason to cancel** (Yasser, 16 December 2026: "when a card moves to cancelled it needs a reason, just like
+   stopped"). Moving **into** a `cancelled`-family status without `cancel_reason` (spaces don't count; `blocked_reason`
+   doesn't stand in for it) → **422 on `cancel_reason`** «اكتب سبب إلغاء المهمة.» / "Write why the task is cancelled.".
+   With one (trimmed, ≤ 300 letters, else 422 on `cancel_reason`): save it on the task as **`Task.cancel_reason`** and put
+   it as `note` on the `status` history line. Moving **out of** a cancelled status needs no reason and clears
+   `cancel_reason`. Check 3a (403) before this 422. The site shows it in red on the card and the task page,
+   «سبب الإلغاء: …».
 4. A `blocked`-family status without `blocked_reason` (spaces don't count) → 422 on `blocked_reason`.
    With one: save it on the task (≤ 300 letters) and log `blocked` with the reason as `note`.
 5. Leaving a blocked status clears `blocked_reason` and logs `unblocked`.
@@ -404,6 +414,12 @@ day I started it, and every task shows when it was created and when it moved, wi
   stays), the same status, comments or other edits (those change `updated_at` only). Old tasks: fill it once from
   the history (the latest `status`/`blocked`/`unblocked`/`approved`/`rejected` event, else `created_at`). Until the
   server sends it, the site shows `created_at` and "not moved yet", so nothing breaks.
+- **`Task.moved_by`** (new, user id, 16 December 2026): **who** made the change `moved_at` records, set at the very same
+  moments as `moved_at`: the person who moved it (`POST /tasks/:id/status`), or who approved it or sent it back
+  (`POST /tasks/:id/approval`). On a new task it is `created_by`. Not changed by anything that leaves `moved_at` alone.
+  Old tasks: fill it once from the same history line as `moved_at` (its `actor_id`), else `created_by`. The card shows
+  "في هذا العمود منذ 3 ساعات · بواسطة <name>" ("In this column for 3 h · by <name>"); until the server sends it, the
+  card shows the time alone.
 - **`created_at` must be sent** on every `Task` (the site shows it with the time, on the card, the "My tasks" row and the
   task page).
 - **The log is the existing history** (`GET /tasks/:id/history`), no new call: the `created` event now carries the
@@ -1665,6 +1681,7 @@ MonitorNote {
   people?: [{ id, label, label_en? }],      // problems: the people involved (≤30, anyone active; names copied)
   author_id, created_at,
   sent_at?, ceo_state?: "new" | "seen" | "done", ceo_reply? (≤2000), replied_at?,
+  ceo_seen_at?,                             // when the CEO first opened it after it reached her (16 December 2026)
   triage?: "pending" | "forwarded" | "answered",   // requests only: what the monitoring officer did with it
   forward_note? (≤2000), monitor_reply? (≤2000), triaged_by?, triaged_at?,
   shared_with?: [{ id, label, label_en?, at, seen_at? }],   // reports, feedback, problems sent to people other than the CEO
@@ -1690,7 +1707,7 @@ ReportFacts {
 | `GET /monitoring/notes` | `monitor`, `ceo` | The writer sees hers, and the `monitor` also every request (`kind: "request"`, for the Incoming requests tab); the CEO sees all. Newest first (by `sent_at`, else `created_at`). |
 | `POST /monitoring/notes` | `monitor`, `ceo` | Body: `{ kind, title, body, about: { type, id? }, tone?, subject?, people_ids?, send? }`. A problem may be `about: general` with a free `subject` and any `people_ids`. The server copies the name into `about.label`. Feedback must be about a person, not yourself. `send: true` sends it at once to the CEO. `share_ids: number[]` (optional, ≤30, active people; the writer and the CEO are skipped) sends it to those people too (see below). A report from the builder also sends `period: { from, to }`: the server counts the numbers **again** itself (never trusts numbers from the browser) and keeps them in `facts`; `period` on another kind, or with `about: general`, is **422**. |
 | `GET /monitoring/report-facts?type=&id=&from=&to=` | `monitor`, `ceo` | The report builder. `type` is `team`, `person` or `project`. A team: its members' tasks in every project, one row per member (members with no task included). A person: their tasks, one row per project they have tasks in. A project: its tasks, one row per person with tasks in it. Bugs: a project's bugs; for a team or a person, the bugs assigned to them. Bad period or unknown `id`: **422** (`period`, `about`). Others: **403**. |
-| `POST /monitoring/notes/:id/send` | its writer, `ceo` | Sets `sent_at` = now and `ceo_state` = "new" (sending again brings it back to "new"). Notifies every active CEO: kind `note_sent`, `data.title`. |
+| `POST /monitoring/notes/:id/send` | its writer, `ceo` | Sets `sent_at` = now and `ceo_state` = "new" (sending again brings it back to "new") and clears `ceo_seen_at` (it waits to be opened again; the same on `/forward`). Notifies every active CEO: kind `note_sent`, `data.title`. |
 | `POST /monitoring/notes/:id/share` | its writer, `ceo` | Body: `{ user_ids: number[] }` (at least one: **422** `share_ids`). Not for requests (**403**). Adds each new person to `shared_with` (the writer, the CEO and people already there are skipped) and notifies them: kind `note_sent`, `data.title`, `data.queue: "received"`. |
 | `GET /monitoring/received` | signed in | The notes whose `shared_with` holds me, newest first (the "Received from monitoring" tab of the Requests page). |
 | `POST /monitoring/notes/:id/seen` | a person in `shared_with` | Sets my `seen_at` once (the writer sees who opened it). Not sent to me: **404**. |
@@ -1700,7 +1717,7 @@ ReportFacts {
 | `PATCH /monitoring/notes/:id` | the `monitor` who wrote it | Yasser, 15 December 2026: the monitoring officer changes a request she sent the CEO. Only `kind: "request"` written by her (else **403**). Body: `{ subject, title, body }`, each trimmed and required, the same limits as `POST` (**422** on the field). Not once the CEO has answered it (`ceo_reply`) or marked it done: **409 `BAD_STATE`**. Sets `edited_at` (only when something changed) → the note; the CEO's inbox shows it marked edited. |
 | `DELETE /monitoring/notes/:id` | the `monitor` who wrote it | Deletes her own request (`kind: "request"`, else **403**) at any time, with its files, comments and the CEO's answer; it leaves the CEO's inbox. → **204**. Others: **403**; unknown: **404**. |
 | `GET /ceo/inbox` | `ceo` | Every sent note, newest first. Others: **403**. |
-| `POST /ceo/inbox/:id/answer` | `ceo` | Body: `{ state: "seen" | "done", reply?, reopen? }`. Opening a note sends "seen". A reply notifies the writer: kind `note_answered`, `data.title`, `data.note` = the reply. "done" stays done when only opened again; `reopen: true` (with "seen") takes a done note back to "seen". Done notes are never deleted: the inbox shows them under "Done" (the CEO's archive), so `GET /ceo/inbox` keeps returning them. |
+| `POST /ceo/inbox/:id/answer` | `ceo` | Body: `{ state: "seen" | "done", reply?, reopen? }`. Opening a note sends "seen". The first such call after the note reached her (`ceo_seen_at` empty) sets **`ceo_seen_at`** = now; later calls leave it (16 December 2026: the monitoring officer sees when the CEO received a request, `sent_at`, and when she opened it, `ceo_seen_at`). A reply notifies the writer: kind `note_answered`, `data.title`, `data.note` = the reply. "done" stays done when only opened again; `reopen: true` (with "seen") takes a done note back to "seen". Done notes are never deleted: the inbox shows them under "Done" (the CEO's archive), so `GET /ceo/inbox` keeps returning them. |
 
 - A note you may not see answers **404** (like one that doesn't exist). Validation errors are **422** with per-field
   messages (`title`, `body`, `about`, `kind`, `reply`) in Arabic and English, like every other form.

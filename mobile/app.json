@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "منصة المشاريع",
+    "slug": "project-3-mobile",
+    "scheme": "followup",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f9f7f4",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.newcom.followup"
+    },
+    "android": {
+      "package": "com.newcom.followup",
+      "adaptiveIcon": {
+        "backgroundColor": "#7c0e44",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      ["expo-localization", { "supportsRTL": false }],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#f9f7f4",
+          "dark": { "backgroundColor": "#170d12" }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

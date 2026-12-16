@@ -13,7 +13,11 @@ test("the monitoring officer writes feedback on someone and sends it to the CEO;
   await page.getByLabel("النص").fill("ساعد زملاءه في إصلاح مشكلة الدفع قبل موعدها.");
   await page.getByRole("button", { name: "احفظ وأرسل" }).click();
   const mine = page.getByRole("list", { name: "ما كتبته" });
-  await expect(mine.getByRole("article").filter({ hasText: "تعاون ممتاز مع الفريق" }).getByText("أُرسلت، لم تُفتح بعد")).toBeVisible();
+  const sent = mine.getByRole("article").filter({ hasText: "تعاون ممتاز مع الفريق" });
+  await expect(sent.getByText("أُرسلت، لم تُفتح بعد")).toBeVisible();
+  // When it reached the CEO (16 December 2026); not opened yet, so no "opened" time.
+  await expect(sent.getByText("وصلت إلى المدير التنفيذي")).toBeVisible();
+  await expect(sent.getByText(/^فُتحت/)).toHaveCount(0);
 
   // The CEO.
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -35,6 +39,9 @@ test("the monitoring officer writes feedback on someone and sends it to the CEO;
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/monitoring");
   await expect(page.getByRole("list", { name: "ما كتبته" }).getByText("شكراً، سأشكره بنفسي.")).toBeVisible();
+  // And when the CEO opened it.
+  const answered = page.getByRole("list", { name: "ما كتبته" }).getByRole("article").filter({ hasText: "تعاون ممتاز مع الفريق" });
+  await expect(answered.getByText(/^فُتحت/)).toBeVisible();
 });
 
 test("other jobs don't have the monitoring workspace or the CEO's inbox", async ({ page }) => {

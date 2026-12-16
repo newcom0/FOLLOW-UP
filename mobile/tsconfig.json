@@ -1,0 +1,19 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    // The same swaps as metro.config.js, so the type check sees what the phone runs: a website feature's front door
+    // without its web screens, the phone's stand-ins, and the app's own React for the website's files too.
+    "paths": {
+      "~/*": ["./src/*"],
+      "@/features/*": ["./src/shared/web-bridge/features/*", "../src/features/*"],
+      "@/shared/pwa": ["./src/shared/web-bridge/pwa.ts"],
+      "@/*": ["../src/*"],
+      "react": ["./node_modules/@types/react/index.d.ts"],
+      "react/*": ["./node_modules/@types/react/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}

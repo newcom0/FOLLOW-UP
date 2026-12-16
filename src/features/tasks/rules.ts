@@ -85,7 +85,7 @@ export function statusOf(project: Pick<Project, "statuses">, key: string): TaskS
  * - "same": it is already there;
  * - "unknown": the project has no such status;
  * - "managers_only": cancelling a task, or bringing a cancelled one back, by someone who doesn't manage the tasks;
- * - "needs_reason": a blocked status without a reason (ask for one first);
+ * - "needs_reason": a blocked or a cancelled status without a reason (ask for one first);
  * - "request_approval": a done status by someone who may not approve: the task stays, a request is made;
  * - "move": the status changes.
  */
@@ -99,7 +99,7 @@ export function planMove(user: User, project: P, task: Pick<Task, "status" | "as
   // Cancelling is a manager's decision (15 December 2026, Yasser: "a team leader can cancel a task"): the project's
   // PM, its team leaders, the monitoring officer and the CEO. The same people bring a cancelled task back.
   if ((target.tone === "cancelled" || statusOf(project, task.status)?.tone === "cancelled") && !canCancelTask(user, project)) return "managers_only";
-  if (target.tone === "blocked" && !reason?.trim()) return "needs_reason";
+  if ((target.tone === "blocked" || target.tone === "cancelled") && !reason?.trim()) return "needs_reason";
   // The person the task is given to moves it as they want, Done included, with no approval (Yasser, 15 December 2026:
   // "anyone doing a task can move it how he wants"). Participants and others still ask for approval.
   if (target.tone === "done" && !canApprove(user, project) && task.assignee_id !== user.id) {
@@ -125,6 +125,20 @@ export const movedAt = (task: Pick<Task, "moved_at" | "created_at">) => task.mov
 
 /** True when the task has moved since it was made (so a "moved" time says something new). */
 export const hasMoved = (task: Pick<Task, "moved_at" | "created_at">) => !!task.moved_at && task.moved_at !== task.created_at;
+
+/**
+ * Who put the task in the column it is in now (Yasser, 16 December 2026: "let it show who moved the task"): the person
+ * of its latest move, or, for a task that never moved, who made it. Undefined when the server doesn't say (an older
+ * server without `moved_by`): the card then shows the time alone.
+ */
+export const movedBy = (task: Pick<Task, "moved_at" | "moved_by" | "created_at" | "created_by">) =>
+  task.moved_by ?? (hasMoved(task) ? undefined : task.created_by);
+
+/** How long something has been where it is, cut into whole days, hours and minutes (never below zero). */
+export function columnAge(since: string, now: Date) {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(since).getTime()) / 60_000));
+  return { days: Math.floor(minutes / 1440), hours: Math.floor((minutes % 1440) / 60), minutes: minutes % 60 };
+}
 
 /**
  * `moved_at` from a task's history: the time of its latest status line, else when it was made. Used by the demo's
