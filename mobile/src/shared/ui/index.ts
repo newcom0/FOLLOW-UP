@@ -6,6 +6,7 @@ export { Avatar, Pill, PRIORITY, PriorityPill, ProgressBar } from "./bits";
 export { Chips, type Chip } from "./chips";
 export { Row, Section } from "./list";
 export { Segmented } from "./segmented";
+export { Pager } from "./pager";
 export { Sheet } from "./sheet";
 export { Toggle } from "./toggle";
 export { Empty, Failed, Loading } from "./states";
