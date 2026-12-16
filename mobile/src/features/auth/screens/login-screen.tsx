@@ -15,8 +15,8 @@ import { PrefsRow } from "~/shared/shell";
 import { Avatar, Button, Field, Txt } from "~/shared/ui";
 import { authApi } from "@/features/auth";
 
-// The DEMO build's one-tap accounts, from the website's DEMO data (made once). Written out in full on purpose: a
-// real build reads "false" === "true" here and drops the DEMO data.
+// The demo build's one-tap accounts, from the website's demo data (made once). Written out in full on purpose: a
+// real build reads "false" === "true" here and drops the demo data.
 const DEMO =
   process.env.EXPO_PUBLIC_USE_MOCK === "true"
     ? (() => {

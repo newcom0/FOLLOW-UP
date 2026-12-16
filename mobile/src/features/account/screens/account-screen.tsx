@@ -99,7 +99,7 @@ export function AccountScreen() {
                   { value: "dark", label: tr("ليلي", "Dark") },
                   {
                     value: "system",
-                    label: tr("مثل الهاتف", "Like the phone"),
+                    label: tr("تلقائي", "Auto"),
                   },
                 ]}
               />

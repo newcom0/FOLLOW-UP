@@ -1,1 +1,1 @@
-export { ProjectScreen as default } from "~/features/projects";
+export { BoardScreen as default } from "~/features/tasks";
