@@ -358,8 +358,11 @@ export function seed(now = new Date()): MockDb {
   // When each task last moved to another column: its latest status line, else when it was made (as movedAtFrom in
   // features/tasks/rules.ts; the seed imports only types from features).
   const MOVES = ["status", "blocked", "unblocked", "approved", "rejected"];
+  // Who made that move (whoever moved, approved or sent it back), else who made the task.
   for (const t of tasks) {
-    t.moved_at = events.filter((e) => e.task_id === t.id && MOVES.includes(e.kind)).map((e) => e.at).sort().at(-1) ?? t.created_at;
+    const last = events.filter((e) => e.task_id === t.id && MOVES.includes(e.kind)).sort((a, b) => a.at.localeCompare(b.at)).at(-1);
+    t.moved_at = last?.at ?? t.created_at;
+    t.moved_by = last?.actor_id ?? t.created_by;
   }
 
   let commentId = 0;
