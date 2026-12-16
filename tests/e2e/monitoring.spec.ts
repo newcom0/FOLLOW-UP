@@ -15,9 +15,9 @@ test("the monitoring officer writes feedback on someone and sends it to the CEO;
   const mine = page.getByRole("list", { name: "ما كتبته" });
   const sent = mine.getByRole("article").filter({ hasText: "تعاون ممتاز مع الفريق" });
   await expect(sent.getByText("أُرسلت، لم تُفتح بعد")).toBeVisible();
-  // When it reached the CEO, and that she hasn't opened it yet (16 December 2026).
+  // When it reached the CEO (16 December 2026); not opened yet, so no "opened" time.
   await expect(sent.getByText("وصلت إلى المدير التنفيذي")).toBeVisible();
-  await expect(sent.getByText("لم يفتحها بعد")).toBeVisible();
+  await expect(sent.getByText(/^فُتحت/)).toHaveCount(0);
 
   // The CEO.
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -41,8 +41,7 @@ test("the monitoring officer writes feedback on someone and sends it to the CEO;
   await expect(page.getByRole("list", { name: "ما كتبته" }).getByText("شكراً، سأشكره بنفسي.")).toBeVisible();
   // And when the CEO opened it.
   const answered = page.getByRole("list", { name: "ما كتبته" }).getByRole("article").filter({ hasText: "تعاون ممتاز مع الفريق" });
-  await expect(answered.getByText(/^فتحها/)).toBeVisible();
-  await expect(answered.getByText("لم يفتحها بعد")).toHaveCount(0);
+  await expect(answered.getByText(/^فُتحت/)).toBeVisible();
 });
 
 test("other jobs don't have the monitoring workspace or the CEO's inbox", async ({ page }) => {

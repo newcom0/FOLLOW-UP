@@ -1,4 +1,4 @@
-import { Check, Eye, EyeOff, FileText, FolderKanban, HandHelping, Inbox, MessageSquareHeart, Send, TriangleAlert, User, Users } from "lucide-react";
+import { Check, Eye, FileText, FolderKanban, HandHelping, Inbox, MessageSquareHeart, Send, TriangleAlert, User, Users } from "lucide-react";
 import { useRef } from "react";
 import type { StatusTone } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
@@ -44,20 +44,16 @@ export function CeoTimes({ note }: { note: Pick<MonitorNote, "sent_at" | "ceo_st
           {dateTime(note.sent_at)}
         </time>
       </span>
-      {seen && note.ceo_seen_at ? (
+      {/* Not opened yet: the pill beside it already says so. */}
+      {seen && note.ceo_seen_at && (
         <span className="inline-flex items-center gap-1">
           <Eye size={12} aria-hidden="true" />
-          {tr("فتحها", "Opened")}
+          {tr("فُتحت", "Opened")}
           <time dateTime={note.ceo_seen_at} className="num text-text">
             {dateTime(note.ceo_seen_at)}
           </time>
         </span>
-      ) : !seen ? (
-        <span className="inline-flex items-center gap-1 text-faint">
-          <EyeOff size={12} aria-hidden="true" />
-          {tr("لم يفتحها بعد", "Not opened yet")}
-        </span>
-      ) : null}
+      )}
     </span>
   );
 }
