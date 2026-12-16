@@ -544,7 +544,7 @@ doesn't exist or is already deleted.
 | `DELETE /templates/:id` | its maker, `ceo` | nothing |
 | `GET /projects/:id/history` | can see it | `ProjectEvent[]` |
 | `GET /me/tasks` | signed in | `Task[]`: the tasks assigned to me **or that I take part in** (`helper_ids`), in projects I can see |
-| `GET /notifications` | signed in | `Notification[]`, mine only, newest first (the latest 100) |
+| `GET /notifications` | signed in | `Notification[]`, mine only, newest first (the latest 100). The notifications page shows them 10 a page (`?page=2`); the paging is on the site, so nothing changes here |
 | `POST /notifications/:id/read` | its owner | nothing (someone else's → 404) |
 | `POST /notifications/read-all` | signed in | nothing |
 | `GET /notifications/preferences` | signed in | `{ [kind]: boolean }` |

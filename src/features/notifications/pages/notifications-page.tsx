@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { authApi } from "@/features/auth";
 import { chatApi, type Conversation } from "@/features/chat";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
+import { clampPage, pageCount, pageItems } from "@/shared/lib/paging";
+import { useQueryParam } from "@/shared/lib/query-param";
 import { useLoad } from "@/shared/lib/use-load";
 import { useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, Pager, Skeleton } from "@/shared/ui";
 import { notificationsApi } from "../api";
 import { CheckinForm } from "../components/checkin-form";
 import { DeviceAlerts } from "../components/device-alerts";
@@ -45,7 +47,10 @@ export function NotificationsPage() {
   );
 }
 
-/** The list (all or unread only) and the preferences, once everything has loaded. */
+/** Notifications a page (Yasser, 16 December 2026: "pagination"). The server sends the latest 100; this pages them. */
+const PAGE_SIZE = 10;
+
+/** The list (all or unread only), 10 a page, and the preferences, once everything has loaded. */
 function NotificationsView({ list, users, prefs, convs }: { list: Notification[]; users: User[]; prefs: NotificationPrefs; convs: Conversation[] }) {
   const { tr } = useFmt();
   const user = useUser();
@@ -54,13 +59,25 @@ function NotificationsView({ list, users, prefs, convs }: { list: Notification[]
   const people = new Map(users.map((u) => [u.id, u]));
   const unread = list.filter((n) => !n.read).length;
   const shown = only === "unread" ? list.filter((n) => !n.read) : list;
+  // The page is kept in the address (?page=2), so the back arrow and a shared link return to it. Listing the pages that
+  // exist makes every page a history step (like a tab), and a page that doesn't exist (?page=99) reads as page 1.
+  const pages = Array.from({ length: pageCount(shown.length, PAGE_SIZE) }, (_, i) => String(i + 1));
+  const [pageParam, setPageParam] = useQueryParam("page", "1", pages);
+  const page = clampPage(Number(pageParam), pages.length);
+  const listTop = useRef<HTMLElement>(null);
+  const goTo = (p: number) => {
+    setPageParam(String(p));
+    // Back to the top of the list, so the new page starts where the eye is.
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    listTop.current?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  };
   const open = (n: Notification) => {
     if (!n.read) notificationsApi.markRead(n.id);
   };
 
   return (
     <>
-      <section aria-labelledby="list-title" className="flex flex-col gap-3">
+      <section ref={listTop} aria-labelledby="list-title" className="flex scroll-mt-4 flex-col gap-3">
         <h2 id="list-title" className="sr-only">
           {tr("القائمة", "The list")}
         </h2>
@@ -71,7 +88,10 @@ function NotificationsView({ list, users, prefs, convs }: { list: Notification[]
                 key={k}
                 type="button"
                 aria-pressed={only === k}
-                onClick={() => setOnly(k)}
+                onClick={() => {
+                  setOnly(k);
+                  setPageParam("1");
+                }}
                 className={cn("rounded-full px-3.5 py-1.5 text-sm", only === k ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
               >
                 {k === "all" ? tr(`الكل (${list.length})`, `All (${list.length})`) : tr(`غير المقروءة (${unread})`, `Unread (${unread})`)}
@@ -95,11 +115,14 @@ function NotificationsView({ list, users, prefs, convs }: { list: Notification[]
             body={tr("تصلك هنا أخبار مهامك ومشاريعك.", "News about your tasks and projects comes here.")}
           />
         ) : (
-          <div className="flex flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5">
-            {shown.map((n) => (
-              <NotificationItem key={n.id} n={n} people={people} onOpen={open} />
-            ))}
-          </div>
+          <>
+            <div className="flex flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5">
+              {pageItems(shown, page, PAGE_SIZE).map((n) => (
+                <NotificationItem key={n.id} n={n} people={people} onOpen={open} />
+              ))}
+            </div>
+            <Pager page={page} total={shown.length} size={PAGE_SIZE} onPage={goTo} label={tr("صفحات الإشعارات", "Notification pages")} />
+          </>
         )}
       </section>
 
