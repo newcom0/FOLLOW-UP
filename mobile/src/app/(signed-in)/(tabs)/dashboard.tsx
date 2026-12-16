@@ -1,1 +1,1 @@
-export { SoonScreen as default } from "~/shared/shell";
+export { DashboardScreen as default } from "~/features/reports";
