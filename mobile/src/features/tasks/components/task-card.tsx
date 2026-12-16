@@ -96,6 +96,14 @@ export const TaskCard = memo(function TaskCard({ task, tone, assignee, helpers, 
           </Txt>
         </View>
       )}
+      {!!task.cancel_reason && cancelled && (
+        <View style={[styles.note, { backgroundColor: c.st.cancelled.bg }]}>
+          <Txt size={12} style={{ color: c.st.cancelled.ink }}>
+            {tr("سبب الإلغاء: ", "Cancelled: ")}
+            {task.cancel_reason}
+          </Txt>
+        </View>
+      )}
       {task.subtasks_total > 0 && (
         <View style={styles.inline}>
           <View style={{ flex: 1 }}>
