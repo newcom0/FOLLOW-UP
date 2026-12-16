@@ -7,5 +7,6 @@ export { Chips, type Chip } from "./chips";
 export { Row, Section } from "./list";
 export { Segmented } from "./segmented";
 export { Sheet } from "./sheet";
+export { Toggle } from "./toggle";
 export { Empty, Failed, Loading } from "./states";
 export { toast, Toasts } from "./toast";
