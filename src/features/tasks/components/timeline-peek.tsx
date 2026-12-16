@@ -139,6 +139,11 @@ export function TimelinePeek({
             <b>{tr("سبب التوقف:", "Blocked:")}</b> {task.blocked_reason}
           </p>
         )}
+        {task.cancel_reason && (
+          <p className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
+            <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> {task.cancel_reason}
+          </p>
+        )}
 
         <div className="flex flex-col divide-y divide-line rounded-xl border border-line px-3">
           <label className={row}>

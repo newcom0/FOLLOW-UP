@@ -49,6 +49,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
 | The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
 | Deleting stopped accounts (15 December 2026) | `DELETE /admin/users/:id`, `User.deleted_at`, the `user_deleted` audit action | 14 |
+| A reason to cancel a task (16 December 2026) | `cancel_reason` on `POST /tasks/:id/status` (required into a cancelled status), `Task.cancel_reason` | 4 |
 | When the CEO opened a note or request (16 December 2026) | `MonitorNote.ceo_seen_at`, set by the first `POST /ceo/inbox/:id/answer`, cleared by `/send` and `/forward` | 16 |
 | Who moved a task to its column (16 December 2026) | `Task.moved_by` (user id), set with `moved_at` | 4 |
 | The person who made a task moves, cancels and edits it (16 December 2026) | `POST /tasks/:id/status`, `PATCH /tasks/:id`, `PUT /tasks/:id/dependencies`: `created_by` allowed like a manager, for that task | 4 |
@@ -335,7 +336,7 @@ done with no approval (rule 7), edit it (`PATCH /tasks/:id`) and set what it wai
 `assignee_id` or `helper_ids` from outside → **422** on that field («اختر من أعضاء المشروع.»). Someone else → 403, as
 before. They don't approve other people's requests and don't edit other tasks.
 
-**Moving** (`POST /tasks/:id/status {status, blocked_reason?}` → `{task, outcome}`):
+**Moving** (`POST /tasks/:id/status {status, blocked_reason?, cancel_reason?}` → `{task, outcome}`):
 
 1. Not allowed to move it → 403.
 2. A status the project doesn't have → 422 on `status`.
@@ -343,6 +344,13 @@ before. They don't approve other people's requests and don't edit other tasks.
 3a. Moving a task **into** a `cancelled`-family status, or **out of** one, by someone who doesn't manage the project's
    tasks (the PM, its team leaders, the monitoring officer, the CEO: `canManageTasks`) and **didn't make the task** → 403 «إلغاء المهمة أو إرجاعها
    لقائد الفريق ومدير القسم.». It is an ordinary move otherwise (log `status`, set `moved_at`).
+3b. **A reason to cancel** (Yasser, 16 December 2026: "when a card moves to cancelled it needs a reason, just like
+   stopped"). Moving **into** a `cancelled`-family status without `cancel_reason` (spaces don't count; `blocked_reason`
+   doesn't stand in for it) → **422 on `cancel_reason`** «اكتب سبب إلغاء المهمة.» / "Write why the task is cancelled.".
+   With one (trimmed, ≤ 300 letters, else 422 on `cancel_reason`): save it on the task as **`Task.cancel_reason`** and put
+   it as `note` on the `status` history line. Moving **out of** a cancelled status needs no reason and clears
+   `cancel_reason`. Check 3a (403) before this 422. The site shows it in red on the card and the task page,
+   «سبب الإلغاء: …».
 4. A `blocked`-family status without `blocked_reason` (spaces don't count) → 422 on `blocked_reason`.
    With one: save it on the task (≤ 300 letters) and log `blocked` with the reason as `note`.
 5. Leaving a blocked status clears `blocked_reason` and logs `unblocked`.

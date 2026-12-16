@@ -252,3 +252,23 @@ test("an employee who made a task for a colleague edits it and finishes it with 
   await expect(page.getByLabel("الحالة")).toHaveValue("completed");
   await expect(page.getByText("أُرسل طلب اعتماد الإكمال إلى مدير القسم.")).toHaveCount(0);
 });
+
+test("cancelling a task asks why, and the reason shows in red on the task and its card (16 December 2026)", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  await card(page, "TSK-118").click();
+  await page.getByLabel("الحالة").selectOption({ label: "ملغاة" });
+  const dialog = page.getByRole("dialog", { name: /إلغاء TSK-118/ });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "ألغِ المهمة" }).click();
+  await expect(dialog.getByText("اكتب السبب أولاً.")).toBeVisible();
+  await dialog.getByLabel("لماذا أُلغيت المهمة؟").fill("العميل ألغى هذه الشاشة");
+  await dialog.getByRole("button", { name: "ألغِ المهمة" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByLabel("الحالة")).toHaveValue("cancelled");
+  const reason = page.getByText("سبب الإلغاء:").locator("..");
+  await expect(reason).toContainText("العميل ألغى هذه الشاشة");
+  await expect(reason).toHaveClass(/text-danger/);
+  await page.goto("/projects/1?view=all");
+  await expect(column(page, "ملغاة").getByText("العميل ألغى هذه الشاشة")).toBeVisible();
+});

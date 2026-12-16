@@ -75,11 +75,19 @@ describe("the rules", () => {
   it("only the people who manage the tasks cancel one or bring it back", () => {
     const mine = task({ status: "in_progress", assignee_id: 5 });
     expect(planMove(user(5, "employee"), project, mine, "cancelled")).toBe("managers_only");
-    expect(planMove(user(4, "lead"), project, mine, "cancelled")).toBe("move");
-    expect(planMove(user(2, "pm"), project, mine, "cancelled")).toBe("move");
+    expect(planMove(user(4, "lead"), project, mine, "cancelled", "العميل ألغى الميزة")).toBe("move");
+    expect(planMove(user(2, "pm"), project, mine, "cancelled", "العميل ألغى الميزة")).toBe("move");
     const gone = task({ status: "cancelled", assignee_id: 5 });
     expect(planMove(user(5, "employee"), project, gone, "new")).toBe("managers_only");
     expect(planMove(user(4, "lead"), project, gone, "new")).toBe("move");
+  });
+
+  it("cancelling asks for a reason first, like blocking (16 December 2026)", () => {
+    const mine = task({ status: "in_progress", assignee_id: 5 });
+    expect(planMove(user(4, "lead"), project, mine, "cancelled")).toBe("needs_reason");
+    expect(planMove(user(4, "lead"), project, mine, "cancelled", "   ")).toBe("needs_reason");
+    // Bringing it back needs no reason.
+    expect(planMove(user(4, "lead"), project, task({ status: "cancelled" }), "new")).toBe("move");
   });
 });
 
@@ -87,21 +95,31 @@ describe("the demo backend", () => {
   it("a team leader cancels a task and brings it back, each with a history line", async () => {
     as(4);
     const id = idOf("TSK-118");
-    const { task: cancelled } = await api.moveTask(id, { status: "cancelled" });
-    expect(cancelled.status).toBe("cancelled");
-    expect((await api.history(id)).at(-1)).toMatchObject({ kind: "status", to: "cancelled", actor_id: 4 });
+    const { task: cancelled } = await api.moveTask(id, { status: "cancelled", cancel_reason: "  العميل ألغى الميزة " });
+    expect(cancelled).toMatchObject({ status: "cancelled", cancel_reason: "العميل ألغى الميزة" });
+    expect((await api.history(id)).at(-1)).toMatchObject({ kind: "status", to: "cancelled", actor_id: 4, note: "العميل ألغى الميزة" });
     const { task: back } = await api.moveTask(id, { status: "new" });
     expect(back.status).toBe("new");
+    expect(back.cancel_reason).toBeUndefined();
   });
 
   it("the person on the task can't cancel it (403), nor bring it back", async () => {
     as(5);
     const id = idOf("TSK-118");
-    expect((await fails(api.moveTask(id, { status: "cancelled" })))?.status).toBe(403);
+    expect((await fails(api.moveTask(id, { status: "cancelled", cancel_reason: "لا حاجة لها" })))?.status).toBe(403);
     as(2);
-    await api.moveTask(id, { status: "cancelled" });
+    await api.moveTask(id, { status: "cancelled", cancel_reason: "لا حاجة لها" });
     as(5);
     expect((await fails(api.moveTask(id, { status: "new" })))?.status).toBe(403);
+  });
+
+  it("cancelling without a reason is refused (422 on cancel_reason); the blocked reason doesn't count", async () => {
+    as(4);
+    const id = idOf("TSK-118");
+    const e = await fails(api.moveTask(id, { status: "cancelled" }));
+    expect(e?.status).toBe(422);
+    expect((e as { errors?: Record<string, string> })?.errors?.cancel_reason).toBe("اكتب سبب إلغاء المهمة.");
+    expect((await fails(api.moveTask(id, { status: "cancelled", blocked_reason: "سبب" })))?.status).toBe(422);
   });
 
   it("a new task can't start cancelled (422)", async () => {

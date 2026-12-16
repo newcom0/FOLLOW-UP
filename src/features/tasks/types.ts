@@ -31,6 +31,11 @@ export interface Task {
   status: string;
   /** Required when the status is in the "blocked" family (the brief). */
   blocked_reason?: string;
+  /**
+   * Why it was cancelled: required when it moves to a "cancelled" status (Yasser, 16 December 2026: "when a card moves
+   * to cancelled it needs a reason, just like stopped"). Cleared when it is brought back.
+   */
+  cancel_reason?: string;
   /** The completion approval (the brief: "Completed" needs a way to approve it). */
   approval?: TaskApproval;
   subtasks_done: number;
@@ -150,10 +155,11 @@ export type TaskPatch = Partial<Pick<Task, "title" | "description" | "priority" 
   due_note?: string;
 };
 
-/** Changing a task's status. `blocked_reason` is required for a blocked-family status. */
+/** Changing a task's status. `blocked_reason` is required for a blocked-family status, `cancel_reason` for a cancelled one. */
 export interface TaskMove {
   status: string;
   blocked_reason?: string;
+  cancel_reason?: string;
 }
 
 /** What moving a task did: moved, or (for someone who may not approve) asked for approval. */

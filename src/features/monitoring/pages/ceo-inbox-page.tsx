@@ -171,7 +171,14 @@ export function CeoInboxPage() {
               return (
                 <li key={n.id} className={cn("rounded-xl", n.ceo_state === "new" && "ring-2 ring-accent/40", isDone(n) && "opacity-90")}>
                   {/* A click anywhere on the card opens it; opening marks it seen. */}
-                  <NoteCard note={n} author={nameOf(n.author_id)} open={isOpen} onToggle={() => open(n)} />
+                  <NoteCard
+                    note={n}
+                    author={nameOf(n.author_id)}
+                    writer={people.get(n.author_id)}
+                    forwardedBy={n.triage === "forwarded" && n.triaged_by && n.triaged_by !== n.author_id ? nameOf(n.triaged_by) : undefined}
+                    open={isOpen}
+                    onToggle={() => open(n)}
+                  />
                   {isOpen && (
                     <form
                       noValidate

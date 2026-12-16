@@ -66,6 +66,11 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
           <b>{tr("سبب التوقف:", "Blocked:")}</b> {task.blocked_reason}
         </p>
       )}
+      {task.cancel_reason && tone === "cancelled" && (
+        <p className="rounded-md bg-danger-soft px-2 py-1.5 text-xs leading-relaxed text-danger">
+          <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> {task.cancel_reason}
+        </p>
+      )}
 
       {task.subtasks_total > 0 && (
         <div className="flex items-center gap-2 text-xs text-muted">

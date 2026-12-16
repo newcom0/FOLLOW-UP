@@ -11,7 +11,7 @@ import type { Task } from "../types";
 
 /**
  * Moving a task to another status, the same way from the board (drag and drop) and from the task page:
- * - a blocked status first asks for the reason (the brief);
+ * - a blocked or a cancelled status first asks for the reason (the brief; cancelled: Yasser, 16 December 2026);
  * - a done status from someone who may not approve sends an approval request, and says so;
  * - anything refused shows the server's message.
  * Returns `move(task, to)` and the reason window to put on the page.
@@ -29,7 +29,8 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
   /** Sends the move. Returns an error message, or nothing when it worked. */
   const send = async (task: Task, to: string, reason?: string): Promise<string | void> => {
     try {
-      const res = await tasksApi.moveTask(task.id, { status: to, blocked_reason: reason });
+      const cancelling = statusOf(project, to)?.tone === "cancelled";
+      const res = await tasksApi.moveTask(task.id, cancelling ? { status: to, cancel_reason: reason } : { status: to, blocked_reason: reason });
       toast(
         res.outcome === "approval_requested"
           ? tr("أُرسل طلب اعتماد الإكمال إلى مدير القسم.", "Sent to the department manager for approval.")
@@ -37,7 +38,8 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
         res.outcome === "approval_requested" ? "info" : "success",
       );
     } catch (e) {
-      const message = e instanceof ApiError && e.errors?.blocked_reason ? e.errors.blocked_reason : errorText(e, tr);
+      const field = e instanceof ApiError ? (e.errors?.cancel_reason ?? e.errors?.blocked_reason) : undefined;
+      const message = field ?? errorText(e, tr);
       if (reason) return message;
       toast(message, "danger");
     } finally {
@@ -63,13 +65,15 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
     send(task, to);
   };
 
+  const cancelling = !!asking && statusOf(project, asking.to)?.tone === "cancelled";
+  const code = asking?.task.code ?? "";
   const dialog = (
     <ReasonDialog
       open={!!asking}
-      title={tr(`إيقاف ${asking?.task.code ?? ""}`, `Block ${asking?.task.code ?? ""}`)}
-      label={tr("لماذا توقفت المهمة؟", "Why is the task blocked?")}
+      title={cancelling ? tr(`إلغاء ${code}`, `Cancel ${code}`) : tr(`إيقاف ${code}`, `Block ${code}`)}
+      label={cancelling ? tr("لماذا أُلغيت المهمة؟", "Why is the task cancelled?") : tr("لماذا توقفت المهمة؟", "Why is the task blocked?")}
       hint={tr("يراه الفريق ومدير القسم، ويبقى في سجل المهمة.", "The team and the department manager see it, and it stays in the task's history.")}
-      submitLabel={tr("أوقف المهمة", "Block the task")}
+      submitLabel={cancelling ? tr("ألغِ المهمة", "Cancel the task") : tr("أوقف المهمة", "Block the task")}
       onClose={() => {
         setAsking(null);
         onSettled?.();
