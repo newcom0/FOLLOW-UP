@@ -1,5 +1,5 @@
 // Moving a task to another status, the same from the board (press and hold a card) and from the task page, with the
-// website's rules (its planMove): a blocked status first asks for the reason; a done status from someone who may not
+// website's rules (its planMove): a blocked or a cancelled status first asks for the reason; a done status from someone who may not
 // approve becomes an approval request, and says so; anything refused shows why. The sheet lists the project's own
 // statuses, the current one marked, and says which ones the person can't pick.
 import { Check } from "lucide-react-native";
@@ -28,7 +28,10 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
   /** Sends the move. Returns an error message (for the reason sheet), or nothing when it worked. */
   const send = async (task: Task, to: string, reason?: string): Promise<string | void> => {
     try {
-      const res = await tasksApi.moveTask(task.id, { status: to, blocked_reason: reason });
+      // A cancelled status sends its reason as cancel_reason (the server refuses a cancel without one), a blocked one as
+      // blocked_reason, like the website.
+      const cancelling = statusOf(project, to)?.tone === "cancelled";
+      const res = await tasksApi.moveTask(task.id, cancelling ? { status: to, cancel_reason: reason } : { status: to, blocked_reason: reason });
       toast(
         res.outcome === "approval_requested"
           ? tr("أُرسل طلب اعتماد الإكمال إلى مدير القسم.", "Sent to the department manager for approval.")
@@ -36,7 +39,8 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
         res.outcome === "approval_requested" ? "info" : "success",
       );
     } catch (e) {
-      const message = e instanceof ApiError && e.errors?.blocked_reason ? e.errors.blocked_reason : errorText(e, tr);
+      const field = e instanceof ApiError ? (e.errors?.cancel_reason ?? e.errors?.blocked_reason) : undefined;
+      const message = field ?? errorText(e, tr);
       if (reason) return message;
       toast(message, "danger");
     } finally {
@@ -55,6 +59,8 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
   };
 
   const pickFor = picking;
+  const cancelling = !!asking && statusOf(project, asking.to)?.tone === "cancelled";
+  const code = asking?.task.code ?? "";
   const sheets = (
     <>
       <Sheet
@@ -73,7 +79,7 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
                 ? tr("يُرسل طلب اعتماد", "Sends it for approval")
                 : plan === "managers_only"
                   ? tr("لقائد الفريق ومدير القسم", "Team leader or manager only")
-                  : s.tone === "blocked" && !here
+                  : (s.tone === "blocked" || s.tone === "cancelled") && !here
                     ? tr("يُطلب السبب", "Asks for the reason")
                     : undefined;
             return (
@@ -107,10 +113,10 @@ export function useMoveTask(user: User, project: Project, onSettled?: () => void
       </Sheet>
       <ReasonSheet
         open={!!asking}
-        title={tr(`إيقاف ${asking?.task.code ?? ""}`, `Block ${asking?.task.code ?? ""}`)}
-        label={tr("لماذا توقفت المهمة؟", "Why is the task blocked?")}
+        title={cancelling ? tr(`إلغاء ${code}`, `Cancel ${code}`) : tr(`إيقاف ${code}`, `Block ${code}`)}
+        label={cancelling ? tr("لماذا أُلغيت المهمة؟", "Why is the task cancelled?") : tr("لماذا توقفت المهمة؟", "Why is the task blocked?")}
         hint={tr("يراه الفريق ومدير القسم، ويبقى في سجل المهمة.", "The team and the department manager see it, and it stays in the task's history.")}
-        submitLabel={tr("أوقف المهمة", "Block the task")}
+        submitLabel={cancelling ? tr("ألغِ المهمة", "Cancel the task") : tr("أوقف المهمة", "Block the task")}
         onClose={() => setAsking(null)}
         onSubmit={(reason) => send(asking!.task, asking!.to, reason)}
       />

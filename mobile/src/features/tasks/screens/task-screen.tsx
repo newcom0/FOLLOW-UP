@@ -117,6 +117,17 @@ function TaskView({ task, project, users, comments, history, reload, refreshing 
           </View>
         )}
 
+        {!!task.cancel_reason && status?.tone === "cancelled" && (
+          <View style={[styles.box, { backgroundColor: c.st.cancelled.bg }]}>
+            <Txt size={14} style={{ color: c.st.cancelled.ink }}>
+              <Txt size={14} weight="semibold" style={{ color: c.st.cancelled.ink }}>
+                {tr("سبب الإلغاء: ", "Cancelled: ")}
+              </Txt>
+              {task.cancel_reason}
+            </Txt>
+          </View>
+        )}
+
         {mayMove && status && (
           <View style={{ gap: 6 }}>
             <Pressable
