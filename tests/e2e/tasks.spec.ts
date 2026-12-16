@@ -226,3 +226,29 @@ test("the monitoring officer makes and assigns tasks like a team leader, in any 
   await page.getByLabel("الحالة").selectOption({ label: "قيد التنفيذ" });
   await expect(page.getByText(/نُقلت TSK-\d+ إلى «قيد التنفيذ»\./)).toBeVisible();
 });
+
+test("an employee who made a task for a colleague edits it and finishes it with no approval (16 December 2026)", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/projects/1");
+  await page.getByRole("button", { name: "مهمة جديدة" }).click();
+  const dialog = page.getByRole("dialog", { name: "مهمة جديدة" });
+  await dialog.getByLabel("العنوان").fill("مراجعة نصوص الصفحة");
+  await dialog.getByLabel("المسؤول عنها").selectOption({ label: "علي حسين" });
+  await dialog.getByRole("button", { name: "أضف المهمة" }).click();
+  await expect(dialog).toBeHidden();
+  await column(page, "جديدة").getByRole("link", { name: /مراجعة نصوص الصفحة/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "مراجعة نصوص الصفحة" })).toBeVisible();
+
+  // She may edit it, though it is Ali's task.
+  await page.getByRole("button", { name: "تعديل" }).click();
+  const edit = page.getByRole("dialog", { name: /^تعديل TSK-/ });
+  await edit.getByLabel("العنوان").fill("مراجعة نصوص الصفحة الرئيسية");
+  await edit.getByRole("button", { name: "احفظ" }).click();
+  await expect(edit).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "مراجعة نصوص الصفحة الرئيسية" })).toBeVisible();
+
+  // And mark it done straight away: no approval request.
+  await page.getByLabel("الحالة").selectOption({ label: "مكتملة" });
+  await expect(page.getByLabel("الحالة")).toHaveValue("completed");
+  await expect(page.getByText("أُرسل طلب اعتماد الإكمال إلى مدير القسم.")).toHaveCount(0);
+});

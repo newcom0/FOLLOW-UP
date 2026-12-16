@@ -8,7 +8,7 @@ import { useMay } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, errorText, Input, PersonName, PriorityPill, Select, StatusPill, TONE_CLASS, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
-import { canManageTasks, canMoveTask, openDependencies, statusOf, waitingOn } from "../rules";
+import { canEditTask, canMoveTask, openDependencies, statusOf, waitingOn } from "../rules";
 import type { Task, TaskPatch } from "../types";
 
 /**
@@ -46,7 +46,7 @@ export function TimelinePeek({
   const may = useMay();
   const box = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
-  const manage = canManageTasks(user, project) && project.state !== "done";
+  const manage = canEditTask(user, project, task) && project.state !== "done";
   const canDates = manage && may(user, "change_due");
   const canPerson = manage && may(user, "reassign_task");
   const canStatus = canMoveTask(user, project, task) && project.state !== "done";

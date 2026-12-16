@@ -21,7 +21,7 @@ import { History } from "../components/history";
 import { TaskForm } from "../components/task-form";
 import { hasMoved, movedAt } from "../rules";
 import { useMoveTask } from "../hooks/use-move-task";
-import { canApprove, canComment, canManageTasks, canMoveTask, statusOf } from "../rules";
+import { canApprove, canComment, canEditTask, canMoveTask, statusOf } from "../rules";
 import type { Task, TaskComment, TaskEvent } from "../types";
 import { boardHref } from "@/shared/lib/board-link";
 
@@ -115,7 +115,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
         </nav>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="max-w-3xl text-2xl leading-snug font-semibold">{task.title}</h1>
-          {canManageTasks(user, project) && (
+          {canEditTask(user, project, task) && (
             <Button variant="secondary" onClick={() => setEditing(true)}>
               <Pencil size={15} aria-hidden="true" />
               {tr("تعديل", "Edit")}
@@ -150,7 +150,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
             )}
           </section>
 
-          <Dependencies task={task} project={project} tasks={projectTasks} canEdit={canManageTasks(user, project)} onSaved={reload} />
+          <Dependencies task={task} project={project} tasks={projectTasks} canEdit={canEditTask(user, project, task)} onSaved={reload} />
 
           {bugs?.({ task, project })}
 
