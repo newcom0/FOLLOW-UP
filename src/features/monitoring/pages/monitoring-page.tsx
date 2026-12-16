@@ -173,6 +173,7 @@ export function MonitoringPage() {
               <NoteCard
                 note={n}
                 author={n.author_id !== user.id ? nameOf(n.author_id) : undefined}
+                writer={peopleById.get(n.author_id)}
                 actions={
                   n.kind === "request" ? (
                     // A request waiting for her: send it on to the CEO, or answer it herself.
