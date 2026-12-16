@@ -1,1 +1,1 @@
-export { SoonScreen as default } from "~/shared/shell";
+export { MyTasksScreen as default } from "~/features/tasks";

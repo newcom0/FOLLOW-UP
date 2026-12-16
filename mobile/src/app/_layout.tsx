@@ -14,6 +14,7 @@ import "~/features/auth";
 import { useSession } from "~/shared/lib/session";
 import { useTheme } from "~/shared/lib/theme";
 import { RootView } from "~/shared/shell";
+import { Toasts } from "~/shared/ui";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -40,6 +41,7 @@ export default function RootLayout() {
             <Stack.Screen name="login" />
           </Stack.Protected>
         </Stack>
+        <Toasts />
       </RootView>
     </SafeAreaProvider>
   );

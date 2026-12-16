@@ -2,7 +2,7 @@
 // inside long lists.
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import type { StatusTone, User } from "@/shared/api/types";
+import type { Priority, StatusTone, User } from "@/shared/api/types";
 import { pickName, useFmt } from "../lib/i18n";
 import { useTheme } from "../lib/theme";
 import { Txt } from "./txt";
@@ -54,4 +54,17 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, overflow: "hidden", flexDirection: "row" },
   fill: { height: 6, borderRadius: 3 },
   avatar: { alignItems: "center", justifyContent: "center" },
+});
+
+/** The priority labels and colours, as on the website (shared/ui/tones.ts): high in the blocked red, medium in amber. */
+export const PRIORITY = {
+  high: { ar: "عالية", en: "High", tone: "blocked" },
+  medium: { ar: "متوسطة", en: "Medium", tone: "review" },
+  low: { ar: "منخفضة", en: "Low", tone: "new" },
+} as const satisfies Record<Priority, { ar: string; en: string; tone: StatusTone }>;
+
+export const PriorityPill = memo(function PriorityPill({ priority }: { priority: Priority }) {
+  const { tr } = useFmt();
+  const p = PRIORITY[priority];
+  return <Pill tone={p.tone} label={tr(p.ar, p.en)} />;
 });

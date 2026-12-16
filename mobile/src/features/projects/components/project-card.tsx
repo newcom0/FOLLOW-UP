@@ -7,13 +7,7 @@ import type { User } from "@/shared/api/types";
 import { daysBetween, today } from "@/shared/lib/utils";
 import { pickName, useFmt } from "~/shared/lib/i18n";
 import { useTheme } from "~/shared/lib/theme";
-import { Avatar, Pill, ProgressBar, Txt } from "~/shared/ui";
-
-const PRIORITY = {
-  high: { ar: "عالية", en: "High", tone: "blocked" },
-  medium: { ar: "متوسطة", en: "Medium", tone: "review" },
-  low: { ar: "منخفضة", en: "Low", tone: "new" },
-} as const;
+import { Avatar, Pill, PriorityPill, ProgressBar, Txt } from "~/shared/ui";
 
 interface Props {
   project: ProjectSummary;
@@ -29,7 +23,6 @@ export const ProjectCard = memo(function ProjectCard({ project, pm, onOpen }: Pr
   const done = project.state === "done";
   const late = project.end && !done ? daysBetween(today(), project.end) < 0 : false;
   const name = pickName(lang, project.name, project.name_en);
-  const priority = PRIORITY[project.priority];
 
   return (
     <Pressable
@@ -83,7 +76,7 @@ export const ProjectCard = memo(function ProjectCard({ project, pm, onOpen }: Pr
           </Txt>
         </View>
         <View style={styles.person}>
-          <Pill tone={priority.tone} label={tr(priority.ar, priority.en)} />
+          <PriorityPill priority={project.priority} />
           <Txt size={13} tone={late ? "danger" : "muted"}>
             {project.end ? day(project.end) : tr("بلا موعد نهائي", "No deadline")}
           </Txt>

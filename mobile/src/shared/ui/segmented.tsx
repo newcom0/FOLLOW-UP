@@ -1,4 +1,4 @@
-// A few choices side by side, one picked (day / night / like the phone; عربي / English).
+// A few choices side by side, one picked (day / night / auto; عربي / English).
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "../lib/theme";
 import { Txt } from "./txt";
@@ -17,7 +17,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
             accessibilityState={{ checked: on }}
             style={[styles.option, on && { backgroundColor: c.accent }]}
           >
-            <Txt size={13} weight="medium" style={on ? { color: c.onAccent } : undefined}>
+            <Txt size={13} weight="medium" numberOfLines={1} style={[{ textAlign: "center" }, on && { color: c.onAccent }]}>
               {o.label}
             </Txt>
           </Pressable>
