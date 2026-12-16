@@ -3,7 +3,7 @@ import { setLang, useFmt } from "../lib/i18n";
 import { setMode, useTheme } from "../lib/theme";
 import { Txt } from "../ui";
 
-/** The language (عربي / English) and day/night switches: on the sign-in screen and in the top bar. */
+/** The language (عربي / English) and day/night switches on the sign-in screen (signed in, they are on the account page). */
 export function PrefsRow() {
   const { c, dark } = useTheme();
   const { tr, lang } = useFmt();

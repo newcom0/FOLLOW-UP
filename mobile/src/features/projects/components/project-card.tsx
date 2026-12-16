@@ -2,8 +2,7 @@
 // deadline. The WHOLE card is one button (press anywhere). Memoized: the list redraws only the cards that changed.
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { PROJECT_STATE } from "@/features/projects/project-state";
-import type { ProjectSummary } from "@/features/projects/types";
+import { PROJECT_STATE, type ProjectSummary } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { daysBetween, today } from "@/shared/lib/utils";
 import { pickName, useFmt } from "~/shared/lib/i18n";

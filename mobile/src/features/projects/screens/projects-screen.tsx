@@ -6,16 +6,15 @@ import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { ProjectSummary } from "@/features/projects/types";
 import type { User } from "@/shared/api/types";
 import { errorText } from "~/shared/api/error-text";
 import { useFmt } from "~/shared/lib/i18n";
 import { useTheme } from "~/shared/lib/theme";
 import { useLoad } from "~/shared/lib/use-load";
-import { TopBar } from "~/shared/shell";
+import { BAR_SPACE, TopBar } from "~/shared/shell";
 import { Button, Txt } from "~/shared/ui";
 import { authApi } from "@/features/auth";
-import { projectsApi } from "@/features/projects";
+import { projectsApi, type ProjectSummary } from "@/features/projects";
 import { ProjectCard } from "../components/project-card";
 
 const ORDER = { active: 0, planned: 1, paused: 2, done: 3 } as const;
@@ -60,7 +59,7 @@ export function ProjectsScreen() {
           data={projects}
           keyExtractor={(p) => String(p.id)}
           renderItem={renderItem}
-          contentContainerStyle={{ ...styles.list, paddingBottom: insets.bottom + 24 }}
+          contentContainerStyle={{ ...styles.list, paddingBottom: insets.bottom + BAR_SPACE }}
           ItemSeparatorComponent={Gap}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={c.accent} colors={[c.accent]} />}
           ListEmptyComponent={

@@ -2,13 +2,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PROJECT_STATE } from "@/features/projects/project-state";
 import { errorText } from "~/shared/api/error-text";
 import { pickName, useFmt } from "~/shared/lib/i18n";
 import { useTheme } from "~/shared/lib/theme";
 import { useLoad } from "~/shared/lib/use-load";
 import { Pill, Txt } from "~/shared/ui";
-import { projectsApi } from "@/features/projects";
+import { PROJECT_STATE, projectsApi } from "@/features/projects";
 
 export function ProjectScreen() {
   const { c } = useTheme();
