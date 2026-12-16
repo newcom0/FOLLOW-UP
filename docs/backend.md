@@ -49,6 +49,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | Changing my own name (15 December 2026) | `PATCH /me {name, name_en}` | 14.5 |
 | The person a task is given to moves it freely, Done included, with no approval (15 December 2026) | `POST /tasks/:id/status`: rule 6 now leaves out the assignee | 4 |
 | Deleting stopped accounts (15 December 2026) | `DELETE /admin/users/:id`, `User.deleted_at`, the `user_deleted` audit action | 14 |
+| A reason to cancel a task (16 December 2026) | `cancel_reason` on `POST /tasks/:id/status` (required into a cancelled status), `Task.cancel_reason` | 4 |
 | A server's colour can be any colour (TSK-1105, 15 December 2026) | `banner` on `POST /servers` and `PATCH /servers/:id` also takes `#rrggbb` | 11b |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
 
@@ -324,7 +325,7 @@ The server must filter, not only the pages:
 
 ## 4. The task rules (the brief)
 
-**Moving** (`POST /tasks/:id/status {status, blocked_reason?}` → `{task, outcome}`):
+**Moving** (`POST /tasks/:id/status {status, blocked_reason?, cancel_reason?}` → `{task, outcome}`):
 
 1. Not allowed to move it → 403.
 2. A status the project doesn't have → 422 on `status`.
@@ -332,6 +333,13 @@ The server must filter, not only the pages:
 3a. Moving a task **into** a `cancelled`-family status, or **out of** one, by someone who doesn't manage the project's
    tasks (the PM, its team leaders, the monitoring officer, the CEO: `canManageTasks`) → 403 «إلغاء المهمة أو إرجاعها
    لقائد الفريق ومدير القسم.». It is an ordinary move otherwise (log `status`, set `moved_at`).
+3b. **A reason to cancel** (Yasser, 16 December 2026: "when a card moves to cancelled it needs a reason, just like
+   stopped"). Moving **into** a `cancelled`-family status without `cancel_reason` (spaces don't count; `blocked_reason`
+   doesn't stand in for it) → **422 on `cancel_reason`** «اكتب سبب إلغاء المهمة.» / "Write why the task is cancelled.".
+   With one (trimmed, ≤ 300 letters, else 422 on `cancel_reason`): save it on the task as **`Task.cancel_reason`** and put
+   it as `note` on the `status` history line. Moving **out of** a cancelled status needs no reason and clears
+   `cancel_reason`. Check 3a (403) before this 422. The site shows it in red on the card and the task page,
+   «سبب الإلغاء: …».
 4. A `blocked`-family status without `blocked_reason` (spaces don't count) → 422 on `blocked_reason`.
    With one: save it on the task (≤ 300 letters) and log `blocked` with the reason as `note`.
 5. Leaving a blocked status clears `blocked_reason` and logs `unblocked`.

@@ -45,7 +45,7 @@
   --st-testing: #dcedf8;  --st-testing-ink: #165f86;
   --st-done: #dcf2e6;     --st-done-ink: #1b6b43;
   --st-blocked: #fbe7e5;  --st-blocked-ink: #a3261b;
-  --st-cancelled: #ecebe9; --st-cancelled-ink: #6b6763;
+  --st-cancelled: #fde4e4; --st-cancelled-ink: #b42318;
 
   /* Avatars: one pair per person (picked by their id). */
   --av-1: #f2dace; --av-1-ink: #7c0e44;
@@ -111,7 +111,7 @@
   --st-testing: #14324a;  --st-testing-ink: #9fd3ff;
   --st-done: #143a2a;     --st-done-ink: #86dcae;
   --st-blocked: #3a1d1d;  --st-blocked-ink: #ffaaa2;
-  --st-cancelled: #2a2827; --st-cancelled-ink: #a9a49f;
+  --st-cancelled: #3d1a1a; --st-cancelled-ink: #ff8f85;
 
   --av-1: #4a1830; --av-1-ink: #f2dace;
   --av-2: #143a2a; --av-2-ink: #86dcae;

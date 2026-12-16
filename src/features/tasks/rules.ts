@@ -85,7 +85,7 @@ export function statusOf(project: Pick<Project, "statuses">, key: string): TaskS
  * - "same": it is already there;
  * - "unknown": the project has no such status;
  * - "managers_only": cancelling a task, or bringing a cancelled one back, by someone who doesn't manage the tasks;
- * - "needs_reason": a blocked status without a reason (ask for one first);
+ * - "needs_reason": a blocked or a cancelled status without a reason (ask for one first);
  * - "request_approval": a done status by someone who may not approve: the task stays, a request is made;
  * - "move": the status changes.
  */
@@ -99,7 +99,7 @@ export function planMove(user: User, project: P, task: Pick<Task, "status" | "as
   // Cancelling is a manager's decision (15 December 2026, Yasser: "a team leader can cancel a task"): the project's
   // PM, its team leaders, the monitoring officer and the CEO. The same people bring a cancelled task back.
   if ((target.tone === "cancelled" || statusOf(project, task.status)?.tone === "cancelled") && !canCancelTask(user, project)) return "managers_only";
-  if (target.tone === "blocked" && !reason?.trim()) return "needs_reason";
+  if ((target.tone === "blocked" || target.tone === "cancelled") && !reason?.trim()) return "needs_reason";
   // The person the task is given to moves it as they want, Done included, with no approval (Yasser, 15 December 2026:
   // "anyone doing a task can move it how he wants"). Participants and others still ask for approval.
   if (target.tone === "done" && !canApprove(user, project) && task.assignee_id !== user.id) {
