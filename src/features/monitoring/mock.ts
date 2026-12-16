@@ -87,6 +87,8 @@ function factsFor(about: NoteAbout, period: ReportPeriod) {
 function sendNow(note: MonitorNote, actorId: number) {
   note.sent_at = nowIso();
   note.ceo_state = "new";
+  // Sent again: it waits to be opened again.
+  note.ceo_seen_at = undefined;
   notify(ceos(), "note_sent", { actor_id: actorId, data: { title: note.title } });
 }
 
@@ -298,6 +300,8 @@ export const monitoringMock: MonitoringApi = {
     if (answer.state !== "seen" && answer.state !== "done") invalid("state", "حالة غير معروفة.", "Unknown state.");
     // "Done" stays done when the CEO only opens it again.
     note.ceo_state = answer.reopen ? "seen" : note.ceo_state === "done" && answer.state === "seen" && !reply ? "done" : answer.state;
+    // The first time the CEO opens it (or marks it done straight away): the writer sees when.
+    note.ceo_seen_at ??= nowIso();
     if (reply) {
       note.ceo_reply = reply;
       note.replied_at = nowIso();

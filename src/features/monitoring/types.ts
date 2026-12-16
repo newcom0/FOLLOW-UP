@@ -34,6 +34,12 @@ export interface MonitorNote {
   /** When it was sent to the CEO (missing: not sent). */
   sent_at?: string;
   ceo_state?: CeoState;
+  /**
+   * When the CEO first opened it after it reached her (Yasser, 16 December 2026: "make the monitor see when the CEO
+   * received the request and when he sees it"); `sent_at` is when it reached her. Cleared when it is sent again. An older
+   * server may leave it out: then the card says "seen" without the time.
+   */
+  ceo_seen_at?: string;
   /** The CEO's answer, and when. */
   ceo_reply?: string;
   replied_at?: string;

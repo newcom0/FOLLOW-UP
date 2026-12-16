@@ -1,4 +1,4 @@
-import { Check, FileText, FolderKanban, HandHelping, MessageSquareHeart, Send, TriangleAlert, User, Users } from "lucide-react";
+import { Check, Eye, EyeOff, FileText, FolderKanban, HandHelping, Inbox, MessageSquareHeart, Send, TriangleAlert, User, Users } from "lucide-react";
 import { useRef } from "react";
 import type { StatusTone } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
@@ -24,6 +24,42 @@ export function ceoStateOf(note: MonitorNote): { ar: string; en: string; tone: S
   if (note.ceo_state === "done") return { ar: "أنجزها المدير التنفيذي", en: "Done by the CEO", tone: "done" };
   if (note.ceo_state === "seen") return { ar: "اطّلع عليها", en: "Seen", tone: "review" };
   return { ar: "أُرسلت، لم تُفتح بعد", en: "Sent, not opened yet", tone: "progress" };
+}
+
+/**
+ * When the note reached the CEO, and when the CEO opened it (or "not opened yet"), with the date and the time (Yasser,
+ * 16 December 2026: "make the monitor see when the CEO received the request and when he sees it"). A server that
+ * doesn't send `ceo_seen_at` yet: the "seen" pill shows alone.
+ */
+export function CeoTimes({ note }: { note: Pick<MonitorNote, "sent_at" | "ceo_state" | "ceo_seen_at"> }) {
+  const { tr, dateTime } = useFmt();
+  if (!note.sent_at) return null;
+  const seen = note.ceo_state === "seen" || note.ceo_state === "done";
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted">
+      <span className="inline-flex items-center gap-1">
+        <Inbox size={12} aria-hidden="true" />
+        {tr("وصلت إلى المدير التنفيذي", "Reached the CEO")}
+        <time dateTime={note.sent_at} className="num text-text">
+          {dateTime(note.sent_at)}
+        </time>
+      </span>
+      {seen && note.ceo_seen_at ? (
+        <span className="inline-flex items-center gap-1">
+          <Eye size={12} aria-hidden="true" />
+          {tr("فتحها", "Opened")}
+          <time dateTime={note.ceo_seen_at} className="num text-text">
+            {dateTime(note.ceo_seen_at)}
+          </time>
+        </span>
+      ) : !seen ? (
+        <span className="inline-flex items-center gap-1 text-faint">
+          <EyeOff size={12} aria-hidden="true" />
+          {tr("لم يفتحها بعد", "Not opened yet")}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 /** A report's counted numbers, small, on its card (the monitoring officer's list and the CEO's inbox). */
@@ -81,6 +117,8 @@ export function NoteCard({
   const mine = viewer?.id === note.author_id;
   // Who it went to, with who opened it: for its writer and the CEO.
   const showRecipients = !!note.shared_with?.length && (mine || (!!viewer && isCeo(viewer)));
+  // When it reached the CEO and when it was opened: for the monitoring officer, the CEO and its writer.
+  const showCeoTimes = !!note.sent_at && (mine || opensAll);
   return (
     <article ref={box} className={cn("relative flex flex-col gap-3 rounded-xl border border-line bg-card p-4", onToggle && "hover:border-accent")}>
       <header className="flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -193,9 +231,10 @@ export function NoteCard({
       {(state || actions) && (
         <footer className="relative flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
           {state ? (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex flex-wrap items-center gap-1.5">
               <Send size={13} aria-hidden="true" className="text-muted" />
               <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>
+              {showCeoTimes && <CeoTimes note={note} />}
             </span>
           ) : (
             <span className="text-muted">{tr("لم تُرسل بعد", "Not sent yet")}</span>
