@@ -20,9 +20,11 @@ export const Pill = memo(function Pill({ tone, label }: { tone: StatusTone; labe
 });
 
 /** 0–1 filled, from the start of the reading direction. */
-export const ProgressBar = memo(function ProgressBar({ value, label, done }: { value: number; label: string; done?: boolean }) {
+/** `planned`: where the plan says it should be today (0–1), drawn as a thin mark across the bar (the website's too). */
+export const ProgressBar = memo(function ProgressBar({ value, label, done, planned }: { value: number; label: string; done?: boolean; planned?: number }) {
   const { c } = useTheme();
   const v = Math.max(0, Math.min(1, value));
+  const p = planned === undefined ? undefined : Math.max(0, Math.min(1, planned));
   return (
     <View
       accessibilityRole="progressbar"
@@ -31,6 +33,7 @@ export const ProgressBar = memo(function ProgressBar({ value, label, done }: { v
       style={[styles.track, { backgroundColor: c.chip }]}
     >
       <View style={[styles.fill, { width: `${v * 100}%`, backgroundColor: done ? c.st.done.ink : c.accent }]} />
+      {p !== undefined && <View style={[styles.plan, { start: `${p * 100}%`, backgroundColor: c.text }]} />}
     </View>
   );
 });
@@ -53,6 +56,7 @@ const styles = StyleSheet.create({
   pill: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 1, alignSelf: "flex-start" },
   track: { height: 6, borderRadius: 3, overflow: "hidden", flexDirection: "row" },
   fill: { height: 6, borderRadius: 3 },
+  plan: { position: "absolute", top: 0, bottom: 0, width: 2, marginStart: -1, opacity: 0.55 },
   avatar: { alignItems: "center", justifyContent: "center" },
 });
 
