@@ -47,6 +47,11 @@ export interface Task {
    * `created_at` until it first moves. An older server may leave it out: then `movedAt()` uses `created_at`.
    */
   moved_at?: string;
+  /**
+   * Who made the move `moved_at` records (whoever moved it, approved it or sent it back); on a new task, who made it.
+   * An older server may leave it out: the card then shows how long it has been in the column, without the name.
+   */
+  moved_by?: number;
   updated_at: string;
 }
 

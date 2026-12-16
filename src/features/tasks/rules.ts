@@ -127,6 +127,20 @@ export const movedAt = (task: Pick<Task, "moved_at" | "created_at">) => task.mov
 export const hasMoved = (task: Pick<Task, "moved_at" | "created_at">) => !!task.moved_at && task.moved_at !== task.created_at;
 
 /**
+ * Who put the task in the column it is in now (Yasser, 16 December 2026: "let it show who moved the task"): the person
+ * of its latest move, or, for a task that never moved, who made it. Undefined when the server doesn't say (an older
+ * server without `moved_by`): the card then shows the time alone.
+ */
+export const movedBy = (task: Pick<Task, "moved_at" | "moved_by" | "created_at" | "created_by">) =>
+  task.moved_by ?? (hasMoved(task) ? undefined : task.created_by);
+
+/** How long something has been where it is, cut into whole days, hours and minutes (never below zero). */
+export function columnAge(since: string, now: Date) {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(since).getTime()) / 60_000));
+  return { days: Math.floor(minutes / 1440), hours: Math.floor((minutes % 1440) / 60), minutes: minutes % 60 };
+}
+
+/**
  * `moved_at` from a task's history: the time of its latest status line, else when it was made. Used by the demo's
  * seed, and for data saved before `moved_at` existed.
  */

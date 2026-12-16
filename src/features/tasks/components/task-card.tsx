@@ -7,6 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn, daysBetween } from "@/shared/lib/utils";
 import type { Task } from "../types";
 import { HelperFaces } from "./helper-faces";
+import { ColumnTime } from "./column-time";
 import { TaskTimes } from "./task-times";
 
 interface CardProps {
@@ -19,14 +20,16 @@ interface CardProps {
   today: string;
   /** How many unfinished tasks this one waits for (task dependencies). */
   waiting?: number;
+  /** Who put the task in this column (see movedBy in ../rules.ts), when known. */
+  mover?: User;
 }
 
 /**
  * What a task card shows (board D): code and priority, the title, a waiting approval, the reason when it is
- * blocked, sub-tasks in the column's colour, who has it with the due day (red when late), and when it was made and
- * last moved.
+ * blocked, sub-tasks in the column's colour, who has it with the due day (red when late), how long it has been in its
+ * column and who moved it there, and when it was made and last moved.
  */
-export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, waiting = 0 }: CardProps) {
+export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, waiting = 0, mover }: CardProps) {
   const { tr, lang, due, day } = useFmt();
   const ratio = task.subtasks_total ? task.subtasks_done / task.subtasks_total : 0;
   const dueIn = task.due ? daysBetween(today, task.due) : undefined;
@@ -97,6 +100,7 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
         )}
       </div>
 
+      <ColumnTime task={task} mover={mover} className="-mb-1" />
       <TaskTimes task={task} />
     </>
   );

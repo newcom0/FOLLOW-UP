@@ -147,6 +147,7 @@ export const tasksMock: TasksApi = {
       created_by: user.id,
       created_at: made,
       moved_at: made,
+      moved_by: user.id,
       updated_at: made,
     };
     db.tasks.push(task);
@@ -269,6 +270,7 @@ export const tasksMock: TasksApi = {
     task.cancel_reason = cancelling ? reason : undefined;
     // Stamped after the history line, so "moved at" is never earlier than the move it records.
     task.moved_at = nowIso();
+    task.moved_by = user.id;
     if (target.tone === "done") {
       // Someone who may approve moved it to done: that is the approval (a pending request is answered too).
       task.approval = {
@@ -338,6 +340,7 @@ export const tasksMock: TasksApi = {
       log({ task_id: id, actor_id: user.id, kind: "approved", from: task.status, to: a.to, note: a.note });
       task.status = a.to;
       task.moved_at = nowIso();
+      task.moved_by = user.id;
       task.blocked_reason = undefined;
     } else {
       // Sent back: the task returns to where it was asked from (the brief: back to review or testing).
@@ -345,6 +348,7 @@ export const tasksMock: TasksApi = {
       log({ task_id: id, actor_id: user.id, kind: "rejected", from: a.to, to: a.from, note });
       task.status = a.from;
       task.moved_at = nowIso();
+      task.moved_by = user.id;
     }
     if (decision.approve) {
       freeWaiting(project, task, user.id);
