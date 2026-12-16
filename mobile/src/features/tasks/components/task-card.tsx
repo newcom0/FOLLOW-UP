@@ -1,6 +1,6 @@
 // One task on the board (the website's task card): code and priority, the title (a tick when done, struck through when
 // cancelled), what it waits for, a waiting approval, the blocked reason, sub-tasks, who has it and the due day (red
-// when late), and when it was made and last moved. Press = open the task; press and hold = move it (when allowed).
+// when late), how long it has been in its column and who moved it there, and when it was made and last moved. Press = open the task; press and hold = move it (when allowed).
 // Memoized: the list redraws only the cards that changed.
 import { Ban, CircleCheck, Link2, Move } from "lucide-react-native";
 import { memo } from "react";
@@ -11,6 +11,7 @@ import { daysBetween } from "@/shared/lib/utils";
 import { pickName, useFmt } from "~/shared/lib/i18n";
 import { useTheme } from "~/shared/lib/theme";
 import { Avatar, PriorityPill, ProgressBar, Txt } from "~/shared/ui";
+import { ColumnTime } from "./column-time";
 import { TaskTimes } from "./task-times";
 
 interface Props {
@@ -21,12 +22,14 @@ interface Props {
   late: number;
   today: string;
   waiting: number;
+  /** Who put the task in this column (movedBy in the website's rules), when known. */
+  mover?: User;
   canMove: boolean;
   onOpen: (task: Task) => void;
   onMove: (task: Task) => void;
 }
 
-export const TaskCard = memo(function TaskCard({ task, tone, assignee, helpers, late, today, waiting, canMove, onOpen, onMove }: Props) {
+export const TaskCard = memo(function TaskCard({ task, tone, assignee, helpers, late, today, waiting, mover, canMove, onOpen, onMove }: Props) {
   const { c } = useTheme();
   const { tr, lang, due, day } = useFmt();
   const dueIn = task.due ? daysBetween(today, task.due) : undefined;
@@ -128,6 +131,7 @@ export const TaskCard = memo(function TaskCard({ task, tone, assignee, helpers, 
           </Txt>
         )}
       </View>
+      <ColumnTime task={task} mover={mover} />
       <TaskTimes task={task} />
     </Pressable>
   );

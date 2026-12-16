@@ -8,7 +8,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-n
 import { authApi } from "@/features/auth";
 import { lateDays, projectsApi, type Project } from "@/features/projects";
 import { canApprove, canComment, canMoveTask, statusOf, tasksApi, type Task, type TaskComment, type TaskEvent } from "@/features/tasks";
-import { hasMoved, movedAt, peopleOn } from "@/features/tasks/rules";
+import { hasMoved, movedAt, movedBy, peopleOn } from "@/features/tasks/rules";
 import type { User } from "@/shared/api/types";
 import { today as todayIso } from "@/shared/lib/utils";
 import { pickName, useFmt } from "~/shared/lib/i18n";
@@ -19,6 +19,7 @@ import { useLoad } from "~/shared/lib/use-load";
 import { TopBar } from "~/shared/shell";
 import { Avatar, Chips, Failed, Loading, Pill, PriorityPill, Txt } from "~/shared/ui";
 import { ApprovalBox } from "../components/approval-box";
+import { ColumnTime } from "../components/column-time";
 import { Comments } from "../components/comments";
 import { HistoryList } from "../components/history-list";
 import { useMoveTask } from "../components/use-move-task";
@@ -74,6 +75,7 @@ function TaskView({ task, project, users, comments, history, reload, refreshing 
   const mayApprove = canApprove(user, project);
   const onTask = peopleOn(task).flatMap((id) => people.get(id) ?? []);
   const creator = task.created_by ? people.get(task.created_by) : undefined;
+  const mover = people.get(movedBy(task) ?? 0);
   const projectName = pickName(lang, project.name, project.name_en);
   const asksApproval = !mayApprove && task.assignee_id !== user.id && project.statuses.some((s) => s.tone === "done");
   const name = (u: User) => pickName(lang, u.name, u.name_en);
@@ -132,6 +134,7 @@ function TaskView({ task, project, users, comments, history, reload, refreshing 
               </View>
               <ChevronDown size={20} color={c.muted} />
             </Pressable>
+            <ColumnTime task={task} mover={mover} />
             {asksApproval && (
               <Txt size={12} tone="muted">
                 {tr("اختيار حالة الإكمال يرسل طلب اعتماد إلى مدير القسم.", "Choosing a done status sends it for approval.")}
@@ -175,7 +178,7 @@ function TaskView({ task, project, users, comments, history, reload, refreshing 
             <Detail label={tr("أُنشئت", "Created")} value={fmt.dateTime(task.created_at)} />
           </View>
           <View style={styles.pair}>
-            <Detail label={tr("آخر نقل", "Last moved")} value={hasMoved(task) ? fmt.dateTime(movedAt(task)) : tr("لم تُنقل بعد", "Not moved yet")} faint={!hasMoved(task)} />
+            <Detail label={tr("آخر نقل", "Last moved")} value={hasMoved(task) ? fmt.dateTime(movedAt(task)) + (mover ? tr(` · بواسطة ${name(mover)}`, ` · by ${name(mover)}`) : "") : tr("لم تُنقل بعد", "Not moved yet")} faint={!hasMoved(task)} />
             <Detail label={tr("آخر تحديث", "Updated")} value={fmt.ago(task.updated_at)} />
           </View>
         </View>

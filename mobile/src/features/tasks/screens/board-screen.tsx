@@ -12,7 +12,7 @@ import { authApi } from "@/features/auth";
 import { countTasks, currentSprint, groupByStatus, isClosed, lateDays, PROJECT_STATE, projectsApi, sprintNumbers, type Project, type Sprint } from "@/features/projects";
 import { canMoveTask, tasksApi, type Task } from "@/features/tasks";
 import { filterTasks, type BoardFilter } from "@/features/tasks/board-filter";
-import { DONE_SHOWN, latestFirst, openDependencies } from "@/features/tasks/rules";
+import { DONE_SHOWN, latestFirst, movedBy, openDependencies } from "@/features/tasks/rules";
 import type { BoardShow } from "@/shared/lib/board-link";
 import type { User } from "@/shared/api/types";
 import { today as todayIso } from "@/shared/lib/utils";
@@ -108,6 +108,7 @@ function Board({ project, tasks, users, sprints, reload, refreshing }: BoardProp
           task={t}
           tone={status.tone}
           assignee={t.assignee_id ? people.get(t.assignee_id) : undefined}
+          mover={people.get(movedBy(t) ?? 0)}
           helpers={(t.helper_ids ?? []).length}
           late={lateDays(project, t, today)}
           today={today}
