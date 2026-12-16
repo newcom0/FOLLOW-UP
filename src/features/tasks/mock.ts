@@ -10,7 +10,7 @@ import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canSeeProject } from "@/shared/lib/access";
 import type { TasksApi } from "./api";
-import { canAddTasks, canApprove, canBringIntoProject, canComment, canManageTasks, cleanHelpers, defaultStart, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
+import { canAddTasks, canApprove, canBringIntoProject, canComment, canEditTask, canManageTasks, cleanHelpers, defaultStart, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
 import type { Task, TaskEvent, TaskPatch } from "./types";
 
 const data = getDb;
@@ -161,7 +161,13 @@ export const tasksMock: TasksApi = {
   async updateTask(id, patch) {
     const user = currentUser();
     const { task, project } = taskFor(user, id);
-    if (!canManageTasks(user, project)) return fail(403, "FORBIDDEN", "لا يحق لك تعديل هذه المهمة.", "You can't edit this task.");
+    if (!canEditTask(user, project, task)) return fail(403, "FORBIDDEN", "لا يحق لك تعديل هذه المهمة.", "You can't edit this task.");
+    // Someone who isn't a manager (the person who made it) puts only people already in the project on it, as when adding.
+    if (!canBringIntoProject(user, project)) {
+      const inProject = (pid: number) => pid === project.pm_id || project.member_ids.includes(pid);
+      if (patch.assignee_id != null && !inProject(patch.assignee_id)) invalid("assignee_id", "اختر من أعضاء المشروع.", "Choose someone in the project.");
+      if ((patch.helper_ids ?? []).some((pid) => !inProject(pid))) invalid("helper_ids", "اختر المشاركين من أعضاء المشروع.", "Choose participants who are in the project.");
+    }
     // A custom role may have giving a task to someone else, or moving its due date, switched off.
     if (patch.assignee_id !== undefined && (patch.assignee_id ?? undefined) !== task.assignee_id) requireAction(user, "reassign_task");
     const helpersBefore = task.helper_ids ?? [];
@@ -305,7 +311,7 @@ export const tasksMock: TasksApi = {
   async setDependencies(id, dependsOn) {
     const user = currentUser();
     const { task, project } = taskFor(user, id);
-    if (!canManageTasks(user, project)) return fail(403, "FORBIDDEN", "يحدد ما تنتظره المهمة مديرُ المشروع وقادة الفرق.", "Only the department manager and team leaders set what a task waits for.");
+    if (!canEditTask(user, project, task)) return fail(403, "FORBIDDEN", "يحدد ما تنتظره المهمة مديرُ المشروع وقادة الفرق ومن أنشأها.", "Only the department manager, team leaders and the task's maker set what a task waits for.");
     const all = data().tasks.filter((t) => t.project_id === project.id);
     const next = [...new Set(dependsOn)];
     if (next.length > LIMITS.dependencies) invalid("depends_on", `مهمة واحدة تنتظر ${LIMITS.dependencies} مهام على الأكثر.`, `A task can wait for at most ${LIMITS.dependencies} tasks.`);

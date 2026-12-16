@@ -37,9 +37,23 @@ export function canBringIntoProject(user: User, project: P) {
   return canManageTasks(user, project);
 }
 
-/** Cancel a task, or bring a cancelled one back: the people who manage the project's tasks. */
-export function canCancelTask(user: User, project: P) {
-  return canManageTasks(user, project);
+/**
+ * The person who made a task, while still working in the project, owns it: they move it (Done included, no approval),
+ * cancel it and edit it as they want (Yasser, 16 December 2026: "if someone made a task he should be able to move or
+ * edit it as he wants").
+ */
+export function madeTask(user: User, project: P, task: Pick<Task, "created_by"> | undefined) {
+  return !!task && task.created_by === user.id && user.role !== "admin" && isMember(user, project);
+}
+
+/** Edit a task (its title, text, people, days, phase, what it waits for): the managers, and the person who made it. */
+export function canEditTask(user: User, project: P, task: Pick<Task, "created_by">) {
+  return canManageTasks(user, project) || madeTask(user, project, task);
+}
+
+/** Cancel a task, or bring a cancelled one back: the people who manage the project's tasks, and the person who made it. */
+export function canCancelTask(user: User, project: P, task?: Pick<Task, "created_by">) {
+  return canManageTasks(user, project) || madeTask(user, project, task);
 }
 
 /** Approve (or send back) a task marked done. */
@@ -65,9 +79,9 @@ export function cleanHelpers(ids: number[], assigneeId: number | null | undefine
   return [...new Set(ids)].filter((id) => id !== assigneeId && ok(id));
 }
 
-/** Move a task: the managers, or the people working on it (the main person and the participants). */
-export function canMoveTask(user: User, project: P, task: Pick<Task, "assignee_id" | "helper_ids">) {
-  return canManageTasks(user, project) || (isOnTask(user.id, task) && isMember(user, project));
+/** Move a task: the managers, the people working on it (the main person and the participants), and the person who made it. */
+export function canMoveTask(user: User, project: P, task: Pick<Task, "assignee_id" | "helper_ids"> & Partial<Pick<Task, "created_by">>) {
+  return canManageTasks(user, project) || (isOnTask(user.id, task) && isMember(user, project)) || madeTask(user, project, task as Pick<Task, "created_by">);
 }
 
 /** Comment: everyone who can see the project, except the system admin (accounts, not project work). */
@@ -91,18 +105,20 @@ export function statusOf(project: Pick<Project, "statuses">, key: string): TaskS
  */
 export type MovePlan = "forbidden" | "same" | "unknown" | "managers_only" | "needs_reason" | "request_approval" | "move";
 
-export function planMove(user: User, project: P, task: Pick<Task, "status" | "assignee_id" | "helper_ids" | "approval">, to: string, reason?: string): MovePlan {
+export function planMove(user: User, project: P, task: Pick<Task, "status" | "assignee_id" | "helper_ids" | "approval"> & Partial<Pick<Task, "created_by">>, to: string, reason?: string): MovePlan {
   if (!canMoveTask(user, project, task)) return "forbidden";
   const target = statusOf(project, to);
   if (!target) return "unknown";
   if (task.status === to) return "same";
   // Cancelling is a manager's decision (15 December 2026, Yasser: "a team leader can cancel a task"): the project's
-  // PM, its team leaders, the monitoring officer and the CEO. The same people bring a cancelled task back.
-  if ((target.tone === "cancelled" || statusOf(project, task.status)?.tone === "cancelled") && !canCancelTask(user, project)) return "managers_only";
+  // PM, its team leaders, the monitoring officer and the CEO, and the task's own maker (16 December 2026). The same
+  // people bring a cancelled task back.
+  if ((target.tone === "cancelled" || statusOf(project, task.status)?.tone === "cancelled") && !canCancelTask(user, project, task as Pick<Task, "created_by">)) return "managers_only";
   if ((target.tone === "blocked" || target.tone === "cancelled") && !reason?.trim()) return "needs_reason";
   // The person the task is given to moves it as they want, Done included, with no approval (Yasser, 15 December 2026:
   // "anyone doing a task can move it how he wants"). Participants and others still ask for approval.
-  if (target.tone === "done" && !canApprove(user, project) && task.assignee_id !== user.id) {
+  // The person who made it too (16 December 2026).
+  if (target.tone === "done" && !canApprove(user, project) && task.assignee_id !== user.id && !madeTask(user, project, task as Pick<Task, "created_by">)) {
     return task.approval?.state === "pending" && task.approval.to === to ? "same" : "request_approval";
   }
   return "move";
