@@ -136,6 +136,11 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
           <b>{tr("سبب التوقف:", "Blocked:")}</b> {task.blocked_reason}
         </p>
       )}
+      {task.cancel_reason && statusOf(project, task.status)?.tone === "cancelled" && (
+        <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> {task.cancel_reason}
+        </p>
+      )}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-5">

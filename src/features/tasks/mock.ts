@@ -230,13 +230,19 @@ export const tasksMock: TasksApi = {
   async moveTask(id, move) {
     const user = currentUser();
     const { task, project } = taskFor(user, id);
-    const reason = move.blocked_reason?.trim();
-    if (reason && reason.length > LIMITS.reason) return invalid("blocked_reason", "السبب أطول من المسموح.", "The reason is too long.");
+    // A cancelled status takes its reason in `cancel_reason`, a blocked one in `blocked_reason`.
+    const cancelling = statusOf(project, move.status)?.tone === "cancelled";
+    const field = cancelling ? "cancel_reason" : "blocked_reason";
+    const reason = (cancelling ? move.cancel_reason : move.blocked_reason)?.trim();
+    if (reason && reason.length > LIMITS.reason) return invalid(field, "السبب أطول من المسموح.", "The reason is too long.");
     const plan = planMove(user, project, task, move.status, reason);
     if (plan === "forbidden") return fail(403, "FORBIDDEN", "لا يحق لك تغيير حالة هذه المهمة.", "You can't change this task's status.");
     if (plan === "unknown") return invalid("status", "حالة غير معروفة في هذا المشروع.", "Unknown status for this project.");
     if (plan === "managers_only") return fail(403, "FORBIDDEN", "إلغاء المهمة أو إرجاعها لقائد الفريق ومدير القسم.", "Only a team leader or the department manager cancels a task or brings it back.");
-    if (plan === "needs_reason") return invalid("blocked_reason", "اكتب سبب توقف المهمة.", "Write why the task is blocked.");
+    if (plan === "needs_reason")
+      return cancelling
+        ? invalid("cancel_reason", "اكتب سبب إلغاء المهمة.", "Write why the task is cancelled.")
+        : invalid("blocked_reason", "اكتب سبب توقف المهمة.", "Write why the task is blocked.");
     if (plan === "same") return wait({ task, outcome: "moved" as const });
     if (statusOf(project, move.status)?.tone === "done") mustNotWait(project, task);
 
@@ -258,8 +264,10 @@ export const tasksMock: TasksApi = {
       log({ task_id: id, actor_id: user.id, kind: "blocked", from, to: move.status, note: reason });
     } else {
       task.blocked_reason = undefined;
-      log({ task_id: id, actor_id: user.id, kind: leavingBlocked ? "unblocked" : "status", from, to: move.status });
+      // A cancel keeps its reason on the task and in its history line; bringing it back clears it.
+      log({ task_id: id, actor_id: user.id, kind: leavingBlocked ? "unblocked" : "status", from, to: move.status, ...(cancelling ? { note: reason } : {}) });
     }
+    task.cancel_reason = cancelling ? reason : undefined;
     // Stamped after the history line, so "moved at" is never earlier than the move it records.
     task.moved_at = nowIso();
     task.moved_by = user.id;
