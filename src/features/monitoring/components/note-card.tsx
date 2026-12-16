@@ -1,12 +1,13 @@
 import { Check, FileText, FolderKanban, HandHelping, MessageSquareHeart, Send, TriangleAlert, User, Users } from "lucide-react";
 import { useRef } from "react";
-import type { StatusTone } from "@/shared/api/types";
+import type { StatusTone, User as Person } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useSession } from "@/shared/lib/session";
+import { useRoleName } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
 import { NoteFiles } from "@/features/attachments";
-import { MaybeLink, Pill, PrintButton } from "@/shared/ui";
+import { Avatar, MaybeLink, Pill, PrintButton } from "@/shared/ui";
 import { canDiscussRequest } from "../rules";
 import type { MonitorNote, ReportFacts } from "../types";
 import { RequestComments } from "./request-comments";
@@ -56,17 +57,24 @@ function ReportFigures({ facts: f }: { facts: ReportFacts }) {
 export function NoteCard({
   note,
   author,
+  writer,
+  forwardedBy,
   actions,
   open = true,
   onToggle,
 }: {
   note: MonitorNote;
   author?: string;
+  /** Who wrote a request: shown plainly on it, with the photo and the job, to the monitoring officer and the CEO. */
+  writer?: Person;
+  /** Who passed the request on to the CEO (the CEO sees it under the writer). */
+  forwardedBy?: string;
   actions?: React.ReactNode;
   open?: boolean;
   onToggle?: () => void;
 }) {
   const { tr, lang, ago, dateTime } = useFmt();
+  const roleOf = useRoleName();
   const Icon = KIND_ICON[note.kind];
   const AboutIcon = ABOUT_ICON[note.about.type];
   const about = note.about.type === "general" ? tr("عام", "General") : lang === "en" && note.about.label_en ? note.about.label_en : note.about.label;
@@ -77,6 +85,10 @@ export function NoteCard({
   const aboutHref = !opensAll || !note.about.id ? undefined : note.about.type === "project" ? `/projects/${note.about.id}` : note.about.type === "person" ? `/performance/${note.about.id}` : note.about.type === "team" ? `/teams/${note.about.id}` : undefined;
   // Above the card's own button (which covers the card), so these links get the click.
   const inner = "relative z-10";
+  // A request says plainly who sent it (Yasser, 16 December 2026: "show the monitor who sends it, and also after it
+  // passed to the CEO let him know who wrote it"); not on the writer's own copy.
+  const showWriter = note.kind === "request" && !!writer && viewer?.id !== note.author_id;
+  const writerName = writer && (lang === "en" && writer.name_en ? writer.name_en : writer.name);
   const box = useRef<HTMLElement>(null);
   const mine = viewer?.id === note.author_id;
   // Who it went to, with who opened it: for its writer and the CEO.
@@ -96,13 +108,24 @@ export function NoteCard({
           </MaybeLink>
         </span>
         <span className="ms-auto">
-          {author && `${author} · `}
+          {author && !showWriter && `${author} · `}
           {ago(note.sent_at ?? note.created_at)}
           {/* Changed by its writer after sending (the CEO sees it too). */}
           {note.edited_at && <span title={dateTime(note.edited_at)}>{tr(" · عُدّل", " · edited")}</span>}
         </span>
         <PrintButton compact target={() => box.current} className={inner} />
       </header>
+      {showWriter && writer && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <Avatar user={writer} size="sm" />
+          <span className="text-muted">{tr("مقدّم الطلب:", "From:")}</span>
+          <MaybeLink href={opensAll ? `/performance/${writer.id}` : undefined} className={cn(inner, "font-semibold")}>
+            <span dir="auto">{writerName}</span>
+          </MaybeLink>
+          <span className="text-xs text-muted">{roleOf(writer)}</span>
+          {forwardedBy && <span className="text-xs text-muted">{tr(`· حوّله إليك: ${forwardedBy}`, `· passed on by ${forwardedBy}`)}</span>}
+        </p>
+      )}
       {(note.subject || note.people?.length) && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           {note.subject && (

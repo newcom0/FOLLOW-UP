@@ -117,6 +117,9 @@ test("a department manager's request goes through monitoring to the CEO; the CEO
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/monitoring?show=requests");
   const waiting = page.getByRole("list", { name: "الطلبات الواردة" }).getByRole("article").filter({ hasText: "زيادة ميزانية الحملة" });
+  // She sees plainly who sent it, with the job (16 December 2026).
+  await expect(waiting.getByText("مقدّم الطلب:")).toBeVisible();
+  await expect(waiting.getByRole("link", { name: "أحمد كريم" })).toBeVisible();
   await waiting.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
   await page.getByLabel("ملاحظة للمدير التنفيذي (اختيارية)").fill("أنصح بالموافقة.");
   await page.getByRole("dialog").getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
@@ -131,6 +134,11 @@ test("a department manager's request goes through monitoring to the CEO; the CEO
   await expect(nav.getByRole("link", { name: "طلباتي" })).toHaveCount(0);
   await nav.getByRole("link", { name: "ملاحظات المتابعة", exact: true }).click();
   const inbox = page.getByRole("list", { name: "ملاحظات المتابعة" });
+  // The CEO sees who wrote it (not the monitoring officer), and who passed it on.
+  const forwarded = inbox.getByRole("article").filter({ hasText: "زيادة ميزانية الحملة" });
+  await expect(forwarded.getByText("مقدّم الطلب:")).toBeVisible();
+  await expect(forwarded.getByRole("link", { name: "أحمد كريم" })).toBeVisible();
+  await expect(forwarded.getByText("· حوّله إليك: هدى ناصر")).toBeVisible();
   await inbox.getByRole("button", { name: "زيادة ميزانية الحملة" }).click();
   await page.getByLabel("الرد").fill("موافق، أرسل التفاصيل.");
   await page.getByRole("button", { name: "أرسل الرد وانقله إلى «المنجزة»" }).click();
