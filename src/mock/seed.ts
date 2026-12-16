@@ -725,7 +725,7 @@ export function seed(now = new Date()): MockDb {
   // sent this morning that the CEO has not opened.
   const monitor_notes: MonitorNote[] = [
     {
-      id: 1, kind: "report", title: "تقرير متابعة فريق التطوير: الأسبوع الثالث", author_id: 3, created_at: at(2, 13), sent_at: at(2, 14), ceo_state: "seen",
+      id: 1, kind: "report", title: "تقرير متابعة فريق التطوير: الأسبوع الثالث", author_id: 3, created_at: at(2, 13), sent_at: at(2, 14), ceo_state: "seen", ceo_seen_at: at(2, 16, 20),
       about: { type: "team", id: 1, label: "فريق التطوير", label_en: "Development team" },
       body: "أنجز الفريق ثلاث مهام من عشر في منصة الحجز. التأخير في مهمتين سببه انتظار صلاحيات الوصول من جهة العميل. أقترح متابعة الصلاحيات يومياً حتى تُحل.",
       ceo_reply: "شكراً هدى. سأكلم العميل اليوم بشأن الصلاحيات، ولنراجع الوضع في اجتماع الخميس.", replied_at: at(1, 10),
