@@ -76,6 +76,35 @@ describe("requests to the CEO go through the monitoring officer", () => {
     expect(getDb().notifications.filter((n) => n.user_id === 3 && n.kind === "note_answered")).toHaveLength(0);
   });
 
+  it("the monitoring officer sees when the request reached the CEO and when the CEO first opened it", async () => {
+    as(5);
+    const r = await ask();
+    as(3);
+    const fwd = await api.forwardRequest(r.id);
+    expect(fwd.sent_at).toBeTruthy();
+    expect(fwd.ceo_seen_at).toBeUndefined();
+    as(1);
+    await api.answer(r.id, { state: "seen" });
+    const opened = getDb().monitor_notes.find((n) => n.id === r.id)!.ceo_seen_at;
+    expect(opened).toBeTruthy();
+    expect(opened! >= fwd.sent_at!).toBe(true);
+    // Opening it again, or marking it done later, keeps the first time.
+    getDb().monitor_notes.find((n) => n.id === r.id)!.ceo_seen_at = "2026-12-01T08:00:00.000Z";
+    await api.answer(r.id, { state: "done", reply: "تم." });
+    expect(getDb().monitor_notes.find((n) => n.id === r.id)!.ceo_seen_at).toBe("2026-12-01T08:00:00.000Z");
+  });
+
+  it("a note sent to the CEO again waits to be opened again", async () => {
+    as(3);
+    const n = await api.create({ kind: "report", title: "تقرير", body: "نص التقرير.", about: { type: "general" }, send: true });
+    as(1);
+    await api.answer(n.id, { state: "seen" });
+    expect(getDb().monitor_notes.find((x) => x.id === n.id)!.ceo_seen_at).toBeTruthy();
+    as(3);
+    await api.send(n.id);
+    expect(getDb().monitor_notes.find((x) => x.id === n.id)!.ceo_seen_at).toBeUndefined();
+  });
+
   it("or she answers it herself: the employee is told and it never reaches the CEO", async () => {
     as(5);
     const r = await ask();

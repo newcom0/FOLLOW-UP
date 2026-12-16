@@ -18,7 +18,7 @@ import { StatusPill } from "@/shared/ui";
 import { groupByStatus, lateDays, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { canMoveTask, DONE_SHOWN, latestFirst, openDependencies, planMove, statusOf } from "../rules";
+import { canMoveTask, DONE_SHOWN, latestFirst, movedBy, openDependencies, planMove, statusOf } from "../rules";
 import type { Task } from "../types";
 import { cn } from "@/shared/lib/utils";
 import { cardClass, TaskCard, TaskCardBody } from "./task-card";
@@ -38,7 +38,7 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
     <section
       ref={setNodeRef}
       aria-label={tr(`عمود ${status.name}`, `${status.name_en} column`)}
-      className={cn("flex w-[260px] shrink-0 flex-col gap-2 rounded-xl p-1 transition-colors", isOver && "bg-accent-soft/60 ring-2 ring-accent")}
+      className={cn("flex min-h-0 w-[260px] shrink-0 flex-col gap-2 rounded-xl p-1 transition-colors", isOver && "bg-accent-soft/60 ring-2 ring-accent")}
     >
       <div className="flex items-center justify-between px-0.5">
         <h2>
@@ -46,7 +46,9 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
         </h2>
         <span className="num text-xs font-semibold text-muted">{count}</span>
       </div>
-      {children}
+      {/* The cards scroll inside the column (Yasser, 16 December 2026: "scrolls inside the column, to all the page"); the
+          title and the count stay on top. A little room on the sides so a card's focus ring isn't cut. */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-1 [scrollbar-width:thin]">{children}</div>
     </section>
   );
 }
@@ -80,6 +82,39 @@ function useSideBar() {
     if (from && to && Math.abs(to.scrollLeft - from.scrollLeft) > 0.5) to.scrollLeft = from.scrollLeft;
   };
   return { board, bar, width, wide, onBoardScroll: () => follow(board.current, bar.current), onBarScroll: () => follow(bar.current, board.current) };
+}
+
+/**
+ * How tall the board is: from where it starts down to the bottom of the screen (above the phone's bottom bar and the
+ * page's own bottom room), so each column fills the page and scrolls inside itself, like Jira and Trello. Measured as
+ * if the page were scrolled to the top, and again when the window or what is above the board changes. Never less than
+ * 26rem, so on a short screen (or with much above it) the columns still show a few cards; the page scrolls then.
+ */
+function useFillHeight(board: React.RefObject<HTMLDivElement | null>, wide: boolean) {
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    const measure = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const phone = window.innerWidth < 768;
+      // The page's bottom room (2rem), the phone's bottom bar (4.75rem) and the sideways bar under the board.
+      const below = 32 + (phone ? 76 : 0) + (wide ? 18 : 0);
+      const next = Math.max(416, Math.round(window.innerHeight - top - below));
+      setHeight((h) => (h === next ? h : next));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    // Filters opening or a banner above the board move it down.
+    const seen = new ResizeObserver(measure);
+    if (el.parentElement) seen.observe(el.parentElement);
+    seen.observe(document.body);
+    return () => {
+      window.removeEventListener("resize", measure);
+      seen.disconnect();
+    };
+  }, [board, wide]);
+  return height;
 }
 
 /**
@@ -121,6 +156,7 @@ export function Kanban({
   const view = tasks.map((t) => (moved[t.id] ? { ...t, status: moved[t.id] } : t));
   const columns = groupByStatus(project, view);
   const { board: sideBoard, bar: sideBar, width: sideWidth, wide, onBoardScroll, onBarScroll } = useSideBar();
+  const fill = useFillHeight(sideBoard, wide);
   // How many "done" cards each done column shows (5, then 10 more per "Show more").
   const [doneShown, setDoneShown] = useState<Record<string, number>>({});
 
@@ -175,8 +211,8 @@ export function Kanban({
       onDragEnd={onDragEnd}
     >
       {/* Room above the columns (pulled back up by -mt-1) so a column's drop ring isn't cut by the scroll area. */}
-      <div ref={sideBoard} onScroll={onBoardScroll} className={cn("-mx-3 -mt-1 overflow-x-auto px-3 pt-1 pb-2 sm:-mx-7 sm:px-7", wide && "[scrollbar-width:none]")}>
-        <div className="flex min-w-max gap-3">
+      <div ref={sideBoard} onScroll={onBoardScroll} style={{ height: fill }} className={cn("-mx-3 -mt-1 flex flex-col overflow-x-auto overflow-y-hidden px-3 pt-1 pb-2 sm:-mx-7 sm:px-7", wide && "[scrollbar-width:none]")}>
+        <div className="flex min-h-0 min-w-max flex-1 items-stretch gap-3">
           {columns.map(({ status, tasks: all }) => {
             // Done and cancelled columns grow forever: the latest first, 5 at a time.
             const done = status.tone === "done" || status.tone === "cancelled";
@@ -198,6 +234,7 @@ export function Kanban({
                       late={lateDays(project, task, today)}
                       today={today}
                       waiting={openDependencies(project, task, allTasks ?? tasks).length}
+                      mover={byId.get(movedBy(task) ?? 0)}
                       canDrag={canMoveTask(user, project, task)}
                       justDragged={() => Date.now() - lastDrop.current < 300}
                     />
@@ -240,6 +277,7 @@ export function Kanban({
                 late={lateDays(project, dragging, today)}
                 today={today}
                 waiting={openDependencies(project, dragging, allTasks ?? tasks).length}
+                mover={byId.get(movedBy(dragging) ?? 0)}
               />
             </div>
           )}
