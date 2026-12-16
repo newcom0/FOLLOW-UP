@@ -8,7 +8,7 @@ import { pickName, useFmt } from "~/shared/lib/i18n";
 import { useTheme } from "~/shared/lib/theme";
 import { useLoad } from "~/shared/lib/use-load";
 import { Pill, Txt } from "~/shared/ui";
-import { projectsApi } from "../api";
+import { projectsApi } from "@/features/projects";
 
 export function ProjectScreen() {
   const { c } = useTheme();
