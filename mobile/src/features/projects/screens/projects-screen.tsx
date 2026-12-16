@@ -14,7 +14,8 @@ import { useTheme } from "~/shared/lib/theme";
 import { useLoad } from "~/shared/lib/use-load";
 import { TopBar } from "~/shared/shell";
 import { Button, Txt } from "~/shared/ui";
-import { projectsApi } from "../api";
+import { authApi } from "@/features/auth";
+import { projectsApi } from "@/features/projects";
 import { ProjectCard } from "../components/project-card";
 
 const ORDER = { active: 0, planned: 1, paused: 2, done: 3 } as const;
@@ -23,7 +24,7 @@ export function ProjectsScreen() {
   const { c } = useTheme();
   const { tr } = useFmt();
   const insets = useSafeAreaInsets();
-  const { data, error, refreshing, reload } = useLoad(() => Promise.all([projectsApi.projects(), projectsApi.users()]));
+  const { data, error, refreshing, reload } = useLoad(() => Promise.all([projectsApi.projects(), authApi.users()]));
 
   const [projects, people] = useMemo(() => {
     if (!data) return [null, new Map<number, User>()] as const;

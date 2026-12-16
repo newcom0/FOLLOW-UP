@@ -1,3 +1,4 @@
+import "~/shared/web-bridge/browser";
 // The root of the app: the font, the frame (colours, direction), and which screens may open. Signed in: the app's
 // screens; signed out: only the sign-in screen (Stack.Protected switches as soon as the session changes). The splash
 // screen stays up until the font is ready, so nothing jumps.

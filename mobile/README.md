@@ -24,16 +24,32 @@ The same idea as the website (feature folders):
 ```text
 mobile/src/
   app/          the screens' addresses only (Expo Router). Each file is one line that shows a feature's screen.
-  features/     one folder per part of the product: auth (sign-in), projects… each with api.ts, mock.ts, screens/
-  shared/       no business words: the http client, the session, language, colours (theme), buttons and text
-  mock/         the demo data (demo builds only)
+  features/     one folder per part of the product (auth, projects…): the phone's screens for it
+  shared/       no business words: colours (theme), text, buttons, the top bar, and web-bridge/ (below)
 ```
 
-- `~/x` means this app's `src/x`.
-- `@/x` means the **website's** `src/x`. The app uses the website's own files for the data shapes (`types.ts`), the
-  error type, and the rules of who may see what (`shared/lib/access.ts`), so the two never disagree. Only plain
-  TypeScript files can be shared this way (no pages, no browser code). `metro.config.js` and `tsconfig.json` set this up.
-  If a shared website file is renamed, run `npx tsc --noEmit` here too.
+## Sharing code with the website
+
+The app has **no data code of its own**. It uses the website's: every API call (`src/features/*/api.ts`), the rules of
+who may do what, the data shapes, the session, the language and formats, and the whole demo backend
+(`src/mock`, `src/features/*/mock.ts`). So the app and the website can never disagree, and a fix in one is a fix in
+both. Only the screens are the phone's own.
+
+- `~/x` is this app's `src/x`; `@/x` is the **website's** `src/x`.
+- A few website files only work in a browser. `shared/web-bridge/` has the phone's version of each, and
+  `metro.config.js` gives it to the website's files in their place:
+  - `browser.ts`: storage (kept in the phone's encrypted store), and the few browser names the website's code touches.
+    It runs first of all (`src/app/_layout.tsx`).
+  - `http.ts`: the website's HTTP client (axios) written with the phone's fetch, same rules.
+  - `pwa.ts`: web push and sounds, which the phone does not use.
+  - `features/<name>.ts`: a website feature's front door without its web screens. Made by `npm run bridge`; run it
+    after the website changes a feature's `index.ts` (`npm run bridge:check` says if one is out of date).
+- `babel.config.js` renames the website's `NEXT_PUBLIC_*` settings to the app's `EXPO_PUBLIC_*`, and loads the
+  website's demo backend in the one bundle.
+- A real build (`EXPO_PUBLIC_USE_MOCK=false`) has no demo code at all: `metro.config.js` leaves it out.
+- The demo data lives in memory: it starts fresh each time the app opens (the sign-in, language and theme are kept).
+- The type check (`npx tsc --noEmit`) also checks the website files the app uses. It needs the website's packages
+  installed once (`npm ci` in the repo's root folder).
 
 ## Why it stays fast
 
@@ -41,8 +57,7 @@ mobile/src/
 - Cards are **memoized** and get the same functions each time, so one change redraws one card, not the whole list.
 - One font (Readex Pro, three weights) loaded before the splash screen goes away, so nothing jumps.
 - **Hermes** (the JavaScript engine) and the New Architecture are on by default in Expo.
-- The demo code is left out of a real build: `process.env.EXPO_PUBLIC_USE_MOCK === "true" ? require("./mock") : …`
-  becomes `"false" === "true"` when the app is built, and the bundler drops it.
+- The demo code is left out of a real build (see above).
 - The sign-in token is kept in the phone's **encrypted store** (Android Keystore / iPhone Keychain), not plain storage.
 
 ## Putting it on phones without the stores

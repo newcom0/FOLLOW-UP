@@ -1,4 +1,4 @@
-// Sign in: email (or phone) and password, like the web. The demo build also lists one account per job, signed in with
+// Sign in: email (or phone) and password, like the web. The DEMO build also lists one account per job, signed in with
 // one tap. The keyboard never covers the button (KeyboardAvoidingView), and "next" on the keyboard goes to the password.
 import { useRef, useState, type ComponentRef } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -13,7 +13,17 @@ import { setSession } from "~/shared/lib/session";
 import { useTheme } from "~/shared/lib/theme";
 import { PrefsRow } from "~/shared/shell";
 import { Avatar, Button, Field, Txt } from "~/shared/ui";
-import { authApi } from "../api";
+import { authApi } from "@/features/auth";
+
+// The DEMO build's one-tap accounts, from the website's DEMO data (made once). Written out in full on purpose: a
+// real build reads "false" === "true" here and drops the DEMO data.
+const DEMO =
+  process.env.EXPO_PUBLIC_USE_MOCK === "true"
+    ? (() => {
+        const m = require("@/mock/seed") as typeof import("@/mock/seed");
+        return { accounts: m.demoAccounts(), password: m.DEMO_PASSWORD };
+      })()
+    : null;
 
 interface Problem {
   message?: string;
@@ -46,9 +56,6 @@ export function LoginScreen() {
       setBusy(false);
     }
   }
-
-  // Written out in full (see ../api.ts): a real build drops the demo accounts.
-  const demo = process.env.EXPO_PUBLIC_USE_MOCK === "true" ?(require("../mock") as typeof import("../mock")).demoAccounts() : null;
 
   return (
     // The page starts below the status bar, so scrolled text never slides under the clock.
@@ -122,13 +129,13 @@ export function LoginScreen() {
           <Button label={busy ? tr("جارٍ الدخول…", "Signing in…") : tr("دخول", "Sign in")} busy={busy} onPress={() => signIn(id, pw)} />
         </View>
 
-        {demo && (
+        {DEMO && (
           <View style={{ gap: 10 }}>
             <Txt size={13} weight="medium" tone="muted">
               {tr("نسخة تجريبية: سجّل الدخول بأي وظيفة بضغطة واحدة", "Demo: sign in as any job with one tap")}
             </Txt>
-            {demo.accounts.map((u) => (
-              <DemoAccount key={u.id} user={u} lang={lang} disabled={busy} onPress={() => signIn(u.email, demo.password)} />
+            {DEMO.accounts.map((u) => (
+              <DemoAccount key={u.id} user={u} lang={lang} disabled={busy} onPress={() => signIn(u.email, DEMO.password)} />
             ))}
           </View>
         )}

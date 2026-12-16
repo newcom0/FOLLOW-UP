@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { PROJECT_STATE } from "@/features/projects/project-state";
 import type { ProjectSummary } from "@/features/projects/types";
 import type { User } from "@/shared/api/types";
-import { daysBetween, today } from "~/shared/lib/dates";
+import { daysBetween, today } from "@/shared/lib/utils";
 import { pickName, useFmt } from "~/shared/lib/i18n";
 import { useTheme } from "~/shared/lib/theme";
 import { Avatar, Pill, ProgressBar, Txt } from "~/shared/ui";
