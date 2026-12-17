@@ -9,7 +9,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, Empty, ErrorBox, LoadingBlock, PrintButton, ProgressBar, Skeleton } from "@/shared/ui";
+import { Avatar, ButtonLink, Empty, ErrorBox, LoadingBlock, PrintButton, ProgressBar, Skeleton, useGalaxyMoons } from "@/shared/ui";
 import { performanceApi } from "../api";
 import { PeriodPicker } from "../components/period-picker";
 import { PersonView } from "../components/person-view";
@@ -49,15 +49,48 @@ function PeopleList() {
   const personRatings = new Map((quick.data?.[1] ?? []).map((r) => [r.user_id, r]));
   const ratingColumn = (load.data?.[0].people ?? []).some((r) => personRatings.has(r.user_id));
   const nameOf = (u?: { name: string; name_en?: string }) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
+  // The teams and the people are the small planets round the Performance planet, and on a wide screen the page itself
+  // (Yasser, 17 December 2026): the teams first, then each person coloured by how their work goes (late or stopped
+  // tasks in the strong pink), the completion under the name and the numbers on the mouse. The table is still printed.
+  const overview = load.data?.[0];
+  const sky = !!overview && overview.teams.length + overview.people.length > 0;
+  useGalaxyMoons(
+    overview
+      ? {
+          label: tr("أداء الفرق والموظفين", "Teams' and people's performance"),
+          fill: sky,
+          moons: [
+            ...overview.teams.map((t) => {
+              const note = `${tr("فريق", "Team")} · ${pct(t.completion)}`;
+              const lines = [
+                tr(`مخطَّط: ${pct(t.planned)}`, `Planned: ${pct(t.planned)}`),
+                tr(`منجزة ${num(t.done)} · متبقية ${num(t.left)}`, `${t.done} done · ${t.left} left`),
+                ...(t.late + t.blocked > 0 ? [tr(`متأخرة ${num(t.late)} · متوقفة ${num(t.blocked)}`, `${t.late} late · ${t.blocked} blocked`)] : []),
+              ];
+              return { key: `team-${t.team_id}`, label: lang === "en" && t.name_en ? t.name_en : t.name, href: `/teams/${t.team_id}`, tone: 3, note, lines, hint: ` ${note}. ${lines.join(". ")}` };
+            }),
+            ...overview.people.map((r) => {
+              const note = pct(r.completion);
+              const lines = [
+                tr(`مسندة ${num(r.assigned)} · منجزة ${num(r.done)}`, `${r.assigned} assigned · ${r.done} done`),
+                ...(r.on_time !== null ? [tr(`في الموعد: ${pct(r.on_time)}`, `On time: ${pct(r.on_time)}`)] : []),
+                ...(r.late + r.blocked > 0 ? [tr(`متأخرة ${num(r.late)} · متوقفة ${num(r.blocked)}`, `${r.late} late · ${r.blocked} blocked`)] : []),
+              ];
+              return { key: `person-${r.user_id}`, label: nameOf(people.get(r.user_id)), href: `/performance/${r.user_id}`, tone: r.late + r.blocked > 0 ? 1 : r.completion >= 0.75 ? 5 : 2, note, lines, hint: ` ${note}. ${lines.join(". ")}` };
+            }),
+          ],
+        }
+      : null,
+  );
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className={cn("mx-auto flex w-full max-w-6xl flex-col gap-5", sky && "sky-page")}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
+        <div className={cn("flex flex-col gap-1", sky && "md:sr-only")}>
           <h1 className="text-2xl font-semibold">{tr("الأداء", "Performance")}</h1>
           <p className="text-sm text-muted">{tr("أرقام يحسبها النظام من المهام، وتقييمات المسؤول المباشر.", "Numbers the system counts from the tasks, and the direct manager's reviews.")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="sky-dock flex flex-wrap items-center gap-2">
           <PeriodPicker value={period} onChange={setPeriod} today={today} />
           <ButtonLink href="/performance/criteria" variant="secondary" pill>
             <SlidersHorizontal size={15} aria-hidden="true" />
@@ -77,7 +110,7 @@ function PeopleList() {
       {load.data && (
         <>
           {load.data[0].teams.length > 0 && (
-            <section aria-labelledby="teams-perf" className="grid gap-3 md:grid-cols-2">
+            <section aria-labelledby="teams-perf" className="sky-only-phone grid gap-3 md:grid-cols-2">
               <h2 id="teams-perf" className="sr-only">
                 {tr("أداء الفرق", "Team performance")}
               </h2>
@@ -115,7 +148,7 @@ function PeopleList() {
           {load.data[0].people.length === 0 ? (
             <Empty title={tr("لا أحد في قائمتك", "Nobody in your list")} body={tr("يظهر هنا الأشخاص الذين تتابع أداءهم.", "The people whose work you follow show here.")} />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-line bg-card">
+            <div className="sky-only-phone overflow-x-auto rounded-xl border border-line bg-card">
               <table className="w-full text-sm">
                 <caption className="sr-only">{tr("أداء الموظفين", "People's performance")}</caption>
                 <thead className="border-b border-line">
@@ -172,7 +205,7 @@ function PeopleList() {
         </>
       )}
       {/* Fixed words, there from the first paint (they don't wait for the numbers). */}
-      <p className="text-xs text-faint">
+      <p className="sky-only-phone text-xs text-faint">
         {tr(
           "الأرقام وحدها لا تكفي للحكم على الأداء: التقييم يجمعها مع تقدير المسؤول لجودة العمل والتعاون، بمعايير تعتمدها الإدارة.",
           "Numbers alone don't judge performance: a review adds the manager's view of quality and teamwork, with criteria the management approves.",

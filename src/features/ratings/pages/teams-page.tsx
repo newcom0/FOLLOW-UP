@@ -14,7 +14,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import type { Team } from "@/shared/api/types";
-import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat } from "@/shared/ui";
+import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, useGalaxyMoons } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { AverageMark, RateButton } from "../components/rate-button";
 import { reasonWords, SCORE_WORDS, trendOf } from "../rules";
@@ -44,6 +44,37 @@ export function TeamsPage() {
   const [show, setShow] = useQueryParam<"all" | "waiting">("show", "all", ["all", "waiting"]);
   const [editing, setEditing] = useState<{ team?: Team } | null>(null);
   const manager = canManageTeams(me);
+  // The teams are the small planets round the Teams planet, and on a wide screen they are the page itself (Yasser,
+  // 17 December 2026): each its own colour, its people and average under its name, more on the mouse. Rating and
+  // changing a team are on its own page, one press away.
+  const moonRows = load.data ? (show === "waiting" ? load.data[0].filter((r) => waiting(r, new Date())) : load.data[0]) : null;
+  useGalaxyMoons(
+    moonRows && load.data
+      ? {
+          label: tr("قائمة الفرق", "The teams"),
+          fill: load.data[0].length > 0,
+          moons: moonRows.map((r) => {
+            const lead = r.team.lead_id ? load.data![1].find((u) => u.id === r.team.lead_id) : undefined;
+            const avg = r.ratings?.average;
+            const note = tr(`${r.member_count} أعضاء`, `${r.member_count} people`) + (avg != null ? ` · ★ ${avg.toFixed(1)}` : "");
+            const lines = [
+              ...(lead ? [tr(`القائد: ${lead.name}`, `Leader: ${lead.name_en || lead.name}`)] : []),
+              ...(r.ratings ? [r.ratings.last ? tr(`آخر تقييم: ${ago(r.ratings.last.created_at)}`, `Last rated ${ago(r.ratings.last.created_at)}`) : tr("لم يُقيَّم بعد", "Not rated yet")] : []),
+              ...(waiting(r, new Date()) ? [tr("ينتظر تقييماً", "Waiting for a rating")] : []),
+            ];
+            return {
+              key: String(r.team.id),
+              label: lang === "en" && r.team.name_en ? r.team.name_en : r.team.name,
+              href: `/teams/${r.team.id}`,
+              tone: r.team.id % 6,
+              note,
+              lines,
+              hint: ` ${note}. ${lines.join(". ")}`,
+            };
+          }),
+        }
+      : null,
+  );
 
   if (load.state.status === "loading" && !load.data) {
     return (
@@ -66,11 +97,30 @@ export function TeamsPage() {
   const rater = rows.some((r) => r.can_rate);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className={cn("mx-auto flex w-full max-w-6xl flex-col gap-5", rows.length > 0 && "sky-page")}>
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">{tr("الفرق", "Teams")}</h1>
-          <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-semibold md:sr-only">{tr("الفرق", "Teams")}</h1>
+          <div className="sky-dock flex flex-wrap items-center gap-2">
+            {/* On a wide screen the choice between all the teams and the ones waiting rides in the bar. */}
+            <span role="group" aria-label={tr("عرض الفرق", "Show teams")} className="hidden items-center gap-2 md:flex">
+              {(["all", "waiting"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={show === k}
+                  onClick={() => setShow(k)}
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors",
+                    show === k ? "border-accent bg-accent-soft font-semibold text-accent-ink" : "border-line text-muted hover:border-accent hover:text-text",
+                  )}
+                >
+                  {k === "all" ? tr("الكل", "All") : tr("تنتظر تقييماً", "Waiting for a rating")}
+                  <span className="num text-xs opacity-80">{num(k === "all" ? rows.length : waitingRows.length)}</span>
+                </button>
+              ))}
+              <span className="sky-dock-rule" aria-hidden="true" />
+            </span>
             {/* The monitoring officer (and the CEO) choose a team and celebrate it. */}
             <CelebrateButton teams={rows.map((r) => r.team)} />
             {manager && (
@@ -81,7 +131,7 @@ export function TeamsPage() {
             )}
           </div>
         </div>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted md:sr-only">
           {me.role === "pm"
             ? tr("تقيّم الفرق العاملة في مشاريعك تقييماً سريعاً: درجة وسبب بكلماتك.", "You give quick ratings to the teams in your projects: a score and a reason in your words.")
             : rater
@@ -90,7 +140,7 @@ export function TeamsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="sky-only-phone grid grid-cols-2 gap-3 md:grid-cols-3">
         <Stat label={tr("الفرق", "Teams")} value={num(rows.length)} note={tr(`${arN(users.filter((u) => u.active && u.team_id).length, W.person)} فيها`, `${users.filter((u) => u.active && u.team_id).length} people in them`)} onClick={() => setShow("all")} />
         <Stat label={tr("تقييمات آخر 90 يوماً", "Ratings, last 90 days")} value={num(recent)} note={tr("مما تراه أنت", "of the ones you can see")} />
         <Stat
@@ -104,7 +154,7 @@ export function TeamsPage() {
       </div>
 
       {show === "waiting" && (
-        <p className="flex items-center gap-2 text-sm">
+        <p className="sky-only-phone flex items-center gap-2 text-sm">
           {tr("تظهر الفرق التي تنتظر تقييماً فقط.", "Showing the teams waiting for a rating only.")}
           <button type="button" onClick={() => setShow("all")} className="font-medium text-accent underline underline-offset-4">
             {tr("اعرض الكل", "Show all")}
@@ -113,9 +163,11 @@ export function TeamsPage() {
       )}
 
       {shown.length === 0 ? (
+        <div className="sky-note">
         <Empty title={show === "waiting" ? tr("كل الفرق مُقيَّمة حديثاً", "Every team was rated lately") : tr("لا توجد فرق", "No teams")} body={manager ? tr("أنشئ فريقاً واختر قائده وأعضاءه.", "Make a team and pick its leader and its people.") : tr("تُنشئ المتابِعة أو المدير التنفيذي الفرق.", "The monitor or the CEO makes the teams.")} />
+        </div>
       ) : (
-        <ul aria-label={tr("قائمة الفرق", "The teams")} className="flex flex-col overflow-hidden rounded-xl border border-line bg-card">
+        <ul aria-label={tr("قائمة الفرق", "The teams")} className="sky-only-phone flex flex-col overflow-hidden rounded-xl border border-line bg-card">
           <li aria-hidden="true" className={cn("hidden gap-4 border-b border-line px-4 py-2.5 text-xs text-muted md:grid", manager ? COLS_EDIT : COLS)}>
             <span>{tr("الفريق والقائد", "Team and leader")}</span>
             <span>{tr("الأعضاء", "People")}</span>

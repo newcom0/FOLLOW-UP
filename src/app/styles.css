@@ -1631,16 +1631,74 @@ html.gx-turning * {
   padding-bottom: 3px;
   background: linear-gradient(90deg, transparent, var(--brand-c), transparent) no-repeat bottom / 100% 1px;
 }
-/* A page's moons (its projects, its chats): smaller names, a count of new things, a ring round the open one. */
+/* A page's moons (its projects, its chats): the name with a short note under it, a count of new things, a ring round
+   the open one, and a small card with more while the mouse is on it. */
 .galaxy-planet.is-moon .galaxy-name {
-  top: calc(100% + 3px);
-  max-width: 11rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 11.5px;
+  top: calc(100% + 6px);
+  max-width: 10.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.galaxy-moon-title {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: 0.3rem;
+}
+.galaxy-moon-note {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.galaxy-moon-card {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  width: max-content;
+  min-width: 10rem;
+  max-width: 15rem;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent),
+    0 18px 40px -22px rgb(0 0 0 / 0.8);
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.galaxy-moon-card strong {
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+.galaxy-planet.is-moon:hover .galaxy-moon-card,
+.galaxy-planet.is-moon:focus-visible .galaxy-moon-card {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-moon-card { transition: none; }
 }
 .galaxy-moon-count {
   border-radius: 9999px;
@@ -1656,6 +1714,8 @@ html.gx-turning * {
   content: "";
   position: absolute;
   inset: -5px;
+  /* The ring is drawn only: it never takes a press meant for a neighbour. */
+  pointer-events: none;
   border-radius: 9999px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-c) 0%, transparent);
   transition: box-shadow 0.25s ease, inset 0.25s ease;
@@ -1663,6 +1723,10 @@ html.gx-turning * {
 .galaxy-planet.is-moon:hover::before,
 .galaxy-planet.is-moon:focus-visible::before {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-c) 70%, transparent), 0 0 14px -2px var(--brand-c);
+}
+.galaxy-planet.is-moon:active::before {
+  inset: -3px;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 28px 2px var(--accent);
 }
 .galaxy-planet.is-moon[aria-current="page"]::before {
   inset: -7px;
@@ -1886,6 +1950,66 @@ html.gx-turning * {
     min-height: 22rem;
   }
 }
+/* A page whose small planets are the page itself (the projects, the teams…): on a wide screen it is all sky, presses
+   go through to the moons, and its few buttons ride in a glass bar at the bottom of the screen. On paper the page
+   prints whole (its lists and tables). */
+@media screen and (min-width: 768px) {
+  .galaxy-arrive > .sky-page {
+    pointer-events: none;
+  }
+  .sky-page .sky-dock {
+    pointer-events: auto;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 1.4rem;
+    z-index: 20;
+    display: flex;
+    width: fit-content;
+    max-width: calc(100vw - 2rem);
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-inline: auto;
+    padding: 0.4rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent),
+      0 20px 50px -26px rgb(0 0 0 / 0.75);
+  }
+  .sky-page .sky-dock > * {
+    margin: 0;
+  }
+  .sky-page .sky-dock .sky-dock-rule {
+    width: 1px;
+    align-self: stretch;
+    margin-block: 0.3rem;
+    background: color-mix(in srgb, var(--text) 12%, transparent);
+  }
+  /* No rule after the last thing in the bar (nothing to set apart). */
+  .sky-page .sky-dock > :last-child > .sky-dock-rule:last-child {
+    display: none;
+  }
+  .sky-page .sky-only-phone {
+    display: none;
+  }
+  .sky-page .sky-note {
+    pointer-events: auto;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 5.6rem;
+    margin-inline: auto;
+    width: fit-content;
+  }
+}
+@media (max-width: 767.98px) {
+  .sky-page .sky-dock-rule {
+    display: none;
+  }
+}
+
 /* The chat page is mostly sky: its empty space lets the moons behind it be pressed. */
 .chat-page.is-sky,
 .chat-page.is-sky .chat-space,

@@ -8,7 +8,7 @@ import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton } from "@/shared/ui";
+import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton, useGalaxyMoons } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
 import { canManageAnnouncement, canPostAnnouncements } from "../rules";
@@ -22,16 +22,42 @@ export function AnnouncementsPage() {
   const may = useMay();
   const load = useLoad(() => Promise.all([announcementsApi.announcements(), authApi.users()]));
   const [posting, setPosting] = useState(false);
+  // The announcements are the small planets round their planet, and on a wide screen the page itself (Yasser,
+  // 17 December 2026): the important ones in the accent's colour, "new" beside the ones you haven't seen, the first
+  // words and who posted it on the mouse.
+  const list = load.data?.[0] ?? [];
+  const sky = list.length > 0;
+  useGalaxyMoons(
+    load.data
+      ? {
+          label: tr("الإعلانات", "Announcements"),
+          fill: sky,
+          moons: list.map((a) => {
+            const author = load.data![1].find((u) => u.id === a.author_id);
+            const note = [a.important ? tr("مهم", "Important") : "", !a.seen ? tr("جديد", "New") : "", ago(a.created_at)].filter(Boolean).join(" · ");
+            const words = a.body.replace(/\s+/g, " ").trim();
+            const lines = [
+              ...(words ? [words.length > 90 ? `${words.slice(0, 90)}…` : words] : []),
+              ...(author ? [tr(`من ${author.name}`, `From ${author.name_en || author.name}`)] : []),
+              ...(canManageAnnouncement(user, a) ? [tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)] : []),
+            ];
+            return { key: String(a.id), label: a.title, href: `/announcements/${a.id}`, tone: a.important ? 1 : 4, note, lines, hint: ` ${note}. ${lines.join(". ")}` };
+          }),
+        }
+      : null,
+  );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className={cn("mx-auto flex w-full max-w-3xl flex-col gap-5", sky && "sky-page")}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{tr("الإعلانات", "Announcements")}</h1>
+        <h1 className={cn("text-2xl font-semibold", sky && "md:sr-only")}>{tr("الإعلانات", "Announcements")}</h1>
         {canPostAnnouncements(user) && may(user, "post_announcement") && (
+          <span className="sky-dock">
           <Button pill onClick={() => setPosting(true)}>
             <Plus size={16} aria-hidden="true" />
             {tr("إعلان جديد", "New announcement")}
           </Button>
+          </span>
         )}
       </div>
 
@@ -48,7 +74,7 @@ export function AnnouncementsPage() {
         (load.data[0].length === 0 ? (
           <Empty title={tr("لا توجد إعلانات بعد", "No announcements yet")} body={tr("تظهر هنا إعلانات الإدارة لكل الشركة.", "The management's announcements to everyone show here.")} />
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="sky-only-phone flex flex-col gap-3">
             {load.data[0].map((a) => {
               const author = load.data?.[1].find((u) => u.id === a.author_id);
               return (

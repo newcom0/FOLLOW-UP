@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
-import { GalaxySky } from "@/shared/ui";
+import { GalaxySky, useMoons } from "@/shared/ui";
 import type { ProfileSlot } from "./account-menu";
 import { galaxyTree } from "./galaxy-tree";
 import { SiteNotices } from "./site-notices";
@@ -37,11 +37,14 @@ export function AppFrame({ children, actions, profile, switches }: { children: R
   const active = activeNavKey(path);
   // Inside one project (its board, timeline, files…) the work needs the whole width: the planet sits above the page.
   const wideWork = /^\/projects\/[^/]+/.test(path);
+  // A page whose small planets are the page itself (the projects, the teams…): the galaxy takes the whole screen.
+  const fill = !!useMoons()?.fill;
   const items = useMemo(() => {
     const off = hidden.split(",");
     const tree = galaxyTree(navFor(user.role).filter((n) => !off.includes(n.key) && !n.inAccountMenu && !n.insideProjects), tr, BRAND);
-    return wideWork ? tree.map((i) => (i.key === active ? { ...i, stage: "top" as const } : i)) : tree;
-  }, [user.role, hidden, tr, wideWork, active]);
+    const own = fill ? ("free" as const) : wideWork ? ("top" as const) : null;
+    return own ? tree.map((i) => (i.key === active ? { ...i, stage: own } : i)) : tree;
+  }, [user.role, hidden, tr, wideWork, active, fill]);
   // The page sits where its planet leaves room: each planet has its own place (galaxy-tree.ts).
   const stage = items.find((i) => i.key === active)?.stage ?? "start";
 

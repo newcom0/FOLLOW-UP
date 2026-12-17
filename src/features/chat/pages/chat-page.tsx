@@ -133,11 +133,14 @@ export function ChatPage() {
   // On a computer the chats are small planets round the Chat planet (the galaxy design): the chat list's links.
   // The page keeps its tools' column on the start side and, with a chat open, its window on the end side.
   const popWide = channel && membersShown ? 48 * 16 : 30 * 16;
+  // A chat made a moment ago is a new small planet at once (Yasser: "when I create a new chat a new planet should
+  // appear"), before the list has loaded again with it.
+  const moonList = made && shownList && !shownList.some((c) => c.key === made.key) ? [...shownList, made] : shownList;
   useGalaxyMoons(
-    wide && shownList
+    wide && moonList
       ? {
           label: tr("قائمة المحادثات", "Chat list"),
-          moons: inServer ? [] : chatMoons(shownList, people, me.id, key, tr, lang),
+          moons: inServer ? [] : chatMoons(moonList, people, me.id, key, tr, lang),
           reserve: { start: 340, end: key ? popWide + 60 : 40, top: 250 },
         }
       : null,

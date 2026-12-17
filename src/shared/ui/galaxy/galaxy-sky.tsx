@@ -45,7 +45,11 @@ export interface GalaxyItem {
 export type GalaxyStage = "start" | "end" | "top" | "free";
 
 // What the page on screen keeps for itself on a "free" stage (CSS px from each side), from its moons.
-let reserveNow: { start: number; end: number; top: number } | null = null;
+let reserveNow: { start: number; end: number; top: number; bottom?: number } | null = null;
+// A page whose moons are the page itself keeps only the top bar and its buttons at the bottom.
+const FILL = { start: 40, end: 40, top: 96, bottom: 110 };
+// The page on screen has moons: on a "free" stage the camera frames only its planet and them.
+let moonsNow = false;
 
 /**
  * The theme's colour for the sky (CSS variables --gx-*, as the canvas's own place in the page sees them), as 0–1
@@ -92,7 +96,7 @@ function areaFor(stage: GalaxyStage, w: number, h: number) {
     const rtl = document.documentElement.dir === "rtl";
     const left = rtl ? r.end : r.start;
     const right = rtl ? r.start : r.end;
-    return { x: left, y: r.top, w: Math.max(200, w - left - right), h: Math.max(200, h - r.top - 20) };
+    return { x: left, y: r.top, w: Math.max(200, w - left - right), h: Math.max(200, h - r.top - (r.bottom ?? 20)) };
   }
   const rtl = document.documentElement.dir === "rtl";
   const onRight = (stage === "start") === rtl;
@@ -106,7 +110,7 @@ function viewFor(i: number, whole: boolean, stage: GalaxyStage): SkyView {
   const h = window.innerHeight;
   const screen = { w, h };
   if (whole) return { focus: i, whole: true, area: { x: 0, y: 60, w, h: h - 140 }, screen };
-  return { focus: i, whole: false, area: areaFor(stage, w, h), screen };
+  return { focus: i, whole: false, area: areaFor(stage, w, h), screen, tight: moonsNow && stage === "free" };
 }
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -221,6 +225,12 @@ export function GalaxySky({
         a.style.transform = `translate(${x - r}px, ${y - r}px)`;
         a.style.setProperty("--r", `${r}px`);
       };
+      // The nearer planet's button lies on top (Yasser: "sometimes when I press a planet it takes me to the other
+      // one": a planet behind could catch the press where two overlap on the screen).
+      const stack = (a: HTMLElement, depth: number, lift = 0) => {
+        const z = String(depth > 0 ? Math.max(1, Math.round(5000 - depth * 100)) + lift : 0);
+        if (a.style.zIndex !== z) a.style.zIndex = z;
+      };
       // Every frame, each planet's link follows its planet.
       sk.onPlace = (pl) => {
         const f = focusRef.current;
@@ -256,6 +266,7 @@ export function GalaxySky({
           }
           const show = edge || (front && inArea) || (k === 0 && front && !whole);
           place(a, x, y, r);
+          stack(a, edge ? 1 : pl[k * 4 + 3]);
           a.dataset.show = show ? "true" : "false";
           if (k === 0) a.dataset.edge = edge ? "true" : "false";
         });
@@ -267,8 +278,11 @@ export function GalaxySky({
             a.dataset.show = "false";
             return;
           }
-          const x = Math.round(pl[k * 4]), y = Math.round(pl[k * 4 + 1]), r = Math.round(Math.max(12, pl[k * 4 + 2] + 4));
+          const x = Math.round(pl[k * 4]), y = Math.round(pl[k * 4 + 1]), r = Math.round(Math.max(14, pl[k * 4 + 2] + 4));
           place(a, x, y, r);
+          // The page's own moons sit in front of the map's planets (the camera looks at them), and the one under the
+          // mouse above its neighbours.
+          stack(a, pl[k * 4 + 3], 200 + (a.matches(":hover") ? 100 : 0));
           a.dataset.show = pl[k * 4 + 3] > 0 && !whole ? "true" : "false";
         });
       };
@@ -351,7 +365,7 @@ export function GalaxySky({
       still.addEventListener("change", run);
       run();
       const m = moonsRef.current;
-      sk.setMoons(m ? focusRef.current.owner : -1, m?.moons.map((x) => ({ tone: x.tone ?? 0 })) ?? []);
+      sk.setMoons(m ? focusRef.current.owner : -1, m?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key })) ?? []);
       // The camera goes straight to the page you are on (the flight in starts from the whole map).
       sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !still.matches);
   
@@ -406,14 +420,15 @@ export function GalaxySky({
   }, [hover]);
 
   // The page's moons came (or changed): they grow round its planet and the camera makes room for them.
-  const moonsKey = moons ? moons.moons.map((m) => `${m.key}:${m.tone ?? 0}`).join("|") + JSON.stringify(moons.reserve ?? null) : "";
+  const moonsKey = moons ? moons.moons.map((m) => `${m.key}:${m.tone ?? 0}`).join("|") + JSON.stringify(moons.reserve ?? null) + (moons.fill ? "+fill" : "") : "";
   useEffect(() => {
     moonsRef.current = moons;
-    reserveNow = moons?.reserve ?? null;
+    reserveNow = moons?.reserve ?? (moons?.fill ? FILL : null);
+    moonsNow = !!moons?.moons.length;
     focusRef.current.owner = ownerIndex;
     const s = sky.current;
     if (!s) return;
-    s.setMoons(moons ? ownerIndex : -1, moons?.moons.map((x) => ({ tone: x.tone ?? 0 })) ?? []);
+    s.setMoons(moons ? ownerIndex : -1, moons?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key })) ?? []);
     s.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !reduced());
     if (reduced()) s.frame(performance.now(), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- moonsKey stands for the moons
@@ -456,7 +471,9 @@ export function GalaxySky({
   return (
     <>
       <div ref={canvas} aria-hidden="true" />
-      <nav aria-label={label} className="galaxy-nav pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden" data-map={map ? "open" : "closed"}>
+      {/* One layer for the planets' and the moons' buttons, so they stack by depth across both lists. */}
+      <div className="galaxy-links pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden">
+      <nav aria-label={label} className="galaxy-nav" data-map={map ? "open" : "closed"}>
         <ul>
           {items.map((item, i) => {
             const here = i === focusIndex;
@@ -488,7 +505,7 @@ export function GalaxySky({
         </ul>
       </nav>
       {moons && moons.moons.length > 0 && (
-        <nav aria-label={moons.label} className="galaxy-nav pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden">
+        <nav aria-label={moons.label} className="galaxy-nav">
           <ul>
             {moons.moons.map((m, j) => (
               <li key={m.key}>
@@ -508,11 +525,29 @@ export function GalaxySky({
                   className="galaxy-planet is-moon"
                 >
                   <span className="galaxy-name is-named">
-                    <span dir="auto" className="truncate">
-                      {m.label}
+                    <span className="galaxy-moon-title">
+                      <span dir="auto" className="truncate">
+                        {m.label}
+                      </span>
+                      {!!m.badge && <span className="galaxy-moon-count">{m.badge}</span>}
                     </span>
-                    {!!m.badge && <span className="galaxy-moon-count">{m.badge}</span>}
+                    {m.note && (
+                      <span dir="auto" className="galaxy-moon-note">
+                        {m.note}
+                      </span>
+                    )}
                   </span>
+                  {/* More about it on a small glass card above it, while the mouse is on it (said by the hint too). */}
+                  {!!m.lines?.length && (
+                    <span className="galaxy-moon-card" aria-hidden="true">
+                      <strong dir="auto">{m.label}</strong>
+                      {m.lines.map((l) => (
+                        <span key={l} dir="auto">
+                          {l}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                   {m.hint && <span className="sr-only">{m.hint}</span>}
                 </Link>
               </li>
@@ -520,6 +555,7 @@ export function GalaxySky({
           </ul>
         </nav>
       )}
+      </div>
     </>
   );
 }

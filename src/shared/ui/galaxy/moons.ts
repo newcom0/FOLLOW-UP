@@ -18,6 +18,10 @@ export interface GalaxyMoon {
   badge?: number;
   /** The one open now: a ring round it. */
   active?: boolean;
+  /** A short line under the name (its state and progress, "2 days late"...). */
+  note?: string;
+  /** More about it, on a small card while the mouse is on it (one line each). Screen readers get `hint` instead. */
+  lines?: string[];
   /** Extra words for screen readers (the kind, "muted"...). */
   hint?: string;
 }
@@ -31,8 +35,14 @@ export interface GalaxyMoons {
    * screen readers and the keyboard so nothing is said twice.
    */
   quiet?: boolean;
-  /** On a "free" stage: the room the page keeps for itself (CSS px from its start side, its end side and the top). */
-  reserve?: { start: number; end: number; top: number };
+  /**
+   * The moons are the page itself (Yasser, 17 December 2026, on the projects' cards: "those should go away, the smaller
+   * planets are the projects"): on a wide screen the galaxy takes the whole screen ("free" stage) and the page keeps
+   * only its few buttons, at the bottom.
+   */
+  fill?: boolean;
+  /** On a "free" stage: the room the page keeps for itself (CSS px from its start side, its end side, the top and the bottom). */
+  reserve?: { start: number; end: number; top: number; bottom?: number };
 }
 
 let current: GalaxyMoons | null = null;
