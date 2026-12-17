@@ -13,8 +13,8 @@ class El {
     return false;
   }
   closest(tag: string): El | null {
-    for (let n: El | null = this; n; n = n.parent) if (n.tag === tag) return n;
-    return null;
+    if (this.tag === tag) return this;
+    return this.parent ? this.parent.closest(tag) : null;
   }
 }
 const box = (el: El, order: number, touched = 0) => ({ ref: { current: el as unknown as HTMLElement }, take: () => {}, touched, order });
