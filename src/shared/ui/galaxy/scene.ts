@@ -11,6 +11,7 @@
 
 import * as THREE from "three";
 import { HOLE_FS, HOLE_VS, holeUniforms } from "./black-hole";
+import { buildGear, LOOK, type Gear } from "./gear";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -410,6 +411,9 @@ interface Planet {
   halo: THREE.Mesh;
   spin: number;
   kind: number;
+  /** Its colour (one of the six), and what it carries so it looks like its page (gear.ts). */
+  tone: number;
+  gear: Gear | null;
   /** 1 shown, 0 put away (while a page is open only the planet, its parent and its children stay). */
   vis: number;
 }
@@ -519,7 +523,11 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     tilt.position.set(...mapPos[i]);
     tilt.rotation.set((rand() - 0.5) * 0.5, 0, (rand() - 0.5) * 0.7);
     map.add(tilt);
-    const kind = sun ? -1 : [0, 1, 0, 2, 1, 0, 2, 1][kindTurn++ % 8];
+    // A page planet wears its page's look (gear.ts); one with no look takes the next surface in turn.
+    const look = sun ? undefined : LOOK[opts.nodes[i].key];
+    const turn = [0, 1, 0, 2, 1, 0, 2, 1][kindTurn++ % 8];
+    const kind = sun ? -1 : (look?.kind ?? turn);
+    const tone = look?.tone ?? i;
     const mat = keep(
       new THREE.ShaderMaterial({
         vertexShader: SPHERE_VS,
@@ -577,7 +585,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       shell.scale.setScalar(r * 1.14);
       tilt.add(shell);
       // Rings on the gas giants nearest the star and on every other one further out.
-      if (kind === 0 && (depth === 1 || i % 2 === 0)) {
+      if (!look && kind === 0 && (depth === 1 || i % 2 === 0)) {
         const inner = r * 1.45, outer = r * 2.35;
         ring = keep(
           new THREE.ShaderMaterial({
@@ -616,7 +624,9 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     const halo = new THREE.Mesh(plane, haloMat);
     halo.scale.setScalar(r * (sun ? 3.2 : 3.6));
     tilt.add(halo);
-    planets.push({ node: i, depth, r, tilt, body, mat, atmo, ring, halo, spin: 0.04 + rand() * 0.1, kind, vis: 1 });
+    const gear = look ? buildGear(look.gear, r, keep) : null;
+    if (gear) tilt.add(gear.group);
+    planets.push({ node: i, depth, r, tilt, body, mat, atmo, ring, halo, spin: 0.04 + rand() * 0.1, kind, tone, gear, vis: 1 });
   });
 
   // The links.
@@ -679,18 +689,19 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     if (!colors) return;
     const P = colors.planets;
     const base = P[k % P.length];
+    // Every surface is of its own colour: bands of it, its seas and land, or its ice.
     if (kind === 0) {
       u.uA.value.copy(v3(base));
       u.uB.value.copy(v3(mixRgb(base, WHITE, 0.5)));
-      u.uC.value.copy(v3(P[(k + 3) % P.length]));
+      u.uC.value.copy(v3(mixRgb(base, P[(k + 3) % P.length], 0.45)));
     } else if (kind === 1) {
-      u.uA.value.copy(v3(mixRgb(P[2], [0.02, 0.05, 0.2], 0.35)));
-      u.uB.value.copy(v3(mixRgb(P[(k + 1) % P.length], P[5], 0.45)));
-      u.uC.value.copy(v3(mixRgb(base, [0.1, 0.08, 0.06], 0.4)));
+      u.uA.value.copy(v3(mixRgb(base, [0.02, 0.04, 0.16], 0.45)));
+      u.uB.value.copy(v3(mixRgb(base, P[(k + 1) % P.length], 0.3)));
+      u.uC.value.copy(v3(mixRgb(base, WHITE, 0.25)));
     } else {
-      u.uA.value.copy(v3(P[4]));
-      u.uB.value.copy(v3(mixRgb(P[3], WHITE, 0.45)));
-      u.uC.value.copy(v3(mixRgb(P[3], WHITE, 0.1)));
+      u.uA.value.copy(v3(mixRgb(base, [0.02, 0.03, 0.12], 0.25)));
+      u.uB.value.copy(v3(mixRgb(base, WHITE, 0.5)));
+      u.uC.value.copy(v3(mixRgb(base, WHITE, 0.15)));
     }
     u.uAtmo.value.copy(v3(mixRgb(mixRgb(base, colors.flameA, 0.5), WHITE, colors.light ? 0 : 0.2)));
   };
@@ -793,6 +804,11 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
   const tmp = new THREE.Vector3();
   const tmp2 = new THREE.Vector3();
   const q = new THREE.Quaternion();
+  // Turns a flat shape inside a planet to face the camera (bubbles, stars, dials).
+  const faceQ = new THREE.Quaternion();
+  const face = (o: THREE.Object3D) => {
+    if (o.parent) o.quaternion.copy(camera.quaternion).premultiply(o.parent.getWorldQuaternion(faceQ).invert());
+  };
 
   const sky: Sky = {
     setColors(c) {
@@ -809,7 +825,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       holeU.uPaper.value = light ? 1 : 0;
       starMat.uniforms.uCol.value.copy(v3(light ? c.mid : mixRgb(c.mote, c.flameA, 0.3)));
       const add = light ? THREE.NormalBlending : THREE.AdditiveBlending;
-      planets.forEach((p, k) => {
+      planets.forEach((p) => {
         if (p.kind < 0) {
           p.mat.uniforms.uCore.value.copy(v3(mixRgb(WHITE, c.flameA, 0.3)));
           p.mat.uniforms.uRim.value.copy(v3(mixRgb(c.flameA, c.twinkle, 0.55)));
@@ -820,15 +836,22 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
             sunCorona.needsUpdate = true;
           }
         } else {
-          const base = P[k % P.length];
-          paint(p.mat.uniforms, p.kind, k);
+          const base = P[p.tone % P.length];
+          paint(p.mat.uniforms, p.kind, p.tone);
+          // Its gear in its colour: bright in the night sky, deeper on the light paper.
+          p.gear?.mats.forEach(({ mat: gm, dim }) => {
+            gm.color.copy(new THREE.Color(...(light ? mixRgb(base, [0.05, 0.03, 0.12], 0.35) : mixRgb(base, WHITE, 0.45))));
+            gm.opacity = dim ? (light ? 0.4 : 0.35) : light ? 0.9 : 0.85;
+            gm.blending = add;
+            gm.needsUpdate = true;
+          });
           if (p.atmo) {
             p.atmo.blending = add;
             p.atmo.needsUpdate = true;
           }
           if (p.ring) {
             p.ring.uniforms.uA.value.copy(v3(mixRgb(base, WHITE, 0.55)));
-            p.ring.uniforms.uB.value.copy(v3(mixRgb(P[(k + 2) % P.length], WHITE, 0.3)));
+            p.ring.uniforms.uB.value.copy(v3(mixRgb(P[(p.tone + 2) % P.length], WHITE, 0.3)));
           }
         }
         (p.halo.material as THREE.ShaderMaterial).uniforms.uCol.value.copy(v3(light ? c.mid : mixRgb(c.flameA, WHITE, 0.3)));
@@ -1070,6 +1093,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         p.halo.visible = hm.value > 0.01;
         // Faces the camera (the halo sits inside the tilted planet).
         p.halo.quaternion.copy(camera.quaternion).premultiply(p.tilt.getWorldQuaternion(q).invert());
+        if (p.gear && p.tilt.visible) p.gear.tick(t, Math.min(1, hi + (p.node === hover ? 0.3 : 0)), face);
         if (p.ring) p.tilt.getWorldPosition(p.ring.uniforms.uCenter.value);
       });
       if (corona) corona.quaternion.copy(camera.quaternion).premultiply(planets[0].tilt.getWorldQuaternion(q).invert());
