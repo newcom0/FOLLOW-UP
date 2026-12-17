@@ -1,42 +1,65 @@
 import { usePathname } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
+import { activeNavKey, navFor } from "@/shared/lib/access";
+import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
-import { featureOn, useSiteLive } from "@/shared/lib/site";
-import { SiteNotices } from "./site-notices";
+import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
+import { cn } from "@/shared/lib/utils";
+import { GalaxySky } from "@/shared/ui";
 import type { ProfileSlot } from "./account-menu";
-import { SideRail } from "./side-rail";
+import { galaxyTree } from "./galaxy-tree";
+import { SiteNotices } from "./site-notices";
 import { TopNav } from "./top-nav";
 import { WelcomeSplash } from "./welcome-splash";
 
 /**
- * The frame around every signed-in page: the welcome splash (once each time the app opens, unless the CEO switched it
- * off), a "skip to content" link for keyboards, the pages rail on the left (a bar at the bottom on a phone), the top bar, the CEO's banner and read-only notice, and the page.
- * `actions` are extra buttons for the top bar (the notifications bell), and `profile` the profile window of the account
- * menu, and `switches` more switches for it (Notifications on/off). `app/` passes them in, so this shared frame never
- * imports a feature.
+ * The frame around every signed-in page (the galaxy design, 17 December 2026): the whole screen is the galaxy, and its
+ * named planets are the pages (shared/ui/galaxy). The page you are on opens beside its planet (under it on a phone),
+ * on a veil of the night so it reads easily; the sun opens the whole map. Also the welcome splash (unless the CEO
+ * switched it off), a "skip to content" link for keyboards, the top controls and the CEO's banner and notices.
+ * `actions` are extra buttons for the top (the notifications bell), `profile` the account menu's profile window and
+ * `switches` more switches for it. `app/` passes them in, so this shared frame never imports a feature.
  */
 export function AppFrame({ children, actions, profile, switches }: { children: React.ReactNode; actions?: React.ReactNode; profile?: ProfileSlot; switches?: React.ReactNode }) {
   const { tr } = useFmt();
   const user = useUser();
   const live = useSiteLive();
-  // Each part of the site (projects, chat, bugs…) settles in when you move to it. The key is the first part of the
-  // address only, so moving inside a part (one chat to another) keeps what is on screen instead of drawing it again.
-  const part = usePathname().split("/")[1] ?? "";
+  const path = usePathname();
+  const [map, setMap] = useState(false);
+  const openMap = useCallback((open: boolean) => setMap(open), []);
+  // Each part of the site settles in when you move to it; moving inside a part (one chat to another) keeps it.
+  const part = path.split("/")[1] ?? "";
+
+  // The same pages as the old menu: a feature the CEO switched off leaves it, and the account menu's own pages and the
+  // bugs (opened from inside a project) are not planets.
+  const hidden = hiddenNavKeys(live, user).join(",");
+  const items = useMemo(() => {
+    const off = hidden.split(",");
+    return galaxyTree(navFor(user.role).filter((n) => !off.includes(n.key) && !n.inAccountMenu && !n.insideProjects), tr, BRAND);
+  }, [user.role, hidden, tr]);
 
   return (
-    <div className="flex min-h-dvh flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-[5.25rem] print:p-0">
+    <div className="flex min-h-dvh flex-col print:p-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">
         {tr("تخطَّ إلى المحتوى", "Skip to content")}
       </a>
       {featureOn(live, "welcome", user.role) && <WelcomeSplash />}
-      <SideRail user={user} />
-      <TopNav user={user} actions={actions} profile={profile} switches={switches} />
-      <SiteNotices role={user.role} />
-      <main id="main" className="flex min-h-0 flex-1 flex-col px-3 pt-5 pb-8 sm:px-7">
-        <div key={part} className="settle flex min-h-0 flex-1 flex-col">
-          {children}
-        </div>
-      </main>
+      <GalaxySky items={items} activeKey={activeNavKey(path)} map={map} onMap={openMap} label={tr("القائمة الرئيسية", "Main menu")} />
+      {map && (
+        <button type="button" onClick={() => setMap(false)} className="galaxy-back fixed bottom-6 start-1/2 z-20 -translate-x-1/2 rtl:translate-x-1/2">
+          {tr("العودة إلى الصفحة", "Back to the page")}
+        </button>
+      )}
+      <div className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "hidden")}>
+        <TopNav user={user} actions={actions} profile={profile} switches={switches} onMap={() => setMap(true)} />
+        <SiteNotices role={user.role} />
+        <main id="main" className="flex min-h-0 flex-1 flex-col px-3 pt-4 pb-8 sm:px-7">
+          <div key={part} className="settle flex min-h-0 flex-1 flex-col">
+            {children}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

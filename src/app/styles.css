@@ -3,33 +3,31 @@
 /* Dark mode follows the "dark" class on <html> (set by the theme switch), not only the system setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The design (board D, 16 November 2026), recoloured on 19 November 2026 with the palette Yasser chose
-   (colorhunt.co/palette/7c0e44aa5e7ad49a9af2dace): wine #7C0E44, mauve #AA5E7A, dusty rose #D49A9A, blush #F2DACE.
-   Mauve is never used for text (too light on white): it draws the strong lines in dark mode.
-   A soft off-white page (since 19 November 2026: the blush page read as pink; off-white is close to white but easier on
-   the eyes than pure white), white cards, wine-black text, ONE strong colour (wine) for actions, blush for soft accents,
-   and a soft colour per task-status family (kept as they were, so a status never looks like a button). Every text pair
-   here is at least 4.5:1 (WCAG AA). Every colour on the site comes from these tokens. */
+/* The galaxy design (17 December 2026, from Yasser's reference video and scene settings): a deep navy night sky of
+   planets in their rings, joined as a tree (shared/ui/galaxy). His colours: violet #690e6f, magenta #a41e8b, a deep
+   blue #214ad1, ice blue #7cacc5, mint #c0e8b7, and an ivory light #f6fbee. By day the same sky is ink on a lavender
+   paper. Violet is the one strong colour for actions; the task-status colours stay as they were, so a status never
+   looks like a button. Every text pair here is at least 4.5:1 (WCAG AA). */
 :root {
-  --bg: #f9f7f4;            /* page: a warm off-white, like paper (not pure white: less glare) */
-  --card: #ffffff;          /* cards, the top bar */
-  --card-2: #faf8f6;        /* inner boxes */
-  --chip: #f2dace;          /* blush: neutral chips, empty bars */
-  --text: #2a1620;          /* wine-black ink (15.9:1 on the page) */
-  --muted: #6b5560;         /* second lines (6.3:1 on the page, 5.1:1 on blush) */
-  --faint: #7a6470;         /* placeholders (5.4:1 on white, 5.1:1 on the page) */
-  --line: #e9e3de;          /* a warm grey, no pink */
-  --line-strong: #d49a9a;   /* dusty rose */
-  /* The logo («لوحة», the board): done column, in progress, new, and the check / card in flight (BrandMark). */
-  --brand-a: #7c0e44;
-  --brand-b: #aa5e7a;
-  --brand-c: #d49a9a;
-  --brand-d: #f2dace;
+  --bg: #f4f3fa;            /* page: lavender paper */
+  --card: #ffffff;
+  --card-2: #f7f6fc;
+  --chip: #ebe7f6;
+  --text: #140f26;          /* night ink (17:1 on the page) */
+  --muted: #575070;         /* 7.2:1 on the page */
+  --faint: #67607f;         /* 5.6:1 on the page */
+  --line: #e2deef;
+  --line-strong: #b4a3d6;
+  /* The logo («لوحة», the board): done column, in progress, new, and the card in flight (BrandMark). */
+  --brand-a: #690e6f;
+  --brand-b: #a41e8b;
+  --brand-c: #7cacc5;
+  --brand-d: #c0e8b7;
 
-  --accent: #7c0e44;        /* wine: buttons, links, the active tab (white on it: 10.5:1) */
-  --accent-hover: #650b37;
-  --accent-soft: #f2dace;   /* blush */
-  --accent-ink: #7c0e44;    /* wine text on blush (7.8:1) */
+  --accent: #690e6f;        /* violet: buttons, links, the active tab (white on it: 11:1) */
+  --accent-hover: #520957;
+  --accent-soft: #f0e4f5;
+  --accent-ink: #690e6f;    /* 9.4:1 on its soft colour */
   --on-accent: #ffffff;
 
   --danger: #a3261b;
@@ -38,130 +36,107 @@
   --success-soft: #dcf2e6;
 
   /* Task-status families: soft background + readable text (each pair ≥ 4.5:1). */
-  --st-new: #e9e8e3;      --st-new-ink: #45484f;
-  --st-todo: #ece6f8;     --st-todo-ink: #55399e;
-  --st-progress: #f2dace; --st-progress-ink: #7c0e44;
+  --st-new: #e8e7ee;      --st-new-ink: #45465a;
+  --st-todo: #e8e4fa;     --st-todo-ink: #4a3699;
+  --st-progress: #f0e4f5; --st-progress-ink: #690e6f;
   --st-review: #fcefd9;   --st-review-ink: #7a4500;
-  --st-testing: #dcedf8;  --st-testing-ink: #165f86;
+  --st-testing: #dcebf8;  --st-testing-ink: #1d4f8a;
   --st-done: #dcf2e6;     --st-done-ink: #1b6b43;
   --st-blocked: #fbe7e5;  --st-blocked-ink: #a3261b;
   --st-cancelled: #fde4e4; --st-cancelled-ink: #b42318;
 
   /* Avatars: one pair per person (picked by their id). */
-  --av-1: #f2dace; --av-1-ink: #7c0e44;
+  --av-1: #f0e4f5; --av-1-ink: #690e6f;
   --av-2: #dcf2e6; --av-2-ink: #1b6b43;
-  --av-3: #fcefd9; --av-3-ink: #7a4500;
-  --av-4: #fbe3ec; --av-4-ink: #8e1f4c;
-  --av-5: #dcedf8; --av-5-ink: #165f86;
+  --av-3: #e3ebff; --av-3-ink: #214ad1;
+  --av-4: #fbe3f2; --av-4-ink: #8e1a75;
+  --av-5: #dcedf6; --av-5-ink: #1c5a78;
 
-  --shadow: 0 1px 3px rgb(20 22 30 / 0.05);
+  --shadow: 0 1px 2px rgb(20 15 38 / 0.04), 0 8px 24px -12px rgb(40 20 80 / 0.12);
 
-  /* The dark pictures (the same in day and night): the CEO's night sky and ridges (ceo-hero.tsx), the monitoring
-     officer's banner, and the CEO's folder cards. Each theme gives its own. Glows are "r g b" for rgb(... / alpha). */
-  --scene-top: #100910;
-  --scene-mid: #1a0d17;
-  --scene-low: #34142a;
-  --scene-glow: 242 218 206;
-  --scene-glow-2: 212 154 154;
-  --scene-glow-3: 124 14 68;
-  --ridge-far: #2a1322;
-  --ridge-near: #12090f;
-  --hero-tint: #f2dace;
-  --hero-soft: #e6d3da;
-  --hero-btn-ink: #3b0720;
-  --banner-1: #4a0828;
-  --banner-2: #7c0e44;
-  --banner-3: #aa5e7a;
-  --desk-1: #4a1730;
-  --desk-2: #2a0d1b;
-  --desk-3: #1a0811;
-  --desk-shadow: 40 6 22;
+  /* The dark pictures (the same in day and night): the CEO's night sky, the banners, the rail and the folder cards. */
+  --scene-top: #03050f;
+  --scene-mid: #080c22;
+  --scene-low: #1a0f3a;
+  --scene-glow: 192 232 183;
+  --scene-glow-2: 124 172 197;
+  --scene-glow-3: 164 30 139;
+  --ridge-far: #120c2a;
+  --ridge-near: #04050f;
+  --hero-tint: #e7e2ff;
+  --hero-soft: #e3dff0;
+  --hero-btn-ink: #1a0a2e;
+  --banner-1: #120a36;
+  --banner-2: #3b1170;
+  --banner-3: #690e6f;
+  --desk-1: #231a4c;
+  --desk-2: #120f2e;
+  --desk-3: #070919;
+  --desk-shadow: 6 6 24;
+
+  /* The galaxy sky (shared/ui/galaxy): its night, the ring dust's ramp (core → mid → rim), the twinkle, the two corner
+     glows, the motes, and the planets' colours. By day the sky is drawn as ink on --gx-bg. */
+  --gx-bg: #f4f3fa;
+  --gx-core: #2b1e04;
+  --gx-mid: #690e6f;
+  --gx-rim: #a41e8b;
+  --gx-twinkle: #214ad1;
+  --gx-flame-a: #7cacc5;
+  --gx-flame-b: #c0e8b7;
+  --gx-mote: #f6fbee;
+  --gx-planet-1: #690e6f;
+  --gx-planet-2: #a41e8b;
+  --gx-planet-3: #214ad1;
+  --gx-planet-4: #7cacc5;
+  --gx-planet-5: #4a3fb8;
+  --gx-planet-6: #c0e8b7;
 }
 
 .dark {
-  --bg: #170d12;            /* deep wine-black */
-  --brand-a: #f0b9c8;
-  --brand-b: #c98aa3;
-  --brand-c: #9b5470;
-  --brand-d: #3b2330;
-  --card: #22141b;
-  --card-2: #1c1016;
-  --chip: #33202a;
-  --text: #f6ebef;
-  --muted: #c4a9b4;
-  --faint: #ad929e;
-  --line: #3a2530;
-  --line-strong: #aa5e7a;  /* mauve: strong lines (3.8:1 on the cards) */
+  --bg: #05081a;            /* the deep navy night of the reference */
+  --brand-a: #f0b6ea;
+  --brand-b: #c27ee0;
+  --brand-c: #7cacc5;
+  --brand-d: #1f2552;
+  --card: #0c0f27;
+  --card-2: #090c20;
+  --chip: #181b3c;
+  --text: #eef0fb;
+  --muted: #aab0d0;
+  --faint: #9097b8;
+  --line: #1e2347;
+  --line-strong: #4a4f90;
 
-  --accent: #d49a9a;        /* dusty rose: buttons, links, the active tab */
-  --accent-hover: #f2dace;  /* blush */
-  --accent-soft: #4a1830;   /* deep wine */
-  --accent-ink: #f2dace;
-  --on-accent: #3b0720;
+  --accent: #d98be8;        /* orchid: buttons, links, the active tab (dark ink on it: 8.6:1) */
+  --accent-hover: #ecb8f4;
+  --accent-soft: #2a1446;
+  --accent-ink: #f0c7f6;
+  --on-accent: #1a0524;
 
   --danger: #ffaaa2;
-  --danger-soft: #3a1d1d;
+  --danger-soft: #3a1d26;
   --success: #86dcae;
-  --success-soft: #143a2a;
+  --success-soft: #123528;
 
-  --st-new: #2a2e35;      --st-new-ink: #c4c8cf;
-  --st-todo: #2e2547;     --st-todo-ink: #cdb9ff;
-  --st-progress: #4a1830; --st-progress-ink: #f2dace;
-  --st-review: #3a2a12;   --st-review-ink: #f6c681;
-  --st-testing: #14324a;  --st-testing-ink: #9fd3ff;
-  --st-done: #143a2a;     --st-done-ink: #86dcae;
-  --st-blocked: #3a1d1d;  --st-blocked-ink: #ffaaa2;
-  --st-cancelled: #3d1a1a; --st-cancelled-ink: #ff8f85;
+  --st-new: #20243f;      --st-new-ink: #c4c8de;
+  --st-todo: #262250;     --st-todo-ink: #c9bcff;
+  --st-progress: #2a1446; --st-progress-ink: #f0c7f6;
+  --st-review: #362812;   --st-review-ink: #f6c681;
+  --st-testing: #112c4a;  --st-testing-ink: #9fd3ff;
+  --st-done: #113428;     --st-done-ink: #86dcae;
+  --st-blocked: #3a1d26;  --st-blocked-ink: #ffaaa2;
+  --st-cancelled: #3d1a22; --st-cancelled-ink: #ff8f85;
 
-  --av-1: #4a1830; --av-1-ink: #f2dace;
-  --av-2: #143a2a; --av-2-ink: #86dcae;
-  --av-3: #3a2a12; --av-3-ink: #f6c681;
-  --av-4: #3a1d2a; --av-4-ink: #ffb3cf;
-  --av-5: #14324a; --av-5-ink: #9fd3ff;
+  --av-1: #2a1446; --av-1-ink: #f0c7f6;
+  --av-2: #113428; --av-2-ink: #86dcae;
+  --av-3: #16234f; --av-3-ink: #a9bfff;
+  --av-4: #36163d; --av-4-ink: #ffb3ea;
+  --av-5: #112c4a; --av-5-ink: #9fd3ff;
 
-  --shadow: none;
+  --shadow: 0 0 0 1px rgb(255 255 255 / 0.02), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+
+  --gx-bg: #05081a;
   color-scheme: dark;
-}
-
-/* The pages rail on the left (shared/shell/side-rail.tsx, Yasser's reference video, 12 December 2026): a dark pill in
-   the theme's deep colour, in every theme (like the reference's plum rail on a light page), with a thin light edge.
-   The page you are on sits on a glossy ball in the theme's soft colour, lit from the top left, with a small tab beside
-   it on the rail's edge. No live blur: plain gradients, drawn once. */
-.rail {
-  background: linear-gradient(180deg, var(--desk-1) 0%, var(--desk-2) 45%, var(--desk-3) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    inset 0 0 0 1px rgb(255 255 255 / 0.05),
-    0 18px 40px -18px rgb(var(--desk-shadow) / 0.7);
-}
-.rail-ball {
-  background:
-    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 34%),
-    radial-gradient(circle at 50% 60%, var(--hero-tint) 0%, var(--brand-c) 70%, var(--brand-b) 100%);
-  box-shadow:
-    0 6px 14px -4px rgb(0 0 0 / 0.55),
-    inset 0 -3px 6px rgb(0 0 0 / 0.18),
-    0 0 0 3px rgb(255 255 255 / 0.06);
-}
-.rail-tab {
-  background: var(--brand-c);
-  box-shadow: 0 0 8px var(--brand-c);
-}
-.rail-tip {
-  background: var(--desk-3);
-  box-shadow: 0 8px 20px -8px rgb(var(--desk-shadow) / 0.8);
-  animation: rail-tip 0.16s ease-out;
-}
-@keyframes rail-tip {
-  from {
-    opacity: 0;
-    transform: translateX(-4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rail-tip {
-    animation: none;
-  }
 }
 
 /* The CEO's folder cards (features/reports/components/ceo-desk.tsx): dark glass in the brand's wine, in every theme,
@@ -333,10 +308,33 @@
   --shadow-card: var(--shadow);
 }
 
-html,
-body {
+html {
   background: var(--bg);
   color: var(--text);
+}
+/* The body is see-through, so the galaxy sky (a fixed canvas under the page, shared/ui/galaxy) shows between the
+   cards; the page's colour behind it is the html's. */
+body {
+  background: transparent;
+  color: var(--text);
+}
+
+/* The other themes draw the same sky in their own colours. */
+[data-theme] {
+  --gx-bg: var(--bg);
+  --gx-core: var(--brand-d);
+  --gx-mid: var(--brand-b);
+  --gx-rim: var(--brand-c);
+  --gx-twinkle: var(--accent);
+  --gx-flame-a: var(--brand-c);
+  --gx-flame-b: var(--brand-d);
+  --gx-mote: var(--hero-tint);
+  --gx-planet-1: var(--brand-a);
+  --gx-planet-2: var(--brand-b);
+  --gx-planet-3: var(--brand-c);
+  --gx-planet-4: var(--accent);
+  --gx-planet-5: var(--banner-2);
+  --gx-planet-6: var(--banner-3);
 }
 
 body {
@@ -1438,4 +1436,132 @@ form.file-drop[data-dropping] {
   border: 3px solid #fff;
   background: transparent;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+
+/* ── The galaxy frame (shared/shell/app-frame.tsx, shared/ui/galaxy) ──────────────────────────────────────────────
+   The planets are the pages: each one's link sits over its planet (placed every frame), as a round hit area the size
+   of the planet with its name under it. The name shows for the planet in focus and the ones linked to it, for the one
+   under the pointer, and for every planet on the whole map. */
+.galaxy-planet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--r, 16px) * 2);
+  height: calc(var(--r, 16px) * 2);
+  border-radius: 9999px;
+  pointer-events: auto;
+  will-change: transform;
+  outline-offset: 4px;
+}
+.galaxy-planet[data-show="false"] {
+  visibility: hidden;
+}
+.galaxy-planet:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.galaxy-name {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translate(-50%, -3px);
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  opacity: 0;
+  text-shadow: 0 1px 2px var(--bg), 0 0 12px var(--bg), 0 0 18px var(--bg);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+.galaxy-name.is-named {
+  opacity: 0.86;
+  transform: translate(-50%, 0);
+}
+.galaxy-planet:hover .galaxy-name,
+.galaxy-planet:focus-visible .galaxy-name,
+.galaxy-planet[data-here="true"] .galaxy-name {
+  opacity: 1;
+}
+/* The planet you are on: its name a little larger, with a thin rule under it, like a label on a star chart. */
+.galaxy-planet[data-here="true"] .galaxy-name {
+  font-size: 14px;
+  font-weight: 600;
+  padding-bottom: 3px;
+  background: linear-gradient(90deg, transparent, var(--brand-c), transparent) no-repeat bottom / 100% 1px;
+}
+.galaxy-planet[data-sun="true"] .galaxy-name {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--brand-a);
+}
+
+/* The page beside its planet: it starts after the galaxy's part of the screen (galaxyArea in galaxy-sky.tsx), on a
+   veil of the night that comes in softly from the galaxy's side, so the page reads easily and the sky still shows. */
+.galaxy-panel {
+  margin-inline-start: clamp(300px, 30vw, 460px);
+  background: linear-gradient(to right, transparent 0, color-mix(in srgb, var(--bg) 78%, transparent) 90px, color-mix(in srgb, var(--bg) 88%, transparent) 100%);
+}
+[dir="rtl"] .galaxy-panel {
+  background: linear-gradient(to left, transparent 0, color-mix(in srgb, var(--bg) 78%, transparent) 90px, color-mix(in srgb, var(--bg) 88%, transparent) 100%);
+}
+@media (max-width: 767px) {
+  .galaxy-panel,
+  [dir="rtl"] .galaxy-panel {
+    margin-inline-start: 0;
+    padding-top: 34vh;
+    background: linear-gradient(to bottom, transparent 0, transparent calc(34vh - 48px), color-mix(in srgb, var(--bg) 94%, transparent) 34vh);
+  }
+  /* On a phone the controls ride on top of the sky. */
+  .galaxy-panel > .galaxy-top {
+    position: fixed;
+    inset-inline: 0;
+    top: env(safe-area-inset-top);
+  }
+}
+@media print {
+  .galaxy-panel,
+  [dir="rtl"] .galaxy-panel {
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+}
+
+/* The top controls float on the night: a lit orb for "where you are" (it opens the map), and the round controls. */
+.galaxy-orb {
+  color: var(--brand-a);
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.5) 0%, transparent 38%),
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--brand-c) 70%, var(--bg)) 0%, color-mix(in srgb, var(--brand-b) 45%, var(--bg)) 75%, var(--bg) 100%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand-c) 35%, transparent),
+    0 0 22px -4px color-mix(in srgb, var(--brand-b) 70%, transparent);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+.galaxy-where:hover .galaxy-orb,
+.galaxy-where:focus-visible .galaxy-orb {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand-c) 60%, transparent),
+    0 0 30px -2px color-mix(in srgb, var(--brand-b) 90%, transparent);
+}
+.galaxy-where,
+.galaxy-controls {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 35%, transparent);
+}
+.galaxy-back {
+  height: 44px;
+  padding-inline: 22px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--brand-c) 45%, transparent),
+    0 0 30px -6px color-mix(in srgb, var(--brand-b) 80%, transparent);
 }

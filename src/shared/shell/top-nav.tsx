@@ -1,3 +1,4 @@
+import { Orbit } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import type { User } from "@/shared/api/types";
@@ -5,17 +6,13 @@ import { activeNavKey, NAV } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { AccountMenu, type ProfileSlot } from "./account-menu";
 import { HistoryButtons } from "./history-buttons";
-import { Logo } from "./logo";
-import { NavIcon } from "./nav-icons";
 
 /**
- * The floating top bar. Since the pages moved to the rail on the left (side-rail.tsx, 12 December 2026) it says where
- * you are, like the reference: today's date over the page's icon and name. Then search, the bell and the account.
- * On a phone the rail is a bar at the bottom with no logo, so the logo stays here. Back and forward (like Chrome) sit on
- * the bar's left edge in both languages: before the date in English, after the account in Arabic. Not on a phone: it has
- * its own back.
+ * The top of the page (the galaxy design): no bar, the controls float on the night. On the start side the planet you
+ * are on (a small lit orb with the page's name, under today's date); pressing it opens the whole galaxy map. On the
+ * end side search, the bell and the account as round orbs, and back and forward (not on a phone: it has its own back).
  */
-export function TopNav({ user, actions, profile, switches }: { user: User; actions?: React.ReactNode; profile?: ProfileSlot; switches?: React.ReactNode }) {
+export function TopNav({ user, actions, profile, switches, onMap }: { user: User; actions?: React.ReactNode; profile?: ProfileSlot; switches?: React.ReactNode; onMap: () => void }) {
   const { tr, lang } = useFmt();
   const key = activeNavKey(usePathname());
   const page = NAV.find((item) => item.key === key);
@@ -25,27 +22,23 @@ export function TopNav({ user, actions, profile, switches }: { user: User; actio
   );
 
   return (
-    <header className="sticky top-[calc(0.75rem+env(safe-area-inset-top))] z-30 print:hidden mx-3 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line bg-card px-2.5 py-2 shadow-card sm:mx-7">
-      {/* On the smallest phones (320 px) the name gives way to the buttons ("…"), so the bar never pushes the page wide. */}
-      <div className="min-w-0 md:hidden [&_a]:min-w-0 [&_span]:truncate">
-        <Logo />
-      </div>
-      <div className="hidden min-w-0 items-center gap-2 md:flex">
-        {lang === "en" && <HistoryButtons className="border-e border-line pe-1.5" />}
-        <div className="min-w-0 ps-2">
-        <p className="text-xs text-faint">{today}</p>
-        {page && (
-          <p className="flex items-center gap-1.5 text-sm font-semibold">
-            <NavIcon navKey={page.key} size={15} strokeWidth={2} aria-hidden="true" className="text-accent" />
-            <span className="truncate">{tr(page.ar, page.en)}</span>
-          </p>
-        )}
-        </div>
-      </div>
-      <div className="flex items-center gap-1">
+    <header className="galaxy-top sticky top-[env(safe-area-inset-top)] z-30 flex items-center justify-between gap-3 px-3 py-3 sm:px-7 print:hidden">
+      <button type="button" onClick={onMap} className="galaxy-where group flex min-w-0 items-center gap-3 rounded-full py-1 ps-1 pe-4 text-start" title={tr("خريطة المجرة", "Galaxy map")}>
+        <span className="galaxy-orb flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Orbit size={18} strokeWidth={1.6} aria-hidden="true" />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-[11px] tracking-wide text-faint">{today}</span>
+          <span className="block truncate text-sm font-semibold">
+            {page ? tr(page.ar, page.en) : tr("خريطة المجرة", "Galaxy map")}
+            <span className="sr-only"> · {tr("افتح خريطة المجرة", "Open the galaxy map")}</span>
+          </span>
+        </span>
+      </button>
+      <div className="galaxy-controls flex items-center gap-1 rounded-full p-1">
         {actions}
         <AccountMenu user={user} profile={profile} switches={switches} />
-        {lang === "ar" && <HistoryButtons className="hidden border-s border-line ps-1.5 md:flex" />}
+        <HistoryButtons className="hidden border-s border-line ps-1 md:flex" />
       </div>
     </header>
   );
