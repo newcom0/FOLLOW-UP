@@ -78,18 +78,20 @@
      glows, the motes, and the planets' colours. By day the sky is drawn as ink on --gx-bg. */
   --gx-bg: #f4f3fa;
   --gx-core: #2b1e04;
-  --gx-mid: #690e6f;
-  --gx-rim: #a41e8b;
-  --gx-twinkle: #214ad1;
+  --gx-mid: #5a3366;
+  --gx-rim: #8c5c96;
+  --gx-twinkle: #5068a8;
   --gx-flame-a: #7cacc5;
   --gx-flame-b: #c0e8b7;
   --gx-mote: #f6fbee;
-  --gx-planet-1: #690e6f;
-  --gx-planet-2: #a41e8b;
-  --gx-planet-3: #214ad1;
-  --gx-planet-4: #7cacc5;
-  --gx-planet-5: #4a3fb8;
-  --gx-planet-6: #c0e8b7;
+  /* Calm (Yasser: "make it less colourful"): dusty plum, muted mauve, slate blue, steel, dusk indigo and pale sage,
+     close in strength so no planet shouts. */
+  --gx-planet-1: #5e4570;
+  --gx-planet-2: #84668f;
+  --gx-planet-3: #46608c;
+  --gx-planet-4: #8ea2b0;
+  --gx-planet-5: #5b5688;
+  --gx-planet-6: #b4beb2;
 }
 
 .dark {
