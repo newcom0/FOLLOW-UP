@@ -281,7 +281,7 @@ export function GalaxySky({
           const x = Math.round(pl[k * 4]), y = Math.round(pl[k * 4 + 1]), r = Math.round(Math.max(14, pl[k * 4 + 2] + 4));
           place(a, x, y, r);
           // Near the top of the screen its card opens under it instead.
-          const flip = y < 330 ? "true" : "false";
+          const flip = y < 400 ? "true" : "false";
           if (a.dataset.flip !== flip) a.dataset.flip = flip;
           // The page's own moons sit in front of the map's planets (the camera looks at them), and the one under the
           // mouse above its neighbours.
