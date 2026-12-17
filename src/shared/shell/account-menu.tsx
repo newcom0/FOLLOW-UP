@@ -284,7 +284,11 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
                 <Smile size={14} aria-hidden="true" />
                 {tr("الرموز التعبيرية", "Emoji")}
               </span>
-              <div role="group" aria-labelledby={emojiId} className="flex w-44 shrink-0 rounded-full bg-chip/70 p-0.5 dark:bg-chip">
+              <div role="group" aria-labelledby={emojiId} className="flex w-60 shrink-0 rounded-full bg-chip/70 p-0.5 dark:bg-chip">
+                <Segment on={emojiStyle === "apple"} onPick={() => setEmojiStyle("apple")}>
+                  <Emoji emoji="😀" look="apple" className="size-4" />
+                  {tr("آبل", "Apple")}
+                </Segment>
                 <Segment on={emojiStyle === "flat"} onPick={() => setEmojiStyle("flat")}>
                   <Emoji emoji="😀" look="flat" className="size-4" />
                   {tr("مسطّحة", "Flat")}

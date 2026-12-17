@@ -17,6 +17,9 @@ globalThis.localStorage = {
 const { attachmentsMock: api } = await import("@/features/attachments/mock");
 const { setDbForTests, getDb } = await import("@/mock/db");
 const { seed } = await import("@/mock/seed");
+// Loaded here, not inside a test: loading it takes seconds on a busy machine, and a test has 5 (it timed out in the
+// clean copies of 17 December 2026).
+const { monitoringMock: notes } = await import("@/features/monitoring/mock");
 
 // The demo people: 1 CEO, 2 PM, 3 M&E, 4 team leader, 5–7 employees, 8 admin.
 const as = (id: number) => {
@@ -110,7 +113,6 @@ describe("removing", () => {
 // 14 December 2026 (Yasser): "when a monitor sends a request to the CEO she should be able to add a file with it".
 describe("files on monitoring notes and requests", () => {
   it("the monitoring officer's own request carries her file to the CEO; others can't see or add", async () => {
-    const { monitoringMock: notes } = await import("@/features/monitoring/mock");
     as(3);
     const req = await notes.create({ kind: "request", subject: "ميزانية", title: "طلب ميزانية", body: "مرفق الجدول", about: { type: "general" }, send: true });
     const owner = { type: "note" as const, id: req.id };
@@ -123,7 +125,6 @@ describe("files on monitoring notes and requests", () => {
   });
 
   it("an employee's request: his file goes with it; what the monitoring officer adds when sending it on is for the CEO", async () => {
-    const { monitoringMock: notes } = await import("@/features/monitoring/mock");
     as(5);
     const req = await notes.create({ kind: "request", subject: "إجازة", title: "طلب إجازة", body: "أسبوع", about: { type: "general" }, send: true });
     const owner = { type: "note" as const, id: req.id };

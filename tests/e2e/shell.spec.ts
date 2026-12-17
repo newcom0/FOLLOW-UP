@@ -113,13 +113,13 @@ test("the pages rail: on the left on a computer (at the bottom on a phone), the 
   }
 });
 
-test("Appearance has an emoji style: flat by default, 3D when picked, kept after a reload (15 December 2026)", async ({ page }) => {
+test("Appearance has an emoji style: Apple by default, flat or 3D when picked, kept after a reload", async ({ page }) => {
   await signInAs(page, /مصطفى جواد/);
   await page.goto("/chat");
   await page.getByRole("button", { name: /حسابي|مصطفى جواد/ }).first().click();
   const menu = page.getByRole("menu");
   const style = menu.getByRole("group", { name: "الرموز التعبيرية" });
-  await expect(style.getByRole("menuitemradio", { name: /مسطّحة/ })).toHaveAttribute("aria-checked", "true");
+  await expect(style.getByRole("menuitemradio", { name: /آبل/ })).toHaveAttribute("aria-checked", "true");
   await style.getByRole("menuitemradio", { name: /مجسّمة/ }).click();
   await expect(style.getByRole("menuitemradio", { name: /مجسّمة/ })).toHaveAttribute("aria-checked", "true");
   expect(await page.evaluate(() => localStorage.getItem("p3.emoji"))).toBe("3d");
