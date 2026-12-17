@@ -64,7 +64,7 @@ export function ServerRail({
   const tipProps = (label: string) => ({ onMouseEnter: show(label), onMouseLeave: hide, onFocus: show(label), onBlur: hide });
 
   return (
-    <nav aria-label={tr("الخوادم", "Servers")} className="server-rail flex min-h-0 w-[4.5rem] shrink-0 flex-col items-center gap-2 overflow-y-auto py-3 [scrollbar-width:none]">
+    <nav aria-label={tr("الخوادم", "Servers")} className="server-rail relative flex min-h-0 w-[4.5rem] shrink-0 flex-col items-center gap-2 overflow-y-auto py-3 [scrollbar-width:none]">
       <RailItem active={home} unread={false}>
         <Link
           href="/chat"
