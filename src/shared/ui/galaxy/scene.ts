@@ -471,7 +471,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
   hole.frustumCulled = false;
   hole.renderOrder = -1;
   scene.add(hole);
-  const holeState = { spin: 0, glow: 1, last: 0 };
+  const holeState = { spin: 0, glow: 1, last: 0, near: 1 };
 
   // The faint far stars.
   const starCount = coarse ? 700 : 1400;
@@ -1056,11 +1056,17 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       const wantGlow = 1 + (hover >= 0 ? 0.45 : 0) + 0.7 * flying;
       holeState.glow += (wantGlow - holeState.glow) * (still ? 1 : 0.05);
       const phone = cssW < 768;
-      const R = phone ? Math.min(cssW, cssH) * 0.055 : Math.min(cssW, cssH) * 0.085;
+      // Behind an open page the hole steps far back (smaller and faint), so it never sits over the page's buttons and
+      // words; on the map it comes forward again, big and bright.
+      holeState.near += ((view.whole ? 1 : 0) - holeState.near) * (still ? 1 : 0.06);
+      holeU.uFade.value = 0.14 + 0.86 * holeState.near;
+      const R = (phone ? Math.min(cssW, cssH) * 0.055 : Math.min(cssW, cssH) * 0.085) * (0.55 + 0.45 * holeState.near);
       // On the side away from the planets: the top left in Arabic, the top right in English.
       const rtl = document.documentElement.dir === "rtl";
-      const cx = (rtl ? (phone ? 0.18 : 0.16) : phone ? 0.82 : 0.84) * cssW + Math.sin(turnS.yaw) * 0.05 * cssW - view.f[0] * 5;
-      const cy = (phone ? 0.21 : 0.2) * cssH - Math.sin(turnS.pitch) * 0.05 * cssH + view.f[1] * 5;
+      // How far the hole sits from its side edge, as a share of the width (nearer the edge behind a page).
+      const edge = (phone ? 0.18 : 0.16) * (0.3 + 0.7 * holeState.near);
+      const cx = (rtl ? edge : 1 - edge) * cssW + Math.sin(turnS.yaw) * 0.05 * cssW - view.f[0] * 5;
+      const cy = (phone ? 0.21 : 0.2) * (0.25 + 0.75 * holeState.near) * cssH - Math.sin(turnS.pitch) * 0.05 * cssH + view.f[1] * 5;
       holeU.uRes.value.set(cssW * dpr, cssH * dpr);
       holeU.uCenter.value.set(cx * dpr, (cssH - cy) * dpr);
       holeU.uR.value = R * dpr;

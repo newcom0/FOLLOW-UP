@@ -23,6 +23,7 @@ uniform float uTilt;
 uniform float uRoll;
 uniform float uGlow;
 uniform float uOverlay;
+uniform float uFade;
 uniform float uPaper;
 uniform vec3 uInk;
 uniform vec3 uBg;
@@ -126,10 +127,11 @@ void main() {
     // By day: the hole and its disk in ink on the paper.
     // Light enough that the page over it stays easy to read.
     float ia = clamp(max(inHole * 0.5, pow(lum, 1.4) * 0.45), 0.0, 0.5);
+    ia *= uFade;
     gl_FragColor = vec4(uInk * ia, ia);
     return;
   }
-  gl_FragColor = vec4(col, clamp(max(inHole, lum), 0.0, 1.0));
+  gl_FragColor = vec4(col, clamp(max(inHole, lum), 0.0, 1.0)) * uFade;
 }`;
 
 export const HOLE_VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.999, 1.0); }`;
@@ -146,6 +148,8 @@ export function holeUniforms() {
     uRoll: { value: 0.12 },
     uGlow: { value: 1 },
     uOverlay: { value: 0 },
+    /** How much of the hole shows over the sky (1 on the map; faint behind an open page). */
+    uFade: { value: 1 },
     uPaper: { value: 0 },
     uInk: { value: new THREE.Vector3(0.2, 0.1, 0.3) },
     uBg: { value: new THREE.Vector3(0.02, 0.03, 0.1) },

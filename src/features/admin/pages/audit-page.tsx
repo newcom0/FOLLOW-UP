@@ -11,7 +11,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, Input, LoadingBlock, MaybeLink, Pill, Select, Skeleton, useGalaxyMoons, type GalaxyMoon } from "@/shared/ui";
+import { Avatar, Button, Empty, ErrorBox, Input, LoadingBlock, MaybeLink, Pill, Select, Skeleton } from "@/shared/ui";
 import { adminApi } from "../api";
 import { buildDiff, deviceWords, fieldName, parseUserAgent, valueWords } from "../audit-detail";
 import { ACTION_KIND, ACTION_WORDS, KIND_WORDS, targetHref } from "../audit-words";
@@ -30,7 +30,7 @@ const isFailure = (a: AuditAction) => a === "login_failed" || a === "login_locke
  * closes it) with everything about it: who, what, when, from where, what changed, and its context.
  */
 export function AuditPage() {
-  const { tr, lang, dateTime, ago } = useFmt();
+  const { tr, lang, dateTime } = useFmt();
   usePageTitle(tr("سجل العمليات", "Audit log"));
   const me = useUser();
   const allowed = canSeeAudit(me);
@@ -70,40 +70,6 @@ export function AuditPage() {
   const users = useMemo(() => people.data ?? [], [people.data]);
 
   const { openId, open, select, close, closeWith } = useEntryParam();
-
-  // Round the Audit log's planet: the latest lines (with the filters on), each opening its detail panel; failed
-  // sign-ins in red. On the mouse: who, on what, when, from where, and what changed.
-  const moonOf = (e: AuditEntry): GalaxyMoon => {
-    const who = e.actor_id === undefined ? undefined : users.find((u) => u.id === e.actor_id);
-    const whoName = e.actor_id === undefined ? tr("محاولة دخول", "Sign-in attempt") : who ? (lang === "en" && who.name_en ? who.name_en : who.name) : "-";
-    const kindWords = KIND_WORDS[ACTION_KIND[e.action]];
-    const link = new URLSearchParams();
-    for (const [k, v] of Object.entries({ action, kind, actor, ip, q, from, to })) if (v) link.set(k, v);
-    link.set("entry", String(e.id));
-    const note = `${whoName} · ${ago(e.at)}`;
-    const changed = (e.changes ?? []).slice(0, 3).map((c) => `${c.field}: ${c.from ?? "-"} ${tr("←", "→")} ${c.to ?? "-"}`).join(" · ");
-    return {
-      key: String(e.id),
-      label: tr(ACTION_WORDS[e.action].ar, ACTION_WORDS[e.action].en),
-      href: `/audit?${link}`,
-      tone: isFailure(e.action) ? 1 : (KINDS.indexOf(ACTION_KIND[e.action]) + 2) % 6,
-      active: openId === e.id,
-      note,
-      card: {
-        kicker: tr(kindWords.ar, kindWords.en),
-        chips: isFailure(e.action) ? [{ text: tr("دخول فاشل", "Failed sign-in"), tone: "bad" }] : [],
-        rows: [
-          { label: tr("من", "Who"), value: whoName },
-          { label: tr("على", "On"), value: e.target.label },
-          { label: tr("متى", "When"), value: dateTime(e.at) },
-          ...(e.ip ? [{ label: tr("العنوان", "Address"), value: e.ip }] : []),
-        ],
-        text: changed || undefined,
-      },
-      hint: ` ${note}. ${e.target.label}`,
-    };
-  };
-  useGalaxyMoons(entries && allowed ? { label: tr("أحدث العمليات", "Latest actions"), quiet: true, moons: entries.slice(0, 24).map(moonOf) } : null);
 
   if (!allowed) return <Empty title={tr("سجل العمليات للإدارة ومسؤول النظام", "The audit log is for management and the admin")} />;
 
