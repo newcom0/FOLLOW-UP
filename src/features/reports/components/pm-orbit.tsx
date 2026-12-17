@@ -91,7 +91,7 @@ export function PmOrbit({ user, projects }: { user: Pick<User, "id" | "name" | "
         >
           <defs>
             <radialGradient id="orbit-core" cx="38%" cy="32%" r="75%">
-              <stop offset="0" stopColor="#f2dace" />
+              <stop offset="0" stopColor="#e7e2ff" />
               <stop offset="0.45" stopColor="#b96a76" />
               <stop offset="1" stopColor="#4d0a2b" />
             </radialGradient>
@@ -115,7 +115,7 @@ export function PmOrbit({ user, projects }: { user: Pick<User, "id" | "name" | "
             cy={C}
             r={RING}
             fill="none"
-            stroke="#f2dace"
+            stroke="#e7e2ff"
             strokeWidth="4"
             strokeLinecap="round"
             transform={`rotate(-90 ${C} ${C})`}
@@ -139,7 +139,7 @@ export function PmOrbit({ user, projects }: { user: Pick<User, "id" | "name" | "
         </svg>
 
         <div className="orbit-late flex flex-col gap-3">
-          <h2 className="flex items-center gap-3 text-xs font-semibold text-[#f2dace]">
+          <h2 className="flex items-center gap-3 text-xs font-semibold text-[#e7e2ff]">
             {tr("مشاريع قسمك", "Your department's projects")}
             <span aria-hidden="true" className="h-px flex-1 bg-white/25" />
           </h2>
@@ -158,7 +158,7 @@ export function PmOrbit({ user, projects }: { user: Pick<User, "id" | "name" | "
                         {nameOf(p)}
                       </Link>
                       <span aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-white/15">
-                        <span className="block h-full rounded-full bg-[#f2dace]" style={{ width: `${Math.round(p.ratio * 100)}%` }} />
+                        <span className="block h-full rounded-full bg-[#e7e2ff]" style={{ width: `${Math.round(p.ratio * 100)}%` }} />
                       </span>
                     </span>
                     <span dir="ltr" className={`num w-11 text-end text-xs ${late ? "text-[#f4a3b8]" : "text-[#e6d3da]"}`}>

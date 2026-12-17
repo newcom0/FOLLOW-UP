@@ -21,7 +21,7 @@ export interface Moment {
   close: string;
 }
 
-const BALLOON_COLORS = ["#7c0e44", "#aa5e7a", "#d49a9a", "#e7bf6a", "#c9445f", "#f2dace"];
+const BALLOON_COLORS = ["#690e6f", "#a41e8b", "#c27ee0", "#e7bf6a", "#c9445f", "#e7e2ff"];
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -86,14 +86,14 @@ export function CelebrationOverlay({ moment, onClose }: { moment: Moment; onClos
             <Art effect={moment.effect} />
           </span>
         </div>
-        <p className="cel-up text-[13px] font-medium text-[#d49a9a]" style={{ animationDelay: "0.25s" }}>
+        <p className="cel-up text-[13px] font-medium text-[#c27ee0]" style={{ animationDelay: "0.25s" }}>
           {moment.eyebrow}
         </p>
         <h2 id={titleId} dir="auto" className="cel-up text-[28px] leading-tight font-semibold text-[#faf3ef] sm:text-3xl" style={{ animationDelay: "0.35s" }}>
           {moment.title}
         </h2>
         {moment.quote && (
-          <blockquote dir="auto" className="cel-up mt-1 rounded-2xl border border-[#f2dace]/12 bg-white/4 px-4 py-3 text-[15px] leading-relaxed text-[#f2dace]" style={{ animationDelay: "0.45s" }}>
+          <blockquote dir="auto" className="cel-up mt-1 rounded-2xl border border-[#e7e2ff]/12 bg-white/4 px-4 py-3 text-[15px] leading-relaxed text-[#e7e2ff]" style={{ animationDelay: "0.45s" }}>
             «{moment.quote}»
           </blockquote>
         )}
@@ -104,11 +104,11 @@ export function CelebrationOverlay({ moment, onClose }: { moment: Moment; onClos
         )}
         {moment.from && (
           <p className="cel-up flex items-center justify-center gap-2 text-sm text-[#e6d3da]" style={{ animationDelay: "0.55s" }}>
-            <span aria-hidden="true" className="h-px w-6 bg-[#d49a9a]/50" />
+            <span aria-hidden="true" className="h-px w-6 bg-[#c27ee0]/50" />
             <span>
               <b className="font-semibold text-[#faf3ef]">{moment.from.name}</b> · {moment.from.role}
             </span>
-            <span aria-hidden="true" className="h-px w-6 bg-[#d49a9a]/50" />
+            <span aria-hidden="true" className="h-px w-6 bg-[#c27ee0]/50" />
           </p>
         )}
         <div className="cel-up mt-2 flex flex-wrap items-center justify-center gap-2" style={{ animationDelay: "0.65s" }}>
@@ -116,7 +116,7 @@ export function CelebrationOverlay({ moment, onClose }: { moment: Moment; onClos
             <Link
               href={moment.action.href}
               onClick={onClose}
-              className="inline-flex h-11 items-center rounded-full border border-[#f2dace]/25 px-5 text-sm font-medium text-[#f2dace] transition-colors hover:border-[#f2dace]/60 hover:bg-white/5"
+              className="inline-flex h-11 items-center rounded-full border border-[#e7e2ff]/25 px-5 text-sm font-medium text-[#e7e2ff] transition-colors hover:border-[#e7e2ff]/60 hover:bg-white/5"
             >
               {moment.action.label}
             </Link>
@@ -125,7 +125,7 @@ export function CelebrationOverlay({ moment, onClose }: { moment: Moment; onClos
             type="button"
             ref={thanks}
             onClick={onClose}
-            className="inline-flex h-11 min-w-32 items-center justify-center rounded-full bg-[#f2dace] px-6 text-sm font-semibold text-[#3b0720] shadow-[0_8px_24px_-8px_rgba(242,218,206,0.6)] transition-colors hover:bg-white"
+            className="inline-flex h-11 min-w-32 items-center justify-center rounded-full bg-[#e7e2ff] px-6 text-sm font-semibold text-[#1a0524] shadow-[0_8px_24px_-8px_rgba(242,218,206,0.6)] transition-colors hover:bg-white"
           >
             {moment.close}
           </button>

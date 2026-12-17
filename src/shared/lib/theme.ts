@@ -22,12 +22,13 @@ interface Swatch {
 export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; aboutEn: string; light: Swatch; dark: Swatch; special?: true }[] = [
   {
     key: "wine",
-    ar: "عنّابي",
-    en: "Wine",
-    aboutAr: "ألوان المنصة الأصلية: عنّابي دافئ ووردي هادئ.",
-    aboutEn: "The platform's own colours: warm wine and soft rose.",
-    light: { bg: "#f9f7f4", card: "#ffffff", chip: "#f2dace", text: "#2a1620", accent: "#7c0e44", onAccent: "#ffffff" },
-    dark: { bg: "#170d12", card: "#22141b", chip: "#33202a", text: "#f6ebef", accent: "#d49a9a", onAccent: "#3b0720" },
+    // The key stays "wine" (it is saved in each browser); since 17 December 2026 it is the galaxy.
+    ar: "المجرّة",
+    en: "Galaxy",
+    aboutAr: "ألوان المنصة: ليل أزرق عميق، بنفسجي وأرجواني، وأزرق جليدي.",
+    aboutEn: "The platform's own colours: a deep navy night, violet and magenta, and ice blue.",
+    light: { bg: "#f4f3fa", card: "#ffffff", chip: "#ebe7f6", text: "#140f26", accent: "#690e6f", onAccent: "#ffffff" },
+    dark: { bg: "#05081a", card: "#0c0f27", chip: "#181b3c", text: "#eef0fb", accent: "#d98be8", onAccent: "#1a0524" },
   },
   {
     key: "teal",

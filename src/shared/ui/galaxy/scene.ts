@@ -60,6 +60,8 @@ export interface SkyView {
   whole: boolean;
   area: { x: number; y: number; w: number; h: number };
   screen: { w: number; h: number };
+  /** The camera's distance, when it is set rather than fitted. */
+  distance?: number;
 }
 
 export interface Sky {
@@ -281,9 +283,12 @@ void main() {
   vec3 base = mix(vColA, vColB, band * 0.75);
   vec3 col;
   if (vSun > 0.5) {
-    // The sun in the middle (the company) gives its own light.
-    float core = pow(n.z, 0.6);
-    col = mix(vColB, vec3(1.0), 0.2 * core) * (0.55 + 0.3 * core) + base * 0.12;
+    // The sun in the middle (the company) gives its own light: bright in the middle, darker and bluer at the rim,
+    // with slow currents on its face.
+    float core = pow(n.z, 0.8);
+    float flow = 0.5 + 0.5 * sin(n.x * 9.0 + sin(n.y * 7.0 + uTime * 0.25) * 1.6 + uTime * 0.1);
+    vec3 face = mix(vColA * 0.55, vColB, core);
+    col = face * (0.45 + 0.5 * core) * (0.92 + 0.12 * flow);
   } else {
     base = mix(base, uBg + 0.08, 0.28 - 0.18 * vLit);
     col = base * (0.05 + (0.75 + 0.35 * vLit) * lit);
@@ -690,7 +695,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     const H = v.screen.h;
     const halfW = Math.max(60, v.area.w / 2 - 40);
     const halfH = Math.max(60, v.area.h / 2 - 50);
-    const d = Math.min(22, Math.max(4.5, (across * H) / (2 * tan * halfW), (along * H) / (2 * tan * halfH)));
+    const d = v.distance ?? Math.min(22, Math.max(4.5, (across * H) / (2 * tan * halfW), (along * H) / (2 * tan * halfH)));
     return {
       f: target,
       d,

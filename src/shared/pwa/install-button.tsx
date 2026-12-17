@@ -114,7 +114,7 @@ export function InstallButton({ className }: { className?: string }) {
         {guide && (
           <div className="flex flex-col gap-5">
             <div className="flex items-center gap-3 rounded-xl bg-accent-soft/60 p-3">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#7c0e44]">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#690e6f]">
                 <BrandMark on="accent" className="size-9" />
               </span>
               <span className="flex min-w-0 flex-col">

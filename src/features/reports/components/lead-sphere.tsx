@@ -66,7 +66,7 @@ export function LeadSphere({ user, shares, team, href }: { user: Pick<User, "nam
             </p>
           </div>
           <div className="sphere-late flex flex-col gap-4">
-            <h2 className="flex items-center gap-3 text-xs font-semibold text-[#f2dace]">
+            <h2 className="flex items-center gap-3 text-xs font-semibold text-[#e7e2ff]">
               {tr("توزيع مهام الفريق", "How the team's tasks split")}
               <span aria-hidden="true" className="h-px flex-1 bg-white/25" />
             </h2>
@@ -105,7 +105,7 @@ export function LeadSphere({ user, shares, team, href }: { user: Pick<User, "nam
           </defs>
           <circle cx="160" cy="160" r="150" fill="url(#sphere-glass)" stroke="#fff" strokeOpacity="0.24" />
           {/* The bowl: its inside and back rim first, then the small spheres, then its front (which hides their feet). */}
-          <ellipse cx="160" cy="178" rx="124" ry="34" fill="#150a11" stroke="#d49a9a" strokeWidth="2.5" />
+          <ellipse cx="160" cy="178" rx="124" ry="34" fill="#150a11" stroke="#c27ee0" strokeWidth="2.5" />
           {ranked.map((p, i) =>
             p.value > 0 ? (
               <circle
@@ -120,7 +120,7 @@ export function LeadSphere({ user, shares, team, href }: { user: Pick<User, "nam
             ) : null,
           )}
           <path d="M36 178 A124 34 0 0 0 284 178 A124 124 0 0 1 36 178 Z" fill="url(#sphere-bowl)" fillOpacity="0.94" />
-          <path d="M36 178 A124 34 0 0 0 284 178" fill="none" stroke="#d49a9a" strokeWidth="2.5" />
+          <path d="M36 178 A124 34 0 0 0 284 178" fill="none" stroke="#c27ee0" strokeWidth="2.5" />
           {/* The closed sphere, which clears when the page opens. It stays closed while the team has no tasks. */}
           <circle className={shares.total ? "sphere-cover" : undefined} cx="160" cy="160" r="150" fill="url(#sphere-cover)" stroke="#fff" strokeOpacity="0.3" />
         </svg>

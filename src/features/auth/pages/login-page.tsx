@@ -9,11 +9,9 @@ import { setSession, useSession } from "@/shared/lib/session";
 import { useReleaseHold } from "@/shared/lib/started";
 import { Logo } from "@/shared/shell";
 import { BRAND } from "@/shared/lib/brand";
-import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Field, Frost, Input, LightThreads, Reveal, errorText } from "@/shared/ui";
+import { Avatar, Button, Field, GalaxyBackdrop, Input, errorText } from "@/shared/ui";
 import { InstallButton } from "@/shared/pwa";
 import { authApi } from "../api";
-import { FlowPlate, FlowWindow, HistoryPreview, IntroRing, SprintMeter, WeekPreview, type IntroState } from "../components/front-door";
 import { safeNext } from "../safe-next";
 
 interface Demo {
@@ -49,9 +47,6 @@ export function LoginPage() {
   const router = useRouter();
   const session = useSession();
   const demo = useDemoAccounts();
-  const logoRef = useRef<HTMLSpanElement>(null);
-  // Where the intro ring is: the threads of light wait for it to land before they drop, and the logo answers it.
-  const [intro, setIntro] = useState<IntroState>("wait");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,19 +93,15 @@ export function LoginPage() {
   if (session && !busy) return null;
 
   return (
-    // The front door (19 November 2026): the ring counts the page in and folds into the logo, a bundle of fine threads of
-    // light turns round a bright knot beside the text and winds down the page behind the content (its ends drop as you
-    // scroll), a glass window shows a live task in the hero, a plate opens out of the logo mid-page, and the sections
-    // settle into focus. Signing in is always right at the top. Motion is decoration only (see front-door.tsx).
+    // The front door (the galaxy design, 17 December 2026): the night sky of ringed planets with the sun (the company)
+    // in its ring on the end side, and on the start side the promise, the sign-in card and the demo accounts. Signing in
+    // is always right at the top. The sky is decoration only (shared/ui/galaxy).
     <main className="front-door relative min-h-dvh overflow-clip">
-      <IntroRing target={logoRef} onState={setIntro} />
-      <LightThreads start={intro === "none" || intro === "landed"} />
+      <GalaxyBackdrop />
       <div className="relative z-10">
 
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-6 sm:px-8">
-        <span ref={logoRef} className={cn("inline-block rounded-xl", intro === "landed" && "logo-land")}>
-          <Logo />
-        </span>
+        <Logo />
         <span className="flex items-center gap-1">
           {/* Install the app, before signing in too (the account menu offers it after). */}
           <InstallButton />
@@ -120,17 +111,16 @@ export function LoginPage() {
         </span>
       </header>
 
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-10 pb-20 sm:px-8 lg:grid-cols-[minmax(0,440px)_1fr] lg:items-start lg:pt-16">
-        <div data-threads="text" className="settle flex flex-col gap-6">
+      <section className="mx-auto grid w-full max-w-6xl gap-12 px-4 pt-[38vh] pb-20 sm:px-8 lg:grid-cols-2 lg:pt-16">
+        <div className="settle flex max-w-[440px] flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <span className="w-fit rounded-full border border-line bg-card/60 px-3 py-1 text-xs text-muted">{tr("منصة الشركة الداخلية", "The company's own platform")}</span>
+            <span className="galaxy-kicker w-fit text-xs tracking-[0.18em] text-(--brand-c) uppercase">{tr("منصة الشركة الداخلية", "The company's own platform")}</span>
             <h1 className="text-4xl leading-tight font-semibold sm:text-5xl">
-              {tr("كل مشروع وكل مهمة،", "Every project and task,")} <span className="text-accent">{tr("في مكان واحد.", "in one place.")}</span>
+              {tr("كل مشروع وكل مهمة،", "Every project and task,")} <span className="galaxy-ink">{tr("كوكبٌ في مجرّة واحدة.", "a planet in one galaxy.")}</span>
             </h1>
-            <p className="text-muted">{tr("المهام والدورات والمحادثات والتقارير وتقييم الأداء، لكل فريق في الشركة.", "Tasks, sprints, chat, reports and reviews, for every team in the company.")}</p>
+            <p className="text-muted">{tr("المهام والدورات والمحادثات والتقارير وتقييم الأداء، لكل فريق في الشركة، مترابطة كالنجوم.", "Tasks, sprints, chat, reports and reviews, for every team in the company, linked like stars.")}</p>
           </div>
-            <div className="relative isolate rounded-2xl border border-line bg-card/95 p-6 shadow-card [--frost-tint:rgb(34_20_27/0.8)] sm:p-8">
-              <Frost />
+            <div className="galaxy-glass relative rounded-2xl p-6 sm:p-8">
               <h2 className="text-2xl font-semibold">{tr("تسجيل الدخول", "Sign in")}</h2>
               <p className="mt-1 text-sm text-muted">{tr("استخدم حسابك في الشركة.", "Use your company account.")}</p>
 
@@ -184,7 +174,7 @@ export function LoginPage() {
                 <div className="mb-3 h-5" />
                 <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <li key={i} className="h-15 rounded-xl border border-line bg-card/60" />
+                    <li key={i} className="galaxy-glass h-15 rounded-xl" />
                   ))}
                 </ul>
               </div>
@@ -201,7 +191,7 @@ export function LoginPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => signIn(d.email, demo.password)}
-                        className="flex h-15 w-full items-center gap-3 rounded-xl border border-line bg-card px-3 text-start transition-colors hover:border-accent"
+                        className="galaxy-glass flex h-15 w-full items-center gap-3 rounded-xl px-3 text-start transition-shadow hover:shadow-[inset_0_0_0_1px_var(--accent)]"
                       >
                         <Avatar user={d} />
                         <span className="flex min-w-0 flex-col">
@@ -215,41 +205,9 @@ export function LoginPage() {
               </section>
             )}
         </div>
-        <div className="flex justify-center lg:justify-end">
-          <div data-threads="window" className="w-full max-w-[520px] lg:mt-6">
-            <FlowWindow />
-          </div>
-        </div>
       </section>
 
-      <FlowPlate />
-
-      {/* The cards are frosted glass: the threads of light sweep behind them. */}
-      <section
-        data-threads="grid"
-        aria-label={tr("نظرة على المنصة", "A look at the platform")}
-        className="mx-auto grid w-full max-w-6xl gap-5 px-4 pt-10 pb-28 sm:px-8 md:grid-cols-2"
-      >
-        <WeekPreview />
-        <HistoryPreview />
-        <SprintMeter />
-        <Reveal as="section" delay={140} className="relative isolate flex flex-col justify-center gap-4 rounded-3xl border border-line bg-accent-soft p-6 [--frost-tint:rgb(74_24_48/0.72)]">
-          <Frost />
-          <h3 className="text-2xl font-semibold">{tr("جاهز لبدء يومك؟", "Ready to start your day?")}</h3>
-          <p className="text-muted">{tr("سجّل الدخول بحسابك في الشركة.", "Sign in with your company account.")}</p>
-          <Button
-            className="h-11 w-fit"
-            onClick={() => {
-              window.scrollTo({ top: 0, behavior: "smooth" });
-              document.getElementById("identifier")?.focus({ preventScroll: true });
-            }}
-          >
-            {tr("إلى تسجيل الدخول", "Go to sign in")}
-          </Button>
-        </Reveal>
-      </section>
-
-      <footer className="border-t border-line px-4 py-6 text-center text-xs text-faint">{tr(BRAND.ar, BRAND.en)}</footer>
+      <footer className="px-4 py-6 text-center text-xs text-faint">{tr(BRAND.ar, BRAND.en)}</footer>
       </div>
     </main>
   );

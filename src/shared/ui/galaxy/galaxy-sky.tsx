@@ -14,11 +14,14 @@ export interface GalaxyItem {
   parent: string | null;
 }
 
-/** The theme's colour for the sky (CSS variables --gx-*), as 0–1 numbers. */
-function readColors(): SkyColors {
+/**
+ * The theme's colour for the sky (CSS variables --gx-*, as the canvas's own place in the page sees them), as 0–1
+ * numbers. A part of the page that is always night (the sign-in page's .front-door) draws the night sky.
+ */
+function readColors(el: HTMLElement): SkyColors {
   const probe = document.createElement("i");
   probe.style.display = "none";
-  document.body.appendChild(probe);
+  (el.parentElement ?? document.body).appendChild(probe);
   const read = (name: string): Rgb => {
     probe.style.color = `var(${name})`;
     const m = getComputedStyle(probe).color.match(/[\d.]+/g) ?? ["0", "0", "0"];
@@ -34,7 +37,7 @@ function readColors(): SkyColors {
     flameB: read("--gx-flame-b"),
     mote: read("--gx-mote"),
     planets: [1, 2, 3, 4, 5, 6].map((i) => read(`--gx-planet-${i}`)),
-    light: !document.documentElement.classList.contains("dark"),
+    light: !el.closest(".front-door") && !document.documentElement.classList.contains("dark"),
   };
   probe.remove();
   return c;
@@ -54,7 +57,7 @@ function viewFor(i: number, whole: boolean): SkyView {
   const screen = { w, h };
   if (whole) return { focus: i, whole: true, area: { x: 0, y: 60, w, h: h - 140 }, screen };
   const a = galaxyArea(w, h);
-  if (a.phone) return { focus: i, whole: false, area: { x: 0, y: 64, w, h: a.height - 64 }, screen };
+  if (a.phone) return { focus: i, whole: false, area: { x: 0, y: 92, w, h: a.height - 92 }, screen };
   const rtl = document.documentElement.dir === "rtl";
   return { focus: i, whole: false, area: { x: rtl ? w - a.width : 0, y: 0, w: a.width, h }, screen };
 }
@@ -125,7 +128,7 @@ export function GalaxySky({
     const sk = s;
     sky.current = sk;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    sk.setColors(readColors());
+    sk.setColors(readColors(el));
     sk.resize();
     // The first view: from the whole map, the camera flies in to the page you opened.
     sk.setView(viewFor(0, true), false);
@@ -138,7 +141,7 @@ export function GalaxySky({
       links.current.forEach((a, k) => {
         if (!a) return;
         const x = pl[k * 4], y = pl[k * 4 + 1], r = Math.max(14, pl[k * 4 + 2]), front = pl[k * 4 + 3] > 0;
-        const inArea = whole || (area.phone ? y < area.height - 10 : rtl ? x > window.innerWidth - area.width + 10 : x < area.width - 10);
+        const inArea = whole || (area.phone ? y > 86 && y < area.height - 10 : rtl ? x > window.innerWidth - area.width + 10 : x < area.width - 10);
         const show = front && inArea;
         a.style.transform = `translate(${x - r}px, ${y - r}px)`;
         a.style.setProperty("--r", `${r}px`);
@@ -162,7 +165,7 @@ export function GalaxySky({
       if (still.matches) drawStill();
     };
     const themeWatch = new MutationObserver(() => {
-      sk.setColors(readColors());
+      sk.setColors(readColors(el));
       if (still.matches) drawStill();
     });
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
@@ -264,4 +267,71 @@ export function GalaxySky({
       </nav>
     </>
   );
+}
+
+const SUN_ONLY: SkyNode[] = [{ key: "sun", parent: null }];
+
+/**
+ * The galaxy without its page planets (the sign-in page): the sun in its ring on the end side of the screen, the
+ * reference's ringed sky round it, the motes drifting past. Decoration only.
+ */
+export function GalaxyBackdrop() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    const coarse = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+    let s: Sky | null = null;
+    try {
+      s = createSky(el, { stars: coarse ? 60000 : 160000, maxDpr: coarse ? 1.5 : 2, nodes: SUN_ONLY });
+    } catch {
+      s = null;
+    }
+    if (!s) return;
+    const sk = s;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const view = (): SkyView => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const rtl = document.documentElement.dir === "rtl";
+      // Beside the sign-in form on a wide screen (on its end side), above it on a phone.
+      const area = w >= 1024 ? { x: rtl ? 0 : w / 2, y: 0, w: w / 2, h } : { x: 0, y: 0, w, h: h * 0.5 };
+      return { focus: 0, whole: true, area, screen: { w, h }, distance: 8 };
+    };
+    sk.setColors(readColors(el));
+    sk.resize();
+    sk.setView(view(), false);
+    let raf = 0;
+    const loop = (now: number) => {
+      sk.frame(now);
+      raf = requestAnimationFrame(loop);
+    };
+    const run = () => {
+      cancelAnimationFrame(raf);
+      if (still.matches) sk.frame(performance.now(), true);
+      else raf = requestAnimationFrame(loop);
+    };
+    const onResize = () => {
+      sk.resize();
+      sk.setView(view(), false);
+      if (still.matches) sk.frame(performance.now(), true);
+    };
+    const themeWatch = new MutationObserver(() => {
+      sk.setColors(readColors(el));
+      sk.setView(view(), false);
+      if (still.matches) sk.frame(performance.now(), true);
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "dir"] });
+    window.addEventListener("resize", onResize);
+    still.addEventListener("change", run);
+    run();
+    return () => {
+      cancelAnimationFrame(raf);
+      themeWatch.disconnect();
+      window.removeEventListener("resize", onResize);
+      still.removeEventListener("change", run);
+      sk.destroy();
+    };
+  }, []);
+  return <canvas ref={canvas} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 block h-dvh w-screen" />;
 }

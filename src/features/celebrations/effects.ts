@@ -5,8 +5,8 @@
 
 export type Effect = "good" | "big" | "birthday" | "birthday-today" | "birthday-soon" | "welcome" | "welcome-day" | "special";
 
-const COLORS = ["#7c0e44", "#aa5e7a", "#d49a9a", "#f2dace", "#e7bf6a", "#faf3ef", "#c9445f"];
-const SPARKS = ["#f7d88a", "#ffd1dc", "#f2dace", "#ffffff", "#e7bf6a", "#ff9fb5"];
+const COLORS = ["#690e6f", "#a41e8b", "#c27ee0", "#e7e2ff", "#e7bf6a", "#faf3ef", "#c9445f"];
+const SPARKS = ["#f7d88a", "#ffd1dc", "#e7e2ff", "#ffffff", "#e7bf6a", "#ff9fb5"];
 
 interface Bit {
   x: number;
@@ -159,10 +159,10 @@ export function startEffect(canvas: HTMLCanvasElement, effect: Effect): () => vo
     // The first day (and the last): confetti from both corners, then a soft shower.
     cannon("start", 80);
     cannon("end", 80);
-    later(800, () => rain(90, ["#7c0e44", "#d49a9a", "#f2dace", "#e7bf6a", "#faf3ef"]));
+    later(800, () => rain(90, ["#690e6f", "#c27ee0", "#e7e2ff", "#e7bf6a", "#faf3ef"]));
   } else {
     // A week before: a light shower only.
-    rain(55, ["#d49a9a", "#f2dace", "#e7bf6a", "#aa5e7a"]);
+    rain(55, ["#c27ee0", "#e7e2ff", "#e7bf6a", "#a41e8b"]);
   }
 
   let frame = 0;

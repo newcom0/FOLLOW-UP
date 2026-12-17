@@ -34,9 +34,9 @@ export function BrandMark({
   const at = (i: number) => (animated ? ({ "--i": i } as React.CSSProperties) : undefined);
   const c =
     on === "accent"
-      ? { a: "#f2dace", b: "#d49a9a", c: "#c07a92", d: "#5c0a32" }
+      ? { a: "#e7e2ff", b: "#c27ee0", c: "#c07a92", d: "#5c0a32" }
       : on === "light"
-        ? { a: "#7c0e44", b: "#aa5e7a", c: "#d49a9a", d: "#f2dace" }
+        ? { a: "#690e6f", b: "#a41e8b", c: "#c27ee0", d: "#e7e2ff" }
         : { a: "var(--brand-a)", b: "var(--brand-b)", c: "var(--brand-c)", d: "var(--brand-d)" };
   return (
     <svg viewBox="0 0 64 64" className={cn("shrink-0", animated && "brand-anim", className)} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>

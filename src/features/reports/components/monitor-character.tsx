@@ -13,7 +13,7 @@ function Layer({ className, children }: { className?: string; children: ReactNod
   );
 }
 
-const SLEEVE = { fill: "url(#mc-sleeve)", stroke: "#D49A9A", strokeOpacity: 0.7, strokeWidth: 1 };
+const SLEEVE = { fill: "url(#mc-sleeve)", stroke: "#c27ee0", strokeOpacity: 0.7, strokeWidth: 1 };
 const RIM = { fill: "#FFE1E8", opacity: 0.75 };
 const LINE = { fill: "none", strokeLinecap: "round" } as const;
 
@@ -107,7 +107,7 @@ export function MonitorCharacter({ className }: { className?: string }) {
           {/* The blush top: almost white in the light, dusty rose in the folds. */}
           <radialGradient id="mc-top" cx="0.38" cy="0.12" r="0.95">
             <stop offset="0" stopColor="#FFF6F1" />
-            <stop offset="0.45" stopColor="#F2DACE" />
+            <stop offset="0.45" stopColor="#e7e2ff" />
             <stop offset="1" stopColor="#D6A39E" />
           </radialGradient>
           <linearGradient id="mc-sleeve" x1="0" y1="0" x2="1" y2="1">
@@ -121,7 +121,7 @@ export function MonitorCharacter({ className }: { className?: string }) {
           </linearGradient>
           <linearGradient id="mc-scarf" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#A8396E" />
-            <stop offset="0.5" stopColor="#7C0E44" />
+            <stop offset="0.5" stopColor="#690e6f" />
             <stop offset="1" stopColor="#540729" />
           </linearGradient>
           <radialGradient id="mc-cheek">
@@ -142,9 +142,9 @@ export function MonitorCharacter({ className }: { className?: string }) {
             <stop offset="1" stopColor="#F6E3E8" />
           </linearGradient>
           <radialGradient id="mc-glow">
-            <stop offset="0" stopColor="#F2DACE" stopOpacity="0.42" />
-            <stop offset="0.6" stopColor="#D49A9A" stopOpacity="0.12" />
-            <stop offset="1" stopColor="#D49A9A" stopOpacity="0" />
+            <stop offset="0" stopColor="#e7e2ff" stopOpacity="0.42" />
+            <stop offset="0.6" stopColor="#c27ee0" stopOpacity="0.12" />
+            <stop offset="1" stopColor="#c27ee0" stopOpacity="0" />
           </radialGradient>
           <clipPath id="mc-eye-clip">
             <ellipse cx="76" cy="78.4" rx="7.2" ry="8" />
@@ -173,8 +173,8 @@ export function MonitorCharacter({ className }: { className?: string }) {
           <g className="mc-hit">
             <use href="#mc-torso-shape" {...RIM} transform="translate(1.6 -1.4)" />
             <use href="#mc-torso-shape" fill="url(#mc-top)" />
-            <path d="M58 146Q63 162 60 182" {...LINE} stroke="#D49A9A" strokeOpacity="0.55" strokeWidth="1.4" />
-            <path d="M124 146Q119 162 122 182" {...LINE} stroke="#D49A9A" strokeOpacity="0.45" strokeWidth="1.4" />
+            <path d="M58 146Q63 162 60 182" {...LINE} stroke="#c27ee0" strokeOpacity="0.55" strokeWidth="1.4" />
+            <path d="M124 146Q119 162 122 182" {...LINE} stroke="#c27ee0" strokeOpacity="0.45" strokeWidth="1.4" />
             <path d="M82 100C82 108 81 116 80 124H100C99 116 98 108 98 100Z" fill="url(#mc-neck)" />
             <g transform="translate(0 -3)">
               <path d="M70 118C78 128 102 128 110 118C116 122 116 132 108 136C98 142 82 142 72 136C64 132 64 122 70 118Z" fill="url(#mc-scarf)" />
@@ -184,7 +184,7 @@ export function MonitorCharacter({ className }: { className?: string }) {
               <path d="M80 138C83 148 86 155 85 164L92 161C91 152 88 145 84 137Z" fill="#62082F" />
               <ellipse cx="78" cy="137" rx="6.5" ry="5" fill="#6E0B3B" />
               <ellipse cx="76.5" cy="135.5" rx="2.6" ry="1.6" fill="#B34A7C" opacity="0.8" />
-              <g fill="#D49A9A" opacity="0.8">
+              <g fill="#c27ee0" opacity="0.8">
                 <circle cx="88" cy="131" r="1" />
                 <circle cx="99" cy="130" r="1" />
                 <circle cx="106" cy="125" r="1" />
@@ -199,12 +199,12 @@ export function MonitorCharacter({ className }: { className?: string }) {
               <rect x="72.5" y="142.5" width="51" height="35" rx="4.5" fill="none" stroke="#B07890" strokeOpacity="0.6" />
               <rect x="75.5" y="145.5" width="45" height="29" rx="2.5" fill="url(#mc-screen)" />
               <rect x="79" y="148.5" width="13" height="2" rx="1" fill="#E7C9D1" />
-              <rect x="80" y="163" width="5" height="8" rx="1" fill="#D49A9A" />
-              <rect x="88" y="159" width="5" height="12" rx="1" fill="#AA5E7A" />
-              <rect x="96" y="161" width="5" height="10" rx="1" fill="#D49A9A" />
-              <rect x="104" y="156" width="5" height="15" rx="1" fill="#7C0E44" />
-              <polyline points="80,158 90,154 99,156 113,149" {...LINE} stroke="#AA5E7A" strokeWidth="1.2" strokeLinejoin="round" />
-              <circle cx="113" cy="149" r="1.7" fill="#7C0E44" />
+              <rect x="80" y="163" width="5" height="8" rx="1" fill="#c27ee0" />
+              <rect x="88" y="159" width="5" height="12" rx="1" fill="#a41e8b" />
+              <rect x="96" y="161" width="5" height="10" rx="1" fill="#c27ee0" />
+              <rect x="104" y="156" width="5" height="15" rx="1" fill="#690e6f" />
+              <polyline points="80,158 90,154 99,156 113,149" {...LINE} stroke="#a41e8b" strokeWidth="1.2" strokeLinejoin="round" />
+              <circle cx="113" cy="149" r="1.7" fill="#690e6f" />
             </g>
             <path d="M121 151.5C117.5 152.5 116.5 156 118 158.5C120.5 158.5 122.5 156 122 153Z" fill="url(#mc-skin-hand)" />
           </g>
@@ -229,7 +229,7 @@ export function MonitorCharacter({ className }: { className?: string }) {
             <g className="mc-hit">
               <use href="#mc-hair-shape" {...RIM} transform="translate(1.6 -1.4)" />
               <use href="#mc-hair-shape" fill="url(#mc-hair)" />
-              <ellipse cx="119" cy="29" rx="4.2" ry="5.2" fill="#AA5E7A" transform="rotate(28 119 29)" />
+              <ellipse cx="119" cy="29" rx="4.2" ry="5.2" fill="#a41e8b" transform="rotate(28 119 29)" />
               <ellipse cx="118" cy="27.5" rx="1.6" ry="2.2" fill="#E3A9BC" transform="rotate(28 118 27.5)" />
               <ellipse cx="55.5" cy="81" rx="5.5" ry="7" fill="url(#mc-skin-hand)" />
               <ellipse cx="124.5" cy="81" rx="5.5" ry="7" fill="url(#mc-skin-hand)" />
@@ -327,14 +327,14 @@ export function MonitorCharacter({ className }: { className?: string }) {
           <Layer>
             {/* The upper arm: a soft sleeve from the shoulder (on the edge of her top, not under the scarf) to the elbow,
                 outlined like the top. */}
-            <path d="M47 141L27 162" {...LINE} stroke="#D49A9A" strokeOpacity="0.75" strokeWidth="14" />
+            <path d="M47 141L27 162" {...LINE} stroke="#c27ee0" strokeOpacity="0.75" strokeWidth="14" />
             <path d="M47 141L27 162" {...LINE} stroke="url(#mc-sleeve-arm)" strokeWidth="12.4" />
             <path d="M43 141Q37 147 32 153" {...LINE} stroke="#FFF6F1" strokeOpacity="0.55" strokeWidth="2" />
           </Layer>
           <div className="mc-stack mc-forearm">
             <Layer>
               {/* The forearm in its sleeve, up to a cuff at the wrist. */}
-              <path d="M27 162L23 131" {...LINE} stroke="#D49A9A" strokeOpacity="0.75" strokeWidth="12" />
+              <path d="M27 162L23 131" {...LINE} stroke="#c27ee0" strokeOpacity="0.75" strokeWidth="12" />
               <path d="M27 162L23 131" {...LINE} stroke="url(#mc-sleeve-arm)" strokeWidth="10.4" />
               <path d="M23.6 134L22.6 127.5" stroke="#E7BBB4" strokeWidth="11.6" strokeLinecap="round" />
               <path d="M18 132.5Q23 134.5 28.4 132" {...LINE} stroke="#C98C8C" strokeOpacity="0.7" strokeWidth="1" />

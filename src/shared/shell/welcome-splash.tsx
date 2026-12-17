@@ -81,13 +81,13 @@ export function WelcomeSplash() {
           {roleName(user, lang)} · {day(today())}
         </p>
         {birthday && (
-          <p className="welcome-line inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-sm font-medium text-[#f2dace]" style={{ animationDelay: "0.55s" }}>
-            <Cake size={15} className="text-[#d49a9a]" />
+          <p className="welcome-line inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-sm font-medium text-[#e7e2ff]" style={{ animationDelay: "0.55s" }}>
+            <Cake size={15} className="text-[#c27ee0]" />
             {tr("عيد ميلاد سعيد", "Happy birthday")}
           </p>
         )}
         <span className="welcome-bar mt-2 h-1 w-24 overflow-hidden rounded-full bg-white/15">
-          <span className="block h-full rounded-full bg-[#d49a9a]" />
+          <span className="block h-full rounded-full bg-[#c27ee0]" />
         </span>
       </div>
     </div>
