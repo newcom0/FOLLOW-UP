@@ -26,14 +26,18 @@ describe("emoji drawn as pictures", () => {
     expect(emojiKey("👩‍💻")).toBe("1f469-200d-1f4bb");
   });
 
-  // Both sets, flat (the default) and 3D (15 December 2026).
-  it.each(["public/emoji-flat", "public/emoji"])("%s has a picture for every emoji the picker and the quick reactions offer (no country flags)", (dir) => {
+  // Every set: Apple's (the default, 17 December 2026, which has the flags too), Fluent's flat and 3D (15 December 2026).
+  it.each([
+    ["public/emoji-apple", []],
+    ["public/emoji-flat", ["🇮🇶"]],
+    ["public/emoji", ["🇮🇶"]],
+  ])("%s has a picture for every emoji the picker and the quick reactions offer", (dir, notThere) => {
     const offered = [...new Set([...EMOJI_GROUPS.flatMap((g) => [g.icon, ...g.emoji]), ...QUICK_REACTIONS])];
     const missing = offered.filter((e) => !existsSync(`${dir}/${emojiKey(e)}.webp`));
-    expect(missing).toEqual(["🇮🇶"]);
+    expect(missing).toEqual(notThere);
   });
 
-  it.each(["public/emoji-flat", "public/emoji"])("%s has a picture for every special member badge", (dir) => {
+  it.each(["public/emoji-apple", "public/emoji-flat", "public/emoji"])("%s has a picture for every special member badge", (dir) => {
     expect(SPECIAL_BADGES.filter((e) => !existsSync(`${dir}/${emojiKey(e)}.webp`))).toEqual([]);
   });
 
