@@ -19,6 +19,7 @@ import { BroadcastExploreDialog } from "../components/broadcasts/broadcast-explo
 import { ChatInfo } from "../components/chat-info";
 import { MuteButton } from "../components/mute-button";
 import { ConversationList } from "../components/conversation-list";
+import { ChatSkyTools } from "../components/chat-sky-tools";
 import { chatMoons } from "../components/conversation-sky";
 import { GroupActions } from "../components/group-actions";
 import { GroupDialog } from "../components/group-dialog";
@@ -422,9 +423,23 @@ export function ChatPage() {
             </div>
           ) : (
             <section aria-label={tr("أدوات المحادثات", "Chat tools")} className="chat-free relative flex min-h-0 flex-1">
-              <div className="chat-glass flex max-h-full w-72 shrink-0 flex-col self-start overflow-hidden rounded-2xl">
-                {tools}
-                {listBody}
+              <div className="chat-glass flex max-h-full w-76 shrink-0 flex-col self-start overflow-hidden rounded-2xl">
+                <ChatSkyTools
+                  list={list}
+                  shown={shownList}
+                  filters={filters}
+                  only={only}
+                  onOnly={setOnly}
+                  search={search}
+                  onSearch={setSearch}
+                  onGroup={canCreateGroupChat(me) && featureOn(live, "group_chats", me.role) && roleAllows(live, me, "create_group_chat") ? () => setGrouping(true) : undefined}
+                  onDirect={() => setStarting(true)}
+                  onBroadcasts={broadcasts ? () => setFindingBroadcasts(true) : undefined}
+                  people={people}
+                  me={me.id}
+                  active={key}
+                  empty={listBody}
+                />
               </div>
             </section>
           )}

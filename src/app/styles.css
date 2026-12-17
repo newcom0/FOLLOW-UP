@@ -2757,3 +2757,110 @@ html.gx-turning * {
   letter-spacing: -0.015em;
   text-shadow: 0 0 32px color-mix(in srgb, var(--brand-c) 28%, transparent);
 }
+
+/* The chat tools on a computer (chat/components/chat-sky-tools.tsx): one glass instrument panel. */
+.chat-tools-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block-end: 0.45rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.chat-tools-dot {
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+.chat-tools-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-block-size: 3.6rem;
+  border-radius: 0.7rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.chat-tools-btn:hover,
+.chat-tools-btn:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 0 18px -6px var(--accent);
+}
+.chat-tools-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--line);
+  transition: border-color 0.2s ease;
+}
+.chat-tools-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 1px 0 0 var(--accent);
+}
+.chat-tools .gx-tab[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--text);
+}
+.chat-tools .gx-tab[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+.chat-tools-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.6rem;
+  color: var(--muted);
+  transition: background-color 0.2s ease;
+}
+.chat-tools-row:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.chat-tools-row[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+[dir="rtl"] .chat-tools-row[aria-current="page"] {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+.chat-tools li + li .chat-tools-row {
+  border-top: 1px solid color-mix(in srgb, var(--text) 5%, transparent);
+  border-radius: 0;
+}
+.chat-tools-count {
+  min-inline-size: 1.25rem;
+  padding-inline: 0.35rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.chat-tools-count.is-muted {
+  color: var(--muted);
+  background: var(--chip);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-tools-btn,
+  .chat-tools-search,
+  .chat-tools-row {
+    transition: none;
+  }
+}
