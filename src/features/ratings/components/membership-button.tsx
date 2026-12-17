@@ -1,4 +1,4 @@
-import { Bell, Check, Eye, ImageIcon, Palette, Star } from "lucide-react";
+import { Bell, Eye, ImageIcon, Palette, Star } from "lucide-react";
 import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
@@ -10,9 +10,11 @@ import { badgeOf, Dialog, Emoji, Skeleton } from "@/shared/ui";
 import { ratingsApi } from "../api";
 
 /**
- * The special membership button of the top bar, between the search and the bell (Yasser, 14 December 2026): it shows
- * whether you are a special member, and opens what it is, what members get, and for an employee who isn't one yet, how
- * to earn it, with their own stars so far.
+ * The special membership badge (Yasser, 14 December 2026): it shows whether you are a special member, and opens what it
+ * is, what members get, and for an employee who isn't one yet, how to earn it, with their own stars so far. Since
+ * TSK-1142 (17 December 2026) it is a small disc on the corner of your picture in the top bar, not a circle of its own;
+ * its pressable area reaches a little past the disc outward (never over the picture, which opens the account menu), so
+ * it is easy to hit with a finger.
  */
 export function MembershipButton() {
   const me = useUser();
@@ -30,16 +32,11 @@ export function MembershipButton() {
         title={label}
         onClick={() => setOpen(true)}
         className={cn(
-          "relative flex size-10 items-center justify-center rounded-full transition-colors",
-          member ? "bg-gradient-to-b from-[#fbe7ad]/70 to-[#e7bf6a]/40 ring-1 ring-[#e7bf6a]/70 hover:from-[#fbe7ad] dark:from-[#e7bf6a]/25 dark:to-[#b08a2e]/20" : "text-muted hover:bg-chip",
+          "relative flex size-[1.35rem] items-center justify-center rounded-full ring-2 ring-card transition-transform before:absolute before:-start-2 before:-bottom-2 before:end-0 before:top-0 before:content-[''] hover:scale-110",
+          member ? "bg-gradient-to-b from-[#fff3cf] to-[#e7bf6a] shadow-[0_1px_3px_rgb(120_80_10/0.35)] dark:from-[#5a4416] dark:to-[#2c210b]" : "bg-chip",
         )}
       >
-        <Emoji emoji={member ? badgeOf(me) : "💎"} className={cn("size-5", !member && "opacity-45 grayscale")} />
-        {member && (
-          <span aria-hidden="true" className="absolute -end-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-success text-white ring-2 ring-card">
-            <Check size={10} strokeWidth={3.5} />
-          </span>
-        )}
+        <Emoji emoji={member ? badgeOf(me) : "💎"} className={cn("size-3.5", !member && "opacity-45 grayscale")} />
       </button>
       {open && <MembershipDialog onClose={() => setOpen(false)} />}
     </>

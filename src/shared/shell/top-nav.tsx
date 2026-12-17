@@ -15,7 +15,7 @@ import { NavIcon } from "./nav-icons";
  * the bar's left edge in both languages: before the date in English, after the account in Arabic. Not on a phone: it has
  * its own back.
  */
-export function TopNav({ user, actions, profile, switches }: { user: User; actions?: React.ReactNode; profile?: ProfileSlot; switches?: React.ReactNode }) {
+export function TopNav({ user, actions, profile, switches, badge }: { user: User; actions?: React.ReactNode; profile?: ProfileSlot; switches?: React.ReactNode; badge?: React.ReactNode }) {
   const { tr, lang } = useFmt();
   const key = activeNavKey(usePathname());
   const page = NAV.find((item) => item.key === key);
@@ -44,7 +44,7 @@ export function TopNav({ user, actions, profile, switches }: { user: User; actio
       </div>
       <div className="flex items-center gap-1">
         {actions}
-        <AccountMenu user={user} profile={profile} switches={switches} />
+        <AccountMenu user={user} profile={profile} switches={switches} badge={badge} />
         {lang === "ar" && <HistoryButtons className="hidden border-s border-line ps-1.5 md:flex" />}
       </div>
     </header>
