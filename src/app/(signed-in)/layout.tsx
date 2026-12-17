@@ -41,11 +41,11 @@ export default function SignedInLayout({ children }: { children: React.ReactNode
           actions={
             <>
               <QuickSearch />
-              <MembershipButton />
               <NotificationBell />
             </>
           }
           profile={(o) => <ProfileDialog {...o} />}
+          badge={<MembershipButton />}
           switches={
             <>
               <AlertsSwitch />
