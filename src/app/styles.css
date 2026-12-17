@@ -1957,6 +1957,10 @@ html.gx-turning * {
   .galaxy-arrive > .sky-page {
     pointer-events: none;
   }
+  /* What the page opens (a window, a menu, a list to choose from) takes presses again ("New team" did not). */
+  .sky-page :is([role="dialog"], dialog, [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [popover]) {
+    pointer-events: auto;
+  }
   .sky-page .sky-dock {
     pointer-events: auto;
     position: fixed;
