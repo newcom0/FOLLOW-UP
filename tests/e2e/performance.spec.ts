@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 test("the team leader reviews Sara: counted scores, stars for quality and teamwork, notes, then final", async ({ page }) => {
   await signInAs(page, /مصطفى جواد/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الأداء" }).click();
+  await (await menuLink(page, "الأداء")).click();
   await page.getByRole("table", { name: "أداء الموظفين" }).getByRole("link", { name: /سارة علي/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "سارة علي" })).toBeVisible();
 
@@ -20,7 +20,7 @@ test("the team leader reviews Sara: counted scores, stars for quality and teamwo
 
 test("Sara sees her own performance and her final reviews, and can't write one", async ({ page }) => {
   await signInAs(page, /سارة علي/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الأداء" }).click();
+  await (await menuLink(page, "الأداء")).click();
   await expect(page.getByRole("heading", { level: 1, name: "أدائي" })).toBeVisible();
   await expect(page.getByRole("list", { name: "تطور التقييم" }).getByRole("listitem")).toHaveCount(2);
   await expect(page.getByText("تحسن واضح في الالتزام بالمواعيد")).toBeVisible();

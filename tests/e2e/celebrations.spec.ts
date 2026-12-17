@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 // Every test starts with celebrations off (playwright.config.ts); these turn them on where they need them.
 const turnOn = (page: Page) => page.evaluate(() => localStorage.removeItem("p3.celebrations"));
@@ -23,7 +23,7 @@ async function freshTab(context: BrowserContext, name: RegExp) {
 test("the monitor celebrates the development team; a member sees it once, with her words", async ({ page, context }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق", exact: true }).click();
+  await (await menuLink(page, "الفرق")).click();
   await page.getByRole("button", { name: "احتفل بفريق" }).click();
   const dialog = page.getByRole("dialog", { name: "احتفل بفريق" });
   await dialog.getByRole("button", { name: "احتفل" }).click();

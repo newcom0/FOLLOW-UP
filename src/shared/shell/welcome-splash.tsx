@@ -2,13 +2,15 @@ import { Cake } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isBirthday } from "@/shared/lib/birthday";
 import { roleName } from "@/shared/lib/site";
-import { BrandMark } from "@/shared/ui";
+import { TunnelSky } from "@/shared/ui";
 import { useFmt } from "@/shared/lib/i18n";
 import { useSession, useUser } from "@/shared/lib/session";
 import { today } from "@/shared/lib/utils";
 
 const KEY = "p3.welcome";
-const SHOWN_MS = 2300;
+// The tunnel glides for EXIT_MS, then dives and the splash fades into the page (gone at SHOWN_MS).
+const EXIT_MS = 3200;
+const SHOWN_MS = 4000;
 
 /** "صباح الخير" until noon, then "مساء الخير" (and the same in English). */
 export function greeting(hour: number) {
@@ -40,55 +42,80 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
  * The welcome splash: every time the app opens (a new tab or a new browser start) and after every sign-in (not on a
- * reload of the same tab), a
- * short greeting with the person's first name, their job and the day (and «عيد ميلاد سعيد» on their birthday), which
- * then lifts away into their page.
- * It never blocks anything: clicks pass through it, it is hidden from screen readers (the page itself is announced), it
- * is gone after about two seconds, and with "reduce motion" it is not shown at all. Styles in app/styles.css (.welcome).
+ * reload of the same tab). Since 17 December 2026 it is Yasser's tunnel (shared/ui/galaxy/tunnel.ts): the camera glides
+ * down a wormhole of light while the greeting rises out of its throat (good morning or good evening with the person's
+ * first name, their job and the day, and «عيد ميلاد سعيد» on their birthday), a thin ring round it counting the
+ * moment; then the camera dives and the splash fades into their page.
+ * It never blocks anything: clicks pass through it (a key or a click sends it away sooner), it is hidden from screen
+ * readers (the page itself is announced), it is gone after about four seconds, and with "reduce motion" it is not
+ * shown at all. Styles in app/styles.css (.welcome).
  */
 export function WelcomeSplash() {
   const user = useUser();
   const { tr, lang, day } = useFmt();
   const token = useSession()?.token ?? "";
   const [show, setShow] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     if (!token || !opensNow(token)) return;
     // Shown from the browser only (after the first paint), so the server and the browser draw the same page first.
     const start = requestAnimationFrame(() => setShow(true));
-    const done = setTimeout(() => setShow(false), SHOWN_MS);
-    return () => {
-      cancelAnimationFrame(start);
-      clearTimeout(done);
-    };
+    return () => cancelAnimationFrame(start);
   }, [token]);
+
+  // Counted from when it shows (the first page may take a moment to load): gone after SHOWN_MS, or soon after a key
+  // or a click (the click itself still reaches the page under it).
+  useEffect(() => {
+    if (!show) return;
+    let done = setTimeout(() => setShow(false), SHOWN_MS);
+    const early = () => {
+      setLeaving(true);
+      clearTimeout(done);
+      done = setTimeout(() => setShow(false), 600);
+    };
+    window.addEventListener("keydown", early, { once: true });
+    window.addEventListener("pointerdown", early, { once: true });
+    return () => {
+      clearTimeout(done);
+      window.removeEventListener("keydown", early);
+      window.removeEventListener("pointerdown", early);
+    };
+  }, [show]);
 
   if (!show) return null;
   const hello = greeting(new Date().getHours());
   const name = lang === "en" && user.name_en ? user.name_en : user.name;
   // On the person's own birthday, one quiet line more (their own birth date: they always have it).
   const birthday = isBirthday(user, today());
+  const first = firstName(name);
   return (
-    <div className="welcome" aria-hidden="true">
-      <div className="welcome-card flex flex-col items-center gap-4 px-6 text-center">
-        <span className="welcome-mark flex size-16 items-center justify-center rounded-2xl bg-[#faf3ef]">
-          <BrandMark size="full" on="light" className="size-12" />
-        </span>
-        <p className="welcome-line text-3xl font-semibold text-white sm:text-4xl">
-          {tr(`${hello.ar}، ${firstName(name)}`, `${hello.en}, ${firstName(name)}`)}
-        </p>
-        <p className="welcome-line text-sm text-[#e6d3da]" style={{ animationDelay: "0.35s" }}>
+    <div className={leaving ? "welcome is-leaving" : "welcome"} aria-hidden="true">
+      <TunnelSky exitAt={EXIT_MS} className="welcome-tunnel" />
+      <div className="welcome-card flex flex-col items-center gap-3 px-6 text-center">
+        <svg className="welcome-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="welcome-ring-ink" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#2bf0ff" />
+              <stop offset="1" stopColor="#7a3cff" />
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="48" className="welcome-ring-track" />
+          <circle cx="50" cy="50" r="48" className="welcome-ring-run" stroke="url(#welcome-ring-ink)" />
+        </svg>
+        <p className="welcome-kicker text-xs font-medium sm:text-sm">
           {roleName(user, lang)} · {day(today())}
         </p>
+        <p className="welcome-hello text-4xl font-semibold sm:text-6xl">
+          {tr(`${hello.ar}، `, `${hello.en}, `)}
+          <span className="welcome-name">{first}</span>
+        </p>
         {birthday && (
-          <p className="welcome-line inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-sm font-medium text-[#e7e2ff]" style={{ animationDelay: "0.55s" }}>
-            <Cake size={15} className="text-[#c27ee0]" />
+          <p className="welcome-birthday inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-sm font-medium">
+            <Cake size={15} />
             {tr("عيد ميلاد سعيد", "Happy birthday")}
           </p>
         )}
-        <span className="welcome-bar mt-2 h-1 w-24 overflow-hidden rounded-full bg-white/15">
-          <span className="block h-full rounded-full bg-[#c27ee0]" />
-        </span>
       </div>
     </div>
   );

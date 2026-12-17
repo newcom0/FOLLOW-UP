@@ -93,9 +93,8 @@ export function LoginPage() {
   if (session && !busy) return null;
 
   return (
-    // The front door (the galaxy design, 17 December 2026): the night sky of ringed planets with the sun (the company)
-    // in its ring on the end side, and on the start side the promise, the sign-in card and the demo accounts. Signing in
-    // is always right at the top. The sky is decoration only (shared/ui/galaxy).
+    // The front door (the galaxy design, 17 December 2026): a big black hole on the end side (above on a phone), and on
+    // the start side the sign-in card and the demo accounts. The sky is decoration only (shared/ui/galaxy).
     <main className="front-door relative min-h-dvh overflow-clip">
       <GalaxyBackdrop />
       <div className="relative z-10">
@@ -111,17 +110,10 @@ export function LoginPage() {
         </span>
       </header>
 
-      <section className="mx-auto grid w-full max-w-6xl gap-12 px-4 pt-[38vh] pb-20 sm:px-8 lg:grid-cols-2 lg:pt-16">
+      <section className="mx-auto grid w-full max-w-6xl gap-12 px-4 pt-[clamp(15rem,40vh,24rem)] pb-16 sm:px-8 lg:min-h-[calc(100dvh-9rem)] lg:grid-cols-2 lg:items-center lg:pt-6">
         <div className="settle flex max-w-[440px] flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <span className="galaxy-kicker w-fit text-xs tracking-[0.18em] text-(--brand-c) uppercase">{tr("منصة الشركة الداخلية", "The company's own platform")}</span>
-            <h1 className="text-4xl leading-tight font-semibold sm:text-5xl">
-              {tr("كل مشروع وكل مهمة،", "Every project and task,")} <span className="galaxy-ink">{tr("كوكبٌ في مجرّة واحدة.", "a planet in one galaxy.")}</span>
-            </h1>
-            <p className="text-muted">{tr("المهام والدورات والمحادثات والتقارير وتقييم الأداء، لكل فريق في الشركة، مترابطة كالنجوم.", "Tasks, sprints, chat, reports and reviews, for every team in the company, linked like stars.")}</p>
-          </div>
             <div className="galaxy-glass relative rounded-2xl p-6 sm:p-8">
-              <h2 className="text-2xl font-semibold">{tr("تسجيل الدخول", "Sign in")}</h2>
+              <h1 className="text-2xl font-semibold">{tr("تسجيل الدخول", "Sign in")}</h1>
               <p className="mt-1 text-sm text-muted">{tr("استخدم حسابك في الشركة.", "Use your company account.")}</p>
 
               <form
@@ -181,9 +173,9 @@ export function LoginPage() {
             )}
             {demo && (
               <section aria-labelledby="demo-title">
-                <h3 id="demo-title" className="mb-3 h-5 text-sm font-medium text-muted">
+                <h2 id="demo-title" className="mb-3 h-5 text-sm font-medium text-muted">
                   {tr("نسخة تجريبية: سجّل الدخول بأي وظيفة بضغطة واحدة", "Demo: sign in as any job with one tap")}
-                </h3>
+                </h2>
                 <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {demo.accounts.map((d) => (
                     <li key={d.email}>

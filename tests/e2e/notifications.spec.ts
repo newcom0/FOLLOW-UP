@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -29,7 +29,7 @@ test("a task given to Sara reaches her bell; a click opens the task and it is re
 
 test("My tasks lists Sara's tasks, the late ones first, and each row opens its task", async ({ page }) => {
   await signInAs(page, /سارة علي/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "مهامي" }).click();
+  await (await menuLink(page, "مهامي")).click();
   await expect(page).toHaveURL(/\/my-tasks$/);
   const late = page.getByRole("region", { name: /متأخرة/ });
   await expect(late.getByRole("link", { name: /TSK-109/ })).toBeVisible();

@@ -24,7 +24,7 @@ test("the whole flow from inside the project: Zainab reports, the PM assigns Sar
   test.slow(); // four people sign in one after another
   await signInAsZainab(page);
   // Not in the side rail any more: inside the project, next to its files.
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الأخطاء البرمجية" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الأخطاء البرمجية", includeHidden: true })).toHaveCount(0);
   await page.goto("/projects/1");
   await page.getByRole("link", { name: /^الأخطاء/ }).click();
   await expect(page).toHaveURL(/\/projects\/1\/bugs$/);

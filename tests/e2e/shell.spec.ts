@@ -1,12 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 test("every menu item is a working link (pages not built yet would be greyed out, never broken)", async ({ page }) => {
   await signInAs(page, /حسن رعد/);
-  const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  await nav.getByRole("link", { name: "إدارة النظام" }).click();
+  await (await menuLink(page, "إدارة النظام")).click();
   await expect(page.getByRole("heading", { level: 1, name: "إدارة النظام" })).toBeVisible();
-  await nav.getByRole("link", { name: "سجل العمليات" }).click();
+  await (await menuLink(page, "سجل العمليات")).click();
   await expect(page.getByRole("heading", { level: 1, name: "سجل العمليات" })).toBeVisible();
 });
 
@@ -15,9 +14,9 @@ test("Appearance: night mode and a theme are chosen in its window and stay after
   await signInAs(page, /أحمد كريم/);
   await page.getByRole("button", { name: /حسابي/ }).click();
   // The menu shows the theme in use; the button opens the themes.
-  await page.getByRole("menuitem", { name: /^المظهر.*عنّابي/ }).click();
+  await page.getByRole("menuitem", { name: /^المظهر.*المجرّة/ }).click();
   const themes = page.getByRole("dialog", { name: "المظهر" });
-  await expect(themes.getByRole("radio", { name: /^عنّابي/ })).toHaveAttribute("aria-checked", "true");
+  await expect(themes.getByRole("radio", { name: /^المجرّة/ })).toHaveAttribute("aria-checked", "true");
   await themes.getByRole("radio", { name: "ليلي", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await themes.getByRole("radio", { name: /^زيتوني ورملي/ }).click();
@@ -34,7 +33,7 @@ test("Appearance: night mode and a theme are chosen in its window and stay after
   // Back to the first theme: no data-theme at all.
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /^المظهر.*زيتوني/ }).click();
-  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^عنّابي/ }).click();
+  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^المجرّة/ }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 });
 
@@ -88,29 +87,16 @@ test("each page keeps its own tab title after a full load", async ({ page }) => 
   await expect(page).toHaveTitle("الأخطاء البرمجية · منصة المشاريع");
 });
 
-test("the pages rail: on the left on a computer (at the bottom on a phone), the page you are on marked, its name in the top bar", async ({ page, isMobile }) => {
+// 17 December 2026 (the galaxy redesign): the menu is the galaxy. The page you are on is its marked planet, and its
+// name is in the top bar; the other pages are planets too (far ones on the galaxy map).
+test("the galaxy menu: the page you are on is marked, its name in the top bar", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  // The whole rail (the logo and the two buttons around the menu).
-  const box = await page.locator(".rail").boundingBox();
-  const view = page.viewportSize()!;
-  if (isMobile) {
-    expect(box!.y + box!.height).toBeGreaterThan(view.height - 100);
-  } else {
-    // On the left in Arabic too (Yasser's choice), the full height of the window.
-    expect(box!.x).toBeLessThan(20);
-    expect(box!.height).toBeGreaterThan(view.height - 40);
-  }
-  await expect(nav.getByRole("link", { name: "المشاريع" })).toHaveAttribute("aria-current", "page");
-  await nav.getByRole("link", { name: "المحادثات" }).click();
-  await expect(nav.getByRole("link", { name: "المحادثات" })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: "المشاريع" })).not.toHaveAttribute("aria-current", "page");
-  if (!isMobile) {
-    await expect(page.locator("header").getByText("المحادثات", { exact: true })).toBeVisible();
-    // Pointing at an icon shows its name beside the rail.
-    await nav.getByRole("link", { name: "الإعلانات" }).hover();
-    await expect(page.locator(".rail-tip")).toHaveText("الإعلانات");
-  }
+  await expect(nav.getByRole("link", { name: "المشاريع", exact: true, includeHidden: true })).toHaveAttribute("aria-current", "page");
+  await (await menuLink(page, "المحادثات")).click();
+  await expect(nav.getByRole("link", { name: "المحادثات", exact: true, includeHidden: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "المشاريع", exact: true, includeHidden: true })).not.toHaveAttribute("aria-current", "page");
+  await expect(page.locator("header").getByRole("button", { name: /المحادثات/ })).toBeVisible();
 });
 
 test("Appearance has an emoji style: flat by default, 3D when picked, kept after a reload (15 December 2026)", async ({ page }) => {

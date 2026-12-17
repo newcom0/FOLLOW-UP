@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/shared/lib/utils";
 import type { Rgb, Sky, SkyColors, SkyNode, SkyView } from "./scene";
+import { useMoons } from "./moons";
 
 const CANVAS = "pointer-events-none fixed inset-0 -z-10 block h-dvh w-screen print:hidden";
 
@@ -39,7 +40,12 @@ export interface GalaxyItem {
 }
 
 /** Where a planet sits beside its page (every planet has its own: the page moves round the screen as you travel). */
-export type GalaxyStage = "start" | "end" | "top";
+/** Where a page's planet sits beside it: a column on the start or end side, the top, or "free": the page is mostly
+ * sky (the chat), the galaxy takes the screen except what the page keeps (its moons' `reserve`). */
+export type GalaxyStage = "start" | "end" | "top" | "free";
+
+// What the page on screen keeps for itself on a "free" stage (CSS px from each side), from its moons.
+let reserveNow: { start: number; end: number; top: number } | null = null;
 
 /**
  * The theme's colour for the sky (CSS variables --gx-*, as the canvas's own place in the page sees them), as 0–1
@@ -81,6 +87,13 @@ function areaFor(stage: GalaxyStage, w: number, h: number) {
   const a = galaxyArea(w, h);
   if (a.phone) return { x: 0, y: 92, w, h: a.height - 92 };
   if (stage === "top") return { x: 0, y: 70, w, h: Math.round(h * 0.4) - 70 };
+  if (stage === "free") {
+    const r = reserveNow ?? { start: 0, end: 0, top: 70 };
+    const rtl = document.documentElement.dir === "rtl";
+    const left = rtl ? r.end : r.start;
+    const right = rtl ? r.start : r.end;
+    return { x: left, y: r.top, w: Math.max(200, w - left - right), h: Math.max(200, h - r.top - 20) };
+  }
   const rtl = document.documentElement.dir === "rtl";
   const onRight = (stage === "start") === rtl;
   return { x: onRight ? w - a.width : 0, y: 0, w: a.width, h };
@@ -97,6 +110,21 @@ function viewFor(i: number, whole: boolean, stage: GalaxyStage): SkyView {
 }
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Things a press keeps for itself on the map: the galaxy is turned only from its empty space.
+const OWN = "a:not(.galaxy-planet), button, input, textarea, select, label, summary, dialog, video, audio, [contenteditable], [role='dialog'], [role='menu'], [role='listbox'], [role='slider'], [draggable='true']";
+
+/** May a press here turn the galaxy? On the map anywhere but a button; on a page only its empty space, by mouse. */
+function mayTurn(e: PointerEvent) {
+  if (e.button !== 0) return false;
+  const t = e.target instanceof Element ? e.target : null;
+  if (!t || t.closest(OWN)) return false;
+  if (document.documentElement.dataset.galaxyMap === "open") return true;
+  if (e.pointerType !== "mouse") return false;
+  // On a page only its truly empty space: the page lets presses there fall through to the background itself, so
+  // anything that takes a press of its own (a card, a drag handle, words) never starts a turn.
+  return t === document.body || t === document.documentElement;
+}
 
 /**
  * The galaxy map (Yasser, 17 December 2026): the whole screen is the sky, and every page is a named planet joined to
@@ -126,8 +154,23 @@ export function GalaxySky({
   const canvas = useRef<HTMLDivElement>(null);
   const sky = useRef<Sky | null>(null);
   // Where the camera should be when the scene arrives (it loads after the page).
-  const focusRef = useRef<{ i: number; map: boolean; stage: GalaxyStage }>({ i: 0, map: false, stage: "start" });
+  const focusRef = useRef<{ i: number; map: boolean; stage: GalaxyStage; owner: number }>({ i: 0, map: false, stage: "start", owner: 0 });
   const links = useRef<(HTMLElement | null)[]>([]);
+  // The page's own things round its planet (moons.ts), and their links.
+  // Moons only on a wide screen: on a phone the page's own list sits right under the little galaxy.
+  const wideSky = useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia("(min-width: 768px)");
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(min-width: 768px)").matches,
+    () => false,
+  );
+  const allMoons = useMoons();
+  const moons = wideSky ? allMoons : null;
+  const moonLinks = useRef<(HTMLElement | null)[]>([]);
+  const moonsRef = useRef(moons);
   const [hover, setHover] = useState(-1);
   const [flying, setFlying] = useState<string | null>(null);
 
@@ -139,11 +182,14 @@ export function GalaxySky({
   const nodesKey = nodes.map((n) => `${n.key}:${n.parent}`).join("|");
   const focusIndex = Math.max(0, items.findIndex((it) => it.key === (flying ?? activeKey)));
   const stage: GalaxyStage = items[focusIndex]?.stage ?? "start";
+  // The page on screen (its moons hang from its planet), even while flying away from it.
+  const ownerIndex = Math.max(0, items.findIndex((it) => it.key === activeKey));
 
   // Which planets are next to the one in focus (its parent and children): their names always show.
   const near = useMemo(() => {
     const f = nodes[focusIndex];
-    const set = new Set<number>([focusIndex]);
+    // The sun (the company, it opens the whole map) is always there too, on every page.
+    const set = new Set<number>([focusIndex, 0]);
     if (f?.parent != null) set.add(f.parent);
     nodes.forEach((n, i) => n.parent === focusIndex && set.add(i));
     return set;
@@ -164,6 +210,17 @@ export function GalaxySky({
       // The first view: from the whole map, the camera flies in to the page you opened.
       sk.setView(viewFor(0, true, "start"), false);
   
+      // A link moves only when its planet has moved at least 2 px: the slow idle sway leaves the buttons still (easier
+      // to press, and steady for tests), while flights and turns still carry them along.
+      const place = (a: HTMLElement, x: number, y: number, r: number) => {
+        const px = Number(a.dataset.px), py = Number(a.dataset.py), pr = Number(a.dataset.pr);
+        if (a.dataset.px && Math.abs(px - x) < 2 && Math.abs(py - y) < 2 && Math.abs(pr - r) < 2) return;
+        a.dataset.px = String(x);
+        a.dataset.py = String(y);
+        a.dataset.pr = String(r);
+        a.style.transform = `translate(${x - r}px, ${y - r}px)`;
+        a.style.setProperty("--r", `${r}px`);
+      };
       // Every frame, each planet's link follows its planet.
       sk.onPlace = (pl) => {
         const f = focusRef.current;
@@ -171,12 +228,48 @@ export function GalaxySky({
         const whole = document.documentElement.dataset.galaxyMap === "open";
         links.current.forEach((a, k) => {
           if (!a) return;
-          const x = pl[k * 4], y = pl[k * 4 + 1], r = Math.max(14, pl[k * 4 + 2]), front = pl[k * 4 + 3] > 0;
+          let x = Math.round(pl[k * 4]), y = Math.round(pl[k * 4 + 1]), r = Math.round(Math.max(14, pl[k * 4 + 2]));
+          const front = pl[k * 4 + 3] > 0;
           const inArea = whole || (x > area.x + 8 && x < area.x + area.w - 8 && y > area.y - 4 && y < area.y + area.h - 8);
-          const show = front && inArea;
-          a.style.transform = `translate(${x - r}px, ${y - r}px)`;
-          a.style.setProperty("--r", `${r}px`);
+          // The sun can be pressed from every page (Yasser: "make it clickable from every page"). When it is off the
+          // screen or under the top bar, a small sun waits at the edge of the galaxy's part, on its side, and takes you home.
+          let edge = false;
+          if (k === 0 && !whole) {
+            const W = window.innerWidth, H = window.innerHeight;
+            const top = 82, pad = 26;
+            const out = !front || x < pad || x > W - pad || y < top || y > H - pad;
+            // Only half under the top bar: the press area moves onto the part you can see, with no second sun drawn.
+            const peeking = front && x >= pad && x <= W - pad && y > top - r && y < top;
+            if (out) {
+              edge = !peeking;
+              // It waits inside the galaxy's own part of the screen, never over the page's buttons.
+              x = Math.min(Math.min(W, area.x + area.w) - pad, Math.max(Math.max(0, area.x) + pad, x));
+              y = Math.min(Math.min(H, area.y + area.h) - pad, Math.max(Math.max(top, area.y + 10), y));
+              if (!peeking) r = 16;
+              else {
+                // Over the sun's part below the bar.
+                const bottom = Math.round(pl[k * 4 + 1]) + r;
+                r = Math.max(14, Math.round((bottom - top) / 2));
+                y = top + r;
+              }
+            }
+          }
+          const show = edge || (front && inArea) || (k === 0 && front && !whole);
+          place(a, x, y, r);
           a.dataset.show = show ? "true" : "false";
+          if (k === 0) a.dataset.edge = edge ? "true" : "false";
+        });
+        const n = links.current.length;
+        moonLinks.current.forEach((a, j) => {
+          if (!a) return;
+          const k = n + j;
+          if (k * 4 + 3 >= pl.length) {
+            a.dataset.show = "false";
+            return;
+          }
+          const x = Math.round(pl[k * 4]), y = Math.round(pl[k * 4 + 1]), r = Math.round(Math.max(12, pl[k * 4 + 2] + 4));
+          place(a, x, y, r);
+          a.dataset.show = pl[k * 4 + 3] > 0 && !whole ? "true" : "false";
         });
       };
   
@@ -195,6 +288,60 @@ export function GalaxySky({
         sk.resize();
         if (still.matches) drawStill();
       };
+
+      // The mouse turns the galaxy (Yasser: "make that I can rotate or move it with the mouse"): a drag from empty
+      // space; the wheel zooms while the map is open; a double-click straightens it.
+      let drag: { x: number; y: number; moved: boolean } | null = null;
+      const onDown = (e: PointerEvent) => {
+        if (!mayTurn(e)) return;
+        drag = { x: e.clientX, y: e.clientY, moved: false };
+      };
+      const onMove = (e: PointerEvent) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+        if (!drag.moved) {
+          drag.moved = true;
+          document.documentElement.classList.add("gx-turning");
+          window.getSelection()?.removeAllRanges();
+        }
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        sk.turn(dx, dy, true);
+        if (still.matches) drawStill();
+      };
+      const onUp = () => {
+        if (!drag) return;
+        if (drag.moved) {
+          sk.turn(0, 0, false);
+          document.documentElement.classList.remove("gx-turning");
+          // The click that ends a drag opens nothing.
+          const swallow = (c: MouseEvent) => {
+            c.preventDefault();
+            c.stopPropagation();
+          };
+          window.addEventListener("click", swallow, { capture: true, once: true });
+          setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+        }
+        drag = null;
+      };
+      const onWheel = (e: WheelEvent) => {
+        if (document.documentElement.dataset.galaxyMap !== "open") return;
+        e.preventDefault();
+        sk.zoom(e.deltaY);
+        if (still.matches) drawStill();
+      };
+      const onDbl = (e: MouseEvent) => {
+        if (!mayTurn(e as PointerEvent)) return;
+        sk.straighten();
+        if (still.matches) drawStill();
+      };
+      window.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+      window.addEventListener("wheel", onWheel, { passive: false });
+      window.addEventListener("dblclick", onDbl);
       const themeWatch = new MutationObserver(() => {
         sk.setColors(readColors(el));
         if (still.matches) drawStill();
@@ -203,6 +350,8 @@ export function GalaxySky({
       window.addEventListener("resize", onResize);
       still.addEventListener("change", run);
       run();
+      const m = moonsRef.current;
+      sk.setMoons(m ? focusRef.current.owner : -1, m?.moons.map((x) => ({ tone: x.tone ?? 0 })) ?? []);
       // The camera goes straight to the page you are on (the flight in starts from the whole map).
       sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !still.matches);
   
@@ -211,6 +360,13 @@ export function GalaxySky({
         themeWatch.disconnect();
         window.removeEventListener("resize", onResize);
         still.removeEventListener("change", run);
+        window.removeEventListener("pointerdown", onDown);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        window.removeEventListener("wheel", onWheel);
+        window.removeEventListener("dblclick", onDbl);
+        document.documentElement.classList.remove("gx-turning");
         sk.destroy();
         el.remove();
         sky.current = null;
@@ -237,17 +393,31 @@ export function GalaxySky({
 
   // The page (or the whole map) changed: the camera flies there.
   useEffect(() => {
-    focusRef.current = { i: focusIndex, map, stage };
+    focusRef.current = { i: focusIndex, map, stage, owner: ownerIndex };
     const s = sky.current;
     if (!s) return;
     document.documentElement.dataset.galaxyMap = map ? "open" : "closed";
     s.setView(viewFor(focusIndex, map, stage), !reduced());
     if (reduced()) s.frame(performance.now(), true);
-  }, [focusIndex, map, nodesKey, stage]);
+  }, [focusIndex, map, nodesKey, stage, ownerIndex]);
 
   useEffect(() => {
     sky.current?.setHover(hover);
   }, [hover]);
+
+  // The page's moons came (or changed): they grow round its planet and the camera makes room for them.
+  const moonsKey = moons ? moons.moons.map((m) => `${m.key}:${m.tone ?? 0}`).join("|") + JSON.stringify(moons.reserve ?? null) : "";
+  useEffect(() => {
+    moonsRef.current = moons;
+    reserveNow = moons?.reserve ?? null;
+    focusRef.current.owner = ownerIndex;
+    const s = sky.current;
+    if (!s) return;
+    s.setMoons(moons ? ownerIndex : -1, moons?.moons.map((x) => ({ tone: x.tone ?? 0 })) ?? []);
+    s.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !reduced());
+    if (reduced()) s.frame(performance.now(), true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- moonsKey stands for the moons
+  }, [moonsKey, ownerIndex]);
 
   // The window changes size: the planet keeps its place beside the page.
   useEffect(() => {
@@ -317,15 +487,58 @@ export function GalaxySky({
           })}
         </ul>
       </nav>
+      {moons && moons.moons.length > 0 && (
+        <nav aria-label={moons.label} className="galaxy-nav pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden">
+          <ul>
+            {moons.moons.map((m, j) => (
+              <li key={m.key}>
+                <Link
+                  ref={(el) => {
+                    moonLinks.current[j] = el;
+                  }}
+                  href={m.href}
+                  onMouseEnter={() => setHover(items.length + j)}
+                  onMouseLeave={() => setHover((h) => (h === items.length + j ? -1 : h))}
+                  onFocus={() => setHover(items.length + j)}
+                  onBlur={() => setHover((h) => (h === items.length + j ? -1 : h))}
+                  aria-current={m.active ? "page" : undefined}
+                  aria-hidden={moons.quiet || undefined}
+                  tabIndex={moons.quiet ? -1 : undefined}
+                  data-show="false"
+                  className="galaxy-planet is-moon"
+                >
+                  <span className="galaxy-name is-named">
+                    <span dir="auto" className="truncate">
+                      {m.label}
+                    </span>
+                    {!!m.badge && <span className="galaxy-moon-count">{m.badge}</span>}
+                  </span>
+                  {m.hint && <span className="sr-only">{m.hint}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </>
   );
 }
 
-const SUN_ONLY: SkyNode[] = [{ key: "sun", parent: null }];
+/**
+ * Where the sign-in page's black hole sits: the middle of the half beside the form on a wide screen (its end side),
+ * above the form on a phone. Big: the hole's radius, in CSS pixels; its disk reaches about five times as far.
+ */
+function holePlace(w: number, h: number, rtl: boolean) {
+  if (w >= 1024) {
+    const half = w / 2;
+    return { x: rtl ? half * 0.5 : half * 1.5, y: h * 0.5, r: Math.round(Math.min(half, h) * 0.12) };
+  }
+  return { x: w / 2, y: Math.min(h * 0.19, 190), r: Math.round(Math.min(w, h) * 0.085) };
+}
 
 /**
- * The galaxy without its page planets (the sign-in page): the star on the end side of the screen, the black hole far
- * behind it. Decoration only.
+ * The sign-in page's sky (Yasser, 17 December 2026): one big black hole with its turning disk of light, beside the
+ * form (above it on a phone), the stars bent round it. Decoration only (shared/ui/galaxy/black-hole.ts).
  */
 export function GalaxyBackdrop() {
   const host = useRef<HTMLDivElement>(null);
@@ -335,45 +548,44 @@ export function GalaxyBackdrop() {
     const coarse = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     let stop: (() => void) | null = null;
     let gone = false;
-    makeSky(box, SUN_ONLY, { stars: coarse ? 60000 : 160000, maxDpr: coarse ? 1.5 : 2 }).then((made) => {
-      if (!made) return;
-      if (gone) {
-        made.sky.destroy();
-        made.el.remove();
+    import("./black-hole").then(({ createBlackHole }) => {
+      if (gone) return;
+      const el = document.createElement("canvas");
+      el.className = CANVAS;
+      box.appendChild(el);
+      const made = createBlackHole(el, { maxDpr: coarse ? 1.25 : 1.75 });
+      if (!made) {
+        el.remove();
         return;
       }
-      const { sky: sk, el } = made;
+      const bh = made;
       const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const view = (): SkyView => {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        const rtl = document.documentElement.dir === "rtl";
-        // Beside the sign-in form on a wide screen (on its end side), above it on a phone.
-        const area = w >= 1024 ? { x: rtl ? 0 : w / 2, y: 0, w: w / 2, h } : { x: 0, y: 0, w, h: h * 0.5 };
-        return { focus: 0, whole: true, area, screen: { w, h }, distance: 7 };
+      const colors = () => {
+        const c = readColors(el);
+        const mix = (p: Rgb, q: Rgb, t: number): Rgb => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+        bh.setColors({ bg: c.bg, hot: mix([1, 1, 1], c.flameA, 0.3), warm: c.twinkle, cool: mix(c.mid, c.core, 0.35) });
       };
-      sk.setColors(readColors(el));
-      sk.resize();
-      sk.setView(view(), false);
+      const place = () => bh.resize(holePlace(window.innerWidth, window.innerHeight, document.documentElement.dir === "rtl"));
+      colors();
+      place();
       let raf = 0;
       const loop = (now: number) => {
-        sk.frame(now);
+        bh.frame(now);
         raf = requestAnimationFrame(loop);
       };
       const run = () => {
         cancelAnimationFrame(raf);
-        if (still.matches) sk.frame(performance.now(), true);
+        if (still.matches) bh.frame(performance.now());
         else raf = requestAnimationFrame(loop);
       };
       const onResize = () => {
-        sk.resize();
-        sk.setView(view(), false);
-        if (still.matches) sk.frame(performance.now(), true);
+        place();
+        if (still.matches) bh.frame(performance.now());
       };
       const themeWatch = new MutationObserver(() => {
-        sk.setColors(readColors(el));
-        sk.setView(view(), false);
-        if (still.matches) sk.frame(performance.now(), true);
+        colors();
+        place();
+        if (still.matches) bh.frame(performance.now());
       });
       themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "dir"] });
       window.addEventListener("resize", onResize);
@@ -384,7 +596,7 @@ export function GalaxyBackdrop() {
         themeWatch.disconnect();
         window.removeEventListener("resize", onResize);
         still.removeEventListener("change", run);
-        sk.destroy();
+        bh.destroy();
         el.remove();
       };
     });

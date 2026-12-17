@@ -39,7 +39,7 @@ test("the CEO makes a role, the admin gives it to an account, and that person wo
   await signOut(page);
   await signInAs(page, /سارة علي/);
   const menu = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  await expect(menu.getByRole("link", { name: "الأداء" })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "الأداء", includeHidden: true })).toHaveCount(0);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await expect(page.getByRole("menu").getByText("منسق مشاريع")).toBeVisible();
   await page.keyboard.press("Escape");

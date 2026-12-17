@@ -11,7 +11,7 @@ import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge } from "@/shared/ui";
+import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge, useGalaxyMoons } from "@/shared/ui";
 import { chatApi } from "../api";
 import { BroadcastActions, BroadcastReadOnlyBar } from "../components/broadcasts/broadcast-bar";
 import { CreateBroadcastDialog } from "../components/broadcasts/broadcast-dialog";
@@ -19,7 +19,7 @@ import { BroadcastExploreDialog } from "../components/broadcasts/broadcast-explo
 import { ChatInfo } from "../components/chat-info";
 import { MuteButton } from "../components/mute-button";
 import { ConversationList } from "../components/conversation-list";
-import { ConversationSky } from "../components/conversation-sky";
+import { chatMoons } from "../components/conversation-sky";
 import { GroupActions } from "../components/group-actions";
 import { GroupDialog } from "../components/group-dialog";
 import { NewDirectDialog } from "../components/new-direct-dialog";
@@ -130,6 +130,18 @@ export function ChatPage() {
   usePageTitle(channel ? `#${channel.name} · ${server!.name}` : server ? server.name : (title ?? tr("المحادثات", "Chats")));
   const manage = !!server && serverCan(server, "manage_channels");
   const wide = useWide();
+  // On a computer the chats are small planets round the Chat planet (the galaxy design): the chat list's links.
+  // The page keeps its tools' column on the start side and, with a chat open, its window on the end side.
+  const popWide = channel && membersShown ? 48 * 16 : 30 * 16;
+  useGalaxyMoons(
+    wide && shownList
+      ? {
+          label: tr("قائمة المحادثات", "Chat list"),
+          moons: inServer ? [] : chatMoons(shownList, people, me.id, key, tr, lang),
+          reserve: { start: 340, end: key ? popWide + 60 : 40, top: 250 },
+        }
+      : null,
+  );
 
   // The list's tools: how many, new chats, the search and the kind filter.
   const tools = (
@@ -372,7 +384,7 @@ export function ChatPage() {
   );
 
   return (
-    <div className="chat-page mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[28rem] w-full max-w-[110rem] flex-col gap-3">
+    <div className={cn("chat-page mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[28rem] w-full max-w-[110rem] flex-col gap-3", wide && "is-sky")}>
       <h1 className="sr-only">{tr("المحادثات", "Chats")}</h1>
 
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
@@ -384,7 +396,7 @@ export function ChatPage() {
         <div className="chat-space relative flex min-h-0 flex-1 flex-col">
           <ServerSky servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onNewBroadcast={broadcasts ? () => setNewBroadcast(true) : undefined} onExplore={() => setExploring(true)} />
           {inServer ? (
-            <div className="relative flex min-h-0 flex-1">
+            <div className="chat-free relative flex min-h-0 flex-1">
               <div className="chat-glass flex max-h-full w-72 shrink-0 flex-col self-start overflow-hidden rounded-2xl">
                 {server && (
                   <ServerSidebar
@@ -406,24 +418,23 @@ export function ChatPage() {
               </div>
             </div>
           ) : (
-            <nav aria-label={tr("قائمة المحادثات", "Chat list")} className="relative flex min-h-0 flex-1">
+            <section aria-label={tr("أدوات المحادثات", "Chat tools")} className="chat-free relative flex min-h-0 flex-1">
               <div className="chat-glass flex max-h-full w-72 shrink-0 flex-col self-start overflow-hidden rounded-2xl">
                 {tools}
                 {listBody}
               </div>
-              {shownList && shownList.length > 0 && <ConversationSky list={shownList} people={people} me={me.id} active={key} narrow={!!key} />}
-            </nav>
+            </section>
           )}
           {!key && list && list.length > 0 && (
             <p aria-hidden="true" className="chat-hint pointer-events-none absolute bottom-3 start-1/2 text-sm text-muted">
-              {tr("اضغط على نجمة لتبدأ الحديث", "Press a star to start talking")}
+              {tr("اضغط على كوكب محادثة لتبدأ الحديث", "Press a chat's planet to start talking")}
             </p>
           )}
           {key && (
             <section
               key={key}
               aria-label={channel ? `#${channel.name}` : (title ?? server?.name ?? tr("المحادثة", "Chat"))}
-              className={cn("chat-pop absolute start-0 bottom-0 top-20 z-10 flex min-h-0 flex-col", channel && membersShown ? "w-[min(48rem,64%)]" : "w-[min(30rem,48%)]")}
+              className={cn("chat-pop absolute end-0 bottom-0 top-20 z-10 flex min-h-0 flex-col", channel && membersShown ? "w-[min(48rem,calc(100%-19rem))]" : "w-[min(30rem,calc(100%-19rem))]")}
             >
               <Link
                 href={server && !key?.startsWith("s-") ? `/chat/s-${server.id}` : "/chat"}

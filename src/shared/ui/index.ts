@@ -29,3 +29,5 @@ export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";
 export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
 export { GalaxyBackdrop, GalaxySky, galaxyArea, type GalaxyItem, type GalaxyStage } from "./galaxy/galaxy-sky";
+export { TunnelSky } from "./galaxy/tunnel-sky";
+export { useGalaxyMoons, type GalaxyMoon, type GalaxyMoons } from "./galaxy/moons";

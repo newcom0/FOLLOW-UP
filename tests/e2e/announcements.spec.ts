@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -10,7 +10,7 @@ test("the CEO posts; Sara is notified and opens it; the CEO then sees her under 
   // Three sign-ins in one test: more time than the usual 30 s.
   test.setTimeout(60_000);
   await signInAs(page, /مريم العبيدي/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الإعلانات" }).click();
+  await (await menuLink(page, "الإعلانات")).click();
   await page.getByRole("button", { name: "إعلان جديد" }).click();
   const dialog = page.getByRole("dialog", { name: "إعلان جديد" });
   await dialog.getByLabel("العنوان").fill("تدريب على المنصة الجديدة");

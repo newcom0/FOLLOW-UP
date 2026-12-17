@@ -371,7 +371,8 @@ export function MessageItem({
           "relative flex shrink-0 items-start gap-0.5 self-start",
           "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
           post ? "md:-top-3 md:end-3" : "md:-top-4 md:end-4",
-          (reacting || menu) && "md:opacity-100",
+          // An open menu sits above the next message's bar too (in the narrow chat window it reaches over it).
+          (reacting || menu) && "md:z-30 md:opacity-100",
         )}
       >
         {!m.deleted && (

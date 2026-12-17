@@ -6,7 +6,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
@@ -32,7 +32,7 @@ const fits = (p: ProjectSummary, show: Show) =>
  * decision" (late or blocked tasks), kept in the address so the dashboard's numbers open the list already chosen.
  */
 export function ProjectsPage() {
-  const { tr } = useFmt();
+  const { tr, lang } = useFmt();
   const [show, setShow] = useQueryParam<Show>("show", "", SHOWS);
   const completedView = show === "done";
   usePageTitle(completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"));
@@ -44,6 +44,17 @@ export function ProjectsPage() {
   const all = projects.data?.[0] ?? [];
   const completed = all.filter((p) => p.state === "done").length;
   const shown = all.filter((p) => fits(p, show));
+  // The projects shown are small planets round the Projects planet (the galaxy design), coloured by their state.
+  const STATES = Object.keys(PROJECT_STATE);
+  useGalaxyMoons(
+    projects.data
+      ? {
+          label: tr("المشاريع", "Projects"),
+          quiet: true,
+          moons: shown.map((p) => ({ key: String(p.id), label: lang === "en" && p.name_en ? p.name_en : p.name, href: `/projects/${p.id}`, tone: Math.max(0, STATES.indexOf(p.state)) })),
+        }
+      : null,
+  );
   const CHOICES: { key: Show; label: string }[] = [
     { key: "", label: tr("الكل", "All") },
     ...(["active", "paused"] as const).map((k) => ({ key: k as Show, label: tr(PROJECT_STATE[k].ar, PROJECT_STATE[k].en) })),

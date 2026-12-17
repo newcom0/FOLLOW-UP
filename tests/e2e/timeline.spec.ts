@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, settled } from "./helpers";
 
 // The project timeline, like Jira's (the client, 29–30 November 2026: "a timeline to see what and when and who …
 // make it just like Jira's").
@@ -99,6 +99,7 @@ test.describe("with a mouse", () => {
     await page.goto("/projects/2?view=timeline");
     await page.getByRole("radio", { name: "أسابيع" }).click();
     const bar = timelineOf(page).getByRole("link", { name: /^TSK-201،/ });
+    await settled(page);
     await bar.scrollIntoViewIfNeeded();
     const box = (await bar.boundingBox())!;
     const y = box.y + box.height / 2;
@@ -139,6 +140,7 @@ test.describe("with a mouse", () => {
     const timeline = timelineOf(page);
     const from = timeline.getByRole("link", { name: /^TSK-115،/ });
     const target = timeline.getByRole("link", { name: /^TSK-099،/ });
+    await settled(page);
     await from.hover();
     // The dot at the bar's end: in Arabic the end is on the left.
     const dot = from.locator("span[title='اسحب إلى مهمة تنتظر هذه']");

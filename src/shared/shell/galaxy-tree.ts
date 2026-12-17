@@ -26,7 +26,7 @@ const PARENT: Record<string, string> = {
  */
 const STAGES: GalaxyStage[] = ["start", "end", "top"];
 // Pages that need the screen's full height keep their planet at the side (the chat's sky of stars).
-const SIDE: Record<string, GalaxyStage> = { chat: "end" };
+const SIDE: Record<string, GalaxyStage> = { chat: "free" };
 
 /** The galaxy map of one menu: the sun (the company: it opens the whole map) first, then each branch, parents first. */
 export function galaxyTree(items: NavItem[], tr: (ar: string, en: string) => string, sun: { ar: string; en: string }): GalaxyItem[] {

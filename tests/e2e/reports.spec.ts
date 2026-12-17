@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 test("the CEO's dashboard: totals, projects that need a decision, teams, staff, bugs and announcements", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "لوحة التحكم" }).click();
+  await (await menuLink(page, "لوحة التحكم")).click();
   await expect(page.getByRole("heading", { level: 1, name: "لوحة التحكم" })).toBeVisible();
   await expect(page.getByText("المشاريع النشطة")).toBeVisible();
   await expect(page.getByText("أخطاء مفتوحة")).toBeVisible();

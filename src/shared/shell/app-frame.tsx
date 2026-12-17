@@ -34,12 +34,14 @@ export function AppFrame({ children, actions, profile, switches }: { children: R
   // The same pages as the old menu: a feature the CEO switched off leaves it, and the account menu's own pages and the
   // bugs (opened from inside a project) are not planets.
   const hidden = hiddenNavKeys(live, user).join(",");
+  const active = activeNavKey(path);
+  // Inside one project (its board, timeline, files…) the work needs the whole width: the planet sits above the page.
+  const wideWork = /^\/projects\/[^/]+/.test(path);
   const items = useMemo(() => {
     const off = hidden.split(",");
-    return galaxyTree(navFor(user.role).filter((n) => !off.includes(n.key) && !n.inAccountMenu && !n.insideProjects), tr, BRAND);
-  }, [user.role, hidden, tr]);
-
-  const active = activeNavKey(path);
+    const tree = galaxyTree(navFor(user.role).filter((n) => !off.includes(n.key) && !n.inAccountMenu && !n.insideProjects), tr, BRAND);
+    return wideWork ? tree.map((i) => (i.key === active ? { ...i, stage: "top" as const } : i)) : tree;
+  }, [user.role, hidden, tr, wideWork, active]);
   // The page sits where its planet leaves room: each planet has its own place (galaxy-tree.ts).
   const stage = items.find((i) => i.key === active)?.stage ?? "start";
 

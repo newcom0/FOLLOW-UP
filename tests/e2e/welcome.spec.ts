@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { menuLink } from "./helpers";
 
 test("each time the app opens, a welcome greets the person by name, never blocks a click, and is gone after a moment", async ({ page }) => {
   await page.goto("/login");
@@ -6,7 +7,7 @@ test("each time the app opens, a welcome greets the person by name, never blocks
   const splash = page.locator(".welcome");
   await expect(splash).toContainText("هدى");
   // Clicks pass through it: the menu works while it shows.
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "المحادثات" }).click();
+  await (await menuLink(page, "المحادثات")).click();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(splash).toHaveCount(0, { timeout: 5000 });
   // Not again in the same tab.

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 test("the admin adds a user, stops another, makes a team; the CEO reads it all in the audit log", async ({ page }) => {
   // Two sign-ins and many steps in one test: more time than the usual 30 s, like the other tests that sign in twice.
@@ -35,7 +35,7 @@ test("the admin adds a user, stops another, makes a team; the CEO reads it all i
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await signInAs(page, /مريم العبيدي/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "سجل العمليات" }).click();
+  await (await menuLink(page, "سجل العمليات")).click();
   const log = page.getByRole("list", { name: "العمليات" });
   await expect(log.getByRole("listitem").filter({ hasText: "فريق التصميم" }).getByText(/أنشأ فريقاً/)).toBeVisible();
   await expect(log.getByRole("listitem").filter({ hasText: "زينب فاضل" }).getByText(/أوقف حساباً/)).toBeVisible();

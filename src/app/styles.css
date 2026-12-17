@@ -918,53 +918,167 @@ html[data-hold] body > * {
   }
 }
 
-/* The welcome splash (shared/shell/welcome-splash.tsx): each time the app opens, a greeting that lifts away into the
-   page. Clicks pass through it; with "reduce motion" it is not shown. About 2.3 s in all. */
+/* The welcome splash (shared/shell/welcome-splash.tsx): Yasser's tunnel, with the greeting rising out of its throat
+   and a thin ring round it counting the moment; then the camera dives and it all fades into the page. Clicks pass
+   through it; with "reduce motion" it is not shown. About 4 s in all. Always night (the tunnel's own colours). */
 .welcome {
   position: fixed;
   inset: 0;
   z-index: 70;
   display: grid;
   place-items: center;
+  overflow: hidden;
+  contain: paint;
   pointer-events: none;
-  background:
-    radial-gradient(60% 55% at 50% 45%, rgb(170 94 122 / 0.45) 0%, transparent 70%),
-    linear-gradient(160deg, #2b0a1b 0%, #05081a 60%);
-  animation: welcome-out 0.6s 1.7s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+  background: #0a0524;
+  color: #eafcff;
+  animation:
+    welcome-in 0.35s ease both,
+    welcome-out 0.75s 3.25s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+.welcome.is-leaving {
+  animation: welcome-out 0.55s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+.welcome-tunnel {
+  position: absolute;
+  inset: 0;
+}
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes welcome-out {
   to {
     opacity: 0;
-    transform: scale(1.04);
     visibility: hidden;
   }
 }
-.welcome-mark {
-  animation: welcome-mark 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
-  box-shadow: 0 0 0 0 rgb(231 226 255 / 0.6);
+.welcome-card {
+  position: relative;
+  width: min(86vw, 40rem);
+  aspect-ratio: 1;
+  justify-content: center;
+  isolation: isolate;
 }
-@keyframes welcome-mark {
+/* A soft shadow of night behind the words, so they read over the bright rings. */
+.welcome-card::before {
+  content: "";
+  position: absolute;
+  inset: 30% 4%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(10 5 36 / 0.78), rgb(10 5 36 / 0.45) 60%, transparent);
+  animation: welcome-in 1s 0.3s ease both;
+}
+/* The words rise out of the tunnel's throat: from small, far and blurred to sharp, then rush past at the dive. */
+.welcome-kicker,
+.welcome-hello,
+.welcome-birthday {
+  position: relative;
+  animation:
+    welcome-rise 1.1s var(--d, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) both,
+    welcome-rush 0.7s 3.1s cubic-bezier(0.6, 0, 0.9, 0.4) forwards;
+}
+.welcome-kicker {
+  --d: 0.85s;
+  color: rgb(143 230 255 / 0.8);
+  text-shadow: 0 0 12px rgb(43 240 255 / 0.5);
+}
+[dir="ltr"] .welcome-kicker {
+  letter-spacing: clamp(0.08em, 1vw, 0.22em);
+  text-transform: uppercase;
+}
+.welcome-hello {
+  --d: 0.4s;
+  line-height: 1.15;
+  text-shadow:
+    0 0 24px rgb(43 240 255 / 0.55),
+    0 0 70px rgb(122 60 255 / 0.5);
+}
+.welcome-name {
+  background: linear-gradient(100deg, #8fe6ff 0%, #2bf0ff 35%, #b89bff 70%, #7a3cff 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 18px rgb(43 240 255 / 0.45));
+  animation: welcome-shine 2.4s 0.8s ease-in-out both;
+}
+.welcome-birthday {
+  --d: 1.1s;
+  color: #e7e2ff;
+  background: rgb(122 60 255 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(143 230 255 / 0.25);
+}
+@keyframes welcome-rise {
   from {
     opacity: 0;
-    transform: scale(0.5) rotate(-8deg);
+    transform: translate3d(0, 10px, 0) scale(0.35);
+    filter: blur(14px);
   }
   to {
-    box-shadow: 0 0 0 14px rgb(231 226 255 / 0);
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
   }
 }
-.welcome-line {
-  animation: settle 0.6s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+@keyframes welcome-rush {
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+    filter: blur(8px);
+  }
 }
-.welcome-bar > span {
-  transform-origin: left center;
-  animation: welcome-fill 1.5s 0.2s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-[dir="rtl"] .welcome-bar > span {
-  transform-origin: right center;
-}
-@keyframes welcome-fill {
+@keyframes welcome-shine {
   from {
-    transform: scaleX(0);
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+/* The ring: a faint track, and a bright arc running round it once while the tunnel glides. */
+.welcome-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+  overflow: visible;
+  animation:
+    welcome-ring-in 1.2s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both,
+    welcome-rush 0.7s 3.1s cubic-bezier(0.6, 0, 0.9, 0.4) forwards;
+}
+.welcome-ring circle {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.welcome-ring-track {
+  stroke: rgb(143 230 255 / 0.14);
+  stroke-width: 1;
+}
+.welcome-ring-run {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 302;
+  stroke-dashoffset: 302;
+  filter: drop-shadow(0 0 6px rgb(43 240 255 / 0.8));
+  animation: welcome-ring-run 2.8s 0.3s cubic-bezier(0.45, 0, 0.2, 1) forwards;
+}
+[dir="rtl"] .welcome-ring {
+  scale: -1 1;
+}
+@keyframes welcome-ring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes welcome-ring-run {
+  to {
+    stroke-dashoffset: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1440,6 +1554,15 @@ form.file-drop[data-dropping] {
    The planets are the pages: each one's link sits over its planet (placed every frame), as a round hit area the size
    of the planet with its name under it. The name shows for the planet in focus and the ones linked to it, for the one
    under the pointer, and for every planet on the whole map. */
+/* Turning the galaxy with the mouse (galaxy-sky.tsx): a hand on the map, a closed hand while turning. */
+html[data-galaxy-map="open"] body {
+  cursor: grab;
+}
+html.gx-turning,
+html.gx-turning * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
 .galaxy-planet {
   position: absolute;
   left: 0;
@@ -1456,6 +1579,26 @@ form.file-drop[data-dropping] {
 }
 .galaxy-planet:focus-visible {
   outline: 2px solid var(--accent);
+}
+/* The sun waiting at the screen's edge when the camera has left it behind: a small glowing disc that takes you home. */
+.galaxy-planet[data-edge="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background: radial-gradient(circle at 38% 34%, #fff 0 18%, color-mix(in oklab, var(--accent) 35%, #e9f2ff) 46%, color-mix(in oklab, var(--accent) 60%, transparent) 100%);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 18%, transparent), 0 0 18px 2px color-mix(in oklab, var(--accent) 55%, transparent);
+  animation: galaxy-edge-in 0.5s ease both;
+}
+.galaxy-planet[data-edge="true"] .galaxy-name {
+  opacity: 0.9;
+  font-size: 11px;
+}
+@keyframes galaxy-edge-in {
+  from { transform: scale(0.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-planet[data-edge="true"]::after { animation: none; }
 }
 .galaxy-name {
   position: absolute;
@@ -1488,6 +1631,47 @@ form.file-drop[data-dropping] {
   padding-bottom: 3px;
   background: linear-gradient(90deg, transparent, var(--brand-c), transparent) no-repeat bottom / 100% 1px;
 }
+/* A page's moons (its projects, its chats): smaller names, a count of new things, a ring round the open one. */
+.galaxy-planet.is-moon .galaxy-name {
+  top: calc(100% + 3px);
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.galaxy-moon-count {
+  border-radius: 9999px;
+  padding: 0 0.35rem;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  text-shadow: none;
+}
+.galaxy-planet.is-moon::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-c) 0%, transparent);
+  transition: box-shadow 0.25s ease, inset 0.25s ease;
+}
+.galaxy-planet.is-moon:hover::before,
+.galaxy-planet.is-moon:focus-visible::before {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-c) 70%, transparent), 0 0 14px -2px var(--brand-c);
+}
+.galaxy-planet.is-moon[aria-current="page"]::before {
+  inset: -7px;
+  box-shadow: 0 0 0 1.5px var(--accent), 0 0 18px -2px var(--accent);
+}
+.galaxy-planet.is-moon[aria-current="page"] .galaxy-name {
+  font-weight: 700;
+  opacity: 1;
+}
 .galaxy-planet[data-sun="true"] .galaxy-name {
   font-size: 13px;
   font-weight: 600;
@@ -1500,11 +1684,29 @@ form.file-drop[data-dropping] {
    screen. The page's boxes are faint glass, so the sky shows through; menus and dialogs stay solid. */
 .galaxy-panel {
   --gx-col: clamp(300px, 30vw, 460px);
+  /* The parts flying in from the side never make the page scroll sideways while they land. */
+  overflow-x: clip;
   --card: color-mix(in srgb, var(--bg) 42%, transparent);
   --card-2: color-mix(in srgb, var(--bg) 30%, transparent);
   --chip: color-mix(in srgb, var(--text) 8%, transparent);
   --line: color-mix(in srgb, var(--text) 10%, transparent);
-  transition: margin 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The page slides aside when the planet changes side, on a wide screen only: shrinking the window to a phone drops the
+   side margin at once (a sliding margin would push the page off the screen for a moment). */
+@media (min-width: 768px) {
+  .galaxy-panel {
+    transition: margin 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+/* The page's empty space lets clicks through to the planets behind it (the sun, a page's moons); its things take them. */
+.galaxy-panel,
+.galaxy-panel > main,
+.galaxy-arrive {
+  pointer-events: none;
+}
+.galaxy-panel > :not(.galaxy-top, main),
+.galaxy-arrive > * {
+  pointer-events: auto;
 }
 /* Words drawn in the card's colour on a solid chip (a chosen filter) keep the night's colour. */
 .galaxy-panel .text-card {
@@ -1573,7 +1775,7 @@ form.file-drop[data-dropping] {
   --gx-turn: 0deg;
 }
 .galaxy-arrive > * > * {
-  animation: gx-arrive 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gx-arrive 0.85s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: calc(0.18s + var(--gx-i, 6) * 0.07s);
 }
 .galaxy-arrive > * > *:nth-child(1) { --gx-i: 0; }
@@ -1589,7 +1791,7 @@ form.file-drop[data-dropping] {
   }
 }
 .galaxy-arrive h1 {
-  animation: gx-title 1.2s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gx-title 1.2s 0.25s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes gx-title {
   0% {
@@ -1672,8 +1874,28 @@ form.file-drop[data-dropping] {
 /* ── The chat as a sky (features/chat: conversation-sky.tsx, server-rail.tsx ServerSky, chat-page.tsx) ────────────
    On a computer: the chats are named stars (their colour says their kind), the servers bright stars along the top,
    the tools a slim glass column, and an open chat a small "liquid glass" window floating over the stars. */
-.galaxy-panel[data-stage="top"] .chat-page {
-  height: calc(60vh - 4.5rem);
+@media (min-width: 768px) {
+  .galaxy-panel .chat-page {
+    height: calc(100dvh - 11rem);
+  }
+}
+/* On a phone the page starts under the strip of sky (34vh): the chat fills the rest, its message box on screen. */
+@media (max-width: 767px) {
+  .galaxy-panel .chat-page {
+    height: calc(66dvh - 2rem);
+    min-height: 22rem;
+  }
+}
+/* The chat page is mostly sky: its empty space lets the moons behind it be pressed. */
+.chat-page.is-sky,
+.chat-page.is-sky .chat-space,
+.chat-page.is-sky .chat-free {
+  pointer-events: none;
+}
+.chat-page.is-sky > :not(.chat-space),
+.chat-page.is-sky .chat-space > :not(.chat-free),
+.chat-page.is-sky .chat-free > * {
+  pointer-events: auto;
 }
 .chat-glass {
   background: linear-gradient(160deg, color-mix(in srgb, var(--bg) 70%, transparent), color-mix(in srgb, var(--bg) 52%, transparent));
@@ -1685,7 +1907,7 @@ form.file-drop[data-dropping] {
   --card-2: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
-/* The chats' stars. Each one glides to its place (with a chat open they gather on the end side), twinkles at its
+/* The chats' stars. Each one glides to its place (with a chat open they gather on the start side), twinkles at its
    own pace, and comes in one after another. */
 .chat-sky-lines line {
   stroke: color-mix(in srgb, var(--brand-c) 38%, transparent);
@@ -1898,14 +2120,14 @@ form.file-drop[data-dropping] {
     inset 0 -18px 40px -30px color-mix(in srgb, var(--brand-c) 60%, transparent),
     0 30px 80px -30px rgb(0 0 0 / 0.75),
     0 0 60px -30px var(--brand-b);
-  animation: chat-pop-in 0.7s cubic-bezier(0.2, 1.25, 0.4, 1) both;
-  transform-origin: 80% 70%;
+  animation: chat-pop-in 0.7s cubic-bezier(0.2, 1.25, 0.4, 1) backwards;
+  transform-origin: 20% 70%;
   --card: transparent;
   --card-2: color-mix(in srgb, var(--text) 6%, transparent);
   --line: color-mix(in srgb, var(--text) 9%, transparent);
 }
 [dir="rtl"] .chat-pop {
-  transform-origin: 20% 70%;
+  transform-origin: 80% 70%;
 }
 .chat-pop::before {
   content: "";

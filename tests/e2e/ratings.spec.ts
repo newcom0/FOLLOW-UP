@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 /** Signs out and signs in again as someone else (the login page's one-tap button). */
 async function switchTo(page: Page, name: RegExp) {
@@ -25,7 +25,7 @@ async function fillRating(page: Page, title: string, o: { score: string; type: s
 test("the monitoring officer rates a team for another reason; the leader is told and reads it, but not her private one", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق", exact: true }).click();
+  await (await menuLink(page, "الفرق")).click();
   await page.getByRole("list", { name: "قائمة الفرق" }).getByRole("link", { name: "فريق التطوير" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "فريق التطوير" })).toBeVisible();
 

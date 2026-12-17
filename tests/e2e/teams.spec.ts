@@ -89,5 +89,5 @@ test("the admin changes teams but has no trial box; the trial teams page is gone
   const dialog = page.getByRole("dialog", { name: "تعديل الفريق" });
   await expect(dialog.getByLabel("اسم الفريق")).toHaveValue("فريق التطوير");
   await expect(dialog.getByRole("checkbox", { name: /فريق تجريبي/ })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية", includeHidden: true })).toHaveCount(0);
 });

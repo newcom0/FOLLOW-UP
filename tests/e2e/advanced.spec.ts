@@ -12,7 +12,7 @@ test("the CEO changes a working day: Changed, Undo, then Save, and it is in the 
   test.setTimeout(60_000);
   await signInAs(page, /مريم العبيدي/);
   // In the account menu, not the top bar.
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الإعدادات المتقدمة" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الإعدادات المتقدمة", includeHidden: true })).toHaveCount(0);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "الإعدادات المتقدمة" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "الإعدادات المتقدمة" })).toBeVisible();
@@ -68,13 +68,13 @@ test("a feature switched off leaves an employee's menu, not the CEO's", async ({
   await saveBar(page).getByRole("button", { name: "حفظ" }).click();
   await expect(page.getByText("حُفظت الإعدادات، وتسري على الجميع الآن.")).toBeVisible();
   const menu = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  await expect(menu.getByRole("link", { name: "المحادثات" })).toHaveCount(1);
+  await expect(menu.getByRole("link", { name: "المحادثات", includeHidden: true })).toHaveCount(1);
 
   await signOut(page);
   await signInAs(page, /سارة علي/);
-  await expect(menu.getByRole("link", { name: "المشاريع" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "المحادثات" })).toHaveCount(0);
-  await expect(menu.getByRole("link", { name: "الإعلانات" })).toHaveCount(1);
+  await expect(menu.getByRole("link", { name: "المشاريع", exact: true })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "المحادثات", includeHidden: true })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "الإعلانات", includeHidden: true })).toHaveCount(1);
 });
 
 test("the banner shows on top of the pages for the chosen job only", async ({ page }) => {
@@ -99,7 +99,7 @@ test("the banner shows on top of the pages for the chosen job only", async ({ pa
 
 test("the advanced settings are the CEO's only", async ({ page }) => {
   await signInAs(page, /سارة علي/);
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الإعدادات المتقدمة" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الإعدادات المتقدمة", includeHidden: true })).toHaveCount(0);
   await page.goto("/advanced");
   await expect(page.getByText("الإعدادات المتقدمة للمدير التنفيذي وحده")).toBeVisible();
 });

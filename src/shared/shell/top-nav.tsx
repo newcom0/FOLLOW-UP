@@ -22,8 +22,8 @@ export function TopNav({ user, actions, profile, switches, onMap }: { user: User
   );
 
   return (
-    <header className="galaxy-top sticky top-[env(safe-area-inset-top)] z-30 flex items-center justify-between gap-3 px-3 py-3 sm:px-7 print:hidden">
-      <button type="button" onClick={onMap} className="galaxy-where group flex min-w-0 items-center gap-3 rounded-full py-1 ps-1 pe-4 text-start" title={tr("خريطة المجرة", "Galaxy map")}>
+    <header className="galaxy-top pointer-events-none sticky top-[env(safe-area-inset-top)] z-30 flex items-center justify-between gap-3 px-3 py-3 sm:px-7 print:hidden">
+      <button type="button" onClick={onMap} className="galaxy-where pointer-events-auto group flex min-w-0 items-center gap-3 rounded-full py-1 ps-1 pe-4 text-start" title={tr("خريطة المجرة", "Galaxy map")}>
         <span className="galaxy-orb flex size-10 shrink-0 items-center justify-center rounded-full">
           <Orbit size={18} strokeWidth={1.6} aria-hidden="true" />
         </span>
@@ -35,7 +35,7 @@ export function TopNav({ user, actions, profile, switches, onMap }: { user: User
           </span>
         </span>
       </button>
-      <div className="galaxy-controls flex items-center gap-1 rounded-full p-1">
+      <div className="galaxy-controls pointer-events-auto flex items-center gap-1 rounded-full p-1">
         {actions}
         <AccountMenu user={user} profile={profile} switches={switches} />
         <HistoryButtons className="hidden border-s border-line ps-1 md:flex" />

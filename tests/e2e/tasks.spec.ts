@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, settled } from "./helpers";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name: `عمود ${name}` });
 const card = (page: Page, code: string) => page.getByRole("link", { name: new RegExp(code) });
 
 /** Drags a card to a column with the mouse, in small steps (a real drag, not a jump). */
 async function drag(page: Page, code: string, to: string) {
+  await settled(page);
   await column(page, to).scrollIntoViewIfNeeded();
   await expect(card(page, code)).toBeInViewport();
   const from = await card(page, code).boundingBox();

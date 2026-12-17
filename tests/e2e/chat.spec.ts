@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -10,7 +10,7 @@ const chatList = (page: Page) => page.getByRole("navigation", { name: "قائم�
 
 test("Ahmed answers a message and mentions Sara; Sara is notified and the link opens the chat", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "المحادثات" }).click();
+  await (await menuLink(page, "المحادثات")).click();
   await chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).click();
   await expect(page).toHaveURL(/\/chat\/p-1$/);
 
@@ -363,21 +363,23 @@ test("a GIF picked with the GIF button is sent and shows in the chat as a pictur
   await expect(shown).toBeVisible();
 });
 
-test("with many chats, the list is searched by name or member and filtered by kind", async ({ page }) => {
+test("with many chats, the list is searched by name or member and filtered by kind", async ({ page, isMobile }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/chat");
   const list = chatList(page);
-  const search = list.getByLabel("ابحث في المحادثات");
+  // On a computer the chats are planets in the sky and the search and filters sit in their own glass column.
+  const tools = isMobile ? list : page.getByRole("region", { name: "أدوات المحادثات" });
+  const search = tools.getByLabel("ابحث في المحادثات");
   await search.fill("التسويق");
   await expect(list.getByRole("link", { name: /حملة التسويق الشتوية/ })).toBeVisible();
   await expect(list.getByRole("link")).toHaveCount(1);
   // Arabic letter forms count as the same, and nothing found says so, with a way back.
   await search.fill("لا يوجد شيء بهذا الاسم");
-  await expect(list.getByText("لا محادثة تطابق البحث.")).toBeVisible();
-  await list.getByRole("button", { name: "اعرض كل المحادثات" }).click();
+  await expect(tools.getByText("لا محادثة تطابق البحث.")).toBeVisible();
+  await tools.getByRole("button", { name: "اعرض كل المحادثات" }).click();
   await expect(search).toHaveValue("");
   // Only the team chats.
-  await list.getByRole("button", { name: "الفرق" }).click();
+  await tools.getByRole("button", { name: "الفرق" }).click();
   const rows = list.getByRole("link");
   await expect(rows.first()).toBeVisible();
   for (const href of await rows.evaluateAll((a) => a.map((x) => x.getAttribute("href")))) expect(href).toMatch(/\/chat\/t-\d+$/);
