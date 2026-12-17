@@ -80,7 +80,19 @@ export function MenuSwitch({ icon, label, options }: { icon: React.ReactNode; la
  * day/night and the language as two small switches, the profile and "my performance", and signing out. A menu
  * (role="menu"): the arrows move between its items, Escape closes it and gives the focus back to the avatar.
  */
-export function AccountMenu({ user, profile, switches }: { user: User; profile?: ProfileSlot; /** More switches under Theme and Language (from app/). */ switches?: React.ReactNode }) {
+export function AccountMenu({
+  user,
+  profile,
+  switches,
+  badge,
+}: {
+  user: User;
+  profile?: ProfileSlot;
+  /** More switches under Theme and Language (from app/). */
+  switches?: React.ReactNode;
+  /** A small button sitting on the avatar's lower corner (the special membership badge, from app/). */
+  badge?: React.ReactNode;
+}) {
   const { tr, lang } = useFmt();
   const theme = useTheme();
   const paletteKey = usePalette();
@@ -189,6 +201,9 @@ export function AccountMenu({ user, profile, switches }: { user: User; profile?:
       >
         <Avatar user={user} size="lg" />
       </button>
+      {/* TSK-1142 (17 December 2026): "merge the badge circle with the picture, smaller, at the bottom right": one circle
+          less in the bar. A sibling of the avatar button (a button can't hold another), placed on its corner. */}
+      {badge && <div className="absolute -start-1 -bottom-1 z-10">{badge}</div>}
       {open && (
         // The keys are handled for the whole menu here; each item is a real button or link.
         <div

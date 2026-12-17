@@ -21,7 +21,20 @@ import { WelcomeSplash } from "./welcome-splash";
  * `actions` are extra buttons for the top (the notifications bell), `profile` the account menu's profile window and
  * `switches` more switches for it. `app/` passes them in, so this shared frame never imports a feature.
  */
-export function AppFrame({ children, actions, profile, switches }: { children: React.ReactNode; actions?: React.ReactNode; profile?: ProfileSlot; switches?: React.ReactNode }) {
+export function AppFrame({
+  children,
+  actions,
+  profile,
+  switches,
+  badge,
+}: {
+  children: React.ReactNode;
+  actions?: React.ReactNode;
+  profile?: ProfileSlot;
+  switches?: React.ReactNode;
+  /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
+  badge?: React.ReactNode;
+}) {
   const { tr } = useFmt();
   const user = useUser();
   const live = useSiteLive();
@@ -63,7 +76,7 @@ export function AppFrame({ children, actions, profile, switches }: { children: R
         </button>
       )}
       <div data-stage={stage} data-hero={hero || undefined} className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "hidden")}>
-        <TopNav user={user} actions={actions} profile={profile} switches={switches} onMap={() => setMap(true)} />
+        <TopNav user={user} actions={actions} profile={profile} switches={switches} badge={badge} onMap={() => setMap(true)} />
         <SiteNotices role={user.role} />
         <main id="main" className="flex min-h-0 flex-1 flex-col px-3 pt-4 pb-8 sm:px-7">
           <div key={part} className="galaxy-arrive flex min-h-0 flex-1 flex-col">

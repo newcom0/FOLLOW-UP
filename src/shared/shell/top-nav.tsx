@@ -12,7 +12,22 @@ import { HistoryButtons } from "./history-buttons";
  * are on (a small lit orb with the page's name, under today's date); pressing it opens the whole galaxy map. On the
  * end side search, the bell and the account as round orbs, and back and forward (not on a phone: it has its own back).
  */
-export function TopNav({ user, actions, profile, switches, onMap }: { user: User; actions?: React.ReactNode; profile?: ProfileSlot; switches?: React.ReactNode; onMap: () => void }) {
+export function TopNav({
+  user,
+  actions,
+  profile,
+  switches,
+  badge,
+  onMap,
+}: {
+  user: User;
+  actions?: React.ReactNode;
+  profile?: ProfileSlot;
+  switches?: React.ReactNode;
+  /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
+  badge?: React.ReactNode;
+  onMap: () => void;
+}) {
   const { tr, lang } = useFmt();
   const key = activeNavKey(usePathname());
   const page = NAV.find((item) => item.key === key);
@@ -46,7 +61,7 @@ export function TopNav({ user, actions, profile, switches, onMap }: { user: User
       </button>
       <div className="galaxy-controls pointer-events-auto flex items-center gap-1 rounded-full p-1">
         {actions}
-        <AccountMenu user={user} profile={profile} switches={switches} />
+        <AccountMenu user={user} profile={profile} switches={switches} badge={badge} />
         <HistoryButtons className="hidden border-s border-line ps-1 md:flex" />
       </div>
     </header>
