@@ -12,9 +12,8 @@
 //   npm pack emoji-datasource-apple@16.0.0      (in an empty folder outside the project)
 //   tar -xzf emoji-datasource-apple-16.0.0.tgz
 //   node scripts/make-emoji-apple.mjs <that folder>/package
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const PKG = process.argv[2];
@@ -49,16 +48,11 @@ for (const e of list) {
   done++;
 }
 
-// The site's own drawings (scripts/emoji-own/<code>.svg) replace the set's, as in the Fluent sets: the scorpion.
-const OWN = new URL("emoji-own/", import.meta.url);
-for (const file of await readdir(OWN).catch(() => [])) {
-  if (!file.endsWith(".svg")) continue;
-  const webp = await sharp(fileURLToPath(new URL(file, OWN)), { density: 600 }).resize(SIZE, SIZE).webp({ quality: 92 }).toBuffer();
-  await writeFile(new URL(file.replace(/\.svg$/, ".webp"), OUT), webp);
-}
+// No own drawings here: the site drew its scorpion only because Fluent's didn't look like the iPhone's (14 December
+// 2026). This set is Apple's, so its scorpion is Apple's too (Yasser, 17 December 2026: "make those apple too").
 
 await writeFile(
   new URL("LICENSE.txt", OUT),
-  `The emoji pictures in this folder are Apple's (Apple Color Emoji, Copyright (c) Apple Inc.), taken from the npm package\nemoji-datasource-apple ${version} (https://github.com/iamcal/emoji-data) and saved as ${SIZE}x${SIZE} WebP, except the site's own\ndrawings from scripts/emoji-own (1f982, the scorpion). emoji-data's README says Apple's images are not licensed for\ncommercial usage; they are used here by the company's choice (17 December 2026).\n`,
+  `The emoji pictures in this folder are Apple's (Apple Color Emoji, Copyright (c) Apple Inc.), taken from the npm package\nemoji-datasource-apple ${version} (https://github.com/iamcal/emoji-data) and saved as ${SIZE}x${SIZE} WebP.\nemoji-data's README says Apple's images are not licensed for\ncommercial usage; they are used here by the company's choice (17 December 2026).\n`,
 );
 console.log(`${done} emoji written, ${skipped} skipped, from emoji-datasource-apple ${version}`);
