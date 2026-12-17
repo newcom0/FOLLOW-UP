@@ -7,8 +7,9 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Select, Skeleton, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Select, Skeleton, Textarea, errorText, useGalaxyMoons, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
+import { noteAnchor, noteMoons } from "../note-moons";
 import { NoteCard } from "../components/note-card";
 import { KIND } from "../components/note-dialog";
 import { canUseCeoInbox, NOTE_LIMITS as L } from "../rules";
@@ -24,7 +25,7 @@ const KIND_KEYS = ["report", "feedback", "problem", "request"] as const;
  * opened again). Opening one marks it seen; the CEO can answer (the writer is told).
  */
 export function CeoInboxPage() {
-  const { tr, num, lang } = useFmt();
+  const { tr, num, lang, ago } = useFmt();
   usePageTitle(tr("ملاحظات المتابعة", "Monitoring notes"));
   const user = useUser();
   const toast = useToast();
@@ -44,6 +45,21 @@ export function CeoInboxPage() {
     const rank = (n: MonitorNote) => (n.ceo_state === "new" ? 0 : n.ceo_state === "seen" ? 1 : 2);
     return list.sort((a, b) => rank(a) - rank(b) || (b.sent_at ?? "").localeCompare(a.sent_at ?? ""));
   }, [load.data, changed]);
+  // Round the planet: what monitoring sent, new ones marked, each opening its card below.
+  useGalaxyMoons(
+    load.data
+      ? {
+          label: tr("ملاحظات المتابعة", "Monitoring notes"),
+          quiet: true,
+          moons: noteMoons(notes, (n) => (n.ceo_state === "done" ? "/inbox?show=done" : "/inbox?show=open"), { tr, ago }, {
+            authorOf: (n) => {
+              const u = load.data![1].find((x) => x.id === n.author_id);
+              return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : undefined;
+            },
+          }),
+        }
+      : null,
+  );
 
   if (!allowed) return <Empty title={tr("ملاحظات المتابعة للمدير التنفيذي", "Monitoring notes are for the CEO")} />;
   if (load.state.status === "loading") {
@@ -169,7 +185,7 @@ export function CeoInboxPage() {
             {shown.map((n) => {
               const isOpen = openId === n.id;
               return (
-                <li key={n.id} className={cn("rounded-xl", n.ceo_state === "new" && "ring-2 ring-accent/40", isDone(n) && "opacity-90")}>
+                <li key={n.id} id={noteAnchor(n.id)} className={cn("scroll-mt-32 rounded-xl", n.ceo_state === "new" && "ring-2 ring-accent/40", isDone(n) && "opacity-90")}>
                   {/* A click anywhere on the card opens it; opening marks it seen. */}
                   <NoteCard
                     note={n}

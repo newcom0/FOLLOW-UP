@@ -10,8 +10,9 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, PrintButton, ProgressBar, Select, Skeleton, Stat } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, PrintButton, ProgressBar, Select, Skeleton, Stat, useGalaxyMoons } from "@/shared/ui";
 import { reportsApi } from "../api";
+import { overviewMoons } from "../report-moons";
 import { velocity } from "../compute";
 import { canSeeReports } from "../rules";
 import { boardHref } from "@/shared/lib/board-link";
@@ -42,6 +43,19 @@ export function ReportsPage() {
   const [team, setTeam] = useQueryParam<string>("team", "");
   const [project, setProject] = useQueryParam<string>("project", "");
   const projectId = Number(project) || undefined;
+  // Round the Reports' planet: each project opens its report (its sprints, when it has any), each team its people.
+  useGalaxyMoons(
+    load.data
+      ? {
+          label: tr("تقارير المشاريع والفرق", "Project and team reports"),
+          quiet: true,
+          moons: overviewMoons(load.data[0], load.data[1], { tr, lang, pct, day }, {
+            projectHref: (id) => (load.data![0].sprints.some((s) => s.project_id === id) ? `/reports?tab=sprints&project=${id}` : `/projects/${id}`),
+            teamHref: (id) => `/reports?tab=people&team=${id}`,
+          }),
+        }
+      : null,
+  );
 
   if (!allowed) return <Empty title={tr("التقارير للإدارة", "Reports are for management")} body={tr("افتح «مهامي» لترى مهامك.", 'Open "My tasks" to see your tasks.')} />;
 

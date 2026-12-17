@@ -12,7 +12,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, ProgressBar, Skeleton, Stat } from "@/shared/ui";
+import { Avatar, ButtonLink, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, ProgressBar, Skeleton, Stat, useGalaxyMoons } from "@/shared/ui";
 import { reportsApi } from "../api";
 import { CeoHero } from "../components/ceo-hero";
 import { LeadSphere } from "../components/lead-sphere";
@@ -22,6 +22,7 @@ import { PmPlan } from "../components/pm-plan";
 import { UpcomingBirthdays } from "../components/upcoming-birthdays";
 import { CeoDesk } from "../components/ceo-desk";
 import { teamShares, totals } from "../compute";
+import { overviewMoons } from "../report-moons";
 import { canSeeReports } from "../rules";
 
 /**
@@ -45,6 +46,12 @@ export function DashboardPage() {
             user.role === "ceo" ? monitoringApi.inbox().catch(() => []) : Promise.resolve([]),
           ]) : Promise.resolve(null)),
     [allowed],
+  );
+  // Round the Dashboard's planet: the running projects and the teams, each with its card on the mouse.
+  useGalaxyMoons(
+    load.data
+      ? { label: tr("المشاريع والفرق", "Projects and teams"), quiet: true, moons: overviewMoons(load.data[0], load.data[1], { tr, lang, pct, day }) }
+      : null,
   );
 
   if (!allowed) return <Empty title={tr("لوحة التحكم للإدارة", "The dashboard is for management")} body={tr("افتح «مهامي» لترى مهامك.", 'Open "My tasks" to see your tasks.')} />;

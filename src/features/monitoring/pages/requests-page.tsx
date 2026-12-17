@@ -8,10 +8,11 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, useGalaxyMoons, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { RequestActions } from "../components/request-actions";
+import { noteAnchor, noteMoons } from "../note-moons";
 import { canSendRequests, NOTE_LIMITS as L } from "../rules";
 import type { MonitorNote } from "../types";
 
@@ -25,7 +26,7 @@ const TABS = ["mine", "received"] as const;
  * she chose to send me; opening one tells her I read it.
  */
 export function RequestsPage() {
-  const { tr, num } = useFmt();
+  const { tr, num, ago } = useFmt();
   usePageTitle(tr("طلباتي", "My requests"));
   const user = useUser();
   const toast = useToast();
@@ -52,6 +53,20 @@ export function RequestsPage() {
   }, [load.data, added, gone, user.id]);
   const received = load.data?.[1] ?? [];
   const unread = received.filter((n) => !n.shared_with?.find((s) => s.id === user.id)?.seen_at).length;
+  // Round the planet: my requests and what monitoring sent me, each opening its card below.
+  const seenByMe = (n: MonitorNote) => !!n.shared_with?.find((s) => s.id === user.id)?.seen_at;
+  useGalaxyMoons(
+    load.data
+      ? {
+          label: tr("طلباتي وما وصلني", "My requests and what I received"),
+          quiet: true,
+          moons: [
+            ...noteMoons(mine, "/requests?tab=mine", { tr, ago }, { unread: () => false }),
+            ...noteMoons(received, "/requests?tab=received", { tr, ago }, { unread: (n) => !seenByMe(n) }),
+          ],
+        }
+      : null,
+  );
 
   if (!allowed) return <Empty title={tr("الطلبات تصل إليك في «ملاحظات المتابعة»", "Requests reach you in your monitoring notes")} />;
   if (load.state.status === "loading") {
@@ -151,7 +166,7 @@ export function RequestsPage() {
         ) : (
           <ul aria-label={tr("طلباتي", "My requests")} className="flex flex-col gap-3">
             {mine.map((n) => (
-              <li key={n.id}>
+              <li key={n.id} id={noteAnchor(n.id)} className="scroll-mt-32">
                 <NoteCard
                   note={n}
                   open={opened === n.id}
@@ -169,7 +184,7 @@ export function RequestsPage() {
           {received.map((n) => {
             const seen = !!n.shared_with?.find((s) => s.id === user.id)?.seen_at;
             return (
-              <li key={n.id} className={cn("rounded-xl", !seen && "ring-2 ring-accent/40")}>
+              <li key={n.id} id={noteAnchor(n.id)} className={cn("scroll-mt-32 rounded-xl", !seen && "ring-2 ring-accent/40")}>
                 <NoteCard note={n} open={opened === n.id} onToggle={() => read(n)} />
               </li>
             );

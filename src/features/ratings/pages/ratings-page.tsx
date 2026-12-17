@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, Empty, ErrorBox, Input, LoadingBlock, Skeleton } from "@/shared/ui";
+import { Avatar, Empty, ErrorBox, Input, LoadingBlock, Skeleton, useGalaxyMoons, type GalaxyMoon } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingDialog, type RatingTarget } from "../components/rating-dialog";
 import { ScoreBars, ScoreMark } from "../components/score-scale";
@@ -52,6 +52,52 @@ export function RatingsPage() {
   const allowed = canSeeRatingsLog(me);
   const load = useLoad(() => (allowed ? Promise.all([ratingsApi.log(), ratingsApi.people(), ratingsApi.teams(), authApi.users()]) : Promise.resolve(null)));
   const [rating, setRating] = useState<RatingTarget | null>(null);
+
+  // Round the Ratings planet: the leaderboard of the section and window chosen (the first three lit), each opening
+  // the person or the team. On the mouse: its place, its stars, how many ratings, and its compliments.
+  const rankMoons = (): GalaxyMoon[] => {
+    if (!load.data) return [];
+    const [log, , teamRows, users] = load.data;
+    const w = WINDOWS.find((x) => x.key === win)!;
+    return leaderboard(log, section, win, new Date())
+      .slice(0, 20)
+      .flatMap((r, i): GalaxyMoon[] => {
+        const u = section === "person" ? users.find((x) => x.id === r.subject_id) : undefined;
+        const t = section === "team" ? teamRows.find((x) => x.team.id === r.subject_id)?.team : undefined;
+        if (!u && !t) return [];
+        const name = u ? (lang === "en" && u.name_en ? u.name_en : u.name) : lang === "en" && t!.name_en ? t!.name_en : t!.name;
+        const href = u ? (personHref(me, u) ?? "/ratings") : `/teams/${t!.id}`;
+        const note = `#${i + 1} · ★ ${r.average.toFixed(1)}`;
+        const praise = r.praise
+          .slice(0, 3)
+          .map((p) => {
+            const x = praiseOf(p.key);
+            return x ? `${x.emoji} ${tr(x.ar, x.en)} ×${p.count}` : "";
+          })
+          .filter(Boolean)
+          .join("  ");
+        return [
+          {
+            key: `${section}-${r.subject_id}`,
+            label: name,
+            href,
+            tone: i < 3 ? 1 : section === "team" ? 3 : 2,
+            note,
+            card: {
+              kicker: tr(`المرتبة ${i + 1} · ${w.ar}`, `Place ${i + 1} · ${w.en}`),
+              chips: i === 0 ? [{ text: tr("الأول", "Top"), tone: "ok" }] : [],
+              stats: [
+                { label: tr("المتوسط", "Average"), value: `★ ${r.average.toFixed(1)}` },
+                { label: tr("التقييمات", "Ratings"), value: String(r.count) },
+              ],
+              text: praise || undefined,
+            },
+            hint: ` ${note}`,
+          },
+        ];
+      });
+  };
+  useGalaxyMoons(load.data && allowed ? { label: tr("لوحة الترتيب", "Leaderboard"), quiet: true, moons: rankMoons() } : null);
 
   if (!allowed) return <Empty title={tr("صفحة التقييمات للمدير التنفيذي ومسؤول المتابعة", "The ratings page is for the CEO and the monitoring officer")} />;
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
