@@ -1495,21 +1495,42 @@ form.file-drop[data-dropping] {
   color: var(--brand-a);
 }
 
-/* The page beside its planet: it starts after the galaxy's part of the screen (galaxyArea in galaxy-sky.tsx), on a
-   veil of the night that comes in softly from the galaxy's side, so the page reads easily and the sky still shows. */
+/* The page beside its planet (no panel: it floats on the night). Each planet has its own place (galaxy-tree.ts):
+   "start" and "end" keep the galaxy's column on that side (galaxyArea in galaxy-sky.tsx), "top" keeps the top of the
+   screen. The page's boxes are faint glass, so the sky shows through; menus and dialogs stay solid. */
 .galaxy-panel {
-  margin-inline-start: clamp(300px, 30vw, 460px);
-  background: linear-gradient(to right, transparent 0, color-mix(in srgb, var(--bg) 78%, transparent) 90px, color-mix(in srgb, var(--bg) 88%, transparent) 100%);
+  --gx-col: clamp(300px, 30vw, 460px);
+  --card: color-mix(in srgb, var(--bg) 42%, transparent);
+  --card-2: color-mix(in srgb, var(--bg) 30%, transparent);
+  --chip: color-mix(in srgb, var(--text) 8%, transparent);
+  --line: color-mix(in srgb, var(--text) 10%, transparent);
+  transition: margin 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-[dir="rtl"] .galaxy-panel {
-  background: linear-gradient(to left, transparent 0, color-mix(in srgb, var(--bg) 78%, transparent) 90px, color-mix(in srgb, var(--bg) 88%, transparent) 100%);
+/* Words drawn in the card's colour on a solid chip (a chosen filter) keep the night's colour. */
+.galaxy-panel .text-card {
+  color: var(--bg);
+}
+.galaxy-panel :is([role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"], [popover], dialog) {
+  --card: var(--bg);
+  --card-2: var(--bg);
+  --chip: color-mix(in srgb, var(--text) 8%, var(--bg));
+}
+.galaxy-panel[data-stage="start"] {
+  margin-inline-start: var(--gx-col);
+}
+.galaxy-panel[data-stage="end"] {
+  margin-inline-end: var(--gx-col);
+}
+.galaxy-panel[data-stage="top"] > main {
+  padding-top: calc(40vh - 64px);
 }
 @media (max-width: 767px) {
-  .galaxy-panel,
-  [dir="rtl"] .galaxy-panel {
-    margin-inline-start: 0;
+  .galaxy-panel[data-stage] {
+    margin-inline: 0;
     padding-top: 34vh;
-    background: linear-gradient(to bottom, transparent 0, transparent calc(34vh - 48px), color-mix(in srgb, var(--bg) 94%, transparent) 34vh);
+  }
+  .galaxy-panel[data-stage="top"] > main {
+    padding-top: 1rem;
   }
   /* On a phone the controls ride on top of the sky. */
   .galaxy-panel > .galaxy-top {
@@ -1519,11 +1540,80 @@ form.file-drop[data-dropping] {
   }
 }
 @media print {
-  .galaxy-panel,
-  [dir="rtl"] .galaxy-panel {
+  .galaxy-panel[data-stage] {
     margin: 0;
     padding: 0;
-    background: none;
+  }
+}
+
+/* Arriving at a page: its parts come out of the planet's side of the screen one after another, from a little way off
+   and slightly turned, as if flying in; the title lights up as it lands. Transform and opacity only (the title alone
+   is blurred in). */
+.galaxy-panel[data-stage="start"] {
+  --gx-dx: -70px;
+  --gx-dy: 0px;
+  --gx-turn: 10deg;
+}
+.galaxy-panel[data-stage="end"] {
+  --gx-dx: 70px;
+  --gx-dy: 0px;
+  --gx-turn: -10deg;
+}
+[dir="rtl"] .galaxy-panel[data-stage="start"] {
+  --gx-dx: 70px;
+  --gx-turn: -10deg;
+}
+[dir="rtl"] .galaxy-panel[data-stage="end"] {
+  --gx-dx: -70px;
+  --gx-turn: 10deg;
+}
+.galaxy-panel[data-stage="top"] {
+  --gx-dx: 0px;
+  --gx-dy: -50px;
+  --gx-turn: 0deg;
+}
+.galaxy-arrive > * > * {
+  animation: gx-arrive 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(0.18s + var(--gx-i, 6) * 0.07s);
+}
+.galaxy-arrive > * > *:nth-child(1) { --gx-i: 0; }
+.galaxy-arrive > * > *:nth-child(2) { --gx-i: 1; }
+.galaxy-arrive > * > *:nth-child(3) { --gx-i: 2; }
+.galaxy-arrive > * > *:nth-child(4) { --gx-i: 3; }
+.galaxy-arrive > * > *:nth-child(5) { --gx-i: 4; }
+.galaxy-arrive > * > *:nth-child(6) { --gx-i: 5; }
+@keyframes gx-arrive {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translate3d(var(--gx-dx), var(--gx-dy), -80px) rotateY(var(--gx-turn)) scale(0.96);
+  }
+}
+.galaxy-arrive h1 {
+  animation: gx-title 1.2s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes gx-title {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(calc(var(--gx-dx) * 0.5), calc(var(--gx-dy) * 0.5), 0) scale(1.08);
+    text-shadow: 0 0 0 transparent;
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+    text-shadow: 0 0 28px color-mix(in srgb, var(--brand-c) 90%, transparent), 0 0 4px color-mix(in srgb, var(--brand-c) 60%, transparent);
+  }
+  100% {
+    text-shadow: 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-panel {
+    transition: none;
+  }
+  .galaxy-arrive > * > *,
+  .galaxy-arrive h1 {
+    animation: none;
   }
 }
 
@@ -1577,4 +1667,323 @@ form.file-drop[data-dropping] {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* ── The chat as a sky (features/chat: conversation-sky.tsx, server-rail.tsx ServerSky, chat-page.tsx) ────────────
+   On a computer: the chats are named stars (their colour says their kind), the servers bright stars along the top,
+   the tools a slim glass column, and an open chat a small "liquid glass" window floating over the stars. */
+.galaxy-panel[data-stage="top"] .chat-page {
+  height: calc(60vh - 4.5rem);
+}
+.chat-glass {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--bg) 70%, transparent), color-mix(in srgb, var(--bg) 52%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent),
+    0 20px 50px -30px rgb(0 0 0 / 0.7);
+  --card: transparent;
+  --card-2: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+/* The chats' stars. Each one glides to its place (with a chat open they gather on the end side), twinkles at its
+   own pace, and comes in one after another. */
+.chat-sky-lines line {
+  stroke: color-mix(in srgb, var(--brand-c) 38%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  animation: chat-line-in 1.6s 0.5s ease both;
+}
+@keyframes chat-line-in {
+  from {
+    opacity: 0;
+  }
+}
+.chat-star-place {
+  position: absolute;
+  transition: inset-inline-start 0.9s cubic-bezier(0.16, 1, 0.3, 1), top 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: chat-star-in 0.9s var(--in, 0s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes chat-star-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+.chat-star {
+  --star: var(--brand-c);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px;
+  padding-block: 0.25rem;
+  padding-inline: 0.35rem 0.7rem;
+  margin-inline-start: -20px;
+  margin-top: -20px;
+  border-radius: 9999px;
+  color: var(--text);
+  white-space: nowrap;
+  transition: background-color 0.25s ease;
+}
+.chat-star[data-kind="group"] { --star: var(--accent); }
+.chat-star[data-kind="project"] { --star: var(--brand-b); }
+.chat-star[data-kind="team"] { --star: #6fc7b0; }
+.chat-star[data-kind="broadcast"] { --star: var(--brand-a); }
+.chat-star[data-kind="direct"] { --star: color-mix(in srgb, var(--brand-c) 45%, white); }
+.chat-star-core {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle, white 0 2.5px, var(--star) 3.5px, color-mix(in srgb, var(--star) 40%, transparent) 6px, transparent 15px);
+  animation: chat-twinkle var(--tw, 3s) ease-in-out infinite alternate;
+}
+/* The star's two crossed rays. */
+.chat-star-core::before,
+.chat-star-core::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  translate: 0 -0.5px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--star) 80%, white), transparent);
+}
+.chat-star-core::after {
+  rotate: 90deg;
+}
+@keyframes chat-twinkle {
+  to {
+    transform: scale(0.78) rotate(18deg);
+    opacity: 0.75;
+  }
+}
+.chat-star-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  text-shadow: 0 0 14px var(--bg), 0 0 4px var(--bg);
+  opacity: 0.88;
+  transition: opacity 0.2s ease, text-shadow 0.2s ease;
+}
+.chat-star:hover,
+.chat-star:focus-visible {
+  background: color-mix(in srgb, var(--star) 12%, transparent);
+}
+.chat-star:hover .chat-star-name,
+.chat-star:focus-visible .chat-star-name,
+.chat-star.is-open .chat-star-name {
+  opacity: 1;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--star) 70%, transparent), 0 0 4px var(--bg);
+}
+.chat-star:hover .chat-star-core {
+  animation-play-state: paused;
+}
+/* New messages: the star burns brighter, with the count beside the name. */
+.chat-star[data-unread="true"] .chat-star-core {
+  background: radial-gradient(circle, white 0 3.5px, var(--star) 5px, color-mix(in srgb, var(--star) 55%, transparent) 8px, transparent 15px);
+}
+.chat-star[data-unread="true"] .chat-star-core::before,
+.chat-star[data-unread="true"] .chat-star-core::after {
+  inset-inline: -8px;
+}
+.chat-star[data-unread="true"] .chat-star-name {
+  font-weight: 700;
+}
+.chat-star-count {
+  border-radius: 9999px;
+  padding: 0 0.4rem;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 0 14px -2px var(--accent);
+}
+/* The open chat's star: a ring round it. */
+.chat-star.is-open .chat-star-core {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--star) 80%, transparent), 0 0 18px -2px var(--star);
+}
+
+/* The servers' stars along the top. */
+.server-star {
+  display: flex;
+  width: 4.75rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0;
+  border-radius: 1rem;
+  animation: chat-star-in 0.8s var(--in, 0s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.server-star.is-action {
+  width: 3rem;
+}
+.server-star-orb {
+  position: relative;
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  color: var(--brand-a);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--brand-c) 45%, var(--bg)), var(--bg) 75%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand-c) 30%, transparent),
+    0 0 22px -6px color-mix(in srgb, var(--brand-b) 80%, transparent);
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.25s ease;
+}
+.server-star.is-action .server-star-orb {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-top: 0.25rem;
+  color: var(--success);
+}
+.server-star-orb.is-home {
+  color: var(--on-accent);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, white 35%, var(--accent)), var(--accent) 70%);
+}
+.server-star-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.server-star:hover .server-star-orb,
+.server-star:focus-visible .server-star-orb {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--brand-c) 60%, transparent),
+    0 0 30px -4px color-mix(in srgb, var(--brand-b) 100%, transparent);
+}
+.server-star[aria-current="page"] .server-star-orb {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 30px -4px var(--accent);
+}
+.server-star[aria-current="page"] .server-star-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.server-star[data-unread="true"] .server-star-orb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  animation: chat-pulse 1.8s ease-out infinite;
+}
+@keyframes chat-pulse {
+  to {
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+
+/* The open chat: a small window of liquid glass floating over the stars. Thick and see-through at once (no live
+   blur: the stars move under it), lit along its top edge, with a slow sheen across it; it swells in like a drop. */
+.chat-pop {
+  border-radius: 1.75rem;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 60% at 15% 0%, color-mix(in srgb, var(--brand-c) 16%, transparent), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, color-mix(in srgb, var(--brand-b) 14%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg) 93%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent),
+    inset 0 -18px 40px -30px color-mix(in srgb, var(--brand-c) 60%, transparent),
+    0 30px 80px -30px rgb(0 0 0 / 0.75),
+    0 0 60px -30px var(--brand-b);
+  animation: chat-pop-in 0.7s cubic-bezier(0.2, 1.25, 0.4, 1) both;
+  transform-origin: 80% 70%;
+  --card: transparent;
+  --card-2: color-mix(in srgb, var(--text) 6%, transparent);
+  --line: color-mix(in srgb, var(--text) 9%, transparent);
+}
+[dir="rtl"] .chat-pop {
+  transform-origin: 20% 70%;
+}
+.chat-pop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, white 7%, transparent) 48%, transparent 60%) no-repeat;
+  background-size: 250% 100%;
+  animation: chat-sheen 7s 0.8s ease-in-out infinite;
+}
+@keyframes chat-pop-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.82, 0.74);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.02, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes chat-sheen {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+.chat-pop > header {
+  padding-inline-end: 3rem;
+}
+.chat-pop-close {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0.75rem;
+  top: 0.75rem;
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.chat-pop-close:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  transform: rotate(90deg);
+}
+.chat-hint {
+  translate: -50% 0;
+  letter-spacing: 0.02em;
+  animation: chat-hint 3s ease-in-out infinite alternate;
+}
+[dir="rtl"] .chat-hint {
+  translate: 50% 0;
+}
+@keyframes chat-hint {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-star-place,
+  .chat-star-core,
+  .server-star,
+  .chat-sky-lines line,
+  .chat-pop,
+  .chat-pop::before,
+  .chat-hint,
+  .server-star[data-unread="true"] .server-star-orb::after {
+    animation: none;
+    transition: none;
+  }
 }

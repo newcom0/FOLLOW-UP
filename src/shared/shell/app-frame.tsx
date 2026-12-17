@@ -39,23 +39,27 @@ export function AppFrame({ children, actions, profile, switches }: { children: R
     return galaxyTree(navFor(user.role).filter((n) => !off.includes(n.key) && !n.inAccountMenu && !n.insideProjects), tr, BRAND);
   }, [user.role, hidden, tr]);
 
+  const active = activeNavKey(path);
+  // The page sits where its planet leaves room: each planet has its own place (galaxy-tree.ts).
+  const stage = items.find((i) => i.key === active)?.stage ?? "start";
+
   return (
     <div className="flex min-h-dvh flex-col print:p-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">
         {tr("تخطَّ إلى المحتوى", "Skip to content")}
       </a>
       {featureOn(live, "welcome", user.role) && <WelcomeSplash />}
-      <GalaxySky items={items} activeKey={activeNavKey(path)} map={map} onMap={openMap} label={tr("القائمة الرئيسية", "Main menu")} />
+      <GalaxySky items={items} activeKey={active} map={map} onMap={openMap} label={tr("القائمة الرئيسية", "Main menu")} />
       {map && (
         <button type="button" onClick={() => setMap(false)} className="galaxy-back fixed bottom-6 start-1/2 z-20 -translate-x-1/2 rtl:translate-x-1/2">
           {tr("العودة إلى الصفحة", "Back to the page")}
         </button>
       )}
-      <div className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "hidden")}>
+      <div data-stage={stage} className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "hidden")}>
         <TopNav user={user} actions={actions} profile={profile} switches={switches} onMap={() => setMap(true)} />
         <SiteNotices role={user.role} />
         <main id="main" className="flex min-h-0 flex-1 flex-col px-3 pt-4 pb-8 sm:px-7">
-          <div key={part} className="settle flex min-h-0 flex-1 flex-col">
+          <div key={part} className="galaxy-arrive flex min-h-0 flex-1 flex-col">
             {children}
           </div>
         </main>

@@ -28,4 +28,4 @@ export { TONE_CLASS, PRIORITY, avatarClass } from "./tones";
 export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";
 export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
-export { GalaxyBackdrop, GalaxySky, galaxyArea, type GalaxyItem } from "./galaxy/galaxy-sky";
+export { GalaxyBackdrop, GalaxySky, galaxyArea, type GalaxyItem, type GalaxyStage } from "./galaxy/galaxy-sky";

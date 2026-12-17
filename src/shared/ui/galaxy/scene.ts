@@ -1,34 +1,21 @@
-// The galaxy (Yasser, 17 December 2026: his reference video of tilted rings in a navy sky, "put planets instead",
-// "the system is like a tree graph", "the planets will be our buttons… every planet will have a name, when I press on
-// it an animation takes me to it and I see it connect to other planets: those are the pages").
+// The galaxy (Yasser, 17 December 2026): "the planets will be our buttons… every planet will have a name, when I press
+// on it an animation takes me to it and I see it connect to other planets: those are the pages". Then: "I don't like
+// the background, put it further behind… like a black hole with a very simple animation", and "make the planets
+// better, use a library if you want (three.js)".
 //
-// Two groups share one sky:
-// - the map: one named planet per page, joined as a tree from the sun in the middle (the company). It sways a little
-//   but never tumbles, so its planets stay easy to press. The camera flies from planet to planet.
-// - the field: the reference's sky behind it, about a hundred small ringed planets linked as their own faint tree,
-//   slowly tumbling.
-// Every planet sits in the dark middle of its own ring of dust (the reference's points, wobble, colour ramp and
-// twinkle). Plain WebGL 2, no library. Light theme: the same sky drawn as ink on paper (multiplied, not added).
+// Drawn with three.js: a star in the middle (the company) lights real planets round it (gas giants with bands and a
+// storm, rocky worlds with seas, clouds and ice caps, ice worlds), each with a thin atmosphere and some with rings;
+// glowing links join them as a tree with pulses running from parent to child; far behind them a black hole turns
+// slowly in a sky of faint stars. A soft bloom makes the light glow (dark theme). Light theme: the same scene on
+// paper, the black hole and the links drawn as ink. No pictures: every surface is made in its shader.
+
+import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
 const TAU = Math.PI * 2;
-
-/** The reference's numbers (the scene prompt with Yasser's chosen settings). */
-const P = {
-  galaxyCount: 107,
-  spread: 12.5,
-  flattenY: 0.84,
-  concentration: 4,
-  R: 1.7,
-  tumbleSpeed: 0.125,
-  wobbleAmount: 0.175,
-  wobbleSpeed: 0.35,
-  gradientPow: 1.4,
-  twinkleAmount: 0.87,
-  twinkleSpeed: 4,
-  atmoCount: 350,
-  atmoSize: 14,
-  atmoSpeed: 0.8,
-};
 
 export type Rgb = [number, number, number];
 export interface SkyColors {
@@ -93,332 +80,6 @@ function rng(seed: number) {
   };
 }
 
-/** Rotates v by Euler angles in three.js's XYZ order (Rx · Ry · Rz · v). */
-function rotate(v: Rgb, ax: number, ay: number, az: number): Rgb {
-  let [x, y, z] = v;
-  let c = Math.cos(az), s = Math.sin(az);
-  [x, y] = [c * x - s * y, s * x + c * y];
-  c = Math.cos(ay); s = Math.sin(ay);
-  [x, z] = [c * x + s * z, -s * x + c * z];
-  c = Math.cos(ax); s = Math.sin(ax);
-  [y, z] = [c * y - s * z, s * y + c * z];
-  return [x, y, z];
-}
-
-// ─── Matrices (column-major, like WebGL) ───
-
-type M4 = Float32Array;
-
-function mul(a: M4, b: M4): M4 {
-  const o = new Float32Array(16);
-  for (let c = 0; c < 4; c++)
-    for (let r = 0; r < 4; r++) {
-      let s = 0;
-      for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
-      o[c * 4 + r] = s;
-    }
-  return o;
-}
-
-/** Turned by ax about x after ay about y (Rx · Ry), then moved by (tx, ty, tz). */
-function model(ax: number, ay: number, tx = 0, ty = 0, tz = 0): M4 {
-  const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
-  const m = new Float32Array(16);
-  m[0] = cy; m[1] = sx * sy; m[2] = -cx * sy;
-  m[5] = cx; m[6] = sx;
-  m[8] = sy; m[9] = -sx * cy; m[10] = cx * cy;
-  m[12] = tx; m[13] = ty; m[14] = tz;
-  m[15] = 1;
-  return m;
-}
-
-/** A camera at eye looking at target, turned so that `up` (in the x-y plane, an angle) points up on the screen. */
-function lookAt(eye: Rgb, target: Rgb, upAngle: number): M4 {
-  let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
-  const zl = Math.hypot(zx, zy, zz) || 1;
-  zx /= zl; zy /= zl; zz /= zl;
-  const ux = Math.cos(upAngle), uy = Math.sin(upAngle);
-  // x = up × z, y = z × x
-  let xx = uy * zz, xy = -ux * zz, xz = ux * zy - uy * zx;
-  const xl = Math.hypot(xx, xy, xz) || 1;
-  xx /= xl; xy /= xl; xz /= xl;
-  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
-  const m = new Float32Array(16);
-  m[0] = xx; m[4] = xy; m[8] = xz;
-  m[1] = yx; m[5] = yy; m[9] = yz;
-  m[2] = zx; m[6] = zy; m[10] = zz;
-  m[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
-  m[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
-  m[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
-  m[15] = 1;
-  return m;
-}
-
-/** A perspective whose middle is moved to (sx, sy) on the screen (-1…1), so the planet in focus can sit off-centre. */
-function perspective(fovy: number, aspect: number, near: number, far: number, sx: number, sy: number): M4 {
-  const f = 1 / Math.tan(fovy / 2);
-  const m = new Float32Array(16);
-  m[0] = f / aspect;
-  m[5] = f;
-  m[8] = -sx;
-  m[9] = -sy;
-  m[10] = (far + near) / (near - far);
-  m[11] = -1;
-  m[14] = (2 * far * near) / (near - far);
-  return m;
-}
-
-// ─── Shaders ───
-
-const BG_VS = `#version 300 es
-in vec2 aPos; out vec2 vUv;
-void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
-
-// The reference's corner flames over the night, as it gave them (without the empty bloom textures).
-const BG_FS = `#version 300 es
-precision highp float;
-uniform float uTime; uniform vec3 uFA; uniform vec3 uFB; uniform vec3 uBg; uniform float uLight;
-in vec2 vUv; out vec4 o;
-vec3 warp3d(vec3 pos, float t) {
-  float curv = .8, a = 1.9, b = 0.7; pos *= 2.;
-  pos.x += curv * sin(t + a * pos.y) + t * b; pos.y += curv * cos(t + a * pos.x);
-  pos.y += curv * sin(t + a * pos.z) + t * b; pos.z += curv * cos(t + a * pos.y);
-  pos.z += curv * sin(t + a * pos.x) + t * b; pos.x += curv * cos(t + a * pos.z);
-  return 0.5 + 0.5 * cos(pos.xyz + vec3(1, 2, 4));
-}
-void main() {
-  vec2 uv = 2. * vUv - 1.;
-  vec3 w = pow(warp3d(vec3(uv.x, sin(uv.y), uv.y), uTime * 1.5), vec3(1.5));
-  vec3 col = 1.5 * uFA * w.x; col *= w.y; col += uFB * w.z;
-  col *= smoothstep(0.6, 1., abs(uv.y));
-  col *= smoothstep(-.5, 1., -uv.y * uv.x); col *= smoothstep(-.5, 1., -uv.y * uv.x);
-  if (uLight > 0.5) {
-    vec3 bg = uBg * (1.0 - 0.05 * length(uv));
-    float k = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
-    o = vec4(mix(bg, uFA * 0.92 + 0.08, k * 0.35), 1.0);
-  } else {
-    vec3 bg = uBg * (1.0 - 0.4 * length(uv));
-    o = vec4(bg + col * 0.2, 1.0);
-  }
-}`;
-
-// The ring dust: the reference's points, with its wobble, its colour ramp and its twinkle. aGroup: 0 the map, 1 the
-// field. The ring of the planet in focus (or under the pointer) burns brighter.
-const STAR_VS = `#version 300 es
-in vec3 aPos; in float aShell; in float aSize; in float aId; in float aWob; in float aGroup; in float aNode;
-uniform mat4 uMap; uniform mat4 uField; uniform mat4 uP; uniform float uTime; uniform float uAnimate;
-uniform float uWobA; uniform float uWobS; uniform float uPx; uniform float uFocus; uniform float uHover;
-out float vShell; out float vId; out float vBoost;
-void main() {
-  vShell = aShell; vId = aId;
-  vBoost = aGroup > 0.5 ? 0.75 : (abs(aNode - uFocus) < 0.5 ? 1.9 : abs(aNode - uHover) < 0.5 ? 1.6 : 1.0);
-  float ph = aId * 6.2831853;
-  vec3 wob = vec3(sin(uTime * uWobS + ph), cos(uTime * uWobS * 1.3 + ph), sin(uTime * uWobS * 0.7 + ph)) * uWobA * aWob;
-  vec4 mv = (aGroup > 0.5 ? uField : uMap) * vec4(aPos + wob, 1.0);
-  gl_PointSize = max(aSize / -mv.z * (0.5 + 0.5 * uAnimate) * uPx, 1.0);
-  vec4 res = uP * mv;
-  float a = pow(uAnimate, 0.6);
-  res.xy *= clamp(2.0 * a + pow(aId, 0.7) - 1.0, 0.0, 1.0);
-  gl_Position = res;
-}`;
-const STAR_FS = `#version 300 es
-precision highp float;
-uniform float uTime; uniform float uOpacity; uniform float uLight;
-uniform vec3 uCore; uniform vec3 uMid; uniform vec3 uRim; uniform vec3 uTw;
-uniform float uGP; uniform float uTwA; uniform float uTwS;
-in float vShell; in float vId; in float vBoost; out vec4 o;
-vec3 grad3(vec3 a, vec3 b, vec3 c, float t) {
-  return t < 0.5 ? mix(a, b, t * 2.0) : mix(b, c, clamp((t - 0.5) * 2.0, 0.0, 1.0));
-}
-void main() {
-  float t = pow(vShell, uGP);
-  vec3 col = grad3(uCore, uMid, uRim, t);
-  float tw = 0.5 + 0.5 * sin(uTime * uTwS + vId * 100.0);
-  col = mix(col, uTw, tw * uTwA * (1.0 - t));
-  col *= (0.45 + 0.85 * (1.0 - t)) * vBoost;
-  float tex = 1.0 - smoothstep(0.5, 1.0, length(2.0 * gl_PointCoord - 1.0));
-  if (uLight > 0.5) o = vec4(mix(vec3(1.0), col, min(1.0, tex * uOpacity * 0.5 * vBoost)), 1.0);
-  else o = vec4(col * tex, tex * uOpacity);
-}`;
-
-// A planet: a lit sphere drawn on one point (uGlow = 1), or its soft glow around it (uGlow > 1).
-const PLANET_VS = `#version 300 es
-in vec3 aCenter; in float aRadius; in vec3 aColA; in vec3 aColB; in float aSeed; in float aSun; in float aGroup; in float aNode;
-uniform mat4 uMap; uniform mat4 uField; uniform mat4 uP; uniform float uAnimate; uniform float uProj; uniform float uGlow;
-uniform float uFocus; uniform float uHover;
-out vec3 vColA; out vec3 vColB; out float vSeed; out float vSun; out float vFade; out float vLit;
-void main() {
-  vColA = aColA; vColB = aColB; vSeed = aSeed; vSun = aSun;
-  vLit = aGroup > 0.5 ? 0.0 : (abs(aNode - uFocus) < 0.5 ? 1.0 : abs(aNode - uHover) < 0.5 ? 0.7 : 0.25);
-  vec4 mv = (aGroup > 0.5 ? uField : uMap) * vec4(aCenter, 1.0);
-  float px = aRadius * uProj / max(-mv.z, 0.1) * smoothstep(0.2, 1.0, uAnimate);
-  gl_PointSize = min(px * 2.0 * uGlow, 1024.0);
-  vFade = (1.0 - smoothstep(16.0, 30.0, -mv.z)) * (aGroup > 0.5 ? 0.7 : 1.0);
-  gl_Position = uP * mv;
-}`;
-const PLANET_FS = `#version 300 es
-precision highp float;
-uniform float uTime; uniform float uOpacity; uniform float uGlow; uniform float uLight; uniform vec3 uTw; uniform vec3 uBg;
-in vec3 vColA; in vec3 vColB; in float vSeed; in float vSun; in float vFade; in float vLit; out vec4 o;
-void main() {
-  vec2 p = (gl_PointCoord * 2.0 - 1.0) * uGlow; p.y = -p.y;
-  float r2 = dot(p, p);
-  if (uGlow > 1.0) {
-    // The glow: only outside the planet's edge, fading out. Stronger round the planet in focus.
-    float r = sqrt(r2);
-    if (r < 0.98) discard;
-    float g = exp(-(r - 1.0) * (vSun > 0.5 ? 1.6 : 3.0)) * (1.0 - smoothstep(uGlow * 0.8, uGlow, r));
-    vec3 c = mix(vColB, uTw, 0.45) * g * (vSun > 0.5 ? 0.4 : 0.1 + 0.4 * vLit) * vFade;
-    o = vec4(c * uOpacity, 1.0);
-    return;
-  }
-  if (r2 > 1.0) discard;
-  vec3 n = vec3(p, sqrt(1.0 - r2));
-  vec3 L = normalize(vec3(-0.55, 0.55, 0.62));
-  float lit = smoothstep(-0.2, 0.75, dot(n, L));
-  // Soft bands, tipped by each planet's own angle, drifting slowly.
-  float tilt = vSeed * 3.0;
-  vec2 q = vec2(cos(tilt) * n.x - sin(tilt) * n.y, sin(tilt) * n.x + cos(tilt) * n.y);
-  float band = 0.5 + 0.5 * sin(q.y * (4.0 + vSeed * 7.0) + sin(q.x * 3.0 + vSeed * 30.0 + uTime * 0.12) * 0.9);
-  vec3 base = mix(vColA, vColB, band * 0.75);
-  vec3 col;
-  if (vSun > 0.5) {
-    // The sun in the middle (the company) gives its own light: bright in the middle, darker and bluer at the rim,
-    // with slow currents on its face.
-    float core = pow(n.z, 0.8);
-    float flow = 0.5 + 0.5 * sin(n.y * 5.0 + sin(n.x * 3.0 + uTime * 0.2) * 0.8 + uTime * 0.08);
-    vec3 face = mix(vColA * 0.55, vColB, core);
-    col = face * (0.45 + 0.5 * core) * (0.96 + 0.06 * flow);
-  } else {
-    base = mix(base, uBg + 0.08, 0.28 - 0.18 * vLit);
-    col = base * (0.05 + (0.75 + 0.35 * vLit) * lit);
-    float fres = pow(1.0 - n.z, 2.6);
-    col += mix(vColB, uTw, 0.55) * fres * (0.25 + 0.6 * lit + 0.6 * vLit);
-  }
-  if (uLight < 0.5) col = mix(uBg, col, vFade);
-  float edge = 1.0 - smoothstep(0.92, 1.0, r2);
-  o = vec4(col, edge * uOpacity);
-}`;
-
-// The tree's links, drawn as thin bands that keep their width on the screen. Small lights run outward along them.
-// The links of the planet in focus (or under the pointer) are wider and brighter.
-const LINK_VS = `#version 300 es
-in vec2 aCorner; in vec3 aA; in vec3 aB; in float aGroup; in float aNodeA; in float aNodeB; in float aSeed;
-uniform mat4 uMap; uniform mat4 uField; uniform mat4 uP; uniform vec2 uRes; uniform float uFocus; uniform float uHover; uniform float uPx;
-out float vT; out float vSeed; out float vFade; out float vHi; out float vAcross; out float vGroup;
-void main() {
-  mat4 mv = aGroup > 0.5 ? uField : uMap;
-  vec4 a = mv * vec4(aA, 1.0); vec4 b = mv * vec4(aB, 1.0);
-  vec4 ca = uP * a; vec4 cb = uP * b;
-  vec2 sa = ca.xy / max(ca.w, 0.01) * uRes * 0.5; vec2 sb = cb.xy / max(cb.w, 0.01) * uRes * 0.5;
-  vec2 dir = normalize(sb - sa + vec2(1e-4)); vec2 nrm = vec2(-dir.y, dir.x);
-  bool focus = abs(aNodeA - uFocus) < 0.5 || abs(aNodeB - uFocus) < 0.5;
-  bool hover = abs(aNodeA - uHover) < 0.5 || abs(aNodeB - uHover) < 0.5;
-  vHi = aGroup > 0.5 ? 0.0 : focus ? 1.0 : hover ? 0.75 : 0.3;
-  float width = (aGroup > 0.5 ? 1.0 : 1.2 + 1.6 * vHi) * uPx;
-  vec4 c = aCorner.x < 0.5 ? ca : cb;
-  c.xy += nrm * aCorner.y * width / uRes * 2.0 * c.w;
-  vT = aCorner.x; vSeed = aSeed; vAcross = aCorner.y; vGroup = aGroup;
-  vFade = 1.0 - smoothstep(14.0, 28.0, -(aCorner.x < 0.5 ? a.z : b.z));
-  gl_Position = c;
-}`;
-const LINK_FS = `#version 300 es
-precision highp float;
-uniform float uTime; uniform float uOpacity; uniform float uLight; uniform vec3 uA; uniform vec3 uB;
-in float vT; in float vSeed; in float vFade; in float vHi; in float vAcross; in float vGroup; out vec4 o;
-void main() {
-  float run = fract(uTime * (0.16 + 0.12 * vSeed + 0.15 * vHi) + vSeed * 7.0);
-  float pulse = exp(-pow((vT - run) * 9.0, 2.0));
-  float soft = 1.0 - smoothstep(0.35, 1.0, abs(vAcross));
-  float base = vGroup > 0.5 ? 0.1 : 0.22 + 0.5 * vHi;
-  float a = (base + (0.6 + 0.6 * vHi) * pulse) * vFade * uOpacity * soft;
-  vec3 c = mix(uA, uB, vT);
-  if (uLight > 0.5) o = vec4(mix(vec3(1.0), c, min(1.0, a * 0.8)), 1.0);
-  else o = vec4(c * a, 1.0);
-}`;
-
-// The drifting motes, held in front of the camera (the reference's ambient motes).
-const MOTE_VS = `#version 300 es
-in vec3 aPos; in float aSize;
-uniform float uTime; uniform vec2 uRes; uniform mat4 uP;
-out float vA;
-vec3 warp(vec3 p, float t){ float c=0.9,a=1.9,b=0.02,s=0.05; p*=2.;
-  p.x+=c*sin(s*t+a*p.y)+t*b; p.y+=c*cos(s*t+a*p.x); p.y+=c*sin(s*t+a*p.z)+t*b;
-  p.z+=c*cos(s*t+a*p.y); p.z+=c*sin(s*t+a*p.x)+t*b; p.x+=c*cos(s*t+a*p.z);
-  return cos(p+vec3(1,2,4)); }
-void main(){
-  vec3 v = aPos * 4.0 + warp(aPos, uTime) * 1.2;
-  vec4 mv = vec4(v, 1.0);
-  float r = length(v); float farF = 1.0 - smoothstep(5.0, 6.5, r); float nearF = smoothstep(0.0, 0.5, -mv.z);
-  vA = farF * nearF;
-  gl_PointSize = max(aSize * uRes.y / 900.0 / max(-mv.z, 0.05), 1.0);
-  gl_Position = uP * mv;
-}`;
-const MOTE_FS = `#version 300 es
-precision highp float;
-uniform vec3 uColor; uniform float uLight; in float vA; out vec4 o;
-void main(){ vec2 p = gl_PointCoord - 0.5; float l = length(p); if (l > 0.5) discard;
-  float tex = smoothstep(0.5, 0.0, l);
-  if (uLight > 0.5) o = vec4(mix(vec3(1.0), uColor, tex * vA * 0.35), 1.0);
-  else o = vec4(uColor * tex, tex * vA * 0.55); }`;
-
-function compile(gl: WebGL2RenderingContext, vs: string, fs: string) {
-  const make = (type: number, src: string) => {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
-    return s;
-  };
-  const prog = gl.createProgram()!;
-  gl.attachShader(prog, make(gl.VERTEX_SHADER, vs));
-  gl.attachShader(prog, make(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? "program");
-  const loc = new Map<string, WebGLUniformLocation | null>();
-  const u = (name: string) => {
-    if (!loc.has(name)) loc.set(name, gl.getUniformLocation(prog, name));
-    return loc.get(name)!;
-  };
-  return { prog, u };
-}
-
-/** One vertex array: each attribute is [name, size, data, per-instance]. */
-function buffers(gl: WebGL2RenderingContext, prog: WebGLProgram, attrs: [string, number, Float32Array, boolean?][]) {
-  const vao = gl.createVertexArray()!;
-  gl.bindVertexArray(vao);
-  const bufs: WebGLBuffer[] = [];
-  for (const [name, size, data, instanced] of attrs) {
-    const at = gl.getAttribLocation(prog, name);
-    if (at < 0) continue;
-    const b = gl.createBuffer()!;
-    bufs.push(b);
-    gl.bindBuffer(gl.ARRAY_BUFFER, b);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0);
-    if (instanced) gl.vertexAttribDivisor(at, 1);
-  }
-  gl.bindVertexArray(null);
-  return { vao, bufs };
-}
-
-interface Body {
-  o: Rgb;
-  /** The planet's radius; its ring is a little more than twice as wide. */
-  r: number;
-  ring: number;
-  rx: number;
-  ry: number;
-  rz: number;
-  ecc: number;
-  thick: number;
-  seed: number;
-  group: 0 | 1;
-  node: number;
-  sun: boolean;
-}
-
 /**
  * Where each page planet sits: the sun in the middle, its children on a wide ring round it (a little in front and
  * behind, for depth), and their children fanned out further along the same direction.
@@ -432,7 +93,7 @@ export function layoutMap(nodes: SkyNode[]): Rgb[] {
   first.forEach((k, idx) => {
     const a = -Math.PI / 2 + (idx / Math.max(1, first.length)) * TAU + 0.35;
     angle[k] = a;
-    pos[k] = [Math.cos(a) * 4.2, Math.sin(a) * 3.1, (rand() - 0.5) * 1.6];
+    pos[k] = [Math.cos(a) * 4.4, Math.sin(a) * 3.2, (rand() - 0.5) * 1.6];
   });
   const place = (i: number, depth: number) => {
     const list = kids[i];
@@ -440,7 +101,7 @@ export function layoutMap(nodes: SkyNode[]): Rgb[] {
       const spread = Math.min(1.7, 0.75 * list.length);
       const a = angle[i] + (list.length === 1 ? 0.25 : -spread / 2 + (idx / (list.length - 1)) * spread);
       angle[k] = a;
-      const d = 2.1 - depth * 0.2;
+      const d = 2.2 - depth * 0.2;
       pos[k] = [pos[i][0] + Math.cos(a) * d, pos[i][1] + Math.sin(a) * d * 0.85, pos[i][2] + (rand() - 0.5) * 1.2];
       place(k, depth + 1);
     });
@@ -449,201 +110,509 @@ export function layoutMap(nodes: SkyNode[]): Rgb[] {
   return pos;
 }
 
-/** The scene's shapes: the page planets and the field's planets, their ring dust, the two trees' links, the motes. */
-function build(stars: number, nodes: SkyNode[]) {
-  const rand = rng(1217);
-  const bodies: Body[] = [];
-  const mapPos = layoutMap(nodes);
-  const depth = (i: number): number => (nodes[i].parent == null ? 0 : 1 + depth(nodes[i].parent!));
-  nodes.forEach((_, i) => {
-    const d = depth(i);
-    const r = d === 0 ? 0.42 : d === 1 ? 0.26 : 0.19;
-    bodies.push({ o: mapPos[i], r, ring: r * 2.5, rx: 0.9 + rand() * 0.9, ry: rand() * Math.PI, rz: (rand() - 0.5) * 0.9, ecc: 0.5 + 0.35 * rand(), thick: 0.06 + 0.05 * rand(), seed: rand(), group: 0, node: i, sun: d === 0 });
-  });
-  const K = P.galaxyCount;
-  const SP = P.spread;
-  for (let k = 0; k < K; k++) {
-    const size = 0.18 + 0.34 * rand();
-    bodies.push({
-      o: [(rand() - 0.5) * 2 * SP, (rand() - 0.5) * 2 * SP * P.flattenY, (rand() - 0.5) * 2 * SP * 0.6],
-      r: size * P.R * 0.27,
-      ring: size * P.R,
-      rx: rand() * Math.PI,
-      ry: rand() * Math.PI,
-      rz: rand() * Math.PI,
-      ecc: 0.45 + 0.42 * rand(),
-      thick: 0.06 + 0.05 * rand(),
-      seed: rand(),
-      group: 1,
-      node: -1,
-      sun: false,
-    });
-  }
+// ─── Shaders ───
 
-  // The ring dust: most points right on the ring's edge (a crisp ellipse, like the reference), a few inside, and a
-  // haze round it that drifts with the full wobble. The page planets get a denser ring.
-  const weights = bodies.map((b) => (b.group === 0 ? 3.2 : 1));
-  const total = weights.reduce((s, w) => s + w, 0);
-  const counts = weights.map((w) => Math.floor((w / total) * stars));
-  const N = counts.reduce((s, c) => s + c, 0);
-  const pos = new Float32Array(N * 3);
-  const shell = new Float32Array(N);
-  const size = new Float32Array(N);
-  const id = new Float32Array(N);
-  const wob = new Float32Array(N);
-  const group = new Float32Array(N);
-  const node = new Float32Array(N);
-  let i = 0;
-  bodies.forEach((f, bi) => {
-    for (let c = 0; c < counts[bi]; c++, i++) {
-      const th = rand() * TAU;
-      const inner = rand() < 0.1;
-      const rad = inner ? 0.45 + 0.5 * rand() : 1 - Math.pow(rand(), P.concentration) * 0.22;
-      const haze = rand() < 0.22 ? 1 + rand() * 0.9 : 1;
-      const ring = f.ring * rad * haze;
-      const y = (rand() - 0.5) * 2 * f.thick * f.ring * rad * 0.6;
-      const v = rotate([ring * Math.cos(th), y, ring * f.ecc * Math.sin(th)], f.rx, f.ry, f.rz);
-      pos[i * 3] = v[0] + f.o[0];
-      pos[i * 3 + 1] = v[1] + f.o[1];
-      pos[i * 3 + 2] = v[2] + f.o[2];
-      shell[i] = haze > 1 ? 0.45 + 0.55 * rand() : inner ? 0.6 + 0.4 * rand() : Math.min(1, (1 - rad) * 1.6 + 0.05 * rand());
-      size[i] = 6 + 9 * rand();
-      id[i] = rand();
-      wob[i] = (haze > 1 ? 1 : 0.18) * (f.group === 0 ? 0.6 : 1);
-      group[i] = f.group;
-      node[i] = f.node;
-    }
-  });
-
-  const B = bodies.length;
-  const center = new Float32Array(B * 3);
-  const radius = new Float32Array(B);
-  const seed = new Float32Array(B);
-  const sun = new Float32Array(B);
-  const bGroup = new Float32Array(B);
-  const bNode = new Float32Array(B);
-  bodies.forEach((b, k) => {
-    center.set(b.o, k * 3);
-    radius[k] = b.r;
-    seed[k] = b.seed;
-    sun[k] = b.sun ? 1 : 0;
-    bGroup[k] = b.group;
-    bNode[k] = b.node;
-  });
-
-  // The links: the map's own tree, and a faint tree through the field (each field planet hangs from the nearest one
-  // closer to the middle).
-  const la: number[] = [], lb: number[] = [], lg: number[] = [], lna: number[] = [], lnb: number[] = [], ls: number[] = [];
-  nodes.forEach((n, k) => {
-    if (n.parent == null) return;
-    la.push(...mapPos[n.parent]);
-    lb.push(...mapPos[k]);
-    lg.push(0);
-    lna.push(n.parent);
-    lnb.push(k);
-    ls.push(rand());
-  });
-  const field = bodies.filter((b) => b.group === 1);
-  const order = field.map((f) => ({ f, d: Math.hypot(...f.o) })).sort((a, b) => a.d - b.d);
-  const placed: Body[] = [];
-  for (const { f } of order) {
-    if (placed.length) {
-      let best = placed[0];
-      let bestD = Infinity;
-      for (const p of placed) {
-        const d = Math.hypot(p.o[0] - f.o[0], p.o[1] - f.o[1], p.o[2] - f.o[2]);
-        if (d < bestD) {
-          bestD = d;
-          best = p;
-        }
-      }
-      la.push(...best.o);
-      lb.push(...f.o);
-      lg.push(1);
-      lna.push(-1);
-      lnb.push(-1);
-      ls.push(rand());
-    }
-    placed.push(f);
-  }
-
-  const motes = Math.round(P.atmoCount);
-  const mPos = new Float32Array(motes * 3);
-  const mSize = new Float32Array(motes);
-  for (let m = 0; m < motes; m++) {
-    mPos.set([2 * rand() - 1, 2 * rand() - 1, 2 * rand() - 1], m * 3);
-    mSize[m] = P.atmoSize * (0.4 + rand());
-  }
-
-  return {
-    mapPos,
-    N, pos, shell, size, id, wob, group, node,
-    B, center, radius, seed, sun, bGroup, bNode,
-    links: ls.length,
-    la: new Float32Array(la), lb: new Float32Array(lb), lg: new Float32Array(lg), lna: new Float32Array(lna), lnb: new Float32Array(lnb), ls: new Float32Array(ls),
-    motes, mPos, mSize,
-  };
+// 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT) and a few octaves of it.
+const NOISE = /* glsl */ `
+vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+float snoise(vec3 v){
+  const vec2 C = vec2(1.0/6.0, 1.0/3.0); const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i = floor(v + dot(v, C.yyy)); vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz); vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy); vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + 1.0 * C.xxx; vec3 x2 = x0 - i2 + 2.0 * C.xxx; vec3 x3 = x0 - 1.0 + 3.0 * C.xxx;
+  i = mod(i, 289.0);
+  vec4 p = permute(permute(permute(i.z + vec4(0.0, i1.z, i2.z, 1.0)) + i.y + vec4(0.0, i1.y, i2.y, 1.0)) + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 1.0/7.0; vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ * ns.x + ns.yyyy; vec4 y = y_ * ns.x + ns.yyyy; vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy); vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0)*2.0 + 1.0; vec4 s1 = floor(b1)*2.0 + 1.0; vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+  vec3 p0 = vec3(a0.xy,h.x); vec3 p1 = vec3(a0.zw,h.y); vec3 p2 = vec3(a1.xy,h.z); vec3 p3 = vec3(a1.zw,h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.5 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0); m = m * m;
+  return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
 }
+float fbm(vec3 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * snoise(p); p *= 2.03; a *= 0.5; } return s; }
+`;
 
+const SPHERE_VS = /* glsl */ `
+varying vec3 vN; varying vec3 vObj; varying vec3 vW;
+void main(){
+  vObj = normalize(position);
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+// A planet's surface. uKind 0: a gas giant (bands bent by turbulence, one storm); 1: a rocky world (seas, land, ice
+// caps, drifting clouds); 2: an ice world (smooth, cracked). Lit by the star, with a soft line between day and night
+// and its air glowing at the edge.
+const PLANET_FS = /* glsl */ `
+uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uAtmo;
+uniform float uKind; uniform float uSeed; uniform vec3 uSun; uniform float uTime; uniform float uPaper; uniform float uHi;
+varying vec3 vN; varying vec3 vObj; varying vec3 vW;
+${NOISE}
+void main(){
+  vec3 p = vObj;
+  vec3 col;
+  if (uKind < 0.5) {
+    float warp = fbm(p * 2.2 + uSeed * 10.0 + vec3(0.0, 0.0, uTime * 0.01));
+    float lat = p.y + warp * 0.16;
+    float band = sin(lat * 17.0 + uSeed * 6.0) * 0.5 + 0.5;
+    float fine = sin(lat * 46.0 + warp * 4.0) * 0.5 + 0.5;
+    col = mix(uA, uB, smoothstep(0.15, 0.85, band));
+    col = mix(col, uC, fine * 0.22);
+    vec3 sc = normalize(vec3(0.62, -0.28, 0.74));
+    float st = smoothstep(0.2, 0.0, distance(p, sc) + fbm(p * 9.0) * 0.05);
+    col = mix(col, mix(uC, vec3(1.0), 0.25), st * 0.85);
+  } else if (uKind < 1.5) {
+    float n = fbm(p * 2.3 + uSeed * 7.0);
+    float land = smoothstep(0.02, 0.1, n);
+    col = mix(uA * 0.75, uA * 1.1, smoothstep(-0.4, 0.02, n));
+    col = mix(col, uB, land);
+    col = mix(col, uC, smoothstep(0.3, 0.6, fbm(p * 6.0 + 3.0)) * land * 0.45);
+    float cap = smoothstep(0.8, 0.92, abs(p.y) + n * 0.08);
+    col = mix(col, vec3(0.94, 0.96, 1.0), cap);
+    float cl = smoothstep(0.18, 0.6, fbm(p * 3.4 + vec3(uTime * 0.012, 0.0, 0.0) + 20.0));
+    col = mix(col, vec3(0.96), cl * 0.5);
+  } else {
+    float n = fbm(p * 2.8 + uSeed * 5.0);
+    col = mix(uB, uC, n * 0.6 + 0.5);
+    float cracks = smoothstep(0.05, 0.0, abs(snoise(p * 7.0 + uSeed * 3.0)));
+    col = mix(col, uA, cracks * 0.55);
+  }
+  vec3 N = normalize(vN); vec3 L = normalize(uSun - vW); vec3 V = normalize(cameraPosition - vW);
+  float ndl = dot(N, L);
+  float day = smoothstep(-0.18, 0.6, ndl);
+  vec3 lit = col * (mix(0.04, 0.2, uPaper) + day * 0.88);
+  float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+  lit += uAtmo * fres * (0.1 + 0.9 * smoothstep(-0.35, 0.6, ndl)) * (0.4 + 0.35 * uHi);
+  vec3 H = normalize(L + V);
+  lit += (uKind > 0.5 && uKind < 1.5 ? 0.3 : 0.06) * pow(max(dot(N, H), 0.0), 48.0) * day;
+  gl_FragColor = vec4(lit, 1.0);
+}`;
+
+// The thin air round a planet: a shell just bigger than it, seen from inside, brightest at the planet's edge.
+const ATMO_FS = /* glsl */ `
+uniform vec3 uAtmo; uniform vec3 uSun; uniform float uHi; uniform float uPaper;
+varying vec3 vN; varying vec3 vObj; varying vec3 vW;
+void main(){
+  vec3 N = normalize(vN); vec3 V = normalize(cameraPosition - vW); vec3 L = normalize(uSun - vW);
+  float i = smoothstep(0.0, 0.48, -dot(N, V));
+  i = i * i * (0.25 + 0.75 * smoothstep(-0.45, 0.5, dot(N, L)));
+  i *= 0.45 + 0.35 * uHi;
+  gl_FragColor = vec4(uAtmo, i * mix(1.0, 0.45, uPaper));
+}`;
+
+// The star in the middle (the company): its own light, a slowly boiling surface, darker and bluer at the rim.
+const SUN_FS = /* glsl */ `
+uniform vec3 uCore; uniform vec3 uRim; uniform float uTime; uniform float uHi; uniform float uPaper;
+varying vec3 vN; varying vec3 vObj; varying vec3 vW;
+${NOISE}
+void main(){
+  vec3 N = normalize(vN); vec3 V = normalize(cameraPosition - vW);
+  float mu = max(dot(N, V), 0.0);
+  float g = fbm(vObj * 4.0 + vec3(0.0, uTime * 0.04, 0.0));
+  float g2 = fbm(vObj * 13.0 - vec3(uTime * 0.05));
+  vec3 col = mix(uRim, uCore, pow(mu, 0.5));
+  col *= 0.88 + 0.22 * g + 0.12 * g2;
+  gl_FragColor = vec4(col * mix(1.08 + 0.12 * uHi, 1.0, uPaper), 1.0);
+}`;
+
+const BILLBOARD_VS = /* glsl */ `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+// The star's corona: a soft glow with slow rays.
+const CORONA_FS = /* glsl */ `
+uniform vec3 uCol; uniform vec3 uCol2; uniform float uTime; uniform float uPaper;
+varying vec2 vUv;
+${NOISE}
+void main(){
+  vec2 p = (vUv - 0.5) * 2.0; float r = length(p); float a = atan(p.y, p.x);
+  float rays = 0.55 + 0.45 * snoise(vec3(cos(a) * 2.0, sin(a) * 2.0, r * 1.5 - uTime * 0.08));
+  float glow = exp(-r * 7.0) * 0.9 + exp(-r * 3.2) * 0.28 * rays;
+  glow *= smoothstep(1.0, 0.55, r);
+  vec3 col = mix(uCol2, uCol, exp(-r * 3.0));
+  gl_FragColor = vec4(col, glow * mix(1.0, 0.5, uPaper));
+}`;
+
+// The ring round the planet in focus: a thin line of dashes and two short arcs going round it.
+const HALO_FS = /* glsl */ `
+uniform vec3 uCol; uniform float uTime; uniform float uOn;
+varying vec2 vUv;
+void main(){
+  vec2 p = (vUv - 0.5) * 2.0; float r = length(p); float a = atan(p.y, p.x);
+  float ring = smoothstep(0.016, 0.0, abs(r - 0.78));
+  float dash = step(0.4, fract(a / 6.2831853 * 56.0 - uTime * 0.12));
+  float arc = smoothstep(0.014, 0.0, abs(r - 0.9)) * smoothstep(0.55, 0.75, sin(a + uTime * 0.5));
+  float v = (ring * mix(1.0, dash, 0.65) + arc) * uOn;
+  gl_FragColor = vec4(uCol, v);
+}`;
+
+// A planet's rings: fine bands with a gap, in the planet's shadow behind it.
+const RING_VS = /* glsl */ `
+varying float vR; varying vec3 vW;
+void main(){
+  vR = length(position.xy);
+  vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const RING_FS = /* glsl */ `
+uniform float uIn; uniform float uOut; uniform vec3 uA; uniform vec3 uB; uniform float uSeed;
+uniform vec3 uSun; uniform vec3 uCenter; uniform float uPr; uniform float uPaper;
+varying float vR; varying vec3 vW;
+${NOISE}
+void main(){
+  float t = (vR - uIn) / (uOut - uIn);
+  float bands = 0.55 + 0.45 * sin(t * 70.0 + snoise(vec3(t * 14.0, uSeed * 9.0, 0.0)) * 3.0);
+  float gap = smoothstep(0.0, 0.025, abs(t - 0.64) - 0.025);
+  float edge = smoothstep(0.0, 0.08, t) * smoothstep(1.0, 0.82, t);
+  float a = edge * gap * (0.3 + 0.6 * bands);
+  vec3 col = mix(uA, uB, t);
+  vec3 toSun = normalize(uSun - uCenter); vec3 d = vW - uCenter;
+  float along = dot(d, toSun); float perp = length(d - along * toSun);
+  float shade = (along < 0.0 && perp < uPr) ? 0.22 : 1.0;
+  gl_FragColor = vec4(col * (0.3 + 0.8 * shade), a * mix(0.85, 0.75, uPaper));
+}`;
+
+// The links: a thin tube from parent to child, with a pulse running down it.
+const LINK_VS = /* glsl */ `
+varying float vT;
+void main(){ vT = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const LINK_FS = /* glsl */ `
+uniform vec3 uCol; uniform vec3 uCol2; uniform float uHi; uniform float uTime; uniform float uSeed; uniform float uShow;
+varying float vT;
+void main(){
+  float p = fract(vT * 1.2 - uTime * 0.3 + uSeed);
+  float pulse = smoothstep(0.1, 0.0, abs(p - 0.5));
+  float ends = smoothstep(0.0, 0.1, vT) * smoothstep(1.0, 0.9, vT);
+  float a = (0.16 + 0.5 * uHi + pulse * (0.3 + 0.7 * uHi)) * ends * uShow;
+  gl_FragColor = vec4(mix(uCol2, uCol, pulse), a);
+}`;
+
+// The black hole far behind: a dark disc with a thin bright edge, the far side of its disk bent up over it, and the
+// near side of the disk crossing in front, turning slowly.
+const HOLE_FS = /* glsl */ `
+uniform float uTime; uniform vec3 uIn; uniform vec3 uOut; uniform vec3 uInk; uniform float uPaper;
+varying vec2 vUv;
+void main(){
+  vec2 p = (vUv - 0.5) * 2.0;
+  float ca = cos(0.3), sa = sin(0.3); p = mat2(ca, -sa, sa, ca) * p;
+  float r = length(p);
+  float R0 = 0.1;
+  vec2 q = vec2(p.x, p.y / 0.2);
+  float dr = length(q); float ang = atan(q.y, q.x);
+  float disk = smoothstep(0.13, 0.17, dr) * (1.0 - smoothstep(0.28, 0.85, dr));
+  float turn = 0.7 + 0.3 * sin(ang * 2.0 - uTime * 0.25 + dr * 16.0);
+  turn *= 0.85 + 0.15 * sin(ang * 9.0 - uTime * 0.45 + dr * 40.0);
+  float dop = 0.55 + 0.45 * cos(ang - 0.4);
+  vec3 diskC = mix(uOut, uIn, smoothstep(0.6, 0.15, dr)) * disk * turn * dop * 0.85;
+  float lens = exp(-pow((r - 0.135) / 0.022, 2.0)) * (0.7 + 0.3 * sin(atan(p.y, p.x) * 2.0 - uTime * 0.25));
+  float photon = exp(-pow((r - 0.104) / 0.0045, 2.0));
+  float hole = smoothstep(R0 + 0.004, R0 - 0.002, r);
+  float front = step(q.y, 0.0);
+  vec3 col = uOut * exp(-r * 3.2) * 0.3 + uIn * lens * 0.85 + mix(uIn, vec3(1.0), 0.5) * photon * 0.9;
+  col += diskC * (front + (1.0 - front) * (1.0 - hole));
+  col = mix(col, diskC * front, hole);
+  col *= smoothstep(1.0, 0.7, r);
+  if (uPaper > 0.5) {
+    float k = clamp(max(col.r, max(col.g, col.b)) * 0.8, 0.0, 1.0);
+    float cover = max(hole * 0.9, k);
+    gl_FragColor = vec4(uInk * cover, cover);
+  } else {
+    gl_FragColor = vec4(col, hole);
+  }
+}`;
+
+// Faint far stars, each breathing slowly.
+const STARS_VS = /* glsl */ `
+attribute float aSize; attribute float aSeed;
+uniform float uTime; uniform float uPx;
+varying float vA;
+void main(){
+  vA = (0.35 + 0.65 * aSeed) * (0.7 + 0.3 * sin(uTime * (0.4 + aSeed) + aSeed * 40.0));
+  gl_PointSize = aSize * uPx;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const STARS_FS = /* glsl */ `
+uniform vec3 uCol; uniform float uPaper;
+varying float vA;
+void main(){
+  float l = length(gl_PointCoord - 0.5); if (l > 0.5) discard;
+  float a = smoothstep(0.5, 0.0, l) * vA * mix(1.0, 0.35, uPaper);
+  gl_FragColor = vec4(uCol, a);
+}`;
+
+// ─── The scene ───
+
+const v3 = (c: Rgb) => new THREE.Vector3(c[0], c[1], c[2]);
+const mixRgb = (a: Rgb, b: Rgb, k: number): Rgb => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const WHITE: Rgb = [1, 1, 1];
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const grow = (x: number) => {
-  const k = Math.max(0, Math.min(1, (x - 0.2) / 0.8));
-  return k * k * (3 - 2 * k);
+  const k = Math.min(1, Math.max(0, x));
+  return 1 - Math.pow(1 - k, 3);
 };
 
+interface Planet {
+  node: number;
+  depth: number;
+  r: number;
+  tilt: THREE.Group;
+  body: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  atmo: THREE.ShaderMaterial | null;
+  ring: THREE.ShaderMaterial | null;
+  halo: THREE.Mesh;
+  spin: number;
+  kind: number;
+  /** 1 shown, 0 put away (while a page is open only the planet, its parent and its children stay). */
+  vis: number;
+}
+
 export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxDpr: number; nodes: SkyNode[] }): Sky | null {
-  const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, premultipliedAlpha: false, powerPreference: "low-power" });
-  if (!gl) return null;
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "low-power" });
+  } catch {
+    return null;
+  }
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  const coarse = opts.stars < 100000;
 
-  const data = build(opts.stars, opts.nodes);
-  const bg = compile(gl, BG_VS, BG_FS);
-  const star = compile(gl, STAR_VS, STAR_FS);
-  const planet = compile(gl, PLANET_VS, PLANET_FS);
-  const linkP = compile(gl, LINK_VS, LINK_FS);
-  const mote = compile(gl, MOTE_VS, MOTE_FS);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.45, 0.93);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
 
-  const quad = buffers(gl, bg.prog, [["aPos", 2, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])]]);
-  const starV = buffers(gl, star.prog, [
-    ["aPos", 3, data.pos],
-    ["aShell", 1, data.shell],
-    ["aSize", 1, data.size],
-    ["aId", 1, data.id],
-    ["aWob", 1, data.wob],
-    ["aGroup", 1, data.group],
-    ["aNode", 1, data.node],
-  ]);
-  // A link is two triangles (a band) drawn once per link.
-  const linkV = buffers(gl, linkP.prog, [
-    ["aCorner", 2, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1])],
-    ["aA", 3, data.la, true],
-    ["aB", 3, data.lb, true],
-    ["aGroup", 1, data.lg, true],
-    ["aNodeA", 1, data.lna, true],
-    ["aNodeB", 1, data.lnb, true],
-    ["aSeed", 1, data.ls, true],
-  ]);
-  const moteV = buffers(gl, mote.prog, [
-    ["aPos", 3, data.mPos],
-    ["aSize", 1, data.mSize],
-  ]);
-  let planetV: ReturnType<typeof buffers> | null = null;
+  const mapPos = layoutMap(opts.nodes);
+  const depthOf = (i: number): number => (opts.nodes[i].parent == null ? 0 : 1 + depthOf(opts.nodes[i].parent!));
+  const rand = rng(1217);
+  const time = { value: 0 };
+  const paper = { value: 0 };
+  const sunPos = { value: new THREE.Vector3() };
+  const disposables: { dispose(): void }[] = [];
+  const keep = <T extends { dispose(): void }>(x: T) => {
+    disposables.push(x);
+    return x;
+  };
+
+  // The black hole, far behind (it turns to face the camera).
+  const holeMat = keep(
+    new THREE.ShaderMaterial({
+      vertexShader: BILLBOARD_VS,
+      fragmentShader: HOLE_FS,
+      uniforms: { uTime: time, uIn: { value: new THREE.Vector3() }, uOut: { value: new THREE.Vector3() }, uInk: { value: new THREE.Vector3() }, uPaper: paper },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+    }),
+  );
+  const hole = new THREE.Mesh(keep(new THREE.PlaneGeometry(46, 46)), holeMat);
+  hole.position.set(-13, 10, -85);
+  hole.renderOrder = -1;
+  scene.add(hole);
+
+  // The faint far stars.
+  const starCount = coarse ? 700 : 1400;
+  const sPos = new Float32Array(starCount * 3);
+  const sSize = new Float32Array(starCount);
+  const sSeed = new Float32Array(starCount);
+  for (let i = 0; i < starCount; i++) {
+    const u = rand() * 2 - 1;
+    const th = rand() * TAU;
+    const rr = 110 + rand() * 60;
+    const s = Math.sqrt(1 - u * u);
+    sPos.set([Math.cos(th) * s * rr, u * rr, Math.sin(th) * s * rr - 30], i * 3);
+    sSize[i] = 1 + Math.pow(rand(), 3) * 2.2;
+    sSeed[i] = rand();
+  }
+  const starGeo = keep(new THREE.BufferGeometry());
+  starGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
+  starGeo.setAttribute("aSize", new THREE.BufferAttribute(sSize, 1));
+  starGeo.setAttribute("aSeed", new THREE.BufferAttribute(sSeed, 1));
+  const starMat = keep(
+    new THREE.ShaderMaterial({
+      vertexShader: STARS_VS,
+      fragmentShader: STARS_FS,
+      uniforms: { uTime: time, uPx: { value: 1 }, uCol: { value: new THREE.Vector3(1, 1, 1) }, uPaper: paper },
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  const stars = new THREE.Points(starGeo, starMat);
+  stars.renderOrder = -2;
+  stars.frustumCulled = false;
+  scene.add(stars);
+
+  // The map: the star in the middle, the planets, the links. It sways a little but never tumbles.
+  const map = new THREE.Group();
+  scene.add(map);
+  const sphere = keep(new THREE.SphereGeometry(1, coarse ? 48 : 72, coarse ? 32 : 48));
+  const plane = keep(new THREE.PlaneGeometry(1, 1));
+  const planets: Planet[] = [];
+  let sunCorona: THREE.ShaderMaterial | null = null;
+  let corona: THREE.Mesh | null = null;
+  let kindTurn = 0;
+
+  opts.nodes.forEach((_, i) => {
+    const depth = depthOf(i);
+    const sun = depth === 0;
+    const r = sun ? 0.6 : depth === 1 ? 0.4 : 0.28;
+    const tilt = new THREE.Group();
+    tilt.position.set(...mapPos[i]);
+    tilt.rotation.set((rand() - 0.5) * 0.5, 0, (rand() - 0.5) * 0.7);
+    map.add(tilt);
+    const kind = sun ? -1 : [0, 1, 0, 2, 1, 0, 2, 1][kindTurn++ % 8];
+    const mat = keep(
+      new THREE.ShaderMaterial({
+        vertexShader: SPHERE_VS,
+        fragmentShader: sun ? SUN_FS : PLANET_FS,
+        uniforms: sun
+          ? { uCore: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() }, uTime: time, uHi: { value: 0 }, uPaper: paper }
+          : {
+              uA: { value: new THREE.Vector3() },
+              uB: { value: new THREE.Vector3() },
+              uC: { value: new THREE.Vector3() },
+              uAtmo: { value: new THREE.Vector3() },
+              uKind: { value: kind },
+              uSeed: { value: rand() },
+              uSun: sunPos,
+              uTime: time,
+              uPaper: paper,
+              uHi: { value: 0 },
+            },
+      }),
+    );
+    const body = new THREE.Mesh(sphere, mat);
+    body.scale.setScalar(r);
+    tilt.add(body);
+
+    let atmo: THREE.ShaderMaterial | null = null;
+    let ring: THREE.ShaderMaterial | null = null;
+    if (sun) {
+      sunCorona = keep(
+        new THREE.ShaderMaterial({
+          vertexShader: BILLBOARD_VS,
+          fragmentShader: CORONA_FS,
+          uniforms: { uCol: { value: new THREE.Vector3() }, uCol2: { value: new THREE.Vector3() }, uTime: time, uPaper: paper },
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      corona = new THREE.Mesh(plane, sunCorona);
+      corona.scale.setScalar(r * 6.5);
+      tilt.add(corona);
+    } else {
+      atmo = keep(
+        new THREE.ShaderMaterial({
+          vertexShader: SPHERE_VS,
+          fragmentShader: ATMO_FS,
+          uniforms: { uAtmo: mat.uniforms.uAtmo, uSun: sunPos, uHi: mat.uniforms.uHi, uPaper: paper },
+          transparent: true,
+          depthWrite: false,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      const shell = new THREE.Mesh(sphere, atmo);
+      shell.scale.setScalar(r * 1.14);
+      tilt.add(shell);
+      // Rings on the gas giants nearest the star and on every other one further out.
+      if (kind === 0 && (depth === 1 || i % 2 === 0)) {
+        const inner = r * 1.45, outer = r * 2.35;
+        ring = keep(
+          new THREE.ShaderMaterial({
+            vertexShader: RING_VS,
+            fragmentShader: RING_FS,
+            uniforms: {
+              uIn: { value: inner },
+              uOut: { value: outer },
+              uA: { value: new THREE.Vector3() },
+              uB: { value: new THREE.Vector3() },
+              uSeed: { value: rand() },
+              uSun: sunPos,
+              uCenter: { value: new THREE.Vector3() },
+              uPr: { value: r },
+              uPaper: paper,
+            },
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+        );
+        const ringMesh = new THREE.Mesh(keep(new THREE.RingGeometry(inner, outer, 160, 1)), ring);
+        ringMesh.rotation.x = Math.PI / 2 - 0.35;
+        tilt.add(ringMesh);
+      }
+    }
+    const haloMat = keep(
+      new THREE.ShaderMaterial({
+        vertexShader: BILLBOARD_VS,
+        fragmentShader: HALO_FS,
+        uniforms: { uCol: { value: new THREE.Vector3() }, uTime: time, uOn: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    const halo = new THREE.Mesh(plane, haloMat);
+    halo.scale.setScalar(r * (sun ? 3.2 : 3.6));
+    tilt.add(halo);
+    planets.push({ node: i, depth, r, tilt, body, mat, atmo, ring, halo, spin: 0.04 + rand() * 0.1, kind, vis: 1 });
+  });
+
+  // The links.
+  const tube = keep(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true));
+  const links: { a: number; b: number; mat: THREE.ShaderMaterial; mesh: THREE.Mesh }[] = [];
+  opts.nodes.forEach((n, k) => {
+    if (n.parent == null) return;
+    const A = new THREE.Vector3(...mapPos[n.parent]);
+    const B = new THREE.Vector3(...mapPos[k]);
+    const mat = keep(
+      new THREE.ShaderMaterial({
+        vertexShader: LINK_VS,
+        fragmentShader: LINK_FS,
+        uniforms: { uCol: { value: new THREE.Vector3() }, uCol2: { value: new THREE.Vector3() }, uHi: { value: 0 }, uTime: time, uSeed: { value: rand() }, uShow: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    const mesh = new THREE.Mesh(tube, mat);
+    const len = A.distanceTo(B);
+    mesh.position.copy(A).add(B).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+    mesh.scale.set(0.012, len, 0.012);
+    mesh.renderOrder = 1;
+    map.add(mesh);
+    links.push({ a: n.parent, b: k, mat, mesh });
+  });
 
   let colors: SkyColors | null = null;
-  let rotX = 0;
-  let rotY = 0;
-  let lastT = 0;
   let start = -1;
   let dpr = 1;
   let cssW = 1;
   let cssH = 1;
-  let aspect = 1;
-  let projScale = 1;
   let hover = -1;
   const places = new Float32Array(opts.nodes.length * 4);
 
   // The camera: where it looks (a point), how far it stands, and where that point sits on the screen.
-  type Cam = { f: Rgb; d: number; sx: number; sy: number; a: number; focus: number };
-  let cam: Cam = { f: [0, 0, 0], d: 14, sx: 0, sy: 0, a: Math.PI / 2, focus: 0 };
+  type Cam = { f: Rgb; d: number; sx: number; sy: number; a: number; focus: number; whole: boolean };
+  let cam: Cam = { f: [0, 0, 0], d: 14, sx: 0, sy: 0, a: Math.PI / 2, focus: 0, whole: true };
   let flight: { from: Cam; to: Cam; t0: number; dur: number } | null = null;
   let pending: Cam | null = null;
 
@@ -668,12 +637,14 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       // The turn takes the short way round.
       a: from.a + (((((to.a - from.a) % TAU) + 3 * Math.PI) % TAU) - Math.PI) * e,
       focus: k > 0.5 ? to.focus : from.focus,
+      // On the way the whole map shows, so you see where you are flying.
+      whole: to.whole || k < 0.85,
     };
   };
 
   /** The camera that fits the planet in focus and its links (or the whole map) into the given part of the screen. */
   const fit = (v: SkyView): Cam => {
-    const pos = data.mapPos;
+    const pos = mapPos;
     const F = pos[v.focus] ?? [0, 0, 0];
     const parent = opts.nodes[v.focus]?.parent;
     const show = v.whole
@@ -688,14 +659,14 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     let across = 0, along = 0;
     for (const i of show) {
       const dx = pos[i][0] - target[0], dy = pos[i][1] - target[1];
-      across = Math.max(across, Math.abs(dx * rx + dy * ry) + 0.8);
-      along = Math.max(along, Math.abs(dx * ux + dy * uy) + 0.8);
+      across = Math.max(across, Math.abs(dx * rx + dy * ry) + 0.9);
+      along = Math.max(along, Math.abs(dx * ux + dy * uy) + 0.9);
     }
     const tan = Math.tan((22.5 * Math.PI) / 180);
     const H = v.screen.h;
     const halfW = Math.max(60, v.area.w / 2 - 40);
     const halfH = Math.max(60, v.area.h / 2 - 50);
-    const d = v.distance ?? Math.min(22, Math.max(4.5, (across * H) / (2 * tan * halfW), (along * H) / (2 * tan * halfH)));
+    const d = v.distance ?? Math.min(24, Math.max(4.5, (across * H) / (2 * tan * halfW), (along * H) / (2 * tan * halfH)));
     return {
       f: target,
       d,
@@ -703,38 +674,71 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       sy: 1 - ((v.area.y + v.area.h / 2) / v.screen.h) * 2,
       a,
       focus: v.focus,
+      whole: v.whole,
     };
   };
+
+  const tmp = new THREE.Vector3();
+  const tmp2 = new THREE.Vector3();
+  const q = new THREE.Quaternion();
 
   const sky: Sky = {
     setColors(c) {
       colors = c;
-      if (planetV) {
-        gl.deleteVertexArray(planetV.vao);
-        planetV.bufs.forEach((b) => gl.deleteBuffer(b));
-      }
-      const colA = new Float32Array(data.B * 3);
-      const colB = new Float32Array(data.B * 3);
-      for (let k = 0; k < data.B; k++) {
-        const s = data.seed[k];
-        if (data.sun[k]) {
-          colA.set(c.flameA, k * 3);
-          colB.set(c.mote, k * 3);
+      const P = c.planets;
+      const light = c.light;
+      paper.value = light ? 1 : 0;
+      renderer.setClearColor(new THREE.Color(c.bg[0], c.bg[1], c.bg[2]), 1);
+      // The black hole: an ice-blue heart and a violet disk (ink on paper).
+      holeMat.uniforms.uIn.value.copy(v3(mixRgb(c.flameA, WHITE, 0.35)));
+      holeMat.uniforms.uOut.value.copy(v3(c.rim));
+      holeMat.uniforms.uInk.value.copy(v3(mixRgb(c.mid, [0.05, 0.04, 0.12], 0.6)));
+      starMat.uniforms.uCol.value.copy(v3(light ? c.mid : mixRgb(c.mote, c.flameA, 0.3)));
+      const add = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+      planets.forEach((p, k) => {
+        if (p.kind < 0) {
+          p.mat.uniforms.uCore.value.copy(v3(mixRgb(WHITE, c.flameA, 0.3)));
+          p.mat.uniforms.uRim.value.copy(v3(mixRgb(c.flameA, c.twinkle, 0.55)));
+          if (sunCorona) {
+            sunCorona.uniforms.uCol.value.copy(v3(mixRgb(WHITE, c.flameA, 0.4)));
+            sunCorona.uniforms.uCol2.value.copy(v3(light ? c.flameA : c.rim));
+            sunCorona.blending = add;
+            sunCorona.needsUpdate = true;
+          }
         } else {
-          colA.set(c.planets[Math.floor(s * c.planets.length) % c.planets.length], k * 3);
-          colB.set(c.planets[Math.floor(s * 97) % c.planets.length], k * 3);
+          const m = p.mat.uniforms;
+          const base = P[k % P.length];
+          if (p.kind === 0) {
+            m.uA.value.copy(v3(base));
+            m.uB.value.copy(v3(mixRgb(base, WHITE, 0.5)));
+            m.uC.value.copy(v3(P[(k + 3) % P.length]));
+          } else if (p.kind === 1) {
+            m.uA.value.copy(v3(mixRgb(P[2], [0.02, 0.05, 0.2], 0.35)));
+            m.uB.value.copy(v3(mixRgb(P[(k + 1) % P.length], P[5], 0.45)));
+            m.uC.value.copy(v3(mixRgb(base, [0.1, 0.08, 0.06], 0.4)));
+          } else {
+            m.uA.value.copy(v3(P[4]));
+            m.uB.value.copy(v3(mixRgb(P[3], WHITE, 0.45)));
+            m.uC.value.copy(v3(mixRgb(P[3], WHITE, 0.1)));
+          }
+          m.uAtmo.value.copy(v3(mixRgb(mixRgb(base, c.flameA, 0.5), WHITE, light ? 0 : 0.2)));
+          if (p.atmo) {
+            p.atmo.blending = add;
+            p.atmo.needsUpdate = true;
+          }
+          if (p.ring) {
+            p.ring.uniforms.uA.value.copy(v3(mixRgb(base, WHITE, 0.55)));
+            p.ring.uniforms.uB.value.copy(v3(mixRgb(P[(k + 2) % P.length], WHITE, 0.3)));
+          }
         }
-      }
-      planetV = buffers(gl, planet.prog, [
-        ["aCenter", 3, data.center],
-        ["aRadius", 1, data.radius],
-        ["aColA", 3, colA],
-        ["aColB", 3, colB],
-        ["aSeed", 1, data.seed],
-        ["aSun", 1, data.sun],
-        ["aGroup", 1, data.bGroup],
-        ["aNode", 1, data.bNode],
-      ]);
+        (p.halo.material as THREE.ShaderMaterial).uniforms.uCol.value.copy(v3(light ? c.mid : mixRgb(c.flameA, WHITE, 0.3)));
+      });
+      links.forEach((l) => {
+        l.mat.uniforms.uCol.value.copy(v3(light ? c.rim : mixRgb(c.flameA, WHITE, 0.4)));
+        l.mat.uniforms.uCol2.value.copy(v3(light ? c.mid : c.rim));
+        l.mat.blending = add;
+        l.mat.needsUpdate = true;
+      });
     },
     setView(v, animate) {
       const to = fit(v);
@@ -753,166 +757,97 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr);
       cssW = Math.max(1, canvas.clientWidth);
       cssH = Math.max(1, canvas.clientHeight);
-      const w = Math.round(cssW * dpr);
-      const h = Math.round(cssH * dpr);
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-      gl.viewport(0, 0, w, h);
-      aspect = w / h;
-      projScale = h / (2 * Math.tan((22.5 * Math.PI) / 180));
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(cssW, cssH, false);
+      composer.setPixelRatio(dpr);
+      composer.setSize(cssW, cssH);
+      bloom.resolution.set(cssW * (coarse ? 0.5 : 1), cssH * (coarse ? 0.5 : 1));
+      camera.aspect = cssW / cssH;
+      starMat.uniforms.uPx.value = dpr;
     },
     frame(nowMs, still = false) {
-      if (!colors || !planetV) return;
-      const c = colors;
+      if (!colors) return;
       if (start < 0) start = nowMs;
       if (pending) {
         flight = { from: camAt(nowMs), to: pending, t0: nowMs, dur: 1100 };
         pending = null;
       }
       const t = still ? 12 : nowMs / 1000;
-      const dt = still ? 0 : Math.min(0.05, lastT ? t - lastT : 0);
-      lastT = t;
-
-      // The arrival: the points open out over 2 s and everything fades in.
+      time.value = t;
       const since = still ? 1e9 : nowMs - start;
-      const ta = Math.min(1, since / 2000);
-      const animate = ta * ta * (3 - 2 * ta);
-      const opacity = still ? 1 : Math.min(1, since / 900);
 
+      // The camera.
       const view = camAt(still ? Infinity : nowMs);
-      const eye: Rgb = [view.f[0] + Math.sin(t * 0.05) * 0.25, view.f[1] + Math.sin(t * 0.04) * 0.15, view.f[2] + view.d];
-      const V = lookAt(eye, view.f, view.a);
-      const proj = perspective((45 * Math.PI) / 180, aspect, 0.1, 80, view.sx, view.sy);
-
-      // The map only sways; the field tumbles slowly behind it.
-      rotY += P.tumbleSpeed * dt;
-      rotX += P.tumbleSpeed * 0.35 * dt;
       const sway = still ? 0 : 1;
-      const mapM = mul(V, model(Math.sin(t * 0.09) * 0.05 * sway, Math.sin(t * 0.07) * 0.1 * sway));
-      const fieldM = mul(V, model(rotX, rotY, 0, 0, -9));
-      const light = c.light ? 1 : 0;
+      camera.position.set(view.f[0] + Math.sin(t * 0.05) * 0.25 * sway, view.f[1] + Math.sin(t * 0.04) * 0.15 * sway, view.f[2] + view.d);
+      camera.up.set(Math.cos(view.a), Math.sin(view.a), 0);
+      camera.lookAt(view.f[0], view.f[1], view.f[2]);
+      camera.updateProjectionMatrix();
+      const e = camera.projectionMatrix.elements;
+      e[8] = -view.sx;
+      e[9] = -view.sy;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+
+      map.rotation.set(Math.sin(t * 0.09) * 0.05 * sway, Math.sin(t * 0.07) * 0.1 * sway, 0);
+      hole.quaternion.copy(camera.quaternion);
+      map.updateMatrixWorld(true);
+      planets[0]?.tilt.getWorldPosition(sunPos.value);
+
+      // Near the planet in focus: its parent and children.
       const focus = view.focus;
+      const near = (i: number) => i === focus || opts.nodes[focus]?.parent === i || opts.nodes[i]?.parent === focus;
+      const whole = view.whole;
 
-      gl.disable(gl.DEPTH_TEST);
-      gl.depthMask(true);
-      gl.clearColor(0, 0, 0, 1);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      planets.forEach((p) => {
+        const arrive = still ? 1 : grow((since - 150 - p.depth * 220) / 900);
+        const want = whole || near(p.node) ? 1 : 0;
+        p.vis += (want - p.vis) * (still ? 1 : 0.08);
+        p.tilt.scale.setScalar(Math.max(0.001, arrive * grow(p.vis)));
+        p.tilt.visible = p.vis > 0.01;
+        p.body.rotation.y = t * p.spin;
+        const hi = p.node === focus ? 1 : p.node === hover ? 0.7 : near(p.node) ? 0.3 : 0;
+        p.mat.uniforms.uHi.value = hi;
+        const on = p.node === focus ? 1 : p.node === hover ? 0.6 : 0;
+        const hm = (p.halo.material as THREE.ShaderMaterial).uniforms.uOn;
+        hm.value += (on - hm.value) * (still ? 1 : 0.12);
+        p.halo.visible = hm.value > 0.01;
+        // Faces the camera (the halo sits inside the tilted planet).
+        p.halo.quaternion.copy(camera.quaternion).premultiply(p.tilt.getWorldQuaternion(q).invert());
+        if (p.ring) p.tilt.getWorldPosition(p.ring.uniforms.uCenter.value);
+      });
+      if (corona) corona.quaternion.copy(camera.quaternion).premultiply(planets[0].tilt.getWorldQuaternion(q).invert());
 
-      // 1. The night (or the paper) and its corner glows.
-      gl.disable(gl.BLEND);
-      gl.useProgram(bg.prog);
-      gl.uniform1f(bg.u("uTime"), t);
-      gl.uniform3fv(bg.u("uFA"), c.flameA);
-      gl.uniform3fv(bg.u("uFB"), c.flameB);
-      gl.uniform3fv(bg.u("uBg"), c.bg);
-      gl.uniform1f(bg.u("uLight"), light);
-      gl.bindVertexArray(quad.vao);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      links.forEach((l) => {
+        const hi = l.a === focus || l.b === focus ? 1 : l.a === hover || l.b === hover ? 0.7 : 0;
+        l.mat.uniforms.uHi.value = hi;
+        l.mat.uniforms.uShow.value = (still ? 1 : grow((since - 700 - depthOf(l.b) * 220) / 700)) * Math.min(planets[l.a].vis, planets[l.b].vis);
+        l.mesh.visible = l.mat.uniforms.uShow.value > 0.01;
+        l.mesh.scale.x = l.mesh.scale.z = 0.012 + 0.012 * hi;
+      });
 
-      gl.enable(gl.BLEND);
-      const add = () => (light ? gl.blendFunc(gl.DST_COLOR, gl.ZERO) : gl.blendFunc(gl.SRC_ALPHA, gl.ONE));
-      const common = (u: (n: string) => WebGLUniformLocation | null) => {
-        gl.uniformMatrix4fv(u("uMap"), false, mapM);
-        gl.uniformMatrix4fv(u("uField"), false, fieldM);
-        gl.uniformMatrix4fv(u("uP"), false, proj);
-        gl.uniform1f(u("uTime"), t);
-        gl.uniform1f(u("uLight"), light);
-        gl.uniform1f(u("uFocus"), focus);
-        gl.uniform1f(u("uHover"), hover);
-      };
-
-      // 2. The links, under the planets.
-      add();
-      gl.useProgram(linkP.prog);
-      common(linkP.u);
-      gl.uniform2f(linkP.u("uRes"), canvas.width, canvas.height);
-      gl.uniform1f(linkP.u("uPx"), dpr);
-      gl.uniform1f(linkP.u("uOpacity"), opacity * animate);
-      gl.uniform3fv(linkP.u("uA"), c.twinkle);
-      gl.uniform3fv(linkP.u("uB"), c.rim);
-      gl.bindVertexArray(linkV.vao);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.links);
-
-      // 3. The planets: solid, and they hide the ring dust behind them.
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.LESS);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(planet.prog);
-      common(planet.u);
-      gl.uniform1f(planet.u("uAnimate"), animate);
-      gl.uniform1f(planet.u("uProj"), projScale);
-      gl.uniform1f(planet.u("uOpacity"), opacity);
-      gl.uniform3fv(planet.u("uTw"), c.twinkle);
-      gl.uniform3fv(planet.u("uBg"), c.bg);
-      gl.uniform1f(planet.u("uGlow"), 1);
-      gl.bindVertexArray(planetV.vao);
-      gl.drawArrays(gl.POINTS, 0, data.B);
-
-      // 4. Their glow (night only), and 5. the ring dust in front of and round them.
-      gl.depthMask(false);
-      if (!light) {
-        gl.blendFunc(gl.ONE, gl.ONE);
-        gl.uniform1f(planet.u("uGlow"), 2.6);
-        gl.drawArrays(gl.POINTS, 0, data.B);
-      }
-      add();
-      gl.useProgram(star.prog);
-      common(star.u);
-      gl.uniform1f(star.u("uAnimate"), animate);
-      gl.uniform1f(star.u("uWobA"), P.wobbleAmount);
-      gl.uniform1f(star.u("uWobS"), P.wobbleSpeed);
-      gl.uniform1f(star.u("uPx"), Math.max(1, dpr * 0.85));
-      gl.uniform1f(star.u("uOpacity"), opacity);
-      gl.uniform3fv(star.u("uCore"), c.core);
-      gl.uniform3fv(star.u("uMid"), c.mid);
-      gl.uniform3fv(star.u("uRim"), c.rim);
-      gl.uniform3fv(star.u("uTw"), c.twinkle);
-      gl.uniform1f(star.u("uGP"), P.gradientPow);
-      gl.uniform1f(star.u("uTwA"), P.twinkleAmount);
-      gl.uniform1f(star.u("uTwS"), P.twinkleSpeed);
-      gl.bindVertexArray(starV.vao);
-      gl.drawArrays(gl.POINTS, 0, data.N);
-
-      // 6. The motes drifting past the camera.
-      gl.disable(gl.DEPTH_TEST);
-      gl.useProgram(mote.prog);
-      gl.uniform1f(mote.u("uTime"), t * P.atmoSpeed * 8);
-      gl.uniform2f(mote.u("uRes"), canvas.width, canvas.height);
-      gl.uniformMatrix4fv(mote.u("uP"), false, proj);
-      gl.uniform3fv(mote.u("uColor"), light ? c.mid : c.mote);
-      gl.uniform1f(mote.u("uLight"), light);
-      gl.bindVertexArray(moteV.vao);
-      gl.drawArrays(gl.POINTS, 0, data.motes);
-      gl.bindVertexArray(null);
+      if (colors.light) renderer.render(scene, camera);
+      else composer.render();
 
       // Where each page planet is on the screen, for its button and its name.
       if (sky.onPlace) {
-        const PM = mul(proj, mapM);
-        data.mapPos.forEach((p, k) => {
-          const x = PM[0] * p[0] + PM[4] * p[1] + PM[8] * p[2] + PM[12];
-          const y = PM[1] * p[0] + PM[5] * p[1] + PM[9] * p[2] + PM[13];
-          const w = PM[3] * p[0] + PM[7] * p[1] + PM[11] * p[2] + PM[15];
-          const front = w > 0.1;
-          places[k * 4] = ((x / w) * 0.5 + 0.5) * cssW;
-          places[k * 4 + 1] = (1 - ((y / w) * 0.5 + 0.5)) * cssH;
-          places[k * 4 + 2] = ((data.radius[k] * projScale) / Math.max(w, 0.1) / dpr) * grow(animate);
-          places[k * 4 + 3] = front ? 1 : 0;
+        planets.forEach((p, k) => {
+          p.tilt.getWorldPosition(tmp);
+          tmp2.copy(tmp).applyMatrix4(camera.matrixWorldInverse);
+          const w = -tmp2.z;
+          tmp.project(camera);
+          places[k * 4] = (tmp.x * 0.5 + 0.5) * cssW;
+          places[k * 4 + 1] = (1 - (tmp.y * 0.5 + 0.5)) * cssH;
+          places[k * 4 + 2] = ((p.r * p.tilt.scale.x * e[5]) / Math.max(w, 0.1)) * (cssH / 2);
+          places[k * 4 + 3] = w > 0.1 && p.vis > 0.5 ? 1 : 0;
         });
         sky.onPlace(places);
       }
     },
-    // Frees the GPU memory. The context itself is kept: the same canvas may draw again (React mounts twice in
-    // development), and a lost context could not.
     destroy() {
-      for (const v of [quad, starV, linkV, moteV, planetV]) {
-        if (!v) continue;
-        gl.deleteVertexArray(v.vao);
-        v.bufs.forEach((b) => gl.deleteBuffer(b));
-      }
-      planetV = null;
-      for (const p of [bg, star, planet, linkP, mote]) gl.deleteProgram(p.prog);
+      disposables.forEach((d) => d.dispose());
+      composer.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
     },
   };
   return sky;
