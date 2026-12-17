@@ -57,6 +57,7 @@ export function TaskForm({
   members,
   sprints,
   task,
+  title: startTitle,
 }: {
   open: boolean;
   onClose: () => void;
@@ -66,6 +67,8 @@ export function TaskForm({
   members: User[];
   sprints: Sprint[];
   task?: Task;
+  /** A new task's title, already typed (the board's quick add). */
+  title?: string;
 }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
@@ -75,7 +78,8 @@ export function TaskForm({
   // Only open sprints take tasks. A task in an ended sprint stays there (the field is then shown but locked).
   const inClosed = sprints.find((s) => s.id === task?.sprint_id && isClosed(s));
   const sprintChoices = inClosed ? [inClosed] : sprints.filter((s) => !isClosed(s));
-  const [v, setV] = useState<Values>(() => fromTask(task, project, current));
+  const begin = () => ({ ...fromTask(task, project, current), ...(!task && startTitle ? { title: startTitle } : {}) });
+  const [v, setV] = useState<Values>(begin);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -105,7 +109,7 @@ export function TaskForm({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setV(fromTask(task, project, current));
+      setV(begin());
       setHelpersOpen(!!task?.helper_ids?.length);
       setErrors({});
       setFormError(undefined);

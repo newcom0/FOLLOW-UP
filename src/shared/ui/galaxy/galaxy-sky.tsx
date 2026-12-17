@@ -93,7 +93,7 @@ export function galaxyArea(w: number, h: number) {
 function areaFor(stage: GalaxyStage, w: number, h: number) {
   const a = galaxyArea(w, h);
   if (a.phone) return { x: 0, y: 92, w, h: a.height - 92 };
-  if (stage === "top") return { x: 0, y: 70, w, h: Math.round(h * (heroNow ? 0.5 : 0.4)) - 70 };
+  if (stage === "top") return { x: 0, y: 70, w, h: Math.round(h * (heroNow ? 0.5 : 0.3)) - 70 };
   if (stage === "free") {
     const r = reserveNow ?? { start: 0, end: 0, top: 70 };
     const rtl = document.documentElement.dir === "rtl";
@@ -475,9 +475,24 @@ export function GalaxySky({
     else window.setTimeout(done, 650);
   };
 
+  // A page under its planet (inside a project, Ratings): once you scroll into the page, the planets step back to a faint
+  // glow, so they never sit over its numbers (Yasser, 17 December 2026). Back at the top they light up again.
+  const underTop = !map && items.find((i) => i.key === activeKey)?.stage === "top";
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!underTop) return;
+    const check = () => root.toggleAttribute("data-gx-low", window.scrollY > Math.min(160, window.innerHeight * 0.16));
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", check);
+      root.removeAttribute("data-gx-low");
+    };
+  }, [underTop]);
+
   return (
     <>
-      <div ref={canvas} aria-hidden="true" />
+      <div ref={canvas} aria-hidden="true" className="galaxy-canvas" />
       {/* One layer for the planets' and the moons' buttons, so they stack by depth across both lists. */}
       <div className="galaxy-links pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden">
       <nav aria-label={label} className="galaxy-nav" data-map={map ? "open" : "closed"}>

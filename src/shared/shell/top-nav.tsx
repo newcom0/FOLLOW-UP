@@ -1,6 +1,6 @@
 import { Orbit } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { User } from "@/shared/api/types";
 import { activeNavKey, NAV } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
@@ -21,8 +21,17 @@ export function TopNav({ user, actions, profile, switches, onMap }: { user: User
     [lang],
   );
 
+  // Scrolled into a page, a soft band of night comes in behind the controls, so the page's title never runs under them.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const check = () => setScrolled(window.scrollY > 24);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, []);
+
   return (
-    <header className="galaxy-top pointer-events-none sticky top-[env(safe-area-inset-top)] z-30 flex items-center justify-between gap-3 px-3 py-3 sm:px-7 print:hidden">
+    <header data-scrolled={scrolled || undefined} className="galaxy-top pointer-events-none sticky top-[env(safe-area-inset-top)] z-30 flex items-center justify-between gap-3 px-3 py-3 sm:px-7 print:hidden">
       <button type="button" onClick={onMap} className="galaxy-where pointer-events-auto group flex min-w-0 items-center gap-3 rounded-full py-1 ps-1 pe-4 text-start" title={tr("خريطة المجرة", "Galaxy map")}>
         <span className="galaxy-orb flex size-10 shrink-0 items-center justify-center rounded-full">
           <Orbit size={18} strokeWidth={1.6} aria-hidden="true" />

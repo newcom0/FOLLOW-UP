@@ -1916,7 +1916,7 @@ html.gx-turning * {
   margin-inline-end: var(--gx-col);
 }
 .galaxy-panel[data-stage="top"] > main {
-  padding-top: calc(40vh - 64px);
+  padding-top: calc(30vh - 36px);
 }
 /* A page whose planet is zoomed in above it (Ratings) starts under the taller band. */
 .galaxy-panel[data-stage="top"][data-hero] > main {
@@ -3162,4 +3162,499 @@ a.gx-row:focus-visible,
   letter-spacing: 0.05em;
   color: var(--muted);
   text-shadow: none;
+}
+
+/* Inside a project (and Ratings): scrolled into the page, the planets above step back to a faint glow
+   (galaxy-sky.tsx sets data-gx-low), so they never sit over the page's numbers. */
+.galaxy-canvas,
+.galaxy-links {
+  transition: opacity 0.45s ease;
+}
+html[data-gx-low] .galaxy-canvas,
+html[data-gx-low] .galaxy-links {
+  opacity: 0.12;
+}
+html[data-gx-low] .galaxy-links * {
+  pointer-events: none !important;
+}
+
+/* ── The project page (features/tasks/pages/board-page.tsx), after the Stratify reference ─────────────────────── */
+/* What needs you: four glass cards with an icon kicker, a big number and a quiet line; each is a filter. */
+.bd-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 767px) {
+  .bd-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.bd-card {
+  inline-size: 100%;
+  min-block-size: 6.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  text-align: start;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--text) 7%, transparent), color-mix(in srgb, var(--text) 2%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.bd-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 14px 30px -20px var(--accent);
+}
+.bd-card[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 0 26px -10px var(--accent);
+}
+.bd-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.bd-card-value {
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 1.15;
+}
+.bd-card-note {
+  font-size: 12px;
+  color: var(--faint);
+}
+.bd-card.is-bad .bd-card-kicker,
+.bd-card.is-bad .bd-card-value,
+.bd-card.is-bad .bd-card-note {
+  color: var(--danger);
+}
+.bd-card.is-bad {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--danger) 14%, transparent), color-mix(in srgb, var(--danger) 3%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--danger) 25%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--danger) 22%, transparent);
+}
+
+/* The command line: search, only mine, grouping, density, and the quick add, on one glass bar. */
+.bc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.45rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
+}
+.bc-search,
+.bc-add {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.85rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.2s ease;
+}
+.bc-search {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+.bc-add {
+  flex: 0 1 15rem;
+  color: var(--accent-ink);
+}
+.bc-search:focus-within,
+.bc-add:focus-within,
+.bc-add.is-typing {
+  box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 22px -10px var(--accent);
+}
+.bc-search input,
+.bc-add input {
+  flex: 1;
+  min-inline-size: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 14px;
+  color: var(--text);
+}
+.bc-search input::placeholder,
+.bc-add input::placeholder {
+  color: var(--faint);
+}
+.bc-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.bc-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.4rem;
+  block-size: 1.4rem;
+  padding-inline: 0.3rem;
+  border-radius: 0.4rem;
+  font: 600 11px/1 ui-monospace, monospace;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 -1px 0 var(--line);
+}
+.bc-clear {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.bc-clear:hover {
+  color: var(--text);
+  background: var(--chip);
+}
+.bc-found {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.bc-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bc-chip,
+.bc-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.85rem;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.bc-chip {
+  transition: color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.bc-chip:hover {
+  color: var(--text);
+}
+.bc-chip[aria-pressed="true"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.bc-seg {
+  gap: 0.15rem;
+  padding-inline: 0.3rem;
+}
+.bc-seg-label {
+  padding-inline: 0.45rem 0.2rem;
+  font-size: 12px;
+  color: var(--faint);
+}
+.bc-seg > button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  justify-content: center;
+  padding-inline: 0.6rem;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+.bc-seg > button:hover {
+  color: var(--text);
+}
+.bc-seg > button[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+/* The list view (features/tasks/components/task-list.tsx): groups with a lit mark, hairline rows that read as a line. */
+.tl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.tl-group-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.25rem 0.6rem;
+  border-radius: 0.6rem;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tl-group-head:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.tl-group-dot {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 999px;
+  background: var(--lane);
+  box-shadow: 0 0 10px var(--lane);
+}
+.tl-count {
+  min-inline-size: 1.4rem;
+  padding-inline: 0.4rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.4rem;
+  text-align: center;
+  color: var(--muted);
+  background: var(--chip);
+}
+.tl-rows {
+  display: flex;
+  flex-direction: column;
+  border-inline-start: 1px solid color-mix(in srgb, var(--lane) 45%, transparent);
+  margin-inline-start: 0.95rem;
+}
+.tl-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.25rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.15s ease;
+}
+.tl-row:hover,
+.tl-row:focus-within {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.tl-row.is-late {
+  background: linear-gradient(to left, transparent, color-mix(in srgb, var(--danger) 7%, transparent));
+}
+[dir="rtl"] .tl-row.is-late {
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--danger) 7%, transparent));
+}
+.tl-row.is-finished .tl-title {
+  color: var(--muted);
+}
+.tl-prio {
+  flex-shrink: 0;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: var(--faint);
+}
+.tl-prio.is-high {
+  background: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+}
+.tl-prio.is-medium {
+  background: var(--st-review-ink);
+}
+.tl-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+/* The title's link covers the row, so the whole row opens the task; the chips and the status stay above it. */
+.tl-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.tl-title:focus-visible {
+  outline: none;
+}
+.tl-row:has(.tl-title:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tl-code {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.tl-reason {
+  font-size: 12px;
+  color: var(--danger);
+}
+/* The chips follow the title (as in the reference); the status and the person keep the row's far end. */
+.tl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-inline-end: auto;
+}
+.tl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tl-chip.is-bad {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.tl-chip.is-soon {
+  color: var(--st-review-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-review-ink) 40%, transparent);
+}
+.tl-chip.is-accent {
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.tl-status {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 2rem;
+  padding-inline: 0.7rem 0.45rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lane);
+  background: color-mix(in srgb, var(--lane) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 35%, transparent);
+  cursor: pointer;
+}
+.tl-status.is-still {
+  padding-inline: 0.7rem;
+  cursor: default;
+}
+.tl-status select {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tl-status select option {
+  color: var(--text);
+  background: var(--bg);
+}
+.tl-status:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--lane), 0 0 0 2px var(--accent);
+}
+.tl-people {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-inline-size: 1.75rem;
+}
+.tl-nobody {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 999px;
+  border: 1px dashed var(--line-strong, var(--line));
+}
+.tl-none,
+.tl-empty {
+  padding: 0.9rem 1.2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+.tl-empty {
+  text-align: center;
+  padding-block: 2.5rem;
+}
+.tl-more {
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tl-more:hover {
+  color: var(--text);
+}
+@media (max-width: 767px) {
+  .tl-row {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+  .tl-chips {
+    order: 3;
+    inline-size: 100%;
+    justify-content: flex-start;
+    padding-inline-start: 1.25rem;
+  }
+}
+
+/* Compact: more tasks on the screen. The list's rows get shorter, the board's cards drop their time lines. */
+[data-density="compact"] .tl-row {
+  min-block-size: 2.6rem;
+  padding-block: 0.3rem;
+}
+[data-density="compact"] .tl-group {
+  gap: 0;
+}
+[data-density="compact"] .gx-task {
+  gap: 0.35rem;
+  padding-block: 0.45rem;
+}
+[data-density="compact"] .gx-task .tc-time {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-canvas,
+  .galaxy-links,
+  .bd-card,
+  .bc-chip,
+  .tl-row {
+    transition: none;
+  }
+  .bd-card:hover {
+    transform: none;
+  }
+}
+
+/* The floating controls on a scrolled page (shared/shell/top-nav.tsx): a soft band of night fades in behind them. */
+.galaxy-top::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1.25rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 94%, transparent) 55%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.galaxy-top[data-scrolled]::before {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-top::before {
+    transition: none;
+  }
 }

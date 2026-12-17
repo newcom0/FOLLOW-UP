@@ -100,8 +100,8 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
         )}
       </div>
 
-      <ColumnTime task={task} mover={mover} className="-mb-1" />
-      <TaskTimes task={task} />
+      <ColumnTime task={task} mover={mover} className="tc-time -mb-1" />
+      <TaskTimes task={task} className="tc-time" />
     </>
   );
 }
