@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { usePasteFiles } from "@/shared/lib/paste-files";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../../api";
@@ -56,8 +57,11 @@ export function EmojiSection({ server, people, onChanged }: { server: Server; pe
     onChanged();
   };
 
+  const part = useRef<HTMLElement>(null);
+  usePasteFiles(part, (pasted) => void upload(pasted), !busy && left > 0);
+
   return (
-    <section aria-labelledby={`${id}-h`} className="flex flex-col gap-6">
+    <section ref={part} aria-labelledby={`${id}-h`} className="flex flex-col gap-6">
       <SectionHead
         id={`${id}-h`}
         title={tr("الرموز التعبيرية", "Emoji")}

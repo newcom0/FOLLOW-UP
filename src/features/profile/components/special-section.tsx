@@ -1,6 +1,7 @@
 import { Check, ImagePlus, LoaderCircle, Lock, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
+import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
 import { BANNER_PICTURE, isBannerKey, isSpecial, SPECIAL_BADGES, SPECIAL_BANNERS } from "@/shared/lib/special";
 import { cn } from "@/shared/lib/utils";
@@ -22,31 +23,6 @@ export function SpecialSection() {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  if (!isSpecial(user))
-    return (
-      <section aria-labelledby={`${id}-h`} className="flex items-start gap-3 rounded-xl border border-dashed border-line-strong bg-card-2 p-4">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-muted">
-          <Lock size={16} aria-hidden="true" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h3 id={`${id}-h`} className="font-medium">
-            {tr("الشارة والبانر", "Badge and banner")}
-          </h3>
-          <p className="text-sm text-muted">
-            {tr(
-              "للأعضاء المميّزين: شارة بجانب اسمك وبانر خاص على بطاقتك. زر الجوهرة في الشريط العلوي يشرح كيف تحصل عليها.",
-              "For special members: a badge next to your name and a banner of your own on your card. The gem button in the top bar says how to earn it.",
-            )}
-          </p>
-        </div>
-      </section>
-    );
-
-  const badge = badgeOf(user);
-  const banner = user.banner ?? SPECIAL_BANNERS[0].key;
-  const picture = !isBannerKey(banner) ? banner : null;
-
   const run = async (what: string, call: () => Promise<Parameters<typeof updateSessionUser>[0]>, done: string) => {
     setBusy(what);
     setError(null);
@@ -75,8 +51,35 @@ export function SpecialSection() {
     }
   };
 
+  const part = useRef<HTMLElement>(null);
+  usePasteFiles(part, (pasted) => void upload(firstPicture(pasted)), isSpecial(user) && busy === null);
+
+  if (!isSpecial(user))
+    return (
+      <section aria-labelledby={`${id}-h`} className="flex items-start gap-3 rounded-xl border border-dashed border-line-strong bg-card-2 p-4">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-muted">
+          <Lock size={16} aria-hidden="true" />
+        </span>
+        <div className="flex flex-col gap-1">
+          <h3 id={`${id}-h`} className="font-medium">
+            {tr("الشارة والبانر", "Badge and banner")}
+          </h3>
+          <p className="text-sm text-muted">
+            {tr(
+              "للأعضاء المميّزين: شارة بجانب اسمك وبانر خاص على بطاقتك. زر الجوهرة في الشريط العلوي يشرح كيف تحصل عليها.",
+              "For special members: a badge next to your name and a banner of your own on your card. The gem button in the top bar says how to earn it.",
+            )}
+          </p>
+        </div>
+      </section>
+    );
+
+  const badge = badgeOf(user);
+  const banner = user.banner ?? SPECIAL_BANNERS[0].key;
+  const picture = !isBannerKey(banner) ? banner : null;
+
   return (
-    <section aria-labelledby={`${id}-h`} className="relative overflow-hidden rounded-xl border border-[#e7bf6a]/60 bg-card-2 p-4">
+    <section ref={part} aria-labelledby={`${id}-h`} className="relative overflow-hidden rounded-xl border border-[#e7bf6a]/60 bg-card-2 p-4">
       <h3 id={`${id}-h`} className="flex items-center gap-1.5 font-medium">
         <Emoji emoji="💎" className="size-4" />
         {tr("عضويتك المميّزة", "Your special membership")}

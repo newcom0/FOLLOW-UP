@@ -2,6 +2,7 @@ import { Cake, Camera, ImagePlus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { ROLES } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
+import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Dialog, errorText, ProfileBanner, SpecialBadge, useToast, CopyText } from "@/shared/ui";
@@ -51,6 +52,9 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
     setCrop(centredCrop(read, CROP_VIEW));
     setEditing(true);
   };
+
+  const area = useRef<HTMLDivElement>(null);
+  usePasteFiles(area, (pasted) => void take(firstPicture(pasted)), !busy);
 
   const save = async () => {
     if (!picked || !crop) return;
@@ -108,8 +112,9 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
 
   return (
     <Dialog open onClose={onClose} title={editing ? tr("صورتي الشخصية", "My picture") : tr("ملفي الشخصي", "My profile")} footer={footer}>
-      {/* A picture can be dropped anywhere on the window. */}
+      {/* A picture can be dropped anywhere on the window, or pasted with Ctrl+V. */}
       <div
+        ref={area}
         className="relative"
         onDragOver={(e) => {
           if (![...e.dataTransfer.types].includes("Files")) return;
