@@ -286,9 +286,9 @@ void main() {
     // The sun in the middle (the company) gives its own light: bright in the middle, darker and bluer at the rim,
     // with slow currents on its face.
     float core = pow(n.z, 0.8);
-    float flow = 0.5 + 0.5 * sin(n.x * 9.0 + sin(n.y * 7.0 + uTime * 0.25) * 1.6 + uTime * 0.1);
+    float flow = 0.5 + 0.5 * sin(n.y * 5.0 + sin(n.x * 3.0 + uTime * 0.2) * 0.8 + uTime * 0.08);
     vec3 face = mix(vColA * 0.55, vColB, core);
-    col = face * (0.45 + 0.5 * core) * (0.92 + 0.12 * flow);
+    col = face * (0.45 + 0.5 * core) * (0.96 + 0.06 * flow);
   } else {
     base = mix(base, uBg + 0.08, 0.28 - 0.18 * vLit);
     col = base * (0.05 + (0.75 + 0.35 * vLit) * lit);
