@@ -12,7 +12,7 @@ export { Avatar, AvatarStack } from "./avatar";
 export { PeoplePicker } from "./people-picker";
 export { Skeleton, LoadingBlock, Empty, ErrorBox } from "./feedback";
 export { errorText } from "./error-text";
-export { ProgressBar } from "./progress";
+export { OrbitProgress, ProgressBar } from "./progress";
 export { Stat } from "./stat";
 export { MaybeLink } from "./maybe-link";
 export { PersonName } from "./person-name";

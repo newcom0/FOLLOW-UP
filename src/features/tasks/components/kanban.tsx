@@ -14,7 +14,6 @@ import {
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { StatusPill } from "@/shared/ui";
 import { groupByStatus, lateDays, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -34,16 +33,17 @@ const byColumn: KeyboardCoordinateGetter = (event, { currentCoordinates }) => {
 function Column({ status, count, children }: { status: TaskStatus; count: number; children: React.ReactNode }) {
   const { tr } = useFmt();
   const { setNodeRef, isOver } = useDroppable({ id: status.key });
+  // The lane is lit by its status's colour (its cards carry the same colour along their side).
+  const lane = { "--lane": `var(--st-${status.tone}-ink)` } as React.CSSProperties;
   return (
     <section
       ref={setNodeRef}
       aria-label={tr(`عمود ${status.name}`, `${status.name_en} column`)}
-      className={cn("flex min-h-0 w-[260px] shrink-0 flex-col gap-2 rounded-xl p-1 transition-colors", isOver && "bg-accent-soft/60 ring-2 ring-accent")}
+      style={lane}
+      className={cn("gx-lane flex min-h-0 w-[260px] shrink-0 flex-col gap-2 p-1.5 transition-colors", isOver && "bg-accent-soft/60 ring-2 ring-accent")}
     >
-      <div className="flex items-center justify-between px-0.5">
-        <h2>
-          <StatusPill status={status} className="px-3 py-1 text-[13px] font-semibold" />
-        </h2>
+      <div className="flex items-center justify-between px-1 pt-1">
+        <h2 className="gx-lane-name">{tr(status.name, status.name_en)}</h2>
         <span className="num text-xs font-semibold text-muted">{count}</span>
       </div>
       {/* The cards scroll inside the column (Yasser, 16 December 2026: "scrolls inside the column, to all the page"); the

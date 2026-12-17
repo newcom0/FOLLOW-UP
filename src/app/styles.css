@@ -2463,3 +2463,295 @@ html.gx-turning * {
     transition: none;
   }
 }
+
+/* ── Inside a planet (17 December 2026, Yasser: "the design of the inside, make it suit our new vision; I don't need
+   the old look, keep the features") ─────────────────────────────────────────────────────────────────────────────
+   Instruments, not dashboards: every boxed card inside a page is a sharp glass panel with lit corner marks; the
+   number boxes are readouts floating on the night; tabs are words with a lit orbit under the chosen one; the board's
+   columns are lanes lit by their status. Only looks: the same parts, the same presses. */
+.galaxy-panel {
+  --hud: color-mix(in srgb, var(--brand-c) 60%, transparent);
+  --hud-faint: color-mix(in srgb, var(--brand-c) 16%, transparent);
+}
+/* The cards: corner marks and a faint sheen drawn as background pictures, so a card's own colour (done, late…) and
+   its lit edge on hover stay as they were. :where() keeps this from beating any card's own classes. */
+:where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
+  border-radius: 6px;
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(180deg, color-mix(in srgb, var(--text) 5%, transparent), transparent 70%);
+  background-size:
+    14px 1px, 1px 14px, 14px 1px, 1px 14px,
+    14px 1px, 1px 14px, 14px 1px, 1px 14px,
+    100% 100%;
+  background-position:
+    0 0, 0 0, 100% 0, 100% 0,
+    0 100%, 0 100%, 100% 100%, 100% 100%,
+    0 0;
+  box-shadow: 0 24px 60px -36px rgb(0 0 0 / 0.75);
+}
+@media print {
+  :where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
+    background-image: none;
+    box-shadow: none;
+  }
+}
+
+/* A readout (shared/ui Stat): its name in small spaced letters, a light big number, a hairline over it lit at its
+   start. Pressed (its filter on): the line lights all the way. Something wrong: the number glows red. */
+.gx-stat {
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+.gx-stat::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  inset-inline-start: 0;
+  inline-size: 34px;
+  block-size: 1px;
+  background: linear-gradient(90deg, var(--brand-c), var(--accent));
+  transition: inline-size 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+}
+[dir="rtl"] .gx-stat::before {
+  background: linear-gradient(270deg, var(--brand-c), var(--accent));
+}
+.gx-stat.is-live:hover::before,
+.gx-stat.is-live:focus-within::before {
+  inline-size: 60%;
+}
+.gx-stat.is-on::before {
+  inline-size: 100%;
+  box-shadow: 0 0 12px var(--brand-c);
+}
+.gx-stat.is-bad::before {
+  background: var(--danger);
+}
+.gx-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.gx-stat.is-live:hover .gx-stat-label {
+  color: var(--text);
+}
+.gx-stat-value {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+.gx-stat.is-bad .gx-stat-value {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--danger) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-stat::before {
+    transition: none;
+  }
+}
+
+/* The orbit ring for progress (shared/ui OrbitProgress). */
+.gx-orbit-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 10%, transparent);
+  stroke-width: 3;
+}
+.gx-orbit-fill {
+  fill: none;
+  stroke: url(#gx-orbit-ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--brand-c) 70%, transparent));
+  transition: stroke-dasharray 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gx-orbit-plan {
+  position: absolute;
+  inline-size: 9px;
+  block-size: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 9999px;
+  background: var(--bg);
+  box-shadow: 0 0 0 2px var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-orbit-fill {
+    transition: none;
+  }
+}
+
+/* A page's big title: lit faintly, like the planets' names. */
+.gx-title {
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-shadow: 0 0 32px color-mix(in srgb, var(--brand-c) 28%, transparent);
+}
+.gx-kicker {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+/* "Needs a decision": a signal, not a red box: a beating dot and the words in red. */
+.gx-signal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 13px;
+  color: var(--danger);
+}
+.gx-signal::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 9999px;
+  background: var(--danger);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 60%, transparent);
+  animation: gx-beat 1.8s ease-out infinite;
+}
+@keyframes gx-beat {
+  70% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-signal::before {
+    animation: none;
+  }
+}
+
+/* Tabs as words on a line, the chosen one with a lit orbit under it. */
+.gx-tabs {
+  display: flex;
+  max-inline-size: 100%;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+}
+.gx-tab {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem 0.65rem;
+  font-size: 13.5px;
+  white-space: nowrap;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+.gx-tab:hover {
+  color: var(--text);
+}
+.gx-tab::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.6rem;
+  bottom: -1px;
+  block-size: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--brand-c), var(--accent));
+  box-shadow: 0 0 10px var(--brand-c);
+  transform: scaleX(0);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gx-tab[aria-selected="true"] {
+  font-weight: 600;
+  color: var(--text);
+}
+.gx-tab[aria-selected="true"]::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-tab::after {
+    transition: none;
+  }
+}
+
+/* A page's tools in one glass capsule (instead of loose buttons). */
+.gx-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
+}
+@media (max-width: 639px) {
+  .gx-tools {
+    border-radius: 18px;
+  }
+}
+
+/* The board's columns: lanes lit from the top by their status's colour. */
+.gx-lane {
+  border-radius: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lane) 10%, transparent), transparent 220px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--lane) 70%, transparent);
+}
+.gx-lane-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gx-lane-name::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 9999px;
+  background: var(--lane);
+  box-shadow: 0 0 10px var(--lane);
+}
+/* A task on the board: a small glass slip with a hairline in its column's colour along its start. */
+.gx-task {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--text) 5%, transparent), transparent 80%);
+  box-shadow: inset 2px 0 0 var(--lane, var(--hud-faint));
+  transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+[dir="rtl"] .gx-task {
+  box-shadow: inset -2px 0 0 var(--lane, var(--hud-faint));
+}
+.gx-task:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 2px 0 0 var(--lane, var(--hud)),
+    0 10px 26px -14px color-mix(in srgb, var(--brand-b) 80%, transparent);
+}
+[dir="rtl"] .gx-task:hover {
+  box-shadow:
+    inset -2px 0 0 var(--lane, var(--hud)),
+    0 10px 26px -14px color-mix(in srgb, var(--brand-b) 80%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-task,
+  .gx-task:hover {
+    transition: none;
+    transform: none;
+  }
+}
+/* Every page's own title inside a planet reads like the project's: large and faintly lit. */
+.galaxy-panel main h1:not(.sr-only) {
+  font-size: clamp(1.5rem, 2.3vw, 2.2rem);
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-shadow: 0 0 32px color-mix(in srgb, var(--brand-c) 28%, transparent);
+}

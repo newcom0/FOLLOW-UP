@@ -13,7 +13,7 @@ import { cn, today as todayIso } from "@/shared/lib/utils";
 import { BOARD_SHOWS, type BoardShow } from "@/shared/lib/board-link";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Button, ButtonLink, ErrorBox, LoadingBlock, Pill, ProgressBar, Select, Skeleton, Stat, CopyText } from "@/shared/ui";
+import { Button, ButtonLink, ErrorBox, LoadingBlock, OrbitProgress, Pill, Select, Skeleton, Stat, CopyText } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { filterTasks, isFiltered, type BoardFilter } from "../board-filter";
 import { Backlog } from "../components/backlog";
@@ -113,17 +113,18 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
   const state = PROJECT_STATE[project.state];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
+    <div className="flex flex-col gap-5">
+      {/* The project's header: its name large on the night, and its progress as an orbit beside it. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="gx-kicker">
             <Link href="/" className="hover:text-text hover:underline">
               {tr("المشاريع", "Projects")}
             </Link>
             <span aria-hidden="true"> / </span>
             <CopyText value={project.code} dir="ltr" />
           </nav>
-          <h1 className="flex flex-wrap items-center gap-2.5 text-2xl font-semibold">
+          <h1 className="gx-title flex flex-wrap items-center gap-3">
             {name}
             <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>
             {project.trial && <TrialMark kind="project" />}
@@ -131,32 +132,36 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
         </div>
 
         {sprint && sprintCounts ? (
-          <div className="flex w-full flex-col gap-2 sm:w-[320px]">
-            <div className="flex justify-between gap-3 text-[13px]">
+          <div className="flex items-center gap-4">
+            <div className="flex flex-col items-end gap-1 text-end text-[13px]">
               <button
                 type="button"
                 onClick={() => {
                   setSprintParam(String(sprint.id));
                   setView("sprint");
                 }}
-                className="text-start text-muted hover:text-text hover:underline"
+                className="font-semibold hover:underline"
               >
-                {sprint.name} · {tr(`ينتهي ${day(sprint.end)}`, `ends ${day(sprint.end)}`)}
+                {sprint.name}
               </button>
-              <span>
-                <b className="num">{pct(sprintCounts.ratio)}</b>{" "}
-                <span className="text-muted">{tr(`مقابل ${pct(sprint.planned_ratio)} مخطَّطاً`, `of ${pct(sprint.planned_ratio)} planned`)}</span>
-              </span>
+              <span className="text-muted">{tr(`ينتهي ${day(sprint.end)}`, `ends ${day(sprint.end)}`)}</span>
+              <span className="text-muted">{tr(`المخطط ${pct(sprint.planned_ratio)}`, `${pct(sprint.planned_ratio)} planned`)}</span>
             </div>
-            <ProgressBar value={sprintCounts.ratio} planned={sprint.planned_ratio} label={tr(`إنجاز ${sprint.name}`, `${sprint.name} progress`)} />
+            <OrbitProgress value={sprintCounts.ratio} planned={sprint.planned_ratio} label={tr(`إنجاز ${sprint.name}`, `${sprint.name} progress`)}>
+              <b className="num text-2xl font-light">{pct(sprintCounts.ratio)}</b>
+              <span className="mt-1 text-[11px] text-muted">{tr("منجز", "done")}</span>
+            </OrbitProgress>
           </div>
         ) : (
-          <div className="flex w-full flex-col gap-2 sm:w-[320px]">
-            <div className="flex justify-between gap-3 text-[13px]">
-              <span className="text-muted">{project.end ? tr(`ينتهي المشروع ${day(project.end)}`, `Project ends ${day(project.end)}`) : tr("بلا موعد نهائي", "No deadline")}</span>
-              <b className="num">{pct(counts.ratio)}</b>
+          <div className="flex items-center gap-4">
+            <div className="flex flex-col items-end gap-1 text-end text-[13px]">
+              <span className="font-semibold">{tr("إنجاز المشروع", "Project progress")}</span>
+              <span className="text-muted">{project.end ? tr(`ينتهي ${day(project.end)}`, `ends ${day(project.end)}`) : tr("بلا موعد نهائي", "No deadline")}</span>
             </div>
-            <ProgressBar value={counts.ratio} label={tr(`إنجاز ${name}`, `${name} progress`)} />
+            <OrbitProgress value={counts.ratio} label={tr(`إنجاز ${name}`, `${name} progress`)}>
+              <b className="num text-2xl font-light">{pct(counts.ratio)}</b>
+              <span className="mt-1 text-[11px] text-muted">{tr("منجز", "done")}</span>
+            </OrbitProgress>
           </div>
         )}
       </div>
@@ -165,7 +170,7 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
       {project.state === "done" && <ClosingFile project={project} user={user} users={users} onReopened={reload} />}
 
       {project.state !== "done" && (counts.late > 0 || counts.blocked > 0) && (
-        <p role="status" className="rounded-lg bg-danger-soft px-4 py-2.5 text-[13px] text-danger">
+        <p role="status" className="gx-signal">
           <b>{tr("تحتاج إلى قرار:", "Needs a decision:")}</b>{" "}
           {/* Each count shows those tasks. */}
           <button type="button" onClick={() => toggleShow("late")} className="underline decoration-danger/40 underline-offset-2 hover:decoration-danger">
@@ -179,7 +184,7 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
         {/* Each box shows its tasks on the board (press it again for all). */}
         <Stat label={tr("مهام مفتوحة", "Open tasks")} value={num(counts.total - counts.done)} note={tr(`من أصل ${num(counts.total)}`, `of ${counts.total} tasks`)} onClick={() => toggleShow("open")} pressed={show === "open"} />
         <Stat label={tr("متأخرة", "Late")} value={num(counts.late)} danger={counts.late > 0} note={counts.late > 0 ? tr("تحتاج متابعة", "Need follow-up") : tr("لا شيء متأخر", "Nothing late")} onClick={() => toggleShow("late")} pressed={show === "late"} />
@@ -187,9 +192,9 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
         <Stat label={tr("قيد المراجعة", "In review")} value={num(counts.inReview)} note={tr(`المنجز ${pct(counts.ratio)}`, `${pct(counts.ratio)} done`)} onClick={() => toggleShow("review")} pressed={show === "review"} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
-          <div role="tablist" aria-label={tr("طريقة العرض", "View")} className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-chip p-1 [scrollbar-width:none]">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex max-w-full min-w-0 flex-wrap items-end gap-3">
+          <div role="tablist" aria-label={tr("طريقة العرض", "View")} className="gx-tabs">
             {views.map((v) => (
               <button
                 key={v.key}
@@ -200,11 +205,11 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
                 aria-selected={tab === v.key}
                 aria-label={v.key === "all" ? tr(`${v.ar}، ${openCount} مفتوحة`, `${v.en}, ${openCount} open`) : undefined}
                 onClick={() => setView(v.key)}
-                className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] whitespace-nowrap", tab === v.key ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
+                className="gx-tab"
               >
                 {tr(v.ar, v.en)}
                 {v.key === "all" && (
-                  <span aria-hidden="true" className={cn("num min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold", tab === v.key ? "bg-accent text-on-accent" : "bg-card text-text")}>
+                  <span aria-hidden="true" className={cn("num min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold", tab === v.key ? "bg-accent text-on-accent" : "bg-chip text-text")}>
                     {num(openCount)}
                   </span>
                 )}
@@ -223,7 +228,7 @@ function Board({ project, tasks, users, sprints, reload, bugs }: { project: Proj
             </Select>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="gx-tools">
           <TeamFilter
             members={members}
             assignee={filter.assignee}

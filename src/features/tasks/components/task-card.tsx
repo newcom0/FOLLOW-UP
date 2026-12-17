@@ -106,7 +106,7 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
   );
 }
 
-export const cardClass = "flex flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5";
+export const cardClass = "gx-task flex flex-col gap-2 rounded-md border border-line bg-card px-3 py-2.5";
 
 /**
  * A card on the board: the whole card opens the task (click anywhere), and it can be dragged to another column
@@ -127,7 +127,7 @@ export function TaskCard({ canDrag, justDragged, ...props }: CardProps & { canDr
       onClick={(e) => {
         if (justDragged()) e.preventDefault();
       }}
-      className={cn(cardClass, "touch-manipulation transition-[border-color,opacity] hover:border-accent", props.tone === "done" && "border-s-4 border-s-(--st-done-ink) bg-(--st-done)/35", props.tone === "cancelled" && "border-dashed bg-(--st-cancelled)/40", isDragging && "opacity-40")}
+      className={cn(cardClass, "touch-manipulation hover:border-accent", props.tone === "done" && "bg-(--st-done)/25", props.tone === "cancelled" && "border-dashed bg-(--st-cancelled)/40", isDragging && "opacity-40")}
     >
       <TaskCardBody {...props} />
     </Link>

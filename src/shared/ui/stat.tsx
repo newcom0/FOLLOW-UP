@@ -3,7 +3,7 @@ import { cn } from "@/shared/lib/utils";
 
 /** The label as the box's one link or button, stretched over the whole box, with a focus ring round the box. */
 const COVER =
-  "text-[13px] text-muted after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent";
+  "gx-stat-label after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent";
 
 /**
  * One number box (board D's KPI row): a label, the number, and a short note under it. With `href`, the whole box opens
@@ -36,9 +36,11 @@ export function Stat({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1 rounded-xl border border-line bg-card px-4 py-3",
-        (href || onClick) && "relative transition-colors focus-within:border-accent hover:border-accent",
-        pressed && "border-accent bg-accent-soft/40",
+        // A readout floating on the night (no box): a lit line over it, its name, its number.
+        "gx-stat flex flex-col gap-1 pt-3 pb-1",
+        (href || onClick) && "relative is-live",
+        pressed && "is-on",
+        danger && "is-bad",
         className,
       )}
     >
@@ -51,9 +53,9 @@ export function Stat({
           {label}
         </button>
       ) : (
-        <span className="text-[13px] text-muted">{label}</span>
+        <span className="gx-stat-label">{label}</span>
       )}
-      <span className={cn("num text-2xl font-semibold", danger && "text-danger")}>{value}</span>
+      <span className={cn("gx-stat-value num", danger && "text-danger")}>{value}</span>
       {note && <span className={cn("text-xs", danger ? "text-danger" : "text-muted")}>{note}</span>}
     </div>
   );
