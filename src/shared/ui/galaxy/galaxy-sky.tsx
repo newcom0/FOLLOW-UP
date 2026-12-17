@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { cn } from "@/shared/lib/utils";
 import type { Rgb, Sky, SkyColors, SkyNode, SkyView } from "./scene";
 import { useMoons, type MoonCard } from "./moons";
+import { avatarClass } from "../tones";
 
 const CANVAS = "pointer-events-none fixed inset-0 -z-10 block h-dvh w-screen print:hidden";
 
@@ -368,7 +369,7 @@ export function GalaxySky({
       still.addEventListener("change", run);
       run();
       const m = moonsRef.current;
-      sk.setMoons(m ? focusRef.current.owner : -1, m?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key })) ?? []);
+      sk.setMoons(m ? focusRef.current.owner : -1, m?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key, look: x.look })) ?? []);
       // The camera goes straight to the page you are on (the flight in starts from the whole map).
       sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !still.matches);
   
@@ -431,7 +432,7 @@ export function GalaxySky({
     focusRef.current.owner = ownerIndex;
     const s = sky.current;
     if (!s) return;
-    s.setMoons(moons ? ownerIndex : -1, moons?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key })) ?? []);
+    s.setMoons(moons ? ownerIndex : -1, moons?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key, look: x.look })) ?? []);
     s.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !reduced());
     if (reduced()) s.frame(performance.now(), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- moonsKey stands for the moons
@@ -525,8 +526,21 @@ export function GalaxySky({
                   aria-hidden={moons.quiet || undefined}
                   tabIndex={moons.quiet ? -1 : undefined}
                   data-show="false"
+                  data-look={m.look ?? "planet"}
+                  data-tone={m.tone ?? 0}
                   className="galaxy-planet is-moon"
                 >
+                  {m.look === "avatar" && m.face && (
+                    // The person's round picture (Yasser, on Ratings: "show the people as avatars"), or their letter.
+                    <span aria-hidden="true" className={cn("galaxy-moon-face", avatarClass(m.face.id))}>
+                      {m.face.src ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={m.face.src} alt="" draggable={false} loading="lazy" decoding="async" />
+                      ) : (
+                        m.face.letter
+                      )}
+                    </span>
+                  )}
                   <span className="galaxy-name is-named">
                     <span className="galaxy-moon-title">
                       <span dir="auto" className="truncate">

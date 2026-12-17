@@ -26,7 +26,13 @@ export interface GalaxyMoon {
   card?: MoonCard;
   /** Extra words for screen readers (the kind, "muted"...). */
   hint?: string;
+  /** How it is drawn: a small planet (the default), a star (a person among many), or the person's round picture. */
+  look?: MoonLook;
+  /** For the picture look: the person's photo, or their first letter on their colour. */
+  face?: { src?: string; letter: string; id: number };
 }
+
+export type MoonLook = "planet" | "star" | "avatar";
 
 /** How a word on a moon's card reads: good, a warning, bad, or plain. */
 export type MoonTone = "ok" | "warn" | "bad" | "info";

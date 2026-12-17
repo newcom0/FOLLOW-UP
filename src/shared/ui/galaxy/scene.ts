@@ -11,6 +11,7 @@
 
 import * as THREE from "three";
 import { HOLE_FS, HOLE_VS, holeUniforms } from "./black-hole";
+import type { MoonLook } from "./moons";
 import { buildGear, LOOK, type Gear } from "./gear";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
@@ -65,7 +66,7 @@ export interface Sky {
    * The page's own things as small planets round the planet `owner` (the page on screen), joined to it. Their places
    * follow the map planets' in onPlace, and a hover index past the map planets is a moon.
    */
-  setMoons(owner: number, moons: { tone: number; key?: string }[]): void;
+  setMoons(owner: number, moons: { tone: number; key?: string; look?: MoonLook }[]): void;
   /** The mouse turns the galaxy: dx, dy in CSS px of a drag (held: the button is still down). */
   turn(dx: number, dy: number, held: boolean): void;
   /** The wheel brings the galaxy nearer (below 0) or sends it further. */
@@ -665,7 +666,35 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
   let places = new Float32Array(opts.nodes.length * 4);
 
   // The page's moons (setMoons): small planets round the page's planet, each joined to it.
-  type Moon = { tilt: THREE.Group; body: THREE.Mesh; mat: THREE.ShaderMaterial; atmo: THREE.ShaderMaterial; shell: THREE.Mesh; link: THREE.Mesh; linkMat: THREE.ShaderMaterial; kind: number; tone: number; r: number; at: number; vis: number };
+  type Moon = { tilt: THREE.Group; body: THREE.Mesh; mat: THREE.ShaderMaterial; atmo: THREE.ShaderMaterial; shell: THREE.Mesh; link: THREE.Mesh; linkMat: THREE.ShaderMaterial; kind: number; tone: number; r: number; at: number; vis: number; look: MoonLook; flare?: THREE.Sprite; flareMat?: THREE.SpriteMaterial };
+  // A star's light (Yasser: "members show as stars"): a soft glow with four thin rays, drawn once on a small canvas
+  // and tinted per star.
+  let flareTex: THREE.Texture | null = null;
+  const flareTexture = () => {
+    if (flareTex) return flareTex;
+    const N = 128;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = N;
+    const g = cv.getContext("2d")!;
+    const c = N / 2;
+    const glow = g.createRadialGradient(c, c, 0, c, c, c);
+    glow.addColorStop(0, "rgba(255,255,255,1)");
+    glow.addColorStop(0.08, "rgba(255,255,255,0.9)");
+    glow.addColorStop(0.25, "rgba(255,255,255,0.25)");
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, N, N);
+    g.globalCompositeOperation = "lighter";
+    for (const [w, h] of [[N, 3], [3, N], [N * 0.5, 1.5], [1.5, N * 0.5]]) {
+      const ray = g.createRadialGradient(c, c, 0, c, c, Math.max(w, h) / 2);
+      ray.addColorStop(0, "rgba(255,255,255,0.8)");
+      ray.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = ray;
+      g.fillRect(c - w / 2, c - h / 2, w, h);
+    }
+    flareTex = keep(new THREE.CanvasTexture(cv));
+    return flareTex;
+  };
   let moons: Moon[] = [];
   let moonOwner = -1;
   // The moons' keys last time: a new one (a chat or a team just made) grows in where it appears, the others stay.
@@ -681,6 +710,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       m.mat.dispose();
       m.atmo.dispose();
       m.linkMat.dispose();
+      m.flareMat?.dispose();
     });
     moons = [];
   };
@@ -722,6 +752,12 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     m.linkMat.uniforms.uCol2.value.copy(v3(colors.light ? colors.mid : colors.rim));
     m.linkMat.blending = add;
     m.linkMat.needsUpdate = true;
+    if (m.flareMat) {
+      // By night a light of its colour, nearly white at its heart; by day the same star in ink.
+      m.flareMat.color.copy(new THREE.Color(...(colors.light ? mixRgb(base, [0.05, 0.03, 0.12], 0.5) : mixRgb(base, WHITE, 0.55))));
+      m.flareMat.blending = colors.light ? THREE.NormalBlending : THREE.AdditiveBlending;
+      m.flareMat.needsUpdate = true;
+    }
   };
 
   // The camera: where it looks (a point), how far it stands, and where that point sits on the screen.
@@ -874,7 +910,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         return;
       }
       // The same moons as before (the list refreshed): only their colours change.
-      if (owner === moonOwner && list.length === moons.length) {
+      if (owner === moonOwner && list.length === moons.length && list.every((x, j) => moons[j].look === (x.look ?? "planet") && [...moonKeys][j] === (x.key ?? String(j)))) {
         list.forEach((x, j) => {
           if (moons[j].tone !== x.tone) {
             moons[j].tone = x.tone;
@@ -899,7 +935,8 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       const now = performance.now();
       list.forEach((x, j) => {
         const kind = MOON_KIND[x.tone % MOON_KIND.length];
-        const r = moonSize(list.length);
+        const look: MoonLook = x.look ?? "planet";
+        const r = moonSize(list.length) * (look === "star" ? 0.55 : 1);
         const tilt = new THREE.Group();
         tilt.position.set(...moonPos[j]);
         tilt.rotation.set((rand() - 0.5) * 0.5, 0, (rand() - 0.5) * 0.7);
@@ -923,6 +960,8 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         });
         const body = new THREE.Mesh(sphere, mat);
         body.scale.setScalar(r);
+        // A star and a person's picture have no rocky world: the star is its light, the picture is drawn by the page.
+        body.visible = look === "planet";
         tilt.add(body);
         const atmo = new THREE.ShaderMaterial({
           vertexShader: SPHERE_VS,
@@ -935,7 +974,16 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         });
         const shell = new THREE.Mesh(sphere, atmo);
         shell.scale.setScalar(r * 1.18);
+        shell.visible = look === "planet";
         tilt.add(shell);
+        let flare: THREE.Sprite | undefined;
+        let flareMat: THREE.SpriteMaterial | undefined;
+        if (look === "star") {
+          flareMat = new THREE.SpriteMaterial({ map: flareTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+          flare = new THREE.Sprite(flareMat);
+          flare.scale.setScalar(r * 5);
+          tilt.add(flare);
+        }
         const linkMat = new THREE.ShaderMaterial({
           vertexShader: LINK_VS,
           fragmentShader: LINK_FS,
@@ -954,7 +1002,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         map.add(link);
         // They come in one after another (at once when only the list changed).
         const fresh = again && !before.has(x.key ?? String(j));
-        const m: Moon = { tilt, body, mat, atmo, shell, link, linkMat, kind, tone: x.tone, r, at: fresh ? now + 150 : again ? now - 5000 : now + 500 + j * 70, vis: again && !fresh ? 1 : 0 };
+        const m: Moon = { tilt, body, mat, atmo, shell, link, linkMat, kind, tone: x.tone, r, look, flare, flareMat, at: fresh ? now + 150 : again ? now - 5000 : now + 500 + j * 70, vis: again && !fresh ? 1 : 0 };
         paintMoon(m);
         moons.push(m);
       });
@@ -1124,6 +1172,8 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         m.tilt.scale.setScalar(sc);
         m.tilt.visible = sc > 0.01;
         m.body.rotation.y = t * (0.08 + (j % 5) * 0.02 + m.mat.uniforms.uHi.value * 0.25);
+        // A star twinkles at its own pace (still with "reduce motion").
+        if (m.flare) m.flare.scale.setScalar(m.r * 5 * (still ? 1 : 1 + 0.12 * Math.sin(t * (1.3 + (j % 4) * 0.35) + j * 1.7)) * (1 + 0.3 * m.mat.uniforms.uHi.value));
         m.linkMat.uniforms.uShow.value = (still ? 1 : grow((nowMs - m.at - 150) / 600)) * m.vis;
         m.linkMat.uniforms.uHi.value = hi;
         m.link.visible = m.linkMat.uniforms.uShow.value > 0.01;

@@ -2864,3 +2864,68 @@ html.gx-turning * {
     transition: none;
   }
 }
+
+/* A person as a small round picture round their page's planet (Ratings), with a thin lit ring; the first three glow. */
+.galaxy-moon-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  font-size: calc(var(--r, 16px) * 0.8);
+  font-weight: 600;
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--text) 22%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--bg) 70%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--brand-c) 35%, transparent);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+.galaxy-moon-face img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.galaxy-planet.is-moon[data-look="avatar"][data-tone="1"] .galaxy-moon-face {
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--bg) 70%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 26px 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.galaxy-planet.is-moon[data-look="avatar"]:is(:hover, :focus-visible) .galaxy-moon-face {
+  transform: scale(1.1);
+}
+.galaxy-planet.is-moon[data-look="avatar"]::before {
+  inset: -9px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-moon-face {
+    transition: none;
+  }
+}
+
+/* A short path of where the sky is (Performance › Teams › a team), each earlier step a button. */
+.gx-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.9rem;
+  border-radius: 999px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
+}
+.gx-crumb {
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+button.gx-crumb:hover {
+  color: var(--text);
+}
+.gx-crumb.is-here {
+  font-weight: 600;
+  color: var(--text);
+}
