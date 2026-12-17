@@ -3,6 +3,7 @@
 import { Download, FileUp, History, RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
+import { usePasteFiles } from "@/shared/lib/paste-files";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, Dialog, Empty, ErrorBox, errorText, LoadingBlock, Pill, Skeleton, useToast } from "@/shared/ui";
 import { adminApi } from "@/features/admin";
@@ -41,6 +42,14 @@ export function HistoryPart({ saved, dirty }: { saved: AdvancedRules; dirty: boo
   const [incoming, setIncoming] = useState<{ name: string; rules: AdvancedRules } | null>(null);
   const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // A copied settings file pasted on the page is read like a chosen one.
+  const filePart = useRef<HTMLDivElement>(null);
+  usePasteFiles(filePart, (pasted) => {
+    const json = pasted.find((f) => /\.json$/i.test(f.name) || f.type === "application/json");
+    if (!json) return false;
+    void pick(json);
+  });
 
   function download() {
     const body: SettingsFile = { kind: "p3-advanced-settings", version: 1, exported_at: new Date().toISOString(), rules: changedRules(saved) };
@@ -99,7 +108,7 @@ export function HistoryPart({ saved, dirty }: { saved: AdvancedRules; dirty: boo
   return (
     <div className="flex flex-col gap-5">
       <Part title={tr("الملف والافتراضي", "File and defaults")} sub={tr("انسخ كل الإعدادات إلى ملف، أو أرجعها من ملف، أو أعدها كما كانت أول مرة", "Copy every setting to a file, bring them back from one, or return them to how they first were")}>
-        <div className="flex flex-wrap gap-2 px-5 py-4">
+        <div ref={filePart} className="flex flex-wrap gap-2 px-5 py-4">
           <Button variant="secondary" onClick={download}>
             <Download size={16} aria-hidden="true" />
             {tr("تنزيل ملف الإعدادات", "Download the settings file")}

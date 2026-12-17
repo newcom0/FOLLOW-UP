@@ -2,7 +2,9 @@ import { FileText, Paperclip, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import { useFmt } from "@/shared/lib/i18n";
+import { usePasteFiles } from "@/shared/lib/paste-files";
 import { useLoad } from "@/shared/lib/use-load";
+import { PasteButton } from "@/shared/ui";
 import { attachmentsApi } from "../api";
 import { ACCEPT, fileProblem, MAX_FILE_BYTES, sizeText } from "../rules";
 import type { AttachmentOwner } from "../types";
@@ -20,7 +22,7 @@ export const MAX_TASK_FILES = 10;
  * also with the update card"). They are uploaded with `uploadFiles` once it is saved.
  *
  * Files can be chosen with the button, or dropped anywhere on the form around the picker (its nearest `<form>`), which
- * shows a dashed ring while files are held over it.
+ * shows a dashed ring while files are held over it, or pasted with Ctrl+V anywhere in the window (17 December 2026).
  */
 export function FilePicker({ files, onChange, disabled, max = MAX_NOTE_FILES }: { files: File[]; onChange: (files: File[]) => void; disabled?: boolean; max?: number }) {
   const { tr, lang } = useFmt();
@@ -30,7 +32,7 @@ export function FilePicker({ files, onChange, disabled, max = MAX_NOTE_FILES }: 
   const [problem, setProblem] = useState<string>();
   const [over, setOver] = useState(false);
 
-  const add = (list: FileList | null) => {
+  const add = (list: FileList | File[] | null) => {
     setProblem(undefined);
     const next = [...files];
     for (const file of Array.from(list ?? [])) {
@@ -54,6 +56,8 @@ export function FilePicker({ files, onChange, disabled, max = MAX_NOTE_FILES }: 
     onChange(next);
     if (input.current) input.current.value = "";
   };
+
+  usePasteFiles(box, (pasted) => add(pasted), !disabled);
 
   // Dropping files on the form: the latest `add` is kept in a ref so the listeners, set once, never use old files.
   const addRef = useRef(add);
@@ -115,10 +119,11 @@ export function FilePicker({ files, onChange, disabled, max = MAX_NOTE_FILES }: 
           <Paperclip size={15} aria-hidden="true" />
           {tr("أرفق ملفاً", "Attach a file")}
         </label>
+        <PasteButton onFiles={add} disabled={disabled} className="h-9" />
         <span className="text-xs text-muted">
           {over
             ? tr("أفلت الملفات هنا", "Drop the files here")
-            : tr(`أو اسحبها إلى هنا · حتى ${max} ملفات: صور، PDF، Word، Excel…`, `or drag them here · up to ${max} files: pictures, PDF, Word, Excel…`)}
+            : tr(`أو اسحبها أو الصقها هنا · حتى ${max} ملفات: صور، PDF، Word، Excel…`, `or drag or paste them here · up to ${max} files: pictures, PDF, Word, Excel…`)}
         </span>
       </div>
       {problem && (

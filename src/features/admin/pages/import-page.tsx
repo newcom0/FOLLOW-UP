@@ -1,10 +1,11 @@
 import { arN, G } from "@/shared/lib/count-words";
 import { CircleAlert, CircleCheck, Download, FileSpreadsheet, RotateCcw, Upload } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Team } from "@/shared/api/types";
 import { ROLES } from "@/shared/lib/access";
 import { downloadCsv } from "@/shared/lib/csv";
 import { useFmt } from "@/shared/lib/i18n";
+import { usePasteFiles } from "@/shared/lib/paste-files";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
@@ -77,6 +78,18 @@ function Importer({ teams }: { teams: Team[] }) {
     setParsed(null);
     setCheck(null);
   };
+
+  // A copied CSV file pasted anywhere on the first step (a picture or any other file is left alone).
+  const fileBox = useRef<HTMLDivElement>(null);
+  usePasteFiles(
+    fileBox,
+    (pasted) => {
+      const csv = pasted.find((f) => /\.(csv|txt)$/i.test(f.name) || f.type.startsWith("text/"));
+      if (!csv) return false;
+      void readFile(csv);
+    },
+    step === 1,
+  );
 
   const runCheck = async () => {
     setError(undefined);
@@ -184,7 +197,7 @@ function Importer({ teams }: { teams: Team[] }) {
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Panel title={tr("الملف", "The file")} note={tr("الصق محتوى الملف أو ارفعه. السطر الأول أسماء الأعمدة.", "Paste the file's content or upload it. The first line is the column names.")}>
-            <div className="flex flex-col gap-4 p-4">
+            <div ref={fileBox} className="flex flex-col gap-4 p-4">
               <Field label={tr("محتوى ملف CSV", "CSV content")} htmlFor="import-text">
                 <Textarea
                   id="import-text"

@@ -6,14 +6,16 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Dialog, errorText, IconButton, Skeleton, useToast } from "@/shared/ui";
+import { usePasteFiles } from "@/shared/lib/paste-files";
+import { Button, Dialog, errorText, IconButton, PasteButton, Skeleton, useToast } from "@/shared/ui";
 import { attachmentsApi } from "../api";
 import { ImageViewer } from "./image-viewer";
 import { ACCEPT, fileProblem, isImage, MAX_FILE_BYTES, sizeText } from "../rules";
 import type { Attachment, AttachmentOwner } from "../types";
 
 /**
- * The files of a task or a project: the list, adding files (a button, or dropping files on the box), and removing.
+ * The files of a task or a project: the list, adding files (a button, dropping files on the box, or pasting them with
+ * Ctrl+V anywhere on the page: a picture pasted while writing a comment comes here too), and removing.
  * `canAdd`: may this person attach files here. `canManage`: may they remove anyone's file (the project's PM, the CEO);
  * everyone may remove the files they added themselves. The server checks the same rules.
  */
@@ -29,6 +31,7 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
   const [dragging, setDragging] = useState(false);
   const [removing, setRemoving] = useState<Attachment | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
   /** Uploads the chosen files one after another; files that can't go are listed with the reason. */
   const add = async (files: File[]) => {
@@ -57,13 +60,15 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
     setProblems(found);
   };
 
+  usePasteFiles(panel, (pasted) => void add(pasted), canAdd && !uploading);
+
   const people = new Map((load.data?.[1] ?? []).map((u) => [u.id, u]));
   const files = load.data?.[0] ?? [];
   // The pictures among them open in the viewer, one after the other.
   const pictures = files.filter((f) => isImage(f.mime));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={panel} className="flex flex-col gap-3">
       {load.state.status === "loading" && <Skeleton className="h-16 rounded-lg" />}
       {load.state.status === "error" && <p className="text-sm text-danger">{errorText(load.state.error, tr)}</p>}
 
@@ -153,15 +158,18 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
               {uploading.ratio > 0 && <span className="num text-muted">{Math.round(uploading.ratio * 100)}%</span>}
             </p>
           ) : (
-            <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>
-              <Paperclip size={15} aria-hidden="true" />
-              {tr("أرفق ملفاً", "Attach a file")}
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>
+                <Paperclip size={15} aria-hidden="true" />
+                {tr("أرفق ملفاً", "Attach a file")}
+              </Button>
+              <PasteButton onFiles={(pasted) => void add(pasted)} />
+            </div>
           )}
           <p id={hintId} className="text-xs text-muted">
             {tr(
-              `أو اسحب الملفات إلى هنا. صور، PDF، Word، Excel، PowerPoint، نصوص، ZIP، حتى ${sizeText(MAX_FILE_BYTES, "ar")} للملف.`,
-              `Or drop files here. Images, PDF, Word, Excel, PowerPoint, text, ZIP, up to ${sizeText(MAX_FILE_BYTES, "en")} each.`,
+              `أو اسحب الملفات إلى هنا أو الصقها (Ctrl+V). صور، PDF، Word، Excel، PowerPoint، نصوص، ZIP، حتى ${sizeText(MAX_FILE_BYTES, "ar")} للملف.`,
+              `Or drop or paste (Ctrl+V) files here. Images, PDF, Word, Excel, PowerPoint, text, ZIP, up to ${sizeText(MAX_FILE_BYTES, "en")} each.`,
             )}
           </p>
         </div>
