@@ -1,8 +1,9 @@
 import { arN, enN, W } from "@/shared/lib/count-words";
 import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
+import { useFillHeight } from "@/shared/lib/fill-height";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
@@ -119,9 +120,13 @@ export function ChatPage() {
   const searching = !!search.trim() || only !== "all";
   usePageTitle(channel ? `#${channel.name} · ${server!.name}` : server ? server.name : (title ?? tr("المحادثات", "Chats")));
   const manage = !!server && serverCan(server, "manage_channels");
+  // The chat fills the screen down to the page's bottom room, measured on this screen (TSK-1138: on a phone a fixed
+  // guess left the list ending halfway down). The CSS height is only for the first paint, before the measure.
+  const frame = useRef<HTMLDivElement>(null);
+  const fill = useFillHeight(frame, 18);
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[28rem] w-full max-w-[110rem] flex-col gap-3">
+    <div ref={frame} style={fill ? { height: fill } : undefined} className="mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[18rem] w-full max-w-[110rem] flex-col gap-3">
       <h1 className="sr-only">{tr("المحادثات", "Chats")}</h1>
 
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
@@ -205,7 +210,9 @@ export function ChatPage() {
                 )}
               </div>
             )}
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            {/* relative: the screen-reader words in the list ("new messages"…) are placed absolutely; without a placed box
+                here they escaped the list's scroll clip and stretched the whole page by the list's length (TSK-1138). */}
+            <div className="relative min-h-0 flex-1 overflow-y-auto">
               {!list && (
                 <LoadingBlock className="flex flex-col gap-2 p-2">
                   {[0, 1, 2, 3].map((i) => (
