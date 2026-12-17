@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect } from "react";
 import { cn } from "@/shared/lib/utils";
 
 /** A label, the field itself, and the error or hint under it. */
@@ -77,4 +80,23 @@ export function Select({ className, invalid, ...props }: React.SelectHTMLAttribu
       {...props}
     />
   );
+}
+
+/**
+ * After a form's check finds mistakes, brings the first wrong field into view and puts the cursor in it: in a long
+ * window the error can sit out of sight, and "Create" then seems to do nothing (Yasser, 17 December 2026: a new
+ * project "did not appear" because its start date was missing, said out of view).
+ */
+export function useShowFirstError(errors: Record<string, string | undefined>) {
+  const count = Object.values(errors).filter(Boolean).length;
+  useEffect(() => {
+    if (!count) return;
+    const id = requestAnimationFrame(() => {
+      const root = document.querySelector("dialog[open]") ?? document;
+      const bad = root.querySelector<HTMLElement>('[aria-invalid="true"]') ?? root.querySelector<HTMLElement>('[role="alert"]');
+      bad?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (bad && bad.matches("input, select, textarea")) bad.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [errors, count]);
 }

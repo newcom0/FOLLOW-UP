@@ -67,7 +67,25 @@ function PeopleList() {
                 tr(`منجزة ${num(t.done)} · متبقية ${num(t.left)}`, `${t.done} done · ${t.left} left`),
                 ...(t.late + t.blocked > 0 ? [tr(`متأخرة ${num(t.late)} · متوقفة ${num(t.blocked)}`, `${t.late} late · ${t.blocked} blocked`)] : []),
               ];
-              return { key: `team-${t.team_id}`, label: lang === "en" && t.name_en ? t.name_en : t.name, href: `/teams/${t.team_id}`, tone: 3, note, lines, hint: ` ${note}. ${lines.join(". ")}` };
+              return {
+                key: `team-${t.team_id}`,
+                label: lang === "en" && t.name_en ? t.name_en : t.name,
+                href: `/teams/${t.team_id}`,
+                tone: 3,
+                note,
+                card: {
+                  kicker: tr(`فريق · ${t.members} أعضاء`, `Team · ${t.members} people`),
+                  progress: { value: t.completion, planned: t.planned, label: tr(`الإنجاز · المخطط ${pct(t.planned)}`, `Done · planned ${pct(t.planned)}`) },
+                  stats: [
+                    { label: tr("منجزة", "Done"), value: num(t.done) },
+                    { label: tr("متبقية", "Left"), value: num(t.left) },
+                    { label: tr("متأخرة", "Late"), value: num(t.late), tone: t.late > 0 ? ("bad" as const) : undefined },
+                    { label: tr("متوقفة", "Blocked"), value: num(t.blocked), tone: t.blocked > 0 ? ("bad" as const) : undefined },
+                  ],
+                  rows: teamRatings.get(t.team_id)?.ratings?.average != null ? [{ label: tr("متوسط التقييم", "Average rating"), value: `★ ${teamRatings.get(t.team_id)!.ratings!.average!.toFixed(1)}` }] : [],
+                },
+                hint: ` ${note}. ${lines.join(". ")}`,
+              };
             }),
             ...overview.people.map((r) => {
               const note = pct(r.completion);
@@ -76,7 +94,31 @@ function PeopleList() {
                 ...(r.on_time !== null ? [tr(`في الموعد: ${pct(r.on_time)}`, `On time: ${pct(r.on_time)}`)] : []),
                 ...(r.late + r.blocked > 0 ? [tr(`متأخرة ${num(r.late)} · متوقفة ${num(r.blocked)}`, `${r.late} late · ${r.blocked} blocked`)] : []),
               ];
-              return { key: `person-${r.user_id}`, label: nameOf(people.get(r.user_id)), href: `/performance/${r.user_id}`, tone: r.late + r.blocked > 0 ? 1 : r.completion >= 0.75 ? 5 : 2, note, lines, hint: ` ${note}. ${lines.join(". ")}` };
+              const u = people.get(r.user_id);
+              const q = personRatings.get(r.user_id);
+              return {
+                key: `person-${r.user_id}`,
+                label: nameOf(u),
+                href: `/performance/${r.user_id}`,
+                tone: r.late + r.blocked > 0 ? 1 : r.completion >= 0.75 ? 5 : 2,
+                note,
+                card: {
+                  kicker: u?.title || tr("موظف", "Person"),
+                  chips: [...(r.late + r.blocked > 0 ? [{ text: tr("يحتاج متابعة", "Needs follow-up"), tone: "bad" as const }] : r.completion >= 0.75 ? [{ text: tr("ممتاز", "Doing well"), tone: "ok" as const }] : []), ...(q?.can_rate ? [{ text: tr("تستطيع تقييمه", "You can rate"), tone: "info" as const }] : [])],
+                  progress: { value: r.completion, label: tr("الإنجاز", "Done") },
+                  stats: [
+                    { label: tr("مسندة", "Assigned"), value: num(r.assigned) },
+                    { label: tr("منجزة", "Done"), value: num(r.done) },
+                    { label: tr("متأخرة", "Late"), value: num(r.late), tone: r.late > 0 ? ("bad" as const) : undefined },
+                    { label: tr("متوقفة", "Blocked"), value: num(r.blocked), tone: r.blocked > 0 ? ("bad" as const) : undefined },
+                  ],
+                  rows: [
+                    { label: tr("في الموعد", "On time"), value: r.on_time === null ? "-" : pct(r.on_time) },
+                    ...(q?.ratings.average != null ? [{ label: tr("متوسط التقييم", "Average rating"), value: `★ ${q.ratings.average.toFixed(1)}` }] : []),
+                  ],
+                },
+                hint: ` ${note}. ${lines.join(". ")}`,
+              };
             }),
           ],
         }

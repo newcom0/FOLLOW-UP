@@ -22,8 +22,26 @@ export interface GalaxyMoon {
   note?: string;
   /** More about it, on a small card while the mouse is on it (one line each). Screen readers get `hint` instead. */
   lines?: string[];
+  /** A richer card for the mouse (Yasser: "I want more information here, it's so cool"); `lines` when there is none. */
+  card?: MoonCard;
   /** Extra words for screen readers (the kind, "muted"...). */
   hint?: string;
+}
+
+/** How a word on a moon's card reads: good, a warning, bad, or plain. */
+export type MoonTone = "ok" | "warn" | "bad" | "info";
+
+/**
+ * A moon's card: a small line above the name (its code, its kind), chips (state, priority, "new"), a bar with its
+ * progress, a few numbers side by side, labelled rows (manager, dates) and the first words of what it is about.
+ */
+export interface MoonCard {
+  kicker?: string;
+  chips?: { text: string; tone?: MoonTone }[];
+  progress?: { value: number; label: string; planned?: number };
+  stats?: { label: string; value: string; tone?: MoonTone }[];
+  rows?: { label: string; value: string; tone?: MoonTone }[];
+  text?: string;
 }
 
 export interface GalaxyMoons {

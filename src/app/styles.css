@@ -1665,18 +1665,18 @@ html.gx-turning * {
   z-index: 1;
   display: flex;
   width: max-content;
-  min-width: 10rem;
-  max-width: 15rem;
+  min-width: 15rem;
+  max-width: 18rem;
   flex-direction: column;
-  gap: 2px;
-  padding: 0.6rem 0.8rem;
+  gap: 4px;
+  padding: 0.75rem 0.85rem 0.8rem;
   border-radius: 12px;
   font-size: 12px;
   line-height: 1.45;
   text-align: start;
   white-space: normal;
   color: var(--muted);
-  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
     inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent),
@@ -1687,10 +1687,136 @@ html.gx-turning * {
   pointer-events: none;
 }
 .galaxy-moon-card strong {
-  margin-bottom: 2px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 650;
+  line-height: 1.3;
   color: var(--text);
+}
+/* Near the top of the screen the card opens under the moon (below its name). */
+.galaxy-planet.is-moon[data-flip="true"] .galaxy-moon-card {
+  top: calc(100% + 52px);
+  bottom: auto;
+  transform: translate(-50%, -6px);
+}
+.galaxy-planet.is-moon[data-flip="true"]:is(:hover, :focus-visible) .galaxy-moon-card {
+  transform: translate(-50%, 0);
+}
+.gmc-kicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--brand-c);
+}
+.gmc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.gmc-chip {
+  border-radius: 9999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+}
+.gmc-chip[data-tone="ok"] { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.gmc-chip[data-tone="warn"] { color: var(--st-review-ink); background: color-mix(in srgb, var(--st-review-ink) 14%, transparent); }
+.gmc-chip[data-tone="bad"] { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.gmc-chip[data-tone="info"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.gmc-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+.gmc-progress-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+}
+.gmc-progress-head .num {
+  font-weight: 700;
+  color: var(--text);
+}
+.gmc-bar {
+  position: relative;
+  display: block;
+  height: 5px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  overflow: hidden;
+}
+.gmc-bar > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--brand-a), var(--brand-c));
+}
+.gmc-bar > i {
+  position: absolute;
+  inset-block: -2px;
+  width: 2px;
+  background: var(--text);
+  opacity: 0.55;
+}
+.gmc-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+.gmc-stats > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  text-align: center;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.gmc-stats b {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.gmc-stats > span[data-tone="bad"] b { color: var(--danger); }
+.gmc-stats > span[data-tone="ok"] b { color: var(--success); }
+.gmc-stats > span[data-tone="warn"] b { color: var(--st-review-ink); }
+.gmc-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+}
+.gmc-rows > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+}
+.gmc-rows > span > span:last-child {
+  font-weight: 600;
+  color: var(--text);
+  text-align: end;
+}
+.gmc-rows > span[data-tone="bad"] > span:last-child { color: var(--danger); }
+.gmc-rows > span[data-tone="ok"] > span:last-child { color: var(--success); }
+.gmc-text {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .galaxy-planet.is-moon:hover .galaxy-moon-card,
 .galaxy-planet.is-moon:focus-visible .galaxy-moon-card {

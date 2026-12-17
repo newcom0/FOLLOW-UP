@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/shared/lib/utils";
 import type { Rgb, Sky, SkyColors, SkyNode, SkyView } from "./scene";
-import { useMoons } from "./moons";
+import { useMoons, type MoonCard } from "./moons";
 
 const CANVAS = "pointer-events-none fixed inset-0 -z-10 block h-dvh w-screen print:hidden";
 
@@ -280,6 +280,9 @@ export function GalaxySky({
           }
           const x = Math.round(pl[k * 4]), y = Math.round(pl[k * 4 + 1]), r = Math.round(Math.max(14, pl[k * 4 + 2] + 4));
           place(a, x, y, r);
+          // Near the top of the screen its card opens under it instead.
+          const flip = y < 330 ? "true" : "false";
+          if (a.dataset.flip !== flip) a.dataset.flip = flip;
           // The page's own moons sit in front of the map's planets (the camera looks at them), and the one under the
           // mouse above its neighbours.
           stack(a, pl[k * 4 + 3], 200 + (a.matches(":hover") ? 100 : 0));
@@ -538,16 +541,7 @@ export function GalaxySky({
                     )}
                   </span>
                   {/* More about it on a small glass card above it, while the mouse is on it (said by the hint too). */}
-                  {!!m.lines?.length && (
-                    <span className="galaxy-moon-card" aria-hidden="true">
-                      <strong dir="auto">{m.label}</strong>
-                      {m.lines.map((l) => (
-                        <span key={l} dir="auto">
-                          {l}
-                        </span>
-                      ))}
-                    </span>
-                  )}
+                  {(m.card || !!m.lines?.length) && <MoonCardView label={m.label} card={m.card} lines={m.lines} />}
                   {m.hint && <span className="sr-only">{m.hint}</span>}
                 </Link>
               </li>
@@ -557,6 +551,72 @@ export function GalaxySky({
       )}
       </div>
     </>
+  );
+}
+
+/** A moon's card: its kicker, name, chips, progress, numbers, rows and first words (or plain lines). */
+function MoonCardView({ label, card, lines }: { label: string; card?: MoonCard; lines?: string[] }) {
+  return (
+    <span className="galaxy-moon-card" aria-hidden="true">
+      {card?.kicker && (
+        <span dir="auto" className="gmc-kicker">
+          {card.kicker}
+        </span>
+      )}
+      <strong dir="auto">{label}</strong>
+      {!!card?.chips?.length && (
+        <span className="gmc-chips">
+          {card.chips.map((c) => (
+            <span key={c.text} className="gmc-chip" data-tone={c.tone ?? "info"}>
+              {c.text}
+            </span>
+          ))}
+        </span>
+      )}
+      {card?.progress && (
+        <span className="gmc-progress">
+          <span className="gmc-progress-head">
+            <span>{card.progress.label}</span>
+            <span className="num">{Math.round(card.progress.value * 100)}%</span>
+          </span>
+          <span className="gmc-bar">
+            <span style={{ inlineSize: `${Math.max(0, Math.min(1, card.progress.value)) * 100}%` }} />
+            {card.progress.planned !== undefined && <i style={{ insetInlineStart: `${Math.max(0, Math.min(1, card.progress.planned)) * 100}%` }} />}
+          </span>
+        </span>
+      )}
+      {!!card?.stats?.length && (
+        <span className="gmc-stats">
+          {card.stats.map((x) => (
+            <span key={x.label} data-tone={x.tone}>
+              <b className="num">{x.value}</b>
+              {x.label}
+            </span>
+          ))}
+        </span>
+      )}
+      {!!card?.rows?.length && (
+        <span className="gmc-rows">
+          {card.rows.map((r) => (
+            <span key={r.label} data-tone={r.tone}>
+              <span>{r.label}</span>
+              <span dir="auto">{r.value}</span>
+            </span>
+          ))}
+        </span>
+      )}
+      {card?.text && (
+        <span dir="auto" className="gmc-text">
+          {card.text}
+        </span>
+      )}
+      {!card &&
+        lines?.map((l) => (
+          <span key={l} dir="auto">
+            {l}
+          </span>
+        ))}
+    </span>
   );
 }
 

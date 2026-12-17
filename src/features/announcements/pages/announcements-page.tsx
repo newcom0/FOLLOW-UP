@@ -41,7 +41,23 @@ export function AnnouncementsPage() {
               ...(author ? [tr(`من ${author.name}`, `From ${author.name_en || author.name}`)] : []),
               ...(canManageAnnouncement(user, a) ? [tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)] : []),
             ];
-            return { key: String(a.id), label: a.title, href: `/announcements/${a.id}`, tone: a.important ? 1 : 4, note, lines, hint: ` ${note}. ${lines.join(". ")}` };
+            return {
+              key: String(a.id),
+              label: a.title,
+              href: `/announcements/${a.id}`,
+              tone: a.important ? 1 : 4,
+              note,
+              card: {
+                kicker: tr("إعلان", "Announcement"),
+                chips: [...(a.important ? [{ text: tr("مهم", "Important"), tone: "warn" as const }] : []), ...(!a.seen ? [{ text: tr("جديد", "New"), tone: "info" as const }] : [])],
+                ...(canManageAnnouncement(user, a) && a.audience_count > 0
+                  ? { progress: { value: a.seen_count / a.audience_count, label: tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`) } }
+                  : {}),
+                rows: [...(author ? [{ label: tr("من", "From"), value: lang === "en" && author.name_en ? author.name_en : author.name }] : []), { label: tr("نُشر", "Posted"), value: ago(a.created_at) }],
+                text: words ? (words.length > 220 ? `${words.slice(0, 220)}…` : words) : undefined,
+              },
+              hint: ` ${note}. ${lines.join(". ")}`,
+            };
           }),
         }
       : null,

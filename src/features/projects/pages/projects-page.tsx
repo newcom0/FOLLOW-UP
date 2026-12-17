@@ -12,7 +12,7 @@ import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
 import { canCreateProject } from "../rules";
 import { useQueryParam } from "@/shared/lib/query-param";
-import { cn } from "@/shared/lib/utils";
+import { cn, today as todayIso } from "@/shared/lib/utils";
 import { projectMoons } from "../project-moons";
 import { PROJECT_STATE } from "../project-state";
 import type { ProjectState, ProjectSummary } from "../types";
@@ -51,7 +51,7 @@ export function ProjectsPage() {
   const sky = all.length > 0;
   useGalaxyMoons(
     projects.data
-      ? { label: completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"), fill: sky, moons: projectMoons(shown, projects.data[1], { tr, lang, pct, day }) }
+      ? { label: completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"), fill: sky, moons: projectMoons(shown, projects.data[1], { tr, lang, pct, day }, todayIso()) }
       : null,
   );
   const CHOICES: { key: Show; label: string }[] = [

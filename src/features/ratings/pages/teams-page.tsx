@@ -13,8 +13,8 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import type { Team } from "@/shared/api/types";
-import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, useGalaxyMoons } from "@/shared/ui";
+import type { Team, User } from "@/shared/api/types";
+import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, useGalaxyMoons, type MoonCard, type MoonTone } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { AverageMark, RateButton } from "../components/rate-button";
 import { reasonWords, SCORE_WORDS, trendOf } from "../rules";
@@ -44,6 +44,34 @@ export function TeamsPage() {
   const [show, setShow] = useQueryParam<"all" | "waiting">("show", "all", ["all", "waiting"]);
   const [editing, setEditing] = useState<{ team?: Team } | null>(null);
   const manager = canManageTeams(me);
+  /** A team's card on the mouse: who leads it and who is in it, its rating in numbers and its trend, when it was last rated. */
+  const teamCard = (r: TeamListRow, lead: User | undefined, members: User[], now: Date): MoonCard => {
+    const named = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
+    const trend = r.ratings ? trendOf(r.ratings) : null;
+    return {
+      kicker: tr("فريق", "Team"),
+      chips: [
+        ...(r.team.trial ? [{ text: tr("تجريبي", "Trial"), tone: "warn" as const }] : []),
+        ...(waiting(r, now) ? [{ text: tr("ينتظر تقييماً", "Waiting for a rating"), tone: "warn" as const }] : []),
+        ...(r.can_rate ? [{ text: tr("تستطيع تقييمه", "You can rate it"), tone: "info" as const }] : []),
+      ],
+      stats: [
+        { label: tr("الأعضاء", "People"), value: num(r.member_count) },
+        ...(r.ratings
+          ? [
+              { label: tr("المتوسط", "Average"), value: r.ratings.average != null ? `★ ${r.ratings.average.toFixed(1)}` : "-" },
+              { label: tr("التقييمات", "Ratings"), value: num(r.ratings.count) },
+              ...(trend != null ? [{ label: tr("الاتجاه", "Trend"), value: `${trend > 0 ? "▲" : trend < 0 ? "▼" : "•"} ${Math.abs(trend).toFixed(1)}`, tone: (trend > 0 ? "ok" : trend < 0 ? "bad" : undefined) as MoonTone | undefined }] : []),
+            ]
+          : []),
+      ],
+      rows: [
+        ...(lead ? [{ label: tr("القائد", "Leader"), value: named(lead) }] : []),
+        ...(r.ratings ? [{ label: tr("آخر تقييم", "Last rated"), value: r.ratings.last ? ago(r.ratings.last.created_at) : tr("لم يُقيَّم بعد", "Not yet") }] : []),
+      ],
+      text: members.length ? members.slice(0, 6).map(named).join("، ") + (members.length > 6 ? tr(` و${members.length - 6} غيرهم`, ` and ${members.length - 6} more`) : "") : undefined,
+    };
+  };
   // The teams are the small planets round the Teams planet, and on a wide screen they are the page itself (Yasser,
   // 17 December 2026): each its own colour, its people and average under its name, more on the mouse. Rating and
   // changing a team are on its own page, one press away.
@@ -68,7 +96,7 @@ export function TeamsPage() {
               href: `/teams/${r.team.id}`,
               tone: r.team.id % 6,
               note,
-              lines,
+              card: teamCard(r, lead, load.data![1].filter((u) => u.active && u.team_id === r.team.id), new Date()),
               hint: ` ${note}. ${lines.join(". ")}`,
             };
           }),

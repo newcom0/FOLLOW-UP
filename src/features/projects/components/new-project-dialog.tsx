@@ -5,7 +5,7 @@ import type { User } from "@/shared/api/types";
 import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, errorText, Field, Select, useToast } from "@/shared/ui";
+import { Button, Dialog, errorText, Field, Select, useShowFirstError, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { canChangePm, canUseTemplates, mayLeadNewProject } from "../rules";
 import { MemberPicker } from "./member-picker";
@@ -29,6 +29,7 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
   const [v, setV] = useState<ProjectValues>(fresh);
   const [members, setMembers] = useState<number[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  useShowFirstError(errors);
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [templateId, setTemplateId] = useState("");

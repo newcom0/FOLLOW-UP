@@ -8,7 +8,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, daysBetween, today as todayIso } from "@/shared/lib/utils";
-import { Empty, ErrorBox, Greeting, LoadingBlock, PriorityPill, Skeleton, StatusPill, useGalaxyMoons } from "@/shared/ui";
+import { Empty, ErrorBox, Greeting, LoadingBlock, PRIORITY, PriorityPill, Skeleton, StatusPill, useGalaxyMoons } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { MySummary, MySummarySkeleton, type ListPlace } from "../components/my-summary";
 import { TaskTimes } from "../components/task-times";
@@ -102,7 +102,30 @@ function MyTasks({ tasks, projects }: { tasks: Task[]; projects: ProjectSummary[
             const when = left !== undefined && g !== "done" ? due(left) : tr(GROUPS.find((x) => x.key === g)!.ar, GROUPS.find((x) => x.key === g)!.en);
             const note = `${t.code} · ${when}`;
             const lines = [...(p ? [lang === "en" && p.name_en ? p.name_en : p.name] : []), tr(GROUPS.find((x) => x.key === g)!.ar, GROUPS.find((x) => x.key === g)!.en)];
-            return { key: String(t.id), label: t.title, href: `/tasks/${t.id}`, tone: GROUP_TONE[g], note, lines, hint: ` ${note}. ${lines.join(". ")}` };
+            const st = p ? statusOf(p, t.status) : undefined;
+            const words = (t.description ?? "").replace(/\s+/g, " ").trim();
+            const pr = PRIORITY[t.priority];
+            return {
+              key: String(t.id),
+              label: t.title,
+              href: `/tasks/${t.id}`,
+              tone: GROUP_TONE[g],
+              note,
+              card: {
+                kicker: t.code,
+                chips: [
+                  { text: tr(GROUPS.find((x) => x.key === g)!.ar, GROUPS.find((x) => x.key === g)!.en), tone: g === "late" ? "bad" : g === "soon" ? "warn" : g === "done" ? "ok" : "info" },
+                  ...(st ? [{ text: lang === "en" ? st.name_en : st.name, tone: "info" as const }] : []),
+                  { text: tr(`أولوية ${pr.ar}`, `${pr.en} priority`), tone: t.priority === "high" ? "bad" : t.priority === "medium" ? "warn" : "info" },
+                ],
+                rows: [
+                  ...(p ? [{ label: tr("المشروع", "Project"), value: lang === "en" && p.name_en ? p.name_en : p.name }] : []),
+                  ...(t.due ? [{ label: tr("موعد التسليم", "Due"), value: when, tone: g === "late" ? ("bad" as const) : undefined }] : []),
+                ],
+                text: words ? (words.length > 160 ? `${words.slice(0, 160)}…` : words) : undefined,
+              },
+              hint: ` ${note}. ${lines.join(". ")}`,
+            };
           }),
         }
       : null,
