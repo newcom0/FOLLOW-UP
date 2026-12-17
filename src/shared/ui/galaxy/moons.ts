@@ -65,6 +65,11 @@ export interface GalaxyMoons {
    * only its few buttons, at the bottom.
    */
   fill?: boolean;
+  /**
+   * The planet and its moons on a tall band above the page, the camera zoomed in on them (Yasser, on Ratings: "make it
+   * as it zooms to the planet"); the page starts under the band.
+   */
+  hero?: boolean;
   /** On a "free" stage: the room the page keeps for itself (CSS px from its start side, its end side, the top and the bottom). */
   reserve?: { start: number; end: number; top: number; bottom?: number };
 }

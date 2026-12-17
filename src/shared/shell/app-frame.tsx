@@ -38,13 +38,15 @@ export function AppFrame({ children, actions, profile, switches }: { children: R
   // Inside one project (its board, timeline, files…) the work needs the whole width: the planet sits above the page.
   const wideWork = /^\/projects\/[^/]+/.test(path);
   // A page whose small planets are the page itself (the projects, the teams…): the galaxy takes the whole screen.
-  const fill = !!useMoons()?.fill;
+  const moonsNow = useMoons();
+  const fill = !!moonsNow?.fill;
+  const hero = !!moonsNow?.hero;
   const items = useMemo(() => {
     const off = hidden.split(",");
     const tree = galaxyTree(navFor(user.role).filter((n) => !off.includes(n.key) && !n.inAccountMenu && !n.insideProjects), tr, BRAND);
-    const own = fill ? ("free" as const) : wideWork ? ("top" as const) : null;
+    const own = fill ? ("free" as const) : wideWork || hero ? ("top" as const) : null;
     return own ? tree.map((i) => (i.key === active ? { ...i, stage: own } : i)) : tree;
-  }, [user.role, hidden, tr, wideWork, active, fill]);
+  }, [user.role, hidden, tr, wideWork, active, fill, hero]);
   // The page sits where its planet leaves room: each planet has its own place (galaxy-tree.ts).
   const stage = items.find((i) => i.key === active)?.stage ?? "start";
 
@@ -60,7 +62,7 @@ export function AppFrame({ children, actions, profile, switches }: { children: R
           {tr("العودة إلى الصفحة", "Back to the page")}
         </button>
       )}
-      <div data-stage={stage} className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "hidden")}>
+      <div data-stage={stage} data-hero={hero || undefined} className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "hidden")}>
         <TopNav user={user} actions={actions} profile={profile} switches={switches} onMap={() => setMap(true)} />
         <SiteNotices role={user.role} />
         <main id="main" className="flex min-h-0 flex-1 flex-col px-3 pt-4 pb-8 sm:px-7">

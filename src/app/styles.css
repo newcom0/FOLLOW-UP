@@ -1918,6 +1918,10 @@ html.gx-turning * {
 .galaxy-panel[data-stage="top"] > main {
   padding-top: calc(40vh - 64px);
 }
+/* A page whose planet is zoomed in above it (Ratings) starts under the taller band. */
+.galaxy-panel[data-stage="top"][data-hero] > main {
+  padding-top: calc(50vh - 30px);
+}
 @media (max-width: 767px) {
   .galaxy-panel[data-stage] {
     margin-inline: 0;
@@ -2928,4 +2932,138 @@ button.gx-crumb:hover {
 .gx-crumb.is-here {
   font-weight: 600;
   color: var(--text);
+}
+@media (max-width: 767px) {
+  .galaxy-panel[data-stage="top"][data-hero] > main {
+    padding-top: 1rem;
+  }
+}
+
+/* Ratings (features/ratings/pages/ratings-page.tsx), calm: sections with a lit hairline instead of boxes, the podium as
+   lit pictures on a small orbit, rows divided by hairlines. */
+.rt-section {
+  position: relative;
+  padding-block-start: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.rt-section::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: -1px;
+  inline-size: 3.5rem;
+  block-size: 1px;
+  background: linear-gradient(90deg, var(--brand-c), transparent);
+  box-shadow: 0 0 8px var(--brand-c);
+}
+[dir="rtl"] .rt-section::before {
+  background: linear-gradient(-90deg, var(--brand-c), transparent);
+}
+.rt-podium {
+  position: relative;
+  padding-block-start: 0.5rem;
+}
+/* The small orbit the three stand on. */
+.rt-podium::before {
+  content: "";
+  position: absolute;
+  inset-inline: 8%;
+  bottom: 0.4rem;
+  block-size: 3.2rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--brand-c) 30%, transparent);
+  border-top-color: transparent;
+  pointer-events: none;
+}
+.rt-face {
+  position: relative;
+  display: inline-flex;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--brand-c) 35%, transparent);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+.rt-place.is-first .rt-face {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 0 30px 4px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+a.rt-place:is(:hover, :focus-visible) .rt-face {
+  transform: translateY(-3px);
+}
+.rt-place-no {
+  position: absolute;
+  inset-inline-end: -0.35rem;
+  bottom: -0.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.4rem;
+  block-size: 1.4rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
+}
+.rt-place.is-first .rt-place-no {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+.rt-rows > li + li > .rt-row,
+.rt-rows > li.rt-row + li.rt-row {
+  border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+}
+.rt-row {
+  transition: background-color 0.2s ease;
+}
+.rt-row.is-link:hover,
+.rt-row.is-link:focus-visible {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.rt-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.rt-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 1px 0 0 var(--accent);
+}
+.rt-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.group:hover .rt-rate,
+.rt-rate:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 14px -4px var(--accent);
+}
+/* The period is a radio group: the chosen one lit like a tab. */
+.gx-tab[aria-checked="true"] {
+  font-weight: 600;
+  color: var(--text);
+}
+.gx-tab[aria-checked="true"]::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-face,
+  .rt-row,
+  .rt-rate {
+    transition: none;
+  }
 }

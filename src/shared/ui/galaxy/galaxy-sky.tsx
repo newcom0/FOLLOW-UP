@@ -51,6 +51,8 @@ let reserveNow: { start: number; end: number; top: number; bottom?: number } | n
 const FILL = { start: 40, end: 40, top: 96, bottom: 110 };
 // The page on screen has moons: on a "free" stage the camera frames only its planet and them.
 let moonsNow = false;
+// The page wants its planet zoomed in on a tall band above it (moons.ts `hero`).
+let heroNow = false;
 
 /**
  * The theme's colour for the sky (CSS variables --gx-*, as the canvas's own place in the page sees them), as 0–1
@@ -91,7 +93,7 @@ export function galaxyArea(w: number, h: number) {
 function areaFor(stage: GalaxyStage, w: number, h: number) {
   const a = galaxyArea(w, h);
   if (a.phone) return { x: 0, y: 92, w, h: a.height - 92 };
-  if (stage === "top") return { x: 0, y: 70, w, h: Math.round(h * 0.4) - 70 };
+  if (stage === "top") return { x: 0, y: 70, w, h: Math.round(h * (heroNow ? 0.5 : 0.4)) - 70 };
   if (stage === "free") {
     const r = reserveNow ?? { start: 0, end: 0, top: 70 };
     const rtl = document.documentElement.dir === "rtl";
@@ -111,7 +113,7 @@ function viewFor(i: number, whole: boolean, stage: GalaxyStage): SkyView {
   const h = window.innerHeight;
   const screen = { w, h };
   if (whole) return { focus: i, whole: true, area: { x: 0, y: 60, w, h: h - 140 }, screen };
-  return { focus: i, whole: false, area: areaFor(stage, w, h), screen, tight: moonsNow && stage === "free" };
+  return { focus: i, whole: false, area: areaFor(stage, w, h), screen, tight: moonsNow && (stage === "free" || (heroNow && stage === "top")) };
 }
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -424,11 +426,12 @@ export function GalaxySky({
   }, [hover]);
 
   // The page's moons came (or changed): they grow round its planet and the camera makes room for them.
-  const moonsKey = moons ? moons.moons.map((m) => `${m.key}:${m.tone ?? 0}`).join("|") + JSON.stringify(moons.reserve ?? null) + (moons.fill ? "+fill" : "") : "";
+  const moonsKey = moons ? moons.moons.map((m) => `${m.key}:${m.tone ?? 0}:${m.look ?? ""}`).join("|") + JSON.stringify(moons.reserve ?? null) + (moons.fill ? "+fill" : "") + (moons.hero ? "+hero" : "") : "";
   useEffect(() => {
     moonsRef.current = moons;
     reserveNow = moons?.reserve ?? (moons?.fill ? FILL : null);
     moonsNow = !!moons?.moons.length;
+    heroNow = !!moons?.hero;
     focusRef.current.owner = ownerIndex;
     const s = sky.current;
     if (!s) return;

@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, Empty, ErrorBox, Input, LoadingBlock, Skeleton, useGalaxyMoons, type GalaxyMoon } from "@/shared/ui";
+import { Avatar, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons, type GalaxyMoon } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingDialog, type RatingTarget } from "../components/rating-dialog";
 import { ScoreBars, ScoreMark } from "../components/score-scale";
@@ -44,7 +44,7 @@ interface Subject {
  * quick ratings (factors with stars, compliments, a period), the same as on the team and performance pages.
  */
 export function RatingsPage() {
-  const { tr, lang } = useFmt();
+  const { tr, lang, ago } = useFmt();
   usePageTitle(tr("التقييمات", "Ratings"));
   const me = useUser();
   const [section, setSection] = useQueryParam<SubjectType>("for", "person", ["person", "team"]);
@@ -53,51 +53,65 @@ export function RatingsPage() {
   const load = useLoad(() => (allowed ? Promise.all([ratingsApi.log(), ratingsApi.people(), ratingsApi.teams(), authApi.users()]) : Promise.resolve(null)));
   const [rating, setRating] = useState<RatingTarget | null>(null);
 
-  // Round the Ratings planet: the leaderboard of the section and window chosen (the first three lit), each opening
-  // the person or the team. On the mouse: its place, its stars, how many ratings, and its compliments.
-  const rankMoons = (): GalaxyMoon[] => {
+  // Round the Ratings planet (Yasser, 17 December 2026: "it zooms to the planet and shows the people as avatars and
+  // their details; very simple, but it suits our site"): everyone of the section, the leaderboard of the chosen window
+  // first (the first three glow) and then the ones without a rating in it. A person is their round picture, a team a
+  // small planet. On the mouse: the place, the stars, how many ratings, the compliments and the last rating.
+  const skyMoons = (): GalaxyMoon[] => {
     if (!load.data) return [];
-    const [log, , teamRows, users] = load.data;
+    const [log, peopleRows, teamRows, users] = load.data;
     const w = WINDOWS.find((x) => x.key === win)!;
-    return leaderboard(log, section, win, new Date())
-      .slice(0, 20)
-      .flatMap((r, i): GalaxyMoon[] => {
-        const u = section === "person" ? users.find((x) => x.id === r.subject_id) : undefined;
-        const t = section === "team" ? teamRows.find((x) => x.team.id === r.subject_id)?.team : undefined;
-        if (!u && !t) return [];
-        const name = u ? (lang === "en" && u.name_en ? u.name_en : u.name) : lang === "en" && t!.name_en ? t!.name_en : t!.name;
-        const href = u ? (personHref(me, u) ?? "/ratings") : `/teams/${t!.id}`;
-        const note = `#${i + 1} · ★ ${r.average.toFixed(1)}`;
-        const praise = r.praise
-          .slice(0, 3)
-          .map((p) => {
-            const x = praiseOf(p.key);
-            return x ? `${x.emoji} ${tr(x.ar, x.en)} ×${p.count}` : "";
-          })
-          .filter(Boolean)
-          .join("  ");
-        return [
-          {
-            key: `${section}-${r.subject_id}`,
-            label: name,
-            href,
-            tone: i < 3 ? 1 : section === "team" ? 3 : 2,
-            note,
-            card: {
-              kicker: tr(`المرتبة ${i + 1} · ${w.ar}`, `Place ${i + 1} · ${w.en}`),
-              chips: i === 0 ? [{ text: tr("الأول", "Top"), tone: "ok" }] : [],
-              stats: [
-                { label: tr("المتوسط", "Average"), value: `★ ${r.average.toFixed(1)}` },
-                { label: tr("التقييمات", "Ratings"), value: String(r.count) },
-              ],
-              text: praise || undefined,
-            },
-            hint: ` ${note}`,
+    const ranks = leaderboard(log, section, win, new Date());
+    const ids = section === "person" ? peopleRows.map((r) => r.user_id) : teamRows.map((r) => r.team.id);
+    const order = [...ranks.map((r) => r.subject_id), ...ids.filter((id) => !ranks.some((r) => r.subject_id === id))];
+    return order.slice(0, 24).flatMap((id): GalaxyMoon[] => {
+      const r = ranks.find((x) => x.subject_id === id);
+      const place = r ? ranks.indexOf(r) + 1 : 0;
+      const u = section === "person" ? users.find((x) => x.id === id) : undefined;
+      const t = section === "team" ? teamRows.find((x) => x.team.id === id)?.team : undefined;
+      if (!u && !t) return [];
+      const name = u ? (lang === "en" && u.name_en ? u.name_en : u.name) : lang === "en" && t!.name_en ? t!.name_en : t!.name;
+      const href = u ? (personHref(me, u) ?? "/ratings") : `/teams/${t!.id}`;
+      const note = r ? `#${place} · ★ ${r.average.toFixed(1)}` : tr("بلا تقييم", "Not rated");
+      const last = log.find((x) => x.subject_type === section && x.subject_id === id)?.created_at;
+      const praise = (r?.praise ?? [])
+        .slice(0, 3)
+        .map((p) => {
+          const x = praiseOf(p.key);
+          return x ? `${x.emoji} ${tr(x.ar, x.en)} ×${p.count}` : "";
+        })
+        .filter(Boolean)
+        .join("  ");
+      return [
+        {
+          key: `${section}-${id}`,
+          label: name,
+          href,
+          tone: place > 0 && place <= 3 ? 1 : section === "team" ? 3 : 2,
+          look: u ? "avatar" : "planet",
+          face: u ? { src: u.avatar_url || undefined, letter: name.trim().charAt(0), id: u.id } : undefined,
+          note,
+          card: {
+            kicker: r ? tr(`المرتبة ${place} · ${w.ar}`, `Place ${place} · ${w.en}`) : tr(`بلا تقييم · ${w.ar}`, `Not rated · ${w.en}`),
+            chips: place === 1 ? [{ text: tr("الأول", "Top"), tone: "ok" }] : [],
+            stats: r
+              ? [
+                  { label: tr("المتوسط", "Average"), value: `★ ${r.average.toFixed(1)}` },
+                  { label: tr("التقييمات", "Ratings"), value: String(r.count) },
+                ]
+              : [],
+            rows: [
+              ...(u?.title ? [{ label: tr("العمل", "Role"), value: u.title }] : []),
+              { label: tr("آخر تقييم", "Last rated"), value: last ? ago(last) : tr("لم يُقيَّم بعد", "Not yet") },
+            ],
+            text: praise || undefined,
           },
-        ];
-      });
+          hint: ` ${note}`,
+        },
+      ];
+    });
   };
-  useGalaxyMoons(load.data && allowed ? { label: tr("لوحة الترتيب", "Leaderboard"), quiet: true, moons: rankMoons() } : null);
+  useGalaxyMoons(load.data && allowed ? { label: tr("لوحة الترتيب", "Leaderboard"), quiet: true, hero: true, moons: skyMoons() } : null);
 
   if (!allowed) return <Empty title={tr("صفحة التقييمات للمدير التنفيذي ومسؤول المتابعة", "The ratings page is for the CEO and the monitoring officer")} />;
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
@@ -138,13 +152,11 @@ export function RatingsPage() {
   const openRate = (s: Subject) => setRating({ subject: { type: section, id: s.id }, name: s.name, memberIds: s.memberIds });
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <Star size={22} aria-hidden="true" className="text-accent-ink" />
-            {tr("التقييمات", "Ratings")}
-          </h1>
+        <div className="flex flex-col gap-1.5">
+          <span className="gx-kicker">{tr("الأشخاص والفرق", "People and teams")}</span>
+          <h1 className="gx-title">{tr("التقييمات", "Ratings")}</h1>
           <p className="max-w-2xl text-sm text-muted">
             {tr(
               "قيّم الأشخاص والفرق متى شئت: عن أسبوع أو شهر أو ستة أشهر، بعوامل ونجوم وإطراء. كل تقييم يُحفظ في السجل، ومنه تُبنى لوحة المتصدّرين.",
@@ -152,7 +164,7 @@ export function RatingsPage() {
             )}
           </p>
         </div>
-        <div role="tablist" aria-label={tr("القسم", "Section")} className="flex gap-1 rounded-full bg-chip p-1">
+        <div role="tablist" aria-label={tr("القسم", "Section")} className="gx-tabs">
           {(
             [
               { k: "person", ar: "الأشخاص", en: "People", Icon: Star },
@@ -165,7 +177,7 @@ export function RatingsPage() {
               role="tab"
               aria-selected={section === t.k}
               onClick={() => setSection(t.k)}
-              className={cn("flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm", section === t.k ? "bg-card font-semibold shadow-card" : "text-muted hover:text-text")}
+              className="gx-tab"
             >
               <t.Icon size={15} aria-hidden="true" />
               {tr(t.ar, t.en)}
@@ -174,14 +186,14 @@ export function RatingsPage() {
         </div>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section aria-labelledby="board-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section aria-labelledby="board-title" className="rt-section flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="board-title" className="flex items-center gap-2 text-lg font-semibold">
-              <Trophy size={18} aria-hidden="true" className="text-accent-ink" />
+              <Trophy size={17} aria-hidden="true" className="text-muted" />
               {section === "person" ? tr("المتصدّرون من الأشخاص", "Top people") : tr("الفرق المتصدّرة", "Top teams")}
             </h2>
-            <div role="radiogroup" aria-label={tr("الفترة", "Period")} className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line p-0.5 [scrollbar-width:none]">
+            <div role="radiogroup" aria-label={tr("الفترة", "Period")} className="gx-tabs border-b-0">
               {WINDOWS.map((w) => (
                 <button
                   key={w.key}
@@ -189,7 +201,7 @@ export function RatingsPage() {
                   role="radio"
                   aria-checked={win === w.key}
                   onClick={() => setWin(w.key)}
-                  className={cn("shrink-0 rounded-md px-2.5 py-1 text-[13px] whitespace-nowrap", win === w.key ? "bg-accent text-on-accent font-semibold" : "text-muted hover:bg-chip hover:text-text")}
+                  className="gx-tab px-2.5 py-1.5 text-[13px]"
                 >
                   {tr(w.ar, w.en)}
                 </button>
@@ -197,7 +209,7 @@ export function RatingsPage() {
             </div>
           </div>
           {ranks.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+            <p className="py-10 text-center text-sm text-muted">
               {tr("لا تقييمات في هذه الفترة بعد. ابدأ من قائمة «قيّم الآن».", "No ratings in this period yet. Start from the “Rate now” list.")}
             </p>
           ) : (
@@ -224,7 +236,7 @@ function Board({ ranks, subjectOf }: { ranks: RankRow[]; subjectOf: (id: number)
   const avg = (n: number) => n.toFixed(1);
   return (
     <div className="flex flex-col gap-4">
-      <ol aria-label={tr("المراكز الأولى", "The top three")} className="grid grid-cols-3 items-end gap-2 sm:gap-3">
+      <ol aria-label={tr("المراكز الأولى", "The top three")} className="rt-podium grid grid-cols-3 items-end gap-2 sm:gap-4">
         {podium.map(({ r, place }) => {
           const s = subjectOf(r.subject_id)!;
           const Box = s.href ? Link : "div";
@@ -233,14 +245,12 @@ function Board({ ranks, subjectOf }: { ranks: RankRow[]; subjectOf: (id: number)
             <li key={r.subject_id} className={cn("min-w-0", place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3")} aria-label={tr(`المركز ${num(place)}: ${s.name}`, `Place ${place}: ${s.name}`)}>
               <Box
                 {...(to as { href: string })}
-                className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-xl border px-2 pt-3 text-center transition-colors",
-                  place === 1 ? "border-accent/50 bg-accent-soft/60 pb-6" : "border-line bg-card-2 pb-3",
-                  s.href && "hover:border-accent",
-                )}
+                className={cn("rt-place group flex flex-col items-center gap-1.5 px-2 pt-2 text-center", place === 1 ? "is-first pb-6" : "pb-2")}
               >
-                <span className={cn("flex size-7 items-center justify-center rounded-full text-[13px] font-bold tabular-nums", place === 1 ? "bg-accent text-on-accent" : "bg-chip text-muted")}>{num(place)}</span>
-                {s.person ? <Avatar user={s.person} size={place === 1 ? "xl" : "lg"} /> : <span className={cn("flex items-center justify-center rounded-xl bg-chip text-accent-ink", place === 1 ? "size-14" : "size-10")}><Users size={place === 1 ? 24 : 18} aria-hidden="true" /></span>}
+                <span className="rt-face">
+                  {s.person ? <Avatar user={s.person} size={place === 1 ? "xl" : "lg"} /> : <span className={cn("flex items-center justify-center rounded-full bg-chip text-accent-ink", place === 1 ? "size-14" : "size-10")}><Users size={place === 1 ? 24 : 18} aria-hidden="true" /></span>}
+                  <span className="rt-place-no num">{num(place)}</span>
+                </span>
                 <b className="w-full truncate text-sm">{s.name}</b>
                 <span className="flex flex-col items-center gap-0.5 text-[13px] sm:flex-row sm:gap-1">
                   <b className="order-first text-base whitespace-nowrap tabular-nums sm:order-last sm:text-[13px]">{avg(r.average)}</b>
@@ -254,20 +264,20 @@ function Board({ ranks, subjectOf }: { ranks: RankRow[]; subjectOf: (id: number)
         })}
       </ol>
       {ranks.length > 3 && (
-        <ol start={4} aria-label={tr("بقية الترتيب", "The rest of the ranking")} className="flex flex-col divide-y divide-line rounded-xl border border-line">
+        <ol start={4} aria-label={tr("بقية الترتيب", "The rest of the ranking")} className="rt-rows flex flex-col">
           {ranks.slice(3).map((r, i) => {
             const s = subjectOf(r.subject_id)!;
             const Row = s.href ? Link : "div";
             const to = s.href ? { href: s.href } : {};
             return (
               <li key={r.subject_id}>
-                <Row {...(to as { href: string })} className={cn("flex items-center gap-3 px-3 py-2.5", s.href && "hover:bg-chip")}>
+                <Row {...(to as { href: string })} className={cn("rt-row flex items-center gap-3 px-2 py-2.5", s.href && "is-link")}>
                   <span className="w-6 shrink-0 text-center text-[13px] font-semibold text-muted tabular-nums">{num(i + 4)}</span>
-                  {s.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
+                  {s.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>
                   <PraiseLine praise={r.praise} />
-                  <span className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-chip sm:block" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-accent" style={{ width: `${(r.average / 5) * 100}%` }} />
+                  <span className="gx-orbit-track hidden w-24 sm:block" aria-hidden="true">
+                    <span className="gx-orbit-fill" style={{ width: `${(r.average / 5) * 100}%` }} />
                   </span>
                   <b className="w-8 text-end text-sm tabular-nums">{avg(r.average)}</b>
                   <span className="hidden w-16 text-end text-xs text-muted sm:block">{tr(`${num(r.count)} تقييم`, `${r.count} rating${r.count === 1 ? "" : "s"}`)}</span>
@@ -291,7 +301,7 @@ function PraiseLine({ praise }: { praise: { key: string; count: number }[] }) {
         const w = praiseOf(p.key);
         if (!w) return null;
         return (
-          <span key={p.key} title={tr(w.ar, w.en)} className="inline-flex items-center gap-0.5 rounded-full bg-chip px-1.5 py-0.5 text-[11px]">
+          <span key={p.key} title={tr(w.ar, w.en)} className="inline-flex items-center gap-0.5 text-[12px]">
             <span aria-hidden="true">{w.emoji}</span>
             <span className="sr-only">{tr(w.ar, w.en)}</span>
             {p.count > 1 && <span className="tabular-nums text-muted">{num(p.count)}</span>}
@@ -312,32 +322,32 @@ function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; last
     .sort((a, b) => (a.last ?? "").localeCompare(b.last ?? "") || a.s.name.localeCompare(b.s.name, "ar"));
   const old = (last?: string) => !last || now.getTime() - new Date(last).getTime() > WAIT_DAYS * 86_400_000;
   return (
-    <section aria-labelledby="rate-title" className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-card lg:sticky lg:top-24">
+    <section aria-labelledby="rate-title" className="rt-section flex flex-col gap-3 lg:sticky lg:top-24">
       <div>
         <h2 id="rate-title" className="text-lg font-semibold">
           {tr("قيّم الآن", "Rate now")}
         </h2>
         <p className="text-[13px] text-muted">{tr("اضغط على أي اسم لتقييمه. من لم يُقيَّم منذ شهر يظهر أولاً.", "Press any name to rate it. Those not rated for a month come first.")}</p>
       </div>
-      <div className="relative">
-        <Search size={15} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
-        <Input type="search" aria-label={tr("ابحث بالاسم", "Search by name")} placeholder={tr("ابحث بالاسم…", "Search by name…")} value={q} onChange={(e) => setQ(e.target.value)} className="h-9 ps-9" />
-      </div>
+      <label className="rt-search">
+        <Search size={15} aria-hidden="true" className="shrink-0 text-faint" />
+        <input type="search" dir="auto" aria-label={tr("ابحث بالاسم", "Search by name")} placeholder={tr("ابحث بالاسم…", "Search by name…")} value={q} onChange={(e) => setQ(e.target.value)} className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint" />
+      </label>
       {rows.length === 0 ? (
         <p className="py-4 text-center text-sm text-muted">{tr("لا أحد بهذا الاسم.", "Nobody by that name.")}</p>
       ) : (
-        <ul className="-mx-1 flex max-h-[28rem] flex-col overflow-y-auto">
+        <ul className="rt-rows flex max-h-[28rem] flex-col overflow-y-auto">
           {rows.map(({ s, last }) => (
             <li key={s.id}>
-              <button type="button" onClick={() => onRate(s)} className="group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-start hover:bg-chip">
-                {s.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chip text-accent-ink group-hover:bg-card"><Users size={15} aria-hidden="true" /></span>}
+              <button type="button" onClick={() => onRate(s)} className="rt-row is-link group flex w-full items-center gap-3 px-2 py-2.5 text-start">
+                {s.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium">{s.name}</span>
                   <span className={cn("text-xs", old(last) ? "font-medium text-accent-ink" : "text-muted")}>
                     {last ? tr(`آخر تقييم ${ago(last)}`, `Last rated ${ago(last)}`) : tr("لم يُقيَّم بعد", "Not rated yet")}
                   </span>
                 </span>
-                <span className="flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-accent-ink group-hover:border-accent">
+                <span className="rt-rate">
                   <Star size={12} aria-hidden="true" />
                   {tr("قيّم", "Rate")}
                 </span>
@@ -358,7 +368,7 @@ function RatingsLog({ log, subjectOf, raterOf }: { log: Rating[]; subjectOf: (id
   const name = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
   const rows = log.filter((r) => matches(q, subjectOf(r.subject_id)?.name, name(raterOf(r.rater_id)), r.reason));
   return (
-    <section aria-labelledby="log-title" className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5">
+    <section aria-labelledby="log-title" className="rt-section flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="log-title" className="text-lg font-semibold">
@@ -366,21 +376,21 @@ function RatingsLog({ log, subjectOf, raterOf }: { log: Rating[]; subjectOf: (id
           </h2>
           <p className="text-[13px] text-muted">{tr("كل تقييم محفوظ هنا: من قيّم، ومتى، وماذا قال.", "Every rating is kept here: who rated, when, and what they said.")}</p>
         </div>
-        <div className="relative w-full sm:w-64">
-          <Search size={15} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
-          <Input type="search" aria-label={tr("ابحث في السجل", "Search the log")} placeholder={tr("اسم أو كلمة من السبب…", "A name or a word of the reason…")} value={q} onChange={(e) => setQ(e.target.value)} className="h-9 ps-9" />
-        </div>
+        <label className="rt-search w-full sm:w-64">
+          <Search size={15} aria-hidden="true" className="shrink-0 text-faint" />
+          <input type="search" dir="auto" aria-label={tr("ابحث في السجل", "Search the log")} placeholder={tr("اسم أو كلمة من السبب…", "A name or a word of the reason…")} value={q} onChange={(e) => setQ(e.target.value)} className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint" />
+        </label>
       </div>
       {rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">{q ? tr("لا شيء يطابق البحث.", "Nothing matches.") : tr("لا تقييمات بعد.", "No ratings yet.")}</p>
       ) : (
-        <ol aria-label={tr("سجل التقييمات", "Ratings log")} className="flex flex-col divide-y divide-line">
+        <ol aria-label={tr("سجل التقييمات", "Ratings log")} className="rt-rows flex flex-col">
           {rows.slice(0, shown).map((r) => {
             const s = subjectOf(r.subject_id);
             const rater = raterOf(r.rater_id);
             return (
-              <li key={r.id} className="flex gap-3 py-3">
-                {s?.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
+              <li key={r.id} className="rt-row flex gap-3 px-2 py-3">
+                {s?.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
                     {s?.href ? (
@@ -430,7 +440,7 @@ function RatingsLog({ log, subjectOf, raterOf }: { log: Rating[]; subjectOf: (id
         </ol>
       )}
       {rows.length > shown && (
-        <button type="button" onClick={() => setShown((n) => n + 15)} className="self-center rounded-full border border-line px-4 py-1.5 text-sm font-medium hover:bg-chip">
+        <button type="button" onClick={() => setShown((n) => n + 15)} className="rt-rate self-center px-4 py-1.5 text-sm">
           {tr("اعرض المزيد", "Show more")}
         </button>
       )}
