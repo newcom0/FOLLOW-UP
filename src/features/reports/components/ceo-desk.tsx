@@ -466,7 +466,7 @@ export function CeoDesk({ o, t, users, announcements, inbox }: { o: Overview; t:
   const current = shown[Math.min(front, shown.length - 1)];
 
   return (
-    <section aria-labelledby="desk-title" className="relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-line bg-linear-to-b from-accent-soft/50 via-card to-card px-0 pt-5 pb-5">
+    <section aria-labelledby="desk-title" className="gx-section relative flex flex-col gap-4 overflow-hidden px-0 pb-5">
       {/* The header: like the reference's "Hi, Jacob · QUICK MANAGEMENT · Team". */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5">
         <h2 id="desk-title" className="text-xs font-semibold tracking-[0.18em] text-muted uppercase">

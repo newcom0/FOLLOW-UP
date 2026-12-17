@@ -2941,12 +2941,14 @@ button.gx-crumb:hover {
 
 /* Ratings (features/ratings/pages/ratings-page.tsx), calm: sections with a lit hairline instead of boxes, the podium as
    lit pictures on a small orbit, rows divided by hairlines. */
-.rt-section {
+.rt-section,
+.gx-section {
   position: relative;
   padding-block-start: 1.1rem;
   border-top: 1px solid var(--line);
 }
-.rt-section::before {
+.rt-section::before,
+.gx-section::before {
   content: "";
   position: absolute;
   inset-inline-start: 0;
@@ -2956,7 +2958,8 @@ button.gx-crumb:hover {
   background: linear-gradient(90deg, var(--brand-c), transparent);
   box-shadow: 0 0 8px var(--brand-c);
 }
-[dir="rtl"] .rt-section::before {
+[dir="rtl"] .rt-section::before,
+[dir="rtl"] .gx-section::before {
   background: linear-gradient(-90deg, var(--brand-c), transparent);
 }
 .rt-podium {
@@ -3015,11 +3018,20 @@ a.rt-place:is(:hover, :focus-visible) .rt-face {
   box-shadow: 0 0 10px var(--accent);
 }
 .rt-rows > li + li > .rt-row,
+.gx-rows > li + li > .gx-row,
+.gx-rows > li.gx-row + li.gx-row,
+.gx-rows > li + li > a.gx-row,
 .rt-rows > li.rt-row + li.rt-row {
   border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
 }
-.rt-row {
+.rt-row,
+.gx-row {
   transition: background-color 0.2s ease;
+}
+a.gx-row:hover,
+a.gx-row:focus-visible,
+.gx-row:has(a):hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 .rt-row.is-link:hover,
 .rt-row.is-link:focus-visible {
@@ -3066,4 +3078,88 @@ a.rt-place:is(:hover, :focus-visible) .rt-face {
   .rt-rate {
     transition: none;
   }
+}
+
+/* The dashboard's header (features/reports/components/dash-header.tsx): words on the sky, lit readouts. */
+.dash-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-block-start: 0.55rem;
+  border-top: 1px solid var(--line);
+  min-inline-size: 6.5rem;
+  transition: border-color 0.2s ease;
+}
+.dash-fact:hover,
+.dash-fact:focus-visible {
+  border-color: var(--accent);
+}
+.dash-fact-value {
+  font-size: 1.9rem;
+  font-weight: 300;
+  line-height: 1.1;
+}
+.dash-fact.is-bad .dash-fact-value {
+  color: var(--danger);
+}
+.dash-fact-label {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.dash-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.5rem;
+  padding-inline: 1.1rem;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.dash-action:hover,
+.dash-action:focus-visible {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 20px -6px var(--accent);
+}
+.dash-waiting {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+/* The CEO's quick management: the folder cards as glass instruments of the galaxy, not dark slabs. */
+.dark .galaxy-panel .desk-folder {
+  background: linear-gradient(165deg, color-mix(in srgb, var(--text) 9%, transparent), color-mix(in srgb, var(--bg) 55%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent),
+    0 24px 50px -28px rgb(0 0 0 / 0.7);
+  color: var(--text);
+}
+.galaxy-panel .desk-drop {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-fact,
+  .dash-action {
+    transition: none;
+  }
+}
+.dash-fact-note {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+/* The dashboard's small line above the greeting is its h1, but it reads as a kicker, not the big lit title. */
+.galaxy-panel main h1.gx-kicker {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  text-shadow: none;
 }

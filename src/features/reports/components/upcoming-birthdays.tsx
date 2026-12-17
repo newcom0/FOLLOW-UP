@@ -25,7 +25,7 @@ export function UpcomingBirthdays({ viewer, people, today, projects = [] }: { vi
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
 
   return (
-    <section aria-labelledby="birthdays-title" className="scroll-mt-24 rounded-xl border border-line bg-card p-4">
+    <section aria-labelledby="birthdays-title" className="scroll-mt-24 gx-section">
       <h2 id="birthdays-title" className="flex items-center gap-2 font-semibold">
         <Cake size={17} aria-hidden="true" className="text-accent" />
         {tr("أعياد الميلاد القادمة", "Upcoming birthdays")}

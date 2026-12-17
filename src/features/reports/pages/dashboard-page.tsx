@@ -7,17 +7,16 @@ import { monitoringApi } from "@/features/monitoring";
 import { PROJECT_STATE, projectsApi } from "@/features/projects";
 import { TeamsToRate } from "@/features/ratings";
 import { personHref } from "@/shared/lib/access";
+import { roleName } from "@/shared/lib/site";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, ProgressBar, Skeleton, Stat, useGalaxyMoons } from "@/shared/ui";
+import { Avatar, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, ProgressBar, Skeleton, useGalaxyMoons } from "@/shared/ui";
 import { reportsApi } from "../api";
-import { CeoHero } from "../components/ceo-hero";
-import { LeadSphere } from "../components/lead-sphere";
+import { DashHeader } from "../components/dash-header";
 import { MonitorSummary } from "../components/monitor-summary";
-import { PmOrbit } from "../components/pm-orbit";
 import { PmPlan } from "../components/pm-plan";
 import { UpcomingBirthdays } from "../components/upcoming-birthdays";
 import { CeoDesk } from "../components/ceo-desk";
@@ -87,49 +86,80 @@ export function DashboardPage() {
   const projectName = (p: { name: string; name_en?: string }) => (lang === "en" && p.name_en ? p.name_en : p.name);
   const ownTeam = o.teams.find((team) => team.team_id === user.team_id);
   const teamName = ownTeam ? (lang === "en" && ownTeam.name_en ? ownTeam.name_en : ownTeam.name) : tr("فريقك", "Your team");
+  const lead = teamShares(o, user.team_id);
+  // Where the running projects should be by now, on average (their share of days gone): the ring's planned point.
+  const running = o.projects.filter((p) => p.state === "active");
+  const plannedNow = running.length ? running.reduce((n, p) => n + p.planned_ratio, 0) / running.length : undefined;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      {/* Each job opens the page its own way. The CEO: a night banner with the page's name and today's numbers. */}
-      {user.role === "ceo" ? (
-        <CeoHero
-          user={user}
-          numbers={[
-            { label: tr("مشاريع نشطة", "Active"), value: num(t.projects.active), href: "/?show=active" },
-            { label: tr("الإنجاز", "Progress"), value: pct(t.ratio), href: "/reports" },
-            { label: tr("مهام متأخرة", "Late"), value: num(t.tasks.late), alert: t.tasks.late > 0, href: "#attention-title" },
-          ]}
-        />
-      ) : user.role === "lead" ? (
-        // The team leader: a slide with the team's tasks as spheres in a glass one.
-        <LeadSphere user={user} shares={teamShares(o, user.team_id)} team={teamName} href={user.team_id ? `/reports?tab=people&team=${user.team_id}` : "/reports"} />
-      ) : user.role === "pm" ? (
-        // The department manager: a greeting, and their projects turning round the department's progress.
-        <PmOrbit user={user} projects={o.projects.filter((p) => p.state !== "done")} />
-      ) : monitor ? (
-        // Monitoring and evaluation: a banner, the summary cards and every project against its plan.
-        <MonitorSummary user={user} o={o} t={t} />
-      ) : (
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold">{tr("لوحة التحكم", "Dashboard")}</h1>
-            <p className="text-sm text-muted">{tr(`الأرقام حتى ${day(o.today)}، للمشاريع التي تراها.`, `Numbers up to ${day(o.today)}, for the projects you can see.`)}</p>
-          </div>
-          <ButtonLink href="/reports" variant="secondary" pill>
-            {tr("كل التقارير", "All reports")}
-          </ButtonLink>
-        </div>
-      )}
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
+      {/* Every job opens the page the same way (Yasser, 17 December 2026: "change it and make it suit our site, for all
+          users"): the greeting and its own line on the sky, lit readouts, and the progress that matters to it as an orbit. */}
+      <DashHeader
+        user={user}
+        kicker={tr(`لوحة التحكم · ${roleName(user, "ar")}`, `Dashboard · ${roleName(user, "en")}`)}
+        line={
+          user.role === "ceo"
+            ? tr("كل ما في الشركة، في مكان واحد.", "Everything in the company, in one place.")
+            : user.role === "pm"
+              ? tr("مشاريع قسمك تدور حول هدف واحد.", "Your department's projects turn round one goal.")
+              : user.role === "lead"
+                ? tr(`مهام ${teamName} اليوم.`, `${teamName}'s tasks today.`)
+                : monitor
+                  ? tr("المشاريع أمام خطتها، في نظرة واحدة.", "Every project against its plan, at a glance.")
+                  : tr(`الأرقام حتى ${day(o.today)}، للمشاريع التي تراها.`, `Numbers up to ${day(o.today)}, for the projects you can see.`)
+        }
+        ring={
+          user.role === "lead"
+            ? { value: lead.total ? lead.done / lead.total : 0, label: tr(`إنجاز ${teamName}`, `${teamName} done`), caption: tr("إنجاز الفريق", "Team done") }
+            : { value: t.ratio, planned: plannedNow, label: tr("الإنجاز الكلي", "Overall progress"), caption: tr("الإنجاز الكلي", "Overall done") }
+        }
+        facts={
+          user.role === "lead"
+            ? [
+                { label: tr("قيد التنفيذ", "Doing"), value: num(lead.doing), href: user.team_id ? `/reports?tab=people&team=${user.team_id}` : "/reports" },
+                { label: tr("قيد المراجعة", "In review"), value: num(lead.review), href: user.team_id ? `/reports?tab=people&team=${user.team_id}` : "/reports" },
+                { label: tr("متوقفة", "Blocked"), value: num(lead.blocked), alert: lead.blocked > 0, href: user.team_id ? `/reports?tab=people&team=${user.team_id}` : "/reports" },
+                { label: tr("متأخرة", "Late"), value: num(lead.late), alert: lead.late > 0, href: user.team_id ? `/reports?tab=people&team=${user.team_id}` : "/reports" },
+              ]
+            : [
+                {
+                  label: tr("مشاريع نشطة", "Active projects"),
+                  value: num(t.projects.active),
+                  href: "/?show=active",
+                  note: tr(`مكتملة ${num(t.projects.done)} · متوقفة ${num(t.projects.paused)} · مخطط لها ${num(t.projects.planned)}`, `${t.projects.done} done · ${t.projects.paused} paused · ${t.projects.planned} planned`),
+                },
+                { label: tr("مهام منجزة", "Tasks done"), value: num(t.tasks.done), href: "/reports", note: tr(`من ${arN(t.tasks.total, G.task)}`, `of ${t.tasks.total} tasks`) },
+                {
+                  label: tr("مهام متأخرة", "Late tasks"),
+                  value: num(t.tasks.late),
+                  alert: t.tasks.late > 0,
+                  href: "/?show=attention",
+                  note: tr(`المتبقي ${num(t.tasks.left)} · متوقفة ${num(t.tasks.blocked)}`, `${t.tasks.left} left · ${t.tasks.blocked} blocked`),
+                },
+                {
+                  label: tr("أخطاء مفتوحة", "Open bugs"),
+                  value: num(o.bugs.open),
+                  alert: o.bugs.late > 0,
+                  href: o.bugs.late > 0 ? "/bugs?show=late" : "/bugs",
+                  note: tr(`متأخرة ${num(o.bugs.late)} · حرجة ${num(o.bugs.critical_open)}`, `${o.bugs.late} late · ${o.bugs.critical_open} critical`),
+                },
+              ]
+        }
+        action={{ label: tr("كل التقارير", "All reports"), href: "/reports" }}
+      />
 
       {/* The CEO: quick management, a folder card for each page he runs (the client, 7 December 2026). */}
       {user.role === "ceo" && <CeoDesk o={o} t={t} users={users} announcements={announcements} inbox={inbox} />}
+
+      {monitor && <MonitorSummary o={o} />}
 
       {/* Monitoring and evaluation: a quick way to rate a team, any team, for any reason. */}
       {monitor && <TeamsToRate />}
 
       {/* The CEO: new things in the inbox, one line that opens it. */}
       {waiting.length > 0 && (
-        <Link href="/inbox" className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm text-accent-ink hover:border-accent">
+        <Link href="/inbox" className="dash-waiting flex items-center gap-3 px-1 py-2 text-sm text-accent-ink">
           <Inbox size={18} aria-hidden="true" className="shrink-0" />
           <span className="flex-1">
             <b className="font-semibold">{tr(`في ملاحظات المتابعة ما ينتظرك: ${num(waiting.length)}`, `Monitoring notes waiting for you: ${waiting.length}`)}</b>
@@ -139,50 +169,23 @@ export function DashboardPage() {
         </Link>
       )}
 
-      {!monitor && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat
-            href="/?show=active"
-            label={tr("المشاريع النشطة", "Active projects")}
-            value={num(t.projects.active)}
-            note={tr(`مكتملة ${num(t.projects.done)} · متوقفة ${num(t.projects.paused)} · مخطط لها ${num(t.projects.planned)}`, `${t.projects.done} done · ${t.projects.paused} paused · ${t.projects.planned} planned`)}
-          />
-          <Stat href="/reports" label={tr("الإنجاز الكلي", "Overall progress")} value={pct(t.ratio)} note={tr(`${num(t.tasks.done)} من ${arN(t.tasks.total, G.task)}`, `${t.tasks.done} of ${t.tasks.total} tasks`)} />
-          <Stat
-            // The projects with late or blocked tasks; each card's "2 late" then opens those tasks.
-            href="/?show=attention"
-            label={tr("مهام متأخرة", "Late tasks")}
-            value={num(t.tasks.late)}
-            danger={t.tasks.late > 0}
-            note={tr(`المتبقي ${num(t.tasks.left)} · متوقفة ${num(t.tasks.blocked)}`, `${t.tasks.left} left · ${t.tasks.blocked} blocked`)}
-          />
-          <Stat
-            href={o.bugs.late > 0 ? "/bugs?show=late" : "/bugs"}
-            label={tr("أخطاء مفتوحة", "Open bugs")}
-            value={num(o.bugs.open)}
-            danger={o.bugs.late > 0}
-            note={tr(`متأخرة ${num(o.bugs.late)} · حرجة ${num(o.bugs.critical_open)}`, `${o.bugs.late} late · ${o.bugs.critical_open} critical`)}
-          />
-        </div>
-      )}
-
       {/* The department manager: the task calendar and the board over all their projects. */}
       {user.role === "pm" && <PmPlan today={o.today} people={people} />}
 
       {!monitor && (
-        <section aria-labelledby="attention-title" className="rounded-xl border border-line bg-card p-4">
-          <h2 id="attention-title" className="mb-3 flex items-center gap-2 font-semibold">
-            <AlertTriangle size={17} aria-hidden="true" className="text-danger" />
+        <section aria-labelledby="attention-title" className="gx-section">
+          <h2 id="attention-title" className="mb-3 flex items-center gap-2 text-lg font-semibold">
+            {t.attention.length > 0 ? <span aria-hidden="true" className="gx-signal" /> : <AlertTriangle size={17} aria-hidden="true" className="text-muted" />}
             {tr("مشاريع تحتاج إلى قرار", "Projects that need a decision")}
           </h2>
           {t.attention.length === 0 ? (
             <p className="text-sm text-muted">{tr("كل المشاريع في موعدها وعلى خطتها.", "Every project is on time and on plan.")}</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="gx-rows flex flex-col">
               {t.attention.map((p) => (
                 <li key={p.id}>
                   {/* The whole row opens the project's board (click anywhere). */}
-                  <Link href={`/projects/${p.id}`} className="flex flex-col gap-2 rounded-lg border border-line p-3 hover:border-accent sm:flex-row sm:items-center">
+                  <Link href={`/projects/${p.id}`} className="gx-row flex flex-col gap-2 px-2 py-3 sm:flex-row sm:items-center">
                     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                       <span dir="auto" className="font-medium">
                         {projectName(p)}
@@ -204,9 +207,9 @@ export function DashboardPage() {
         </section>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section aria-labelledby="teams-title" className="rounded-xl border border-line bg-card p-4">
-          <h2 id="teams-title" className="mb-3 font-semibold">
+      <div className="grid gap-10 lg:grid-cols-2">
+        <section aria-labelledby="teams-title" className="gx-section">
+          <h2 id="teams-title" className="mb-3 text-lg font-semibold">
             {tr("مستوى الفرق", "Team levels")}
           </h2>
           {o.teams.length === 0 ? (
@@ -231,16 +234,16 @@ export function DashboardPage() {
           )}
         </section>
 
-        <section aria-labelledby="staff-title" className="rounded-xl border border-line bg-card p-4">
-          <h2 id="staff-title" className="mb-3 font-semibold">
+        <section aria-labelledby="staff-title" className="gx-section">
+          <h2 id="staff-title" className="mb-3 text-lg font-semibold">
             {tr("ملخص الموظفين", "Staff summary")}
           </h2>
-          <ul className="flex flex-col divide-y divide-line">
+          <ul className="gx-rows flex flex-col">
             {o.people.slice(0, 6).map((r) => {
               const u = people.get(r.user_id);
               return (
                 // The whole row opens the person's performance, when this viewer may open it.
-                <li key={r.user_id} className="relative flex items-center gap-2.5 py-2 text-sm">
+                <li key={r.user_id} className="gx-row relative flex items-center gap-2.5 px-2 py-2.5 text-sm">
                   {u && <Avatar user={u} size="sm" />}
                   <MaybeLink href={u && personHref(user, u, projectsForLinks)} cover className="min-w-0 flex-1 truncate">
                     {nameOf(r.user_id)}
@@ -254,19 +257,19 @@ export function DashboardPage() {
         </section>
       </div>
 
-      <div className={cn("grid gap-5", birthdays && "lg:grid-cols-[minmax(0,1fr)_22rem]")}>
-        <section aria-labelledby="news-title" className="rounded-xl border border-line bg-card p-4">
-          <h2 id="news-title" className="mb-3 flex items-center gap-2 font-semibold">
+      <div className={cn("grid gap-10", birthdays && "lg:grid-cols-[minmax(0,1fr)_22rem]")}>
+        <section aria-labelledby="news-title" className="gx-section">
+          <h2 id="news-title" className="mb-3 flex items-center gap-2 text-lg font-semibold">
             <Megaphone size={17} aria-hidden="true" className="text-muted" />
             {tr("آخر الإعلانات", "Latest announcements")}
           </h2>
           {announcements.length === 0 ? (
             <p className="text-sm text-muted">{tr("لا إعلانات بعد.", "No announcements yet.")}</p>
           ) : (
-            <ul className="flex flex-col gap-1">
+            <ul className="gx-rows flex flex-col">
               {announcements.slice(0, 3).map((a) => (
                 <li key={a.id}>
-                  <Link href={`/announcements/${a.id}`} className="flex flex-wrap items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-chip">
+                  <Link href={`/announcements/${a.id}`} className="gx-row flex flex-wrap items-center gap-2 px-2 py-2.5 text-sm">
                     {a.important && <Pill tone="progress">{tr("مهم", "Important")}</Pill>}
                     <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
                       {a.title}

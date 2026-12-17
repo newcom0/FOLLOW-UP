@@ -21,7 +21,7 @@ export function TeamsToRate() {
   const nameOf = (t: { name: string; name_en?: string }) => (lang === "en" && t.name_en ? t.name_en : t.name);
 
   return (
-    <section aria-labelledby="rate-teams-title" className="rounded-xl border border-line bg-card p-4">
+    <section aria-labelledby="rate-teams-title" className="gx-section">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="rate-teams-title" className="flex items-center gap-2 font-semibold">
           <Gauge size={17} aria-hidden="true" className="text-accent" />
