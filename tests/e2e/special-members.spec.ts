@@ -123,6 +123,21 @@ test("Sara picks her badge and banner in her profile; they stay after a reload",
   await expect(profile.getByRole("radio", { name: "البانر محيط" })).toHaveAttribute("aria-checked", "true");
 });
 
+test("a coloured scorpion is a badge too: it shows on the picture's corner and stays after a reload (17 December 2026)", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
+  const profile = page.getByRole("dialog", { name: "ملفي الشخصي" });
+  await expect(profile.getByRole("radio", { name: /^الشارة عقرب/ })).toHaveCount(6);
+  await profile.getByRole("radio", { name: "الشارة عقرب ذهبي" }).click();
+  await expect(page.getByText("حُفظت الشارة.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const corner = page.getByRole("button", { name: /^العضوية المميّزة/ }).getByRole("img", { name: "عقرب ذهبي" });
+  await expect(corner).toHaveAttribute("src", "/badges/scorpion-gold.webp");
+  await page.reload();
+  await expect(corner).toBeVisible();
+});
+
 test("Zainab's profile says the badge and banner are for members", async ({ page }) => {
   await signInAsZainab(page);
   await page.getByRole("button", { name: /حسابي/ }).click();
