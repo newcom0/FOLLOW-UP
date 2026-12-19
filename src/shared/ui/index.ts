@@ -1,6 +1,6 @@
 // The design system (board D). Pages import from "@/shared/ui".
 export { Button, ButtonLink, IconButton } from "./button";
-export { Field, Input, Textarea, Select } from "./field";
+export { emptyBoxProps, Field, Input, Textarea, Select } from "./field";
 export { OptionalDateField } from "./optional-date";
 export { PasswordInput } from "./password-input";
 export { Dialog } from "./dialog";
@@ -30,3 +30,4 @@ export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";
 export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
 export { PasteButton } from "./paste-button";
+export { SwipeAway } from "./swipe-away";

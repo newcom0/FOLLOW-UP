@@ -8,6 +8,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { Avatar, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
 import { chatApi } from "../api";
 import type { ChatKey, Shared } from "../types";
+import { readableName } from "@/shared/lib/file-name";
 
 export type SharedKind = keyof Shared;
 
@@ -54,7 +55,7 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
               <button
                 type="button"
                 onClick={() => setViewing(i)}
-                aria-label={tr(`اعرض الصورة ${x.file.name}، من ${nameOf(x.author_id)}`, `View the picture ${x.file.name}, from ${nameOf(x.author_id)}`)}
+                aria-label={tr(`اعرض الصورة ${readableName(x.file.name)}، من ${nameOf(x.author_id)}`, `View the picture ${readableName(x.file.name)}, from ${nameOf(x.author_id)}`)}
                 className="group relative block aspect-square w-full overflow-hidden rounded-lg border border-line bg-card-2"
               >
                 {/* A user's file (a data: link in the demo, a short-lived link later): next/image can't optimise those. */}
@@ -81,13 +82,13 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
         {load.data.files.map((x) => (
           <li key={x.file.id} className="border-b border-line last:border-b-0">
             {/* The whole row downloads the file. */}
-            <a href={stableUrl(x.file.url)} download={x.file.name} className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2">
+            <a href={stableUrl(x.file.url)} download={readableName(x.file.name)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2">
               <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-chip text-muted">
                 <FileText size={17} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span dir="auto" className="truncate text-sm font-medium">
-                  {x.file.name}
+                  {readableName(x.file.name)}
                 </span>
                 <span className="truncate text-xs text-muted">
                   {sizeText(x.file.size, lang)} · {nameOf(x.author_id)} · {ago(x.created_at)}
