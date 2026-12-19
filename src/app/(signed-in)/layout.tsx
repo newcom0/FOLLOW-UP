@@ -6,7 +6,7 @@
 // banner, read-only mode) are loaded by the advanced feature; app/ is the one place that may put features together.
 // Pages may read their tab or filter from the address (useQueryParam, useSearchParams), which Next.js wants inside
 // <Suspense> for the plain-files build. LiveAlerts rings and shows a system notification when something new arrives;
-// LiveCelebrations shows, once, a team celebrated by the monitoring officer and the birthday moments;
+// GuideButton (the "?") plays the page's tutorial; LiveCelebrations shows, once, a team celebrated by the monitoring officer and the birthday moments;
 // above the page, once, the invitations to turn alerts on and (on a phone) to install the app. LiveSocket keeps the
 // server's live updates open when the build has a WebSocket address (docs/backend.md section 25).
 // BrowserOnly: nothing here is drawn on the server or with guessed values (the person, the language and the demo data
@@ -15,6 +15,7 @@ import { Suspense } from "react";
 import { SiteRules } from "@/features/advanced";
 import { RequireAuth } from "@/features/auth";
 import { CelebrationsSwitch, LiveCelebrations } from "@/features/celebrations";
+import { GuideButton } from "@/features/guide";
 import { AlertsInvite, AlertsSwitch, LiveAlerts, NotificationBell } from "@/features/notifications";
 import { ProfileDialog } from "@/features/profile";
 import { projectsApi } from "@/features/projects";
@@ -40,8 +41,15 @@ export default function SignedInLayout({ children }: { children: React.ReactNode
         <AppFrame
           actions={
             <>
-              <QuickSearch />
-              <NotificationBell />
+              <Suspense>
+                <GuideButton />
+              </Suspense>
+              <span data-guide="search" className="contents">
+                <QuickSearch />
+              </span>
+              <span data-guide="bell" className="contents">
+                <NotificationBell />
+              </span>
             </>
           }
           profile={(o) => <ProfileDialog {...o} />}

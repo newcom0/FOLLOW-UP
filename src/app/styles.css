@@ -5680,8 +5680,8 @@ a.cb-card:hover {
   color: var(--color-text);
 }
 .pos-track.is-on {
-  border-color: var(--ep, var(--color-primary));
-  background: color-mix(in oklab, var(--ep, var(--color-primary)) 14%, var(--color-card));
+  border-color: var(--ep, var(--color-accent));
+  background: color-mix(in oklab, var(--ep, var(--color-accent)) 14%, var(--color-card));
   color: var(--color-text);
 }
 .pos-track:focus-visible {
@@ -5764,7 +5764,7 @@ a.cb-card:hover {
   min-block-size: 40px;
   padding-inline: 14px;
   border-radius: 999px;
-  background: var(--lane, var(--color-primary));
+  background: var(--lane, var(--color-accent));
   color: #0b0b14;
   font-size: 0.85rem;
   font-weight: 700;
@@ -6102,5 +6102,164 @@ a.cb-card:hover {
   .ep-ball > i {
     animation: none;
     transition: none;
+  }
+}
+
+/* ── The tutorials (features/guide): a lit part of the page and a card beside it ─────────────────────────────── */
+.gd {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+}
+/* The lit part: everything else dims around it. The shadow takes no clicks, so the page stays usable under it. */
+.gd-spot {
+  position: fixed;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--color-accent) 85%, white),
+    0 0 26px 4px color-mix(in oklab, var(--color-accent) 45%, transparent),
+    0 0 0 200vmax rgb(3 4 12 / 0.62);
+  transition:
+    top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gd-dim {
+  position: fixed;
+  inset: 0;
+  background: rgb(3 4 12 / 0.62);
+  animation: ep-fade 0.25s ease-out both;
+}
+.gd-card {
+  position: fixed;
+  inline-size: min(380px, calc(100vw - 24px));
+  padding: 16px 18px 14px;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 35%, var(--color-line));
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in oklab, var(--color-accent) 16%, transparent), transparent 60%),
+    color-mix(in oklab, var(--color-card) 96%, black);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+  color: var(--color-text);
+  pointer-events: auto;
+  animation: gd-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  outline: none;
+}
+.gd-card:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--color-text),
+    0 24px 60px rgb(0 0 0 / 0.5);
+}
+.gd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gd-kicker {
+  color: var(--color-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.gd-x {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-inline-end: -8px;
+  border-radius: 999px;
+  color: var(--color-muted);
+}
+.gd-x:hover {
+  background: var(--color-chip);
+  color: var(--color-text);
+}
+.gd-title {
+  margin-block: 4px 6px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.gd-body {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.75;
+}
+.gd-bar {
+  block-size: 3px;
+  margin-block: 14px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-text) 10%, transparent);
+  overflow: hidden;
+}
+.gd-bar i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: inline-size 0.35s ease-out;
+}
+.gd-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gd-count {
+  color: var(--color-faint);
+  font-size: 0.78rem;
+}
+.gd-btns {
+  display: flex;
+  gap: 8px;
+}
+.gd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 40px;
+  padding-inline: 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.gd-btn:hover {
+  background: var(--color-chip);
+}
+.gd-btn.is-main {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+.gd-btn.is-main:hover {
+  filter: brightness(1.08);
+  background: var(--color-accent);
+}
+.gd-btn:focus-visible,
+.gd-x:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+@keyframes gd-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-spot,
+  .gd-bar i {
+    transition: none;
+  }
+  .gd-card,
+  .gd-dim {
+    animation: none;
   }
 }
