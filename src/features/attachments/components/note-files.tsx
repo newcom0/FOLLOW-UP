@@ -8,10 +8,13 @@ import { copyOnKey, CopyPictureButton, PasteButton } from "@/shared/ui";
 import { attachmentsApi } from "../api";
 import { ACCEPT, fileProblem, isImage, MAX_FILE_BYTES, sizeText } from "../rules";
 import { ImageViewer } from "./image-viewer";
-import type { AttachmentOwner } from "../types";
+import type { Attachment, AttachmentOwner } from "../types";
 
 /** At most this many files go with one note or request. */
 export const MAX_NOTE_FILES = 5;
+
+/** At most this many files go with one task comment or reply (the server's limit too). */
+export const MAX_COMMENT_FILES = 10;
 
 /** At most this many files go with a new task, or are added at once while editing one. */
 export const MAX_TASK_FILES = 10;
@@ -160,9 +163,19 @@ export async function uploadFiles(owner: AttachmentOwner, files: File[]) {
 }
 
 /** A note's files, to open or download: nothing at all when it has none. */
+/** A note's or a request's files. */
 export function NoteFiles({ noteId }: { noteId: number }) {
+  return <OwnerFiles owner={{ type: "note", id: noteId }} />;
+}
+
+/**
+ * The files of a note, a request or a task comment: pictures as small previews that open the viewer (and can be
+ * copied), other files as links that download. `given`: the files the server already sent with it (a comment's
+ * `attachments`), so it isn't asked again. `bare`: no "Attachments (n)" line above them (under a comment).
+ */
+export function OwnerFiles({ owner, given, bare }: { owner: AttachmentOwner; given?: Attachment[]; bare?: boolean }) {
   const { tr, lang } = useFmt();
-  const load = useLoad(() => attachmentsApi.list({ type: "note", id: noteId }), [noteId]);
+  const load = useLoad(() => (given ? Promise.resolve(given) : attachmentsApi.list(owner)), [owner.type, owner.id, given?.length ?? -1]);
   const [viewing, setViewing] = useState<number | null>(null);
   const files = load.data ?? [];
   if (!files.length) return null;
@@ -172,10 +185,12 @@ export function NoteFiles({ noteId }: { noteId: number }) {
   const others = files.filter((a) => !isImage(a.mime));
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-        <Paperclip size={13} aria-hidden="true" />
-        {tr(`المرفقات (${files.length})`, `Attachments (${files.length})`)}
-      </p>
+      {!bare && (
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <Paperclip size={13} aria-hidden="true" />
+          {tr(`المرفقات (${files.length})`, `Attachments (${files.length})`)}
+        </p>
+      )}
       {pictures.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {pictures.map((a, i) => (

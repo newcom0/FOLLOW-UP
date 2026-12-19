@@ -142,3 +142,32 @@ describe("files on monitoring notes and requests", () => {
     expect((await fails(api.list(owner)))?.status).toBe(404);
   });
 });
+
+describe("files on task comments (19 December 2026)", () => {
+  it("only the comment's writer adds them; who sees the task sees them; at most 10; deleting the comment takes them", async () => {
+    const { tasksMock: tasks } = await import("@/features/tasks/mock");
+    const { id: taskId } = task("TSK-109");
+    as(5);
+    const c = await tasks.addComment(taskId, "📎");
+    const owner = { type: "comment" as const, id: c.id };
+    const pic = await api.upload(owner, new File(["png"], "لقطة.png", { type: "image/png" }));
+    expect(pic).toMatchObject({ owner_type: "comment", owner_id: c.id, mime: "image/png" });
+    // Not in the task's history: the comment is.
+    expect(getDb().events.some((e) => e.task_id === taskId && e.kind === "attachment_added" && e.to === "لقطة.png")).toBe(false);
+    // Someone else on the project sees it, but can't add to another person's comment.
+    as(2);
+    expect(await api.list(owner)).toHaveLength(1);
+    expect((await fails(api.upload(owner, file("ملاحظة.txt"))))?.status).toBe(403);
+    // Someone who can't see the project: 404, like any file (project 2: Sara isn't in it).
+    const other = await tasks.addComment(task("TSK-201").id, "صورة الشاشة");
+    as(5);
+    expect((await fails(api.list({ type: "comment", id: other.id })))?.status).toBe(404);
+    // At most 10.
+    as(5);
+    for (let i = 2; i <= 10; i++) await api.upload(owner, file(`ملف-${i}.txt`));
+    expect((await fails(api.upload(owner, file("ملف-11.txt"))))?.status).toBe(422);
+    // Deleting the comment deletes its files.
+    await tasks.deleteComment(c.id);
+    expect(getDb().attachments.filter((a) => a.owner_type === "comment" && a.owner_id === c.id)).toHaveLength(0);
+  });
+});
