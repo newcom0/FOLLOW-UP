@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, errorText, usePaged, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
-import { canEditSubtasks, LIMITS } from "../rules";
+import { canEditSubtasks, LIMITS, stepsClosed } from "../rules";
 import type { Subtask, Task } from "../types";
 
 /**
@@ -34,7 +34,8 @@ export function Subtasks({
 }) {
   const { tr, num } = useFmt();
   const toast = useToast();
-  const may = canEditSubtasks(user, project, task);
+  const closed = stepsClosed(project, task);
+  const may = canEditSubtasks(user, project, task) && !closed;
   const [flip, setFlip] = useState<Record<number, boolean>>({});
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -125,6 +126,9 @@ export function Subtasks({
         </ul>
       )}
       {pager}
+      {closed && list.length > 0 && (
+        <p className="st-closed">{tr("المهمة مغلقة، فمهامها الفرعية مقفلة. أعدها إلى العمل لتغييرها.", "The task is closed, so its sub-tasks are locked. Reopen it to change them.")}</p>
+      )}
       {may && list.length < LIMITS.subtasks && (
         <form className="st-add" onSubmit={add}>
           <input

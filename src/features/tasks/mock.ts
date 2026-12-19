@@ -10,7 +10,7 @@ import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canSeeProject } from "@/shared/lib/access";
 import type { TasksApi } from "./api";
-import { canAddTasks, canApprove, canBringIntoProject, canComment, canEditSubtasks, canEditTask, canManageEpics, canManageTasks, cleanHelpers, defaultStart, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
+import { canAddTasks, canApprove, canBringIntoProject, canComment, canEditSubtasks, canEditTask, canManageEpics, canManageTasks, cleanHelpers, defaultStart, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, stepsClosed, waitingOn } from "./rules";
 import type { Epic, EpicInput, EpicPatch, Subtask, Task, TaskEvent, TaskPatch } from "./types";
 
 const data = getDb;
@@ -92,11 +92,13 @@ const approversOf = (project: Project) => data().users.filter((u) => u.active &&
 export const tasksMock: TasksApi = {
   async tasks(projectId) {
     projectFor(currentUser(), projectId);
+    settleFinished();
     return wait(data().tasks.filter((t) => t.project_id === projectId));
   },
 
   async myTasks() {
     const user = currentUser();
+    settleFinished();
     const db = data();
     const visible = new Set(db.projects.filter((p) => canSeeProject(user, p)).map((p) => p.id));
     // Theirs, and the ones they take part in.
@@ -104,6 +106,7 @@ export const tasksMock: TasksApi = {
   },
 
   async task(id) {
+    settleFinished();
     return wait(taskFor(currentUser(), id).task);
   },
 
@@ -287,6 +290,7 @@ export const tasksMock: TasksApi = {
     task.moved_at = nowIso();
     task.moved_by = user.id;
     if (target.tone === "done") {
+      finishSteps(task, user.id);
       // Someone who may approve moved it to done: that is the approval (a pending request is answered too).
       task.approval = {
         state: "approved",
@@ -357,6 +361,7 @@ export const tasksMock: TasksApi = {
       task.moved_at = nowIso();
       task.moved_by = user.id;
       task.blocked_reason = undefined;
+      finishSteps(task, user.id);
     } else {
       // Sent back: the task returns to where it was asked from (the brief: back to review or testing).
       a.state = "rejected";
@@ -514,6 +519,7 @@ export const tasksMock: TasksApi = {
 
   async subtasks(taskId) {
     taskFor(currentUser(), taskId);
+    settleFinished();
     return wait(inOrder(data().subtasks.filter((s) => s.task_id === taskId)));
   },
 
@@ -521,6 +527,7 @@ export const tasksMock: TasksApi = {
     const user = currentUser();
     const { task, project } = taskFor(user, taskId);
     if (!canEditSubtasks(user, project, task)) return fail(403, "FORBIDDEN", "يضيف الخطوات من يعمل على المهمة أو يديرها.", "Steps are added by the people on the task or who manage it.");
+    stepsOpen(project, task);
     const db = data();
     const mine = db.subtasks.filter((s) => s.task_id === taskId);
     if (mine.length >= LIMITS.subtasks) invalid("title", `للمهمة ${LIMITS.subtasks} مهمة فرعية على الأكثر.`, `A task has at most ${LIMITS.subtasks} sub-tasks.`);
@@ -546,6 +553,7 @@ export const tasksMock: TasksApi = {
     const user = currentUser();
     const { sub, task, project } = subtaskFor(user, id);
     if (!canEditSubtasks(user, project, task)) return fail(403, "FORBIDDEN", "يغيّر الخطوات من يعمل على المهمة أو يديرها.", "Steps are changed by the people on the task or who manage it.");
+    stepsOpen(project, task);
     if (patch.title !== undefined) sub.title = checkSubtaskTitle(patch.title);
     if (patch.assignee_id !== undefined) {
       if (patch.assignee_id === null) delete sub.assignee_id;
@@ -571,6 +579,7 @@ export const tasksMock: TasksApi = {
     const user = currentUser();
     const { sub, task, project } = subtaskFor(user, id);
     if (!canEditSubtasks(user, project, task)) return fail(403, "FORBIDDEN", "يحذف الخطوات من يعمل على المهمة أو يديرها.", "Steps are removed by the people on the task or who manage it.");
+    stepsOpen(project, task);
     const db = data();
     db.subtasks = db.subtasks.filter((s) => s.id !== sub.id);
     recount(task);
@@ -624,6 +633,35 @@ function checkSubtaskTitle(raw: string) {
 /** A sub-task's person: someone in the project (its manager or a member). */
 function checkSubtaskPerson(project: Project, id: number) {
   if (id !== project.pm_id && !project.member_ids.includes(id)) invalid("assignee_id", "اختر من أعضاء المشروع.", "Choose someone in the project.");
+}
+
+/** A finished task: every step it still had open is done now, by the person who finished it. */
+function finishSteps(task: Task, by: number) {
+  let changed = false;
+  for (const sub of data().subtasks) {
+    if (sub.task_id !== task.id || sub.done) continue;
+    Object.assign(sub, { done: true, done_by: by, done_at: nowIso() });
+    changed = true;
+  }
+  if (changed) recount(task);
+  return changed;
+}
+
+/** Demo data saved before 19 December 2026 can hold finished tasks with open steps: they are put right when read. */
+function settleFinished() {
+  const db = data();
+  let changed = false;
+  for (const task of db.tasks) {
+    if (task.subtasks_done >= task.subtasks_total) continue;
+    const project = db.projects.find((p) => p.id === task.project_id);
+    if (project && statusOf(project, task.status)?.tone === "done") changed = finishSteps(task, task.moved_by ?? task.created_by ?? project.pm_id) || changed;
+  }
+  if (changed) commit();
+}
+
+/** No change to the steps of a finished or cancelled task. */
+function stepsOpen(project: Project, task: Task) {
+  if (stepsClosed(project, task)) fail(409, "BAD_STATE", "المهمة مغلقة، فمهامها الفرعية مقفلة. أعدها إلى العمل لتغييرها.", "The task is closed, so its sub-tasks are locked. Reopen it to change them.");
 }
 
 /** The task's counts follow its sub-tasks (the board's "2/5"). */

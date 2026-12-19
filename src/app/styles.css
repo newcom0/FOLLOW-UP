@@ -6270,3 +6270,109 @@ a.cb-card:hover {
     animation: none;
   }
 }
+
+/* Dropdowns in the site's own look (Yasser, 19 December 2026: "in drop down, make it suit our website"). Browsers that
+   can style a real <select> (Chrome 135+: appearance base-select) draw its list as one of our menus: a solid card with
+   rounded rows, the hovered row lit, the chosen one in the accent with a tick. It stays a real <select>, so the
+   keyboard, screen readers and forms work as before; other browsers keep their own list. The menus drawn as a dot or
+   a face (.tl-*, .ob-move) set their own look and are left as they are. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+  select::picker-icon {
+    content: "";
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    margin-inline-start: auto;
+    /* Physical sides: the arrow points down in both reading directions. */
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.18s ease;
+  }
+  select:open::picker-icon {
+    transform: translateY(2px) rotate(225deg);
+  }
+  ::picker(select) {
+    margin-block: 6px;
+    padding: 0.3rem;
+    min-inline-size: anchor-size(inline);
+    max-block-size: min(20rem, 60dvh);
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--pop);
+    color: var(--text);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
+      0 18px 44px -14px rgb(0 0 0 / 0.75),
+      0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+    scrollbar-width: thin;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-block-size: 2.5rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    color: var(--text);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--chip);
+    outline: none;
+  }
+  select option:checked {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  select option:disabled {
+    color: var(--faint);
+    cursor: default;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--accent);
+    font-size: 0.8rem;
+  }
+  select optgroup {
+    padding-block-start: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  select optgroup option {
+    font-weight: 400;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  select::picker-icon {
+    transition: none;
+  }
+}
+
+/* A closed task's note under its locked sub-tasks. */
+.st-closed {
+  margin-block-start: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}

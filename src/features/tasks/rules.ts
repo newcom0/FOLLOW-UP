@@ -110,6 +110,16 @@ export function statusOf(project: Pick<Project, "statuses">, key: string): TaskS
 }
 
 /**
+ * A finished or cancelled task's sub-tasks are closed: no ticking, adding or removing until the task is opened again
+ * (Yasser, 19 December 2026: a task showed "complete" with 1 of 4 steps done and its steps could still be unticked).
+ * Finishing a task finishes all its steps (the server does it with the move).
+ */
+export function stepsClosed(project: Pick<Project, "statuses">, task: Pick<Task, "status">) {
+  const tone = statusOf(project, task.status)?.tone;
+  return tone === "done" || tone === "cancelled";
+}
+
+/**
  * What happens when `user` moves `task` to `to`:
  * - "forbidden": they may not move this task;
  * - "same": it is already there;

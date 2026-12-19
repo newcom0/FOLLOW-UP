@@ -2486,3 +2486,12 @@ Rules (422 on the field named, like the other forms):
 - 404 for a track or sub-task in a project the person can't see; 403 for someone who may not change it.
 - The live updates (§25) should announce a changed track or sub-task like a changed task, so open screens refresh.
 - No history lines are needed for tracks or sub-tasks yet (a task changing track is not written in its history).
+
+### 28.1 A closed task's sub-tasks (19 December 2026)
+
+- Moving a task to a status with tone `done` (directly, or by approving its completion with `decideCompletion`) marks
+  **every** sub-task of the task done in the same change (`done: true`, `done_by` = the person who finished the task,
+  `done_at` = now), and the task's `subtasks_done` equals `subtasks_total` in the response.
+- While a task's status has tone `done` or `cancelled`, `POST /tasks/{id}/subtasks`, `PATCH /subtasks/{id}` and
+  `DELETE /subtasks/{id}` answer **409** `BAD_STATE` ("the task is closed; reopen it to change its sub-tasks").
+  Moving the task back to an open status opens its sub-tasks again (their ticks stay as they were).
