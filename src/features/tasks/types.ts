@@ -9,6 +9,8 @@ export interface Task {
   project_id: number;
   phase_id?: number;
   sprint_id?: number;
+  /** The track (محور, an epic) the task belongs to: one of its project's tracks, or none. */
+  epic_id?: number;
   title: string;
   description: string;
   /** The tasks (same project) this one waits for (the brief: task dependencies). It can't be done before them. */
@@ -138,6 +140,8 @@ export interface TaskInput {
   sprint_id?: number;
   /** One of the project's phases, when the project uses phases. */
   phase_id?: number;
+  /** One of the project's tracks. */
+  epic_id?: number;
   /** The first status of the project when left out. */
   status?: string;
 }
@@ -152,6 +156,8 @@ export type TaskPatch = Partial<Pick<Task, "title" | "description" | "priority" 
   helper_ids?: number[];
   /** `null` takes the task out of its phase. */
   phase_id?: number | null;
+  /** `null` takes the task out of its track. */
+  epic_id?: number | null;
   due_note?: string;
 };
 
@@ -166,4 +172,76 @@ export interface TaskMove {
 export interface MoveResult {
   task: Task;
   outcome: "moved" | "approval_requested";
+}
+
+/**
+ * A track (محور; Yasser, 19 December 2026: "when I press a project I see the epics… information on hover… enter the
+ * epic and you see its tasks and sub-tasks"): one big area of a project's work, like a Jira epic. A project has any
+ * number of tracks; a task belongs to one or none. The track's progress is counted from its tasks.
+ */
+export interface Epic {
+  id: number;
+  project_id: number;
+  /** A short code people can say and search: "TRK-3". */
+  code: string;
+  title: string;
+  description: string;
+  /** Its colour on the galaxy: 0–5, one of the six planet colours. */
+  tone: number;
+  /** The person who answers for it. */
+  owner_id?: number;
+  start?: string;
+  due?: string;
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A new track. */
+export interface EpicInput {
+  title: string;
+  description?: string;
+  tone?: number;
+  owner_id?: number;
+  start?: string;
+  due?: string;
+}
+
+/** Fields that can be changed on a track. `null` clears the owner or a day. */
+export type EpicPatch = Partial<Pick<Epic, "title" | "description" | "tone">> & {
+  owner_id?: number | null;
+  start?: string | null;
+  due?: string | null;
+};
+
+/**
+ * A sub-task: one small step of a task, ticked when done. The task's `subtasks_done` / `subtasks_total` are counted
+ * from them by the server.
+ */
+export interface Subtask {
+  id: number;
+  task_id: number;
+  title: string;
+  done: boolean;
+  /** Who does this step, when it is not the task's own person. */
+  assignee_id?: number;
+  /** Its place in the task's list (smaller first). */
+  position: number;
+  created_by: number;
+  created_at: string;
+  done_by?: number;
+  done_at?: string;
+}
+
+/** A new sub-task. */
+export interface SubtaskInput {
+  title: string;
+  assignee_id?: number;
+}
+
+/** Fields that can be changed on a sub-task. `null` takes it off its person. */
+export interface SubtaskPatch {
+  title?: string;
+  done?: boolean;
+  assignee_id?: number | null;
 }

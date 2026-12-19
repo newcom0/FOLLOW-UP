@@ -18,11 +18,12 @@ import { ApprovalBanner } from "../components/approval-banner";
 import { Comments } from "../components/comments";
 import { Dependencies } from "../components/dependencies";
 import { History } from "../components/history";
+import { Subtasks } from "../components/subtasks";
 import { TaskForm } from "../components/task-form";
 import { hasMoved, movedAt } from "../rules";
 import { useMoveTask } from "../hooks/use-move-task";
 import { canApprove, canComment, canEditTask, canMoveTask, statusOf } from "../rules";
-import type { Task, TaskComment, TaskEvent } from "../types";
+import type { Epic, Subtask, Task, TaskComment, TaskEvent } from "../types";
 import { boardHref } from "@/shared/lib/board-link";
 
 interface Loaded {
@@ -34,6 +35,9 @@ interface Loaded {
   history: TaskEvent[];
   /** Every task of the project (for dependencies). */
   projectTasks: Task[];
+  /** Its sub-tasks and the project's tracks; null when the server doesn't keep them yet. */
+  subtasks: Subtask[] | null;
+  epics: Epic[] | null;
 }
 
 /** The bugs about the task: from the bugs feature through app/ (bugs build on tasks, so this feature can't import them). */
@@ -45,15 +49,17 @@ export function TaskPage({ bugs }: { bugs?: BugsSlot } = {}) {
   const load = useLoad<Loaded>(async () => {
     // The task first: it says which project to load.
     const task = await tasksApi.task(id);
-    const [project, users, sprints, comments, history, projectTasks] = await Promise.all([
+    const [project, users, sprints, comments, history, projectTasks, subtasks, epics] = await Promise.all([
       projectsApi.project(task.project_id),
       authApi.users(),
       projectsApi.sprints(task.project_id),
       tasksApi.comments(id),
       tasksApi.history(id),
       tasksApi.tasks(task.project_id),
+      tasksApi.subtasks(id).catch(() => null),
+      tasksApi.epics(task.project_id).catch(() => null),
     ]);
-    return { task, project, users, sprints, comments, history, projectTasks };
+    return { task, project, users, sprints, comments, history, projectTasks, subtasks, epics };
   }, [id]);
 
   if (load.state.status === "loading") {
@@ -72,7 +78,7 @@ export function TaskPage({ bugs }: { bugs?: BugsSlot } = {}) {
   return <TaskView {...load.state.data} reload={load.reload} bugs={bugs} />;
 }
 
-function TaskView({ task, project, users, sprints, comments, history, projectTasks, reload, bugs }: Loaded & { reload: () => void; bugs?: BugsSlot }) {
+function TaskView({ task, project, users, sprints, comments, history, projectTasks, subtasks, epics, reload, bugs }: Loaded & { reload: () => void; bugs?: BugsSlot }) {
   const fmt = useFmt();
   const { tr, lang, day, due } = fmt;
   const user = useUser();
@@ -154,6 +160,18 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
               <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>
             )}
           </section>
+
+          {subtasks && (
+            <div className="rounded-xl border border-line bg-card p-4">
+              {epics && task.epic_id && epics.some((e) => e.id === task.epic_id) && (
+                <p className="mb-3 text-xs text-muted">
+                  {tr("المحور: ", "Track: ")}
+                  <b className="text-text">{epics.find((e) => e.id === task.epic_id)!.title}</b>
+                </p>
+              )}
+              <Subtasks task={task} project={project} user={user} users={users} list={subtasks} onChanged={reload} />
+            </div>
+          )}
 
           <Dependencies task={task} project={project} tasks={projectTasks} canEdit={canEditTask(user, project, task)} onSaved={reload} />
 
@@ -327,6 +345,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
         members={users}
         sprints={sprints}
         task={task}
+        epics={epics ?? undefined}
       />
     </div>
   );

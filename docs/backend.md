@@ -2448,3 +2448,41 @@ follow the person to other devices later, a `hidden` flag with `POST /notificati
 
 **The task history as a timeline (19 December 2026, TSK-1151):** the site only draws `GET /tasks/:id/history`
 differently. Nothing new on the server.
+
+## 28. Tracks (epics) and sub-tasks (19 December 2026)
+
+A project now has three levels of work: **track → task → sub-task**. A *track* (محور, "Track" in English; `epic` in the
+API, the word you know from Jira) is one big area of a project's work. A task belongs to one track or none. A
+*sub-task* is one small step of a task, ticked when done. The site works with them today on the demo data
+(`src/features/tasks/mock.ts` is the reference); against a server without these endpoints it falls back to the old
+view (status groups, sub-task counts only), so nothing breaks before you add them.
+
+**Track** `Epic`: `{id, project_id, code ("TRK-n"), title, description, tone (0–5, its planet colour), owner_id?,
+start?, due?, created_by, created_at, updated_at}`.
+**Sub-task** `Subtask`: `{id, task_id, title, done, assignee_id?, position, created_by, created_at, done_by?, done_at?}`.
+**Task**: new optional `epic_id` (on `GET`, `POST /projects/:id/tasks`, and `PATCH /tasks/:id`, where `null` takes the
+task out of its track).
+
+| Method | Path | Who | Body → answer |
+|---|---|---|---|
+| `GET` | `/projects/:id/epics` | anyone who sees the project | → `Epic[]`, in the order they were made |
+| `POST` | `/projects/:id/epics` | the project's PM, `ceo`, `monitor`, a `lead` in it (= who manages its tasks) | `{title, description?, tone?, owner_id?, start?, due?}` → `Epic` (201) |
+| `PATCH` | `/epics/:id` | same | any of those fields; `null` clears `owner_id`, `start`, `due` → `Epic` |
+| `DELETE` | `/epics/:id` | same | → 204. Its tasks **stay**, with `epic_id` removed |
+| `GET` | `/projects/:id/subtasks` | anyone who sees the project | → every sub-task of the project's tasks, by `task_id` then `position` (one call for the project's view) |
+| `GET` | `/tasks/:id/subtasks` | anyone who sees the task | → `Subtask[]` by `position` |
+| `POST` | `/tasks/:id/subtasks` | who may edit the task **or is on it** (assignee, participants) | `{title, assignee_id?}` → `Subtask` (201), placed last |
+| `PATCH` | `/subtasks/:id` | same | `{title?, done?, assignee_id? (null = none)}` → `Subtask` |
+| `DELETE` | `/subtasks/:id` | same | → 204 |
+
+Rules (422 on the field named, like the other forms):
+- Track `title` trimmed, not empty, ≤ 80 letters; at most 30 tracks per project. `tone` an integer 0–5 (default: the
+  next colour). `owner_id` someone active in the project (its PM or a member), not the admin. `due` not before `start`.
+- A task's `epic_id` must be a track **of the same project** (422 on `epic_id`).
+- Sub-task `title` trimmed, not empty, ≤ 160 letters; at most 30 per task. `assignee_id` someone in the project.
+- Ticking (`done: true`) sets `done_by` (the person) and `done_at` (now); unticking clears both.
+- **The task's `subtasks_done` / `subtasks_total` are counted from its sub-tasks** after every add, tick, untick and
+  delete (the board's "2/5" and the reports use them), and the task's `updated_at` moves.
+- 404 for a track or sub-task in a project the person can't see; 403 for someone who may not change it.
+- The live updates (§25) should announce a changed track or sub-task like a changed task, so open screens refresh.
+- No history lines are needed for tracks or sub-tasks yet (a task changing track is not written in its history).

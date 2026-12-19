@@ -10,7 +10,7 @@ import { useUser } from "@/shared/lib/session";
 import { tasksApi } from "../api";
 import { canBringIntoProject, cleanHelpers, defaultStart, LIMITS } from "../rules";
 import { HelperFaces } from "./helper-faces";
-import type { Task, TaskPatch } from "../types";
+import type { Epic, Task, TaskPatch } from "../types";
 import { today } from "@/shared/lib/utils";
 
 interface Values {
@@ -26,10 +26,11 @@ interface Values {
   due_note: string;
   sprint_id: string;
   phase_id: string;
+  epic_id: string;
   status: string;
 }
 
-const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint): Values => ({
+const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint, epicId?: number): Values => ({
   title: t?.title ?? "",
   description: t?.description ?? "",
   assignee_id: t?.assignee_id ? String(t.assignee_id) : "",
@@ -42,6 +43,7 @@ const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint): Value
   due_note: "",
   sprint_id: t ? (t.sprint_id ? String(t.sprint_id) : "") : sprint ? String(sprint.id) : "",
   phase_id: t?.phase_id ? String(t.phase_id) : "",
+  epic_id: t ? (t.epic_id ? String(t.epic_id) : "") : epicId ? String(epicId) : "",
   status: t?.status ?? project.statuses[0].key,
 });
 
@@ -58,6 +60,8 @@ export function TaskForm({
   sprints,
   task,
   title: startTitle,
+  epics,
+  epicId,
 }: {
   open: boolean;
   onClose: () => void;
@@ -69,6 +73,10 @@ export function TaskForm({
   task?: Task;
   /** A new task's title, already typed (the board's quick add). */
   title?: string;
+  /** The project's tracks (محاور), for the "Track" field; left out where tracks are not loaded. */
+  epics?: Epic[];
+  /** A new task's track, already chosen (added from inside a track). */
+  epicId?: number;
 }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
@@ -78,7 +86,7 @@ export function TaskForm({
   // Only open sprints take tasks. A task in an ended sprint stays there (the field is then shown but locked).
   const inClosed = sprints.find((s) => s.id === task?.sprint_id && isClosed(s));
   const sprintChoices = inClosed ? [inClosed] : sprints.filter((s) => !isClosed(s));
-  const begin = () => ({ ...fromTask(task, project, current), ...(!task && startTitle ? { title: startTitle } : {}) });
+  const begin = () => ({ ...fromTask(task, project, current, epicId), ...(!task && startTitle ? { title: startTitle } : {}) });
   const [v, setV] = useState<Values>(begin);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
@@ -146,6 +154,7 @@ export function TaskForm({
           // "" = out of its sprint (back to the backlog); a task in an ended sprint isn't sent (it can't move).
           sprint_id: inClosed || !project.uses_sprints ? undefined : v.sprint_id ? Number(v.sprint_id) : null,
           phase_id: project.phases.length ? (v.phase_id ? Number(v.phase_id) : null) : undefined,
+          epic_id: epics?.length ? (v.epic_id ? Number(v.epic_id) : null) : undefined,
         };
         saved = await tasksApi.updateTask(task.id, patch);
       } else {
@@ -159,6 +168,7 @@ export function TaskForm({
           due: dueDay || undefined,
           sprint_id: v.sprint_id ? Number(v.sprint_id) : undefined,
           phase_id: v.phase_id ? Number(v.phase_id) : undefined,
+          ...(v.epic_id ? { epic_id: Number(v.epic_id) } : {}),
           status: v.status,
         });
       }
@@ -313,6 +323,19 @@ export function TaskForm({
             min={v.start || undefined}
             error={errors.due}
           />
+
+          {!!epics?.length && (
+            <Field label={tr("المحور", "Track")} htmlFor="task-epic" error={errors.epic_id}>
+              <Select id="task-epic" value={v.epic_id} invalid={!!errors.epic_id} onChange={(e) => set("epic_id", e.target.value)}>
+                <option value="">{tr("بلا محور", "No track")}</option>
+                {epics.map((ep) => (
+                  <option key={ep.id} value={ep.id}>
+                    {ep.code} · {ep.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
 
           {project.phases.length > 0 && (
             <Field label={tr("المرحلة", "Phase")} htmlFor="task-phase" error={errors.phase_id}>

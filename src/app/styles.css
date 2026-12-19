@@ -5184,3 +5184,780 @@ a.cb-card:hover {
   background: color-mix(in srgb, var(--on-accent) 14%, transparent);
   font-weight: 700;
 }
+
+/* ── The project's tracks (محاور, the epics; features/tasks/components/epic-sky.tsx, epic-stage.tsx) ──────────────
+   Track → task → sub-task (Yasser, 19 December 2026). The project (or the entered track) is the orb in the middle; its
+   tracks (or its tasks) are planets round it on a dotted orbit, each with a ring of how much is done; a task's sub-tasks
+   are its moons, lit when ticked. Pointing at a planet shows its card. On a phone the planets line up as rows with their
+   card showing; from 1024 px they sit on the orbit; from 1280 px a track's panel stands beside it. */
+.ep {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.ep-sky {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ep-lines {
+  display: none;
+}
+.ep-orbit {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line-strong) 55%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
+}
+.ep-line {
+  stroke: color-mix(in srgb, var(--accent) 26%, transparent);
+  stroke-width: 1;
+  animation: ep-fade 0.6s ease both;
+  animation-delay: calc(120ms + var(--i) * 60ms);
+}
+.ep-line.is-lit {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+/* The orb in the middle: the ring and the ball share one cell, the name and the numbers under them. */
+.ep-core {
+  display: grid;
+  justify-items: center;
+  align-self: center;
+  gap: 0.2rem;
+  text-align: center;
+}
+.ep-core > .ep-ring,
+.ep-core-ball {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+.ep-core-ball {
+  display: grid;
+  place-items: center;
+  inline-size: 84px;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--ep, var(--accent)) 35%, #fff), var(--ep, var(--accent)) 50%, color-mix(in srgb, var(--ep, var(--accent)) 40%, #000) 100%);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--ep, var(--accent)) 12%, transparent),
+    0 0 50px -4px color-mix(in srgb, var(--ep, var(--accent)) 70%, transparent);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.ep-core.is-epic .ep-core-ball {
+  inline-size: 96px;
+  font-size: 20px;
+}
+.ep-core-name {
+  margin-block-start: 0.35rem;
+  max-inline-size: 220px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ep-core-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* A ring round a planet: a faint track and the done share in the planet's colour. */
+.ep-ring {
+  overflow: visible;
+  pointer-events: none;
+}
+.ep-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line-strong) 60%, transparent);
+  stroke-width: 2;
+}
+.ep-ring-done {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ep, var(--accent)) 60%, transparent));
+}
+
+/* The planets. On a phone: rows (ball, name and numbers), the card under each. */
+.ep-planets {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .ep-planets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ep-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 82%, transparent), color-mix(in srgb, var(--card-2) 90%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
+  animation: ep-pop 0.5s cubic-bezier(0.3, 0.8, 0.3, 1.2) both;
+  animation-delay: calc(150ms + var(--i) * 60ms);
+}
+.ep-planet {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 0.75rem;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 1rem;
+  text-align: start;
+}
+.ep-planet:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ep-ball {
+  position: relative;
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--sz) + 18px);
+  block-size: calc(var(--sz) + 18px);
+}
+.ep-ball > .ep-ring {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.ep-ball > i {
+  inline-size: var(--sz);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--ep) 32%, #fff), var(--ep) 52%, color-mix(in srgb, var(--ep) 38%, #000) 100%);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--ep) 12%, transparent),
+    0 0 34px -8px var(--ep);
+  transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1.3), box-shadow 0.25s ease;
+}
+.ep-planet:hover .ep-ball > i,
+.ep-planet:focus-visible .ep-ball > i {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--ep) 20%, transparent),
+    0 0 46px -6px var(--ep);
+}
+.ep-body.is-loose .ep-ball > i {
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--muted) 30%, var(--card)), var(--card-2) 70%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 50%, transparent);
+  outline: 1.5px dashed color-mix(in srgb, var(--muted) 55%, transparent);
+  outline-offset: 4px;
+}
+.ep-body.is-task .ep-ball > i.is-high {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--danger) 18%, transparent),
+    0 0 30px -8px var(--danger);
+}
+.ep-body.is-lit .ep-ball > i {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+/* A task's sub-tasks as its moons, lit when ticked. */
+.ep-moon {
+  position: absolute;
+  inset-block-start: 50%;
+  left: 50%;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 9999px;
+  transform: translate(calc(-50% + var(--mx)), calc(-50% + var(--my)));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ep) 55%, transparent);
+  background: var(--bg);
+}
+.ep-moon.is-on {
+  background: var(--ep);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ep) 80%, transparent);
+}
+.ep-name {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.ep-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ep-late {
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* A planet's card. On a phone it shows under its row, short; on a computer it opens on hover or keyboard focus. */
+.ep-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0 0.85rem 0.8rem;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ep-card-kicker,
+.ep-card-title,
+.ep-card-hint {
+  display: none;
+}
+.ep-card-kicker {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ep);
+}
+.ep-card-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.ep-card-due.is-late {
+  color: var(--danger);
+}
+.ep-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ep-card-text {
+  overflow: hidden;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.ep-card-bar {
+  display: block;
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--line-strong) 55%, transparent);
+}
+.ep-card-bar > i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--ep);
+  box-shadow: 0 0 8px var(--ep);
+}
+.ep-card-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.ep-card-stats.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ep-card-stats > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.6rem;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--chip) 70%, transparent);
+}
+.ep-card-stats b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ep-card-stats > .is-bad b {
+  color: var(--danger);
+}
+.ep-card-people {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ep-card-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ep-card-owner small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.ep-card-hint {
+  font-size: 11px;
+  color: var(--accent-ink);
+}
+
+.ep-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.ep-add,
+.ep-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent);
+  transition: background 0.15s ease;
+}
+.ep-add {
+  box-shadow: none;
+  outline: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1.5px;
+}
+.ep-add:hover,
+.ep-edit:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ep-edit {
+  align-self: flex-start;
+}
+.ep-empty {
+  margin: 0;
+  padding: 1.5rem 0;
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Inside a track: the way back and where you are. */
+.ep-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.ep-crumb-here {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ep-crumb-here > i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 9999px;
+  background: var(--ep);
+  box-shadow: 0 0 10px var(--ep);
+}
+.ep-crumb-here > b {
+  font-size: 15px;
+  color: var(--text);
+}
+.ep-split {
+  display: grid;
+  gap: 1rem;
+}
+.ep-panel {
+  --ep: var(--lane);
+}
+.ep-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.ep-panel-big {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.ep-panel-big > svg {
+  inline-size: 64px;
+  block-size: 64px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.ep-panel-big > span {
+  display: flex;
+  flex-direction: column;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ep-panel-big b {
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--text);
+}
+.ep-panel-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ep-panel-stats > span {
+  font-size: 11.5px;
+}
+.ep-panel-stats.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ep-panel-stats > span > .size-6 {
+  margin-block-end: 0.15rem;
+}
+.ep-open {
+  margin-inline-start: 0;
+  align-self: flex-start;
+}
+
+/* A track's colour choice (epic-form.tsx). */
+.ep-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.7rem;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ep-swatch > span {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 9999px;
+  background: var(--ep);
+  box-shadow: 0 0 8px var(--ep);
+}
+.ep-swatch.is-on {
+  background: color-mix(in srgb, var(--ep) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--ep);
+}
+.ep-swatch:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A computer: the planets sit on the orbit round the orb; the cards open on hover. */
+@media (min-width: 1024px) {
+  .ep-sky {
+    display: block;
+    block-size: var(--ep-h);
+  }
+  .ep-lines {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    left: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .ep-core {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -62px);
+  }
+  .ep-core.is-epic {
+    transform: translate(-50%, -68px);
+  }
+  .ep-planets {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+  .ep-body {
+    position: absolute;
+    left: calc(50% + var(--x));
+    top: calc(50% + var(--y));
+    inline-size: 190px;
+    transform: translate(-50%, calc(var(--sz) / -2 - 9px));
+    background: none;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+  .ep-body:hover,
+  .ep-body:focus-within {
+    z-index: 10;
+  }
+  .ep-planet {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    text-align: center;
+  }
+  .ep-meta {
+    justify-content: center;
+  }
+  .ep-card {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 0.5rem);
+    inline-size: 290px;
+    padding: 0.9rem 1rem;
+    border-radius: 1rem;
+    text-align: start;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--card) 94%, transparent), color-mix(in srgb, var(--card-2) 97%, transparent));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      inset 0 0 0 1px color-mix(in srgb, var(--ep) 40%, var(--line-strong)),
+      0 24px 50px -20px rgb(0 0 0 / 0.8),
+      0 0 40px -20px var(--ep);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s 0.18s;
+  }
+  .ep-body.is-low .ep-card {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+    transform: translate(-50%, -6px);
+  }
+  .ep-body:hover .ep-card,
+  .ep-planet:focus-visible + .ep-card {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .ep-card-kicker,
+  .ep-card-title,
+  .ep-card-hint {
+    display: flex;
+  }
+  .ep-card-title {
+    display: block;
+  }
+  .ep-foot {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+  }
+  .ep-empty {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(50% + 110px);
+  }
+}
+/* A phone's rows use one planet size for all (the size from the work counts only on the orbit). */
+@media (max-width: 1023px) {
+  .ep-body {
+    --sz: 44px !important;
+  }
+}
+@media (min-width: 1280px) {
+  .ep-split {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  .ep-panel {
+    position: sticky;
+    inset-block-start: 6rem;
+  }
+}
+
+@keyframes ep-pop {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes ep-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A task's sub-tasks as a checklist (features/tasks/components/subtasks.tsx). */
+.st {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.st-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.st-head > b {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.st-bar {
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--line-strong) 55%, transparent);
+}
+.st-bar > i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: inline-size 0.3s ease;
+}
+.st-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline-end: 0.2rem;
+  border-radius: 0.6rem;
+}
+.st-row:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.st-tick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding-inline: 0.4rem;
+  cursor: pointer;
+}
+.st-tick > input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+.st-tick > input:disabled ~ * {
+  cursor: default;
+}
+.st-box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 5px;
+  color: var(--on-accent);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.st-tick > input:checked + .st-box {
+  background: var(--accent);
+  box-shadow: none;
+}
+.st-tick > input:focus-visible + .st-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.st-title {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-row.is-done .st-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.st-del {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 9999px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.st-row:hover .st-del,
+.st-del:focus-visible {
+  opacity: 1;
+}
+.st-del:hover {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+@media (pointer: coarse) {
+  .st-del {
+    opacity: 1;
+  }
+}
+.st-add {
+  display: flex;
+  gap: 0.4rem;
+}
+.st-add > input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.7rem;
+  font-size: 13px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--chip) 80%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.st-add > input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.st-add > button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 0.7rem;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.st-add > button:disabled {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ep-body,
+  .ep-line,
+  .ep-card,
+  .ep-ball > i {
+    animation: none;
+    transition: none;
+  }
+}

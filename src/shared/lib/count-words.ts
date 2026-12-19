@@ -16,6 +16,7 @@ export const W = {
   otherPerson: pair("شخص آخر", "شخصان آخران", "أشخاص آخرون", "شخصاً آخر", ["other person", "other people"]),
   project: pair("مشروع واحد", "مشروعان", "مشاريع", "مشروعاً", ["project", "projects"]),
   task: pair("مهمة واحدة", "مهمتان", "مهام", "مهمة", ["task", "tasks"]),
+  track: pair("محور واحد", "محوران", "محاور", "محوراً", ["track", "tracks"]),
   team: pair("فريق واحد", "فريقان", "فرق", "فريقاً", ["team", "teams"]),
   account: pair("حساب واحد", "حسابان", "حسابات", "حساباً", ["account", "accounts"]),
   employee: pair("موظف واحد", "موظفان", "موظفين", "موظفاً", ["person", "people"]),

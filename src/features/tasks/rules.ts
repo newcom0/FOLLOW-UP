@@ -51,6 +51,22 @@ export function canEditTask(user: User, project: P, task: Pick<Task, "created_by
   return canManageTasks(user, project) || madeTask(user, project, task);
 }
 
+/**
+ * Add, change or remove a project's tracks (محاور): the people who manage its tasks (its manager, the CEO, the
+ * monitoring officer, a team leader in it). Everyone who sees the project sees its tracks.
+ */
+export function canManageEpics(user: User, project: P) {
+  return canManageTasks(user, project);
+}
+
+/**
+ * Add, tick, change or remove a task's sub-tasks: whoever may edit the task (its managers and the person who made it)
+ * and the people on it (the main person and the participants), who do the steps.
+ */
+export function canEditSubtasks(user: User, project: P, task: Pick<Task, "created_by" | "assignee_id" | "helper_ids">) {
+  return canEditTask(user, project, task) || isOnTask(user.id, task);
+}
+
 /** Cancel a task, or bring a cancelled one back: the people who manage the project's tasks, and the person who made it. */
 export function canCancelTask(user: User, project: P, task?: Pick<Task, "created_by">) {
   return canManageTasks(user, project) || madeTask(user, project, task);
@@ -241,6 +257,12 @@ export const LIMITS = {
   dependencies: 10,
   /** Participants on one task, besides the main person. */
   helpers: 8,
+  /** A track's title, and how many tracks one project may have. */
+  epicTitle: 80,
+  epics: 30,
+  /** A sub-task's title, and how many sub-tasks one task may have. */
+  subtaskTitle: 160,
+  subtasks: 30,
 };
 
 type Dep = Pick<Task, "id" | "status" | "depends_on">;

@@ -4,15 +4,20 @@ import { authApi } from "@/features/auth";
 import { PROJECT_STATE, projectsApi } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
+import { useQueryParam } from "@/shared/lib/query-param";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
 import { Button, ButtonLink, ErrorBox, LoadingBlock, Pill, Skeleton, type MoonSpot } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { useMoveTask } from "../hooks/use-move-task";
-import { canAddTasks } from "../rules";
+import { NO_EPIC } from "../epics";
+import { canAddTasks, canManageEpics } from "../rules";
 import type { Project, Sprint } from "@/features/projects";
 import type { User } from "@/shared/api/types";
-import type { Task } from "../types";
+import type { Epic, Subtask, Task } from "../types";
+import { EpicForm } from "./epic-form";
+import { EpicSky } from "./epic-sky";
+import { EpicStage } from "./epic-stage";
 import { LIST_GROUPS, type ListGroup } from "./task-list";
 import { TaskForm } from "./task-form";
 import { TaskOrbit } from "./task-orbit";
@@ -27,7 +32,20 @@ import { TaskOrbit } from "./task-orbit";
  */
 export function ProjectOrbitStage({ id, from, onClose }: { id: number; from?: MoonSpot; onClose: () => void }) {
   const { tr } = useFmt();
-  const load = useLoad(() => Promise.all([projectsApi.project(id), tasksApi.tasks(id), authApi.users(), projectsApi.sprints(id)]), [id]);
+  // The tracks and sub-tasks are new (19 December 2026): a server that doesn't keep them yet gives null, and the
+  // project then opens on its status groups as before.
+  const load = useLoad(
+    () =>
+      Promise.all([
+        projectsApi.project(id),
+        tasksApi.tasks(id),
+        authApi.users(),
+        projectsApi.sprints(id),
+        tasksApi.epics(id).catch(() => null),
+        tasksApi.projectSubtasks(id).catch(() => null),
+      ]),
+    [id],
+  );
 
   // The galaxy dives into the pressed moon while the project is open, and comes back out when it closes.
   useLayoutEffect(() => {
@@ -73,8 +91,8 @@ export function ProjectOrbitStage({ id, from, onClose }: { id: number; from?: Mo
         <ErrorBox error={load.state.error} onRetry={load.reload} />
       </section>
     );
-  const [project, tasks, users, sprints] = load.state.data;
-  return <Stage project={project} tasks={tasks} users={users} sprints={sprints} reload={load.reload} back={back} from={from} />;
+  const [project, tasks, users, sprints, epics, subtasks] = load.state.data;
+  return <Stage project={project} tasks={tasks} users={users} sprints={sprints} epics={epics} subtasks={subtasks} reload={load.reload} back={back} from={from} />;
 }
 
 function Stage({
@@ -82,6 +100,8 @@ function Stage({
   tasks,
   users,
   sprints,
+  epics,
+  subtasks,
   reload,
   back,
   from,
@@ -90,6 +110,9 @@ function Stage({
   tasks: Task[];
   users: User[];
   sprints: Sprint[];
+  /** null: the server doesn't keep tracks yet. */
+  epics: Epic[] | null;
+  subtasks: Subtask[] | null;
   reload: () => void;
   back: React.ReactNode;
   from?: MoonSpot;
@@ -97,14 +120,22 @@ function Stage({
   const { tr, lang } = useFmt();
   const user = useUser();
   const { move, dialog } = useMoveTask(user, project, reload);
-  const [group, setGroup] = useState<ListGroup>("status");
+  // What the project shows: its tracks (the first level, when the server keeps them) or its tasks grouped.
+  const [group, setGroup] = useState<"epics" | ListGroup>(epics ? "epics" : "status");
+  // The track entered, in the address (?track=3; 0 = the tasks in none), so the back arrow comes out of it.
+  const trackKeys = ["", String(NO_EPIC), ...(epics ?? []).map((e) => String(e.id))];
+  const [track, setTrack] = useQueryParam("track", "", trackKeys);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [addEpic, setAddEpic] = useState<number | undefined>(undefined);
+  const [epicForm, setEpicForm] = useState<{ epic?: Epic } | null>(null);
+  const mayEpics = !!epics && canManageEpics(user, project);
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
   const state = PROJECT_STATE[project.state];
   const mayAdd = canAddTasks(user, project);
-  const add = (title: string) => {
+  const add = (title: string, epicId?: number) => {
     setNewTitle(title);
+    setAddEpic(epicId);
     setAdding(true);
   };
 
@@ -120,7 +151,8 @@ function Stage({
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
 
-  const GROUP_LABEL: Record<ListGroup, [string, string]> = { status: ["الحالة", "Status"], person: ["الشخص", "Person"], phase: ["المرحلة", "Phase"] };
+  const GROUP_LABEL: Record<"epics" | ListGroup, [string, string]> = { epics: ["المحاور", "Tracks"], status: ["الحالة", "Status"], person: ["الشخص", "Person"], phase: ["المرحلة", "Phase"] };
+  const views: ("epics" | ListGroup)[] = epics ? ["epics", ...LIST_GROUPS] : [...LIST_GROUPS];
 
   return (
     <section ref={box} className="pos" aria-labelledby="pos-title">
@@ -139,8 +171,17 @@ function Stage({
         </div>
         <div className="pos-tools">
           <div role="group" aria-label={tr("جمّع المهام حسب", "Group the tasks by")} className="pos-seg">
-            {LIST_GROUPS.map((g) => (
-              <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)} className={cn(group === g && "is-on")}>
+            {views.map((g) => (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={group === g}
+                onClick={() => {
+                  setGroup(g);
+                  if (track) setTrack("");
+                }}
+                className={cn(group === g && "is-on")}
+              >
                 {tr(...GROUP_LABEL[g])}
               </button>
             ))}
@@ -158,17 +199,56 @@ function Stage({
         </div>
       </header>
 
-      <TaskOrbit
-        project={project}
-        tasks={tasks}
-        allTasks={tasks}
-        users={users}
-        user={user}
-        today={todayIso()}
-        group={group}
-        onMove={move}
-        onAdd={mayAdd ? add : undefined}
-      />
+      {group === "epics" && epics ? (
+        track ? (
+          <EpicStage
+            key={track}
+            epicKey={Number(track)}
+            epics={epics}
+            project={project}
+            tasks={tasks}
+            subtasks={subtasks}
+            users={users}
+            user={user}
+            today={todayIso()}
+            onBack={() => setTrack("")}
+            onEdit={mayEpics ? (epic) => setEpicForm({ epic }) : undefined}
+            onAddTask={mayAdd ? (key) => add("", key === NO_EPIC ? undefined : key) : undefined}
+            onChanged={reload}
+          />
+        ) : (
+          <EpicSky project={project} epics={epics} tasks={tasks} users={users} today={todayIso()} onOpen={(key) => setTrack(String(key))} onAdd={mayEpics ? () => setEpicForm({}) : undefined} />
+        )
+      ) : (
+        <TaskOrbit
+          project={project}
+          tasks={tasks}
+          allTasks={tasks}
+          users={users}
+          user={user}
+          today={todayIso()}
+          group={group === "epics" ? "status" : group}
+          onMove={move}
+          onAdd={mayAdd ? (title) => add(title) : undefined}
+        />
+      )}
+
+      {epicForm && epics && (
+        <EpicForm
+          key={epicForm.epic?.id ?? "new"}
+          open
+          onClose={() => setEpicForm(null)}
+          onSaved={(saved) => {
+            setEpicForm(null);
+            if (!saved) setTrack("");
+            reload();
+          }}
+          project={project}
+          users={users}
+          epic={epicForm.epic}
+          count={epics.length}
+        />
+      )}
 
       {dialog}
       <TaskForm
@@ -182,6 +262,8 @@ function Stage({
         members={users}
         sprints={sprints}
         title={newTitle}
+        epics={epics ?? undefined}
+        epicId={addEpic}
       />
     </section>
   );

@@ -14,7 +14,7 @@ import type { MonitorNote } from "@/features/monitoring";
 import type { Notification, NotificationPrefs } from "@/features/notifications";
 import type { Project, ProjectEvent, ProjectNote, ProjectTemplate, Sprint } from "@/features/projects";
 import type { Rating } from "@/features/ratings";
-import type { Task, TaskComment, TaskEvent } from "@/features/tasks";
+import type { Epic, Subtask, Task, TaskComment, TaskEvent } from "@/features/tasks";
 import type { Priority, TaskStatus, Team, User } from "@/shared/api/types";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { daysBetween, today } from "@/shared/lib/utils";
@@ -106,6 +106,9 @@ export interface MockDb {
   projects: Project[];
   sprints: Sprint[];
   tasks: Task[];
+  /** Each project's tracks (محاور, the epics) and every task's sub-tasks. */
+  epics: Epic[];
+  subtasks: Subtask[];
   comments: TaskComment[];
   events: TaskEvent[];
   /** Each project's history (setup changes). */
@@ -189,6 +192,7 @@ export interface MockDb {
     attachment: number; announcement: number; bug: number; bug_event: number; direct: number; group: number; message: number; template: number; review: number; audit: number; team: number;
     note: number; advanced_change: number; rating: number; server: number; category: number; channel: number; role: number; request: number; server_audit: number; emoji: number;
     broadcast: number;
+    epic: number; subtask: number;
   };
 }
 
@@ -328,6 +332,53 @@ export function seed(now = new Date()): MockDb {
     "TSK-092": 3,
   };
   for (const t of tasks) if (PHASE_OF[t.code]) t.phase_id = PHASE_OF[t.code];
+
+  // The tracks (محاور, the epics; 19 December 2026): the big areas of each project's work, and the tasks in each.
+  const epics: Epic[] = [
+    { id: 1, project_id: 1, code: "TRK-1", title: "الحجز والدخول", description: "كل ما يمرّ به العميل من الدخول إلى تأكيد موعده.", tone: 0, owner_id: 5, start: d(-30), due: d(10) },
+    { id: 2, project_id: 1, code: "TRK-2", title: "لوحة الموظفين", description: "لوحة المهام والإعلانات والتنبيهات التي يعمل منها الفريق كل يوم.", tone: 2, owner_id: 4, start: d(-25), due: d(15) },
+    { id: 3, project_id: 1, code: "TRK-3", title: "الأمان والجودة", description: "الأدوار والصلاحيات وسجل العمليات والاختبار الآلي.", tone: 4, owner_id: 6, start: d(-40), due: d(20) },
+    { id: 4, project_id: 1, code: "TRK-4", title: "التكامل مع الأدوات", description: "ربط المنصة بـ GitHub وأدوات الفريق الأخرى.", tone: 1, owner_id: 4, due: d(25) },
+    { id: 5, project_id: 2, code: "TRK-5", title: "الطلبات في الميدان", description: "تسجيل الطلب من عند العميل، ولو بلا إنترنت.", tone: 3, owner_id: 6, start: d(-15), due: d(14) },
+    { id: 6, project_id: 2, code: "TRK-6", title: "الزيارات والخرائط", description: "خطّ سير المندوب وزياراته وتقاريرها.", tone: 5, owner_id: 4, due: d(25) },
+    { id: 7, project_id: 3, code: "TRK-7", title: "الرسائل والقنوات", description: "ماذا نقول في الحملة، وأين نقوله.", tone: 1, owner_id: 7, start: d(5), due: d(30) },
+  ].map((e) => ({ created_by: projects.find((p) => p.id === e.project_id)!.pm_id, created_at: at(12, 10), updated_at: at(3), ...e }));
+  const EPIC_OF: Record<string, number> = {
+    "TSK-118": 1, "TSK-121": 2, "TSK-109": 2, "TSK-099": 2, "TSK-092": 2, "TSK-104": 2,
+    "TSK-115": 3, "TSK-085": 3, "TSK-088": 3, "TSK-097": 4,
+    "TSK-201": 5, "TSK-202": 5, "TSK-203": 6, "TSK-204": 6, "TSK-301": 7, "TSK-302": 7,
+  };
+  for (const t of tasks) if (EPIC_OF[t.code]) t.epic_id = EPIC_OF[t.code];
+
+  // The sub-tasks: each task's steps, as many as its count, the first `done` of them ticked.
+  const STEPS: Record<string, string[]> = {
+    "TSK-118": ["رسم الشاشة على الورق", "تصميم الحقول ورسائل الخطأ", "نسخة الهاتف", "مراجعة التصميم مع العميل"],
+    "TSK-121": ["جمع ما يطلبه المدير", "قائمة الأرقام في التقرير", "مراجعة المتطلبات"],
+    "TSK-115": ["تثبيت أداة الاختبار", "أول اختبار يعمل على الخادم"],
+    "TSK-104": ["قراءة المهام من الخادم", "حفظ النقل بين الأعمدة", "رسالة عند الخطأ", "تحديث اللوحة عند الآخرين", "اختبار السحب على الهاتف"],
+    "TSK-109": ["قائمة الإعلانات", "صفحة الإعلان الواحد", "كتابة إعلان جديد"],
+    "TSK-099": ["اختيار وقت التنبيه", "نص التنبيه", "تنبيه بعد تجاوز الموعد", "اختبار التنبيهات"],
+    "TSK-092": ["عدّ من قرأ الإعلان", "قائمة من لم يقرأ"],
+    "TSK-085": ["قائمة الأدوار", "صلاحيات كل دور", "شاشة إدارة الأدوار", "منع الوصول بلا صلاحية", "اختبار كل دور", "توثيق الصلاحيات"],
+    "TSK-088": ["حفظ كل عملية", "صفحة السجل", "البحث في السجل"],
+    "TSK-097": ["طلب صلاحية المستودع", "ربط المهمة بالفرع", "عرض طلبات الدمج", "عرض الالتزامات"],
+    "TSK-201": ["اختيار العميل", "إضافة الأصناف", "حساب المجموع", "حفظ الطلب", "إرسال نسخة للعميل"],
+    "TSK-202": ["حفظ الطلب على الجهاز", "إرساله عند عودة الإنترنت", "حلّ التعارض بين نسختين"],
+    "TSK-203": ["جدول الزيارات", "رسم بياني لكل مندوب"],
+    "TSK-204": ["مقارنة ثلاثة مزوّدين"],
+    "TSK-301": ["الرسالة الرئيسية", "رسالة الشباب", "رسالة العائلات"],
+    "TSK-302": ["قائمة المواقع", "طلب الأسعار", "اختيار الأنسب", "توقيع الحجز"],
+  };
+  let subtaskId = 0;
+  const subtasks: Subtask[] = tasks.flatMap((t) =>
+    (STEPS[t.code] ?? []).slice(0, t.subtasks_total).map((title, i) => {
+      const done = i < t.subtasks_done;
+      return {
+        id: ++subtaskId, task_id: t.id, title, done, position: i + 1, created_by: t.created_by ?? 2, created_at: t.created_at ?? at(9),
+        ...(done ? { done_by: t.assignee_id, done_at: at(2 + i, 11) } : {}),
+      };
+    }),
+  );
   // The sprints: TSK-085 was done in the ended "الدورة 3"; TSK-121 waits in the backlog (no sprint yet).
   tasks.find((t) => t.code === "TSK-085")!.sprint_id = 2;
   tasks.find((t) => t.code === "TSK-121")!.sprint_id = undefined;
@@ -807,7 +858,7 @@ export function seed(now = new Date()): MockDb {
 
   return {
     monitor_notes, ratings,
-    users, projects, sprints, tasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
+    users, projects, sprints, tasks, epics, subtasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
     announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
@@ -819,6 +870,7 @@ export function seed(now = new Date()): MockDb {
       server: servers.length, category: server_categories.length, channel: channels.length,
       role: server_roles.length, request: server_requests.length, server_audit: server_audit.length, emoji: server_emoji.length,
       broadcast: broadcasts.length,
+      epic: epics.length, subtask: subtaskId,
     },
   };
 }
