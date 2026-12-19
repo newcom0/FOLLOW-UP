@@ -31,10 +31,8 @@ export const metadata: Metadata = {
 // (env(safe-area-inset-*) in app/styles.css and the top bar).
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f9f7f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#170d12" },
-  ],
+  // The galaxy's night, whatever the device's setting: the site is always night (19 December 2026).
+  themeColor: "#05081a",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

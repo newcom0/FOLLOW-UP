@@ -19,10 +19,10 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "any",
-    // The page's off-white while the app opens and on the window's top bar, so nothing changes colour once the page is
-    // there (the page then sets light or dark itself: theme-color in app/layout.tsx).
-    background_color: "#f9f7f4",
-    theme_color: "#f9f7f4",
+    // The galaxy's night while the app opens and on the window's top bar, so nothing changes colour once the page is
+    // there (the site is always night since 19 December 2026; theme-color in app/layout.tsx is the same).
+    background_color: "#05081a",
+    theme_color: "#05081a",
     categories: ["business", "productivity"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

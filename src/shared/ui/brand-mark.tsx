@@ -1,19 +1,18 @@
-import type React from "react";
+import { useId } from "react";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * The platform's logo, «لوحة» (the board), chosen by the client on 21 November 2026: a task board read right to left,
- * like the app's own board. Cards pile up column by column into "done" (on the left), whose top card carries the
- * check, and the next card is on its way. The columns rise like progress.
+ * The platform's logo since the galaxy design (Yasser, 19 December 2026: "change the logo and the tab's icon to
+ * something that fits the new design"): a planet lit from the top, a tilted ring round it, and a small moon on the ring,
+ * like every page here, a planet with its work turning round it. Its ring passes behind the planet and in front of it,
+ * so it reads as a sphere even at 16 px.
  *
- * - `size`: "full" draws the card in flight (for 40 px and up); "small" keeps only the columns, which stay sharp at
- *   16–32 px (the top bar, the browser tab, the loading ring).
- * - `on`: what it sits on. "page" follows the theme (`--brand-a…d` in app/styles.css); "accent" is for a wine tile (the
- *   app icon look: light columns on wine); "light" keeps the light-theme colours on any background (the welcome card).
- *
- * - `animated` (the side rail, Yasser 14 December 2026: "make this animated"): the cards drop into their columns one by
- *   one when the page opens, right to left like tasks reaching "done", then a small wave runs over them now and then,
- *   and a hop on hover (app/styles.css .brand-anim). Still with "reduce motion".
+ * - `size`: "full" adds a few specks of light round it (for 40 px and up); "small" is the planet, the ring and the moon
+ *   only, which stay sharp at 16–32 px (the top bar, the browser tab, the loading ring).
+ * - `on`: what it sits on. "page" follows the theme (`--brand-a…d` in app/styles.css); "accent" is for the night tile
+ *   (the app icon look); "light" keeps strong colours on any light background.
+ * - `animated` (the side rail): the planet rises in, the ring draws itself round it and the moon lights up; on hover the
+ *   ring turns once (app/styles.css .brand-anim). Still with "reduce motion".
  *
  * Decoration next to the platform's written name, so it is hidden from screen readers unless given a `label`.
  */
@@ -30,39 +29,40 @@ export function BrandMark({
   animated?: boolean;
   className?: string;
 }) {
-  // The order the cards arrive in: the right column first, "done" (left) last, each column from the bottom up.
-  const at = (i: number) => (animated ? ({ "--i": i } as React.CSSProperties) : undefined);
+  const id = useId().replace(/:/g, "");
   const c =
     on === "accent"
-      ? { a: "#e7e2ff", b: "#c27ee0", c: "#c07a92", d: "#5c0a32" }
+      ? { a: "#f6dcff", b: "#c27ee0", c: "#9fd2ff", d: "#2a0f4a" }
       : on === "light"
-        ? { a: "#690e6f", b: "#a41e8b", c: "#c27ee0", d: "#e7e2ff" }
+        ? { a: "#d98be8", b: "#8a2ea8", c: "#3d7fd1", d: "#2a0f4a" }
         : { a: "var(--brand-a)", b: "var(--brand-b)", c: "var(--brand-c)", d: "var(--brand-d)" };
   return (
     <svg viewBox="0 0 64 64" className={cn("shrink-0", animated && "brand-anim", className)} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      {size === "full" ? (
-        <>
-          <rect x="44" y="45" width="13" height="10" rx="3" fill={c.c} />
-          <rect x="25.5" y="45" width="13" height="10" rx="3" fill={c.b} />
-          <rect x="25.5" y="32" width="13" height="10" rx="3" fill={c.b} />
-          <rect x="7" y="45" width="13" height="10" rx="3" fill={c.a} />
-          <rect x="7" y="32" width="13" height="10" rx="3" fill={c.a} />
-          <rect x="7" y="19" width="13" height="10" rx="3" fill={c.a} />
-          <path d="M10.3 24 l2.4 2.4 l4.2 -4.8" fill="none" stroke={c.d} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="44" y="30" width="13" height="10" rx="3" fill="none" stroke={c.c} strokeWidth="2" strokeDasharray="3 2.6" />
-          <path d="M41 25 C 34 17, 26 14, 20 14" fill="none" stroke={c.c} strokeWidth="2" strokeLinecap="round" strokeDasharray="0.1 4" />
-          <path d="M23 11.5 L19.6 14 L23 16.6" fill="none" stroke={c.c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      ) : (
-        <>
-          <rect style={at(0)} x="44" y="41" width="13" height="14" rx="3.5" fill={c.c} />
-          <rect style={at(1)} x="25.5" y="41" width="13" height="14" rx="3.5" fill={c.b} />
-          <rect style={at(2)} x="25.5" y="24" width="13" height="14" rx="3.5" fill={c.b} />
-          <rect style={at(3)} x="7" y="41" width="13" height="14" rx="3.5" fill={c.a} />
-          <rect style={at(4)} x="7" y="24" width="13" height="14" rx="3.5" fill={c.a} />
-          <rect style={at(5)} x="7" y="7" width="13" height="14" rx="3.5" fill={c.a} />
-        </>
+      <defs>
+        <radialGradient id={`bm-body-${id}`} cx="0.36" cy="0.3" r="0.78">
+          <stop offset="0%" stopColor={c.a} />
+          <stop offset="55%" stopColor={c.b} />
+          <stop offset="100%" stopColor={c.d} />
+        </radialGradient>
+      </defs>
+      {size === "full" && (
+        <g fill={c.a} className="bm-specks">
+          <circle cx="9" cy="12" r="1.1" />
+          <circle cx="55" cy="9" r="0.8" />
+          <circle cx="58" cy="51" r="1" />
+          <circle cx="7" cy="50" r="0.7" />
+        </g>
       )}
+      <g className="bm-orbit" transform="rotate(-22 32 32)">
+        {/* The ring's far half, behind the planet. */}
+        <path className="bm-ring" d="M4 32 A28 9 0 0 1 60 32" fill="none" stroke={c.c} strokeWidth="2.6" strokeLinecap="round" opacity="0.55" pathLength="1" />
+      </g>
+      <circle className="bm-planet" cx="32" cy="32" r="15.5" fill={`url(#bm-body-${id})`} />
+      <g className="bm-orbit" transform="rotate(-22 32 32)">
+        {/* Its near half, in front of it, and the moon on it. */}
+        <path className="bm-ring" d="M4 32 A28 9 0 0 0 60 32" fill="none" stroke={c.c} strokeWidth="2.6" strokeLinecap="round" pathLength="1" />
+        <circle className="bm-moon" cx="54.5" cy="37.4" r="4.2" fill={c.a} stroke={c.d} strokeWidth="1.4" />
+      </g>
     </svg>
   );
 }
