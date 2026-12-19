@@ -5,6 +5,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { canManageServer, serverCan } from "../../rules";
 import type { Server } from "../../types";
 import { ServerIcon } from "./server-icon";
+import { CopyPictureButton } from "@/shared/ui";
 
 /**
  * A server's own page (/chat/s-3), like Discord's welcome: its picture and name, then the first steps: invite people
@@ -19,7 +20,12 @@ export function ServerWelcome({ server, me, onInvite, onSettings }: { server: Se
   const step = "flex w-full items-center gap-3 rounded-xl border border-line bg-card-2 px-4 py-3 text-start text-sm font-medium transition-colors hover:bg-chip/60";
   return (
     <div className="m-auto flex w-full max-w-md flex-col items-center gap-5 overflow-y-auto p-6 text-center">
-      <ServerIcon server={server} className="size-20 shrink-0 rounded-3xl text-xl" />
+      <div className="group relative shrink-0">
+        <ServerIcon server={server} className="size-20 shrink-0 rounded-3xl text-xl" />
+        {server.icon_url && (
+          <CopyPictureButton url={server.icon_url} name={tr(`صورة ${server.name}`, `${server.name}'s picture`)} className="absolute -end-2 -bottom-2 size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" />
+        )}
+      </div>
       <div>
         <h2 dir="auto" className="text-2xl font-bold">
           {tr(`أهلاً بك في ${server.name}`, `Welcome to ${server.name}`)}

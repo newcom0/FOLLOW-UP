@@ -5,7 +5,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
+import { copyOnKey, CopyPictureButton, Avatar, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
 import { chatApi } from "../api";
 import type { ChatKey, Shared } from "../types";
 import { readableName } from "@/shared/lib/file-name";
@@ -51,10 +51,11 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
       <>
         <ul aria-label={tr("الصور", "Pictures")} className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
           {media.map((x, i) => (
-            <li key={x.file.id}>
+            <li key={x.file.id} className="group/pic relative">
               <button
                 type="button"
                 onClick={() => setViewing(i)}
+                onKeyDown={copyOnKey(stableUrl(x.file.url))}
                 aria-label={tr(`اعرض الصورة ${readableName(x.file.name)}، من ${nameOf(x.author_id)}`, `View the picture ${readableName(x.file.name)}, from ${nameOf(x.author_id)}`)}
                 className="group relative block aspect-square w-full overflow-hidden rounded-lg border border-line bg-card-2"
               >
@@ -63,6 +64,7 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
                 <img src={stableUrl(x.file.url)} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
                 {x.file.mime === "image/gif" && <span className="absolute end-1 bottom-1 rounded bg-black/60 px-1 text-[10px] font-bold text-white">GIF</span>}
               </button>
+              <CopyPictureButton url={stableUrl(x.file.url)} name={readableName(x.file.name)} className="absolute end-1 top-1 size-7 opacity-0 transition-opacity group-hover/pic:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" />
             </li>
           ))}
         </ul>
