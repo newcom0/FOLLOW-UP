@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { signInAs } from "./helpers";
 
-// Special membership (shared/lib/special.ts): Sara (rated 4.7 stars) is one; Zainab (one demo rating, 3 stars) is not;
+// Special membership (shared/lib/special.ts): Sara (rated 4.7 stars) is one (4 stars are enough since 19 December 2026); Zainab (one demo rating, 3 stars) is not;
 // every manager is one already.
 
 /** Zainab has no one-tap button (the login page shows one account per job), so she signs in with the form. */
@@ -21,14 +21,14 @@ test("the top bar button says whether you are one; Zainab learns what it is and 
   await expect(box.getByText("ترى من قرأ رسائلك ومن لم يقرأها بعد.")).toBeVisible();
   await expect(box.getByRole("heading", { name: "كيف تحصل عليها؟" })).toBeVisible();
   await expect(box.getByText("3 من 5 نجوم")).toBeVisible();
-  await expect(box.getByText(/تحتاج متوسط 4\.6 نجمة/)).toBeVisible();
+  await expect(box.getByText(/تحتاج متوسط 4 نجوم/)).toBeVisible();
 });
 
 test("Sara is a member: no 'how to earn it' for her", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.getByRole("button", { name: "العضوية المميّزة: أنت عضو مميّز" }).click();
   const box = page.getByRole("dialog", { name: "العضوية المميّزة" });
-  await expect(box.getByText("لأن زملاءك قيّموك بـ 4.6 نجمة أو أكثر. أحسنت!")).toBeVisible();
+  await expect(box.getByText("لأن زملاءك قيّموك بـ 4 نجوم أو أكثر. أحسنت!")).toBeVisible();
   await expect(box.getByRole("heading", { name: "كيف تحصل عليها؟" })).toHaveCount(0);
 });
 

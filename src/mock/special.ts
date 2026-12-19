@@ -4,7 +4,7 @@ import type { User } from "@/shared/api/types";
 import { earnsSpecial } from "@/shared/lib/special";
 import { getDb } from "./db";
 
-/** Everyone above an employee is one; an employee when their visible (not private) ratings average 4.6 stars or more. */
+/** Everyone above an employee is one; an employee when their visible (not private) ratings average 4 stars or more. */
 export function specialOf(person: Pick<User, "id" | "role">) {
   if (person.role !== "employee") return true;
   const scores = getDb()
