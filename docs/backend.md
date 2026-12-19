@@ -59,6 +59,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **19 December 2026:** readable file names | a name sent percent-encoded (`%D8%AA…`) is saved decoded; `Content-Disposition` with `filename*=UTF-8''…` | 8 |
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
+| **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
 December 2026); `Task` gets `moved_at`, a new task always gets a `start` day, and the task history gets the
@@ -1729,6 +1730,7 @@ MonitorNote {
   ceo_seen_at?,                             // when the CEO first opened it after it reached her (16 December 2026)
   triage?: "pending" | "forwarded" | "answered",   // requests only: what the monitoring officer did with it
   forward_note? (≤2000), monitor_reply? (≤2000), triaged_by?, triaged_at?,
+  returned_at?, returned_by?, returned_reply?, return_note? (≤2000),   // a forwarded request: the CEO's answer sent on (19 December 2026)
   shared_with?: [{ id, label, label_en?, at, seen_at? }],   // reports, feedback, problems sent to people other than the CEO
   comments?: [{ id, author_id, label, label_en?, body, created_at }],  // requests: monitoring ↔ CEO only (see below)
   facts?: ReportFacts                       // reports from the report builder: the numbers counted when it was saved
@@ -1758,6 +1760,7 @@ ReportFacts {
 | `POST /monitoring/notes/:id/seen` | a person in `shared_with` | Sets my `seen_at` once (the writer sees who opened it). Not sent to me: **404**. |
 | `POST /monitoring/requests/:id/forward` | `monitor`, `ceo` | Body: `{ note? }` (≤2000, for the CEO's eyes). Only a `triage: "pending"` request (else **409 `BAD_STATE`**). Sets `triage: "forwarded"`, `triaged_by`, `triaged_at`, `forward_note`, then sends it to the CEO like `/send` (`sent_at`, `ceo_state: "new"`, `note_sent` to the CEOs). |
 | `POST /monitoring/requests/:id/answer` | `monitor`, `ceo` | Body: `{ reply }` (required, ≤2000: **422** `reply`). Only a pending request (**409**). Sets `triage: "answered"`, `monitor_reply`, `triaged_by`, `triaged_at`; it is **not** sent to the CEO. Notifies the writer: kind `note_answered`, `data.title`, `data.note` = the reply, `data.note_kind: "request"`. |
+| `POST /monitoring/requests/:id/return` | `monitor`, `ceo` | **New, 19 December 2026.** Body: `{ note? }` (≤2000, her own word to the person who asked: **422** `note`). Sends the CEO's answer to a request she **forwarded** on to the person who asked. Only `triage: "forwarded"` (else **409 `BAD_STATE`**), and only when there is an answer not sent yet: `ceo_reply` set and (`returned_at` empty, or `replied_at` later than `returned_at`), else **409**. Sets `returned_at` = now, `returned_by`, `returned_reply` = the current `ceo_reply`, `return_note`. Notifies the writer: kind `note_answered`, `data.title`, `data.note` = the CEO's answer, `data.note_kind: "request"`. |
 | `POST /monitoring/notes/:id/comments` | `monitor`, `ceo` | Body: `{ body }` (trimmed, 1–2000, 422 on `body`). The monitor's note (15 December 2026): "comments in the requests section, with Dr. Ali". Only on a **request** that has **reached the CEO** (`sent_at` set: forwarded, or sent straight to her); otherwise, and for anyone else, **403**; a note they can't see: 404. Adds `{ id, author_id, label, label_en, body, created_at }` (the name copied) to `comments` and answers the note. Tells the other side with **`note_comment`** `{ title }`: the CEOs, and the monitoring officers with `queue: "monitor"` (not the writer). **Only the monitor and the CEO get `comments`**: leave the field out of the note for everyone else, the person who asked included (like `forward_note`). New notification kind `note_comment` (group "monitoring", may be switched off). |
 | `PATCH /monitoring/notes/:id` | the `monitor` who wrote it | Yasser, 15 December 2026: the monitoring officer changes a request she sent the CEO. Only `kind: "request"` written by her (else **403**). Body: `{ subject, title, body }`, each trimmed and required, the same limits as `POST` (**422** on the field). Not once the CEO has answered it (`ceo_reply`) or marked it done: **409 `BAD_STATE`**. Sets `edited_at` (only when something changed) → the note; the CEO's inbox shows it marked edited. |
 | `DELETE /monitoring/notes/:id` | the `monitor` who wrote it | Deletes her own request (`kind: "request"`, else **403**) at any time, with its files, comments and the CEO's answer; it leaves the CEO's inbox. → **204**. Others: **403**; unknown: **404**. |
@@ -1778,8 +1781,19 @@ ReportFacts {
 **Requests pass through the monitoring officer (the client, 22 November 2026):** a new request is **not** sent to the
 CEO. It gets `triage: "pending"` (no `sent_at`) and every active `monitor` is notified (`note_sent`,
 `data.queue: "monitor"`). She then either **forwards** it to the CEO (`/forward`, with an optional note) or **answers**
-it herself (`/answer`). Once forwarded, the CEO's answer (`/ceo/inbox/:id/answer`) goes **straight to the writer**, not
-back to her. Two cases go straight to the CEO (as before: `sent_at` set at once, no `triage`): a request written by the
+it herself (`/answer`). Once forwarded, the CEO's answer (`/ceo/inbox/:id/answer`) **comes back to her first**
+(**changed 19 December 2026**, Yasser: "there should be a button for the monitor to send the request back with the answer
+to the person of the request"; before, it went straight to the writer):
+- The CEO's reply on a `triage: "forwarded"` request notifies every active `monitor` (not the writer): kind
+  `note_answered`, `data.title`, `data.note` = the reply, `data.note_kind: "request"`, **`data.queue: "monitor"`** (the
+  site opens `/monitoring?show=requests`). If there is no active `monitor`, it goes straight to the writer as before
+  (and the server fills `returned_*` itself, with no `return_note`).
+- She sends it on with `POST /monitoring/requests/:id/return` (above), with an optional word of her own.
+- **What the writer sees:** on a forwarded request, `ceo_reply` and `replied_at` are **left out** until it was sent on;
+  after that they are the answer **as it was sent** (`returned_reply`, `returned_at`), even if the CEO changes the answer
+  later (she sends the new one again). `return_note` is sent to the writer; `returned_reply` itself only to the
+  `monitor` and `ceo`. The writer still sees `ceo_state` (seen / done).
+- Requests that go straight to the CEO (no `triage`) are unchanged: the answer reaches the writer at once. Two cases go straight to the CEO (as before: `sent_at` set at once, no `triage`): a request written by the
 `monitor` herself, and any request when there is no active `monitor`.
 
 **Reports to anyone (22 November 2026):** the monitoring officer chooses who gets a report, feedback or problem: the
@@ -2167,8 +2181,9 @@ the monitor; they rate when they want, every week, month or 6 months". The page 
 
 A **special member** gets a badge next to their name, a banner of their own on their profile card, the read receipts of
 their own chat messages, and two more themes. **Who:** every role above an employee (lead, pm, monitor, ceo, admin)
-always; an **employee** when the average of their person ratings (section 21, **not the private ones**) is **4.6 or
-more, from 3 ratings at least** (rounded to one decimal, like the average shown on their page). The server works it out
+always; an **employee** when the average of their person ratings (section 21, **not the private ones**) is **4 or
+more, from 3 ratings at least** (**4 since 19 December 2026**, was 4.6: Yasser, "anyone who has the rating of 4 and more
+takes the membership") (rounded to one decimal, like the average shown on their page). The server works it out
 each time, the client never stores it: when a rating is added, changed or deleted, the membership may change.
 
 Every user object the server sends (`POST /auth/login`, `GET /auth/me`, `GET /users`, chat members...) gains:
