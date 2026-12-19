@@ -27,7 +27,9 @@ test("a project's board: every status is a column, blocked tasks show why, late 
     await expect(page.getByRole("region", { name: `عمود ${name}` })).toBeVisible();
   }
   await expect(page.getByText("بانتظار صلاحية الوصول إلى المستودع")).toBeVisible();
-  await expect(page.getByText(/تحتاج إلى قرار/)).toBeVisible();
+  // What needs you here: the four cards over the board (open, late, blocked, in review).
+  const needs = page.getByRole("list", { name: "ما يحتاجك في هذا المشروع" });
+  for (const card of ["مهام مفتوحة", "متأخرة", "متوقفة", "قيد المراجعة"]) await expect(needs.getByRole("button", { name: new RegExp(card) })).toBeVisible();
   await expect(page.getByText(/متأخرة يومين/)).toBeVisible();
   await expect(page.getByRole("progressbar", { name: /إنجاز الدورة 4/ })).toBeVisible();
 });

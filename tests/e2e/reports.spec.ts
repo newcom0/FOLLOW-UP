@@ -40,24 +40,24 @@ test("the department manager's dashboard: the task calendar and the board over t
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
 });
 
-test("the department manager's dashboard opens with a greeting and their projects turning round the progress", async ({ page }) => {
+test("the department manager's dashboard opens with a greeting, its own line, the overall progress and readouts that open their lists", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/dashboard");
-  const slide = page.getByRole("region", { name: /لوحة التحكم/ });
-  await expect(slide.getByText("أحمد", { exact: true })).toBeVisible();
-  // The picture says the same in words, and each project in the list opens it.
-  await expect(slide.getByRole("img", { name: /مشاريع قسمك: .*منصة الحجز الإلكتروني/ })).toBeVisible();
-  await slide.getByRole("link", { name: "منصة الحجز الإلكتروني" }).click();
-  await expect(page).toHaveURL(/\/projects\/\d+$/);
+  const head = page.getByRole("region", { name: /لوحة التحكم/ });
+  await expect(head.getByText("أحمد", { exact: true })).toBeVisible();
+  await expect(head.getByText(/مشاريع قسمك تدور حول هدف واحد/)).toBeVisible();
+  await expect(head.getByRole("progressbar", { name: "الإنجاز الكلي" })).toBeVisible();
+  await head.getByRole("link", { name: /مشاريع نشطة/ }).click();
+  await expect(page).toHaveURL(/\/\?show=active$/);
 });
 
-test("the team leader's dashboard opens with the team's slide: the sphere's numbers are also in words", async ({ page }) => {
+test("the team leader's dashboard opens with the team: its line, its progress and its numbers as readouts", async ({ page }) => {
   await signInAs(page, /مصطفى جواد/);
   await page.goto("/dashboard");
-  const slide = page.getByRole("region", { name: /لوحة التحكم/ });
-  await expect(slide.getByText("فريق التطوير")).toBeVisible();
-  await expect(slide.getByRole("img", { name: /توزيع مهام الفريق: مكتملة \d+%/ })).toBeVisible();
-  await expect(slide.getByText(/قيد المراجعة: \d+/)).toBeVisible();
+  const head = page.getByRole("region", { name: /لوحة التحكم/ });
+  await expect(head.getByText(/مهام فريق التطوير اليوم/)).toBeVisible();
+  await expect(head.getByRole("progressbar", { name: "إنجاز فريق التطوير" })).toBeVisible();
+  await expect(head.getByRole("link", { name: /قيد المراجعة/ })).toBeVisible();
   // The rest of the dashboard is still under it.
   await expect(page.getByText("المشاريع النشطة")).toBeVisible();
 });
@@ -82,21 +82,14 @@ test("the monitoring officer's dashboard: who is signed in, the summary cards, a
   await expect(page).toHaveURL(/\/projects\/\d+$/);
 });
 
-test("the monitoring officer's banner has her character: hidden from screen readers and clear of the card's link", async ({ page }) => {
+test("the monitoring officer's dashboard opens with her line, the progress against the plan and the way to the reports", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/dashboard");
-  const top = page.getByRole("region", { name: "لوحة التحكم" });
-  const character = top.locator(".wave-banner .mc");
-  await expect(character).toBeVisible();
-  await expect(character).toHaveAttribute("aria-hidden", "true");
-  // She stands behind the profile card: her box never covers the "All reports" link.
-  const link = top.getByRole("link", { name: "كل التقارير" });
-  await expect(link).toBeVisible();
-  const a = await character.boundingBox();
-  const b = await link.boundingBox();
-  if (!a || !b) throw new Error("the character or the link has no box");
-  const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-  expect(overlap).toBe(false);
+  const head = page.getByRole("region", { name: /لوحة التحكم/ });
+  await expect(head.getByText(/المشاريع أمام خطتها/)).toBeVisible();
+  await expect(head.getByRole("progressbar", { name: "الإنجاز الكلي" })).toBeVisible();
+  await head.getByRole("link", { name: "كل التقارير" }).click();
+  await expect(page).toHaveURL(/\/reports$/);
 });
 
 test("reports: by project, by team and person (filter), by sprint with velocity; each table downloads as CSV", async ({ page }) => {
