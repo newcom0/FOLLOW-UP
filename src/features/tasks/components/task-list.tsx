@@ -7,7 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn, daysBetween } from "@/shared/lib/utils";
 import { Avatar, errorText, PRIORITY, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
-import { canEditTask, canMoveTask, cleanHelpers, DONE_SHOWN, latestFirst, openDependencies, planMove, statusOf } from "../rules";
+import { type BulkSkip, type BulkSkips, cleanHelpers, DONE_SHOWN, latestFirst, listTools, openDependencies, planBulkEdit, planBulkMove, statusOf } from "../rules";
 import type { Task, TaskPatch } from "../types";
 import { HelperFaces } from "./helper-faces";
 
@@ -61,7 +61,7 @@ export function TaskList({
   /** After a change made here (to read the tasks again). */
   onChanged: () => void;
 }) {
-  const { tr, lang } = useFmt();
+  const { tr, lang, num } = useFmt();
   const toast = useToast();
   const byId = new Map(users.map((u) => [u.id, u]));
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
@@ -143,48 +143,85 @@ export function TaskList({
   };
 
   const chosen = tasks.filter((t) => picked.has(t.id));
-  /** Runs a change on each ticked task that allows it, one after the other, then says what happened. */
-  const runAll = async (what: (t: Task) => Promise<"done" | "asked" | "skipped">) => {
+  /**
+   * Sends the changes the rules allowed (planBulkMove / planBulkEdit) one after the other, then says what happened,
+   * with each skipped task's reason.
+   */
+  const runAll = async (jobs: (() => Promise<"done" | "asked">)[], skipped: BulkSkips) => {
     setBusy(true);
     let done = 0;
     let asked = 0;
-    let skipped = 0;
     let failed = 0;
-    for (const t of chosen) {
+    for (const job of jobs) {
       try {
-        const r = await what(t);
-        if (r === "done") done++;
-        else if (r === "asked") asked++;
-        else skipped++;
+        if ((await job()) === "asked") asked++;
+        else done++;
       } catch {
         failed++;
       }
     }
     setBusy(false);
+    const why: Record<BulkSkip, [string, string]> = {
+      not_allowed: ["لا يحق لك تغييرها", "you may not change them"],
+      no_change: ["هي كذلك أصلاً", "already so"],
+      managers_only: ["الإلغاء والإرجاع لمن يدير المهام", "cancelling is for the managers"],
+      needs_reason: ["تحتاج سبباً لكل مهمة، افتحها واحدة واحدة", "each needs its own reason"],
+      unknown: ["حالة غير موجودة", "no such status"],
+    };
     const parts = [
-      done && tr(`تم لـ ${done}`, `${done} changed`),
-      asked && tr(`طلب اعتماد لـ ${asked}`, `${asked} sent for approval`),
-      skipped && tr(`تُخطّيت ${skipped} (لا يحق لك أو لا تغيير)`, `${skipped} skipped (not allowed or no change)`),
-      failed && tr(`تعذّر ${failed}`, `${failed} failed`),
+      done && tr(`تم لـ ${num(done)}`, `${done} changed`),
+      asked && tr(`طلب اعتماد لـ ${num(asked)}`, `${asked} sent for approval`),
+      ...(Object.keys(skipped) as BulkSkip[]).map((k) => tr(`تُركت ${num(skipped[k]!)}: ${why[k][0]}`, `${skipped[k]} skipped: ${why[k][1]}`)),
+      failed && tr(`تعذّر ${num(failed)}`, `${failed} failed`),
     ].filter(Boolean);
-    toast(parts.join(tr("، ", ", ")), failed ? "danger" : "success");
+    toast(parts.join(tr("، ", ", ")), failed ? "danger" : done || asked ? "success" : "info");
     setPicked(new Set());
     onChanged();
   };
-  const moveAll = (to: string) =>
-    runAll(async (t) => {
-      const plan = planMove(user, project, t, to);
-      if (plan !== "move" && plan !== "request_approval") return "skipped";
-      const res = await tasksApi.moveTask(t.id, { status: to });
-      return res.outcome === "approval_requested" ? "asked" : "done";
-    });
-  const editAll = (change: (t: Task) => TaskPatch | null) =>
-    runAll(async (t) => {
-      const c = change(t);
-      if (!c || !canEditTask(user, project, t)) return "skipped";
-      await tasksApi.updateTask(t.id, c);
-      return "done";
-    });
+  const moveAll = (to: string) => {
+    const plan = planBulkMove(user, project, chosen, to);
+    const send = (t: Task) => async () => ((await tasksApi.moveTask(t.id, { status: to })).outcome === "approval_requested" ? ("asked" as const) : ("done" as const));
+    return runAll([...plan.move, ...plan.approval].map(send), plan.skipped);
+  };
+  const editAll = (change: (t: Task) => TaskPatch | null) => {
+    const plan = planBulkEdit(user, project, chosen, change);
+    return runAll(
+      plan.edit.map(({ task, patch: p }) => async () => {
+        await tasksApi.updateTask(task.id, p);
+        return "done" as const;
+      }),
+      plan.skipped,
+    );
+  };
+
+  // Dragging a row onto another group (Yasser, 19 December 2026): by status it moves the task (the same move as the
+  // status menu: a reason for blocked, an approval for done), by person it gives it to that person, by phase it puts it
+  // in that phase. Only for a task the person may change that way (listTools). There is no order of its own inside a
+  // group to drag to: the backend keeps none, so the list keeps its own order.
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const dragTask = dragId === null ? undefined : tasks.find((t) => t.id === dragId);
+  const canDrag = (t: Task) => {
+    const may = listTools(user, project, t);
+    return group === "status" ? may.status : group === "person" ? may.assignee : may.phase;
+  };
+  const inGroup = (t: Task, key: string) =>
+    group === "status" ? t.status === key : group === "person" ? `p${t.assignee_id && byId.has(t.assignee_id) ? t.assignee_id : 0}` === key : `f${t.phase_id && project.phases.some((ph) => ph.id === t.phase_id) ? t.phase_id : 0}` === key;
+  const dropOn = (key: string) => {
+    const t = dragTask;
+    setDragId(null);
+    setOver(null);
+    if (!t || inGroup(t, key) || !canDrag(t)) return;
+    if (group === "status") return onMove(t, key);
+    if (group === "person") {
+      const id = Number(key.slice(1)) || null;
+      const who = id ? byId.get(id) : undefined;
+      return patch(t, { assignee_id: id, helper_ids: cleanHelpers(t.helper_ids ?? [], id) }, who ? tr(`أُسندت إلى ${nameOf(who)}`, `given to ${nameOf(who)}`) : tr("بلا مسؤول الآن", "unassigned now"));
+    }
+    const id = Number(key.slice(1)) || null;
+    const ph = project.phases.find((x) => x.id === id);
+    return patch(t, { phase_id: id }, ph ? tr(`في مرحلة ${ph.name}`, `in phase ${ph.name}`) : tr("بلا مرحلة الآن", "no phase now"));
+  };
 
   if (!tasks.length) {
     return <p className="tl-empty">{tr("لا توجد مهام تطابق ما اخترته. جرّب كلمة أخرى أو امسح التصفية.", "No tasks match. Try another word or clear the filters.")}</p>;
@@ -202,7 +239,25 @@ export function TaskList({
         const more = g.tasks.length - list.length;
         const mark = { "--lane": g.tone ? `var(--st-${g.tone}-ink)` : "var(--accent)" } as React.CSSProperties;
         return (
-          <section key={g.key} aria-labelledby={`tl-${g.key}`} style={mark} className="tl-group">
+          <section
+            key={g.key}
+            aria-labelledby={`tl-${g.key}`}
+            style={mark}
+            className={cn("tl-group", over === g.key && "is-over")}
+            onDragOver={(e) => {
+              if (!dragTask || inGroup(dragTask, g.key)) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              if (over !== g.key) setOver(g.key);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((o) => (o === g.key ? null : o));
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              dropOn(g.key);
+            }}
+          >
             <h2 id={`tl-${g.key}`} className="m-0">
               <button type="button" aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [g.key]: !isOpen }))} className="tl-group-head">
                 <ChevronDown size={15} aria-hidden="true" className={cn("shrink-0 transition-transform", !isOpen && "-rotate-90 rtl:rotate-90")} />
@@ -227,8 +282,13 @@ export function TaskList({
                       late={lateDays(project, task, today)}
                       waiting={openDependencies(project, task, allTasks).length}
                       today={today}
-                      canMove={canMoveTask(user, project, task)}
-                      canEdit={canEditTask(user, project, task)}
+                      tools={listTools(user, project, task)}
+                      drag={canDrag(task)}
+                      dragging={dragId === task.id}
+                      onDrag={(on) => {
+                        setDragId(on ? task.id : null);
+                        if (!on) setOver(null);
+                      }}
                       onMove={onMove}
                       onPatch={patch}
                       picked={picked.has(task.id)}
@@ -318,8 +378,10 @@ function Row({
   late,
   waiting,
   today,
-  canMove,
-  canEdit,
+  tools,
+  drag,
+  dragging,
+  onDrag,
   onMove,
   onPatch,
   picked,
@@ -333,8 +395,10 @@ function Row({
   late: number;
   waiting: number;
   today: string;
-  canMove: boolean;
-  canEdit: boolean;
+  tools: ReturnType<typeof listTools>;
+  drag: boolean;
+  dragging: boolean;
+  onDrag: (on: boolean) => void;
   onMove: (task: Task, to: string) => void;
   onPatch: (task: Task, change: TaskPatch, said: string) => void;
   picked: boolean;
@@ -345,8 +409,9 @@ function Row({
   const status = statusOf(project, task.status) ?? project.statuses[0];
   const tone = status.tone;
   const finished = tone === "done" || tone === "cancelled";
-  // A finished task keeps what it was: no quick changes on it.
-  const edit = canEdit && !finished;
+  // Exactly what the task's edit card allows (listTools: canEditTask), finished tasks included, like the card.
+  const edit = tools.priority;
+  const canMove = tools.status;
   const dueIn = task.due ? daysBetween(today, task.due) : undefined;
   const soon = !finished && dueIn !== undefined && dueIn >= 0 && dueIn <= 1;
   const p = PRIORITY[task.priority];
@@ -356,7 +421,16 @@ function Row({
   const dueClass = cn("tl-chip", late > 0 && !finished ? "is-bad" : soon ? "is-soon" : "");
 
   return (
-    <li className={cn("tl-row", late > 0 && !finished && "is-late", tone === "blocked" && "is-blocked", finished && "is-finished", picked && "is-picked")}>
+    <li
+      className={cn("tl-row", late > 0 && !finished && "is-late", tone === "blocked" && "is-blocked", finished && "is-finished", picked && "is-picked", dragging && "is-dragging")}
+      draggable={drag || undefined}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", task.code);
+        onDrag(true);
+      }}
+      onDragEnd={() => onDrag(false)}
+    >
       <label className="tl-tick">
         <input
           type="checkbox"
@@ -392,7 +466,7 @@ function Row({
       <span className="flex min-w-0 shrink flex-col gap-1">
         <span className="flex min-w-0 items-baseline gap-2">
           {/* The whole row opens the task: this link's box covers it (tl-title::after), the chips sit above. */}
-          <Link href={`/tasks/${task.id}`} className="tl-title">
+          <Link href={`/tasks/${task.id}`} className="tl-title" draggable={false}>
             {tone === "done" && <CircleCheck size={14} aria-hidden="true" className="me-1 inline-block -translate-y-px text-(--st-done-ink)" />}
             {tone === "cancelled" && <Ban size={13} aria-hidden="true" className="me-1 inline-block -translate-y-px text-(--st-cancelled-ink)" />}
             <span className={cn(tone === "cancelled" && "line-through decoration-(--st-cancelled-ink)/60")}>{task.title}</span>

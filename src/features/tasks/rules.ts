@@ -125,6 +125,65 @@ export function planMove(user: User, project: P, task: Pick<Task, "status" | "as
 }
 
 /**
+ * What a row of the task list may change in place (Yasser, 19 December 2026: "Yes, add them"): exactly what the task's
+ * own edit card allows (canEditTask: the managers and the person who made it) for its priority, due day and person,
+ * and its status as a move (canMoveTask, with planMove deciding each move). Everyone else sees them read-only.
+ */
+export function listTools(user: User, project: P, task: Pick<Task, "created_by" | "assignee_id" | "helper_ids">) {
+  const edit = canEditTask(user, project, task);
+  return { priority: edit, due: edit, assignee: edit, phase: edit, status: canMoveTask(user, project, task) };
+}
+
+/** Why a ticked task was left out of a change made to many at once. */
+export type BulkSkip = "not_allowed" | "no_change" | "managers_only" | "needs_reason" | "unknown";
+export type BulkSkips = Partial<Record<BulkSkip, number>>;
+
+const SKIP_OF: Partial<Record<MovePlan, BulkSkip>> = {
+  forbidden: "not_allowed",
+  same: "no_change",
+  managers_only: "managers_only",
+  needs_reason: "needs_reason",
+  unknown: "unknown",
+};
+
+/**
+ * Moving many ticked tasks to one status: each follows planMove as if moved alone. `move` change now, `approval` send
+ * a request (done by someone who may not approve it), the rest are counted by why they were left out. Blocked and
+ * cancelled need a reason per task, so they are always left out here ("needs_reason").
+ */
+export function planBulkMove<T extends Pick<Task, "status" | "assignee_id" | "helper_ids" | "approval" | "created_by">>(user: User, project: P, tasks: T[], to: string) {
+  const move: T[] = [];
+  const approval: T[] = [];
+  const skipped: BulkSkips = {};
+  for (const t of tasks) {
+    const plan = planMove(user, project, t, to);
+    if (plan === "move") move.push(t);
+    else if (plan === "request_approval") approval.push(t);
+    else {
+      const why = SKIP_OF[plan] ?? "not_allowed";
+      skipped[why] = (skipped[why] ?? 0) + 1;
+    }
+  }
+  return { move, approval, skipped };
+}
+
+/**
+ * Changing a field of many ticked tasks at once (priority, person): only the tasks this person may edit (canEditTask),
+ * and only those the change would really change. `change` gives the patch for a task, or null when it is already so.
+ */
+export function planBulkEdit<T extends Pick<Task, "created_by">, C>(user: User, project: P, tasks: T[], change: (t: T) => C | null) {
+  const edit: { task: T; patch: C }[] = [];
+  const skipped: BulkSkips = {};
+  for (const t of tasks) {
+    const patch = canEditTask(user, project, t) ? change(t) : undefined;
+    if (patch === undefined) skipped.not_allowed = (skipped.not_allowed ?? 0) + 1;
+    else if (patch === null) skipped.no_change = (skipped.no_change ?? 0) + 1;
+    else edit.push({ task: t, patch });
+  }
+  return { edit, skipped };
+}
+
+/**
  * The start day of a new task when none is chosen: the day it is made, in the maker's time zone (the client, 14 December
  * 2026). A due day before it (a task written down late) moves the start back to that day, so start ≤ due still holds.
  */
