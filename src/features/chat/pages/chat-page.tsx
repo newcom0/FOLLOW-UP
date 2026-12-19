@@ -355,8 +355,10 @@ export function ChatPage() {
     </>
   );
   // The list itself (the phone's rows), or how it is loading, or that nothing matches.
+  // relative: the screen-reader words in the list ("new messages"…) are placed absolutely; without a placed box here
+  // they escaped the list's scroll clip and stretched the whole page by the list's length (TSK-1138).
   const listBody = (
-  <div className="min-h-0 flex-1 overflow-y-auto">
+  <div className="relative min-h-0 flex-1 overflow-y-auto">
     {!list && (
       <LoadingBlock className="flex flex-col gap-2 p-2">
         {[0, 1, 2, 3].map((i) => (

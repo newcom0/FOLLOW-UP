@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
 import { Button, Dialog, Field, Input, errorText } from "@/shared/ui";
 import { chatApi } from "../../api";
 import { SERVER_LIMITS as S } from "../../rules";
@@ -58,6 +59,9 @@ export function CreateServerDialog({ open, onClose, me, onCreated }: { open: boo
     }
   };
 
+  const form = useRef<HTMLFormElement>(null);
+  usePasteFiles(form, (pasted) => void pick(firstPicture(pasted)), open);
+
   const create = async () => {
     if (!name.trim()) {
       setError(tr("اكتب اسم الخادم.", "Write the server's name."));
@@ -98,6 +102,7 @@ export function CreateServerDialog({ open, onClose, me, onCreated }: { open: boo
       }
     >
       <form
+        ref={form}
         noValidate
         className="flex flex-col items-center gap-5"
         onSubmit={(e) => {

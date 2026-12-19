@@ -46,6 +46,17 @@ const control = (invalid?: boolean) =>
 /** The error under a field is linked to it, so a screen reader reads it with the field. */
 const describedBy = (invalid?: boolean, id?: string) => (invalid && id ? `${id}-error` : undefined);
 
+/**
+ * The writing direction of an empty box (TSK-1147, 19 December 2026: "the writing cursor goes from left to right, it
+ * should follow the language"). A box takes each line's direction from its first letter (styles.css), but a box with
+ * no letters yet then puts the cursor on the left, also on the Arabic site. So an empty box is marked, the rule skips
+ * it, and it keeps the page's direction: the cursor starts on the right in Arabic and on the left in English.
+ */
+export function emptyBoxProps(value: unknown, dir?: string) {
+  const empty = value === "";
+  return { "data-empty": empty || undefined, dir: empty && dir === "auto" ? undefined : dir };
+}
+
 export function Input({ className, invalid, ...props }: React.ComponentProps<"input"> & { invalid?: boolean }) {
   return (
     <input
@@ -53,6 +64,7 @@ export function Input({ className, invalid, ...props }: React.ComponentProps<"in
       aria-describedby={describedBy(invalid, props.id)}
       className={cn(control(invalid), "h-11", className)}
       {...props}
+      {...emptyBoxProps(props.value, props.dir)}
     />
   );
 }
@@ -65,6 +77,7 @@ export function Textarea({ className, invalid, ...props }: React.ComponentProps<
       aria-describedby={describedBy(invalid, props.id)}
       className={cn(control(invalid), "min-h-24 py-2.5 leading-relaxed", className)}
       {...props}
+      {...emptyBoxProps(props.value, props.dir)}
     />
   );
 }

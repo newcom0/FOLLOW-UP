@@ -10,6 +10,7 @@ import { notificationsApi } from "../api";
 import type { Notification } from "../types";
 import { unreadChats } from "../alerts";
 import { NotificationItem } from "./notification-item";
+import { useHiddenNotifications } from "../hidden";
 import { UnreadChats } from "./unread-chats";
 
 /**
@@ -26,7 +27,8 @@ export function NotificationBell() {
   const box = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
-  const list = load.data?.[0] ?? [];
+  const { hidden, hide } = useHiddenNotifications(me);
+  const list = (load.data?.[0] ?? []).filter((n) => !hidden.has(n.id));
   const people = new Map((load.data?.[1] ?? []).map((u) => [u.id, u]));
   const chats = unreadChats(load.data?.[2] ?? []);
   const unreadNotes = list.filter((n) => !n.read).length;
@@ -54,6 +56,11 @@ export function NotificationBell() {
 
   const openOne = (n: Notification) => {
     setOpen(false);
+    if (!n.read) notificationsApi.markRead(n.id);
+  };
+  // Swiped away (TSK-1148): marked read, and out of the list on this device.
+  const hideOne = (n: Notification) => {
+    hide(n.id);
     if (!n.read) notificationsApi.markRead(n.id);
   };
 
@@ -100,7 +107,7 @@ export function NotificationBell() {
             {list.length === 0 && chats.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-muted">{tr("لا توجد إشعارات.", "No notifications.")}</p>
             ) : (
-              list.slice(0, 8).map((n) => <NotificationItem key={n.id} n={n} people={people} onOpen={openOne} />)
+              list.slice(0, 8).map((n) => <NotificationItem key={n.id} n={n} people={people} onOpen={openOne} onHide={hideOne} />)
             )}
           </div>
           <Link href="/notifications" onClick={() => setOpen(false)} className="border-t border-line px-4 py-3 text-center text-sm font-medium text-accent hover:bg-chip">

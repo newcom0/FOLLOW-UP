@@ -1,0 +1,4 @@
+The emoji pictures in this folder are Apple's (Apple Color Emoji, Copyright (c) Apple Inc.), taken from the npm package
+emoji-datasource-apple 16.0.0 (https://github.com/iamcal/emoji-data) and saved as 64x64 WebP.
+emoji-data's README says Apple's images are not licensed for
+commercial usage; they are used here by the company's choice (17 December 2026).

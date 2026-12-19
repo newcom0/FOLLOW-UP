@@ -218,6 +218,33 @@ test("the monitoring officer sends the CEO a request with a file; the CEO opens 
   await expect(inbox.getByRole("link", { name: /الميزانية\.csv/ })).toHaveAttribute("download", "الميزانية.csv");
 });
 
+test("a request's file opens with one tap and the card stays open; a name in web-address code shows in letters (TSK-1146, 19 December 2026)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "طلباتي" }).click();
+  await page.getByRole("button", { name: "طلب جديد" }).click();
+  await page.getByLabel("الموضوع").fill("تقييم");
+  await page.getByLabel("العنوان").fill("تقييم الأستاذ");
+  await page.getByLabel("الطلب").fill("الملف مرفق.");
+  // Some phones name a file like this: "تقييم.txt" written in web-address code.
+  await page.getByLabel("أرفق ملفاً").setInputFiles({ name: `${encodeURIComponent("تقييم")}.txt`, mimeType: "text/plain", buffer: Buffer.from("نص") });
+  await expect(page.getByRole("list", { name: "الملفات المرفقة" }).getByText(/%D8/)).toBeVisible();
+  await page.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+
+  const card = page.getByRole("list", { name: "طلباتي" }).getByRole("article").filter({ hasText: "تقييم الأستاذ" });
+  const title = card.getByRole("button", { name: "تقييم الأستاذ" });
+  await title.click();
+  await expect(title).toHaveAttribute("aria-expanded", "true");
+  const file = card.getByRole("link", { name: /تقييم\.txt/ });
+  await expect(file).toHaveAttribute("download", "تقييم.txt");
+  await expect(card.getByText(/%D8/)).toHaveCount(0);
+  // The tap reaches the file (it used to land on the card's own button and close the card).
+  const download = page.waitForEvent("download");
+  await file.click();
+  expect((await download).suggestedFilename()).toBe("تقييم.txt");
+  await expect(title).toHaveAttribute("aria-expanded", "true");
+});
+
 test("on a forwarded request the monitoring officer and the CEO comment to each other; the person who asked doesn't see it (15 December 2026)", async ({ page }) => {
   test.setTimeout(90_000);
   const switchTo = async (who: RegExp) => {

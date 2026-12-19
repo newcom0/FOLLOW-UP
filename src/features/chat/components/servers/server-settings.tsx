@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
 import { cn } from "@/shared/lib/utils";
 import { Button, ColorPicker, Field, Input, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
@@ -185,10 +186,21 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
     }
   };
 
+  const part = useRef<HTMLElement>(null);
+  usePasteFiles(
+    part,
+    (pasted) => {
+      const picture = firstPicture(pasted);
+      if (!picture.type.startsWith("image/")) return false;
+      void setIcon(picture);
+    },
+    !busy,
+  );
+
   const since = new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { month: "short", year: "numeric" }).format(new Date(server.created_at));
 
   return (
-    <section aria-labelledby={`${id}-h`} className="flex flex-col gap-8">
+    <section ref={part} aria-labelledby={`${id}-h`} className="flex flex-col gap-8">
       <div>
         <h3 id={`${id}-h`} className="text-xl font-semibold">
           {tr("ملف الخادم", "Server profile")}

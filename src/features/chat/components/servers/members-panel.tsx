@@ -23,7 +23,7 @@ export function MembersPanel({ ids, server, people }: { ids: number[]; server: S
   ].filter((g) => g.list.length > 0);
 
   return (
-    <aside aria-label={tr("أعضاء القناة", "Channel members")} className="hidden w-60 shrink-0 overflow-y-auto border-s border-line bg-card-2 px-2 py-4 lg:block">
+    <aside aria-label={tr("أعضاء القناة", "Channel members")} className="relative hidden w-60 shrink-0 overflow-y-auto border-s border-line bg-card-2 px-2 py-4 lg:block">
       {groups.map((g) => (
         <section key={g.key} className="mb-4">
           <h3 dir="auto" className="mb-1 px-2 text-[11px] font-bold tracking-wide text-muted uppercase">

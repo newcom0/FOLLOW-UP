@@ -19,6 +19,7 @@ import { EmojiPanel } from "./emoji-picker";
 import { ReactionChip } from "./reaction-chip";
 import { SeenMark } from "./seen-mark";
 import { VoiceNote } from "./voice-note";
+import { readableName } from "@/shared/lib/file-name";
 
 const NO_NAMES = new Set<string>();
 
@@ -289,7 +290,7 @@ export function MessageItem({
                       copyImage(stableUrl(f.url)).catch(() => {});
                     }
                   }}
-                  aria-label={tr(`اعرض الصورة ${f.name}`, `View the picture ${f.name}`)}
+                  aria-label={tr(`اعرض الصورة ${readableName(f.name)}`, `View the picture ${readableName(f.name)}`)}
                   className={cn("group block overflow-hidden border-line bg-card-2 transition-colors hover:border-accent", post ? "w-full rounded-xl border-0" : "rounded-xl border")}
                 >
                   {/* A user's file (a data: link in the demo, a short-lived link later): next/image can't optimise those. */}
@@ -321,12 +322,12 @@ export function MessageItem({
           <ul className="flex flex-wrap gap-2">
             {files.map((f) => (
               <li key={f.id}>
-                <a href={stableUrl(f.url)} download={f.name} className="flex items-center gap-2 rounded-lg border border-line bg-card p-1.5 pe-3 text-xs hover:border-accent">
+                <a href={stableUrl(f.url)} download={readableName(f.name)} className="flex items-center gap-2 rounded-lg border border-line bg-card p-1.5 pe-3 text-xs hover:border-accent">
                   <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-md bg-chip text-muted">
                     <FileText size={16} />
                   </span>
                   <span dir="auto" className="max-w-40 truncate">
-                    {f.name}
+                    {readableName(f.name)}
                   </span>
                 </a>
               </li>

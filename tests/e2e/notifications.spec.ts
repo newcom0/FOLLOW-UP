@@ -126,3 +126,37 @@ test("a long notifications list comes 10 a page, and the page is kept in the add
   await page.getByRole("button", { name: /^غير المقروءة/ }).click();
   await expect(page).not.toHaveURL(/page=/);
 });
+
+test("a notification swiped away (or hidden with its button) is read and leaves the list; it can be shown again (TSK-1148)", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/notifications");
+  const rows = page.getByRole("list", { name: "قائمة الإشعارات" }).getByRole("link");
+  const first = rows.first();
+  await expect(first).toBeVisible();
+  // Its words without the "unread" note for screen readers (it is read once hidden).
+  const words = async (row: typeof first) => (await row.textContent())!.replace("غير مقروء: ", "").trim().slice(0, 30);
+  const name = await words(first);
+  const before = await rows.count();
+
+  // A finger swipes the first one toward the left side (a touch pointer, as a phone sends it).
+  const box = (await first.boundingBox())!;
+  const y = box.y + box.height / 2;
+  const touch = { pointerType: "touch", pointerId: 7, isPrimary: true, bubbles: true };
+  await first.dispatchEvent("pointerdown", { ...touch, clientX: box.x + box.width - 20, clientY: y });
+  for (const x of [box.width - 60, box.width - 140, 40, 10]) await first.dispatchEvent("pointermove", { ...touch, clientX: box.x + x, clientY: y });
+  await first.dispatchEvent("pointerup", { ...touch, clientX: box.x + 10, clientY: y });
+  await expect(page).toHaveURL(/\/notifications/); // the swipe didn't open it
+  await expect(rows.filter({ hasText: name })).toHaveCount(0);
+  await expect(rows).toHaveCount(before - 1);
+
+  // The button does the same with a mouse or the keyboard; it stays hidden after a reload.
+  const second = rows.first();
+  const secondName = await words(second);
+  await page.getByRole("button", { name: "أخفِ هذا الإشعار" }).first().click();
+  await expect(rows.filter({ hasText: secondName })).toHaveCount(0);
+  await page.reload();
+  await expect(rows.filter({ hasText: name })).toHaveCount(0);
+  await page.getByRole("button", { name: "أظهر المخفية (2)" }).click();
+  await expect(rows.filter({ hasText: name })).toHaveCount(1);
+  await expect(rows).toHaveCount(before);
+});

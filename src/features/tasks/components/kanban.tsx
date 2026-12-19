@@ -47,8 +47,11 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
         <span className="num text-xs font-semibold text-muted">{count}</span>
       </div>
       {/* The cards scroll inside the column (Yasser, 16 December 2026: "scrolls inside the column, to all the page"); the
-          title and the count stay on top. A little room on the sides so a card's focus ring isn't cut. */}
-      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-1 [scrollbar-width:thin]">{children}</div>
+          title and the count stay on top. A little room on the sides so a card's focus ring isn't cut.
+          Only up and down is held inside the column, and only on a computer (the wheel stops at the column's end). A
+          sideways swipe always goes on to the board: holding it here (overscroll-contain) stopped every swipe that
+          started on a card, so on a phone the board barely moved left and right (TSK-1139, 17 December 2026). */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1 [scrollbar-width:thin] md:overscroll-y-contain">{children}</div>
     </section>
   );
 }

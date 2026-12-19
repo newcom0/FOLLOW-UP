@@ -17,6 +17,7 @@ import { NotificationItem } from "../components/notification-item";
 import { PrefsForm } from "../components/prefs-form";
 import { UnreadChats } from "../components/unread-chats";
 import type { Notification, NotificationPrefs } from "../types";
+import { useHiddenNotifications } from "../hidden";
 
 /**
  * All of this person's notifications (all or unread only) under the chats they haven't read, the alerts on this device
@@ -51,10 +52,14 @@ export function NotificationsPage() {
 const PAGE_SIZE = 10;
 
 /** The list (all or unread only), 10 a page, and the preferences, once everything has loaded. */
-function NotificationsView({ list, users, prefs, convs }: { list: Notification[]; users: User[]; prefs: NotificationPrefs; convs: Conversation[] }) {
+function NotificationsView({ list: all, users, prefs, convs }: { list: Notification[]; users: User[]; prefs: NotificationPrefs; convs: Conversation[] }) {
   const { tr } = useFmt();
   const user = useUser();
   const me = user.id;
+  // Swiped away (TSK-1148): out of the list on this device; a button brings them back.
+  const { hidden, hide, showAll } = useHiddenNotifications(me);
+  const list = all.filter((n) => !hidden.has(n.id));
+  const hiddenHere = all.length - list.length;
   const [only, setOnly] = useState<"all" | "unread">("all");
   const people = new Map(users.map((u) => [u.id, u]));
   const unread = list.filter((n) => !n.read).length;
@@ -72,6 +77,10 @@ function NotificationsView({ list, users, prefs, convs }: { list: Notification[]
     listTop.current?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
   };
   const open = (n: Notification) => {
+    if (!n.read) notificationsApi.markRead(n.id);
+  };
+  const hideOne = (n: Notification) => {
+    hide(n.id);
     if (!n.read) notificationsApi.markRead(n.id);
   };
 
@@ -98,11 +107,18 @@ function NotificationsView({ list, users, prefs, convs }: { list: Notification[]
               </button>
             ))}
           </div>
-          {unread > 0 && (
-            <Button variant="secondary" size="sm" onClick={() => notificationsApi.markAllRead()}>
-              {tr("علّم الكل مقروءاً", "Mark all read")}
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {hiddenHere > 0 && (
+              <Button variant="ghost" size="sm" onClick={showAll}>
+                {tr(`أظهر المخفية (${hiddenHere})`, `Show hidden (${hiddenHere})`)}
+              </Button>
+            )}
+            {unread > 0 && (
+              <Button variant="secondary" size="sm" onClick={() => notificationsApi.markAllRead()}>
+                {tr("علّم الكل مقروءاً", "Mark all read")}
+              </Button>
+            )}
+          </div>
         </div>
         {convs.some((c) => c.unread > 0) && (
           <div className="rounded-xl border border-line bg-card p-1.5">
@@ -116,11 +132,13 @@ function NotificationsView({ list, users, prefs, convs }: { list: Notification[]
           />
         ) : (
           <>
-            <div className="flex flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5">
+            <ul aria-label={tr("قائمة الإشعارات", "Notification list")} className="flex flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5">
               {pageItems(shown, page, PAGE_SIZE).map((n) => (
-                <NotificationItem key={n.id} n={n} people={people} onOpen={open} />
+                <li key={n.id}>
+                  <NotificationItem n={n} people={people} onOpen={open} onHide={hideOne} />
+                </li>
               ))}
-            </div>
+            </ul>
             <Pager page={page} total={shown.length} size={PAGE_SIZE} onPage={goTo} label={tr("صفحات الإشعارات", "Notification pages")} />
           </>
         )}

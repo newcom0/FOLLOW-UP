@@ -160,7 +160,7 @@ export function ServerSidebar({
         )}
       </div>
 
-      <nav aria-label={tr(`قنوات ${server.name}`, `${server.name} channels`)} className="min-h-0 flex-1 overflow-y-auto px-2 pt-3 pb-4">
+      <nav aria-label={tr(`قنوات ${server.name}`, `${server.name} channels`)} className="relative min-h-0 flex-1 overflow-y-auto px-2 pt-3 pb-4">
         {groups.map(({ category, channels }) => {
           if (!category && !channels.length) return null;
           const folded = !!category && closed.includes(category.id);

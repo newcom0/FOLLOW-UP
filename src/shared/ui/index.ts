@@ -1,6 +1,6 @@
 // The design system (board D). Pages import from "@/shared/ui".
 export { Button, ButtonLink, IconButton } from "./button";
-export { Field, Input, Textarea, Select, useShowFirstError } from "./field";
+export { emptyBoxProps, Field, Input, Textarea, Select, useShowFirstError } from "./field";
 export { OptionalDateField } from "./optional-date";
 export { PasswordInput } from "./password-input";
 export { Dialog } from "./dialog";
@@ -32,3 +32,5 @@ export { GalaxyBackdrop, GalaxySky, galaxyArea, type GalaxyItem, type GalaxyStag
 export { TunnelSky } from "./galaxy/tunnel-sky";
 export { useGalaxyFlat } from "./galaxy/flat";
 export { pickMoon, useGalaxyMoons, useMoonPick, useMoons, type GalaxyMoon, type MoonSpot, type GalaxyMoons, type MoonCard, type MoonLook, type MoonTone } from "./galaxy/moons";
+export { PasteButton } from "./paste-button";
+export { SwipeAway } from "./swipe-away";

@@ -3,9 +3,9 @@ import { EMOJI_FOLDER, useEmojiStyle, type EmojiStyle } from "@/shared/lib/emoji
 import { cn } from "@/shared/lib/utils";
 
 /**
- * Emoji drawn as pictures, the same on every device: Microsoft's Fluent Emoji (MIT licence), flat (public/emoji-flat,
- * the default since 15 December 2026, Ali: "clearer, 2D") or in 3D like the iPhone's (public/emoji, Yasser, 8 December
- * 2026), as each person picks in Appearance (shared/lib/emoji-style.ts); made by scripts/make-emoji.mjs. Without this each
+ * Emoji drawn as pictures, the same on every device: Apple's (public/emoji-apple, the default since 17 December 2026,
+ * scripts/make-emoji-apple.mjs), or Microsoft's Fluent Emoji (MIT licence), flat (public/emoji-flat, Ali: "clearer, 2D")
+ * or 3D (public/emoji), made by scripts/make-emoji.mjs, as each person picks in Appearance (shared/lib/emoji-style.ts). Without this each
  * device draws its own (flat ones on Windows). The text itself does not change: the picture's alt is the emoji, so
  * copying, searching and screen readers still get it. An emoji the set does not have (a new one, a skin tone) stays as
  * the device draws it.
