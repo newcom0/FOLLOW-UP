@@ -66,7 +66,7 @@ export interface Sky {
    * The page's own things as small planets round the planet `owner` (the page on screen), joined to it. Their places
    * follow the map planets' in onPlace, and a hover index past the map planets is a moon.
    */
-  setMoons(owner: number, moons: { tone: number; key?: string; look?: MoonLook }[]): void;
+  setMoons(owner: number, moons: { tone: number; key?: string; look?: MoonLook }[], instant?: boolean): void;
   /** The mouse turns the galaxy: dx, dy in CSS px of a drag (held: the button is still down). */
   turn(dx: number, dy: number, held: boolean): void;
   /** The wheel brings the galaxy nearer (below 0) or sends it further. */
@@ -907,7 +907,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       });
       moons.forEach(paintMoon);
     },
-    setMoons(owner, list) {
+    setMoons(owner, list, instant) {
       if (owner < 0 || owner >= planets.length || list.length === 0) {
         dropMoons();
         moonOwner = -1;
@@ -1009,7 +1009,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         map.add(link);
         // They come in one after another (at once when only the list changed).
         const fresh = again && !before.has(x.key ?? String(j));
-        const m: Moon = { tilt, body, mat, atmo, shell, link, linkMat, kind, tone: x.tone, r, look, flare, flareMat, at: fresh ? now + 150 : again ? now - 5000 : now + 500 + j * 70, vis: again && !fresh ? 1 : 0 };
+        const m: Moon = { tilt, body, mat, atmo, shell, link, linkMat, kind, tone: x.tone, r, look, flare, flareMat, at: instant ? now - 5000 : fresh ? now + 150 : again ? now - 5000 : now + 500 + j * 70, vis: instant || (again && !fresh) ? 1 : 0 };
         paintMoon(m);
         moons.push(m);
       });

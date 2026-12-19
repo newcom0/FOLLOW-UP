@@ -209,6 +209,10 @@ export function GalaxySky({
   }, [items]);
   const nodesKey = nodes.map((n) => `${n.key}:${n.parent}`).join("|");
   const focusIndex = Math.max(0, items.findIndex((it) => it.key === (flying ?? activeKey)));
+  // The planet the site opened on, and whether the person has moved since (to another planet or the map): until then the
+  // sky shows the page at once, with no flight in and no moons growing.
+  const firstFocus = useRef(focusIndex);
+  const movedRef = useRef(false);
   const stage: GalaxyStage = items[focusIndex]?.stage ?? "start";
   // The page on screen (its moons hang from its planet), even while flying away from it.
   const ownerIndex = Math.max(0, items.findIndex((it) => it.key === activeKey));
@@ -408,9 +412,10 @@ export function GalaxySky({
       still.addEventListener("change", run);
       run();
       const m = moonsRef.current;
-      sk.setMoons(m ? focusRef.current.owner : -1, m?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key, look: x.look })) ?? []);
-      // The camera goes straight to the page you are on (the flight in starts from the whole map).
-      sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !still.matches);
+      sk.setMoons(m ? focusRef.current.owner : -1, m?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key, look: x.look })) ?? [], !movedRef.current);
+      // The camera starts on the page you opened (no flight in: the page and its planets are there at once; Lighthouse
+      // counts the largest text when it shows). Moving to another planet flies.
+      sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !still.matches && movedRef.current);
   
       return () => {
         cancelAnimationFrame(raf);
@@ -454,7 +459,8 @@ export function GalaxySky({
     const s = sky.current;
     if (!s) return;
     document.documentElement.dataset.galaxyMap = map ? "open" : "closed";
-    s.setView(viewFor(focusIndex, map, stage), !reduced());
+    if (focusIndex !== firstFocus.current || map) movedRef.current = true;
+    s.setView(viewFor(focusIndex, map, stage), !reduced() && movedRef.current);
     if (reduced()) s.frame(performance.now(), true);
   }, [focusIndex, map, nodesKey, stage, ownerIndex]);
 
@@ -472,8 +478,9 @@ export function GalaxySky({
     focusRef.current.owner = ownerIndex;
     const s = sky.current;
     if (!s) return;
-    s.setMoons(moons ? ownerIndex : -1, moons?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key, look: x.look })) ?? []);
-    s.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !reduced());
+    // The opening page's planets are there at once; after a move they grow in one after another.
+    s.setMoons(moons ? ownerIndex : -1, moons?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key, look: x.look })) ?? [], !movedRef.current);
+    s.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !reduced() && movedRef.current);
     if (reduced()) s.frame(performance.now(), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- moonsKey stands for the moons
   }, [moonsKey, ownerIndex]);
