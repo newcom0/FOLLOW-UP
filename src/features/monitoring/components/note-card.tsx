@@ -200,7 +200,12 @@ export function NoteCard({
           {note.body}
         </p>
       )}
-      {open && <NoteFiles noteId={note.id} />}
+      {/* Above the card's whole-card button, or a tap on a file closes the card instead of opening it (TSK-1146). */}
+      {open && (
+        <div className={inner}>
+          <NoteFiles noteId={note.id} />
+        </div>
+      )}
       {/* The monitoring officer's note to the CEO when she forwarded a request (not for the person who asked). */}
       {note.forward_note && !mine && (
         <div className="rounded-lg border-s-4 border-line-strong bg-card-2 px-3 py-2 text-sm">

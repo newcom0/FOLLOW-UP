@@ -1,6 +1,7 @@
 // File attachments of tasks and projects. Pages call `attachmentsApi`; the .env switch decides if it is the real server
 // or the demo backend (./mock.ts). Both follow `AttachmentsApi`.
 import { http, lazyApi } from "@/shared/api";
+import { readableName, withReadableName } from "@/shared/lib/file-name";
 import type { Attachment, AttachmentOwner, VoiceMeta } from "./types";
 
 export interface AttachmentsApi {
@@ -34,6 +35,20 @@ export const attachmentsHttp: AttachmentsApi = {
   remove: (id) => data(http.delete<void>(`/attachments/${id}`)),
 };
 
+/**
+ * Names written in web-address code ("%D8%AA%D9%82…", from some phones) are turned back into letters both ways: a new
+ * file goes up with its readable name, and files saved before come back with it (shared/lib/file-name.ts).
+ */
+function readableNames(api: AttachmentsApi): AttachmentsApi {
+  const readable = (a: Attachment): Attachment => ({ ...a, name: readableName(a.name) });
+  return {
+    list: (owner) => api.list(owner).then((list) => list.map(readable)),
+    upload: (owner, file, onProgress, voice) => api.upload(owner, withReadableName(file), onProgress, voice).then(readable),
+    remove: (id) => api.remove(id),
+  };
+}
+
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.
-export const attachmentsApi: AttachmentsApi =
-  process.env.NEXT_PUBLIC_USE_MOCK === "true" ? lazyApi(() => import("./mock").then((m) => m.attachmentsMock)) : attachmentsHttp;
+export const attachmentsApi: AttachmentsApi = readableNames(
+  process.env.NEXT_PUBLIC_USE_MOCK === "true" ? lazyApi(() => import("./mock").then((m) => m.attachmentsMock)) : attachmentsHttp,
+);
