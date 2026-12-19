@@ -8,7 +8,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, usePaged, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { RequestActions } from "../components/request-actions";
@@ -52,6 +52,8 @@ export function RequestsPage() {
   }, [load.data, added, gone, user.id]);
   const received = load.data?.[1] ?? [];
   const unread = received.filter((n) => !n.shared_with?.find((s) => s.id === user.id)?.seen_at).length;
+  // The open tab's list, in pages of 12 (big cards); before the returns below, so the hook always runs.
+  const { items, pager, top } = usePaged(tab === "mine" ? mine : received, { label: tr("صفحات الطلبات", "Request pages"), size: 12, resetOn: tab });
 
   if (!allowed) return <Empty title={tr("الطلبات تصل إليك في «ملاحظات المتابعة»", "Requests reach you in your monitoring notes")} />;
   if (load.state.status === "loading") {
@@ -149,8 +151,8 @@ export function RequestsPage() {
         mine.length === 0 ? (
           <Empty title={tr("لا طلبات بعد", "No requests yet")} body={tr("أرسل أول طلب إلى المدير التنفيذي.", "Send your first request to the CEO.")} />
         ) : (
-          <ul aria-label={tr("طلباتي", "My requests")} className="flex flex-col gap-3">
-            {mine.map((n) => (
+          <ul ref={top} aria-label={tr("طلباتي", "My requests")} className="flex flex-col gap-3">
+            {items.map((n) => (
               <li key={n.id}>
                 <NoteCard
                   note={n}
@@ -165,8 +167,8 @@ export function RequestsPage() {
       ) : received.length === 0 ? (
         <Empty title={tr("لم يصلك شيء بعد", "Nothing received yet")} body={tr("التقارير والملاحظات التي يرسلها إليك مسؤول المتابعة تظهر هنا.", "Reports and notes the monitoring officer sends you show here.")} />
       ) : (
-        <ul aria-label={tr("وصلني من المتابعة", "Received from monitoring")} className="flex flex-col gap-3">
-          {received.map((n) => {
+        <ul ref={top} aria-label={tr("وصلني من المتابعة", "Received from monitoring")} className="flex flex-col gap-3">
+          {items.map((n) => {
             const seen = !!n.shared_with?.find((s) => s.id === user.id)?.seen_at;
             return (
               <li key={n.id} className={cn("rounded-xl", !seen && "ring-2 ring-accent/40")}>
@@ -176,6 +178,7 @@ export function RequestsPage() {
           })}
         </ul>
       )}
+      {pager}
 
       <Dialog
         open={writing}

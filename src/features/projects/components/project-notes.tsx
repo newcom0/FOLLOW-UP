@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, errorText, PersonName, Skeleton, Textarea, useToast } from "@/shared/ui";
+import { Avatar, Button, errorText, PersonName, Skeleton, Textarea, usePaged, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { canAddClosingNotes, canDeleteClosingNote } from "../rules";
 import type { Project } from "../types";
@@ -23,6 +23,8 @@ export function ProjectNotes({ project, user, people }: { project: Pick<Project,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const canAdd = canAddClosingNotes(user, project);
+  // Its own address key: it sits on the board page beside the project's files ("files-page").
+  const { items, pager, top } = usePaged(load.data ?? [], { label: tr("صفحات ملاحظات الإغلاق", "Closing notes pages"), param: "notes-page" });
 
   const add = async () => {
     if (!body.trim()) return setError(tr("اكتب الملاحظة أولاً.", "Write the note first."));
@@ -52,7 +54,7 @@ export function ProjectNotes({ project, user, people }: { project: Pick<Project,
 
   return (
     <section aria-labelledby="closing-notes-title" className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
-      <h2 id="closing-notes-title" className="flex items-center gap-2 font-semibold">
+      <h2 ref={top} id="closing-notes-title" className="flex scroll-mt-24 items-center gap-2 font-semibold">
         <NotebookPen size={17} aria-hidden="true" className="text-(--st-done-ink)" />
         {tr("ملاحظات الإغلاق", "Closing notes")}
       </h2>
@@ -62,7 +64,7 @@ export function ProjectNotes({ project, user, people }: { project: Pick<Project,
         <p className="text-sm text-muted">{canAdd ? tr("لا ملاحظات بعد. اكتب أول ملاحظة عن المشروع.", "No notes yet. Write the first note about the project.") : tr("لا ملاحظات بعد.", "No notes yet.")}</p>
       ) : (
         <ol className="flex flex-col gap-3">
-          {load.data.map((n) => {
+          {items.map((n) => {
             const author = people.get(n.author_id);
             return (
               <li key={n.id} className="flex gap-3">
@@ -88,6 +90,7 @@ export function ProjectNotes({ project, user, people }: { project: Pick<Project,
           })}
         </ol>
       )}
+      {pager}
       {canAdd && (
         <div className="flex flex-col gap-2 border-t border-line pt-3">
           <Textarea

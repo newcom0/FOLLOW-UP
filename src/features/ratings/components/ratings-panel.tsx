@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, errorText, ErrorBox, PersonName, Pill, Skeleton, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, errorText, ErrorBox, PersonName, Pill, Skeleton, usePaged, useToast } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { canChangeRating, editTimeLeft, factorsOf, REASON_TYPES, REASON_WORDS, reasonWords, SCORE_WORDS, scoreStep, summarize, trendOf } from "../rules";
 import type { Rating, ReasonType, Subject } from "../types";
@@ -73,6 +73,10 @@ export function RatingsPanel({ target, title, rateLabel }: { target: RatingTarge
   const [dialog, setDialog] = useState<{ editing?: Rating } | null>(null);
   const [removing, setRemoving] = useState<Rating | null>(null);
   const [busy, setBusy] = useState(false);
+  // The list in pages of 20, after the kind-of-reason filter. Its own address key: the page around it (a team, a person)
+  // may page another list. Called before the "loading" returns, so the hook runs on every render.
+  const all = load.data?.[0].items ?? [];
+  const { items: shown, pager, top } = usePaged(type ? all.filter((r) => r.reason_type === type) : all, { label: tr("صفحات التقييمات", "Rating pages"), param: "ratings-page", size: 20, resetOn: type });
 
   if (load.state.status === "loading" && !load.data) return <Skeleton className="h-64" />;
   if (load.state.status === "error") {
@@ -85,7 +89,6 @@ export function RatingsPanel({ target, title, rateLabel }: { target: RatingTarge
   const people = new Map(users.map((u) => [u.id, u]));
   const now = new Date();
   const s = summarize(items, now);
-  const shown = type ? items.filter((r) => r.reason_type === type) : items;
 
   const remove = async () => {
     if (!removing) return;
@@ -168,12 +171,13 @@ export function RatingsPanel({ target, title, rateLabel }: { target: RatingTarge
           {can_rate ? tr("لا تقييمات بعد. أول تقييم يبدأ السجل.", "No ratings yet. The first one starts the history.") : tr("لا تقييمات بعد.", "No ratings yet.")}
         </div>
       ) : (
-        <ol aria-label={tr("التقييمات، الأحدث أولاً", "Ratings, newest first")} className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+        <ol ref={top} aria-label={tr("التقييمات، الأحدث أولاً", "Ratings, newest first")} className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
           {shown.map((r) => (
             <RatingLine key={r.id} rating={r} rater={people.get(r.rater_id)} editor={r.edited_by ? people.get(r.edited_by) : undefined} mine={canChangeRating(me, r, now)} now={now} onEdit={() => setDialog({ editing: r })} onRemove={() => setRemoving(r)} />
           ))}
         </ol>
       )}
+      {pager}
 
       {dialog && <RatingDialog target={target} editing={dialog.editing} onClose={() => setDialog(null)} onSaved={load.reload} />}
       <Dialog

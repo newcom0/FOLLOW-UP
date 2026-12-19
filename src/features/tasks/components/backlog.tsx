@@ -3,7 +3,7 @@ import { useState } from "react";
 import { canManageProject, isClosed, isFinished, type Project, type Sprint } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Avatar, Empty, errorText, PriorityPill, Select, StatusPill, useToast } from "@/shared/ui";
+import { Avatar, Empty, errorText, PriorityPill, Select, StatusPill, usePaged, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { statusOf } from "../rules";
 import { HelperFaces } from "./helper-faces";
@@ -38,6 +38,8 @@ export function Backlog({
   const list = tasks
     .filter((t) => !t.sprint_id && !isFinished(project, t))
     .sort((a, b) => rank[a.priority] - rank[b.priority] || (a.due ?? "9").localeCompare(b.due ?? "9"));
+  // Its own address key: the board's other views (?view=) may page their lists under "page".
+  const { items, pager, top } = usePaged(list, { label: tr("صفحات قائمة الانتظار", "Backlog pages"), param: "backlog-page" });
 
   const plan = async (task: Task, sprintId: number) => {
     setBusy(task.id);
@@ -57,49 +59,52 @@ export function Backlog({
   }
 
   return (
-    <ul aria-label={tr("قائمة الانتظار", "Backlog")} className="flex flex-col gap-2">
-      {list.map((t) => {
-        const status = statusOf(project, t.status);
-        const assignee = t.assignee_id ? people.get(t.assignee_id) : undefined;
-        return (
-          <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-2 sm:flex-nowrap">
-            {/* The whole row opens the task (click anywhere); the sprint picker sits apart. */}
-            <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 hover:bg-chip">
-              <span dir="ltr" className="num shrink-0 text-xs text-muted">
-                {t.code}
-              </span>
-              <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-medium">
-                {t.title}
-              </span>
-              {status && <StatusPill status={status} className="max-sm:hidden" />}
-              <PriorityPill priority={t.priority} />
-              {t.due && <span className="shrink-0 text-xs text-muted max-sm:hidden">{day(t.due)}</span>}
-              {assignee && (
-                <span aria-label={lang === "en" && assignee.name_en ? assignee.name_en : assignee.name}>
-                  <Avatar user={assignee} size="sm" />
+    <div className="flex flex-col gap-3">
+      <ul ref={top} aria-label={tr("قائمة الانتظار", "Backlog")} className="flex flex-col gap-2">
+        {items.map((t) => {
+          const status = statusOf(project, t.status);
+          const assignee = t.assignee_id ? people.get(t.assignee_id) : undefined;
+          return (
+            <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-2 sm:flex-nowrap">
+              {/* The whole row opens the task (click anywhere); the sprint picker sits apart. */}
+              <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 hover:bg-chip">
+                <span dir="ltr" className="num shrink-0 text-xs text-muted">
+                  {t.code}
                 </span>
+                <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {t.title}
+                </span>
+                {status && <StatusPill status={status} className="max-sm:hidden" />}
+                <PriorityPill priority={t.priority} />
+                {t.due && <span className="shrink-0 text-xs text-muted max-sm:hidden">{day(t.due)}</span>}
+                {assignee && (
+                  <span aria-label={lang === "en" && assignee.name_en ? assignee.name_en : assignee.name}>
+                    <Avatar user={assignee} size="sm" />
+                  </span>
+                )}
+                <HelperFaces people={(t.helper_ids ?? []).flatMap((id) => people.get(id) ?? [])} max={2} />
+              </Link>
+              {canPlan && open.length > 0 && (
+                <Select
+                  aria-label={tr(`أضف ${t.code} إلى دورة`, `Add ${t.code} to a sprint`)}
+                  value=""
+                  disabled={busy === t.id}
+                  onChange={(e) => e.target.value && plan(t, Number(e.target.value))}
+                  className="h-9 w-full sm:w-44"
+                >
+                  <option value="">{tr("أضف إلى دورة…", "Add to a sprint…")}</option>
+                  {open.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </Select>
               )}
-              <HelperFaces people={(t.helper_ids ?? []).flatMap((id) => people.get(id) ?? [])} max={2} />
-            </Link>
-            {canPlan && open.length > 0 && (
-              <Select
-                aria-label={tr(`أضف ${t.code} إلى دورة`, `Add ${t.code} to a sprint`)}
-                value=""
-                disabled={busy === t.id}
-                onChange={(e) => e.target.value && plan(t, Number(e.target.value))}
-                className="h-9 w-full sm:w-44"
-              >
-                <option value="">{tr("أضف إلى دورة…", "Add to a sprint…")}</option>
-                {open.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+            </li>
+          );
+        })}
+      </ul>
+      {pager}
+    </div>
   );
 }

@@ -11,7 +11,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, Input, LoadingBlock, MaybeLink, Pill, Select, Skeleton } from "@/shared/ui";
+import { Avatar, Button, Empty, ErrorBox, Input, LoadingBlock, MaybeLink, Pill, Select, Skeleton, usePaged } from "@/shared/ui";
 import { adminApi } from "../api";
 import { buildDiff, deviceWords, fieldName, parseUserAgent, valueWords } from "../audit-detail";
 import { ACTION_KIND, ACTION_WORDS, KIND_WORDS, targetHref } from "../audit-words";
@@ -70,6 +70,8 @@ export function AuditPage() {
   const users = useMemo(() => people.data ?? [], [people.data]);
 
   const { openId, open, select, close, closeWith } = useEntryParam();
+  // A log grows every day: 25 dense lines a page. The count above the list stays the whole log's.
+  const { items: pageEntries, pager, top } = usePaged(entries ?? [], { label: tr("صفحات سجل العمليات", "Audit log pages"), size: 25, resetOn: [action, kind, actor, ip, q, from, to] });
 
   if (!allowed) return <Empty title={tr("سجل العمليات للإدارة ومسؤول النظام", "The audit log is for management and the admin")} />;
 
@@ -230,8 +232,8 @@ export function AuditPage() {
           <p className="text-xs text-muted" aria-live="polite">
             {tr(`${arN(entries.length, W.line)}`, `${entries.length} line${entries.length === 1 ? "" : "s"}`)}
           </p>
-          <ol aria-label={tr("العمليات", "Actions")} className="flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
-            {entries.map((e) => {
+          <ol ref={top} aria-label={tr("العمليات", "Actions")} className="flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
+            {pageEntries.map((e) => {
               const k = KIND_WORDS[ACTION_KIND[e.action]];
               const failure = isFailure(e.action);
               const person = personOf(e.actor_id);
@@ -313,6 +315,7 @@ export function AuditPage() {
               );
             })}
           </ol>
+          {pager}
         </div>
       )}
 

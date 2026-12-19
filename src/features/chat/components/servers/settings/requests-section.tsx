@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, ErrorBox, PersonName, Skeleton, errorText, useToast } from "@/shared/ui";
+import { Avatar, ErrorBox, PersonName, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../../../api";
 import type { Server } from "../../../types";
 import { SectionHead } from "./parts";
@@ -16,6 +16,9 @@ export function RequestsSection({ server, people, onChanged }: { server: Server;
   const load = useLoad(() => chatApi.joinRequests(server.id), [server.id, server.requests]);
   const [busy, setBusy] = useState<number | null>(null);
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
+  // In pages of 20 (only the requests of people we know, so a page is never short); inside the settings window, so
+  // the page isn't in the address.
+  const { items: shown, pager, top } = usePaged((load.data ?? []).filter((r) => people.has(r.user_id)), { label: tr("صفحات طلبات الانضمام", "Join request pages"), param: null, size: 20 });
 
   const decide = async (requestId: number, accept: boolean, name: string) => {
     setBusy(requestId);
@@ -42,8 +45,8 @@ export function RequestsSection({ server, people, onChanged }: { server: Server;
       {!load.data && load.state.status !== "error" && <Skeleton className="h-24 rounded-xl" />}
       {load.data && load.data.length === 0 && <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">{tr("لا طلبات تنتظر.", "No requests waiting.")}</p>}
       {load.data && load.data.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
-          {load.data.map((r) => {
+        <ul ref={top} className="flex flex-col divide-y divide-line rounded-xl border border-line">
+          {shown.map((r) => {
             const u = people.get(r.user_id);
             if (!u) return null;
             return (
@@ -71,6 +74,7 @@ export function RequestsSection({ server, people, onChanged }: { server: Server;
           })}
         </ul>
       )}
+      {pager}
     </section>
   );
 }

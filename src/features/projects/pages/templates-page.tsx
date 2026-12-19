@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, Empty, ErrorBox, IconButton, LoadingBlock, Pill, Skeleton } from "@/shared/ui";
+import { Button, Dialog, Empty, ErrorBox, IconButton, LoadingBlock, Pill, Skeleton, usePaged } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { useSave } from "../hooks/use-save";
 import { canRemoveTemplate, canUseTemplates } from "../rules";
@@ -24,6 +24,8 @@ export function TemplatesPage() {
   const load = useLoad(() => (allowed ? Promise.all([projectsApi.templates(), authApi.users()]) : Promise.resolve(null)), [allowed]);
   const [removing, setRemoving] = useState<ProjectTemplate | null>(null);
   const remover = useSave();
+  // Before the early return below: a hook must run on every draw. Big cards, 12 a page.
+  const { items, pager, top } = usePaged(load.data?.[0] ?? [], { label: tr("صفحات القوالب", "Template pages"), size: 12 });
 
   if (!allowed) {
     return <Empty title={tr("القوالب لمن ينشئ المشاريع", "Templates are for the people who create projects")} body={tr("المدير التنفيذي ومديرو الأقسام.", "The CEO and the department managers.")} />;
@@ -61,8 +63,8 @@ export function TemplatesPage() {
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
       {load.data && load.data[0].length === 0 && <Empty title={tr("لا توجد قوالب بعد", "No templates yet")} body={tr("افتح إعدادات مشروع واحفظه كقالب.", "Open a project's settings and save it as a template.")} />}
       {load.data && load.data[0].length > 0 && (
-        <ul className="flex flex-col gap-3">
-          {load.data[0].map((x) => (
+        <ul ref={top} className="flex scroll-mt-24 flex-col gap-3">
+          {items.map((x) => (
             <li key={x.id} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1">
@@ -96,6 +98,7 @@ export function TemplatesPage() {
           ))}
         </ul>
       )}
+      {pager}
 
       <Dialog
         open={!!removing}

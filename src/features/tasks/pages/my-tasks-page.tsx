@@ -8,7 +8,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { daysBetween, today as todayIso } from "@/shared/lib/utils";
-import { Empty, ErrorBox, Greeting, LoadingBlock, PriorityPill, Skeleton, StatusPill } from "@/shared/ui";
+import { Empty, ErrorBox, Greeting, LoadingBlock, PriorityPill, Skeleton, StatusPill, usePaged } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { MySummary, MySummarySkeleton, type ListPlace } from "../components/my-summary";
 import { TaskTimes } from "../components/task-times";
@@ -66,7 +66,7 @@ export function MyTasksPage() {
 }
 
 function MyTasks({ tasks, projects }: { tasks: Task[]; projects: ProjectSummary[] }) {
-  const { tr, lang, due } = useFmt();
+  const { tr } = useFmt();
   const [showDone, setShowDone] = useState(false);
   const day = todayIso();
   const projectOf = new Map(projects.map((p) => [p.id, p]));
@@ -112,45 +112,58 @@ function MyTasks({ tasks, projects }: { tasks: Task[]; projects: ProjectSummary[
       {GROUPS.filter((g) => g.key !== "done" || showDone).map((g) => {
         const list = sorted.filter((t) => groupOf(t) === g.key);
         if (!list.length) return null;
-        return (
-          <section key={g.key} aria-labelledby={`group-${g.key}`} className="flex flex-col gap-2">
-            <h2 id={`group-${g.key}`} className={g.key === "late" ? "scroll-mt-24 font-semibold text-danger" : "scroll-mt-24 font-semibold"}>
-              {tr(g.ar, g.en)} <span className="num text-sm font-normal text-muted">({list.length})</span>
-            </h2>
-            <ul className="flex flex-col gap-2">
-              {list.map((t) => {
-                const p = projectOf.get(t.project_id);
-                const status = p ? statusOf(p, t.status) : undefined;
-                const left = t.due ? daysBetween(day, t.due) : undefined;
-                return (
-                  <li key={t.id}>
-                    {/* The whole row is one link to the task (click anywhere). */}
-                    <Link
-                      href={`/tasks/${t.id}`}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-line bg-card px-4 py-3 transition-colors hover:border-accent"
-                    >
-                      <span className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
-                        <span className="text-xs text-muted">
-                          <span dir="ltr">{t.code}</span> · {p ? (lang === "en" && p.name_en ? p.name_en : p.name) : ""}
-                        </span>
-                        <span className="font-medium">{t.title}</span>
-                        <TaskTimes task={t} className="mt-0.5" />
-                      </span>
-                      <span className="flex flex-wrap items-center gap-2">
-                        {status && <StatusPill status={status} />}
-                        <PriorityPill priority={t.priority} />
-                        {left !== undefined && g.key !== "done" && (
-                          <span className={g.key === "late" ? "text-[13px] font-medium text-danger" : "text-[13px] text-muted"}>{due(left)}</span>
-                        )}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
+        return <TaskGroup key={g.key} group={g} list={list} projectOf={projectOf} day={day} />;
       })}
     </div>
+  );
+}
+
+/**
+ * One urgency group, in pages of its own: paging the whole list and then grouping would split "Late" across pages and
+ * leave the summary tiles pointing at a group that isn't drawn. Each group keeps its page in the address under its own
+ * name (?later-page=2), so coming back from a task returns to the same page. The heading counts the whole group.
+ */
+function TaskGroup({ group: g, list, projectOf, day }: { group: (typeof GROUPS)[number]; list: Task[]; projectOf: Map<number, ProjectSummary>; day: string }) {
+  const { tr, lang, due } = useFmt();
+  const { items, pager, top } = usePaged(list, { label: tr(`صفحات ${g.ar}`, `${g.en} pages`), param: `${g.key}-page` });
+
+  return (
+    <section aria-labelledby={`group-${g.key}`} className="flex flex-col gap-2">
+      <h2 ref={top} id={`group-${g.key}`} className={g.key === "late" ? "scroll-mt-24 font-semibold text-danger" : "scroll-mt-24 font-semibold"}>
+        {tr(g.ar, g.en)} <span className="num text-sm font-normal text-muted">({list.length})</span>
+      </h2>
+      <ul className="flex flex-col gap-2">
+        {items.map((t) => {
+          const p = projectOf.get(t.project_id);
+          const status = p ? statusOf(p, t.status) : undefined;
+          const left = t.due ? daysBetween(day, t.due) : undefined;
+          return (
+            <li key={t.id}>
+              {/* The whole row is one link to the task (click anywhere). */}
+              <Link
+                href={`/tasks/${t.id}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-line bg-card px-4 py-3 transition-colors hover:border-accent"
+              >
+                <span className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
+                  <span className="text-xs text-muted">
+                    <span dir="ltr">{t.code}</span> · {p ? (lang === "en" && p.name_en ? p.name_en : p.name) : ""}
+                  </span>
+                  <span className="font-medium">{t.title}</span>
+                  <TaskTimes task={t} className="mt-0.5" />
+                </span>
+                <span className="flex flex-wrap items-center gap-2">
+                  {status && <StatusPill status={status} />}
+                  <PriorityPill priority={t.priority} />
+                  {left !== undefined && g.key !== "done" && (
+                    <span className={g.key === "late" ? "text-[13px] font-medium text-danger" : "text-[13px] text-muted"}>{due(left)}</span>
+                  )}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {pager}
+    </section>
   );
 }
