@@ -6,7 +6,6 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { useGalaxyMoons } from "@/shared/ui";
 import { adminApi } from "../api";
 import { canAdminister } from "../rules";
 import { structureOf, structureProblems } from "../structure";
@@ -51,20 +50,6 @@ const GROUPS: { ar: string; en: string; items: Item[] }[] = [
   },
 ];
 
-/** What each part is for, on its small planet's card. */
-const ABOUT: Record<Key, [string, string]> = {
-  overview: ["الحسابات كلها: إضافة وتعديل وإيقاف، وأرقام سريعة", "Every account: add, change, stop, with quick numbers"],
-  teams: ["الفرق وقادتها وأعضاؤها", "Teams, their leaders and members"],
-  structure: ["من يتبع من، وما يحتاج إلى إصلاح فيه", "Who reports to whom, and what needs fixing"],
-  import: ["إضافة حسابات كثيرة من ملف واحد", "Add many accounts from one file"],
-  security: ["الجلسات المفتوحة والحسابات المقفلة", "Open sessions and locked accounts"],
-  audit: ["كل عملية في المنصة: من فعلها ومتى", "Every action on the platform: who and when"],
-  health: ["الخادم والتخزين والنسخ الاحتياطي", "The server, storage and backups"],
-  settings: ["إعدادات المنصة العامة", "The platform's general settings"],
-};
-/** Each group's colour: accounts blue, security red, the system violet. */
-const GROUP_TONE = [3, 1, 4];
-
 /** Which part the address is on. */
 function activeKey(path: string, tab: string | null): Key | undefined {
   if (path === "/admin") return tab === "teams" ? "teams" : tab === "settings" ? "settings" : "overview";
@@ -98,30 +83,6 @@ function Framed({ children }: { children: React.ReactNode }) {
     } as Partial<Record<Key, number>>;
   }, [load.data]);
 
-  // Round the Administration planet: its parts, the open one ringed, a count where something waits.
-  useGalaxyMoons({
-    label: tr("أقسام إدارة النظام", "Administration sections"),
-    quiet: true,
-    moons: GROUPS.flatMap((g, gi) =>
-      g.items.map((i) => {
-        const n = counts[i.key];
-        return {
-          key: i.key,
-          label: tr(i.ar, i.en),
-          href: i.href,
-          tone: GROUP_TONE[gi],
-          active: active === i.key,
-          badge: n || undefined,
-          note: tr(g.ar, g.en),
-          card: {
-            kicker: tr(g.ar, g.en),
-            chips: n ? [{ text: i.key === "security" ? tr(`حسابات مقفلة: ${num(n)}`, `${n} locked`) : tr(`${num(n)} بحاجة إلى إصلاح`, `${n} to fix`), tone: "bad" as const }] : [],
-            text: tr(ABOUT[i.key][0], ABOUT[i.key][1]),
-          },
-        };
-      }),
-    ),
-  });
 
   const badge = (key: Key, className?: string) => {
     const n = counts[key];
