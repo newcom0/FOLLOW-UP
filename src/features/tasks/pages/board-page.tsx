@@ -4,6 +4,7 @@ import {
   Eye,
   MessagesSquare,
   OctagonPause,
+  Orbit,
   Paperclip,
   Plus,
   Settings,
@@ -269,6 +270,17 @@ function Board({
       {/* The project's header: its name large on the night, and its progress as an orbit beside it. */}
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-col gap-2">
+          {/* Back to the project's orbit view: its tracks, tasks and sub-tasks (Yasser, 19 December 2026). */}
+          <ButtonLink
+            href={`/?project=${project.id}`}
+            variant="secondary"
+            pill
+            size="sm"
+            className="mb-2 self-start"
+          >
+            <Orbit size={15} aria-hidden="true" />
+            {tr("العرض المداري للمشروع", "The project's orbit view")}
+          </ButtonLink>
           <nav
             aria-label={tr("مسار الصفحة", "Breadcrumb")}
             className="gx-kicker"

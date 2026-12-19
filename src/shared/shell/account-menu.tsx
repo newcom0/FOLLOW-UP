@@ -196,6 +196,7 @@ export function AccountMenu({
           fromKeyboard.current = e.detail === 0;
           setOpen((o) => !o);
         }}
+        data-guide="account"
         className="flex rounded-full transition-shadow hover:ring-4 hover:ring-accent-soft"
       >
         <Avatar user={user} size="lg" />

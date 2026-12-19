@@ -119,7 +119,7 @@ export function EpicSky({
                 className={cn("ep-body", !b.epic && "is-loose", s.y > 40 && "is-low")}
                 style={{ "--x": `${rtl ? -s.x : s.x}px`, "--y": `${s.y}px`, "--ep": color, "--sz": `${size}px`, "--i": i } as React.CSSProperties}
               >
-                <button type="button" className="ep-planet" onClick={() => onOpen(b.key)} aria-describedby={cardId}>
+                <button type="button" className="ep-planet" data-track={b.key} onClick={() => onOpen(b.key)} aria-describedby={cardId}>
                   <span className="ep-ball" aria-hidden="true">
                     <Ring size={size + 18} ratio={b.stats.ratio} color={color} />
                     <i />

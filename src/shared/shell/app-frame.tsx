@@ -11,6 +11,7 @@ import type { ProfileSlot } from "./account-menu";
 import { galaxyTree } from "./galaxy-tree";
 import { SiteNotices } from "./site-notices";
 import { TopNav } from "./top-nav";
+import { takeMapFirst } from "@/shared/lib/map-first";
 import { WelcomeSplash } from "./welcome-splash";
 
 /**
@@ -39,7 +40,8 @@ export function AppFrame({
   const user = useUser();
   const live = useSiteLive();
   const path = usePathname();
-  const [map, setMap] = useState(false);
+  // Right after signing in, the galaxy map is open (shared/lib/map-first.ts).
+  const [map, setMap] = useState(takeMapFirst);
   const [flat, setFlat] = useGalaxyFlat();
   const openMap = useCallback((open: boolean) => setMap(open), []);
   // Each part of the site settles in when you move to it; moving inside a part (one chat to another) keeps it.

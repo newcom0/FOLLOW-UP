@@ -12,6 +12,7 @@ import { BRAND } from "@/shared/lib/brand";
 import { Avatar, Button, Field, GalaxyBackdrop, Input, errorText } from "@/shared/ui";
 import { InstallButton } from "@/shared/pwa";
 import { authApi } from "../api";
+import { openMapFirst } from "@/shared/lib/map-first";
 import { safeNext } from "../safe-next";
 
 interface Demo {
@@ -55,7 +56,11 @@ export function LoginPage() {
   // Signed in (just now, in another tab, or back with the back button): straight on, to where "?next=" says. The
   // address is read here and not while drawing, so the page can be drawn into the first HTML.
   useEffect(() => {
-    if (session) router.replace(nextPage());
+    if (!session) return;
+    const to = nextPage();
+    // Going to the home page: open on the galaxy map, to choose a planet.
+    if (to === "/") openMapFirst();
+    router.replace(to);
   }, [session, router]);
 
   // The signed-in app's code is fetched when the person starts to sign in (the first key or tap in the form), not
