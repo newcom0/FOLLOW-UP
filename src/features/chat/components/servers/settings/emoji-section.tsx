@@ -5,7 +5,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePasteFiles } from "@/shared/lib/paste-files";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, errorText, useToast } from "@/shared/ui";
+import { Avatar, Button, CopyPictureButton, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../../api";
 import { emojiName, SERVER_EMOJI } from "../../../rules";
 import { emojiPicture } from "../../../servers";
@@ -167,8 +167,10 @@ function EmojiRow({ emoji, uploader, uploaderName, onChanged }: { emoji: ServerE
   return (
     <tr className="group border-b border-line last:border-0">
       <td className="py-2.5">
-        <span className="flex size-10 items-center justify-center rounded-lg bg-card-2">
+        <span className="relative flex size-10 items-center justify-center rounded-lg bg-card-2">
           <CustomEmoji emoji={emoji} className="size-8" />
+          {/* The emoji's picture can be copied (19 December 2026: pictures can be copied everywhere). */}
+          <CopyPictureButton url={emoji.url} name={`:${emoji.name}:`} className="absolute -end-2 -top-2 size-6 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 [&_svg]:size-3" />
         </span>
       </td>
       <td className="py-2.5 pe-3">

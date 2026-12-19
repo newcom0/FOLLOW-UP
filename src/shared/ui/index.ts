@@ -31,3 +31,4 @@ export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
 export { PAGE_SIZE, usePaged } from "./use-paged";
 export { PasteButton } from "./paste-button";
+export { copyOnKey, CopyPictureButton } from "./copy-picture";
