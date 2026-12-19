@@ -5168,3 +5168,8 @@ a.cb-card:hover {
   letter-spacing: 0;
   text-shadow: none;
 }
+/* An @name inside my own bubble: a light chip on the coloured bubble, in the bubble's ink. */
+.chat-mine .bg-accent-soft {
+  background: color-mix(in srgb, var(--on-accent) 14%, transparent);
+  font-weight: 700;
+}
