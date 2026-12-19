@@ -1415,8 +1415,9 @@ form.file-drop[data-dropping] {
    rich text must change by itself with the language"): every text box, text area and editable area takes each
    paragraph's direction from its first letter, so English typed on the Arabic site runs left to right and Arabic on the
    English site right to left, line by line. An empty box keeps the page's direction (the placeholder stays put). A
-   field that fixes its own direction (dir="ltr" for a code, an address) is left alone. */
-:where(input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"]), textarea, [contenteditable="true"], [contenteditable=""]):not([dir="ltr"], [dir="rtl"]) {
+   field that fixes its own direction (dir="ltr" for a code, an address) is left alone. A box still empty is left alone
+   too (data-empty, shared/ui/field.tsx): with no letter to go by, the browser would put the cursor on the left (TSK-1147). */
+:where(input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"]), textarea, [contenteditable="true"], [contenteditable=""]):not([dir="ltr"], [dir="rtl"], [data-empty]) {
   unicode-bidi: plaintext;
   text-align: start;
 }
