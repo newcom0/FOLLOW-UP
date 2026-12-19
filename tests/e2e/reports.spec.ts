@@ -10,7 +10,7 @@ test("the CEO's dashboard: totals, projects that need a decision, teams, staff, 
   await expect(page.getByRole("region", { name: "مستوى الفرق" }).getByText("فريق التطوير")).toBeVisible();
   await expect(page.getByRole("region", { name: "ملخص الموظفين" }).getByText("سارة علي")).toBeVisible();
   await expect(page.getByRole("region", { name: "آخر الإعلانات" }).getByRole("link").first()).toBeVisible();
-  // The whole row of a project that needs a decision opens its board.
+  // The first project that needs a decision is open; its link opens its board.
   const attention = page.getByRole("region", { name: "مشاريع تحتاج إلى قرار" });
   const first = attention.getByRole("link").first();
   if ((await first.count()) > 0) {
@@ -19,12 +19,13 @@ test("the CEO's dashboard: totals, projects that need a decision, teams, staff, 
   }
 });
 
-test("the CEO's dashboard opens with the night banner: the page's name, today's numbers and the way to the reports", async ({ page }) => {
+test("the CEO's dashboard opens like a landing page: its name, the greeting, today's numbers, the progress orb and the way to the reports", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
   await page.goto("/dashboard");
   const banner = page.getByRole("region", { name: /لوحة التحكم/ });
   await expect(banner.getByText("في مكان واحد.")).toBeVisible();
-  await expect(banner.getByText(/مشاريع نشطة/)).toBeVisible();
+  await expect(banner.getByText(/نشطة:/)).toBeVisible();
+  await expect(banner.getByRole("img", { name: /الإنجاز الكلي/ })).toBeVisible();
   await banner.getByRole("link", { name: "كل التقارير" }).click();
   await expect(page).toHaveURL(/\/reports$/);
 });

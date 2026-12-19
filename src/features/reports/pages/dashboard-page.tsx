@@ -15,6 +15,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, ProgressBar, Skeleton, useGalaxyMoons } from "@/shared/ui";
 import { reportsApi } from "../api";
+import { CeoBoard } from "../components/ceo-board";
 import { DashHeader } from "../components/dash-header";
 import { MonitorSummary } from "../components/monitor-summary";
 import { PmPlan } from "../components/pm-plan";
@@ -90,6 +91,15 @@ export function DashboardPage() {
   const running = o.projects.filter((p) => p.state === "active");
   const plannedNow = running.length ? running.reduce((n, p) => n + p.planned_ratio, 0) / running.length : undefined;
 
+  // The CEO has a page of its own, drawn from a fintech landing page (Yasser, 19 December 2026).
+  if (user.role === "ceo") {
+    return (
+      <div className="mx-auto w-full max-w-6xl">
+        <CeoBoard viewer={user} o={o} t={t} users={users} announcements={announcements} inbox={inbox} />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
       {/* Every job opens the page the same way (Yasser, 17 December 2026: "change it and make it suit our site, for all
@@ -98,9 +108,7 @@ export function DashboardPage() {
         user={user}
         kicker={tr(`لوحة التحكم · ${roleName(user, "ar")}`, `Dashboard · ${roleName(user, "en")}`)}
         line={
-          user.role === "ceo"
-            ? tr("كل ما في الشركة، في مكان واحد.", "Everything in the company, in one place.")
-            : user.role === "pm"
+          user.role === "pm"
               ? tr("مشاريع قسمك تدور حول هدف واحد.", "Your department's projects turn round one goal.")
               : user.role === "lead"
                 ? tr(`مهام ${teamName} اليوم.`, `${teamName}'s tasks today.`)

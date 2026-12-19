@@ -16,7 +16,7 @@ test("the CEO's dashboard: a number opens the bugs already filtered, a team open
 
   await page.goto("/dashboard");
   // A team opens its own page; its report button opens the people report already on that team.
-  await page.getByRole("link", { name: "فريق التطوير" }).click();
+  await page.getByRole("region", { name: "مستوى الفرق" }).getByRole("link", { name: /فريق التطوير/ }).click();
   await expect(page).toHaveURL(/\/teams\/1$/);
   await page.getByRole("link", { name: "تقرير الفريق" }).click();
   await expect(page).toHaveURL(/\/reports\?tab=people&team=1/);

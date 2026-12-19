@@ -490,18 +490,23 @@ export function GalaxySky({
 
   // A page under its planet (inside a project, Ratings): once you scroll into the page, the planets step back to a faint
   // glow, so they never sit over its numbers (Yasser, 17 December 2026). Back at the top they light up again.
+  // On a phone every page is under its planets, so it is the same there (19 December 2026: they showed through the
+  // CEO dashboard's words while scrolling).
   const underTop = !map && items.find((i) => i.key === activeKey)?.stage === "top";
   useEffect(() => {
     const root = document.documentElement;
-    if (!underTop) return;
-    const check = () => root.toggleAttribute("data-gx-low", window.scrollY > Math.min(160, window.innerHeight * 0.16));
+    if (map) return;
+    const narrow = window.matchMedia("(max-width: 767px)");
+    const check = () => root.toggleAttribute("data-gx-low", (underTop || narrow.matches) && window.scrollY > Math.min(160, window.innerHeight * 0.16));
     check();
     window.addEventListener("scroll", check, { passive: true });
+    narrow.addEventListener("change", check);
     return () => {
       window.removeEventListener("scroll", check);
+      narrow.removeEventListener("change", check);
       root.removeAttribute("data-gx-low");
     };
-  }, [underTop]);
+  }, [map, underTop]);
 
   return (
     <>
