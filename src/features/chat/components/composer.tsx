@@ -5,7 +5,7 @@ import type { User } from "@/shared/api/types";
 import { isTyping, pastedFiles, pasteIsFiles } from "@/shared/lib/clipboard";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, errorText, IconButton, SpecialBadge } from "@/shared/ui";
+import { Avatar, emptyBoxProps, errorText, IconButton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
 import { CHAT_LIMITS as L, emojiChoices, emojiQuery, longTextFile, mentionQuery } from "../rules";
 import type { ServerEmoji } from "../types";
@@ -428,7 +428,7 @@ export function Composer({
             <textarea
               ref={box}
               id={`${labelId}-text`}
-              dir="auto"
+              {...emptyBoxProps(text, "auto")}
               rows={1}
               maxLength={L.body}
               value={text}
