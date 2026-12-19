@@ -18,7 +18,8 @@ import type { Epic, Subtask, Task } from "../types";
 import { EpicForm } from "./epic-form";
 import { EpicSky } from "./epic-sky";
 import { EpicStage } from "./epic-stage";
-import { LIST_GROUPS, type ListGroup } from "./task-list";
+import type { ListGroup } from "./task-list";
+import { inTrack, TrackChips, trackOfChip } from "./track-chips";
 import { TaskForm } from "./task-form";
 import { TaskOrbit } from "./task-orbit";
 
@@ -128,6 +129,8 @@ function Stage({
   const [adding, setAdding] = useState(false);
   // The task opened whole in the edit window from a track (every field: title, people, dates, phase, track…).
   const [editing, setEditing] = useState<Task | null>(null);
+  // The status view shows one track's tasks, or all (Yasser, 19 December 2026: "pick a track then it shows the tasks").
+  const [only, setOnly] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [addEpic, setAddEpic] = useState<number | undefined>(undefined);
   const [epicForm, setEpicForm] = useState<{ epic?: Epic } | null>(null);
@@ -154,7 +157,9 @@ function Stage({
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
 
   const GROUP_LABEL: Record<"epics" | ListGroup, [string, string]> = { epics: ["المحاور", "Tracks"], status: ["الحالة", "Status"], person: ["الشخص", "Person"], phase: ["المرحلة", "Phase"] };
-  const views: ("epics" | ListGroup)[] = epics ? ["epics", ...LIST_GROUPS] : [...LIST_GROUPS];
+  // Two views here (Yasser, 19 December 2026: person and phase removed): the tracks and the status groups. The full
+  // task system still groups by person and phase.
+  const views: ("epics" | ListGroup)[] = epics ? ["epics", "status"] : ["status"];
 
   return (
     <section ref={box} className="pos" aria-labelledby="pos-title">
@@ -224,17 +229,21 @@ function Stage({
           <EpicSky project={project} epics={epics} tasks={tasks} users={users} today={todayIso()} onOpen={(key) => setTrack(String(key))} onAdd={mayEpics ? () => setEpicForm({}) : undefined} />
         )
       ) : (
-        <TaskOrbit
-          project={project}
-          tasks={tasks}
-          allTasks={tasks}
-          users={users}
-          user={user}
-          today={todayIso()}
-          group={group === "epics" ? "status" : group}
-          onMove={move}
-          onAdd={mayAdd ? (title) => add(title) : undefined}
-        />
+        <>
+          {epics && <TrackChips epics={epics} tasks={tasks} value={only} onChange={setOnly} />}
+          <TaskOrbit
+            key={`orbit-${only || "all"}`}
+            project={project}
+            tasks={inTrack(tasks, epics, only)}
+            allTasks={tasks}
+            users={users}
+            user={user}
+            today={todayIso()}
+            group={group === "epics" ? "status" : group}
+            onMove={move}
+            onAdd={mayAdd ? (title) => add(title, trackOfChip(only)) : undefined}
+          />
+        </>
       )}
 
       {epicForm && epics && (

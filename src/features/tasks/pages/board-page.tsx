@@ -64,10 +64,11 @@ import { FilterBar, TeamFilter } from "../components/board-filters";
 import { Kanban } from "../components/kanban";
 import { SprintBoard } from "../components/sprint-board";
 import { TaskForm } from "../components/task-form";
+import { inTrack, TrackChips, trackOfChip } from "../components/track-chips";
 import { Timeline } from "../components/timeline";
 import { useMoveTask } from "../hooks/use-move-task";
 import { canAddTasks } from "../rules";
-import type { Task } from "../types";
+import type { Epic, Task } from "../types";
 
 /**
  * One project: its header, the sprint against the plan, what needs attention, the numbers, and the board.
@@ -88,6 +89,8 @@ export function BoardPage({
         tasksApi.tasks(id),
         authApi.users(),
         projectsApi.sprints(id),
+        // The project's tracks; null when the server doesn't keep them yet (no chips then).
+        tasksApi.epics(id).catch(() => null),
       ]),
     [id],
   );
@@ -107,13 +110,14 @@ export function BoardPage({
   }
   if (load.state.status === "error")
     return <ErrorBox error={load.state.error} onRetry={load.reload} />;
-  const [project, tasks, users, sprints] = load.state.data;
+  const [project, tasks, users, sprints, epics] = load.state.data;
   return (
     <Board
       project={project}
       tasks={tasks}
       users={users}
       sprints={sprints}
+      epics={epics}
       reload={load.reload}
       bugs={bugs}
     />
@@ -164,6 +168,7 @@ function Board({
   tasks,
   users,
   sprints,
+  epics,
   reload,
   bugs,
 }: {
@@ -171,6 +176,7 @@ function Board({
   tasks: Task[];
   users: User[];
   sprints: Sprint[];
+  epics: Epic[] | null;
   reload: () => void;
   bugs?: (project: Project) => React.ReactNode;
 }) {
@@ -196,6 +202,8 @@ function Board({
   const [assigneeParam, setAssignee] = useQueryParam<string>("assignee", "");
   const [phase, setPhase] = useQueryParam<string>("phase", "");
   const [sprintParam, setSprintParam] = useQueryParam<string>("sprint", "");
+  // One track's tasks (?track=2; 0 = the tasks in no track), from the chips above the board.
+  const [track, setTrack] = useQueryParam<string>("track", "");
   const filter: BoardFilter = {
     show,
     assignee: Number(assigneeParam) || 0,
@@ -208,10 +216,10 @@ function Board({
     if (next.phase !== undefined) setPhase(next.phase);
   };
   const toggleShow = (x: BoardShow) => setShow(show === x ? "" : x);
-  const shown = filterTasks(project, tasks, filter, today).filter((t) =>
+  const shown = filterTasks(project, inTrack(tasks, epics, track), filter, today).filter((t) =>
     matchesSearch(t, q),
   );
-  const narrowed = isFiltered(filter) || !!q.trim();
+  const narrowed = isFiltered(filter) || !!q.trim() || track !== "";
 
   const counts = countTasks(project, tasks, today);
   // The open sprint the header follows, if the project works in sprints (an ended one shows on the Scrum board only).
@@ -576,6 +584,7 @@ function Board({
         </div>
       </div>
 
+      {tab !== "backlog" && epics && <TrackChips epics={epics} tasks={tasks} value={track} onChange={setTrack} />}
       {tab !== "backlog" && (
         <BoardCommand
           q={q}
@@ -713,6 +722,8 @@ function Board({
         members={users}
         sprints={sprints}
         title={newTitle}
+        epics={epics ?? undefined}
+        epicId={trackOfChip(track)}
       />
     </div>
   );

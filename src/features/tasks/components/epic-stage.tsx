@@ -6,7 +6,8 @@ import type { User } from "@/shared/api/types";
 import { enN, G } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, AvatarStack, StatusPill } from "@/shared/ui";
+import { Avatar, AvatarStack, errorText, Select, StatusPill, useToast } from "@/shared/ui";
+import { tasksApi } from "../api";
 import { EPIC_TASK_PAGE, epicColor, epicStats, NO_EPIC, ratioArc, ringSpots, stepsOf, tasksOf } from "../epics";
 import { canEditTask, planMove, statusOf, urgentFirst } from "../rules";
 import type { Epic, Subtask, Task } from "../types";
@@ -260,7 +261,7 @@ export function EpicStage({
 
         <aside className="ob-panel ep-panel" aria-live="polite" key={chosen ? `t${chosen.id}` : `e${epicKey}`} style={{ "--lane": chosen ? `var(--st-${toneOf(chosen) ?? "todo"}-ink)` : color } as React.CSSProperties}>
           {chosen ? (
-            <TaskSide task={chosen} project={project} user={user} users={users} subtasks={subtasks} today={today} onChanged={onChanged} onEdit={onEditTask} onMove={onMove} />
+            <TaskSide task={chosen} project={project} user={user} users={users} subtasks={subtasks} epics={epics} today={today} onChanged={onChanged} onEdit={onEditTask} onMove={onMove} />
           ) : (
             <>
               <p className="ob-kicker">
@@ -331,7 +332,7 @@ export function EpicStage({
                   <span className="num">{`${day(epic.start)} – ${day(epic.due)}`}</span>
                 </p>
               )}
-              <p className="text-xs text-muted">{tr("اختر مهمة لعرض مهامها الفرعية.", "Choose a task on the orbit to see its sub-tasks.")}</p>
+              <p className="text-xs text-muted">{epicKey === NO_EPIC ? tr("اختر مهمة لتضيفها إلى محور.", "Choose a task to put it in a track.") : tr("اختر مهمة لعرض مهامها الفرعية.", "Choose a task to see its sub-tasks.")}</p>
               {epic && onEdit && (
                 <button type="button" className="ep-edit" onClick={() => onEdit(epic)}>
                   <Pencil size={14} aria-hidden="true" />
@@ -347,7 +348,7 @@ export function EpicStage({
 }
 
 /** The chosen task in the panel: where it stands, its person and day, its full page, and its sub-tasks. */
-function TaskSide({ task, project, user, users, subtasks, today, onChanged, onEdit, onMove }: { task: Task; project: Project; user: User; users: User[]; subtasks: Subtask[] | null; today: string; onChanged: () => void; onEdit?: (task: Task) => void; onMove?: (task: Task, to: string) => void }) {
+function TaskSide({ task, project, user, users, subtasks, epics, today, onChanged, onEdit, onMove }: { task: Task; project: Project; user: User; users: User[]; subtasks: Subtask[] | null; epics: Epic[]; today: string; onChanged: () => void; onEdit?: (task: Task) => void; onMove?: (task: Task, to: string) => void }) {
   const { tr, lang, day } = useFmt();
   const st = statusOf(project, task.status);
   const who = task.assignee_id ? users.find((u) => u.id === task.assignee_id) : undefined;
@@ -358,6 +359,24 @@ function TaskSide({ task, project, user, users, subtasks, today, onChanged, onEd
   const allSteps = task.subtasks_total > 0 && task.subtasks_done >= task.subtasks_total;
   const plan = doneKey && allSteps && st?.tone !== "done" && st?.tone !== "cancelled" ? planMove(user, project, task, doneKey) : null;
   const waiting = !!doneKey && task.approval?.state === "pending" && task.approval.to === doneKey;
+  // Put the task in a track, move it to another or take it out (Yasser, 19 December 2026), for who may edit it.
+  const toast = useToast();
+  const [placing, setPlacing] = useState(false);
+  const current = task.epic_id && epics.some((e) => e.id === task.epic_id) ? task.epic_id : NO_EPIC;
+  const place = async (to: number) => {
+    if (to === current) return;
+    setPlacing(true);
+    try {
+      await tasksApi.updateTask(task.id, { epic_id: to === NO_EPIC ? null : to });
+      const name = epics.find((e) => e.id === to)?.title;
+      toast(name ? tr(`نُقلت ${task.code} إلى محور «${name}».`, `${task.code} moved to the "${name}" track.`) : tr(`أُخرجت ${task.code} من المحور.`, `${task.code} taken out of its track.`), "success");
+      onChanged();
+    } catch (e) {
+      toast(errorText(e, tr), "danger");
+    } finally {
+      setPlacing(false);
+    }
+  };
   return (
     <>
       <p className="ob-kicker">
@@ -388,6 +407,19 @@ function TaskSide({ task, project, user, users, subtasks, today, onChanged, onEd
           {tr("الأولوية", "Priority")}
         </span>
       </div>
+      {canEditTask(user, project, task) && epics.length > 0 && (
+        <label className="ep-place">
+          <span>{tr("المحور", "Track")}</span>
+          <Select value={current} disabled={placing} onChange={(e) => void place(Number(e.target.value))} aria-label={tr("محور المهمة", "The task's track")}>
+            <option value={NO_EPIC}>{tr("بلا محور", "No track")}</option>
+            {epics.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.title}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
       {subtasks ? (
         <Subtasks task={task} project={project} user={user} users={users} list={stepsOf(task.id, subtasks)} onChanged={onChanged} />
       ) : (

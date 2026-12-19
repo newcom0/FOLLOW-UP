@@ -5635,6 +5635,70 @@ a.cb-card:hover {
   align-self: flex-start;
 }
 
+/* The status view's track chooser (project-orbit-stage.tsx): one row of chips, sliding sideways on a phone. */
+.pos-tracks {
+  display: flex;
+  gap: 8px;
+  margin-block-end: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 2px;
+}
+.pos-tracks::-webkit-scrollbar {
+  display: none;
+}
+.pos-track {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding-inline: 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-card) 80%, transparent);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.pos-track i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--ep);
+  box-shadow: 0 0 8px var(--ep);
+}
+.pos-track b {
+  min-inline-size: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-text) 8%, transparent);
+  font-size: 0.75rem;
+}
+.pos-track:hover {
+  color: var(--color-text);
+}
+.pos-track.is-on {
+  border-color: var(--ep, var(--color-primary));
+  background: color-mix(in oklab, var(--ep, var(--color-primary)) 14%, var(--color-card));
+  color: var(--color-text);
+}
+.pos-track:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* The chosen task's track picker (epic-stage.tsx). */
+.ep-place {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
 /* All of a task's steps are ticked: complete it from here (epic-stage.tsx). */
 .ep-finish {
   display: grid;

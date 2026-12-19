@@ -8,7 +8,7 @@ import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { tasksApi } from "../api";
-import { canBringIntoProject, cleanHelpers, defaultStart, LIMITS } from "../rules";
+import { canBringIntoProject, canManageEpics, cleanHelpers, defaultStart, LIMITS } from "../rules";
 import { HelperFaces } from "./helper-faces";
 import type { Epic, Task, TaskPatch } from "../types";
 import { today } from "@/shared/lib/utils";
@@ -26,9 +26,14 @@ interface Values {
   due_note: string;
   sprint_id: string;
   phase_id: string;
+  /** A track's id, "" for none, or NEW_TRACK to make one with the task (named in new_epic). */
   epic_id: string;
+  new_epic: string;
   status: string;
 }
+
+/** The track choice that makes a new track with the task. */
+const NEW_TRACK = "new";
 
 const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint, epicId?: number): Values => ({
   title: t?.title ?? "",
@@ -44,6 +49,7 @@ const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint, epicId
   sprint_id: t ? (t.sprint_id ? String(t.sprint_id) : "") : sprint ? String(sprint.id) : "",
   phase_id: t?.phase_id ? String(t.phase_id) : "",
   epic_id: t ? (t.epic_id ? String(t.epic_id) : "") : epicId ? String(epicId) : "",
+  new_epic: "",
   status: t?.status ?? project.statuses[0].key,
 });
 
@@ -97,6 +103,8 @@ export function TaskForm({
   // is not a manager (an employee adding a task) chooses only from the people already in the project.
   const isIn = (u: User) => u.id === project.pm_id || project.member_ids.includes(u.id);
   const me = useUser();
+  // Managers of the project may make a new track from here.
+  const mayTrack = !!me && canManageEpics(me, project);
   const people = members.filter((u) => u.active && u.role !== "admin" && (canBringIntoProject(me, project) || isIn(u)));
   const inProject = people.filter(isIn);
   const others = people.filter((u) => !isIn(u));
@@ -140,6 +148,22 @@ export function TaskForm({
     setErrors({});
     setFormError(undefined);
     try {
+      // A new track chosen here is made first (Yasser, 19 December 2026), then the task goes into it.
+      let epicChoice = v.epic_id;
+      if (epicChoice === NEW_TRACK) {
+        try {
+          const made = await tasksApi.createEpic(project.id, { title: v.new_epic.trim(), tone: (epics?.length ?? 0) % 6 });
+          epicChoice = String(made.id);
+          set("epic_id", epicChoice);
+          toast(tr(`أُضيف المحور ${made.code}.`, `Track ${made.code} added.`));
+        } catch (e) {
+          if (e instanceof ApiError && e.errors?.title) {
+            setErrors({ new_epic: e.errors.title });
+            return;
+          }
+          throw e;
+        }
+      }
       let saved: Task;
       if (task) {
         const patch: TaskPatch = {
@@ -154,7 +178,7 @@ export function TaskForm({
           // "" = out of its sprint (back to the backlog); a task in an ended sprint isn't sent (it can't move).
           sprint_id: inClosed || !project.uses_sprints ? undefined : v.sprint_id ? Number(v.sprint_id) : null,
           phase_id: project.phases.length ? (v.phase_id ? Number(v.phase_id) : null) : undefined,
-          epic_id: epics?.length ? (v.epic_id ? Number(v.epic_id) : null) : undefined,
+          epic_id: epics ? (epicChoice ? Number(epicChoice) : null) : undefined,
         };
         saved = await tasksApi.updateTask(task.id, patch);
       } else {
@@ -168,7 +192,7 @@ export function TaskForm({
           due: dueDay || undefined,
           sprint_id: v.sprint_id ? Number(v.sprint_id) : undefined,
           phase_id: v.phase_id ? Number(v.phase_id) : undefined,
-          ...(v.epic_id ? { epic_id: Number(v.epic_id) } : {}),
+          ...(epicChoice ? { epic_id: Number(epicChoice) } : {}),
           status: v.status,
         });
       }
@@ -324,17 +348,25 @@ export function TaskForm({
             error={errors.due}
           />
 
-          {!!epics?.length && (
-            <Field label={tr("المحور", "Track")} htmlFor="task-epic" error={errors.epic_id}>
-              <Select id="task-epic" value={v.epic_id} invalid={!!errors.epic_id} onChange={(e) => set("epic_id", e.target.value)}>
-                <option value="">{tr("بلا محور", "No track")}</option>
-                {epics.map((ep) => (
-                  <option key={ep.id} value={ep.id}>
-                    {ep.code} · {ep.title}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+          {epics && (epics.length > 0 || mayTrack) && (
+            <div className="flex flex-col gap-2">
+              <Field label={tr("المحور", "Track")} htmlFor="task-epic" error={errors.epic_id}>
+                <Select id="task-epic" value={v.epic_id} invalid={!!errors.epic_id} onChange={(e) => set("epic_id", e.target.value)}>
+                  <option value="">{tr("بلا محور", "No track")}</option>
+                  {epics.map((ep) => (
+                    <option key={ep.id} value={ep.id}>
+                      {ep.code} · {ep.title}
+                    </option>
+                  ))}
+                  {mayTrack && <option value={NEW_TRACK}>{tr("+ محور جديد…", "+ New track…")}</option>}
+                </Select>
+              </Field>
+              {v.epic_id === NEW_TRACK && (
+                <Field label={tr("اسم المحور الجديد", "New track's name")} htmlFor="task-new-epic" error={errors.new_epic}>
+                  <Input id="task-new-epic" value={v.new_epic} maxLength={LIMITS.epicTitle} invalid={!!errors.new_epic} onChange={(e) => set("new_epic", e.target.value)} placeholder={tr("مثلاً: الدفع والفواتير", "e.g. Payments and invoices")} />
+                </Field>
+              )}
+            </div>
           )}
 
           {project.phases.length > 0 && (
