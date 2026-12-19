@@ -195,7 +195,7 @@ export function EpicSky({
                       {people.length > 0 && <AvatarStack users={people} max={4} />}
                     </span>
                   )}
-                  <span className="ep-card-hint">{tr("اضغط لتدخل المحور وترى مهامه", "Press to enter the track and see its tasks")}</span>
+                  <span className="ep-card-hint">{tr("اضغط لعرض مهام المحور", "Press to enter the track and see its tasks")}</span>
                 </div>
               </li>
             );

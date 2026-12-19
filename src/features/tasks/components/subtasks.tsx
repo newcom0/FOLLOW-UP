@@ -93,7 +93,7 @@ export function Subtasks({
         <span className="num">{list.length ? tr(`${num(done)} من ${num(list.length)}`, `${done} of ${list.length}`) : tr("لا شيء بعد", "None yet")}</span>
       </header>
       {list.length > 0 && (
-        <div className="st-bar" role="img" aria-label={tr(`أُنجز ${num(done)} من ${num(list.length)}`, `${done} of ${list.length} done`)}>
+        <div className="st-bar" role="img" aria-label={tr(`منجز ${num(done)} من ${num(list.length)}`, `${done} of ${list.length} done`)}>
           <i style={{ inlineSize: `${(done / list.length) * 100}%` }} />
         </div>
       )}

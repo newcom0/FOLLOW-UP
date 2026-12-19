@@ -81,8 +81,12 @@ export function planetSize(tasks: number, min = 58, max = 92) {
   return Math.round(min + (max - min) * Math.min(1, tasks / 12));
 }
 
-/** A track's planet colour: one of the galaxy's six (app/styles.css --gx-planet-1…6). */
-export const epicColor = (tone: number) => `var(--gx-planet-${(((tone % 6) + 6) % 6) + 1})`;
+/**
+ * A track's colour: six fixed hues, clearly apart in every theme (the themes' own planet colours are close to each
+ * other in some of them, so tracks could not be told apart). Blue, rose, green, gold, violet, sky.
+ */
+export const EPIC_COLORS = ["#6f9bff", "#f26d9b", "#46d39a", "#f4c152", "#a98bff", "#4fcfee"] as const;
+export const epicColor = (tone: number) => EPIC_COLORS[((tone % 6) + 6) % 6];
 
 /** The SVG arc that draws a share (0–1) of a circle of radius `r` round (`c`, `c`), from the top, clockwise. */
 export function ratioArc(c: number, r: number, ratio: number): string {

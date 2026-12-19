@@ -144,11 +144,11 @@ export function EpicForm({
         <Field label={tr("اسم المحور", "Track name")} htmlFor="epic-title" error={errors.title}>
           <Input id="epic-title" value={title} maxLength={LIMITS.epicTitle} invalid={!!errors.title} onChange={(e) => setTitle(e.target.value)} placeholder={tr("مثلاً: الدفع والفواتير", "e.g. Payments and invoices")} />
         </Field>
-        <Field label={tr("عمّ يدور", "What it is about")} htmlFor="epic-desc" error={errors.description}>
+        <Field label={tr("الوصف", "Description")} htmlFor="epic-desc" error={errors.description}>
           <Textarea id="epic-desc" rows={3} value={description} invalid={!!errors.description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">{tr("لون كوكبه", "Its planet's colour")}</legend>
+          <legend className="mb-1 text-sm font-medium">{tr("اللون", "Colour")}</legend>
           <div className="flex flex-wrap gap-2">
             {COLORS.map((c, i) => (
               <label key={c[1]} className={cn("ep-swatch", tone === i && "is-on")} style={{ "--ep": epicColor(i) } as React.CSSProperties}>
@@ -159,7 +159,7 @@ export function EpicForm({
             ))}
           </div>
         </fieldset>
-        <Field label={tr("المسؤول عنه", "Owner")} htmlFor="epic-owner" error={errors.owner_id}>
+        <Field label={tr("المسؤول", "Owner")} htmlFor="epic-owner" error={errors.owner_id}>
           <Select id="epic-owner" value={owner} invalid={!!errors.owner_id} onChange={(e) => setOwner(e.target.value)}>
             <option value="">{tr("بلا مسؤول", "No owner")}</option>
             {people.map((u) => (
@@ -170,10 +170,10 @@ export function EpicForm({
           </Select>
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={tr("يبدأ", "Starts")} htmlFor="epic-start" error={errors.start}>
+          <Field label={tr("تاريخ البدء", "Start date")} htmlFor="epic-start" error={errors.start}>
             <Input id="epic-start" type="date" value={start} invalid={!!errors.start} onChange={(e) => setStart(e.target.value)} />
           </Field>
-          <Field label={tr("ينتهي", "Ends")} htmlFor="epic-due" error={errors.due}>
+          <Field label={tr("تاريخ الانتهاء", "End date")} htmlFor="epic-due" error={errors.due}>
             <Input id="epic-due" type="date" value={due} min={start || undefined} invalid={!!errors.due} onChange={(e) => setDue(e.target.value)} />
           </Field>
         </div>

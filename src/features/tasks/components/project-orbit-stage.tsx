@@ -202,7 +202,7 @@ function Stage({
       {group === "epics" && epics ? (
         track ? (
           <EpicStage
-            key={track}
+            key={`stage-${track}`}
             epicKey={Number(track)}
             epics={epics}
             project={project}
@@ -235,7 +235,7 @@ function Stage({
 
       {epicForm && epics && (
         <EpicForm
-          key={epicForm.epic?.id ?? "new"}
+          key={`form-${epicForm.epic?.id ?? "new"}`}
           open
           onClose={() => setEpicForm(null)}
           onSaved={(saved) => {

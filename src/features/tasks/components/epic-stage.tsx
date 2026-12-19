@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
-import { arN, enN, G } from "@/shared/lib/count-words";
+import { enN, G } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, AvatarStack, StatusPill } from "@/shared/ui";
@@ -222,7 +222,7 @@ export function EpicStage({
                         </span>
                       </span>
                     )}
-                    <span className="ep-card-hint">{tr("اضغط لترى مهامها الفرعية", "Press to see its sub-tasks")}</span>
+                    <span className="ep-card-hint">{tr("اضغط لعرض المهام الفرعية", "Press to see its sub-tasks")}</span>
                   </div>
                 </li>
               );
@@ -235,7 +235,7 @@ export function EpicStage({
             {onAddTask && (
               <button type="button" className="ep-add" onClick={() => onAddTask(epicKey)}>
                 <Plus size={15} aria-hidden="true" />
-                {epicKey === NO_EPIC ? tr("مهمة جديدة", "New task") : tr("مهمة في هذا المحور", "Task in this track")}
+                {epicKey === NO_EPIC ? tr("مهمة جديدة", "New task") : tr("أضف مهمة للمحور", "Task in this track")}
               </button>
             )}
             {pages > 1 && (
@@ -281,7 +281,7 @@ export function EpicStage({
                 </svg>
                 <span>
                   <b className="num">{pct(stats.ratio)}</b>
-                  {tr(`أُنجز ${num(stats.done)} من ${arN(stats.total, G.task)}`, `${stats.done} of ${enN(stats.total, G.task)} done`)}
+                  {tr(`منجز ${num(stats.done)} من ${num(stats.total)}`, `${stats.done} of ${enN(stats.total, G.task)} done`)}
                 </span>
               </div>
               <div className="ep-card-stats ep-panel-stats">
@@ -301,14 +301,14 @@ export function EpicStage({
                 </span>
                 <span>
                   <b className="num">{epic?.due ? day(epic.due) : "—"}</b>
-                  {tr("ينتهي", "Ends")}
+                  {tr("الانتهاء", "Ends")}
                 </span>
               </div>
               {owner && (
                 <p className="ep-card-owner">
                   <Avatar user={owner} size="sm" />
                   <span>
-                    <small>{tr("المسؤول عنه", "Owner")}</small>
+                    <small>{tr("المسؤول", "Owner")}</small>
                     {nameOf(owner)}
                   </span>
                 </p>
@@ -316,7 +316,7 @@ export function EpicStage({
               {people.length > 0 && (
                 <div className="flex items-center gap-2 text-xs text-muted">
                   <AvatarStack users={people} max={6} />
-                  {tr("يعملون عليه", "Working on it")}
+                  {tr("الفريق", "Working on it")}
                 </div>
               )}
               {epic?.start && epic.due && (
@@ -325,7 +325,7 @@ export function EpicStage({
                   <span className="num">{`${day(epic.start)} – ${day(epic.due)}`}</span>
                 </p>
               )}
-              <p className="text-xs text-muted">{tr("اختر مهمة من المدار لترى مهامها الفرعية.", "Choose a task on the orbit to see its sub-tasks.")}</p>
+              <p className="text-xs text-muted">{tr("اختر مهمة لعرض مهامها الفرعية.", "Choose a task on the orbit to see its sub-tasks.")}</p>
               {epic && onEdit && (
                 <button type="button" className="ep-edit" onClick={() => onEdit(epic)}>
                   <Pencil size={14} aria-hidden="true" />
