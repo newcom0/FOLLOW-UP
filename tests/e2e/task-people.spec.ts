@@ -29,6 +29,7 @@ test("the PM gives a task to Sara with Ali and Zainab; their faces show, and Ali
   const people = page.getByRole("list", { name: "المشاركون في المهمة" });
   await expect(people.getByRole("listitem")).toHaveCount(2);
   await page.getByRole("tab", { name: "السجل" }).click();
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   await expect(page.getByText("أنشأ المهمة")).toBeVisible();
 
   // Ali (a participant) has it in his tasks.
@@ -57,6 +58,7 @@ test("editing: a participant made the main person leaves the participants, and t
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("list", { name: "المشاركون في المهمة" }).getByRole("listitem")).toHaveCount(1);
   await page.getByRole("tab", { name: "السجل" }).click();
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   await expect(page.getByText("أشرك علي حسين في المهمة")).toBeVisible();
 
   // Ali becomes the main person: he is no longer listed with the participants.
