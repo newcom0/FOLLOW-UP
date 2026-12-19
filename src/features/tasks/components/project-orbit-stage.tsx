@@ -58,6 +58,17 @@ export function ProjectOrbitStage({ id, from, onClose }: { id: number; from?: Mo
     return () => root.removeAttribute("data-gx-dive");
   }, [from]);
 
+  // The galaxy map opened over the project (its planet at the top): the project closes, so the map shows every planet
+  // instead of staying dived into this one (Yasser, 19 December 2026: "it takes me nowhere, like it freezes").
+  useEffect(() => {
+    const root = document.documentElement;
+    const watch = new MutationObserver(() => {
+      if (root.dataset.galaxyMap === "open") onClose();
+    });
+    watch.observe(root, { attributes: true, attributeFilter: ["data-galaxy-map"] });
+    return () => watch.disconnect();
+  }, [onClose]);
+
   // Escape goes back to the projects, unless a window on top (the new task, a reason) takes it first.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -193,7 +204,7 @@ function Stage({
               </button>
             ))}
           </div>
-          <ButtonLink href={`/projects/${project.id}?view=${project.uses_sprints ? "sprint" : "all"}`} variant="secondary" pill size="sm">
+          <ButtonLink href={`/projects/${project.id}?view=${project.uses_sprints ? "sprint" : "all"}`} variant="secondary" pill size="sm" data-guide="full-system">
             <LayoutGrid size={14} aria-hidden="true" />
             {tr("نظام المهام الكامل", "Full task system")}
           </ButtonLink>

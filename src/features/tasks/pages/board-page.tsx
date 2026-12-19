@@ -277,6 +277,7 @@ function Board({
             pill
             size="sm"
             className="mb-2 self-start"
+            data-guide="orbit-view"
           >
             <Orbit size={15} aria-hidden="true" />
             {tr("العرض المداري للمشروع", "The project's orbit view")}

@@ -59,7 +59,13 @@ export function ProjectsPage({
     setFrom(at);
     setOpenParam(String(id));
   };
-  const close = () => setOpenParam("");
+  // Closing a project leaves its track too (?track= belongs to the open project), in one history step.
+  const close = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("project");
+    url.searchParams.delete("track");
+    if (url.href !== window.location.href) window.history.pushState(null, "", url);
+  };
   useMoonPick(open ? (key, at) => pick(Number(key), at) : null);
   const all = projects.data?.[0] ?? [];
   const completed = all.filter((p) => p.state === "done").length;
@@ -151,7 +157,7 @@ export function ProjectsPage({
             </button>
           )}
           {!completedView && (
-          <div role="group" aria-label={tr("عرض المشاريع", "Show projects")} className="flex flex-wrap gap-2 md:contents">
+          <div role="group" data-guide="project-filter" aria-label={tr("عرض المشاريع", "Show projects")} className="flex flex-wrap gap-2 md:contents">
             {CHOICES.map((c) => {
               const n = all.filter((p) => fits(p, c.key)).length;
               if (c.key && !n && show !== c.key) return null;
