@@ -32,6 +32,7 @@ test("a task's due day is off until ticked, and unticking takes it away", async 
   await edit.getByRole("button", { name: "احفظ" }).click();
   await expect(edit).toBeHidden();
   await page.getByRole("tab", { name: /السجل/ }).click();
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   await expect(page.getByRole("tabpanel").getByText(/غيّر موعد التسليم من .* إلى -/)).toBeVisible();
 });
 

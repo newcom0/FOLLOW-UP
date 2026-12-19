@@ -52,6 +52,7 @@ test("a task's phase, sprint and history open the board right there", async ({ p
 
   // The history: "moved it to the sprint «الدورة 4»" opens that sprint.
   await page.getByRole("tab", { name: "السجل" }).click();
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   await page.getByRole("link", { name: "«الدورة 4»" }).click();
   await expect(page).toHaveURL(/\/projects\/1\?view=sprint&sprint=1$/);
   await expect(page.getByLabel("اختر الدورة")).toHaveValue("1");

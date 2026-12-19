@@ -25,6 +25,7 @@ test("a waiting task shows what it waits for; the PM makes another task wait, an
   await expect(page.getByText("حُفظت التبعيات.")).toBeVisible();
   await expect(page.getByRole("region", { name: "التبعيات" }).getByRole("link", { name: /TSK-115/ })).toBeVisible();
   await page.getByRole("tab", { name: "السجل" }).click();
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   await expect(page.getByRole("tabpanel").getByText("جعلها تنتظر TSK-115")).toBeVisible();
 });
 

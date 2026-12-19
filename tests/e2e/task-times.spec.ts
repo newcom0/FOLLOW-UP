@@ -37,6 +37,7 @@ test("a new task starts today, shows when it was made and moved, and its log say
   // "Last moved" opens the log.
   await details.getByRole("button", { name: /\d\d:\d\d/ }).click();
   await expect(page.getByRole("tab", { name: /السجل/ })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   const log = page.getByRole("tabpanel");
   await expect(log.getByText("نقلها من «جديدة» إلى «قيد التنفيذ»")).toBeVisible();
   await expect(log.getByText(/أنشأ المهمة، وتبدأ في/)).toBeVisible();
@@ -64,6 +65,7 @@ test("changing the start day goes into the log; it can't be emptied", async ({ p
   await dialog.getByRole("button", { name: "احفظ" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("tab", { name: /السجل/ }).click();
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   await expect(page.getByRole("tabpanel").getByText(/غيّر تاريخ البدء من/)).toBeVisible();
 });
 
@@ -81,6 +83,7 @@ test("the times and the log speak English", async ({ page }) => {
   const details = page.getByRole("complementary", { name: "Task details" });
   await expect(details.getByText("Last moved")).toBeVisible();
   await page.getByRole("tab", { name: /Log/ }).click();
+  await page.getByRole("button", { name: "Show all details" }).click();
   await expect(page.getByRole("tabpanel").getByText(/moved it from/)).toBeVisible();
   await expect(page.getByRole("tabpanel").getByText(/created the task, starting/)).toBeVisible();
 });
