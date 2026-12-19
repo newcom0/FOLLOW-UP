@@ -9,7 +9,7 @@ test("every menu item is a working link (pages not built yet would be greyed out
   await expect(page.getByRole("heading", { level: 1, name: "سجل العمليات" })).toBeVisible();
 });
 
-test("Appearance: night mode and a theme are chosen in its window and stay after a reload", async ({ page }) => {
+test("Appearance: the site is always night; a theme is chosen in its window and stays after a reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await signInAs(page, /أحمد كريم/);
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -17,8 +17,11 @@ test("Appearance: night mode and a theme are chosen in its window and stay after
   await page.getByRole("menuitem", { name: /^المظهر.*المجرّة/ }).click();
   const themes = page.getByRole("dialog", { name: "المظهر" });
   await expect(themes.getByRole("radio", { name: /^المجرّة/ })).toHaveAttribute("aria-checked", "true");
-  await themes.getByRole("radio", { name: "ليلي", exact: true }).click();
+  // No day mode any more (19 December 2026): the galaxy is a night sky. Crimson is one of the two new themes.
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(themes.getByRole("radio", { name: "نهاري", exact: true })).toHaveCount(0);
+  await themes.getByRole("radio", { name: /^قرمزي/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "crimson");
   await themes.getByRole("radio", { name: /^زيتوني ورملي/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "olive");
   await expect(themes.getByRole("radio", { name: /^زيتوني ورملي/ })).toHaveAttribute("aria-checked", "true");

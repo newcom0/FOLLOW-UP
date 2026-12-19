@@ -29,13 +29,13 @@ export const BOOT_SCRIPT = `(function () {
     var d = document.documentElement;
     d.lang = l;
     d.dir = l === "ar" ? "rtl" : "ltr";
-    var t = localStorage.getItem("${THEME_KEY}");
-    // "black" was a third mode until 7 December 2026: it is night now.
-    if (t === "dark" || t === "black" || (t === null && window.matchMedia("(prefers-color-scheme: dark)").matches)) d.classList.add("dark");
+    // Always night (Yasser, 19 December 2026: "remove the light themes or make them suitable… now it's bad"): the site
+    // is a galaxy, and a day sky fought it everywhere. An old saved "light" (THEME_KEY) is simply not read any more.
+    d.classList.add("dark");
     var th = localStorage.getItem("${PALETTE_KEY}");
     // "amethyst" (violet and gold) became "onyx" (black and gold) on 14 December 2026.
     if (th === "amethyst") { th = "onyx"; localStorage.setItem("${PALETTE_KEY}", th); }
-    if (th === "teal" || th === "amber" || th === "olive" || th === "onyx" || th === "aurora") d.setAttribute("data-theme", th);
+    if (th === "teal" || th === "amber" || th === "olive" || th === "onyx" || th === "aurora" || th === "crimson" || th === "sapphire") d.setAttribute("data-theme", th);
     var p = location.pathname;
     if (p === "/login" || p === "/login/") {
       if (l === "en" || sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}")) d.setAttribute("data-hold", "");

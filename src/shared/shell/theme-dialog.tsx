@@ -1,52 +1,29 @@
-import { Check, Lock, Moon, Sun } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { useSession } from "@/shared/lib/session";
 import { isSpecial } from "@/shared/lib/special";
 import { useFmt } from "@/shared/lib/i18n";
-import { PALETTES, setPalette, setTheme, usePalette, useTheme } from "@/shared/lib/theme";
+import { PALETTES, setPalette, usePalette } from "@/shared/lib/theme";
 import { cn } from "@/shared/lib/utils";
 import { Dialog, Emoji } from "@/shared/ui";
 
 /**
- * "Appearance" (the account menu's button): day or night on top, then the themes as small previews of the app drawn
- * in their own colours (a top bar, a card, a button), in the mode chosen. A press changes the site at once; the
+ * "Appearance" (the account menu's button): the themes as small previews of the app drawn in their own night colours
+ * (a top bar, a card, a button). The site is always night since 19 December 2026 (the galaxy design). A press changes the site at once; the
  * window stays open so the person can compare. Saved in this browser (shared/lib/theme.ts).
  */
 export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { tr, lang } = useFmt();
-  const theme = useTheme();
   const palette = usePalette();
   const user = useSession()?.user;
   const member = !!user && isSpecial(user);
-  const modes = [
-    { key: "light" as const, ar: "نهاري", en: "Light", Icon: Sun },
-    { key: "dark" as const, ar: "ليلي", en: "Dark", Icon: Moon },
-  ];
 
   return (
     <Dialog open={open} onClose={onClose} title={tr("المظهر", "Appearance")}>
       <div className="flex flex-col gap-5">
-        <div role="radiogroup" aria-label={tr("الوضع", "Mode")} className="flex rounded-full bg-chip/70 p-1 dark:bg-chip">
-          {modes.map(({ key, ar, en, Icon }) => (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={theme === key}
-              onClick={() => setTheme(key)}
-              className={cn(
-                "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-sm transition-colors",
-                theme === key ? "bg-card font-semibold text-text shadow-card dark:bg-accent-soft dark:text-accent-ink" : "text-muted hover:text-text",
-              )}
-            >
-              <Icon size={15} aria-hidden="true" />
-              {tr(ar, en)}
-            </button>
-          ))}
-        </div>
-
         <div role="radiogroup" aria-label={tr("السمات", "Themes")} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {PALETTES.map((p) => {
-            const c = p[theme];
+            // Night only: the site is a galaxy (19 December 2026); each theme is its night colours.
+            const c = p.dark;
             const on = palette === p.key;
             // The special members' themes: shown to everyone, chosen only by members.
             const locked = !!p.special && !member;
@@ -104,11 +81,6 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
                         {tr("مميّز", "Special")}
                       </span>
                     )}
-                    {/* Its two modes, side by side. */}
-                    <span aria-hidden="true" className="ms-auto flex overflow-hidden rounded-full ring-1 ring-line">
-                      <span className="size-3.5" style={{ background: p.light.accent }} />
-                      <span className="size-3.5" style={{ background: p.dark.accent }} />
-                    </span>
                   </span>
                   <span className="text-xs leading-relaxed text-muted">{lang === "en" ? p.aboutEn : p.aboutAr}</span>
                 </span>

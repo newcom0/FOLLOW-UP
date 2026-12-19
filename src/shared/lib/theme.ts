@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import { PALETTE_KEY, THEME_KEY } from "./boot";
 
 export type Theme = "light" | "dark";
-export type Palette = "wine" | "teal" | "amber" | "olive" | "onyx" | "aurora";
+export type Palette = "wine" | "teal" | "amber" | "olive" | "crimson" | "sapphire" | "onyx" | "aurora";
 
 /** The colours a theme's small preview is drawn with (the same values as its tokens in styles.css). */
 interface Swatch {
@@ -19,7 +19,7 @@ interface Swatch {
   onAccent: string;
 }
 
-export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; aboutEn: string; light: Swatch; dark: Swatch; special?: true }[] = [
+export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; aboutEn: string; light?: Swatch; dark: Swatch; special?: true }[] = [
   {
     key: "wine",
     // The key stays "wine" (it is saved in each browser); since 17 December 2026 it is the galaxy.
@@ -56,6 +56,23 @@ export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; 
     aboutEn: "A quiet olive green, with a warm touch of sand.",
     light: { bg: "#f7f7f2", card: "#ffffff", chip: "#e6ecd8", text: "#1c2416", accent: "#3f5f2a", onAccent: "#ffffff" },
     dark: { bg: "#0f130c", card: "#171d13", chip: "#222a1c", text: "#eef1e6", accent: "#b5cf86", onAccent: "#1a260f" },
+  },
+  // Two more (Yasser, 19 December 2026: "add two more themes, make one of them red"): night only, like the whole site.
+  {
+    key: "crimson",
+    ar: "قرمزي",
+    en: "Crimson",
+    aboutAr: "ليل داكن بلون النبيذ، ووهج أحمر قرمزي لما يحتاج انتباهك.",
+    aboutEn: "A dark wine-black night, with a crimson glow for what needs you.",
+    dark: { bg: "#10060a", card: "#1b0b11", chip: "#2b1219", text: "#f9ecee", accent: "#f2596d", onAccent: "#2a0309" },
+  },
+  {
+    key: "sapphire",
+    ar: "ياقوت أزرق",
+    en: "Sapphire",
+    aboutAr: "أزرق المحيط العميق ولمسة سماوية صافية.",
+    aboutEn: "Deep ocean blue with a clear sky-blue touch.",
+    dark: { bg: "#050b18", card: "#0b1426", chip: "#142138", text: "#eaf2ff", accent: "#6cb4ff", onAccent: "#04172f" },
   },
   // The two themes of special members (shared/lib/special.ts, Yasser 14 December 2026).
   {

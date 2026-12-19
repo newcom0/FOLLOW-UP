@@ -1,4 +1,4 @@
-import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Moon, Palette, RotateCcw, SlidersHorizontal, Smile, Sun, TrendingUp, UserRound, UsersRound } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Palette, RotateCcw, SlidersHorizontal, Smile, TrendingUp, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -11,7 +11,7 @@ import type { User } from "@/shared/api/types";
 import { signOut as endSession } from "@/shared/lib/session";
 import { USE_MOCK } from "@/shared/lib/config";
 import { setLang, useFmt } from "@/shared/lib/i18n";
-import { isSpecialPalette, PALETTES, setPalette, usePalette, useTheme } from "@/shared/lib/theme";
+import { isSpecialPalette, PALETTES, setPalette, usePalette } from "@/shared/lib/theme";
 import { isSpecial } from "@/shared/lib/special";
 import { ThemeDialog } from "./theme-dialog";
 import { cn } from "@/shared/lib/utils";
@@ -94,7 +94,6 @@ export function AccountMenu({
   badge?: React.ReactNode;
 }) {
   const { tr, lang } = useFmt();
-  const theme = useTheme();
   const paletteKey = usePalette();
   // A special member's theme stays only while the person is one (it may have been chosen by someone else in this browser).
   useEffect(() => {
@@ -271,10 +270,8 @@ export function AccountMenu({
                 {tr("المظهر", "Appearance")}
               </span>
               <span className="ms-auto flex items-center gap-1.5 font-medium">
-                {theme === "dark" ? <Moon size={13} aria-hidden="true" className="text-muted" /> : <Sun size={13} aria-hidden="true" className="text-muted" />}
                 {lang === "en" ? palette.en : palette.ar}
                 <span aria-hidden="true" className="flex overflow-hidden rounded-full ring-1 ring-line">
-                  <span className="size-3" style={{ background: palette.light.accent }} />
                   <span className="size-3" style={{ background: palette.dark.accent }} />
                 </span>
                 <ChevronLeft size={15} aria-hidden="true" className="text-muted ltr:rotate-180" />

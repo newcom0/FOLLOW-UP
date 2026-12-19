@@ -235,6 +235,33 @@
   --st-progress: #2c3a1f; --st-progress-ink: #d2e4ad; --av-1: #2c3a1f; --av-1-ink: #d2e4ad;
 }
 
+/* Crimson and sapphire (19 December 2026, night only like the whole galaxy site): a wine-black night with a crimson
+   glow, and a deep ocean blue with a sky-blue touch. */
+.dark[data-theme="crimson"] {
+  --bg: #10060a; --card: #1b0b11; --card-2: #15080d; --chip: #2b1219;
+  --text: #f9ecee; --muted: #cbadb3; --faint: #b0939a; --line: #2e141b; --line-strong: #8f3446;
+  --brand-a: #f2596d; --brand-b: #ff9b8a; --brand-c: #a3203a; --brand-d: #2f1018;
+  --accent: #f2596d; --accent-hover: #ff8494; --accent-soft: #3d1119; --accent-ink: #ffb3bd; --on-accent: #2a0309;
+  --st-progress: #3a1620; --st-progress-ink: #f8c3cb; --av-1: #3a1620; --av-1-ink: #f8c3cb;
+  --scene-top: #0c0306; --scene-mid: #1e0710; --scene-low: #3a0d1a;
+  --scene-glow: 242 89 109; --scene-glow-2: 255 155 138; --scene-glow-3: 163 32 58;
+  --ridge-far: #26080f; --ridge-near: #0c0306; --hero-tint: #ffd0c7; --hero-soft: #2b1219; --hero-btn-ink: #2a0309;
+  --banner-1: #1c060c; --banner-2: #5c1526; --banner-3: #f2596d;
+  --desk-1: #3a1620; --desk-2: #210b12; --desk-3: #0e0407; --desk-shadow: 12 3 6;
+}
+.dark[data-theme="sapphire"] {
+  --bg: #050b18; --card: #0b1426; --card-2: #08101f; --chip: #142138;
+  --text: #eaf2ff; --muted: #a9b9d4; --faint: #8f9fbb; --line: #17243d; --line-strong: #3a72b8;
+  --brand-a: #6cb4ff; --brand-b: #a8d2ff; --brand-c: #2a5ea8; --brand-d: #12223d;
+  --accent: #6cb4ff; --accent-hover: #9ccbff; --accent-soft: #0f2a4d; --accent-ink: #b8dbff; --on-accent: #04172f;
+  --st-progress: #12284a; --st-progress-ink: #c2dcff; --av-1: #12284a; --av-1-ink: #c2dcff;
+  --scene-top: #030814; --scene-mid: #081a33; --scene-low: #0f2f57;
+  --scene-glow: 108 180 255; --scene-glow-2: 168 210 255; --scene-glow-3: 42 94 168;
+  --ridge-far: #0a1f3b; --ridge-near: #030814; --hero-tint: #cfe6ff; --hero-soft: #142138; --hero-btn-ink: #04172f;
+  --banner-1: #061329; --banner-2: #133a6e; --banner-3: #6cb4ff;
+  --desk-1: #15325a; --desk-2: #0c1d36; --desk-3: #050c19; --desk-shadow: 4 9 20;
+}
+
 /* The two themes of special members (shared/lib/special.ts): onyx and gold, and aurora. */
 [data-theme="onyx"] {
   --bg: #f7f6f3; --card: #ffffff; --card-2: #faf9f6; --chip: #ece7da;
