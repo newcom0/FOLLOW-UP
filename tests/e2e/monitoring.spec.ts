@@ -337,3 +337,64 @@ test("the monitoring officer edits a request she sent the CEO, the CEO sees it m
   await page.getByRole("dialog", { name: "حذف الطلب؟" }).getByRole("button", { name: "احذف الطلب" }).click();
   await expect(card()).toHaveCount(0);
 });
+
+test("the CEO's answer to a forwarded request comes back to the monitoring officer, who sends it to the person who asked (19 December 2026)", async ({ page }) => {
+  test.setTimeout(120_000);
+  const switchTo = async (who: RegExp) => {
+    await page.getByRole("button", { name: /حسابي/ }).click();
+    await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+    await page.getByRole("button", { name: who }).click();
+    await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  };
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/requests");
+  await page.getByRole("button", { name: "طلب جديد" }).click();
+  await page.getByLabel("الموضوع").fill("إجازة");
+  await page.getByLabel("العنوان").fill("إجازة أسبوع في الشهر القادم");
+  await page.getByLabel("الطلب").fill("أحتاج إجازة أسبوع من بداية الشهر القادم.");
+  await page.getByRole("button", { name: "أرسل الطلب" }).click();
+
+  await switchTo(/هدى ناصر/);
+  await page.goto("/monitoring?show=requests");
+  const card = page.getByRole("list", { name: "الطلبات الواردة" }).getByRole("article").filter({ hasText: "إجازة أسبوع في الشهر القادم" });
+  await card.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await expect(card.getByRole("button", { name: "أجب بنفسك" })).toHaveCount(0);
+
+  // The CEO is told where the answer goes.
+  await switchTo(/مريم العبيدي/);
+  await page.goto("/inbox");
+  const inbox = page.getByRole("list", { name: "ملاحظات المتابعة" });
+  await inbox.getByRole("button", { name: "إجازة أسبوع في الشهر القادم" }).click();
+  await expect(page.getByText("يصل ردك إلى مسؤول المتابعة، وهو يرسله إلى صاحب الطلب.")).toBeVisible();
+  await page.getByLabel("الرد").fill("موافقة، ابدأ من الأحد الأول.");
+  await page.getByRole("button", { name: "أرسل الرد وانقله إلى «المنجزة»" }).click();
+  await expect(inbox.getByRole("button", { name: "إجازة أسبوع في الشهر القادم" })).toHaveCount(0);
+
+  // The person who asked doesn't see the answer yet.
+  await switchTo(/أحمد كريم/);
+  await page.goto("/requests");
+  const mine = page.getByRole("list", { name: "طلباتي" }).getByRole("article").filter({ hasText: "إجازة أسبوع في الشهر القادم" });
+  await expect(mine).toBeVisible();
+  await expect(mine.getByText("موافقة، ابدأ من الأحد الأول.")).toHaveCount(0);
+
+  // The monitoring officer is told, sees the answer, and sends it on with a word of her own.
+  await switchTo(/هدى ناصر/);
+  await page.goto("/monitoring?show=requests");
+  await expect(card.getByText("موافقة، ابدأ من الأحد الأول.")).toBeVisible();
+  await expect(card.getByText("لم يُرسل الرد إلى صاحب الطلب بعد")).toBeVisible();
+  await card.getByRole("button", { name: "أرسل الرد إلى صاحب الطلب" }).click();
+  const dialog = page.getByRole("dialog", { name: "أرسل رد المدير التنفيذي إلى صاحب الطلب" });
+  await expect(dialog.getByText("موافقة، ابدأ من الأحد الأول.")).toBeVisible();
+  await dialog.getByLabel("كلمة منك معه (اختيارية)").fill("سجّلها في نظام الدوام أيضاً.");
+  await dialog.getByRole("button", { name: "أرسل إلى صاحب الطلب" }).click();
+  await expect(page.getByText("أُرسل رد المدير التنفيذي إلى صاحب الطلب.")).toBeVisible();
+  await expect(card.getByText(/^أُرسل إلى صاحب الطلب/)).toBeVisible();
+  await expect(card.getByRole("button", { name: "أرسل الرد إلى صاحب الطلب" })).toHaveCount(0);
+
+  // Now he sees the CEO's answer and her word.
+  await switchTo(/أحمد كريم/);
+  await page.goto("/requests");
+  await expect(mine.getByText("موافقة، ابدأ من الأحد الأول.")).toBeVisible();
+  await expect(mine.getByText("سجّلها في نظام الدوام أيضاً.")).toBeVisible();
+});
