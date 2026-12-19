@@ -74,6 +74,7 @@ test("Escape clears the ticked tasks", async ({ page }) => {
 });
 
 test("dragging a row onto another status group moves the task", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await openList(page, /أحمد كريم/);
   const target = page.getByRole("region", { name: /^قيد الانتظار/ });
   await row(page, "TSK-121").dragTo(target);

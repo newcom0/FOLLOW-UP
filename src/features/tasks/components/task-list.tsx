@@ -15,7 +15,7 @@ export type ListGroup = "status" | "person" | "phase";
 export const LIST_GROUPS: ListGroup[] = ["status", "person", "phase"];
 const PRIORITIES: Priority[] = ["high", "medium", "low"];
 
-interface Group {
+export interface TaskGroup {
   key: string;
   name: string;
   /** The status colour of the group's mark (a status group), else the accent. */
@@ -23,6 +23,40 @@ interface Group {
   tasks: Task[];
   /** Done or cancelled: folded at first, the latest first. */
   finished?: boolean;
+  /** A person's group: who. */
+  person?: User;
+}
+
+/** The project's tasks in groups (by status, person or phase): the list and the orbit view group them the same way. */
+export function groupTasks(
+  project: Project,
+  tasks: Task[],
+  group: ListGroup,
+  byId: Map<number, User>,
+  nameOf: (u: User) => string,
+  tr: (ar: string, en: string) => string,
+  lang: string,
+): TaskGroup[] {
+  if (group === "status")
+    return groupByStatus(project, tasks).map(({ status, tasks: list }) => ({
+      key: status.key,
+      name: lang === "en" ? status.name_en : status.name,
+      tone: status.tone,
+      tasks: list,
+      finished: status.tone === "done" || status.tone === "cancelled",
+    }));
+  if (group === "person")
+    return [
+      ...[...new Set(tasks.map((t) => t.assignee_id ?? 0))]
+        .filter((id) => id && byId.has(id))
+        .map((id) => ({ key: `p${id}`, name: nameOf(byId.get(id)!), person: byId.get(id), tasks: tasks.filter((t) => t.assignee_id === id) }))
+        .sort((a, b) => b.tasks.length - a.tasks.length),
+      { key: "p0", name: tr("غير مُسندة", "Unassigned"), tasks: tasks.filter((t) => !t.assignee_id || !byId.has(t.assignee_id)) },
+    ];
+  return [
+    ...project.phases.map((ph) => ({ key: `f${ph.id}`, name: ph.name, tasks: tasks.filter((t) => t.phase_id === ph.id) })),
+    { key: "f0", name: tr("بلا مرحلة", "No phase"), tasks: tasks.filter((t) => !t.phase_id || !project.phases.some((ph) => ph.id === t.phase_id)) },
+  ];
 }
 
 /**
@@ -90,27 +124,7 @@ export function TaskList({
     return () => window.removeEventListener("keydown", onKey);
   }, [picked.size]);
 
-  const groups: Group[] =
-    group === "status"
-      ? groupByStatus(project, tasks).map(({ status, tasks: list }) => ({
-          key: status.key,
-          name: lang === "en" ? status.name_en : status.name,
-          tone: status.tone,
-          tasks: list,
-          finished: status.tone === "done" || status.tone === "cancelled",
-        }))
-      : group === "person"
-        ? [
-            ...[...new Set(tasks.map((t) => t.assignee_id ?? 0))]
-              .filter((id) => id && byId.has(id))
-              .map((id) => ({ key: `p${id}`, name: nameOf(byId.get(id)!), tasks: tasks.filter((t) => t.assignee_id === id) }))
-              .sort((a, b) => b.tasks.length - a.tasks.length),
-            { key: "p0", name: tr("غير مُسندة", "Unassigned"), tasks: tasks.filter((t) => !t.assignee_id || !byId.has(t.assignee_id)) },
-          ]
-        : [
-            ...project.phases.map((ph) => ({ key: `f${ph.id}`, name: ph.name, tasks: tasks.filter((t) => t.phase_id === ph.id) })),
-            { key: "f0", name: tr("بلا مرحلة", "No phase"), tasks: tasks.filter((t) => !t.phase_id || !project.phases.some((ph) => ph.id === t.phase_id)) },
-          ];
+  const groups = groupTasks(project, tasks, group, byId, nameOf, tr, lang);
   // An empty person or phase group says nothing: it is left out (an empty status stays, so the flow reads whole).
   const visible = groups.filter((g) => group === "status" || g.tasks.length > 0);
   // The rows in the order they show, for Shift + tick (a run of rows).

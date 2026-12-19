@@ -3970,3 +3970,691 @@ html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
     transition: none;
   }
 }
+
+/* ── The project's orbit view (tasks/components/task-orbit.tsx) ─────────────────────────────────────────────────
+   The reference: an orb at the centre of a faint circle, lines to a column of counted cards, the chosen card lit, a
+   fan of thin curves to an arc of items, and a glass panel with the chosen item. Wide screens draw it whole; narrower
+   ones stack the same parts (cards in a row, tasks as a list, the panel under them). */
+.ob {
+  display: grid;
+  gap: 1rem;
+}
+.ob-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+.ob-lines {
+  display: none;
+}
+.ob-halo {
+  fill: color-mix(in srgb, var(--text) 2.5%, transparent);
+  stroke: color-mix(in srgb, var(--text) 9%, transparent);
+  stroke-width: 1;
+}
+.ob-line,
+.ob-fan {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ob-draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+}
+.ob-line {
+  stroke: color-mix(in srgb, var(--text) 20%, transparent);
+  stroke-width: 1.1;
+  animation-delay: calc(var(--i) * 70ms);
+}
+.ob-line.is-lit {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+.ob-fan {
+  stroke: color-mix(in srgb, var(--accent) 42%, transparent);
+  stroke-width: 1;
+  animation-duration: 0.8s;
+  animation-delay: calc(150ms + var(--i) * 35ms);
+}
+.ob-fan.is-lit {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.ob-spark {
+  fill: var(--accent);
+  opacity: 0.9;
+}
+@keyframes ob-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ob-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--ob-dir, 1) * -10px));
+  }
+}
+:dir(rtl) .ob {
+  --ob-dir: -1;
+}
+
+/* The orb: the project, its progress as a ring, its name written round it. */
+.ob-orb {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.ob-orb-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ob-orb-name .num {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.ob-orb-body {
+  position: relative;
+  flex-shrink: 0;
+  inline-size: 96px;
+  block-size: 96px;
+  display: grid;
+  place-items: center;
+}
+.ob-orb-ring {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.ob-orb-ring text {
+  font-size: 7px;
+  fill: color-mix(in srgb, var(--text) 42%, transparent);
+}
+.ob-orb-ring text,
+.ob-orb-ring defs + text {
+  transform-origin: 70px 70px;
+  animation: ob-turn 80s linear infinite;
+}
+@keyframes ob-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ob-orb-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 10%, transparent);
+  stroke-width: 2;
+}
+.ob-orb-done {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 70px 70px;
+}
+.ob-orb-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 58%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--accent) 35%, #fff), var(--accent) 48%, color-mix(in srgb, var(--accent) 45%, #000) 100%);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent),
+    0 0 46px -4px color-mix(in srgb, var(--accent) 70%, transparent);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.ob-orb-chips {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ob-orb-chips span {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--chip);
+}
+
+/* The group cards. */
+.ob-cards {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 0.25rem;
+  list-style: none;
+  overflow-x: auto;
+}
+.ob-cards li {
+  flex: none;
+  inline-size: 168px;
+  animation: ob-in 0.5s ease both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+.ob-card {
+  display: grid;
+  gap: 0.15rem;
+  inline-size: 100%;
+  min-block-size: 54px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.8rem;
+  text-align: start;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 80%, transparent), color-mix(in srgb, var(--card-2) 88%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, transparent);
+  transition: box-shadow 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.ob-card:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 60%, transparent);
+}
+.ob-card.is-lit {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lane) 16%, var(--card)), color-mix(in srgb, var(--lane) 6%, var(--card-2)));
+  box-shadow:
+    inset 0 0 0 1.5px var(--lane),
+    0 0 28px -8px var(--lane);
+}
+.ob-card.is-over {
+  transform: scale(1.04);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 30px -6px var(--accent);
+}
+.ob-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.ob-card-icon {
+  color: var(--lane);
+}
+.ob-card-count {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+.ob-card-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ob-card-late {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  color: var(--danger);
+}
+
+/* The chosen group's tasks. */
+.ob-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-tasks li {
+  animation: ob-in 0.45s ease both;
+  animation-delay: calc(200ms + var(--i) * 40ms);
+}
+.ob-none {
+  padding: 1rem 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ob-task {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  column-gap: 0.5rem;
+  row-gap: 0.15rem;
+  align-items: center;
+  inline-size: 100%;
+  padding: 0.35rem 0.5rem 0.35rem 0.25rem;
+  border-radius: 0.6rem;
+  text-align: start;
+  transition: background 0.15s ease;
+}
+.ob-task:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.ob-task[draggable="true"] {
+  cursor: grab;
+}
+.ob-task.is-lit {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ob-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 9999px;
+  justify-self: center;
+  background: var(--muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bg) 80%, transparent);
+}
+.ob-dot.is-high {
+  background: var(--danger);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--bg) 80%, transparent),
+    0 0 10px var(--danger);
+}
+.ob-dot.is-medium {
+  background: var(--st-review-ink);
+}
+.ob-task.is-lit .ob-dot {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--accent);
+}
+.ob-task-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ob-task.is-lit .ob-task-title {
+  color: var(--accent-ink);
+}
+.ob-task-chips {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ob-chip {
+  padding: 0 0.4rem;
+  border-radius: 0.35rem;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  background: var(--chip);
+}
+.ob-chip.is-bad {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.ob-chip.is-soon {
+  color: var(--st-review-ink);
+  background: color-mix(in srgb, var(--st-review-ink) 14%, transparent);
+}
+.ob-chip.is-face {
+  color: var(--text);
+}
+.ob-pager {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ob-pager button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ob-pager button:disabled {
+  opacity: 0.35;
+}
+
+/* The panel: the chosen task (or group), then the input that adds a task. */
+.ob-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.1rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 86%, transparent), color-mix(in srgb, var(--card-2) 92%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent),
+    0 24px 60px -30px rgb(0 0 0 / 0.7);
+  animation: ob-panel 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+@keyframes ob-panel {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ob-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ob-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lane);
+}
+.ob-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+.ob-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ob-muted {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ob-badge {
+  padding: 1px 9px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.ob-badge.is-bad {
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 60%, transparent);
+}
+.ob-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-start: auto;
+  min-block-size: 2.25rem;
+  padding-inline: 0.85rem;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.ob-open:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ob-reason {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+  font-size: 12.5px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--st-blocked-ink) 12%, transparent);
+}
+.ob-big {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "label bars" "value bars" "note bars";
+  align-items: end;
+  column-gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--lane) 16%, transparent), transparent 60%), color-mix(in srgb, var(--bg) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 28%, transparent);
+}
+.ob-big.is-bad {
+  --lane: var(--danger);
+}
+.ob-big-label {
+  grid-area: label;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ob-big-value {
+  grid-area: value;
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.15;
+  color: var(--text);
+}
+.ob-big-note {
+  grid-area: note;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ob-bars {
+  grid-area: bars;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 3px;
+}
+.ob-bars i {
+  inline-size: 4px;
+  block-size: 20px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+.ob-bars i.is-on {
+  background: var(--lane);
+}
+.ob-bars i.is-bad {
+  background: var(--danger);
+}
+.ob-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0;
+}
+.ob-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
+}
+.ob-facts dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ob-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ob-move {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.9rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.ob-move select {
+  flex: 1;
+  min-block-size: 2.25rem;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+.ob-move select option {
+  color: var(--text);
+  background: var(--bg);
+}
+.ob-move:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.ob-ask {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.9rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+:dir(rtl) .ob-ask {
+  padding: 0.3rem 0.9rem 0.3rem 0.3rem;
+}
+.ob-ask:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.ob-ask input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.25rem;
+  border: 0;
+  outline: none;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+}
+.ob-ask button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 9999px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* A wide screen (1280 px and up: the arc and its labels need the room beside the panel): the whole constellation,
+   the panel at the end. */
+@media (min-width: 1280px) {
+  .ob {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  .ob-stage {
+    display: block;
+    block-size: var(--ob-h);
+  }
+  .ob-lines {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .ob-orb {
+    position: absolute;
+    inset-inline-start: 8px;
+    inline-size: 240px;
+    inset-block-start: calc(var(--y) - 70px);
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .ob-orb-name {
+    position: absolute;
+    inset-block-end: calc(100% + 0.6rem);
+    inset-inline: 0;
+    align-items: center;
+    text-align: center;
+  }
+  .ob-orb-body {
+    inline-size: 140px;
+    block-size: 140px;
+  }
+  .ob-orb-core {
+    inline-size: 88px;
+    font-size: 19px;
+  }
+  /* The two lists cover the stage (their items are placed on it), clicks pass through to what is under them. */
+  .ob-cards,
+  .ob-tasks {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: visible;
+    padding: 0;
+    pointer-events: none;
+  }
+  .ob-cards li,
+  .ob-tasks li {
+    pointer-events: auto;
+  }
+  .ob-cards li {
+    position: absolute;
+    inset-inline-start: 262px;
+    inline-size: 184px;
+    inset-block-start: calc(var(--y) - 27px);
+  }
+  .ob-card {
+    block-size: 54px;
+  }
+  .ob-tasks li {
+    position: absolute;
+    inset-inline-start: calc(var(--x) - 12px);
+    inset-block-start: calc(var(--y) - 17px);
+    inline-size: 250px;
+  }
+  .ob-task-title {
+    max-inline-size: 220px;
+  }
+  .ob-none {
+    position: absolute;
+    inset-inline-start: 540px;
+    inset-block-start: calc(var(--ob-h) / 2 - 1rem);
+  }
+  .ob-pager {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+  }
+  .ob-panel {
+    position: sticky;
+    inset-block-start: 6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-line,
+  .ob-fan {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .ob-spark {
+    display: none;
+  }
+  .ob-orb-ring text,
+  .ob-cards li,
+  .ob-tasks li,
+  .ob-panel {
+    animation: none;
+  }
+}
+/* A tablet or a narrow laptop: the cards wrap instead of scrolling sideways. */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .ob-cards {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}

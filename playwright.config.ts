@@ -21,7 +21,9 @@ export default defineConfig({
     trace: "retain-on-failure",
     // Celebrations (a team celebrated, birthdays) open over the page by themselves; the demo always has a birthday
     // today and one in a week, so every test starts with them off (the account menu switch). Their own tests turn them on.
-    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "p3.celebrations", value: "off" }] }] },
+    // A project opens on the view its person last picked (the orbit at first): the tests start as someone who last used
+    // the board, the page most of them were written for; the orbit's own tests open ?view=orbit.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "p3.celebrations", value: "off" }, { name: "p3.project-view", value: "board" }] }] },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.CI ? undefined : "chrome" } },

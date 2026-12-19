@@ -8,7 +8,7 @@ import {
   Plus,
   Settings,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
 import {
@@ -57,6 +57,7 @@ import {
 } from "../board-filter";
 import { BoardCommand, useDensity } from "../components/board-command";
 import { LIST_GROUPS, TaskList, type ListGroup } from "../components/task-list";
+import { TaskOrbit } from "../components/task-orbit";
 import { Backlog } from "../components/backlog";
 import { ClosingFile } from "../components/closing-file";
 import { FilterBar, TeamFilter } from "../components/board-filters";
@@ -119,8 +120,44 @@ export function BoardPage({
   );
 }
 
-type View = "sprint" | "backlog" | "all" | "list" | "timeline";
-const VIEWS: View[] = ["sprint", "backlog", "all", "list", "timeline"];
+type View = "orbit" | "sprint" | "backlog" | "all" | "list" | "timeline";
+const VIEWS: View[] = ["orbit", "sprint", "backlog", "all", "list", "timeline"];
+
+/**
+ * The view a person last picked, on this device: a project opens on it next time (the orbit until they pick another).
+ * "board" is the project's own board (the sprint board in a project with sprints, else all the tasks).
+ */
+const LAST_VIEW = "p3.project-view";
+type LastView = "orbit" | "board" | "list" | "timeline";
+const viewListeners = new Set<() => void>();
+function readLastView(): LastView {
+  try {
+    const v = localStorage.getItem(LAST_VIEW);
+    return v === "board" || v === "list" || v === "timeline" ? v : "orbit";
+  } catch {
+    return "orbit";
+  }
+}
+function useLastView(): [LastView, (v: View) => void] {
+  const last = useSyncExternalStore(
+    (cb) => {
+      viewListeners.add(cb);
+      return () => viewListeners.delete(cb);
+    },
+    readLastView,
+    () => "orbit" as const,
+  );
+  const remember = (v: View) => {
+    const keep: LastView = v === "orbit" || v === "list" || v === "timeline" ? v : "board";
+    try {
+      localStorage.setItem(LAST_VIEW, keep);
+    } catch {
+      // A private window: the choice lasts for this visit only.
+    }
+    viewListeners.forEach((l) => l());
+  };
+  return [last, remember];
+}
 
 function Board({
   project,
@@ -186,13 +223,17 @@ function Board({
     ? sprintNumbers(project, sprint, tasks)
     : undefined;
   // The view is kept in the address (?view=timeline), so a link can open the timeline directly.
+  // A project opens on its orbit (Yasser, 19 December 2026: "this as the new window of task management"), or on the
+  // view this person last picked.
+  const [lastView, rememberView] = useLastView();
   const [view, setView] = useQueryParam<View>(
     "view",
-    project.uses_sprints ? "sprint" : "all",
+    lastView === "board" ? (project.uses_sprints ? "sprint" : "all") : lastView,
     VIEWS,
   );
   const views: { key: View; ar: string; en: string }[] = project.uses_sprints
     ? [
+        { key: "orbit", ar: "المدار", en: "Orbit" },
         { key: "sprint", ar: "لوحة الدورة", en: "Sprint board" },
         { key: "backlog", ar: "قائمة الانتظار", en: "Backlog" },
         { key: "all", ar: "كل المهام", en: "All tasks" },
@@ -200,6 +241,7 @@ function Board({
         { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
       ]
     : [
+        { key: "orbit", ar: "المدار", en: "Orbit" },
         { key: "all", ar: "لوحة المهام", en: "Task board" },
         { key: "list", ar: "قائمة", en: "List" },
         { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
@@ -424,7 +466,10 @@ function Board({
                       )
                     : undefined
                 }
-                onClick={() => setView(v.key)}
+                onClick={() => {
+                  setView(v.key);
+                  rememberView(v.key);
+                }}
                 className="gx-tab"
               >
                 {tr(v.ar, v.en)}
@@ -537,7 +582,7 @@ function Board({
           onQ={setQ}
           mine={filter.assignee === user.id}
           onMine={(on) => setFilter({ assignee: on ? user.id : 0 })}
-          group={tab === "list" ? group : undefined}
+          group={tab === "list" || tab === "orbit" ? group : undefined}
           onGroup={setGroup}
           density={density}
           onDensity={setDensity}
@@ -571,6 +616,26 @@ function Board({
         aria-labelledby={`view-${tab}`}
         data-density={density}
       >
+        {tab === "orbit" && (
+          <TaskOrbit
+            project={project}
+            tasks={shown}
+            allTasks={tasks}
+            users={users}
+            user={user}
+            today={today}
+            group={group}
+            onMove={move}
+            onAdd={
+              canAddTasks(user, project)
+                ? (title) => {
+                    setNewTitle(title);
+                    setAdding(true);
+                  }
+                : undefined
+            }
+          />
+        )}
         {tab === "sprint" && (
           <SprintBoard
             project={project}
