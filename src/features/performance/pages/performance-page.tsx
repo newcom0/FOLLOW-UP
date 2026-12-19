@@ -85,7 +85,8 @@ function PeopleList() {
   // (Yasser, 17 December 2026): the teams first, then each person coloured by how their work goes (late or stopped
   // tasks in the strong pink), the completion under the name and the numbers on the mouse. The table is still printed.
   const overview = load.data?.[0];
-  const sky = !!overview && overview.teams.length + overview.people.length > 0;
+  // While it loads the page is already laid out as sky (its bar at the bottom), so nothing jumps when the numbers come.
+  const sky = load.state.status === "loading" ? true : !!overview && overview.teams.length + overview.people.length > 0;
   // The sky has three steps (Yasser, 17 December 2026: "after I press Performance it should have two, one for members
   // and one for teams; members show as stars, teams as smaller planets; a team's members are stars too"): first two
   // small planets, Members and Teams; Members opens everyone as stars; Teams opens the teams as small planets, and a

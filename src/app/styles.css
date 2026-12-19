@@ -6549,3 +6549,9 @@ html[data-galaxy-map="closed"]:is([data-theme="blueprint"], [data-theme="neon"],
 html[data-galaxy-map="closed"]:is([data-theme="neon"], [data-theme="abyss"]) body::after {
   opacity: 0.4;
 }
+/* The page the site opened on shows at once (app-frame.tsx): no fly-in, no title fade, no staggered banner words. */
+.galaxy-arrive.is-landing > * > *,
+.galaxy-arrive.is-landing h1,
+.galaxy-arrive.is-landing .hero-in {
+  animation: none;
+}

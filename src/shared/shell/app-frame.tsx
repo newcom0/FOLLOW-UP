@@ -22,6 +22,10 @@ import { WelcomeSplash } from "./welcome-splash";
  * `actions` are extra buttons for the top (the notifications bell), `profile` the account menu's profile window and
  * `switches` more switches for it. `app/` passes them in, so this shared frame never imports a feature.
  */
+/** The pages whose small planets fill the screen when they have any, and the one whose planet is zoomed in above it. */
+const FILL_PAGES = new Set(["projects", "my-tasks"]);
+const HERO_PAGES = new Set(["ratings"]);
+
 export function AppFrame({
   children,
   actions,
@@ -46,6 +50,11 @@ export function AppFrame({
   const openMap = useCallback((open: boolean) => setMap(open), []);
   // Each part of the site settles in when you move to it; moving inside a part (one chat to another) keeps it.
   const part = path.split("/")[1] ?? "";
+  // The page the site opened on is there at once: the fly-in is for moving between planets, and on a fresh load it only
+  // held the content back (Lighthouse counts the largest text when it shows). From the first move on, pages fly in.
+  const [firstPart, setFirstPart] = useState<string | null>(part);
+  if (firstPart !== null && part !== firstPart) setFirstPart(null);
+  const landing = firstPart !== null;
 
   // The same pages as the old menu: a feature the CEO switched off leaves it, and the account menu's own pages and the
   // bugs (opened from inside a project) are not planets.
@@ -55,8 +64,10 @@ export function AppFrame({
   const wideWork = /^\/projects\/[^/]+/.test(path);
   // A page whose small planets are the page itself (the projects, the teams…): the galaxy takes the whole screen.
   const moonsNow = useMoons();
-  const fill = !!moonsNow?.fill;
-  const hero = !!moonsNow?.hero;
+  // Until the page has said it (its data is still loading), its usual layout is taken from the address, so the page
+  // does not open lower and then jump up (Lighthouse: layout shift).
+  const fill = moonsNow ? !!moonsNow.fill : FILL_PAGES.has(active ?? "");
+  const hero = moonsNow ? !!moonsNow.hero : HERO_PAGES.has(active ?? "");
   const items = useMemo(() => {
     const off = hidden.split(",");
     const tree = galaxyTree(navFor(user.role).filter((n) => !off.includes(n.key) && !n.inAccountMenu && !n.insideProjects), tr, BRAND);
@@ -96,7 +107,7 @@ export function AppFrame({
           <SiteNotices role={user.role} />
         </div>
         <main id="main" className={cn("flex min-h-0 flex-1 flex-col px-3 pt-4 pb-8 sm:px-7", map && "hidden")}>
-          <div key={part} className="galaxy-arrive flex min-h-0 flex-1 flex-col">
+          <div key={part} className={cn("galaxy-arrive flex min-h-0 flex-1 flex-col", landing && "is-landing")}>
             {children}
           </div>
         </main>
