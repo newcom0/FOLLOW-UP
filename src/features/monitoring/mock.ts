@@ -6,7 +6,7 @@ import { notify } from "@/mock/notify";
 import { requireFeature } from "@/mock/site";
 import { today } from "@/shared/lib/utils";
 import type { MonitoringApi } from "./api";
-import { canDeleteRequest, canDiscussRequest, canEditRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L } from "./rules";
+import { canDeleteRequest, canDiscussRequest, canEditRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L, answerGoesThroughMonitor, canReturnAnswer } from "./rules";
 import { countReport } from "./report";
 import type { MonitorNote, NoteAbout, ReportPeriod } from "./types";
 
@@ -40,9 +40,21 @@ function shareTo(note: MonitorNote, ids: number[], actorId: number) {
 
 /** A note as this person may see it: the comments on a request only for the monitoring officer and the CEO. */
 function view(note: MonitorNote): MonitorNote {
-  if (!note.comments || canDiscussRequest(currentUser(), note)) return note;
+  const user = currentUser();
   const rest = { ...note };
-  delete rest.comments;
+  if (rest.comments && !canDiscussRequest(user, note)) delete rest.comments;
+  // The person who asked: the CEO's answer to a forwarded request only once the monitoring officer sent it on, and as
+  // she sent it (19 December 2026).
+  if (answerGoesThroughMonitor(note) && !canTriageRequests(user)) {
+    if (note.returned_reply) {
+      rest.ceo_reply = note.returned_reply;
+      rest.replied_at = note.returned_at;
+    } else {
+      delete rest.ceo_reply;
+      delete rest.replied_at;
+    }
+    delete rest.returned_reply;
+  }
   return rest;
 }
 
@@ -199,6 +211,23 @@ export const monitoringMock: MonitoringApi = {
     return wait(view(note));
   },
 
+  async returnAnswer(id, raw) {
+    const user = currentUser();
+    if (!canTriageRequests(user)) return fail(403, "FORBIDDEN", "يرسل الرد مسؤول المتابعة.", "The monitoring officer sends the answer on.");
+    const note = find(id);
+    if (!answerGoesThroughMonitor(note)) return fail(409, "BAD_STATE", "هذا الطلب لم يمر بك إلى المدير التنفيذي.", "This request did not go through you to the CEO.");
+    if (!canReturnAnswer(user, note)) return fail(409, "BAD_STATE", "لا رد جديداً من المدير التنفيذي لإرساله.", "There is no new answer from the CEO to send.");
+    const text = raw?.trim();
+    if (text && text.length > L.reply) invalid("note", "الملاحظة أطول من المسموح.", "The note is too long.");
+    note.returned_at = nowIso();
+    note.returned_by = user.id;
+    note.returned_reply = note.ceo_reply;
+    note.return_note = text || undefined;
+    notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: note.ceo_reply, note_kind: "request" } });
+    commit();
+    return wait(view(note));
+  },
+
   async share(id, userIds) {
     const user = currentUser();
     const note = find(id);
@@ -305,7 +334,16 @@ export const monitoringMock: MonitoringApi = {
     if (reply) {
       note.ceo_reply = reply;
       note.replied_at = nowIso();
-      notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: note.kind } });
+      // A request the monitoring officer forwarded: the answer goes back to her, and she sends it on (19 December 2026).
+      if (answerGoesThroughMonitor(note)) {
+        const back = monitors().filter((id) => id !== user.id);
+        if (back.length) notify(back, "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: "request", queue: "monitor" } });
+        else {
+          // No monitoring officer any more: it goes straight to the person who asked, as before.
+          Object.assign(note, { returned_at: note.replied_at, returned_by: user.id, returned_reply: reply, return_note: undefined });
+          notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: "request" } });
+        }
+      } else notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: note.kind } });
     }
     commit();
     return wait(view(note));

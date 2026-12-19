@@ -11,7 +11,7 @@ import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Selec
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { KIND } from "../components/note-dialog";
-import { canUseCeoInbox, NOTE_LIMITS as L } from "../rules";
+import { canUseCeoInbox, NOTE_LIMITS as L, answerGoesThroughMonitor } from "../rules";
 import type { MonitorNote, NoteKind } from "../types";
 
 type Show = "open" | "done" | "all";
@@ -192,7 +192,12 @@ export function CeoInboxPage() {
                         if (reply.trim()) answer(n, isDone(n) ? "done" : "seen", reply);
                       }}
                     >
-                      <Field label={isDone(n) ? tr("رد إضافي", "Another answer") : tr("الرد", "Your answer")} htmlFor={`reply-${n.id}`}>
+                      <Field
+                        label={isDone(n) ? tr("رد إضافي", "Another answer") : tr("الرد", "Your answer")}
+                        htmlFor={`reply-${n.id}`}
+                        // A request the monitoring officer sent on: the answer goes back to her, and she sends it on (19 December 2026).
+                        hint={answerGoesThroughMonitor(n) ? tr("يصل ردك إلى مسؤول المتابعة، وهو يرسله إلى صاحب الطلب.", "Your answer goes to the monitoring officer, who sends it to the person who asked.") : undefined}
+                      >
                         <Textarea id={`reply-${n.id}`} dir="auto" rows={3} maxLength={L.reply} value={reply} onChange={(e) => setReply(e.target.value)} />
                       </Field>
                       <div className="flex flex-wrap justify-end gap-2">

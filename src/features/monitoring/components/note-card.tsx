@@ -1,4 +1,4 @@
-import { Check, Eye, FileText, FolderKanban, HandHelping, Inbox, MessageSquareHeart, Send, TriangleAlert, User, Users } from "lucide-react";
+import { Check, Eye, FileText, FolderKanban, HandHelping, Inbox, MessageSquareHeart, Send, TriangleAlert, User, Users, Reply } from "lucide-react";
 import { useRef } from "react";
 import type { StatusTone, User as Person } from "@/shared/api/types";
 import { isCeo } from "@/shared/lib/access";
@@ -8,7 +8,7 @@ import { useRoleName } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
 import { NoteFiles } from "@/features/attachments";
 import { Avatar, MaybeLink, Pill, PrintButton } from "@/shared/ui";
-import { canDiscussRequest } from "../rules";
+import { answerGoesThroughMonitor, canDiscussRequest } from "../rules";
 import type { MonitorNote, ReportFacts } from "../types";
 import { RequestComments } from "./request-comments";
 import { KIND } from "./note-dialog";
@@ -248,6 +248,26 @@ export function NoteCard({
           <b className="text-xs font-medium text-accent-ink">{tr("رد المدير التنفيذي", "The CEO's answer")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
             {note.ceo_reply}
+          </p>
+        </div>
+      )}
+      {/* A request she sent on: the CEO's answer comes back to her, and she sends it to the person who asked (19 December
+          2026). She and the CEO see whether it went; the person who asked sees her word with it. */}
+      {note.ceo_reply && answerGoesThroughMonitor(note) && opensAll && (
+        <p className="flex items-center gap-1.5 text-xs text-muted">
+          <Reply size={13} aria-hidden="true" className="rtl:-scale-x-100" />
+          {!note.returned_at
+            ? tr("لم يُرسل الرد إلى صاحب الطلب بعد", "The answer was not sent to the person who asked yet")
+            : (note.replied_at ?? "") > note.returned_at
+              ? tr("تغيّر الرد بعد إرساله، ولم يُرسل الجديد إلى صاحب الطلب بعد", "The answer changed after it was sent; the new one was not sent yet")
+              : tr(`أُرسل إلى صاحب الطلب ${dateTime(note.returned_at)}`, `Sent to the person who asked ${dateTime(note.returned_at)}`)}
+        </p>
+      )}
+      {note.return_note && (
+        <div className="rounded-lg border-s-4 border-line-strong bg-card-2 px-3 py-2 text-sm">
+          <b className="text-xs font-medium text-muted">{tr("كلمة مسؤول المتابعة", "A word from the monitoring officer")}</b>
+          <p dir="auto" className="mt-1 whitespace-pre-line">
+            {note.return_note}
           </p>
         </div>
       )}

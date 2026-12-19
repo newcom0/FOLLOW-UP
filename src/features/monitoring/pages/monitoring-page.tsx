@@ -1,4 +1,4 @@
-import { Calculator, FileText, Forward, MessageSquareHeart, MessageSquareReply, Plus, Send, TriangleAlert, Users } from "lucide-react";
+import { Calculator, FileText, Forward, MessageSquareHeart, MessageSquareReply, Plus, Send, TriangleAlert, Users, Reply } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { adminApi } from "@/features/admin";
@@ -14,9 +14,9 @@ import { Button, Empty, ErrorBox, LoadingBlock, PrintButton, Skeleton, errorText
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { NoteDialog } from "../components/note-dialog";
-import { RequestDialog } from "../components/request-dialog";
+import { RequestDialog, type RequestMode } from "../components/request-dialog";
 import { ShareDialog } from "../components/share-dialog";
-import { canSendToCeo, canShareNote, canTriageRequests, canWriteNotes } from "../rules";
+import { canSendToCeo, canShareNote, canTriageRequests, canWriteNotes, canReturnAnswer } from "../rules";
 import type { MonitorNote, NoteKind } from "../types";
 
 type Filter = "all" | NoteKind | "unsent" | "requests";
@@ -36,7 +36,7 @@ export function MonitoringPage() {
   const [writing, setWriting] = useState<NoteKind | null>(null);
   // In the address, so her notification opens the requests waiting for her: /monitoring?show=requests.
   const [filter, setFilter] = useQueryParam<Filter>("show", "all", FILTERS);
-  const [handling, setHandling] = useState<{ note: MonitorNote; mode: "forward" | "answer" } | null>(null);
+  const [handling, setHandling] = useState<{ note: MonitorNote; mode: RequestMode } | null>(null);
   const [sharing, setSharing] = useState<MonitorNote | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const [sending, setSending] = useState<number | null>(null);
@@ -187,6 +187,13 @@ export function MonitoringPage() {
                 writer={peopleById.get(n.author_id)}
                 actions={
                   n.kind === "request" ? (
+                    // The CEO answered a request she sent on: she sends the answer to the person who asked.
+                    canReturnAnswer(user, n) ? (
+                      <Button size="sm" pill onClick={() => setHandling({ note: n, mode: "return" })}>
+                        <Reply size={14} aria-hidden="true" className="rtl:-scale-x-100" />
+                        {n.returned_at ? tr("أرسل الرد الجديد إلى صاحب الطلب", "Send the new answer to the person who asked") : tr("أرسل الرد إلى صاحب الطلب", "Send the answer to the person who asked")}
+                      </Button>
+                    ) : (
                     // A request waiting for her: send it on to the CEO, or answer it herself.
                     n.triage === "pending" &&
                     canTriageRequests(user) && (
@@ -200,6 +207,7 @@ export function MonitoringPage() {
                           {tr("أرسل إلى المدير التنفيذي", "Send to the CEO")}
                         </Button>
                       </>
+                    )
                     )
                   ) : (
                     <>
