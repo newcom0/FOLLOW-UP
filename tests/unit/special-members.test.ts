@@ -45,9 +45,11 @@ describe("the rule", () => {
 
   it("two more themes, for members only; ten badges, the gem first", () => {
     expect(PALETTES.filter((p) => p.special).map((p) => p.key)).toEqual(["onyx", "aurora"]);
-    // Six for everyone (crimson and sapphire joined on 19 December 2026), two for members.
-    expect(PALETTES).toHaveLength(8);
-    expect(isSpecialPalette("olive")).toBe(false);
+    // Seven for everyone (three primary and four full looks, 19 December 2026), two for members.
+    expect(PALETTES).toHaveLength(9);
+    expect(PALETTES.filter((p) => p.group === "primary").map((p) => p.key)).toEqual(["wine", "amber", "crimson"]);
+    expect(PALETTES.filter((p) => p.group === "look").every((p) => p.look)).toBe(true);
+    expect(isSpecialPalette("dune")).toBe(false);
     expect(isSpecialPalette("aurora")).toBe(true);
     expect(SPECIAL_BADGES[0]).toBe("💎");
     // The membership box says "picked from ten" (ratings/components/membership-button.tsx): change it with the list.

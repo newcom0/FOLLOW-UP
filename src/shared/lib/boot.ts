@@ -33,9 +33,11 @@ export const BOOT_SCRIPT = `(function () {
     // is a galaxy, and a day sky fought it everywhere. An old saved "light" (THEME_KEY) is simply not read any more.
     d.classList.add("dark");
     var th = localStorage.getItem("${PALETTE_KEY}");
-    // "amethyst" (violet and gold) became "onyx" (black and gold) on 14 December 2026.
-    if (th === "amethyst") { th = "onyx"; localStorage.setItem("${PALETTE_KEY}", th); }
-    if (th === "teal" || th === "amber" || th === "olive" || th === "onyx" || th === "aurora" || th === "crimson" || th === "sapphire") d.setAttribute("data-theme", th);
+    // Old keys open as the theme that took their place: "amethyst" became "onyx" (14 December 2026); teal, olive and
+    // sapphire became the full looks blueprint, dune and abyss (19 December 2026).
+    var moved = { amethyst: "onyx", teal: "blueprint", olive: "dune", sapphire: "abyss" };
+    if (th && moved[th]) { th = moved[th]; localStorage.setItem("${PALETTE_KEY}", th); }
+    if (th === "amber" || th === "crimson" || th === "blueprint" || th === "dune" || th === "abyss" || th === "neon" || th === "onyx" || th === "aurora") d.setAttribute("data-theme", th);
     var p = location.pathname;
     if (p === "/login" || p === "/login/") {
       if (l === "en" || sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}")) d.setAttribute("data-hold", "");

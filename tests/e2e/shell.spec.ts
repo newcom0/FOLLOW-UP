@@ -22,9 +22,9 @@ test("Appearance: the site is always night; a theme is chosen in its window and 
   await expect(themes.getByRole("radio", { name: "نهاري", exact: true })).toHaveCount(0);
   await themes.getByRole("radio", { name: /^قرمزي/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "crimson");
-  await themes.getByRole("radio", { name: /^زيتوني ورملي/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "olive");
-  await expect(themes.getByRole("radio", { name: /^زيتوني ورملي/ })).toHaveAttribute("aria-checked", "true");
+  await themes.getByRole("radio", { name: /^كثبان/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dune");
+  await expect(themes.getByRole("radio", { name: /^كثبان/ })).toHaveAttribute("aria-checked", "true");
   // There is no third "fully dark" mode any more.
   await expect(themes.getByRole("radio", { name: "داكن", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -32,7 +32,7 @@ test("Appearance: the site is always night; a theme is chosen in its window and 
 
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "olive");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dune");
   // Back to the first theme: no data-theme at all.
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /^المظهر.*زيتوني/ }).click();

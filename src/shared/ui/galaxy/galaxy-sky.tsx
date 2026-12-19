@@ -117,7 +117,22 @@ function viewFor(i: number, whole: boolean, stage: GalaxyStage): SkyView {
   return { focus: i, whole: false, area: areaFor(stage, w, h), screen, tight: moonsNow && (stage === "free" || (heroNow && stage === "top")) };
 }
 
-const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The map in 2D (flat.tsx): still, like "reduce motion" (Yasser, 19 December 2026: "make the 2D static, and I can't move
+ * the screen"): one finished picture, no sway, no flights, and no turning or zooming with the mouse. */
+const flatNow = () => typeof document !== "undefined" && document.documentElement.hasAttribute("data-gx-flat");
+const reduced = () => typeof window !== "undefined" && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || flatNow());
+
+/** "Reduce motion" or the 2D map: the sky draws still frames instead of moving. Listens like a media query. */
+function stillQuery() {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  return {
+    get matches() {
+      return media.matches || flatNow();
+    },
+    addEventListener: (type: "change", fn: () => void) => media.addEventListener(type, fn),
+    removeEventListener: (type: "change", fn: () => void) => media.removeEventListener(type, fn),
+  };
+}
 
 // Things a press keeps for itself on the map: the galaxy is turned only from its empty space.
 const OWN = "a:not(.galaxy-planet), button, input, textarea, select, label, summary, dialog, video, audio, [contenteditable], [role='dialog'], [role='menu'], [role='listbox'], [role='slider'], [draggable='true']";
@@ -217,7 +232,7 @@ export function GalaxySky({
     // Runs a scene: places the planet links every frame, follows the theme and the window, and takes it all down.
     const start = (sk: Sky, el: HTMLCanvasElement) => {
       sky.current = sk;
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const still = stillQuery();
       sk.setColors(readColors(el));
       sk.resize();
       // The first view: from the whole map, the camera flies in to the page you opened.
@@ -319,7 +334,7 @@ export function GalaxySky({
       // space; the wheel zooms while the map is open; a double-click straightens it.
       let drag: { x: number; y: number; moved: boolean } | null = null;
       const onDown = (e: PointerEvent) => {
-        if (!mayTurn(e)) return;
+        if (flatNow() || !mayTurn(e)) return;
         drag = { x: e.clientX, y: e.clientY, moved: false };
       };
       const onMove = (e: PointerEvent) => {
@@ -352,7 +367,7 @@ export function GalaxySky({
         drag = null;
       };
       const onWheel = (e: WheelEvent) => {
-        if (document.documentElement.dataset.galaxyMap !== "open") return;
+        if (document.documentElement.dataset.galaxyMap !== "open" || flatNow()) return;
         // A wheel over a window, a menu or a list scrolls that (Yasser, 19 December 2026: the themes window zoomed the
         // sky instead of scrolling); and while a window is open the sky behind it stays still.
         const t = e.target instanceof Element ? e.target : null;
@@ -363,7 +378,7 @@ export function GalaxySky({
         if (still.matches) drawStill();
       };
       const onDbl = (e: MouseEvent) => {
-        if (!mayTurn(e as PointerEvent)) return;
+        if (flatNow() || !mayTurn(e as PointerEvent)) return;
         sk.straighten();
         if (still.matches) drawStill();
       };
@@ -373,11 +388,20 @@ export function GalaxySky({
       window.addEventListener("pointercancel", onUp);
       window.addEventListener("wheel", onWheel, { passive: false });
       window.addEventListener("dblclick", onDbl);
-      sk.setFlat(document.documentElement.hasAttribute("data-gx-flat"));
+      let wasFlat = flatNow();
+      sk.setFlat(wasFlat);
       const themeWatch = new MutationObserver(() => {
         sk.setColors(readColors(el));
-        sk.setFlat(document.documentElement.hasAttribute("data-gx-flat"));
-        if (still.matches) drawStill();
+        sk.setFlat(flatNow());
+        if (flatNow() !== wasFlat) {
+          // Into 2D: straight and still at once; back to 3D: moving again.
+          wasFlat = flatNow();
+          if (wasFlat) {
+            sk.straighten();
+            sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), false);
+          }
+          run();
+        } else if (still.matches) drawStill();
       });
       themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style", "data-gx-flat"] });
       window.addEventListener("resize", onResize);
@@ -713,7 +737,7 @@ export function GalaxyBackdrop() {
         return;
       }
       const bh = made;
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const still = stillQuery();
       const colors = () => {
         const c = readColors(el);
         const mix = (p: Rgb, q: Rgb, t: number): Rgb => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
@@ -736,12 +760,16 @@ export function GalaxyBackdrop() {
         place();
         if (still.matches) bh.frame(performance.now());
       };
+      let wasFlat = flatNow();
       const themeWatch = new MutationObserver(() => {
         colors();
         place();
-        if (still.matches) bh.frame(performance.now());
+        if (flatNow() !== wasFlat) {
+          wasFlat = flatNow();
+          run();
+        } else if (still.matches) bh.frame(performance.now());
       });
-      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "dir"] });
+      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "dir", "data-gx-flat"] });
       window.addEventListener("resize", onResize);
       still.addEventListener("change", run);
       run();

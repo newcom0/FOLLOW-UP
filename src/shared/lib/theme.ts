@@ -7,7 +7,10 @@ import { useSyncExternalStore } from "react";
 import { PALETTE_KEY, THEME_KEY } from "./boot";
 
 export type Theme = "light" | "dark";
-export type Palette = "wine" | "teal" | "amber" | "olive" | "crimson" | "sapphire" | "onyx" | "aurora";
+export type Palette = "wine" | "amber" | "crimson" | "blueprint" | "dune" | "abyss" | "neon" | "onyx" | "aurora";
+
+/** The keys saved before the full looks (19 December 2026): each old theme opens as the look that took its place. */
+export const OLD_PALETTES: Record<string, Palette> = { teal: "blueprint", olive: "dune", sapphire: "abyss", amethyst: "onyx" };
 
 /** The colours a theme's small preview is drawn with (the same values as its tokens in styles.css). */
 interface Swatch {
@@ -19,47 +22,46 @@ interface Swatch {
   onAccent: string;
 }
 
-export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; aboutEn: string; light?: Swatch; dark: Swatch; special?: true }[] = [
+/**
+ * A full look's own shape, drawn in its small preview: the corners (px) and the backdrop laid between the sky and the
+ * page (a CSS background).
+ */
+interface Look {
+  radius: number;
+  backdrop: string;
+}
+
+/**
+ * "primary": the site's three own themes, colours only (Yasser, 19 December 2026: "those three keep them as primary").
+ * "look": full looks that change the whole view, not only the colours: the corners, the surfaces, the type, and a
+ * backdrop of their own over the sky ("I want whole different themes and view… make me like 4 different ones").
+ * "special": the two themes of special members (shared/lib/special.ts), unchanged.
+ */
+export type PaletteGroup = "primary" | "look" | "special";
+
+export const PALETTES: { key: Palette; group: PaletteGroup; ar: string; en: string; aboutAr: string; aboutEn: string; dark: Swatch; look?: Look; special?: true }[] = [
   {
     key: "wine",
+    group: "primary",
     // The key stays "wine" (it is saved in each browser); since 17 December 2026 it is the galaxy.
     ar: "المجرّة",
     en: "Galaxy",
     aboutAr: "ألوان المنصة: ليل أزرق عميق، بنفسجي وأرجواني، وأزرق جليدي.",
     aboutEn: "The platform's own colours: a deep navy night, violet and magenta, and ice blue.",
-    light: { bg: "#f4f3fa", card: "#ffffff", chip: "#ebe7f6", text: "#140f26", accent: "#690e6f", onAccent: "#ffffff" },
     dark: { bg: "#05081a", card: "#0c0f27", chip: "#181b3c", text: "#eef0fb", accent: "#d98be8", onAccent: "#1a0524" },
   },
   {
-    key: "teal",
-    ar: "فيروزي",
-    en: "Teal",
-    aboutAr: "هادئ ومريح للعين في يوم عمل طويل.",
-    aboutEn: "Calm and easy on the eyes through a long working day.",
-    light: { bg: "#f5f8f8", card: "#ffffff", chip: "#d9eeee", text: "#10292d", accent: "#0e5f66", onAccent: "#ffffff" },
-    dark: { bg: "#0b1517", card: "#122023", chip: "#1b2e31", text: "#e8f4f4", accent: "#7fd3cf", onAccent: "#06302f" },
-  },
-  {
     key: "amber",
+    group: "primary",
     ar: "فحمي وكهرماني",
     en: "Graphite & amber",
     aboutAr: "رمادي محايد ولمسة كهرمانية تُبرز ما يحتاج انتباهك.",
     aboutEn: "Neutral graphite, with amber for what needs your attention.",
-    light: { bg: "#f7f7f5", card: "#ffffff", chip: "#f1eadb", text: "#1f1f23", accent: "#9a4d00", onAccent: "#ffffff" },
     dark: { bg: "#121214", card: "#1b1b1f", chip: "#26262b", text: "#f2f2f3", accent: "#f5b454", onAccent: "#2a1a00" },
   },
   {
-    key: "olive",
-    ar: "زيتوني ورملي",
-    en: "Olive & sand",
-    aboutAr: "أخضر زيتوني هادئ، ولمسة رملية دافئة.",
-    aboutEn: "A quiet olive green, with a warm touch of sand.",
-    light: { bg: "#f7f7f2", card: "#ffffff", chip: "#e6ecd8", text: "#1c2416", accent: "#3f5f2a", onAccent: "#ffffff" },
-    dark: { bg: "#0f130c", card: "#171d13", chip: "#222a1c", text: "#eef1e6", accent: "#b5cf86", onAccent: "#1a260f" },
-  },
-  // Two more (Yasser, 19 December 2026: "add two more themes, make one of them red"): night only, like the whole site.
-  {
     key: "crimson",
+    group: "primary",
     ar: "قرمزي",
     en: "Crimson",
     aboutAr: "ليل داكن بلون النبيذ، ووهج أحمر قرمزي لما يحتاج انتباهك.",
@@ -67,32 +69,79 @@ export const PALETTES: { key: Palette; ar: string; en: string; aboutAr: string; 
     dark: { bg: "#10060a", card: "#1b0b11", chip: "#2b1219", text: "#f9ecee", accent: "#f2596d", onAccent: "#2a0309" },
   },
   {
-    key: "sapphire",
-    ar: "ياقوت أزرق",
-    en: "Sapphire",
-    aboutAr: "أزرق المحيط العميق ولمسة سماوية صافية.",
-    aboutEn: "Deep ocean blue with a clear sky-blue touch.",
-    dark: { bg: "#050b18", card: "#0b1426", chip: "#142138", text: "#eaf2ff", accent: "#6cb4ff", onAccent: "#04172f" },
+    key: "blueprint",
+    group: "look",
+    ar: "مخطط هندسي",
+    en: "Blueprint",
+    aboutAr: "ورق المهندس: شبكة خطوط، زوايا حادة، وخطوط سماوية رفيعة بدل الظلال.",
+    aboutEn: "An engineer's sheet: a grid, sharp corners, and thin sky-blue lines instead of shadows.",
+    dark: { bg: "#071a33", card: "#0a2142", chip: "#11305a", text: "#e6f1ff", accent: "#8fd3ff", onAccent: "#04223f" },
+    look: {
+      radius: 3,
+      backdrop:
+        "linear-gradient(rgb(143 211 255/.16) 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,rgb(143 211 255/.16) 1px,transparent 1px) 0 0/12px 12px,#071a33",
+    },
+  },
+  {
+    key: "dune",
+    group: "look",
+    ar: "كثبان",
+    en: "Dune",
+    aboutAr: "ليل الصحراء: رمل ذهبي وطين دافئ، كثبان في الأفق، وزوايا ناعمة واسعة.",
+    aboutEn: "A desert night: golden sand and warm clay, dunes on the horizon, wide soft corners.",
+    dark: { bg: "#140d0a", card: "#21160f", chip: "#2f2017", text: "#f6ebdd", accent: "#f0b979", onAccent: "#2b1806" },
+    look: {
+      radius: 14,
+      backdrop:
+        "radial-gradient(120% 60% at 30% 110%,#5a3520 0 45%,transparent 46%),radial-gradient(120% 55% at 85% 115%,#3d2416 0 48%,transparent 49%),linear-gradient(#140d0a 40%,#3a2216)",
+    },
+  },
+  {
+    key: "abyss",
+    group: "look",
+    ar: "أعماق",
+    en: "Abyss",
+    aboutAr: "أعماق البحر: أزرق مخضرّ داكن، ضوء ينزل من فوق، ووهج حيّ كالكائنات المضيئة.",
+    aboutEn: "The deep sea: dark blue-green, light falling from above, and a living glow.",
+    dark: { bg: "#02111a", card: "#06202b", chip: "#0b2f3b", text: "#e2fbff", accent: "#3ff0d0", onAccent: "#013229" },
+    look: {
+      radius: 12,
+      backdrop:
+        "linear-gradient(100deg,transparent 30%,rgb(63 240 208/.12) 38%,transparent 46%,transparent 58%,rgb(43 183 224/.1) 64%,transparent 70%),linear-gradient(#0a3340,#02111a 70%)",
+    },
+  },
+  {
+    key: "neon",
+    group: "look",
+    ar: "نيون",
+    en: "Neon",
+    aboutAr: "ليل المدينة: وردي وسماوي مضيئان، شبكة في الأفق، وأزرار تتوهّج.",
+    aboutEn: "A city night: glowing pink and cyan, a grid on the horizon, buttons that glow.",
+    dark: { bg: "#0b0416", card: "#160a26", chip: "#241038", text: "#fbeaff", accent: "#ff4fb0", onAccent: "#2a0019" },
+    look: {
+      radius: 6,
+      backdrop:
+        "radial-gradient(40% 30% at 50% 62%,rgb(255 79 176/.55),transparent 70%),linear-gradient(transparent 62%,rgb(255 79 176/.5) 62% 63%,transparent 63%),repeating-linear-gradient(90deg,rgb(67 230 255/.28) 0 1px,transparent 1px 14px) 0 100%/100% 38% no-repeat,#0b0416",
+    },
   },
   // The two themes of special members (shared/lib/special.ts, Yasser 14 December 2026).
   {
-    // Was "Amethyst & gold" (violet) until Yasser asked for new colours, 14 December 2026; boot.ts moves the old key.
     key: "onyx",
+    group: "special",
     ar: "أسود وذهب",
     en: "Onyx & gold",
     aboutAr: "أسود فاحم ولمسة ذهبية لامعة. للأعضاء المميّزين.",
     aboutEn: "Deep onyx black with a gleam of gold. For special members.",
-    light: { bg: "#f7f6f3", card: "#ffffff", chip: "#ece7da", text: "#17150f", accent: "#7a5c12", onAccent: "#ffffff" },
     dark: { bg: "#0b0a08", card: "#15130f", chip: "#221e17", text: "#f4efe2", accent: "#e3bd5e", onAccent: "#1f1600" },
     special: true,
   },
   {
     key: "aurora",
+    group: "special",
     ar: "شفق قطبي",
     en: "Aurora",
     aboutAr: "أزرق الليل ووهج أخضر كالشفق. للأعضاء المميّزين.",
     aboutEn: "Night blue with a green glow, like the northern lights. For special members.",
-    light: { bg: "#f4f7fc", card: "#ffffff", chip: "#dce6fa", text: "#0f1a2e", accent: "#1d4fb3", onAccent: "#ffffff" },
     dark: { bg: "#070d1a", card: "#0f1729", chip: "#18233b", text: "#e8f1ff", accent: "#5fe3c8", onAccent: "#04302a" },
     special: true,
   },
@@ -109,6 +158,7 @@ function readTheme(): Theme {
 
 function readPalette(): Palette {
   const p = document.documentElement.dataset.theme;
+  if (p && OLD_PALETTES[p]) return OLD_PALETTES[p];
   return PALETTES.some((x) => x.key === p) ? (p as Palette) : "wine";
 }
 

@@ -148,27 +148,6 @@
    brand and the accent: the status colours, red and green stay, so a status reads the same in every theme. Each night
    block sets every token its day block sets (it wins by being more specific). Text pairs are at least 4.5:1. */
 
-/* Teal: calm, for long working days. */
-[data-theme="teal"] {
-  --bg: #f5f8f8; --card: #ffffff; --card-2: #f6f9f9; --chip: #d9eeee;
-  --text: #10292d; --muted: #4b6468; --faint: #5b7478; --line: #dde7e7; --line-strong: #7fb8b8;
-  --brand-a: #0e5f66; --brand-b: #3d8f94; --brand-c: #8cc5c5; --brand-d: #d9eeee;
-  --accent: #0e5f66; --accent-hover: #0a4a50; --accent-soft: #d9eeee; --accent-ink: #0b4f55; --on-accent: #ffffff;
-  --st-progress: #d9eeee; --st-progress-ink: #0b4f55; --av-1: #d9eeee; --av-1-ink: #0b4f55;
-  --scene-top: #061416; --scene-mid: #0b2427; --scene-low: #12393c;
-  --scene-glow: 181 235 232; --scene-glow-2: 127 211 207; --scene-glow-3: 14 95 102;
-  --ridge-far: #0e2a2d; --ridge-near: #061416; --hero-tint: #c9f0ee; --hero-soft: #cfe4e4; --hero-btn-ink: #06302f;
-  --banner-1: #08363b; --banner-2: #0e5f66; --banner-3: #3d8f94;
-  --desk-1: #12464b; --desk-2: #0a2a2e; --desk-3: #061a1c; --desk-shadow: 4 30 32;
-}
-.dark[data-theme="teal"] {
-  --bg: #0b1517; --card: #122023; --card-2: #0e1a1c; --chip: #1b2e31;
-  --text: #e8f4f4; --muted: #a5c0c2; --faint: #8fabad; --line: #213538; --line-strong: #3d8f94;
-  --brand-a: #9fe0dc; --brand-b: #5fb3b1; --brand-c: #2f7c7e; --brand-d: #1d3a3c;
-  --accent: #7fd3cf; --accent-hover: #b5ebe8; --accent-soft: #143c3f; --accent-ink: #b5ebe8; --on-accent: #06302f;
-  --st-progress: #143c3f; --st-progress-ink: #b5ebe8; --av-1: #143c3f; --av-1-ink: #b5ebe8;
-}
-
 /* Graphite and amber: neutral, with amber for what needs attention. */
 [data-theme="amber"] {
   --bg: #f7f7f5; --card: #ffffff; --card-2: #f8f8f6; --chip: #f1eadb;
@@ -190,30 +169,7 @@
   --st-progress: #3a2a12; --st-progress-ink: #ffd28a; --av-1: #3a2a12; --av-1-ink: #ffd28a;
 }
 
-/* Olive and sand (8 December 2026, in place of indigo and lime): a quiet olive green by day, with sand in the logo
-   and the scenes; at night a soft sage accent on deep olive. */
-[data-theme="olive"] {
-  --bg: #f7f7f2; --card: #ffffff; --card-2: #f8f8f3; --chip: #e6ecd8;
-  --text: #1c2416; --muted: #545e4b; --faint: #656f5b; --line: #e3e6da; --line-strong: #a9b98c;
-  --brand-a: #3f5f2a; --brand-b: #6f8f45; --brand-c: #b9c98f; --brand-d: #e9dcc0;
-  --accent: #3f5f2a; --accent-hover: #2f4a1f; --accent-soft: #e6ecd8; --accent-ink: #2f4a1f; --on-accent: #ffffff;
-  --st-progress: #e6ecd8; --st-progress-ink: #2f4a1f; --av-1: #e6ecd8; --av-1-ink: #2f4a1f;
-  --scene-top: #0c1209; --scene-mid: #172212; --scene-low: #26361b;
-  --scene-glow: 233 220 192; --scene-glow-2: 185 201 143; --scene-glow-3: 63 95 42;
-  --ridge-far: #1c2a15; --ridge-near: #0c1209; --hero-tint: #efe3c6; --hero-soft: #dfe3d2; --hero-btn-ink: #1c2a10;
-  --banner-1: #1f3016; --banner-2: #3f5f2a; --banner-3: #6f8f45;
-  --desk-1: #34482a; --desk-2: #1f2c18; --desk-3: #11190d; --desk-shadow: 12 20 8;
-}
-.dark[data-theme="olive"] {
-  --bg: #0f130c; --card: #171d13; --card-2: #13180f; --chip: #222a1c;
-  --text: #eef1e6; --muted: #b6bda8; --faint: #9fa792; --line: #283022; --line-strong: #6f8f45;
-  --brand-a: #d8c79a; --brand-b: #a9c17a; --brand-c: #5f7d3a; --brand-d: #2a3320;
-  --accent: #b5cf86; --accent-hover: #d2e4ad; --accent-soft: #2c3a1f; --accent-ink: #d2e4ad; --on-accent: #1a260f;
-  --st-progress: #2c3a1f; --st-progress-ink: #d2e4ad; --av-1: #2c3a1f; --av-1-ink: #d2e4ad;
-}
-
-/* Crimson and sapphire (19 December 2026, night only like the whole galaxy site): a wine-black night with a crimson
-   glow, and a deep ocean blue with a sky-blue touch. */
+/* Crimson (19 December 2026, night only like the whole galaxy site): a wine-black night with a crimson glow. */
 .dark[data-theme="crimson"] {
   --bg: #10060a; --card: #1b0b11; --card-2: #15080d; --chip: #2b1219;
   --text: #f9ecee; --muted: #cbadb3; --faint: #b0939a; --line: #2e141b; --line-strong: #8f3446;
@@ -226,17 +182,229 @@
   --banner-1: #1c060c; --banner-2: #5c1526; --banner-3: #f2596d;
   --desk-1: #3a1620; --desk-2: #210b12; --desk-3: #0e0407; --desk-shadow: 12 3 6;
 }
-.dark[data-theme="sapphire"] {
-  --bg: #050b18; --card: #0b1426; --card-2: #08101f; --chip: #142138;
-  --text: #eaf2ff; --muted: #a9b9d4; --faint: #8f9fbb; --line: #17243d; --line-strong: #3a72b8;
-  --brand-a: #6cb4ff; --brand-b: #a8d2ff; --brand-c: #2a5ea8; --brand-d: #12223d;
-  --accent: #6cb4ff; --accent-hover: #9ccbff; --accent-soft: #0f2a4d; --accent-ink: #b8dbff; --on-accent: #04172f;
-  --st-progress: #12284a; --st-progress-ink: #c2dcff; --av-1: #12284a; --av-1-ink: #c2dcff;
-  --scene-top: #030814; --scene-mid: #081a33; --scene-low: #0f2f57;
-  --scene-glow: 108 180 255; --scene-glow-2: 168 210 255; --scene-glow-3: 42 94 168;
-  --ridge-far: #0a1f3b; --ridge-near: #030814; --hero-tint: #cfe6ff; --hero-soft: #142138; --hero-btn-ink: #04172f;
-  --banner-1: #061329; --banner-2: #133a6e; --banner-3: #6cb4ff;
-  --desk-1: #15325a; --desk-2: #0c1d36; --desk-3: #050c19; --desk-shadow: 4 9 20;
+/* ── The full looks (Yasser, 19 December 2026: "those three keep them as primary, and the others I want whole
+   different themes and view… make me like 4 different ones"). Each one changes more than the colours: the corners of
+   every box and button (Tailwind's radius scale), the surfaces of the page beside its planet, the type, and a backdrop
+   of its own laid between the sky (the canvas, z-index -10) and the page. The backdrops are drawn once by the browser
+   (gradients, no images); the one that moves (the abyss's motes) moves by transform only, and stands still with
+   "reduce motion". The sky reads its colours from the same tokens ([data-theme] below). */
+
+/* Blueprint: an engineer's sheet. A grid of fine lines with a heavier line every fifth, sharp corners, outlines
+   instead of shadows, and wide-spaced small capitals. The stars are dimmed so the grid leads. */
+.dark[data-theme="blueprint"] {
+  --bg: #071a33; --card: #0a2142; --card-2: #081d3a; --chip: #11305a;
+  --text: #e6f1ff; --muted: #a3bddc; --faint: #8ba6c8; --line: #1d4675; --line-strong: #5fa8e8;
+  --brand-a: #8fd3ff; --brand-b: #4f8fd8; --brand-c: #2c5f9e; --brand-d: #0d2848;
+  --accent: #8fd3ff; --accent-hover: #bfe6ff; --accent-soft: #123a66; --accent-ink: #c6e9ff; --on-accent: #04223f;
+  --st-progress: #123a66; --st-progress-ink: #c6e9ff; --av-1: #123a66; --av-1-ink: #c6e9ff;
+  --scene-top: #04122a; --scene-mid: #0a2246; --scene-low: #123566;
+  --scene-glow: 143 211 255; --scene-glow-2: 191 230 255; --scene-glow-3: 79 143 216;
+  --ridge-far: #0c284e; --ridge-near: #04122a; --hero-tint: #d7efff; --hero-soft: #11305a; --hero-btn-ink: #04223f;
+  --banner-1: #061733; --banner-2: #164a85; --banner-3: #8fd3ff;
+  --desk-1: #164a85; --desk-2: #0c2a52; --desk-3: #051530; --desk-shadow: 3 12 28;
+  --shadow: 0 0 0 1px color-mix(in srgb, #8fd3ff 18%, transparent);
+  --radius-xs: 1px; --radius-sm: 2px; --radius-md: 2px; --radius-lg: 3px; --radius-xl: 4px; --radius-2xl: 5px;
+  --radius-3xl: 6px; --radius-4xl: 8px;
+}
+html[data-theme="blueprint"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+  background:
+    linear-gradient(rgb(143 211 255 / 0.13) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, rgb(143 211 255 / 0.13) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(rgb(143 211 255 / 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgb(143 211 255 / 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(2 10 24 / 0.7));
+}
+html[data-theme="blueprint"] .galaxy-canvas {
+  opacity: 0.55;
+}
+html[data-theme="blueprint"] .galaxy-panel {
+  --card: color-mix(in srgb, var(--bg) 78%, transparent);
+  --line: color-mix(in srgb, #8fd3ff 24%, transparent);
+}
+html[data-theme="blueprint"] :is(h1, h2) {
+  letter-spacing: 0.01em;
+}
+html[data-theme="blueprint"][lang="en"] :is(h1, h2) {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+html[data-theme="blueprint"] .shadow-xl,
+html[data-theme="blueprint"] .shadow-lg {
+  box-shadow: 0 0 0 1px color-mix(in srgb, #8fd3ff 30%, transparent), 0 12px 30px -18px rgb(0 0 0 / 0.8);
+}
+
+/* Dune: a desert night. Golden sand and warm clay, two dunes on the horizon under a low warm glow, a fine grain over
+   everything, wide soft corners, and solid warm surfaces instead of glass. */
+.dark[data-theme="dune"] {
+  --bg: #140d0a; --card: #21160f; --card-2: #1a110c; --chip: #2f2017;
+  --text: #f6ebdd; --muted: #d0bba3; --faint: #b49f88; --line: #35261c; --line-strong: #8a6a48;
+  --brand-a: #f0b979; --brand-b: #d9825b; --brand-c: #8f5538; --brand-d: #2a1a12;
+  --accent: #f0b979; --accent-hover: #f8d3a6; --accent-soft: #3d2816; --accent-ink: #f8d3a6; --on-accent: #2b1806;
+  --st-progress: #3d2816; --st-progress-ink: #f8d3a6; --av-1: #3d2816; --av-1-ink: #f8d3a6;
+  --scene-top: #0e0806; --scene-mid: #24150e; --scene-low: #4a2b1a;
+  --scene-glow: 240 185 121; --scene-glow-2: 217 130 91; --scene-glow-3: 143 85 56;
+  --ridge-far: #3a2216; --ridge-near: #0e0806; --hero-tint: #fbe3c4; --hero-soft: #2f2017; --hero-btn-ink: #2b1806;
+  --banner-1: #1c110b; --banner-2: #6b3d25; --banner-3: #f0b979;
+  --desk-1: #4a2f1f; --desk-2: #2a1a12; --desk-3: #120b08; --desk-shadow: 14 8 5;
+  --radius-xs: 4px; --radius-sm: 8px; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 18px; --radius-2xl: 24px;
+  --radius-3xl: 30px; --radius-4xl: 36px;
+}
+html[data-theme="dune"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 34% at 22% 104%, #4a2b1a 0 60%, transparent 61%),
+    radial-gradient(80% 30% at 82% 108%, #352015 0 62%, transparent 63%),
+    radial-gradient(90% 40% at 50% 100%, rgb(240 185 121 / 0.22), transparent 70%),
+    linear-gradient(transparent 55%, rgb(217 130 91 / 0.08));
+}
+html[data-theme="dune"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -4;
+  pointer-events: none;
+  opacity: 0.12;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .8 0 0 0 0 .6 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-theme="dune"] .galaxy-canvas {
+  opacity: 0.8;
+}
+html[data-theme="dune"] .galaxy-panel {
+  --card: color-mix(in srgb, var(--card) 88%, transparent);
+  --line: color-mix(in srgb, #f0b979 14%, transparent);
+}
+html[data-theme="dune"] :is(h1, h2) {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Abyss: the deep sea. Dark blue-green, slanted shafts of light from the surface, motes drifting up, round corners,
+   and a living cyan glow on what is chosen. */
+.dark[data-theme="abyss"] {
+  --bg: #02111a; --card: #06202b; --card-2: #041923; --chip: #0b2f3b;
+  --text: #e2fbff; --muted: #9ccbd3; --faint: #82b2bb; --line: #0f3542; --line-strong: #1f8a9a;
+  --brand-a: #3ff0d0; --brand-b: #2bb7e0; --brand-c: #136a8a; --brand-d: #062635;
+  --accent: #3ff0d0; --accent-hover: #8ef7e4; --accent-soft: #0b3b3a; --accent-ink: #8ef7e4; --on-accent: #013229;
+  --st-progress: #0b3b3a; --st-progress-ink: #8ef7e4; --av-1: #0b3b3a; --av-1-ink: #8ef7e4;
+  --scene-top: #010b12; --scene-mid: #052230; --scene-low: #0a3a4a;
+  --scene-glow: 63 240 208; --scene-glow-2: 43 183 224; --scene-glow-3: 19 106 138;
+  --ridge-far: #062a38; --ridge-near: #010b12; --hero-tint: #c9fff3; --hero-soft: #0b2f3b; --hero-btn-ink: #013229;
+  --banner-1: #031822; --banner-2: #0d4a5c; --banner-3: #3ff0d0;
+  --desk-1: #0d4a5c; --desk-2: #072a36; --desk-3: #021018; --desk-shadow: 1 8 12;
+  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 9px; --radius-lg: 12px; --radius-xl: 16px; --radius-2xl: 22px;
+  --radius-3xl: 28px; --radius-4xl: 34px;
+}
+html[data-theme="abyss"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+  background:
+    linear-gradient(104deg, transparent 18%, rgb(63 240 208 / 0.07) 24%, transparent 31%),
+    linear-gradient(98deg, transparent 44%, rgb(43 183 224 / 0.08) 50%, transparent 57%),
+    linear-gradient(108deg, transparent 66%, rgb(63 240 208 / 0.05) 71%, transparent 77%),
+    radial-gradient(90% 50% at 50% -10%, rgb(43 183 224 / 0.22), transparent 70%),
+    linear-gradient(transparent 60%, rgb(1 6 10 / 0.6));
+}
+html[data-theme="abyss"] body::after {
+  content: "";
+  position: fixed;
+  /* One tile taller than the screen: rising by exactly one tile loops with no jump, and the layer stays small. */
+  inset: 0 0 -230px;
+  z-index: -4;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, rgb(142 247 228 / 0.5) 0 1.2px, transparent 2px) 0 0 / 190px 230px,
+    radial-gradient(circle, rgb(43 183 224 / 0.45) 0 1px, transparent 1.8px) 95px 115px / 190px 230px;
+  animation: abyss-rise 11s linear infinite;
+  will-change: transform;
+}
+@keyframes abyss-rise {
+  to {
+    transform: translateY(-230px);
+  }
+}
+html[data-theme="abyss"] .galaxy-canvas {
+  opacity: 0.7;
+}
+html[data-theme="abyss"] .galaxy-panel {
+  --card: color-mix(in srgb, var(--bg) 55%, transparent);
+  --line: color-mix(in srgb, #3ff0d0 13%, transparent);
+}
+html[data-theme="abyss"] .bg-accent {
+  box-shadow: 0 0 22px -6px rgb(63 240 208 / 0.7);
+}
+
+/* Neon: a city night. A magenta sun setting behind a cyan grid that runs to the horizon, glowing buttons and
+   headings, and tight corners. */
+.dark[data-theme="neon"] {
+  --bg: #0b0416; --card: #160a26; --card-2: #12071f; --chip: #241038;
+  --text: #fbeaff; --muted: #cdb0df; --faint: #b195c4; --line: #2e1548; --line-strong: #a93fd6;
+  --brand-a: #ff4fb0; --brand-b: #43e6ff; --brand-c: #8a3ffc; --brand-d: #1d0b33;
+  --accent: #ff4fb0; --accent-hover: #ff8ccb; --accent-soft: #3d0f33; --accent-ink: #ffb3dc; --on-accent: #2a0019;
+  --st-progress: #3d0f33; --st-progress-ink: #ffb3dc; --av-1: #3d0f33; --av-1-ink: #ffb3dc;
+  --scene-top: #07020f; --scene-mid: #1a0830; --scene-low: #3a0f4a;
+  --scene-glow: 255 79 176; --scene-glow-2: 67 230 255; --scene-glow-3: 138 63 252;
+  --ridge-far: #2a0c3d; --ridge-near: #07020f; --hero-tint: #ffd1ec; --hero-soft: #241038; --hero-btn-ink: #2a0019;
+  --banner-1: #12051f; --banner-2: #5a1a7a; --banner-3: #ff4fb0;
+  --desk-1: #3a1260; --desk-2: #1d0b33; --desk-3: #0a0313; --desk-shadow: 10 2 18;
+  --radius-xs: 2px; --radius-sm: 3px; --radius-md: 4px; --radius-lg: 6px; --radius-xl: 8px; --radius-2xl: 10px;
+  --radius-3xl: 14px; --radius-4xl: 18px;
+}
+html[data-theme="neon"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+  background:
+    radial-gradient(22vmax 22vmax at 50% 64%, rgb(255 79 176 / 0.38), rgb(255 79 176 / 0.12) 45%, transparent 70%),
+    linear-gradient(transparent 63.6%, rgb(255 79 176 / 0.6) 63.8%, transparent 64.4%),
+    linear-gradient(transparent 64%, rgb(26 6 46 / 0.85));
+}
+html[data-theme="neon"] body::after {
+  content: "";
+  position: fixed;
+  inset-inline: -50%;
+  bottom: 0;
+  block-size: 36%;
+  z-index: -4;
+  pointer-events: none;
+  background:
+    linear-gradient(rgb(67 230 255 / 0.35) 1.5px, transparent 1.5px) 0 0 / 100% 48px,
+    linear-gradient(90deg, rgb(67 230 255 / 0.35) 1.5px, transparent 1.5px) 0 0 / 64px 100%;
+  transform: perspective(380px) rotateX(62deg);
+  transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%);
+  mask-image: linear-gradient(transparent, #000 30%);
+}
+html[data-theme="neon"] .galaxy-canvas {
+  opacity: 0.75;
+}
+html[data-theme="neon"] .galaxy-panel {
+  --card: color-mix(in srgb, var(--bg) 70%, transparent);
+  --line: color-mix(in srgb, #ff4fb0 18%, transparent);
+}
+html[data-theme="neon"] .bg-accent {
+  box-shadow: 0 0 0 1px rgb(255 140 203 / 0.6), 0 0 24px -4px rgb(255 79 176 / 0.75);
+}
+html[data-theme="neon"] h1 {
+  text-shadow: 0 0 18px rgb(255 79 176 / 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="abyss"] body::after {
+    animation: none;
+  }
 }
 
 /* The two themes of special members (shared/lib/special.ts): onyx and gold, and aurora. */
@@ -6375,4 +6543,9 @@ a.cb-card:hover {
   color: var(--muted);
   font-size: 0.75rem;
   line-height: 1.6;
+}
+/* On a page (the map closed) the looks' backdrops step back, so text and tables read clearly over them. */
+html[data-galaxy-map="closed"]:is([data-theme="blueprint"], [data-theme="neon"], [data-theme="dune"], [data-theme="abyss"]) body::before,
+html[data-galaxy-map="closed"]:is([data-theme="neon"], [data-theme="abyss"]) body::after {
+  opacity: 0.4;
 }
