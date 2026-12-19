@@ -353,6 +353,11 @@ export function GalaxySky({
       };
       const onWheel = (e: WheelEvent) => {
         if (document.documentElement.dataset.galaxyMap !== "open") return;
+        // A wheel over a window, a menu or a list scrolls that (Yasser, 19 December 2026: the themes window zoomed the
+        // sky instead of scrolling); and while a window is open the sky behind it stays still.
+        const t = e.target instanceof Element ? e.target : null;
+        if (t?.closest("dialog, [role='dialog'], [role='menu'], [role='listbox']")) return;
+        if (document.querySelector("dialog[open], [aria-modal='true']")) return;
         e.preventDefault();
         sk.zoom(e.deltaY);
         if (still.matches) drawStill();
