@@ -70,7 +70,7 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
             <p className={cn("text-sm", member ? "text-white/85" : "text-muted")}>
               {member
                 ? employee
-                  ? tr(`لأن زملاءك قيّموك بـ ${SPECIAL_MEMBER.stars} نجمة أو أكثر. أحسنت!`, `Because your colleagues rate you ${SPECIAL_MEMBER.stars} stars or more. Well done!`)
+                  ? tr(`لأن زملاءك قيّموك بـ ${SPECIAL_MEMBER.stars} نجوم أو أكثر. أحسنت!`, `Because your colleagues rate you ${SPECIAL_MEMBER.stars} stars or more. Well done!`)
                   : tr(`العضوية لك دائماً بصفتك ${roleName(me, lang)}.`, `It is always yours as ${roleName(me, lang)}.`)
                 : tr("هي لمن يتميّز في عمله. اقرأ أدناه كيف تحصل عليها.", "It's for people who stand out in their work. See below how to earn it.")}
             </p>
@@ -81,7 +81,7 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
           <h3 className="text-sm font-semibold">{tr("ما هو العضو المميّز؟", "What is a special member?")}</h3>
           <p className="text-sm leading-relaxed text-muted">
             {tr(
-              `الموظف الذي يقيّمه زملاؤه بمتوسط ${SPECIAL_MEMBER.stars} نجمة أو أكثر يصبح عضواً مميّزاً. ومن هم فوق الموظف (قادة الفرق والمديرون ومسؤولة المتابعة) أعضاء مميّزون دائماً.`,
+              `الموظف الذي يقيّمه زملاؤه بمتوسط ${SPECIAL_MEMBER.stars} نجوم أو أكثر يصبح عضواً مميّزاً. ومن هم فوق الموظف (قادة الفرق والمديرون ومسؤولة المتابعة) أعضاء مميّزون دائماً.`,
               `An employee whose colleagues rate them ${SPECIAL_MEMBER.stars} stars or more on average becomes a special member. Everyone above an employee (team leaders, managers, the monitoring officer) always is one.`,
             )}
           </p>
@@ -123,7 +123,7 @@ function HowToEarn({ userId }: { userId: number }) {
         <li>{tr("يقيّمك قائد فريقك ومدير مشروعك ومسؤولة المتابعة بالنجوم.", "Your team leader, your project's manager and the monitoring officer rate you with stars.")}</li>
         <li>
           {tr(
-            `حين يصل متوسط تقييماتك إلى ${SPECIAL_MEMBER.stars} نجمة أو أكثر، من ${num(SPECIAL_MEMBER.ratings)} تقييمات على الأقل، تصبح عضواً مميّزاً تلقائياً.`,
+            `حين يصل متوسط تقييماتك إلى ${SPECIAL_MEMBER.stars} نجوم أو أكثر، من ${num(SPECIAL_MEMBER.ratings)} تقييمات على الأقل، تصبح عضواً مميّزاً تلقائياً.`,
             `When your ratings average ${SPECIAL_MEMBER.stars} stars or more, from ${SPECIAL_MEMBER.ratings} ratings at least, you become a special member on your own.`,
           )}
         </li>
@@ -153,7 +153,7 @@ function HowToEarn({ userId }: { userId: number }) {
               ? tr(`متوسطك كافٍ. تحتاج ${num(SPECIAL_MEMBER.ratings)} تقييمات على الأقل (لديك ${num(scores.length)}).`, `Your average is enough. You need ${SPECIAL_MEMBER.ratings} ratings at least (you have ${scores.length}).`)
               : earnsSpecial(scores)
                 ? tr("وصلت! ستظهر عضويتك حين تدخل من جديد.", "You made it! Your membership shows next time you come in.")
-                : tr(`تحتاج متوسط ${SPECIAL_MEMBER.stars} نجمة${more ? `، من ${num(SPECIAL_MEMBER.ratings)} تقييمات على الأقل (لديك ${num(scores.length)})` : ""}.`, `You need an average of ${SPECIAL_MEMBER.stars} stars${more ? `, from ${SPECIAL_MEMBER.ratings} ratings at least (you have ${scores.length})` : ""}.`)}
+                : tr(`تحتاج متوسط ${SPECIAL_MEMBER.stars} نجوم${more ? `، من ${num(SPECIAL_MEMBER.ratings)} تقييمات على الأقل (لديك ${num(scores.length)})` : ""}.`, `You need an average of ${SPECIAL_MEMBER.stars} stars${more ? `, from ${SPECIAL_MEMBER.ratings} ratings at least (you have ${scores.length})` : ""}.`)}
           </p>
         </div>
       )}

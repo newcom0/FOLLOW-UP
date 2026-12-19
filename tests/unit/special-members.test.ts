@@ -24,10 +24,12 @@ beforeEach(() => {
 });
 
 describe("the rule", () => {
-  it("an employee earns it with an average of 4.6 stars or more, from 3 ratings at least", () => {
+  it("an employee earns it with an average of 4 stars or more, from 3 ratings at least", () => {
     expect(earnsSpecial([5, 5, 4])).toBe(true); // 4.7
-    expect(earnsSpecial([5, 4, 5, 4, 5])).toBe(true); // 4.6
-    expect(earnsSpecial([5, 4, 4, 5, 4])).toBe(false); // 4.4
+    expect(earnsSpecial([4, 4, 4])).toBe(true); // 4
+    expect(earnsSpecial([5, 4, 3])).toBe(true); // 4
+    expect(earnsSpecial([4, 4, 3, 4, 4])).toBe(false); // 3.8
+    expect(earnsSpecial([4, 4, 4, 4, 3, 4, 4, 4, 4, 4])).toBe(false); // 3.9
     expect(earnsSpecial([5, 5])).toBe(false); // too few
     expect(earnsSpecial([])).toBe(false);
   });

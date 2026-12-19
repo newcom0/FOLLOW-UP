@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Avatar, PRIORITY, PersonName, StatusPill, TONE_CLASS } from "@/shared/ui";
+import { Avatar, PRIORITY, PersonName, StatusPill, TONE_CLASS, usePaged } from "@/shared/ui";
 import type { Project, Sprint } from "@/features/projects";
 import { boardHref } from "@/shared/lib/board-link";
 import type { Priority, StatusTone, User } from "@/shared/api/types";
@@ -205,6 +205,8 @@ export function History({
     });
 
   const allOpen = list.length > 0 && list.every((e) => isOpen(e.id));
+  // 20 steps a page, the newest first (19 December 2026: every list in pages).
+  const { items, pager, top } = usePaged(list, { label: tr("صفحات السجل", "History pages"), param: "history-page" });
 
   return (
     <div className="flex flex-col">
@@ -221,8 +223,8 @@ export function History({
           {allOpen ? tr("أخفِ التفاصيل", "Hide details") : tr("اعرض التفاصيل كلها", "Show all details")}
         </button>
       )}
-      <ol className="flex flex-col py-1">
-        {list.map((e, i) => {
+      <ol ref={top} className="flex scroll-mt-24 flex-col py-1">
+        {items.map((e, i) => {
           const actor = people.get(e.actor_id);
           const name = actor ? (fmt.lang === "en" && actor.name_en ? actor.name_en : actor.name) : "-";
           const step = STEP[e.kind] ?? {
@@ -239,7 +241,7 @@ export function History({
             <li key={e.id} className="flex gap-3">
               {/* The rail: a line through every step's sign (none above the newest, none below the oldest). */}
               <div aria-hidden="true" className="relative flex w-8 shrink-0 justify-center">
-                <span className={cn("absolute w-px bg-line", i === 0 ? "top-4" : "top-0", i === list.length - 1 ? "h-4" : "bottom-0")} />
+                <span className={cn("absolute w-px bg-line", i === 0 ? "top-4" : "top-0", i === items.length - 1 ? "h-4" : "bottom-0")} />
                 <span
                   className={cn(
                     "relative mt-1.5 flex size-8 items-center justify-center rounded-full border border-line",
@@ -297,6 +299,7 @@ export function History({
           );
         })}
       </ol>
+      {pager}
     </div>
   );
 }

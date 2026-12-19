@@ -37,6 +37,16 @@ export const canUseCeoInbox = (user: Pick<User, "role">) => isCeo(user);
 export const canDiscussRequest = (user: Pick<User, "role">, note: Pick<MonitorNote, "kind" | "sent_at">) =>
   note.kind === "request" && !!note.sent_at && (isCeo(user) || user.role === "monitor");
 
+/** A request she forwarded: the CEO's answer comes back to her first, and she sends it on (19 December 2026). */
+export const answerGoesThroughMonitor = (note: Pick<MonitorNote, "kind" | "triage">) => note.kind === "request" && note.triage === "forwarded";
+
+/**
+ * The monitoring officer sends the CEO's answer on to the person who asked: once the CEO answered a request she
+ * forwarded, and again when the CEO changed the answer after she sent it.
+ */
+export const canReturnAnswer = (user: Pick<User, "role">, note: Pick<MonitorNote, "kind" | "triage" | "ceo_reply" | "replied_at" | "returned_at">) =>
+  canTriageRequests(user) && answerGoesThroughMonitor(note) && !!note.ceo_reply && (!note.returned_at || (note.replied_at ?? "") > note.returned_at);
+
 /**
  * The monitoring officer changes or deletes a request she sent the CEO (Yasser, 15 December 2026). She changes it until
  * the CEO answers it or marks it done; she may delete it at any time.

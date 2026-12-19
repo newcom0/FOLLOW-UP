@@ -197,7 +197,7 @@ export function notificationLink(n: Notification, viewer?: Pick<User, "id" | "ro
   if (n.kind === "review_final") return `/performance/${n.user_id}`;
   // A request waiting for the monitoring officer opens her queue; a note sent to me opens what I received.
   if (n.kind === "note_sent") return n.data.queue === "monitor" ? "/monitoring?show=requests" : n.data.queue === "received" ? "/requests?tab=received" : "/inbox";
-  if (n.kind === "note_answered") return n.data.note_kind === "request" ? "/requests" : "/monitoring";
+  if (n.kind === "note_answered") return n.data.queue === "monitor" ? "/monitoring?show=requests" : n.data.note_kind === "request" ? "/requests" : "/monitoring";
   // A comment on a request: the CEO reads it in her inbox, the monitoring officer in her requests.
   if (n.kind === "note_comment") return n.data.queue === "monitor" ? "/monitoring?show=requests" : "/inbox";
   if (n.kind === "account_locked") return "/admin/security#locked";
