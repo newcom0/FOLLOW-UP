@@ -617,6 +617,7 @@ function Board({
             today={today}
             group={group}
             onMove={move}
+            onChanged={reload}
           />
         )}
         {tab === "timeline" && (

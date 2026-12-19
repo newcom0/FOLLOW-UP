@@ -84,14 +84,15 @@
   --gx-flame-a: #7cacc5;
   --gx-flame-b: #c0e8b7;
   --gx-mote: #f6fbee;
-  /* Calm (Yasser: "make it less colourful"): dusty plum, muted mauve, slate blue, steel, dusk indigo and pale sage,
-     close in strength so no planet shouts. */
-  --gx-planet-1: #5e4570;
-  --gx-planet-2: #84668f;
-  --gx-planet-3: #46608c;
-  --gx-planet-4: #8ea2b0;
-  --gx-planet-5: #5b5688;
-  --gx-planet-6: #b4beb2;
+  /* Formal colours (Yasser, 19 December 2026: "put colours on the planets, formal"; before that "less colourful"): six
+     clear hues that each planet can be told by, all deep and quiet like a company's own palette, none bright:
+     navy, burgundy, emerald, bronze, petrol and slate violet. */
+  --gx-planet-1: #2f4f8f;
+  --gx-planet-2: #8a2f45;
+  --gx-planet-3: #2f7358;
+  --gx-planet-4: #a8843f;
+  --gx-planet-5: #2d6f80;
+  --gx-planet-6: #5d4f8a;
 }
 
 .dark {
@@ -3666,5 +3667,188 @@ html[data-gx-low] .galaxy-links * {
   .rt-section.rt-stick {
     position: sticky;
     top: 6rem;
+  }
+}
+
+/* The list's quick changes (task-list.tsx): the tick box, menus on the dot and the face, the date chip, the bar. */
+.tl-tick {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin-inline: -0.4rem -0.2rem;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.tl-row:hover .tl-tick,
+.tl-row:focus-within .tl-tick,
+.tl-row.is-picked .tl-tick,
+[data-picking] .tl-tick,
+.tl-tick:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  .tl-tick {
+    opacity: 1;
+  }
+}
+.tl-tick input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.tl-row.is-picked {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* A menu drawn as its dot or face: the real <select> lies on top, invisible, so a click (or the keyboard) opens it. */
+.tl-prio.is-pick,
+.tl-who {
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+}
+.tl-prio.is-pick {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  outline: 6px solid transparent;
+}
+.tl-prio.is-pick:hover {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 12%, transparent);
+}
+.tl-who {
+  display: inline-flex;
+  border-radius: 999px;
+}
+.tl-who:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.tl-prio.is-pick select,
+.tl-who select {
+  position: absolute;
+  inset: -0.5rem;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 14px;
+}
+.tl-prio.is-pick:focus-within,
+.tl-who:focus-within {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.tl-date {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+}
+.tl-date input {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.tl-chip.is-edit {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, color 0.15s ease;
+}
+.tl-chip.is-edit:hover {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tl-chip.is-empty {
+  color: var(--faint);
+  box-shadow: inset 0 0 0 1px transparent;
+  opacity: 0;
+}
+.tl-row:hover .tl-chip.is-empty,
+.tl-chip.is-empty:focus-visible {
+  opacity: 1;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+@media (hover: none) {
+  .tl-chip.is-empty {
+    opacity: 1;
+  }
+}
+/* The ticked tasks' bar, floating at the bottom of the screen. */
+.tl-bulk {
+  position: sticky;
+  /* Above the short messages that pop up at the bottom (a toast), so it never hides under one. */
+  bottom: 4.75rem;
+  z-index: 20;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  max-inline-size: 100%;
+  padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 18px 40px -18px rgb(0 0 0 / 0.6),
+    0 0 30px -14px var(--accent);
+}
+.tl-bulk[aria-busy="true"] {
+  opacity: 0.7;
+}
+.tl-bulk-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.tl-bulk-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.75rem 0.4rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tl-bulk-pick select {
+  min-block-size: 2rem;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.tl-bulk-pick select option {
+  color: var(--text);
+  background: var(--bg);
+}
+.tl-bulk-pick:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.tl-bulk-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.7rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.tl-bulk-clear:hover {
+  color: var(--text);
+  background: var(--chip);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-tick,
+  .tl-chip.is-edit {
+    transition: none;
   }
 }
