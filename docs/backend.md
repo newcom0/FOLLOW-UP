@@ -2131,8 +2131,9 @@ the monitor; they rate when they want, every week, month or 6 months". The page 
 
 A **special member** gets a badge next to their name, a banner of their own on their profile card, the read receipts of
 their own chat messages, and two more themes. **Who:** every role above an employee (lead, pm, monitor, ceo, admin)
-always; an **employee** when the average of their person ratings (section 21, **not the private ones**) is **4.6 or
-more, from 3 ratings at least** (rounded to one decimal, like the average shown on their page). The server works it out
+always; an **employee** when the average of their person ratings (section 21, **not the private ones**) is **4 or
+more, from 3 ratings at least** (**4 since 19 December 2026**, was 4.6: Yasser, "anyone who has the rating of 4 and more
+takes the membership") (rounded to one decimal, like the average shown on their page). The server works it out
 each time, the client never stores it: when a rating is added, changed or deleted, the membership may change.
 
 Every user object the server sends (`POST /auth/login`, `GET /auth/me`, `GET /users`, chat members...) gains:
