@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, ErrorBox, Skeleton, errorText, useToast } from "@/shared/ui";
+import { Avatar, Button, ErrorBox, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../../../api";
 import type { Server } from "../../../types";
 import { SectionHead } from "./parts";
@@ -14,6 +14,8 @@ export function BansSection({ server, people, onChanged }: { server: Server; peo
   const id = useId();
   const load = useLoad(() => chatApi.bans(server.id), [server.id, server.member_ids.length]);
   const nameOf = (u: User | undefined) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "—");
+  // In pages of 20; inside the settings window, so the page isn't in the address.
+  const { items: shown, pager, top } = usePaged(load.data ?? [], { label: tr("صفحات المحظورين", "Ban pages"), param: null, size: 20 });
 
   const lift = async (userId: number) => {
     try {
@@ -33,8 +35,8 @@ export function BansSection({ server, people, onChanged }: { server: Server; peo
       {!load.data && load.state.status !== "error" && <Skeleton className="h-24 rounded-xl" />}
       {load.data && load.data.length === 0 && <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">{tr("لا أحد محظور.", "Nobody is banned.")}</p>}
       {load.data && load.data.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
-          {load.data.map((b) => {
+        <ul ref={top} className="flex flex-col divide-y divide-line rounded-xl border border-line">
+          {shown.map((b) => {
             const u = people.get(b.user_id);
             return (
               <li key={b.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -57,6 +59,7 @@ export function BansSection({ server, people, onChanged }: { server: Server; peo
           })}
         </ul>
       )}
+      {pager}
     </section>
   );
 }

@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useRoleName } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, ErrorBox, MaybeLink, PersonName, Pill, Skeleton } from "@/shared/ui";
+import { Avatar, ErrorBox, MaybeLink, PersonName, Pill, Skeleton, usePaged } from "@/shared/ui";
 import { adminApi } from "../api";
 import { buildDiff, DEVICE_KIND, detailText, deviceWords, fieldName, parseUserAgent, shortSession, valueWords } from "../audit-detail";
 import { ACTION_KIND, ACTION_WORDS, KIND_WORDS, targetHref } from "../audit-words";
@@ -450,6 +450,8 @@ export function AuditDrawer({
                     <Skeleton className="m-2 h-24" />
                   ) : (
                     <Related
+                      // A new line or tab starts its list on page 1.
+                      key={`${id}-${tab}`}
                       rows={tab === "actor" ? detail.related_by_actor : detail.related_by_target}
                       empty={
                         tab === "actor"
@@ -547,22 +549,27 @@ function Related({
   actionOf: (e: AuditEntry) => string;
   onSelect: (id: number) => void;
 }) {
-  const { dateTime } = useFmt();
+  const { tr, dateTime } = useFmt();
+  // A subject's history can be long. Inside the panel, so the page stays out of the address.
+  const { items, pager, top } = usePaged(rows, { label: tr("صفحات الأسطر المرتبطة", "Related lines pages"), param: null });
   if (!rows.length) return <p className="px-2 py-3 text-sm text-muted">{empty}</p>;
   return (
-    <ul className="flex flex-col">
-      {rows.map((e) => (
-        <li key={e.id}>
-          <button type="button" onClick={() => onSelect(e.id)} className="flex w-full items-baseline gap-3 rounded-md px-2 py-2 text-start text-sm hover:bg-card-2">
-            <time dateTime={e.at} className="w-28 shrink-0 text-xs text-muted tabular-nums">
-              {dateTime(e.at)}
-            </time>
-            <span className="min-w-0 flex-1 truncate">
-              <span className="font-medium">{who(e)}</span> <span className="text-muted">{actionOf(e)}:</span> <bdi>{e.target.label}</bdi>
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div ref={top} className="flex flex-col gap-2">
+      <ul className="flex flex-col">
+        {items.map((e) => (
+          <li key={e.id}>
+            <button type="button" onClick={() => onSelect(e.id)} className="flex w-full items-baseline gap-3 rounded-md px-2 py-2 text-start text-sm hover:bg-card-2">
+              <time dateTime={e.at} className="w-28 shrink-0 text-xs text-muted tabular-nums">
+                {dateTime(e.at)}
+              </time>
+              <span className="min-w-0 flex-1 truncate">
+                <span className="font-medium">{who(e)}</span> <span className="text-muted">{actionOf(e)}:</span> <bdi>{e.target.label}</bdi>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {pager}
+    </div>
   );
 }

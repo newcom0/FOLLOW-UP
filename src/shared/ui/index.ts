@@ -29,5 +29,6 @@ export { TONE_CLASS, PRIORITY, avatarClass } from "./tones";
 export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";
 export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
+export { PAGE_SIZE, usePaged } from "./use-paged";
 export { PasteButton } from "./paste-button";
 export { SwipeAway } from "./swipe-away";

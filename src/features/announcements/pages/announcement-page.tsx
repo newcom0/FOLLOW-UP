@@ -9,7 +9,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, PersonName } from "@/shared/ui";
+import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, usePaged, PersonName } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { canManageAnnouncement } from "../rules";
 import type { Announcement } from "../types";
@@ -131,14 +131,26 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
 
 /** Who has seen it (with when) and who hasn't yet: the brief asks for both lists. */
 function Reads({ id, people }: { id: number; people: Map<number, User> }) {
-  const { tr, lang, ago } = useFmt();
+  const { tr, ago } = useFmt();
   const load = useLoad(() => announcementsApi.reads(id), [id]);
-  const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
   if (!load.data) return load.state.status === "error" ? <ErrorBox error={load.state.error} onRetry={load.reload} /> : <Skeleton className="h-40 rounded-xl" />;
   const { seen, not_seen } = load.data;
 
-  const box = (title: string, rows: { id: number; note?: string }[], empty: string) => (
-    <section aria-label={title} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4">
+  return (
+    <div id="reads" className="grid scroll-mt-24 gap-4 sm:grid-cols-2">
+      <ReadsBox title={tr("شاهدوه", "Seen")} param="seen-page" rows={seen.map((s) => ({ id: s.user_id, note: ago(s.at) }))} people={people} empty={tr("لم يشاهده أحد بعد.", "Nobody yet.")} />
+      <ReadsBox title={tr("لم يشاهدوه بعد", "Not seen yet")} param="unseen-page" rows={not_seen.map((u) => ({ id: u }))} people={people} empty={tr("شاهده الجميع.", "Everyone has seen it.")} />
+    </div>
+  );
+}
+
+/** One of the two lists, in pages of its own (each with its own address key, as both sit on one page). */
+function ReadsBox({ title, param, rows, people, empty }: { title: string; param: string; rows: { id: number; note?: string }[]; people: Map<number, User>; empty: string }) {
+  const { tr, lang } = useFmt();
+  const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
+  const { items, pager, top } = usePaged(rows, { label: tr(`صفحات «${title}»`, `"${title}" pages`), param });
+  return (
+    <section ref={top} aria-label={title} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4">
       <h2 className="font-semibold">
         {title} <span className="num text-sm font-normal text-muted">({rows.length})</span>
       </h2>
@@ -146,7 +158,7 @@ function Reads({ id, people }: { id: number; people: Map<number, User> }) {
         <p className="text-sm text-faint">{empty}</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {rows.map((r) => {
+          {items.map((r) => {
             const u = people.get(r.id);
             return (
               // The whole row opens the person's performance, when this viewer may open it.
@@ -159,13 +171,7 @@ function Reads({ id, people }: { id: number; people: Map<number, User> }) {
           })}
         </ul>
       )}
+      {pager}
     </section>
-  );
-
-  return (
-    <div id="reads" className="grid scroll-mt-24 gap-4 sm:grid-cols-2">
-      {box(tr("شاهدوه", "Seen"), seen.map((s) => ({ id: s.user_id, note: ago(s.at) })), tr("لم يشاهده أحد بعد.", "Nobody yet."))}
-      {box(tr("لم يشاهدوه بعد", "Not seen yet"), not_seen.map((u) => ({ id: u })), tr("شاهده الجميع.", "Everyone has seen it."))}
-    </div>
   );
 }

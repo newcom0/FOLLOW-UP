@@ -8,7 +8,7 @@ import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { roleName } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, errorText, MaybeLink, useToast } from "@/shared/ui";
+import { Avatar, Dialog, errorText, MaybeLink, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../api";
 import { ChatShared, type SharedKind } from "./chat-shared";
 import { canStartDirect, parseKey } from "../rules";
@@ -73,6 +73,8 @@ export function ChatInfo({
   const members = chat.member_ids
     .flatMap((id) => people.get(id) ?? [])
     .sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id) || ORDER.indexOf(a.role) - ORDER.indexOf(b.role) || a.name.localeCompare(b.name, "ar"));
+  // The members in pages of 20 (a big group or a broadcast channel has many); inside a window, so not in the address.
+  const { items: pageMembers, page, pager, top } = usePaged(members, { label: tr("صفحات الأعضاء", "Member pages"), param: null, size: 20 });
   const id = parseKey(chat.key)?.id;
   const other = chat.kind === "direct" ? members.find((u) => u.id !== me.id) : undefined;
   const otherHref = other ? personHref(me, other, managed) : undefined;
@@ -148,8 +150,9 @@ export function ChatInfo({
           )}
           {tab !== "members" && <ChatShared chatKey={chat.key} kind={tab} from={from} people={people} />}
           {tab === "members" && (
-          <ul className="flex max-h-[50vh] flex-col overflow-y-auto rounded-xl border border-line">
-            {members.map((u) => {
+          // Keyed by the page: a new page starts at the top of the scrolling box.
+          <ul key={page} ref={top} className="flex max-h-[50vh] flex-col overflow-y-auto rounded-xl border border-line">
+            {pageMembers.map((u) => {
               const name = lang === "en" && u.name_en ? u.name_en : u.name;
               const href = personHref(me, u, managed);
               return (
@@ -190,6 +193,7 @@ export function ChatInfo({
             })}
           </ul>
           )}
+          {tab === "members" && pager}
         </section>
       </div>
     </Dialog>

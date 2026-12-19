@@ -14,7 +14,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, Dialog, ErrorBox, Field, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, useToast, PersonName } from "@/shared/ui";
+import { Avatar, Button, Dialog, ErrorBox, Field, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BugEditDialog } from "../components/bug-edit-dialog";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
@@ -29,6 +29,9 @@ interface Loaded {
   people: User[];
   history: BugEvent[];
 }
+
+/** History lines a page: a log, so more than the rows' 20. */
+const HISTORY_PAGE = 25;
 
 /** One bug: what happened, where it is in the flow (with the moves this person may make), its files and history. */
 export function BugPage() {
@@ -106,6 +109,8 @@ function BugView({ bug, project, task, people, history }: Loaded) {
   const moves = movesFor(user, project, bug);
   const lateBy = bugLateDays(bug, todayIso());
   const phase = project.phases.find((p) => p.id === bug.phase_id);
+  // The history is a log, newest first: 25 lines a page, with its own address key (other parts of the page may page too).
+  const { items: events, pager: eventsPager, top: eventsTop } = usePaged([...history].reverse(), { label: tr("صفحات سجل المشكلة", "Bug history pages"), param: "history-page", size: HISTORY_PAGE });
 
   const move = async (to: BugStatus, why?: string) => {
     try {
@@ -195,12 +200,12 @@ function BugView({ bug, project, task, people, history }: Loaded) {
             <AttachmentsPanel owner={{ type: "bug", id: bug.id }} canAdd={canReportBug(user, project)} canManage={canManageBugs(user, project)} />
           </section>
           <GithubPanel owner={{ type: "bug", id: bug.id }} />
-          <section aria-labelledby="bug-history" className="rounded-xl border border-line bg-card p-4">
+          <section ref={eventsTop} aria-labelledby="bug-history" className="rounded-xl border border-line bg-card p-4">
             <h2 id="bug-history" className="mb-2 text-sm font-semibold text-muted">
               {tr("السجل", "History")}
             </h2>
             <ol className="flex flex-col">
-              {[...history].reverse().map((e) => {
+              {events.map((e) => {
                 const actor = peopleById.get(e.actor_id);
                 return (
                   <li key={e.id} className="flex gap-3 border-b border-line py-2.5 last:border-b-0">
@@ -223,6 +228,7 @@ function BugView({ bug, project, task, people, history }: Loaded) {
                 );
               })}
             </ol>
+            {history.length > HISTORY_PAGE && <div className="mt-3">{eventsPager}</div>}
           </section>
         </div>
 

@@ -6,7 +6,7 @@ import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, Button, ErrorBox, Input, Pill, Select, Skeleton } from "@/shared/ui";
+import { Avatar, Button, ErrorBox, Input, Pill, Select, Skeleton, usePaged } from "@/shared/ui";
 import { adminApi } from "../api";
 import { canAdminister, canStopUser, isLocked } from "../rules";
 import type { AdminUser } from "../types";
@@ -36,12 +36,14 @@ export function UsersList() {
   const [editing, setEditing] = useState<{ user?: AdminUser } | null>(null);
   const [stopping, setStopping] = useState<AdminUser | null>(null);
   const now = new Date().toISOString();
+  // Filtered before the loading and error returns below, so the page hook always runs (on an empty list while loading).
+  const [users, teams] = load.data ?? [[], []];
+  const shown = users.filter((u) => (!role || u.role === role) && (!noBirth || (u.active && !u.birth_date)) && (!status || !u.active) && matches(q, u.name, u.name_en, u.email));
+  const { items, pager, top } = usePaged(shown, { label: tr("صفحات المستخدمين", "User pages"), resetOn: [q, role, noBirth, status] });
 
   if (load.state.status === "loading") return <Skeleton className="h-72" />;
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
-  const [users, teams] = load.state.data;
   const missingBirth = users.filter((u) => u.active && !u.birth_date).length;
-  const shown = users.filter((u) => (!role || u.role === role) && (!noBirth || (u.active && !u.birth_date)) && (!status || !u.active) && matches(q, u.name, u.name_en, u.email));
   const teamName = (id?: number) => {
     const t = teams.find((x) => x.id === id);
     return t ? (lang === "en" && t.name_en ? t.name_en : t.name) : "-";
@@ -111,8 +113,8 @@ export function UsersList() {
           {tr("مستخدم جديد", "New user")}
         </Button>
       </div>
-      <ul aria-label={tr("المستخدمون", "Users")} className="flex flex-col gap-2">
-        {shown.map((u) => (
+      <ul ref={top} aria-label={tr("المستخدمون", "Users")} className="flex flex-col gap-2">
+        {items.map((u) => (
           <li key={u.id}>
             {canEdit ? (
               // The whole row opens the user (click anywhere).
@@ -139,6 +141,7 @@ export function UsersList() {
           </li>
         ))}
       </ul>
+      {pager}
       {stopping && <StopUserDialog user={stopping} onClose={() => setStopping(null)} onSaved={load.reload} />}
       {editing && <UserDialog user={editing.user} teams={teams} me={me.id} onClose={() => setEditing(null)} onSaved={load.reload} />}
     </div>

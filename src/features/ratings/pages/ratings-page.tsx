@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, Empty, ErrorBox, Input, LoadingBlock, Skeleton } from "@/shared/ui";
+import { Avatar, Empty, ErrorBox, Input, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingDialog, type RatingTarget } from "../components/rating-dialog";
 import { ScoreBars, ScoreMark } from "../components/score-scale";
@@ -176,6 +176,11 @@ function Board({ ranks, subjectOf }: { ranks: RankRow[]; subjectOf: (id: number)
   // On the podium the first stands in the middle: second, first, third.
   const podium = [top[1], top[0], top[2]].map((r, i) => (r ? { r, place: [2, 1, 3][i] } : null)).filter(Boolean) as { r: RankRow; place: number }[];
   const avg = (n: number) => n.toFixed(1);
+  // The rest of the ranking (4th on) in pages of 20; the podium stays on every page. Its own address key: the page has
+  // three paged lists.
+  const size = 20;
+  const { items: rest, page, pager, top: restTop } = usePaged(ranks.slice(3), { label: tr("صفحات الترتيب", "Ranking pages"), param: "rank-page", size });
+  const first = 4 + (page - 1) * size;
   return (
     <div className="flex flex-col gap-4">
       <ol aria-label={tr("المراكز الأولى", "The top three")} className="grid grid-cols-3 items-end gap-2 sm:gap-3">
@@ -208,15 +213,15 @@ function Board({ ranks, subjectOf }: { ranks: RankRow[]; subjectOf: (id: number)
         })}
       </ol>
       {ranks.length > 3 && (
-        <ol start={4} aria-label={tr("بقية الترتيب", "The rest of the ranking")} className="flex flex-col divide-y divide-line rounded-xl border border-line">
-          {ranks.slice(3).map((r, i) => {
+        <ol ref={restTop} start={first} aria-label={tr("بقية الترتيب", "The rest of the ranking")} className="flex flex-col divide-y divide-line rounded-xl border border-line">
+          {rest.map((r, i) => {
             const s = subjectOf(r.subject_id)!;
             const Row = s.href ? Link : "div";
             const to = s.href ? { href: s.href } : {};
             return (
               <li key={r.subject_id}>
                 <Row {...(to as { href: string })} className={cn("flex items-center gap-3 px-3 py-2.5", s.href && "hover:bg-chip")}>
-                  <span className="w-6 shrink-0 text-center text-[13px] font-semibold text-muted tabular-nums">{num(i + 4)}</span>
+                  <span className="w-6 shrink-0 text-center text-[13px] font-semibold text-muted tabular-nums">{num(i + first)}</span>
                   {s.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>
                   <PraiseLine praise={r.praise} />
@@ -231,6 +236,7 @@ function Board({ ranks, subjectOf }: { ranks: RankRow[]; subjectOf: (id: number)
           })}
         </ol>
       )}
+      {pager}
     </div>
   );
 }
@@ -265,8 +271,10 @@ function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; last
     .map((s) => ({ s, last: lastOf(s.id) }))
     .sort((a, b) => (a.last ?? "").localeCompare(b.last ?? "") || a.s.name.localeCompare(b.s.name, "ar"));
   const old = (last?: string) => !last || now.getTime() - new Date(last).getTime() > WAIT_DAYS * 86_400_000;
+  // In pages of 20, the search on the whole list; the page control sits under the (still scrolling) list.
+  const { items: pageRows, page, pager, top } = usePaged(rows, { label: tr("صفحات «قيّم الآن»", "Rate now pages"), param: "rate-page", size: 20 });
   return (
-    <section aria-labelledby="rate-title" className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-card lg:sticky lg:top-24">
+    <section ref={top} aria-labelledby="rate-title" className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-card lg:sticky lg:top-24">
       <div>
         <h2 id="rate-title" className="text-lg font-semibold">
           {tr("قيّم الآن", "Rate now")}
@@ -280,8 +288,9 @@ function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; last
       {rows.length === 0 ? (
         <p className="py-4 text-center text-sm text-muted">{tr("لا أحد بهذا الاسم.", "Nobody by that name.")}</p>
       ) : (
-        <ul className="-mx-1 flex max-h-[28rem] flex-col overflow-y-auto">
-          {rows.map(({ s, last }) => (
+        // Keyed by the page, so a new page starts at the top of the scrolling box, not where the last one was left.
+        <ul key={page} className="-mx-1 flex max-h-[28rem] flex-col overflow-y-auto">
+          {pageRows.map(({ s, last }) => (
             <li key={s.id}>
               <button type="button" onClick={() => onRate(s)} className="group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-start hover:bg-chip">
                 {s.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chip text-accent-ink group-hover:bg-card"><Users size={15} aria-hidden="true" /></span>}
@@ -300,6 +309,7 @@ function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; last
           ))}
         </ul>
       )}
+      {pager}
     </section>
   );
 }
@@ -308,11 +318,12 @@ function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; last
 function RatingsLog({ log, subjectOf, raterOf }: { log: Rating[]; subjectOf: (id: number) => Subject | undefined; raterOf: (id: number) => User | undefined }) {
   const { tr, lang, ago, dateTime, day } = useFmt();
   const [q, setQ] = useState("");
-  const [shown, setShown] = useState(15);
   const name = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
   const rows = log.filter((r) => matches(q, subjectOf(r.subject_id)?.name, name(raterOf(r.rater_id)), r.reason));
+  // In pages of 15 (it had "Show more" by 15; pages like every other list now), the search on the whole log.
+  const { items: pageRows, pager, top } = usePaged(rows, { label: tr("صفحات سجل التقييمات", "Ratings log pages"), param: "log-page", size: 15 });
   return (
-    <section aria-labelledby="log-title" className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5">
+    <section ref={top} aria-labelledby="log-title" className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="log-title" className="text-lg font-semibold">
@@ -329,7 +340,7 @@ function RatingsLog({ log, subjectOf, raterOf }: { log: Rating[]; subjectOf: (id
         <p className="py-6 text-center text-sm text-muted">{q ? tr("لا شيء يطابق البحث.", "Nothing matches.") : tr("لا تقييمات بعد.", "No ratings yet.")}</p>
       ) : (
         <ol aria-label={tr("سجل التقييمات", "Ratings log")} className="flex flex-col divide-y divide-line">
-          {rows.slice(0, shown).map((r) => {
+          {pageRows.map((r) => {
             const s = subjectOf(r.subject_id);
             const rater = raterOf(r.rater_id);
             return (
@@ -383,11 +394,7 @@ function RatingsLog({ log, subjectOf, raterOf }: { log: Rating[]; subjectOf: (id
           })}
         </ol>
       )}
-      {rows.length > shown && (
-        <button type="button" onClick={() => setShown((n) => n + 15)} className="self-center rounded-full border border-line px-4 py-1.5 text-sm font-medium hover:bg-chip">
-          {tr("اعرض المزيد", "Show more")}
-        </button>
-      )}
+      {pager}
     </section>
   );
 }

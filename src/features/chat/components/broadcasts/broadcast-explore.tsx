@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, Dialog, ErrorBox, Skeleton, errorText, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, ErrorBox, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
 import type { Conversation } from "../../types";
 
@@ -31,6 +31,8 @@ export function BroadcastExploreDialog({
   const router = useRouter();
   const load = useLoad(() => (open ? chatApi.discoverBroadcasts() : Promise.resolve([])), [open]);
   const [busy, setBusy] = useState<number | null>(null);
+  // The channels in pages of 20; inside a window, so the page isn't in the address.
+  const { items: shown, pager, top } = usePaged(load.data ?? [], { label: tr("صفحات قنوات البث", "Broadcast channel pages"), param: null, size: 20 });
 
   const join = async (id: number, name: string) => {
     setBusy(id);
@@ -83,8 +85,8 @@ export function BroadcastExploreDialog({
         </div>
       )}
       {load.data && load.data.length > 0 && (
-        <ul aria-label={tr("قنوات يمكنك الانضمام إليها", "Channels you can join")} className="flex flex-col overflow-hidden rounded-xl border border-line">
-          {load.data.map((b) => {
+        <ul ref={top} aria-label={tr("قنوات يمكنك الانضمام إليها", "Channels you can join")} className="flex flex-col overflow-hidden rounded-xl border border-line">
+          {shown.map((b) => {
             const owner = people.get(b.owner_id);
             const ownerName = owner ? (lang === "en" && owner.name_en ? owner.name_en : owner.name) : "-";
             return (
@@ -132,6 +134,7 @@ export function BroadcastExploreDialog({
           })}
         </ul>
       )}
+      {load.data && <div className="mt-4 empty:hidden">{pager}</div>}
     </Dialog>
   );
 }
