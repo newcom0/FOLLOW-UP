@@ -70,6 +70,7 @@ export function TaskOrbit({
   group,
   onMove,
   onAdd,
+  start,
 }: {
   project: Project;
   tasks: Task[];
@@ -81,6 +82,8 @@ export function TaskOrbit({
   onMove: (task: Task, to: string) => void;
   /** Opens the new-task window with this title (when this person may add tasks). */
   onAdd?: (title: string) => void;
+  /** Opens on this task, in its group (from a track's task: "show it in Status", 19 December 2026). */
+  start?: Task;
 }) {
   const { tr, lang, num, pct, day, due } = useFmt();
   const rtl = lang !== "en";
@@ -92,12 +95,13 @@ export function TaskOrbit({
 
   // The group lit at first: the work in hand (in progress), else the first with tasks.
   const firstKey = (groups.find((g) => g.tone === "progress" && g.tasks.length) ?? groups.find((g) => g.tasks.length && !g.finished) ?? groups[0])?.key;
-  const [chosenKey, setChosenKey] = useState<string | undefined>(undefined);
+  const [chosenKey, setChosenKey] = useState<string | undefined>(start?.status);
   const chosen = groups.find((g) => g.key === chosenKey) ?? groups.find((g) => g.key === firstKey);
   // Finished work: the latest first; open work: the late, then the most important, then the nearest due.
   const list = chosen ? (chosen.finished ? latestFirst(chosen.tasks) : urgentFirst(chosen.tasks, today, (t) => isClosed(statusOf(project, t.status)?.tone))) : [];
-  const [page, setPage] = useState(0);
-  const [taskId, setTaskId] = useState<number | null>(null);
+  // The page the starting task is on (its group's list, in the same order).
+  const [page, setPage] = useState(() => Math.max(0, Math.floor(list.findIndex((t) => t.id === start?.id) / ORBIT_PAGE)));
+  const [taskId, setTaskId] = useState<number | null>(start?.id ?? null);
   const task = list.find((t) => t.id === taskId);
   const lastPage = pages(list.length) - 1;
   const at = Math.min(page, lastPage);

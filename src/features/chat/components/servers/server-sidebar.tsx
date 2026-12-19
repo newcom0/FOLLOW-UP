@@ -117,7 +117,7 @@ export function ServerSidebar({
           {menu ? <X size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
         </button>
         {menu && (
-          <div role="menu" aria-label={tr(`قائمة ${server.name}`, `${server.name} menu`)} className="menu-pop absolute inset-x-2 top-full z-30 mt-1 flex flex-col rounded-xl border border-line bg-card p-1.5 shadow-xl">
+          <div role="menu" aria-label={tr(`قائمة ${server.name}`, `${server.name} menu`)} className="menu-pop absolute inset-x-2 top-full z-30 mt-1 flex flex-col rounded-xl border border-line bg-pop p-1.5 shadow-xl">
             {invite && (
               <button type="button" role="menuitem" onClick={() => (setMenu(false), onInvite())} className={cn(item, "text-accent-ink")}>
                 <UserPlus size={16} aria-hidden="true" />

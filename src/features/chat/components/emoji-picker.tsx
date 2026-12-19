@@ -47,7 +47,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
         <Smile size={19} aria-hidden="true" />
       </IconButton>
       {open && (
-        <div ref={panel} id={id} role="dialog" aria-label={tr("الرموز التعبيرية", "Emoji")} className="absolute start-0 bottom-full z-20 mb-2 w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-card shadow-xl">
+        <div ref={panel} id={id} role="dialog" aria-label={tr("الرموز التعبيرية", "Emoji")} className="absolute start-0 bottom-full z-20 mb-2 w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-pop shadow-xl">
           <EmojiPanel onPick={onPick} />
         </div>
       )}

@@ -99,7 +99,7 @@ export function MicButton({ rec, holding, onHolding, onDrag }: { rec: VoiceRecor
     <div className="relative shrink-0">
       {recording && holding && (
         // Slide up to lock: the small pill above the button, like WhatsApp's.
-        <span aria-hidden="true" className="absolute start-1/2 bottom-full mb-2 flex -translate-x-1/2 flex-col items-center gap-0.5 rounded-full border border-line bg-card px-1.5 py-2 text-muted shadow-md rtl:translate-x-1/2">
+        <span aria-hidden="true" className="absolute start-1/2 bottom-full mb-2 flex -translate-x-1/2 flex-col items-center gap-0.5 rounded-full border border-line bg-pop px-1.5 py-2 text-muted shadow-md rtl:translate-x-1/2">
           <Lock size={14} />
           <ChevronUp size={14} className="motion-safe:animate-bounce" />
         </span>

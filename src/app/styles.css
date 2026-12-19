@@ -291,9 +291,16 @@
   line-gap-override: 0%;
 }
 
+/* Solid card colour for what floats (menus, emoji bars, who-reacted cards): taken on <html>, where the theme sets it,
+   so glass windows that clear --card for their own boxes (the chat) never make a floating part see-through. */
+html {
+  --pop: var(--card);
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);
+  --color-pop: var(--pop);
   --color-card-2: var(--card-2);
   --color-chip: var(--chip);
   --color-text: var(--text);

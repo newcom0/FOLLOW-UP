@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, CheckCheck, ChevronLeft, ChevronRight, ExternalLink, Pencil, Plus } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCheck, CircleDot, ChevronLeft, ChevronRight, ExternalLink, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Project } from "@/features/projects";
@@ -37,6 +37,7 @@ export function EpicStage({
   onAddTask,
   onEditTask,
   onMove,
+  onShowStatus,
   onChanged,
 }: {
   /** The track's id, or NO_EPIC for the tasks in none. */
@@ -56,6 +57,8 @@ export function EpicStage({
   onEditTask?: (task: Task) => void;
   /** Moves a task (useMoveTask: the same approval rules as the board). Used to complete a task whose steps are all done. */
   onMove?: (task: Task, to: string) => void;
+  /** Shows the task in the project's Status view, among the tasks of its status (Yasser, 19 December 2026). */
+  onShowStatus?: (task: Task) => void;
   onChanged: () => void;
 }) {
   const { tr, lang, num, pct, day } = useFmt();
@@ -261,7 +264,7 @@ export function EpicStage({
 
         <aside className="ob-panel ep-panel" aria-live="polite" key={chosen ? `t${chosen.id}` : `e${epicKey}`} style={{ "--lane": chosen ? `var(--st-${toneOf(chosen) ?? "todo"}-ink)` : color } as React.CSSProperties}>
           {chosen ? (
-            <TaskSide task={chosen} project={project} user={user} users={users} subtasks={subtasks} epics={epics} today={today} onChanged={onChanged} onEdit={onEditTask} onMove={onMove} />
+            <TaskSide task={chosen} project={project} user={user} users={users} subtasks={subtasks} epics={epics} today={today} onChanged={onChanged} onEdit={onEditTask} onMove={onMove} onStatus={onShowStatus} />
           ) : (
             <>
               <p className="ob-kicker">
@@ -348,7 +351,7 @@ export function EpicStage({
 }
 
 /** The chosen task in the panel: where it stands, its person and day, its full page, and its sub-tasks. */
-function TaskSide({ task, project, user, users, subtasks, epics, today, onChanged, onEdit, onMove }: { task: Task; project: Project; user: User; users: User[]; subtasks: Subtask[] | null; epics: Epic[]; today: string; onChanged: () => void; onEdit?: (task: Task) => void; onMove?: (task: Task, to: string) => void }) {
+function TaskSide({ task, project, user, users, subtasks, epics, today, onChanged, onEdit, onMove, onStatus }: { task: Task; project: Project; user: User; users: User[]; subtasks: Subtask[] | null; epics: Epic[]; today: string; onChanged: () => void; onEdit?: (task: Task) => void; onMove?: (task: Task, to: string) => void; onStatus?: (task: Task) => void }) {
   const { tr, lang, day } = useFmt();
   const st = statusOf(project, task.status);
   const who = task.assignee_id ? users.find((u) => u.id === task.assignee_id) : undefined;
@@ -444,6 +447,12 @@ function TaskSide({ task, project, user, users, subtasks, epics, today, onChange
           <button type="button" className="ep-edit-task" onClick={() => onEdit(task)}>
             <Pencil size={14} aria-hidden="true" />
             {tr("عرض كامل وتعديل", "Full view and edit")}
+          </button>
+        )}
+        {onStatus && (
+          <button type="button" className="ob-open ep-open" onClick={() => onStatus(task)}>
+            <CircleDot size={14} aria-hidden="true" />
+            {tr("اعرضها في الحالة", "Show it in Status")}
           </button>
         )}
         <Link href={`/tasks/${task.id}`} className="ob-open ep-open">

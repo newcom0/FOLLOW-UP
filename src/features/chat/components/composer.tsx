@@ -303,7 +303,7 @@ export function Composer({
   return (
     <div className={cn("relative flex flex-col gap-2 px-3 pt-1 pb-3 transition-colors", dropping && "bg-accent-soft")}>
       {dropping && (
-        <p aria-hidden="true" className="pointer-events-none absolute inset-1 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-card/90 text-sm font-medium text-accent-ink">
+        <p aria-hidden="true" className="pointer-events-none absolute inset-1 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-pop/90 text-sm font-medium text-accent-ink">
           {tr("أفلت الملفات هنا لإرفاقها", "Drop the files here to attach them")}
         </p>
       )}
@@ -344,7 +344,7 @@ export function Composer({
       */}
       <div className="relative flex flex-wrap items-end gap-x-0.5 rounded-2xl border border-line bg-card-2 p-1.5 transition-colors focus-within:border-accent/60 focus-within:bg-card">
         {emojiList.length > 0 && (
-          <ul role="listbox" aria-label={tr(`رموز الخادم المطابقة لـ :${emojiTyped}`, `Server emoji matching :${emojiTyped}`)} className="absolute start-0 bottom-full z-10 mb-1 w-64 rounded-xl border border-line bg-card p-1 shadow-lg">
+          <ul role="listbox" aria-label={tr(`رموز الخادم المطابقة لـ :${emojiTyped}`, `Server emoji matching :${emojiTyped}`)} className="absolute start-0 bottom-full z-10 mb-1 w-64 rounded-xl border border-line bg-pop p-1 shadow-lg">
             <li aria-hidden="true" className="px-2 pt-1 pb-1.5 text-[11px] font-semibold text-muted">
               {tr("رموز تطابق", "Emoji matching")} <span dir="auto" className="text-text">:{emojiTyped}</span>
             </li>
@@ -359,7 +359,7 @@ export function Composer({
           </ul>
         )}
         {choices.length > 0 && (
-          <ul role="listbox" aria-label={tr("اختر من تذكره", "Choose who to mention")} className="absolute start-0 bottom-full z-10 mb-1 w-64 rounded-xl border border-line bg-card p-1 shadow-lg">
+          <ul role="listbox" aria-label={tr("اختر من تذكره", "Choose who to mention")} className="absolute start-0 bottom-full z-10 mb-1 w-64 rounded-xl border border-line bg-pop p-1 shadow-lg">
             {choices.map((u, i) => (
               <li key={u.id} role="option" aria-selected={i === 0}>
                 <button type="button" onClick={() => pick(u)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-chip">

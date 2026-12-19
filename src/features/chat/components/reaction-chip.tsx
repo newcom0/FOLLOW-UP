@@ -24,6 +24,7 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
   const timer = useRef<number | undefined>(undefined);
   const pressed = useRef(false);
   const byTouch = useRef(false);
+  const [flip, setFlip] = useState(false);
   const mine = reaction.user_ids.includes(me);
   const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
   const names = reaction.user_ids.map((id) => (id === me ? tr("أنت", "you") : nameOf(people.get(id)))).join(tr("، ", ", "));
@@ -35,8 +36,13 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
     if (el) {
       let scroller: HTMLElement | null = el.parentElement;
       while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
-      const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      setBelow(el.getBoundingClientRect().top - top < 230);
+      const room = scroller ? scroller.getBoundingClientRect() : { top: 0, left: 0, right: window.innerWidth };
+      const chip = el.getBoundingClientRect();
+      setBelow(chip.top - room.top < 230);
+      // The card (240px) grows from the chip toward the reading end; when that side has no room inside the chat
+      // (a message on the far side), it grows the other way instead of being cut off (Yasser, 19 December 2026).
+      const rtl = getComputedStyle(el).direction === "rtl";
+      setFlip(rtl ? chip.right - 240 < room.left : chip.left + 240 > room.right);
     }
     setOpen(true);
   };
@@ -126,7 +132,8 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
           role="group"
           aria-label={tr(`من تفاعل بـ ${reaction.emoji}`, `Who reacted ${reaction.emoji}`)}
           className={cn(
-            "absolute start-0 z-40 flex w-60 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-card py-1.5 text-text shadow-xl",
+            "absolute z-40 flex w-60 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-pop py-1.5 text-text shadow-xl",
+            flip ? "end-0" : "start-0",
             below ? "top-full mt-1.5" : "bottom-full mb-1.5",
           )}
         >

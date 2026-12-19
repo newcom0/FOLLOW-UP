@@ -142,6 +142,8 @@ function Stage({
   const [editing, setEditing] = useState<Task | null>(null);
   // The status view shows one track's tasks, or all (Yasser, 19 December 2026: "pick a track then it shows the tasks").
   const [only, setOnly] = useState("");
+  // The task the Status view opens on, when it comes from a track's task.
+  const [statusStart, setStatusStart] = useState<Task | undefined>(undefined);
   const [newTitle, setNewTitle] = useState("");
   const [addEpic, setAddEpic] = useState<number | undefined>(undefined);
   const [epicForm, setEpicForm] = useState<{ epic?: Epic } | null>(null);
@@ -196,6 +198,7 @@ function Stage({
                 aria-pressed={group === g}
                 onClick={() => {
                   setGroup(g);
+                  setStatusStart(undefined);
                   if (track) setTrack("");
                 }}
                 className={cn(group === g && "is-on")}
@@ -234,6 +237,12 @@ function Stage({
             onAddTask={mayAdd ? (key) => add("", key === NO_EPIC ? undefined : key) : undefined}
             onEditTask={setEditing}
             onMove={move}
+            onShowStatus={(t) => {
+              setOnly(String(Number(track)));
+              setStatusStart(t);
+              setTrack("");
+              setGroup("status");
+            }}
             onChanged={reload}
           />
         ) : (
@@ -241,9 +250,9 @@ function Stage({
         )
       ) : (
         <>
-          {epics && <TrackChips epics={epics} tasks={tasks} value={only} onChange={setOnly} />}
+          {epics && <TrackChips epics={epics} tasks={tasks} value={only} onChange={(v) => { setOnly(v); setStatusStart(undefined); }} />}
           <TaskOrbit
-            key={`orbit-${only || "all"}`}
+            key={`orbit-${only || "all"}-${statusStart?.id ?? ""}`}
             project={project}
             tasks={inTrack(tasks, epics, only)}
             allTasks={tasks}
@@ -253,6 +262,7 @@ function Stage({
             group={group === "epics" ? "status" : group}
             onMove={move}
             onAdd={mayAdd ? (title) => add(title, trackOfChip(only)) : undefined}
+            start={statusStart}
           />
         </>
       )}

@@ -314,7 +314,7 @@ function DownloadMenu({ src, name, size }: { src: string; name: string; size: nu
         <EllipsisVertical size={15} aria-hidden="true" />
       </button>
       {open && (
-        <div id={menuId} role="menu" className="absolute end-0 top-full z-20 mt-1 w-max min-w-52 rounded-xl border border-line bg-card p-1 shadow-lg">
+        <div id={menuId} role="menu" className="absolute end-0 top-full z-20 mt-1 w-max min-w-52 rounded-xl border border-line bg-pop p-1 shadow-lg">
           <a
             ref={item}
             role="menuitem"

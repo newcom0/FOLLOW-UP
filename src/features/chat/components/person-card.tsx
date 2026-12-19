@@ -106,7 +106,7 @@ function PersonCard({
         top: place?.top ?? -9999,
         left: place?.left ?? -9999,
       }}
-      className="fixed z-50 overflow-hidden rounded-2xl border border-line bg-card shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] menu-pop outline-none"
+      className="fixed z-50 overflow-hidden rounded-2xl border border-line bg-pop shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] menu-pop outline-none"
     >
       <ProfileBanner person={person} className="h-[100px]" copyable />
       <div className="relative px-4 pb-4">

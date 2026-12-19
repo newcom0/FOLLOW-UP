@@ -53,7 +53,7 @@ export function GifPicker({ onPick, onDevice, busy }: { onPick: (gif: GifItem) =
         </span>
       </IconButton>
       {open && (
-        <div ref={panel} id={id} role="dialog" aria-label={tr("صور GIF", "GIFs")} className="absolute start-0 bottom-full z-20 mb-2 flex w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-xl">
+        <div ref={panel} id={id} role="dialog" aria-label={tr("صور GIF", "GIFs")} className="absolute start-0 bottom-full z-20 mb-2 flex w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-pop shadow-xl">
           <GifResults
             busy={busy}
             onPick={(g) => {

@@ -194,7 +194,7 @@ function RolePicker({ server, member, appoint, label, open, onOpen, onPick }: { 
         <Plus size={13} aria-hidden="true" />
       </button>
       {open && (
-        <span role="group" aria-label={label} className="menu-pop absolute start-0 top-full z-20 mt-1 flex w-52 flex-col rounded-xl border border-line bg-card p-1.5 shadow-xl">
+        <span role="group" aria-label={label} className="menu-pop absolute start-0 top-full z-20 mt-1 flex w-52 flex-col rounded-xl border border-line bg-pop p-1.5 shadow-xl">
           {server.roles.map((r) => {
             const has = member.role_ids.includes(r.id);
             const fixed = isAdminRole(r) && !appoint;

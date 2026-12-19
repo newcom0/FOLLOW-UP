@@ -412,7 +412,7 @@ export function MessageItem({
           post
             ? [
                 "relative flex shrink-0 items-start gap-0.5 self-start",
-                "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
+                "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-pop md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
                 "md:-top-3 md:end-3",
               ]
             : // Beside the bubble, towards the middle, when the mouse is on it (like Instagram); on a phone always there.
@@ -439,7 +439,7 @@ export function MessageItem({
           </button>
         )}
         {reacting && (
-          <div role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute z-20", post ? "end-0" : mine ? "right-3 md:right-5" : "left-12 md:left-14", " flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+          <div role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute z-20", post ? "end-0" : mine ? "right-3 md:right-5" : "left-12 md:left-14", " flex items-center gap-0.5 rounded-full border border-line bg-pop p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
             {QUICK_REACTIONS.map((e) => (
               <button
                 key={e}

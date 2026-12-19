@@ -71,7 +71,7 @@ export function MuteButton({ chat, onChanged }: { chat: Conversation; onChanged:
         {muted ? <BellOff size={18} aria-hidden="true" /> : <Bell size={18} aria-hidden="true" />}
       </IconButton>
       {open && (
-        <div role="menu" aria-label={tr("كتم المحادثة", "Mute the chat")} className="absolute end-0 top-full z-30 mt-1 flex w-56 flex-col rounded-xl border border-line bg-card p-1 shadow-xl">
+        <div role="menu" aria-label={tr("كتم المحادثة", "Mute the chat")} className="absolute end-0 top-full z-30 mt-1 flex w-56 flex-col rounded-xl border border-line bg-pop p-1 shadow-xl">
           <p className="px-2.5 pt-1.5 pb-1 text-xs text-muted">
             {muted
               ? chat.muted?.until

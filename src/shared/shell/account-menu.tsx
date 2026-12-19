@@ -34,6 +34,11 @@ function SlotHost({ slot, ...o }: { slot: ProfileSlot; start: "view" | "pick"; o
   return slot(o);
 }
 
+// Every setting of the menu the same way (Yasser, 19 December 2026: "not aligned"): its label, then its choices the
+// full width under it, so the switches line up at both edges whatever the number of choices.
+const settingRow = "flex flex-col gap-1.5";
+const settingControl = "flex w-full rounded-full bg-chip/70 p-0.5 dark:bg-chip";
+
 /** One half of a two-way switch (day / night, Arabic / English). */
 function Segment({ on, label, onPick, children, lang }: { on: boolean; label?: string; onPick: () => void; children: React.ReactNode; lang?: string }) {
   return (
@@ -59,12 +64,12 @@ function Segment({ on, label, onPick, children, lang }: { on: boolean; label?: s
 export function MenuSwitch({ icon, label, options }: { icon: React.ReactNode; label: string; options: { key: string; on: boolean; label: string; onPick: () => void }[] }) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className={settingRow}>
       <span id={id} className="flex items-center gap-2 text-[13px] text-muted">
         {icon}
         {label}
       </span>
-      <div role="group" aria-labelledby={id} className="flex w-44 shrink-0 rounded-full bg-chip/70 p-0.5 dark:bg-chip">
+      <div role="group" aria-labelledby={id} className={settingControl}>
         {options.map((o) => (
           <Segment key={o.key} on={o.on} onPick={o.onPick}>
             {o.label}
@@ -278,12 +283,12 @@ export function AccountMenu({
                 <ChevronLeft size={15} aria-hidden="true" className="text-muted ltr:rotate-180" />
               </span>
             </button>
-            <div className="flex items-center justify-between gap-3">
+            <div className={settingRow}>
               <span id={langId} className="flex items-center gap-2 text-[13px] text-muted">
                 <Languages size={14} aria-hidden="true" />
                 {tr("اللغة", "Language")}
               </span>
-              <div role="group" aria-labelledby={langId} className="flex w-44 shrink-0 rounded-full bg-chip/70 p-0.5 dark:bg-chip">
+              <div role="group" aria-labelledby={langId} className={settingControl}>
                 <Segment on={lang === "ar"} lang="ar" onPick={() => setLang("ar")}>
                   العربية
                 </Segment>
@@ -292,13 +297,12 @@ export function AccountMenu({
                 </Segment>
               </div>
             </div>
-            {/* Three choices since Apple joined: the label keeps one line, and the choices go under it when they need room. */}
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              <span id={emojiId} className="flex shrink-0 items-center gap-2 text-[13px] whitespace-nowrap text-muted">
+            <div className={settingRow}>
+              <span id={emojiId} className="flex items-center gap-2 text-[13px] text-muted">
                 <Smile size={14} aria-hidden="true" />
                 {tr("الرموز التعبيرية", "Emoji")}
               </span>
-              <div role="group" aria-labelledby={emojiId} className="flex w-60 shrink-0 rounded-full bg-chip/70 p-0.5 dark:bg-chip">
+              <div role="group" aria-labelledby={emojiId} className={settingControl}>
                 <Segment on={emojiStyle === "apple"} onPick={() => setEmojiStyle("apple")}>
                   <Emoji emoji="😀" look="apple" className="size-4" />
                   {tr("آبل", "Apple")}
