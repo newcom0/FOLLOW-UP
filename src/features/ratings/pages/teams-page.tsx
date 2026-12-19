@@ -14,7 +14,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import type { Team, User } from "@/shared/api/types";
-import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, useGalaxyMoons, type MoonCard, type MoonTone } from "@/shared/ui";
+import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, useGalaxyMoons, type MoonCard, type MoonTone, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { AverageMark, RateButton } from "../components/rate-button";
 import { reasonWords, SCORE_WORDS, trendOf } from "../rules";
@@ -44,6 +44,11 @@ export function TeamsPage() {
   const [show, setShow] = useQueryParam<"all" | "waiting">("show", "all", ["all", "waiting"]);
   const [editing, setEditing] = useState<{ team?: Team } | null>(null);
   const manager = canManageTeams(me);
+  const now = new Date();
+  // The list in pages of 20 (everywhere in pages, 19 December 2026). The hook runs before the "loading" returns below,
+  // so it is called on every render; while loading it gets an empty list.
+  const allRows = load.data?.[0] ?? [];
+  const { items: pageRows, pager, top } = usePaged(show === "waiting" ? allRows.filter((r) => waiting(r, now)) : allRows, { label: tr("صفحات الفرق", "Team pages"), param: "page", size: 20, resetOn: show });
   /** A team's card on the mouse: who leads it and who is in it, its rating in numbers and its trend, when it was last rated. */
   const teamCard = (r: TeamListRow, lead: User | undefined, members: User[], now: Date): MoonCard => {
     const named = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
@@ -75,7 +80,8 @@ export function TeamsPage() {
   // The teams are the small planets round the Teams planet, and on a wide screen they are the page itself (Yasser,
   // 17 December 2026): each its own colour, its people and average under its name, more on the mouse. Rating and
   // changing a team are on its own page, one press away.
-  const moonRows = load.data ? (show === "waiting" ? load.data[0].filter((r) => waiting(r, new Date())) : load.data[0]) : null;
+  // The moons are the page on screen too, like the phone's list (every list in pages).
+  const moonRows = load.data ? pageRows : null;
   useGalaxyMoons(
     moonRows && load.data
       ? {
@@ -116,7 +122,6 @@ export function TeamsPage() {
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   if (!load.data) return null;
   const [rows, users] = load.data;
-  const now = new Date();
   const people = new Map(users.map((u) => [u.id, u]));
   const recent = rows.reduce((n, r) => n + (r.ratings?.recent.count ?? 0), 0);
   const waitingRows = rows.filter((r) => waiting(r, now));
@@ -195,7 +200,7 @@ export function TeamsPage() {
         <Empty title={show === "waiting" ? tr("كل الفرق مُقيَّمة حديثاً", "Every team was rated lately") : tr("لا توجد فرق", "No teams")} body={manager ? tr("أنشئ فريقاً واختر قائده وأعضاءه.", "Make a team and pick its leader and its people.") : tr("تُنشئ المتابِعة أو المدير التنفيذي الفرق.", "The monitor or the CEO makes the teams.")} />
         </div>
       ) : (
-        <ul aria-label={tr("قائمة الفرق", "The teams")} className="sky-only-phone flex flex-col overflow-hidden rounded-xl border border-line bg-card">
+        <ul ref={top} aria-label={tr("قائمة الفرق", "The teams")} className="sky-only-phone flex flex-col overflow-hidden rounded-xl border border-line bg-card">
           <li aria-hidden="true" className={cn("hidden gap-4 border-b border-line px-4 py-2.5 text-xs text-muted md:grid", manager ? COLS_EDIT : COLS)}>
             <span>{tr("الفريق والقائد", "Team and leader")}</span>
             <span>{tr("الأعضاء", "People")}</span>
@@ -203,7 +208,7 @@ export function TeamsPage() {
             <span>{tr("آخر تقييم", "Last rating")}</span>
             <span />
           </li>
-          {shown.map((row) => {
+          {pageRows.map((row) => {
             const lead = row.team.lead_id ? people.get(row.team.lead_id) : undefined;
             const members = users.filter((u) => u.active && u.team_id === row.team.id);
             const delta = row.ratings ? trendOf(row.ratings) : null;
@@ -280,7 +285,8 @@ export function TeamsPage() {
           })}
         </ul>
       )}
-      {editing && <TeamDialog team={editing.team} onClose={() => setEditing(null)} onSaved={load.reload} />}
+      <div className="sky-pager">{pager}</div>
+      {editing &&<TeamDialog team={editing.team} onClose={() => setEditing(null)} onSaved={load.reload} />}
     </div>
   );
 }

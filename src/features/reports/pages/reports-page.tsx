@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, PrintButton, ProgressBar, Select, Skeleton, Stat, useGalaxyMoons } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, PrintButton, ProgressBar, Select, Skeleton, Stat, useGalaxyMoons, usePaged } from "@/shared/ui";
 import { reportsApi } from "../api";
 import { overviewMoons } from "../report-moons";
 import { velocity } from "../compute";
@@ -57,8 +57,6 @@ export function ReportsPage() {
       : null,
   );
 
-  if (!allowed) return <Empty title={tr("التقارير للإدارة", "Reports are for management")} body={tr("افتح «مهامي» لترى مهامك.", 'Open "My tasks" to see your tasks.')} />;
-
   const o = load.data?.[0];
   const people = new Map((load.data?.[1] ?? []).map((u) => [u.id, u]));
   const nameOf = (id: number) => {
@@ -77,6 +75,15 @@ export function ReportsPage() {
   const sprintRows = o && chosen ? o.sprints.filter((s) => s.project_id === chosen.id) : [];
   const peopleRows = o ? o.people.filter((r) => !team || String(r.team_id ?? "none") === team) : [];
   const maxSprint = Math.max(1, ...sprintRows.map((s) => s.planned));
+  // Completed projects don't show in the table (the client, 30 November 2026); they have their own page, /?show=done.
+  const projectRows = o ? o.projects.filter((p) => p.state !== "done") : [];
+  // Each tab's list in pages, each with its own address key (the tab is in the address too). The CSV keeps every row.
+  // Called before the "not allowed" return below, so the hooks run on every render.
+  const { items: projectItems, pager: projectPager, top: projectTop } = usePaged(projectRows, { label: tr("صفحات تقرير المشاريع", "Projects report pages"), param: "projects-page", size: 25 });
+  const { items: peopleItems, pager: peoplePager, top: peopleTop } = usePaged(peopleRows, { label: tr("صفحات تقرير الموظفين", "People report pages"), param: "people-page", size: 25 });
+  const { items: sprintItems, pager: sprintPager, top: sprintTop } = usePaged(sprintRows, { label: tr("صفحات الدورات", "Sprint pages"), param: "sprints-page", size: 20 });
+
+  if (!allowed) return <Empty title={tr("التقارير للإدارة", "Reports are for management")} body={tr("افتح «مهامي» لترى مهامك.", 'Open "My tasks" to see your tasks.')} />;
 
   const csv = () => {
     if (!o) return;
@@ -141,70 +148,72 @@ export function ReportsPage() {
         {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
 
         {o && tab === "projects" && (
-          <div className="overflow-x-auto rounded-xl border border-line bg-card">
-            <table className="w-full text-sm">
-              <caption className="sr-only">{tr("تقرير المشاريع", "Projects report")}</caption>
-              <thead className="border-b border-line">
-                <tr>
-                  <th className={th}>{tr("المشروع", "Project")}</th>
-                  <th className={th}>{tr("الحالة", "State")}</th>
-                  <th className={th}>{tr("المنجز", "Done")}</th>
-                  <th className={th}>{tr("متأخرة", "Late")}</th>
-                  <th className={th}>{tr("متوقفة", "Blocked")}</th>
-                  <th className={th}>{tr("الإنجاز مقابل الخطة", "Done vs plan")}</th>
-                  <th className={th}>{tr("الموعد", "End")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {/* Completed projects don't show here (the client, 30 November 2026); they have their own page, /?show=done. */}
-                {o.projects.filter((p) => p.state !== "done").map((p) => (
-                  // The whole row opens the project (its name is the link, stretched over the row).
-                  <tr key={p.id} className="relative hover:bg-card-2">
-                    <td className={td}>
-                      <Link href={`/projects/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
-                        <span dir="auto">{projectName(p)}</span>
-                      </Link>
-                      <span dir="ltr" className="ms-2 text-xs text-faint">
-                        {p.code}
-                      </span>
-                    </td>
-                    <td className={td}>
-                      <Pill tone={PROJECT_STATE[p.state].tone}>{tr(PROJECT_STATE[p.state].ar, PROJECT_STATE[p.state].en)}</Pill>
-                    </td>
-                    <td className={cn(td, "num")}>
-                      {num(p.done)}/{num(p.total)}
-                    </td>
-                    <td className={cn(td, "num", p.late > 0 && "font-semibold text-danger")}>
-                      {p.late > 0 ? (
-                        <Link href={boardHref(p.id, { show: "late" })} className="relative z-10 underline decoration-danger/40 underline-offset-2 hover:decoration-danger" aria-label={tr(`المتأخرة في ${projectName(p)}: ${num(p.late)}`, `Late in ${projectName(p)}: ${p.late}`)}>
-                          {num(p.late)}
-                        </Link>
-                      ) : (
-                        num(p.late)
-                      )}
-                    </td>
-                    <td className={cn(td, "num")}>
-                      {p.blocked > 0 ? (
-                        <Link href={boardHref(p.id, { show: "blocked" })} className="relative z-10 underline decoration-line-strong underline-offset-2 hover:decoration-text" aria-label={tr(`المتوقفة في ${projectName(p)}: ${num(p.blocked)}`, `Blocked in ${projectName(p)}: ${p.blocked}`)}>
-                          {num(p.blocked)}
-                        </Link>
-                      ) : (
-                        num(p.blocked)
-                      )}
-                    </td>
-                    <td className={td}>
-                      <span className="flex min-w-48 items-center gap-2">
-                        <ProgressBar value={p.ratio} planned={p.planned_ratio} label={tr(`إنجاز ${projectName(p)}`, `${projectName(p)} progress`)} className="flex-1" />
-                        <span className="num text-xs text-muted">
-                          {pct(p.ratio)} / {pct(p.planned_ratio)}
-                        </span>
-                      </span>
-                    </td>
-                    <td className={cn(td, p.overdue && "text-danger")}>{day(p.end)}</td>
+          <div className="flex flex-col gap-3">
+            <div ref={projectTop} className="overflow-x-auto rounded-xl border border-line bg-card">
+              <table className="w-full text-sm">
+                <caption className="sr-only">{tr("تقرير المشاريع", "Projects report")}</caption>
+                <thead className="border-b border-line">
+                  <tr>
+                    <th className={th}>{tr("المشروع", "Project")}</th>
+                    <th className={th}>{tr("الحالة", "State")}</th>
+                    <th className={th}>{tr("المنجز", "Done")}</th>
+                    <th className={th}>{tr("متأخرة", "Late")}</th>
+                    <th className={th}>{tr("متوقفة", "Blocked")}</th>
+                    <th className={th}>{tr("الإنجاز مقابل الخطة", "Done vs plan")}</th>
+                    <th className={th}>{tr("الموعد", "End")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {projectItems.map((p) => (
+                    // The whole row opens the project (its name is the link, stretched over the row).
+                    <tr key={p.id} className="relative hover:bg-card-2">
+                      <td className={td}>
+                        <Link href={`/projects/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
+                          <span dir="auto">{projectName(p)}</span>
+                        </Link>
+                        <span dir="ltr" className="ms-2 text-xs text-faint">
+                          {p.code}
+                        </span>
+                      </td>
+                      <td className={td}>
+                        <Pill tone={PROJECT_STATE[p.state].tone}>{tr(PROJECT_STATE[p.state].ar, PROJECT_STATE[p.state].en)}</Pill>
+                      </td>
+                      <td className={cn(td, "num")}>
+                        {num(p.done)}/{num(p.total)}
+                      </td>
+                      <td className={cn(td, "num", p.late > 0 && "font-semibold text-danger")}>
+                        {p.late > 0 ? (
+                          <Link href={boardHref(p.id, { show: "late" })} className="relative z-10 underline decoration-danger/40 underline-offset-2 hover:decoration-danger" aria-label={tr(`المتأخرة في ${projectName(p)}: ${num(p.late)}`, `Late in ${projectName(p)}: ${p.late}`)}>
+                            {num(p.late)}
+                          </Link>
+                        ) : (
+                          num(p.late)
+                        )}
+                      </td>
+                      <td className={cn(td, "num")}>
+                        {p.blocked > 0 ? (
+                          <Link href={boardHref(p.id, { show: "blocked" })} className="relative z-10 underline decoration-line-strong underline-offset-2 hover:decoration-text" aria-label={tr(`المتوقفة في ${projectName(p)}: ${num(p.blocked)}`, `Blocked in ${projectName(p)}: ${p.blocked}`)}>
+                            {num(p.blocked)}
+                          </Link>
+                        ) : (
+                          num(p.blocked)
+                        )}
+                      </td>
+                      <td className={td}>
+                        <span className="flex min-w-48 items-center gap-2">
+                          <ProgressBar value={p.ratio} planned={p.planned_ratio} label={tr(`إنجاز ${projectName(p)}`, `${projectName(p)} progress`)} className="flex-1" />
+                          <span className="num text-xs text-muted">
+                            {pct(p.ratio)} / {pct(p.planned_ratio)}
+                          </span>
+                        </span>
+                      </td>
+                      <td className={cn(td, p.overdue && "text-danger")}>{day(p.end)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {projectPager}
           </div>
         )}
 
@@ -227,7 +236,7 @@ export function ReportsPage() {
               </Link>
             )}
             </div>
-            <div className="overflow-x-auto rounded-xl border border-line bg-card">
+            <div ref={peopleTop} className="overflow-x-auto rounded-xl border border-line bg-card">
               <table className="w-full text-sm">
                 <caption className="sr-only">{tr("تقرير الموظفين", "People report")}</caption>
                 <thead className="border-b border-line">
@@ -242,7 +251,7 @@ export function ReportsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {peopleRows.map((r) => (
+                  {peopleItems.map((r) => (
                     // The whole row opens the person's performance, when this viewer may open it.
                     <tr key={r.user_id} className="relative hover:bg-card-2">
                       <td className={cn(td, "font-medium")}>
@@ -270,6 +279,7 @@ export function ReportsPage() {
               </table>
               {peopleRows.length === 0 && <p className="p-6 text-center text-sm text-muted">{tr("لا أحد هنا.", "Nobody here.")}</p>}
             </div>
+            {peoplePager}
             <p className="text-xs text-faint">{tr("تُحسب مهام كل شخص في المشاريع التي تراها فقط. تقييم الأداء في صفحة «الأداء»، ولا يعتمد على عدد المهام وحده.", "Each person's tasks count only in the projects you can see. Performance reviews are on the Performance page and don't rest on task counts alone.")}</p>
           </div>
         )}
@@ -290,8 +300,9 @@ export function ReportsPage() {
                 <Stat label={tr("السرعة", "Velocity")} value={num(Math.round(velocity(sprintRows) * 10) / 10)} note={tr("مهام منجزة لكل دورة منتهية (آخر 3)", "tasks done per ended sprint (last 3)")} />
                 <Stat label={tr("الدورات", "Sprints")} value={num(sprintRows.length)} note={tr(`منتهية ${num(sprintRows.filter((s) => s.closed).length)}`, `${sprintRows.filter((s) => s.closed).length} ended`)} />
               </div>
-              <ul aria-label={tr("الدورات: المخطط والمنجز", "Sprints: planned and done")} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
-                {sprintRows.map((s) => (
+              <ul ref={sprintTop} aria-label={tr("الدورات: المخطط والمنجز", "Sprints: planned and done")} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
+                {/* The bars keep one scale over every sprint (maxSprint), not only this page's. */}
+                {sprintItems.map((s) => (
                   // Each sprint opens its project's board on that sprint.
                   <li key={s.sprint_id} className="relative flex flex-col gap-1.5 rounded-lg p-1 hover:bg-card-2">
                     <div className="flex flex-wrap justify-between gap-2 text-sm">
@@ -310,6 +321,7 @@ export function ReportsPage() {
                   </li>
                 ))}
               </ul>
+              {sprintPager}
             </div>
           ))}
       </div>

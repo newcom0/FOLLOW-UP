@@ -20,6 +20,7 @@ import {
   ProgressBar,
   Skeleton,
   useGalaxyMoons,
+  usePaged,
 } from "@/shared/ui";
 import { performanceApi } from "../api";
 import { PeriodPicker } from "../components/period-picker";
@@ -59,6 +60,10 @@ function PeopleList() {
   );
   const people = new Map((load.data?.[1] ?? []).map((u) => [u.id, u]));
   // Quick ratings (the ratings feature): the teams' and people's averages this person may see, and who they may rate.
+  // Both lists in pages: the team cards by 12 ("teams-page"), the people's table by 25 (the page's main list, "page").
+  // The galaxy shows the same page: the members' stars are the table's page, the teams' planets the cards' page.
+  const { items: teamItems, pager: teamPager, top: teamTop } = usePaged(load.data?.[0].teams ?? [], { label: tr("صفحات الفرق", "Team pages"), param: "teams-page", size: 12 });
+  const { items: rowItems, pager: rowPager, top: rowTop } = usePaged(load.data?.[0].people ?? [], { label: tr("صفحات الموظفين", "People pages"), param: "page", size: 25 });
   const quick = useLoad(() =>
     Promise.all([
       ratingsApi.teams().catch(() => []),
@@ -244,9 +249,9 @@ function PeopleList() {
           .filter((r) => r.team_id === openTeam.team_id)
           .map(personMoon)
       : skyStep === "members"
-        ? overview.people.map(personMoon)
+        ? rowItems.map(personMoon)
         : skyStep === "teams"
-          ? overview.teams.map((t) => ({
+          ? teamItems.map((t) => ({
               ...teamMoon(t),
               href: `/performance?sky=teams&team=${t.team_id}`,
             }))
@@ -438,14 +443,11 @@ function PeopleList() {
       {load.data && (
         <>
           {load.data[0].teams.length > 0 && (
-            <section
-              aria-labelledby="teams-perf"
-              className="sky-only-phone grid gap-3 md:grid-cols-2"
-            >
+            <section ref={teamTop} aria-labelledby="teams-perf" className="sky-only-phone grid gap-3 md:grid-cols-2">
               <h2 id="teams-perf" className="sr-only">
                 {tr("أداء الفرق", "Team performance")}
               </h2>
-              {load.data[0].teams.map((t) => {
+              {teamItems.map((t) => {
                 const rated = teamRatings.get(t.team_id);
                 const teamName =
                   lang === "en" && t.name_en ? t.name_en : t.name;
@@ -508,6 +510,7 @@ function PeopleList() {
               })}
             </section>
           )}
+          <div className={cn("sky-pager", skyStep !== "teams" && "sky-pager-off")}>{teamPager}</div>
 
           {load.data[0].people.length === 0 ? (
             <Empty
@@ -518,7 +521,7 @@ function PeopleList() {
               )}
             />
           ) : (
-            <div className="sky-only-phone overflow-x-auto rounded-xl border border-line bg-card">
+            <div ref={rowTop} className="sky-only-phone overflow-x-auto rounded-xl border border-line bg-card">
               <table className="w-full text-sm">
                 <caption className="sr-only">
                   {tr("أداء الموظفين", "People's performance")}
@@ -538,7 +541,7 @@ function PeopleList() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {load.data[0].people.map((r) => {
+                  {rowItems.map((r) => {
                     const u = people.get(r.user_id);
                     return (
                       // The whole row opens the person (the name is the link, stretched over the row).
@@ -607,6 +610,7 @@ function PeopleList() {
               </table>
             </div>
           )}
+          <div className={cn("sky-pager", skyStep !== "members" && "sky-pager-off")}>{rowPager}</div>
         </>
       )}
       {/* Fixed words, there from the first paint (they don't wait for the numbers). */}

@@ -11,7 +11,7 @@ import { useRouteParam } from "@/shared/lib/route-param";
 import { useUser } from "@/shared/lib/session";
 import { useRoleName } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ButtonLink, ErrorBox, LoadingBlock, PersonName, Pill, Skeleton, Stat, Avatar } from "@/shared/ui";
+import { Button, ButtonLink, ErrorBox, LoadingBlock, PersonName, Pill, Skeleton, Stat, Avatar, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingsPanel } from "../components/ratings-panel";
 
@@ -29,6 +29,9 @@ export function TeamPage() {
   const team = load.data?.team;
   const name = team ? (lang === "en" && team.name_en ? team.name_en : team.name) : "";
   usePageTitle(name || tr("الفريق", "Team"));
+  // The people in pages of 12 cards (a full grid of 2 or 3 across); the ratings below have their own pages. Called
+  // before the "loading" returns, so the hook runs on every render.
+  const { items: shownMembers, pager, top } = usePaged(load.data?.members ?? [], { label: tr("صفحات الأعضاء", "People pages"), param: "members-page", size: 12 });
 
   if (load.state.status === "loading" && !load.data) {
     return (
@@ -112,8 +115,8 @@ export function TeamPage() {
         {members.length === 0 ? (
           <p className="text-sm text-muted">{tr("لا أعضاء في الفريق بعد.", "Nobody is in the team yet.")}</p>
         ) : (
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {members.map((m) => (
+          <ul ref={top} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {shownMembers.map((m) => (
               // The whole card opens the person's performance, when this viewer may open it.
               <li key={m.id} className="relative flex items-center gap-3 rounded-xl border border-line bg-card px-3.5 py-3 transition-colors focus-within:border-accent hover:border-accent">
                 <Avatar user={m} size="lg" />
@@ -126,6 +129,7 @@ export function TeamPage() {
             ))}
           </ul>
         )}
+        {pager}
       </section>
 
       {can_see_ratings && (

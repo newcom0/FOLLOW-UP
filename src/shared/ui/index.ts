@@ -32,5 +32,7 @@ export { GalaxyBackdrop, GalaxySky, galaxyArea, type GalaxyItem, type GalaxyStag
 export { TunnelSky } from "./galaxy/tunnel-sky";
 export { useGalaxyFlat } from "./galaxy/flat";
 export { pickMoon, useGalaxyMoons, useMoonPick, useMoons, type GalaxyMoon, type MoonSpot, type GalaxyMoons, type MoonCard, type MoonLook, type MoonTone } from "./galaxy/moons";
+export { PAGE_SIZE, usePaged } from "./use-paged";
 export { PasteButton } from "./paste-button";
+export { copyOnKey, CopyPictureButton } from "./copy-picture";
 export { SwipeAway } from "./swipe-away";

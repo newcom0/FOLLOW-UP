@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Button, ButtonLink, Dialog, Empty, ErrorBox, Field, LoadingBlock, PRIORITY, Skeleton, TONE_CLASS, Textarea, errorText, useGalaxyMoons, useToast, type MoonTone } from "@/shared/ui";
+import { Button, ButtonLink, Dialog, Empty, ErrorBox, Field, LoadingBlock, PRIORITY, Skeleton, TONE_CLASS, Textarea, errorText, useGalaxyMoons, useToast, type MoonTone, usePaged } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
 import { BUG_LIMITS as L, bugLateDays, canManageBugs, isOpen, movesFor, SEVERITY_ORDER } from "../rules";
@@ -85,6 +85,8 @@ function Desk({ bugs: first, projects, people }: { bugs: Bug[]; projects: Projec
     .filter((b) => fits[queue](b) || touched.has(b.id))
     // Open ones first, then the most severe, then the nearest fix day.
     .sort((a, b) => Number(!isOpen(a)) - Number(!isOpen(b)) || SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity) || (a.due ?? "9999").localeCompare(b.due ?? "9999") || a.id - b.id);
+  // In pages of 20 lines, cut after sorting so the open and most severe stay on page 1.
+  const { items, pager, top } = usePaged(shown, { label: tr("صفحات الإجراءات السريعة", "Quick actions pages"), resetOn: queue });
 
   const setQueue = (q: Queue) => {
     setTouched(new Set());
@@ -219,8 +221,9 @@ function Desk({ bugs: first, projects, people }: { bugs: Bug[]; projects: Projec
       {shown.length === 0 ? (
         <Empty title={tr("لا شيء ينتظرك هنا", "Nothing waiting here")} body={tr("اختر قائمة أخرى، أو افتح صفحة الأخطاء البرمجية.", "Choose another list, or open the bugs page.")} />
       ) : (
-        <ul aria-label={tr(QUEUE_LABEL[queue].ar, QUEUE_LABEL[queue].en)} className="flex flex-col gap-2">
-          {shown.map((b) => {
+        <>
+        <ul ref={top} aria-label={tr(QUEUE_LABEL[queue].ar, QUEUE_LABEL[queue].en)} className="flex flex-col gap-2">
+          {items.map((b) => {
             const project = projectOf.get(b.project_id)!;
             const members = people.filter((u) => u.active && project.member_ids.includes(u.id));
             const lateBy = bugLateDays(b, day);
@@ -343,6 +346,8 @@ function Desk({ bugs: first, projects, people }: { bugs: Bug[]; projects: Projec
             );
           })}
         </ul>
+        {pager}
+        </>
       )}
 
       <p className="flex items-center gap-1.5 text-xs text-muted">

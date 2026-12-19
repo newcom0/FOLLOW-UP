@@ -54,7 +54,8 @@ function TaskBugsSection({ task, project }: { task: Task; project: Project }) {
         (bugs.length === 0 ? (
           <p className="text-sm text-faint">{tr("لا توجد مشكلات مسجّلة على هذه المهمة.", "No bugs reported on this task.")}</p>
         ) : (
-          <BugRows bugs={bugs} people={load.data[1]} />
+          // Its own address key: the task page has other lists in pages.
+          <BugRows bugs={bugs} people={load.data[1]} param="bugs-page" />
         ))}
       {mayReport && <ReportBugDialog open={reporting} onClose={() => setReporting(false)} project={project} task={task} user={user} people={load.data?.[1] ?? []} />}
     </section>

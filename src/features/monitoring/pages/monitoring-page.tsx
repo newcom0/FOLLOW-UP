@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LoadingBlock, PrintButton, Skeleton, errorText, useGalaxyMoons, useToast } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, PrintButton, Skeleton, errorText, useGalaxyMoons, useToast, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { noteAnchor, noteMoons } from "../note-moons";
 import { NoteCard } from "../components/note-card";
@@ -49,13 +49,23 @@ export function MonitoringPage() {
     for (const n of extra) byId.set(n.id, n);
     return [...byId.values()].sort((a, b) => (b.sent_at ?? b.created_at).localeCompare(a.sent_at ?? a.created_at));
   }, [load.data, extra]);
-  // Round the planet: the notes, the requests waiting for her marked new, each opening its card below.
+  // Her own notes, and the requests that reached her (others' requests; hers go straight to the CEO). Worked out before
+  // the returns below, so the page hook always runs.
+  const own = notes.filter((n) => n.kind !== "request");
+  const requests = notes
+    .filter((n) => n.kind === "request" && n.author_id !== user.id)
+    .sort((a, b) => Number(b.triage === "pending") - Number(a.triage === "pending") || b.created_at.localeCompare(a.created_at));
+  const pick = (f: Filter) => (f === "requests" ? requests : own.filter((n) => (f === "all" ? true : f === "unsent" ? !n.sent_at && !n.shared_with?.length : n.kind === f)));
+  const shown = pick(filter);
+  // Notes are big cards: 12 a page. The tab counts stay the whole tab's.
+  const { items, pager, top } = usePaged(shown, { label: tr("صفحات المتابعة", "Monitoring pages"), size: 12, resetOn: filter });
+  // The moons are the page on screen, so each one's card is right below it.
   useGalaxyMoons(
     load.data
       ? {
           label: tr("ملاحظات المتابعة", "Monitoring notes"),
           quiet: true,
-          moons: noteMoons(notes, (n) => (n.kind === "request" && n.author_id !== user.id ? "/monitoring?show=requests" : "/monitoring?show=all"), { tr, ago }, {
+          moons: noteMoons(items, (n) => (n.kind === "request" && n.author_id !== user.id ? "/monitoring?show=requests" : "/monitoring?show=all"), { tr, ago }, {
             unread: (n) => n.kind === "request" && n.triage === "pending",
             authorOf: (n) => {
               const u = load.data![1].find((x) => x.id === n.author_id);
@@ -93,14 +103,7 @@ export function MonitoringPage() {
     }
   };
 
-  // Her own notes, and the requests that reached her (others' requests; hers go straight to the CEO).
-  const own = notes.filter((n) => n.kind !== "request");
-  const requests = notes
-    .filter((n) => n.kind === "request" && n.author_id !== user.id)
-    .sort((a, b) => Number(b.triage === "pending") - Number(a.triage === "pending") || b.created_at.localeCompare(a.created_at));
   const pending = requests.filter((n) => n.triage === "pending").length;
-  const pick = (f: Filter) => (f === "requests" ? requests : own.filter((n) => (f === "all" ? true : f === "unsent" ? !n.sent_at && !n.shared_with?.length : n.kind === f)));
-  const shown = pick(filter);
   const count = (f: Filter) => (f === "requests" ? pending : pick(f).length);
   const done = (n: MonitorNote) => setExtra((x) => [...x.filter((y) => y.id !== n.id), n]);
   const tabs: { key: Filter; ar: string; en: string }[] = [
@@ -184,8 +187,15 @@ export function MonitoringPage() {
       ) : (
         <>
         <h2 className="sr-only">{filter === "requests" ? tr("الطلبات الواردة", "Incoming requests") : tr("ما كتبته", "What you wrote")}</h2>
-        <ul ref={list} aria-label={filter === "requests" ? tr("الطلبات الواردة", "Incoming requests") : tr("ما كتبته", "What you wrote")} className="flex flex-col gap-3">
-          {shown.map((n) => (
+        <ul
+          ref={(el) => {
+            list.current = el;
+            top(el);
+          }}
+          aria-label={filter === "requests" ? tr("الطلبات الواردة", "Incoming requests") : tr("ما كتبته", "What you wrote")}
+          className="flex flex-col gap-3"
+        >
+          {items.map((n) => (
             <li key={n.id} id={noteAnchor(n.id)} className="scroll-mt-32">
               <NoteCard
                 note={n}
@@ -228,6 +238,7 @@ export function MonitoringPage() {
             </li>
           ))}
         </ul>
+        {pager}
         </>
       )}
 

@@ -4,9 +4,10 @@ import { cn } from "@/shared/lib/utils";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePasteFiles } from "@/shared/lib/paste-files";
 import { useLoad } from "@/shared/lib/use-load";
-import { PasteButton } from "@/shared/ui";
+import { copyOnKey, CopyPictureButton, PasteButton } from "@/shared/ui";
 import { attachmentsApi } from "../api";
-import { ACCEPT, fileProblem, MAX_FILE_BYTES, sizeText } from "../rules";
+import { ACCEPT, fileProblem, isImage, MAX_FILE_BYTES, sizeText } from "../rules";
+import { ImageViewer } from "./image-viewer";
 import type { AttachmentOwner } from "../types";
 
 /** At most this many files go with one note or request. */
@@ -162,33 +163,61 @@ export async function uploadFiles(owner: AttachmentOwner, files: File[]) {
 export function NoteFiles({ noteId }: { noteId: number }) {
   const { tr, lang } = useFmt();
   const load = useLoad(() => attachmentsApi.list({ type: "note", id: noteId }), [noteId]);
+  const [viewing, setViewing] = useState<number | null>(null);
   const files = load.data ?? [];
   if (!files.length) return null;
+  // Pictures show as small previews that open the viewer, and can be copied (19 December 2026: "everywhere that
+  // contains pics, make it able to copy and paste"); other files are links that download.
+  const pictures = files.filter((a) => isImage(a.mime));
+  const others = files.filter((a) => !isImage(a.mime));
   return (
     <div className="flex flex-col gap-1.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
         <Paperclip size={13} aria-hidden="true" />
         {tr(`المرفقات (${files.length})`, `Attachments (${files.length})`)}
       </p>
-      <ul className="flex flex-wrap gap-2">
-        {files.map((a) => (
-          <li key={a.id}>
-            <a
-              href={a.url}
-              download={a.name}
-              target="_blank"
-              rel="noreferrer"
-              className="flex max-w-64 items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm transition-colors hover:border-accent"
-            >
-              <FileText size={15} aria-hidden="true" className="shrink-0 text-accent-ink" />
-              <span dir="auto" className="min-w-0 truncate">
-                {a.name}
-              </span>
-              <span className="shrink-0 text-xs text-muted">{sizeText(a.size, lang)}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {pictures.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {pictures.map((a, i) => (
+            <li key={a.id} className="group relative">
+              <button
+                type="button"
+                onClick={() => setViewing(i)}
+                onKeyDown={copyOnKey(a.url)}
+                aria-label={tr(`اعرض الصورة ${a.name}`, `View the picture ${a.name}`)}
+                className="block overflow-hidden rounded-lg border border-line bg-card-2 transition-colors hover:border-accent"
+              >
+                {/* A user's file (a data: link in the demo, a short-lived link later): next/image can't optimise those. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={a.url} alt="" loading="lazy" className="size-20 object-cover" />
+              </button>
+              <CopyPictureButton url={a.url} name={a.name} className="absolute end-1 top-1 size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" />
+            </li>
+          ))}
+        </ul>
+      )}
+      {others.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {others.map((a) => (
+            <li key={a.id}>
+              <a
+                href={a.url}
+                download={a.name}
+                target="_blank"
+                rel="noreferrer"
+                className="flex max-w-64 items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm transition-colors hover:border-accent"
+              >
+                <FileText size={15} aria-hidden="true" className="shrink-0 text-accent-ink" />
+                <span dir="auto" className="min-w-0 truncate">
+                  {a.name}
+                </span>
+                <span className="shrink-0 text-xs text-muted">{sizeText(a.size, lang)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ImageViewer images={pictures} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />
     </div>
   );
 }

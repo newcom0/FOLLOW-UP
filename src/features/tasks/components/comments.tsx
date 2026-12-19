@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CornerDownLeft, PencilLine, Trash2 } from "lucide-react";
-import { Avatar, Button, EmojiText, Field, Textarea, errorText, useToast, PersonName, Mention } from "@/shared/ui";
+import { Avatar, Button, EmojiText, Field, Textarea, errorText, useToast, PersonName, Mention, usePaged } from "@/shared/ui";
 import { CodeLink } from "@/features/search";
 import { ApiError } from "@/shared/api";
 import { splitCodes } from "@/shared/lib/codes";
@@ -50,6 +50,9 @@ export function Comments({
   const caret = useRef<number | null>(null);
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
   const choices = query === null ? [] : mentionable.filter((u) => u.id !== me && matches(query, u.name, u.name_en)).slice(0, 6);
+  // Only the comments themselves are paged, in the order they come; each one's replies stay folded under it on the same page.
+  const topLevel = comments.filter((c) => c.parent_id === undefined);
+  const { items: threads, pager, top } = usePaged(topLevel, { label: tr("صفحات التعليقات", "Comment pages"), param: "comments-page" });
 
   const pick = (u: User) => {
     const cursor = box.current?.selectionStart ?? body.length;
@@ -99,13 +102,14 @@ export function Comments({
       {comments.length === 0 ? (
         <p className="text-sm text-muted">{tr("لا توجد تعليقات بعد.", "No comments yet.")}</p>
       ) : (
-        <ul className="flex flex-col gap-5">
-          {comments
-            .filter((c) => c.parent_id === undefined)
-            .map((c) => (
+        <>
+          <ul ref={top} className="flex flex-col gap-5">
+            {threads.map((c) => (
               <CommentThread key={c.id} taskId={taskId} comment={c} replies={comments.filter((r) => r.parent_id === c.id)} people={people} me={me} canWrite={canWrite} onChanged={onAdded} />
             ))}
-        </ul>
+          </ul>
+          {pager}
+        </>
       )}
 
       {canWrite && (

@@ -8,7 +8,7 @@ import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton, useGalaxyMoons } from "@/shared/ui";
+import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton, useGalaxyMoons, usePaged } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
 import { canManageAnnouncement, canPostAnnouncements } from "../rules";
@@ -22,17 +22,19 @@ export function AnnouncementsPage() {
   const may = useMay();
   const load = useLoad(() => Promise.all([announcementsApi.announcements(), authApi.users()]));
   const [posting, setPosting] = useState(false);
+  // In pages of 12 cards (the pinned ones come first, so they stay on page 1).
+  const { items, pager, top } = usePaged(load.data?.[0] ?? [], { label: tr("صفحات الإعلانات", "Announcement pages"), size: 12 });
   // The announcements are the small planets round their planet, and on a wide screen the page itself (Yasser,
   // 17 December 2026): the important ones in the accent's colour, "new" beside the ones you haven't seen, the first
   // words and who posted it on the mouse.
-  const list = load.data?.[0] ?? [];
-  const sky = list.length > 0;
+  const sky = (load.data?.[0] ?? []).length > 0;
   useGalaxyMoons(
     load.data
       ? {
           label: tr("الإعلانات", "Announcements"),
           fill: sky,
-          moons: list.map((a) => {
+          // The moons are the page on screen too, like the phone's cards (every list in pages).
+          moons: items.map((a) => {
             const author = load.data![1].find((u) => u.id === a.author_id);
             const note = [a.important ? tr("مهم", "Important") : "", !a.seen ? tr("جديد", "New") : "", ago(a.created_at)].filter(Boolean).join(" · ");
             const words = a.body.replace(/\s+/g, " ").trim();
@@ -90,8 +92,9 @@ export function AnnouncementsPage() {
         (load.data[0].length === 0 ? (
           <Empty title={tr("لا توجد إعلانات بعد", "No announcements yet")} body={tr("تظهر هنا إعلانات الإدارة لكل الشركة.", "The management's announcements to everyone show here.")} />
         ) : (
-          <ul className="sky-only-phone flex flex-col gap-3">
-            {load.data[0].map((a) => {
+          <>
+          <ul ref={top} className="sky-only-phone flex flex-col gap-3">
+            {items.map((a) => {
               const author = load.data?.[1].find((u) => u.id === a.author_id);
               return (
                 <li key={a.id}>
@@ -134,6 +137,8 @@ export function AnnouncementsPage() {
               );
             })}
           </ul>
+          <div className="sky-pager">{pager}</div>
+          </>
         ))}
 
       <NewAnnouncementDialog open={posting} onClose={() => setPosting(false)} />

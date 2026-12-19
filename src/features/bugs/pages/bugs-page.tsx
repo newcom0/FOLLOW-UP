@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Empty, ErrorBox, LoadingBlock, MaybeLink, Skeleton, Stat } from "@/shared/ui";
+import { Empty, ErrorBox, LoadingBlock, MaybeLink, PAGE_SIZE, Skeleton, Stat, usePaged } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BUG_SHOWS, bugLateDays, isOpen, showsBug, type BugShow } from "../rules";
 import type { Bug } from "../types";
@@ -83,6 +83,10 @@ function Overview({ bugs, projects, people }: { bugs: Bug[]; projects: ProjectSu
     const mine = bugs.filter((b) => isOpen(b) && (b.assignee_id ?? 0) === id);
     return { id, name: nameOf(personOf.get(id)), open: mine.length, late: mine.filter(late).length };
   });
+  // Both tables grow with the company (a row a project, a row a developer): each in pages, with its own address key.
+  // Taken apart at once: the React lint reads a kept hook result that holds a ref as a ref.
+  const { items: projectItems, pager: projectPager, top: projectTop } = usePaged(byProject, { label: tr("صفحات المشاريع", "Project pages"), param: "projects-page" });
+  const { items: developerItems, pager: developerPager, top: developerTop } = usePaged(byDeveloper, { label: tr("صفحات المطورين", "Developer pages"), param: "developers-page" });
 
   return (
     <>
@@ -100,7 +104,7 @@ function Overview({ bugs, projects, people }: { bugs: Bug[]; projects: ProjectSu
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section aria-labelledby="by-project" className="rounded-xl border border-line bg-card p-4">
+        <section ref={projectTop} aria-labelledby="by-project" className="rounded-xl border border-line bg-card p-4">
           <h2 id="by-project" className="mb-2 font-semibold">
             {tr("حسب المشروع", "By project")}
           </h2>
@@ -117,7 +121,7 @@ function Overview({ bugs, projects, people }: { bugs: Bug[]; projects: ProjectSu
                 </tr>
               </thead>
               <tbody>
-                {byProject.map((r) => (
+                {projectItems.map((r) => (
                   // The whole row opens that project's bugs, on the same list (open, late or closed).
                   <tr key={r.id} className="relative border-t border-line hover:bg-card-2">
                     <td className="py-2">
@@ -133,8 +137,9 @@ function Overview({ bugs, projects, people }: { bugs: Bug[]; projects: ProjectSu
               </tbody>
             </table>
           )}
+          {byProject.length > PAGE_SIZE && <div className="mt-3">{projectPager}</div>}
         </section>
-        <section aria-labelledby="by-developer" className="rounded-xl border border-line bg-card p-4">
+        <section ref={developerTop} aria-labelledby="by-developer" className="rounded-xl border border-line bg-card p-4">
           <h2 id="by-developer" className="mb-2 font-semibold">
             {tr("المفتوحة حسب المطور", "Open, by developer")}
           </h2>
@@ -147,7 +152,7 @@ function Overview({ bugs, projects, people }: { bugs: Bug[]; projects: ProjectSu
               </tr>
             </thead>
             <tbody>
-              {byDeveloper.map((r) => (
+              {developerItems.map((r) => (
                 // The whole row opens the developer's performance (when this viewer may open it).
                 <tr key={r.id} className="relative border-t border-line hover:bg-card-2">
                   <td className="py-2">
@@ -161,6 +166,7 @@ function Overview({ bugs, projects, people }: { bugs: Bug[]; projects: ProjectSu
               ))}
             </tbody>
           </table>
+          {byDeveloper.length > PAGE_SIZE && <div className="mt-3">{developerPager}</div>}
         </section>
       </div>
     </>

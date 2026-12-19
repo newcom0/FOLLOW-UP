@@ -4802,3 +4802,34 @@ html[data-gx-dive] .galaxy-links * {
     animation: none;
   }
 }
+
+/* A list's page buttons (shared/ui/use-paged.tsx) on a page whose moons are the list: on a wide screen they float
+   above the bottom bar, since the moons show the page on screen (every list in pages, Yasser, 19 December 2026). A
+   pager for one of a page's two lists that isn't in the sky now (sky-pager-off), and one only for the moons
+   (sky-pager-wide, the phone's lists page themselves), show where they belong. */
+.sky-pager-wide {
+  display: none;
+}
+@media screen and (min-width: 768px) {
+  .sky-page .sky-pager {
+    pointer-events: auto;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 5.1rem;
+    z-index: 20;
+    width: fit-content;
+    max-width: calc(100vw - 2rem);
+    margin-inline: auto;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
+  }
+  .sky-page .sky-pager:empty,
+  .sky-page .sky-pager-off {
+    display: none;
+  }
+  .sky-page .sky-pager-wide:not(:empty) {
+    display: block;
+  }
+}

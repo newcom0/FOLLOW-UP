@@ -1,6 +1,6 @@
 import type { User } from "@/shared/api/types";
 import { useFmt, type Fmt } from "@/shared/lib/i18n";
-import { Avatar, PersonName } from "@/shared/ui";
+import { Avatar, PersonName, usePaged } from "@/shared/ui";
 import { PROJECT_STATE } from "../../project-state";
 import type { ProjectEvent, ProjectState } from "../../types";
 
@@ -69,33 +69,38 @@ export function ProjectHistory({ events, people }: { events: ProjectEvent[]; peo
   const fmt = useFmt();
   const { tr, dateTime } = fmt;
   const list = [...events].sort((a, b) => b.at.localeCompare(a.at));
+  // Not in the address: the settings tabs are kept in the page's state, so a page number there would outlive its tab.
+  const { items, pager, top } = usePaged(list, { label: tr("صفحات سجل المشروع", "Project history pages"), param: null });
   if (!list.length) return <p className="text-sm text-muted">{tr("لا يوجد سجل بعد.", "No history yet.")}</p>;
 
   return (
-    <ol className="flex max-w-3xl flex-col">
-      {list.map((e) => {
-        const actor = people.get(e.actor_id);
-        return (
-          <li key={e.id} className="flex gap-3 border-b border-line py-3 last:border-b-0">
-            {actor && <Avatar user={actor} size="sm" />}
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-sm">
-                <b className="font-semibold">{actor ? <PersonName person={actor} /> : "-"}</b> {eventText(e, fmt, people)}
-              </p>
-              {e.note && (
-                <p className="text-[13px] text-muted">
-                  {/* <bdi> keeps an Arabic reason in the right order inside an English line (and the other way round). */}
-                  {tr("السبب: ", "Reason: ")}
-                  <bdi>{e.note}</bdi>
+    <div className="flex max-w-3xl flex-col gap-3">
+      <ol ref={top} className="flex scroll-mt-24 flex-col">
+        {items.map((e) => {
+          const actor = people.get(e.actor_id);
+          return (
+            <li key={e.id} className="flex gap-3 border-b border-line py-3 last:border-b-0">
+              {actor && <Avatar user={actor} size="sm" />}
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="text-sm">
+                  <b className="font-semibold">{actor ? <PersonName person={actor} /> : "-"}</b> {eventText(e, fmt, people)}
                 </p>
-              )}
-              <time dateTime={e.at} className="text-xs text-faint">
-                {dateTime(e.at)}
-              </time>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+                {e.note && (
+                  <p className="text-[13px] text-muted">
+                    {/* <bdi> keeps an Arabic reason in the right order inside an English line (and the other way round). */}
+                    {tr("السبب: ", "Reason: ")}
+                    <bdi>{e.note}</bdi>
+                  </p>
+                )}
+                <time dateTime={e.at} className="text-xs text-faint">
+                  {dateTime(e.at)}
+                </time>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {pager}
+    </div>
   );
 }

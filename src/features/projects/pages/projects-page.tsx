@@ -6,7 +6,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons, useMoonPick, type MoonSpot } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons, useMoonPick, type MoonSpot, usePaged } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
@@ -64,13 +64,15 @@ export function ProjectsPage({
   const all = projects.data?.[0] ?? [];
   const completed = all.filter((p) => p.state === "done").length;
   const shown = all.filter((p) => fits(p, show));
+  // Big cards: 12 a page (four rows of three on a wide screen). The counts above stay the whole list's.
+  const { items, pager, top } = usePaged(shown, { label: tr("صفحات المشاريع", "Project pages"), size: 12, resetOn: show });
   // The projects shown are the small planets round the Projects planet, and on a wide screen they are the page itself
   // (Yasser: "those should go away, the smaller planets are the projects"): the cards are for the phone, where the
   // galaxy is small; the choices and the buttons ride in a bar at the bottom.
   const sky = all.length > 0;
   useGalaxyMoons(
     projects.data
-      ? { label: completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"), fill: sky, pick: !!open, moons: projectMoons(shown, projects.data[1], { tr, lang, pct, day }, todayIso()) }
+      ? { label: completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"), fill: sky, pick: !!open, moons: projectMoons(items, projects.data[1], { tr, lang, pct, day }, todayIso()) }
       : null,
   );
   const CHOICES: { key: Show; label: string }[] = [
@@ -208,13 +210,14 @@ export function ProjectsPage({
               )}
             </div>
           )}
-          <ul className="sky-only-phone grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {shown.map((p) => (
+          <ul ref={top} className="sky-only-phone grid scroll-mt-24 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {items.map((p) => (
               <li key={p.id} className="flex">
                 <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} onOpen={open ? (at) => pick(p.id, at) : undefined} />
               </li>
             ))}
           </ul>
+          <div className="sky-pager">{pager}</div>
           </>
         ))}
       {projects.data && <NewProjectDialog open={creating} onClose={() => setCreating(false)} user={user} people={projects.data[1]} />}
