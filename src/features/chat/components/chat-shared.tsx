@@ -5,7 +5,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { useLoad } from "@/shared/lib/use-load";
-import { copyOnKey, CopyPictureButton, Avatar, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
+import { copyOnKey, CopyPictureButton, Avatar, ErrorBox, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
 import { chatApi } from "../api";
 import type { ChatKey, Shared } from "../types";
 import { readableName } from "@/shared/lib/file-name";
@@ -24,6 +24,15 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
     const u = people.get(id);
     return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-";
   };
+  // In pages (19 December 2026: every list in pages): 24 pictures (a full grid of 3 or 4 across), 20 files or links.
+  // Another kind or person starts at page 1.
+  const all = load.data?.[kind] ?? [];
+  const { items, pager, top } = usePaged<(typeof all)[number]>(all, {
+    label: tr("صفحات ما شورك", "Shared items pages"),
+    param: null,
+    size: kind === "media" ? 24 : 20,
+    resetOn: [kind, from ?? null],
+  });
 
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   if (!load.data)
@@ -46,10 +55,10 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
   }
 
   if (kind === "media") {
-    const media = load.data.media;
+    const media = items as Shared["media"];
     return (
       <>
-        <ul aria-label={tr("الصور", "Pictures")} className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+        <ul ref={top} aria-label={tr("الصور", "Pictures")} className="grid scroll-mt-24 grid-cols-3 gap-1.5 sm:grid-cols-4">
           {media.map((x, i) => (
             <li key={x.file.id} className="group/pic relative">
               <button
@@ -74,14 +83,16 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
           onIndex={setViewing}
           onClose={() => setViewing(null)}
         />
+        {pager}
       </>
     );
   }
 
   if (kind === "files") {
     return (
-      <ul aria-label={tr("الملفات", "Files")} className="flex flex-col overflow-hidden rounded-xl border border-line">
-        {load.data.files.map((x) => (
+      <>
+      <ul ref={top} aria-label={tr("الملفات", "Files")} className="flex scroll-mt-24 flex-col overflow-hidden rounded-xl border border-line">
+        {(items as Shared["files"]).map((x) => (
           <li key={x.file.id} className="border-b border-line last:border-b-0">
             {/* The whole row downloads the file. */}
             <a href={stableUrl(x.file.url)} download={readableName(x.file.name)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2">
@@ -100,12 +111,15 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
           </li>
         ))}
       </ul>
+      {pager}
+      </>
     );
   }
 
   return (
-    <ul aria-label={tr("الروابط", "Links")} className="flex flex-col overflow-hidden rounded-xl border border-line">
-      {load.data.links.map((x, i) => {
+    <>
+    <ul ref={top} aria-label={tr("الروابط", "Links")} className="flex scroll-mt-24 flex-col overflow-hidden rounded-xl border border-line">
+      {(items as Shared["links"]).map((x, i) => {
         const author = people.get(x.author_id);
         let host = x.href;
         try {
@@ -134,5 +148,7 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
         );
       })}
     </ul>
+    {pager}
+    </>
   );
 }
