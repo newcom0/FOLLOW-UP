@@ -16,6 +16,7 @@ test("a member attaches a file to a task, it is in the list and the history, and
   await expect(files.getByRole("link", { name: /ملاحظات-الإعلانات\.txt/ })).toBeVisible();
 
   await page.getByRole("tab", { name: "السجل" }).click();
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   await expect(page.getByRole("tabpanel").getByText("أرفق الملف «ملاحظات-الإعلانات.txt»")).toBeVisible();
 
   await files.getByRole("button", { name: "احذف ملاحظات-الإعلانات.txt" }).click();
