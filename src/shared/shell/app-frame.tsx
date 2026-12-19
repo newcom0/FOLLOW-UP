@@ -86,10 +86,14 @@ export function AppFrame({
           </button>
         </div>
       )}
-      <div data-stage={stage} data-hero={hero || undefined} className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "hidden")}>
-        <TopNav user={user} actions={actions} profile={profile} switches={switches} badge={badge} onMap={() => setMap(true)} />
-        <SiteNotices role={user.role} />
-        <main id="main" className="flex min-h-0 flex-1 flex-col px-3 pt-4 pb-8 sm:px-7">
+      <div data-stage={stage} data-hero={hero || undefined} className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "pointer-events-none")}>
+        {/* The top bar stays on the whole map too (Yasser, 19 December 2026: "put the profile and search here too"); its
+            page button then closes the map. Only the page under it steps away. */}
+        <TopNav user={user} actions={actions} profile={profile} switches={switches} badge={badge} onMap={() => setMap((m) => !m)} />
+        <div className={cn("contents", map && "hidden")}>
+          <SiteNotices role={user.role} />
+        </div>
+        <main id="main" className={cn("flex min-h-0 flex-1 flex-col px-3 pt-4 pb-8 sm:px-7", map && "hidden")}>
           <div key={part} className="galaxy-arrive flex min-h-0 flex-1 flex-col">
             {children}
           </div>
