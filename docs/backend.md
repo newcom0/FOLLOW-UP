@@ -55,6 +55,10 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | The person who made a task moves, cancels and edits it (16 December 2026) | `POST /tasks/:id/status`, `PATCH /tasks/:id`, `PUT /tasks/:id/dependencies`: `created_by` allowed like a manager, for that task | 4 |
 | A server's colour can be any colour (TSK-1105, 15 December 2026) | `banner` on `POST /servers` and `PATCH /servers/:id` also takes `#rrggbb` | 11b |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
+| **New, 19 December 2026:** pictures and files in task comments | a new owner type `comment`: `GET`/`POST /comments/:id/attachments`, `attachments` on each `TaskComment`, files removed with their comment | 8 |
+| **19 December 2026:** readable file names | a name sent percent-encoded (`%D8%AA…`) is saved decoded; `Content-Disposition` with `filename*=UTF-8''…` | 8 |
+| **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
+| **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
@@ -825,6 +829,38 @@ with it").** A monitoring note or a request to the CEO (section 7, `MonitorNote`
 
 **Removing** (`DELETE /attachments/:id`): the person who uploaded it, the project's PM, or the `ceo` (403 otherwise). Log
 `attachment_removed` (`from`: the name). The history keeps the name even after the file is gone.
+
+**Pictures and files in task comments (NEW, 19 December 2026, Yasser: "make it we can put pics in the task comments
+too").** Today a comment is text only, and the attachments service has no owner type for it. Please add the owner type
+**`comment`**, like `message` and `note`:
+- `GET /comments/:id/attachments` and `POST /comments/:id/attachments` (multipart, one field `file`): the same types and
+  sizes as task files (above), at most **10** per comment. `DELETE /attachments/:id` as it is.
+- **See:** whoever can see the comment's task; anyone else → 404. **Add:** only the comment's writer (403 otherwise),
+  while the comment is not deleted. The site posts the comment first, then uploads each file to it, like a chat message.
+  A comment may be sent with files and no text: allow an empty `body` on `POST /tasks/:id/comments` **only** when the
+  site uploads files right after (simplest: keep `body` required, and the site sends a short "📎" when there is no text;
+  tell us which you prefer).
+- **Remove:** the person who uploaded it, the project's PM or the `ceo`, like task files.
+- **On the comment itself (nice to have):** `attachments: Attachment[]` on each `TaskComment` in
+  `GET /tasks/:id/comments`, like chat messages, so the site does not ask once per comment.
+- **When a comment is deleted** (or kept as `deleted` because it has replies), its files go too.
+- No history line of their own (the comment is already in the history).
+Until this is live the site keeps comments as text; the attachments code is ready on the site (`AttachmentOwner`).
+
+**File names as they were written (19 December 2026, TSK-1146).** A file sent from a phone showed in the list as
+`%D8%AA%D9%82%D9%8A…` instead of its Arabic name: the name reached the server percent-encoded and was saved that way.
+Please, when saving `name`: if it holds `%XX` codes and decodes to valid UTF-8 with no `/` or `\`, save the decoded
+name (the site now also shows such names decoded, `src/shared/lib/file-name.ts`, and sends decoded names itself). On
+download, send the name both ways, so every browser saves it with the right Arabic name:
+`Content-Disposition: attachment; filename="<ASCII fallback>"; filename*=UTF-8''<percent-encoded name>` (RFC 6266).
+
+**Copying pictures (19 December 2026, Yasser: "everywhere that contains pics, make it able to copy and paste").** Every
+picture on the site now has a copy button (task, project, bug and request files, the chat's pictures, profile pictures,
+banners, server pictures, custom emoji). To copy, the browser **fetches the picture** with `fetch(url)` and puts it on
+the clipboard; for that, the answer must carry `Access-Control-Allow-Origin` for the site's address. The API's CORS
+middleware already does it for addresses on the API itself. **Please check that the same header comes back on every
+place a picture is served from**: signed links, a storage bucket or a CDN host (for example R2), profile pictures,
+banners, server pictures and emoji. Without it, the copy button says "couldn't copy" (nothing else breaks).
 
 ## 9. Announcements
 
@@ -2392,3 +2428,22 @@ required notifications (7), file sizes and types (8), what a team is (11, 12, 14
 the review criteria and who reviews whom (13), the sign-in lock and backups (14), how long the audit log keeps IP
 addresses and devices (14), GitHub one-way or two-way (15), whether a birth date must be required and whether the CEO gets the birthday
 reminders too (20), who gives and reads quick ratings and the 24-hour window to change one (21).
+
+## 27. Lists in pages (19 December 2026)
+
+Yasser's rule: **every list on the site comes in pages** (20 lines a page, 12 for cards, 25 for tables and logs). The
+site pages on its own side (`src/shared/ui/use-paged.tsx`), from the whole list the server already sends, and keeps the
+page in the address (`?page=2`). **Nothing has to change on the server now.**
+
+When a list gets long (a few hundred lines), sending it whole gets slow. For these, `?limit=&offset=` with the total
+(a header `X-Total-Count`, or `{items, total}`) would be welcome, and the site will send them: `GET /audit` (the longest),
+`GET /admin/sessions`, `GET /monitoring/notes`, `GET /ratings`, `GET /bugs`, `GET /tasks/:id/history`,
+`GET /projects/:id/history`, `GET /servers/:id/audit`. Tell us before changing a list's answer, so both sides switch
+together. Chat messages already come in pages (section 11).
+
+**Hiding a notification (19 December 2026, TSK-1148).** Swiping a notification away (or its "hide" button) marks it read
+with the existing call and hides it **in this browser only** (`localStorage`). Nothing new on the server. If it should
+follow the person to other devices later, a `hidden` flag with `POST /notifications/:id/hide` would do it.
+
+**The task history as a timeline (19 December 2026, TSK-1151):** the site only draws `GET /tasks/:id/history`
+differently. Nothing new on the server.
