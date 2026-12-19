@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
-import { GalaxySky, useMoons } from "@/shared/ui";
+import { GalaxySky, useGalaxyFlat, useMoons } from "@/shared/ui";
 import type { ProfileSlot } from "./account-menu";
 import { galaxyTree } from "./galaxy-tree";
 import { SiteNotices } from "./site-notices";
@@ -40,6 +40,7 @@ export function AppFrame({
   const live = useSiteLive();
   const path = usePathname();
   const [map, setMap] = useState(false);
+  const [flat, setFlat] = useGalaxyFlat();
   const openMap = useCallback((open: boolean) => setMap(open), []);
   // Each part of the site settles in when you move to it; moving inside a part (one chat to another) keeps it.
   const part = path.split("/")[1] ?? "";
@@ -71,9 +72,19 @@ export function AppFrame({
       {featureOn(live, "welcome", user.role) && <WelcomeSplash />}
       <GalaxySky items={items} activeKey={active} map={map} onMap={openMap} label={tr("القائمة الرئيسية", "Main menu")} />
       {map && (
-        <button type="button" onClick={() => setMap(false)} className="galaxy-back fixed bottom-6 start-1/2 z-20 -translate-x-1/2 rtl:translate-x-1/2">
-          {tr("العودة إلى الصفحة", "Back to the page")}
-        </button>
+        <div className="fixed bottom-6 start-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rtl:translate-x-1/2">
+          {/* 3D planets or 2D circles with icons (Yasser, 19 December 2026); the choice stays on this device. */}
+          <div role="group" aria-label={tr("شكل الخريطة", "Map style")} className="galaxy-dim">
+            {([false, true] as const).map((on) => (
+              <button key={String(on)} type="button" aria-pressed={flat === on} onClick={() => setFlat(on)} title={on ? tr("دوائر بأيقونات", "Circles with icons") : tr("كواكب مجسّمة", "Planets in 3D")}>
+                {on ? "2D" : "3D"}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => setMap(false)} className="galaxy-back">
+            {tr("العودة إلى الصفحة", "Back to the page")}
+          </button>
+        </div>
       )}
       <div data-stage={stage} data-hero={hero || undefined} className={cn("galaxy-panel relative z-10 flex min-h-dvh flex-col", map && "hidden")}>
         <TopNav user={user} actions={actions} profile={profile} switches={switches} badge={badge} onMap={() => setMap(true)} />

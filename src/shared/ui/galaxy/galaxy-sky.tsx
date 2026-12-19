@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/shared/lib/utils";
 import type { Rgb, Sky, SkyColors, SkyNode, SkyView } from "./scene";
+import { FlatDisc, toneOf, useGalaxyFlat } from "./flat";
 import { useMoons, type MoonCard } from "./moons";
 import { avatarClass } from "../tones";
 
@@ -179,6 +180,11 @@ export function GalaxySky({
   const moonLinks = useRef<(HTMLElement | null)[]>([]);
   const moonsRef = useRef(moons);
   const [hover, setHover] = useState(-1);
+  // 2D or 3D (flat.tsx): the html carries the choice, for the scene and the circles alike.
+  const [flat] = useGalaxyFlat();
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-gx-flat", flat);
+  }, [flat]);
   const [flying, setFlying] = useState<string | null>(null);
 
   // The tree as the scene wants it: indexes, parents before children.
@@ -362,11 +368,13 @@ export function GalaxySky({
       window.addEventListener("pointercancel", onUp);
       window.addEventListener("wheel", onWheel, { passive: false });
       window.addEventListener("dblclick", onDbl);
+      sk.setFlat(document.documentElement.hasAttribute("data-gx-flat"));
       const themeWatch = new MutationObserver(() => {
         sk.setColors(readColors(el));
+        sk.setFlat(document.documentElement.hasAttribute("data-gx-flat"));
         if (still.matches) drawStill();
       });
-      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style", "data-gx-flat"] });
       window.addEventListener("resize", onResize);
       still.addEventListener("change", run);
       run();
@@ -517,8 +525,10 @@ export function GalaxySky({
                   data-show="false"
                   data-here={here ? "true" : undefined}
                   data-sun={item.href ? undefined : "true"}
+                  data-tone={toneOf(item.key, i)}
                   className="galaxy-planet"
                 >
+                  <FlatDisc k={item.href ? item.key : "sun"} />
                   <span className={cn("galaxy-name", named && "is-named")}>{item.label}</span>
                 </Link>
               </li>
@@ -548,6 +558,7 @@ export function GalaxySky({
                   data-tone={m.tone ?? 0}
                   className="galaxy-planet is-moon"
                 >
+                  {m.look !== "avatar" && <FlatDisc k={activeKey} person={m.look === "star"} />}
                   {m.look === "avatar" && m.face && (
                     // The person's round picture (Yasser, on Ratings: "show the people as avatars"), or their letter.
                     <span aria-hidden="true" className={cn("galaxy-moon-face", avatarClass(m.face.id))}>

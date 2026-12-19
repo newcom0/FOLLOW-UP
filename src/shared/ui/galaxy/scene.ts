@@ -82,6 +82,11 @@ export interface Sky {
    * buttons go on top). Four numbers per planet.
    */
   onPlace?: (places: Float32Array) => void;
+  /**
+   * The flat map (Yasser, 19 December 2026: "2D: circles instead of planets, each with an icon of what it is for"): the
+   * planets and moons are not drawn, only the stars, the links and the black hole; their buttons draw the circles.
+   */
+  setFlat(on: boolean): void;
   destroy(): void;
 }
 
@@ -658,6 +663,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
   });
 
   let colors: SkyColors | null = null;
+  let flat = false;
   let start = -1;
   let dpr = 1;
   let cssW = 1;
@@ -722,8 +728,9 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     // Every surface is of its own colour: bands of it, its seas and land, or its ice.
     if (kind === 0) {
       u.uA.value.copy(v3(base));
-      u.uB.value.copy(v3(mixRgb(base, WHITE, 0.5)));
-      u.uC.value.copy(v3(mixRgb(base, P[(k + 3) % P.length], 0.45)));
+      // Bands of the same colour, a little lighter (not half white: that read as sweets once the colours were clear).
+      u.uB.value.copy(v3(mixRgb(base, WHITE, 0.26)));
+      u.uC.value.copy(v3(mixRgb(base, P[(k + 3) % P.length], 0.3)));
     } else if (kind === 1) {
       u.uA.value.copy(v3(mixRgb(base, [0.02, 0.04, 0.16], 0.45)));
       u.uB.value.copy(v3(mixRgb(base, P[(k + 1) % P.length], 0.3)));
@@ -1149,6 +1156,8 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         p.halo.quaternion.copy(camera.quaternion).premultiply(p.tilt.getWorldQuaternion(q).invert());
         if (p.gear && p.tilt.visible) p.gear.tick(t, Math.min(1, hi + (p.node === hover ? 0.3 : 0)), face);
         if (p.ring) p.tilt.getWorldPosition(p.ring.uniforms.uCenter.value);
+        // Flat: the planet stays where it is (its button follows it) but is not drawn.
+        if (flat) p.tilt.children.forEach((c) => (c.visible = false));
       });
       if (corona) corona.quaternion.copy(camera.quaternion).premultiply(planets[0].tilt.getWorldQuaternion(q).invert());
 
@@ -1170,7 +1179,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         // The one under the mouse grows and turns faster (it answers before you press it).
         const sc = Math.max(0.001, come * grow(m.vis)) * (1 + 0.32 * m.mat.uniforms.uHi.value);
         m.tilt.scale.setScalar(sc);
-        m.tilt.visible = sc > 0.01;
+        m.tilt.visible = sc > 0.01 && !flat;
         m.body.rotation.y = t * (0.08 + (j % 5) * 0.02 + m.mat.uniforms.uHi.value * 0.25);
         // A star twinkles at its own pace (still with "reduce motion").
         if (m.flare) m.flare.scale.setScalar(m.r * 5 * (still ? 1 : 1 + 0.12 * Math.sin(t * (1.3 + (j % 4) * 0.35) + j * 1.7)) * (1 + 0.3 * m.mat.uniforms.uHi.value));
@@ -1207,6 +1216,12 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         });
         sky.onPlace(places);
       }
+    },
+    setFlat(on) {
+      if (flat === on) return;
+      flat = on;
+      // Back to 3D: every part shows again (the halo is set again in the next frame).
+      if (!on) planets.forEach((p) => p.tilt.children.forEach((c) => (c.visible = true)));
     },
     destroy() {
       dropMoons();
