@@ -22,12 +22,15 @@ export function SwipeAway({ onSwipe, label, children, className }: { onSwipe: ()
     el.style.transition = still ? "none" : "transform 180ms ease, opacity 180ms ease";
     el.style.transform = dx ? `translateX(${dx}px)` : "";
     el.style.opacity = dx ? String(Math.max(0.35, 1 - Math.abs(dx) / el.offsetWidth)) : "";
+    // What is under the row shows only while it moves: a see-through row (the galaxy design's glass) would show it always.
+    const under = el.previousElementSibling as HTMLElement | null;
+    if (under) under.style.opacity = dx ? "1" : "0";
   };
 
   return (
     <div className={cn("relative overflow-hidden rounded-lg", className)}>
       {/* What a swipe does, seen under the row while it moves. */}
-      <div aria-hidden="true" className="absolute inset-0 flex items-center justify-between rounded-lg bg-chip px-4 text-xs font-medium text-muted">
+      <div aria-hidden="true" style={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-between rounded-lg bg-chip px-4 text-xs font-medium text-muted">
         <span className="flex items-center gap-1.5">
           <EyeOff size={14} />
           {label}

@@ -294,8 +294,9 @@ export function AccountMenu({
                 </Segment>
               </div>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span id={emojiId} className="flex items-center gap-2 text-[13px] text-muted">
+            {/* Three choices since Apple joined: the label keeps one line, and the choices go under it when they need room. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <span id={emojiId} className="flex shrink-0 items-center gap-2 text-[13px] whitespace-nowrap text-muted">
                 <Smile size={14} aria-hidden="true" />
                 {tr("الرموز التعبيرية", "Emoji")}
               </span>
