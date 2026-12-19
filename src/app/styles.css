@@ -142,29 +142,6 @@
   color-scheme: dark;
 }
 
-/* The CEO's folder cards (features/reports/components/ceo-desk.tsx): dark glass in the brand's wine, in every theme,
-   like the reference's cards; the tab and the body share it, so they read as one folder. No live blur (it is slow over
-   a moving strip): the glass is a gradient with a thin light edge. */
-.desk-folder {
-  background: linear-gradient(165deg, var(--desk-1) 0%, var(--desk-2) 55%, var(--desk-3) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
-}
-/* The panel under the card in front drops in when another card comes to the front. */
-.desk-drop {
-  animation: desk-drop 0.28s ease-out;
-}
-@keyframes desk-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .desk-drop {
-    animation: none;
-  }
-}
-
 /* The other themes (the client, 7 December 2026: "two more themes that suit a task manager, every one with light and
    dark", and a fourth from colorhunt.co/palette/1c0770261cc13a9afff1ff5e). Chosen in the account menu's "Appearance"
    (shared/shell/theme-dialog.tsx); <html data-theme> holds the choice. Each one swaps only the surfaces, the lines, the
@@ -4859,4 +4836,19 @@ html[data-gx-dive] .galaxy-links * {
   .sky-page .sky-pager-wide:not(:empty) {
     display: block;
   }
+}
+
+/* My chat bubble, like Instagram's (19 December 2026): the theme's colours in a soft run from top to bottom, fixed to
+   the window, so the bubbles change colour slightly as they move up the chat. Its links and @names keep its ink. */
+.chat-mine {
+  color: var(--on-accent);
+  background-color: var(--accent);
+  background-image: linear-gradient(to bottom, color-mix(in srgb, var(--brand-b) 70%, var(--accent)), var(--accent) 60%, color-mix(in srgb, var(--brand-a) 55%, var(--accent)));
+  background-attachment: fixed;
+}
+.chat-mine :where(a, b, span, button) {
+  color: inherit;
+}
+.chat-mine a {
+  text-decoration-color: currentColor;
 }

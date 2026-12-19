@@ -11,7 +11,7 @@ import { Button, Dialog, ErrorBox, errorText, Field, LoadingBlock, Skeleton, Tex
 import { editMinutesLeft, withinEditWindow } from "@/shared/lib/edit-window";
 import { chatApi } from "../api";
 import type { ChatKey, Message } from "../types";
-import { CHAT_LIMITS, canWriteInDirect, localDay, sameRun, seenBy, startsDay } from "../rules";
+import { CHAT_LIMITS, canWriteInDirect, localDay, sameRun, seenBy, startsDay, timeBreak } from "../rules";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 
@@ -84,7 +84,7 @@ export function Thread({
   /** A broadcast channel: its messages show as posts, like a Telegram channel, with a date above each day's first. */
   posts?: boolean;
 }) {
-  const { tr, lang, day } = useFmt();
+  const { tr, lang, day, dateTime } = useFmt();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
   usePoll(load.reload, POLL_MS);
   // A special member sees who has seen their messages (docs/backend.md section 11e): asked with the messages.
@@ -348,9 +348,19 @@ export function Thread({
                   <span className="rounded-full bg-card px-3 py-1 text-xs font-medium text-muted shadow-sm ring-1 ring-line">{day(localDay(m.created_at))}</span>
                 </li>
               )}
+              {!posts && timeBreak(messages[i - 1], m) && (
+                // The time in the middle, after a pause in the talk, like Instagram.
+                <li className="flex justify-center pt-4 pb-1">
+                  <time dateTime={m.created_at} className="text-[11px] font-medium text-faint tabular-nums">
+                    {dateTime(m.created_at)}
+                  </time>
+                </li>
+              )}
               <MessageItem
                 post={posts}
                 grouped={sameRun(messages[i - 1], m)}
+                last={!messages[i + 1] || !sameRun(m, messages[i + 1])}
+                names={!chatKey.startsWith("d-")}
                 m={m}
                 replied={m.reply_to ? byId.get(m.reply_to) : undefined}
                 people={people}

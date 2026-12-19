@@ -72,6 +72,8 @@ export function MessageItem({
   onShowFrom,
   seen,
   grouped,
+  last = true,
+  names = false,
   post = false,
 }: {
   m: Message;
@@ -80,8 +82,12 @@ export function MessageItem({
    * picture on top, the writer's name, the views and the time at its foot. No picture or name row beside it.
    */
   post?: boolean;
-  /** The same person's message just before, a short while ago: no picture and no name again (Discord's runs). */
+  /** The same person's message just before, a short while ago: no name again, and the bubbles join (a run). */
   grouped?: boolean;
+  /** The last message of its run: someone else's carries their small picture, like Instagram. */
+  last?: boolean;
+  /** A group chat: the others' runs start with their name (a chat of two doesn't need it). */
+  names?: boolean;
   replied?: Message;
   people: Map<number, User>;
   mine: boolean;
@@ -105,6 +111,8 @@ export function MessageItem({
   seen?: { seen: number[]; waiting: number[] };
 }) {
   const { tr, lang, dateTime } = useFmt();
+  // The page's direction, given back to a chat message's parts (the row itself is laid out left to right).
+  const pageDir = lang === "ar" ? "rtl" : "ltr";
   const clock = (iso: string) => new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const [reacting, setReacting] = useState(false);
   const [allEmoji, setAllEmoji] = useState(false);
@@ -148,46 +156,54 @@ export function MessageItem({
   return (
     <li
       id={`msg-${m.id}`}
+      // A chat message like Instagram's (Yasser, 19 December 2026: "the sender always from the right and the other
+      // person from the left"): in Arabic and English alike, so the row is laid out left to right and its parts take
+      // the page's direction back. Mine: a coloured bubble on the right. Theirs: a grey one on the left, with their
+      // small picture beside the last of a run.
+      dir={post ? undefined : "ltr"}
       className={cn(
-        "group relative flex gap-3 transition-colors duration-700",
-        post ? "px-3 py-1.5 md:px-6" : "px-3 py-0.5 target:bg-accent-soft hover:bg-card-2 md:px-4",
-        !grouped && !post && "mt-3",
-        flash && !post && "bg-accent-soft",
+        "group relative flex transition-colors duration-700",
+        post ? "gap-3 px-3 py-1.5 md:px-6" : cn("items-end gap-2 px-3 md:px-5", mine && "flex-row-reverse"),
+        !post && (grouped ? "mt-0.5" : "mt-3"),
+        flash && !post && "bg-accent-soft/40",
       )}
     >
-      {post ? null : grouped ? (
-        // The picture's place in a run: the time, when the mouse is on the message.
-        <time dateTime={m.created_at} title={dateTime(m.created_at)} className="w-8 shrink-0 pt-1 text-center text-[10px] leading-4 text-faint opacity-0 tabular-nums group-hover:opacity-100 md:w-10">
-          {clock(m.created_at)}
-        </time>
-      ) : author && (
+      {post || mine ? null : !last || !author ? (
+        // The picture's place in a run: only its last message shows it.
+        <span aria-hidden="true" className="w-7 shrink-0" />
+      ) : (
         // The picture opens the person's card, like Discord (in the chat page); the card leads to what they shared here.
         // Outside it, the picture opens what they shared, like WhatsApp and Telegram.
         <PersonCardButton
           person={author}
-          className="self-start rounded-full transition-transform hover:scale-105"
+          className="mb-0.5 shrink-0 rounded-full transition-transform hover:scale-105"
           fallback={
             onShowFrom ? (
-              <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className="self-start rounded-full transition-transform hover:scale-105">
-                <Avatar user={author} size="md" className="md:size-10" />
+              <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className="shrink-0 rounded-full transition-transform hover:scale-105">
+                <Avatar user={author} size="sm" className="size-7" />
               </button>
             ) : (
-              <Avatar user={author} size="md" className="self-start md:size-10" />
+              <Avatar user={author} size="sm" className="size-7 shrink-0" />
             )
           }
         >
-          <Avatar user={author} size="md" className="md:size-10" />
+          <Avatar user={author} size="sm" className="size-7" />
         </PersonCardButton>
       )}
       <div className={cn(post ? "relative mx-auto flex w-full max-w-2xl items-start gap-2" : "contents")}>
       <div
+        dir={post ? undefined : pageDir}
         className={cn(
-          "flex min-w-0 flex-1 flex-col gap-1",
+          "flex min-w-0 flex-col gap-1",
+          post && "flex-1",
+          // The bubbles keep to their side: right for mine, left for the others' (in either language).
+          !post && "max-w-[min(78%,36rem)]",
+          !post && (mine === (pageDir === "rtl") ? "items-start" : "items-end"),
           post && "post-card gap-2 rounded-2xl rounded-es-md border border-line bg-card px-3.5 pt-3 pb-2 shadow-sm transition-[box-shadow,border-color] duration-700",
           post && flash && "border-accent shadow-[0_0_0_3px_var(--accent-soft)]",
         )}
       >
-        <p className={cn("flex flex-wrap items-baseline gap-x-2 text-sm", (grouped || post) && "sr-only")}>
+        <p className={cn("flex flex-wrap items-baseline gap-x-2", post ? "text-sm" : "px-3 text-xs text-muted", (grouped || post || mine || !names) && "sr-only")}>
           <b className={cn("inline-flex items-baseline gap-1 font-semibold", mine && "text-accent")}>
             {author ? (
               <PersonCardButton person={author} label={nameOf(m.author_id)} className="font-semibold hover:underline" fallback={<PersonName person={author} />}>
@@ -200,15 +216,15 @@ export function MessageItem({
           </b>
           {/* What the person does, next to their name (Yasser, 14 December 2026: "so I know what they are"). */}
           {author?.title && (
-            <span dir="auto" className="text-xs text-muted">
+            <span dir="auto" className={cn("text-xs text-muted", !post && "sr-only")}>
               {author.title}
             </span>
           )}
-          <time dateTime={m.created_at} className="text-xs text-faint">
+          <time dateTime={m.created_at} className={cn("text-xs text-faint", !post && "sr-only")}>
             {dateTime(m.created_at)}
           </time>
           {m.edited_at && !m.deleted && (
-            <span title={dateTime(m.edited_at)} className="text-xs text-faint">
+            <span title={dateTime(m.edited_at)} className={cn("text-xs text-faint", !post && "sr-only")}>
               {tr("(عُدّلت)", "(edited)")}
             </span>
           )}
@@ -234,7 +250,7 @@ export function MessageItem({
           </button>
         )}
         {m.deleted && (
-          <p className="flex items-center gap-1.5 text-sm text-muted italic">
+          <p className={cn("flex items-center gap-1.5 text-sm text-muted italic", !post && "rounded-[1.3rem] border border-line px-3.5 py-2")}>
             <Ban size={14} aria-hidden="true" />
             {tr("حُذفت هذه الرسالة", "This message was deleted")}
           </p>
@@ -242,7 +258,23 @@ export function MessageItem({
         {m.body && (
           // A message of one to three emoji only is shown large, like in other chat apps.
           // Only emoji: no letters to take a direction from, so it follows the page (on the right in Arabic).
-          <p dir={big ? undefined : "auto"} className={cn("break-words whitespace-pre-wrap select-text", big ? "text-4xl leading-tight" : post ? "text-[15px] leading-7" : "text-sm leading-relaxed")}>
+          <p
+            dir={big ? undefined : "auto"}
+            title={post ? undefined : dateTime(m.created_at)}
+            className={cn(
+              "break-words whitespace-pre-wrap select-text",
+              big
+                ? "text-4xl leading-tight"
+                : post
+                  ? "text-[15px] leading-7"
+                  : cn(
+                      "rounded-[1.3rem] px-3.5 py-2 text-[15px] leading-relaxed",
+                      mine ? "chat-mine" : "bg-chip text-text",
+                      // A run's bubbles join on the sender's side, like Instagram.
+                      mine ? [grouped && "rounded-tr-md", !last && "rounded-br-md"] : [grouped && "rounded-tl-md", !last && "rounded-bl-md"],
+                    ),
+            )}
+          >
             {splitMentions(m.body, mentionNames).map((part, i) =>
               typeof part === "string" ? (
                 // Web addresses open in a new tab; the chat stays where it was.
@@ -335,7 +367,7 @@ export function MessageItem({
           </ul>
         )}
         {!!m.reactions?.length && (
-          <ul aria-label={tr("التفاعلات", "Reactions")} className="flex flex-wrap gap-1">
+          <ul aria-label={tr("التفاعلات", "Reactions")} className={cn("flex flex-wrap gap-1", !post && "relative z-[1] -mt-2.5 px-2")}>
             {m.reactions.map((x) => (
               <ReactionChip key={x.emoji} reaction={x} me={me} people={people} disabled={!onReact} onToggle={() => react(x.user_ids.includes(me) ? null : x.emoji)} />
             ))}
@@ -361,19 +393,33 @@ export function MessageItem({
             </time>
           </p>
         ) : (
-          seen && <SeenMark seen={seen} people={people} />
+          <>
+            {m.edited_at && !m.deleted && (
+              <span aria-hidden="true" title={dateTime(m.edited_at)} className="px-3 text-[11px] text-faint">
+                {tr("عُدّلت", "Edited")}
+              </span>
+            )}
+            {seen && <SeenMark seen={seen} people={people} />}
+          </>
         )}
       </div>
       {/* React, reply and more: on a computer a small bar on the message's corner when the mouse is on it, like Discord;
           on a phone always beside it. */}
       <div
         ref={actions}
+        dir={post ? undefined : pageDir}
         className={cn(
-          "relative flex shrink-0 items-start gap-0.5 self-start",
-          "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
-          post ? "md:-top-3 md:end-3" : "md:-top-4 md:end-4",
+          post
+            ? [
+                "relative flex shrink-0 items-start gap-0.5 self-start",
+                "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
+                "md:-top-3 md:end-3",
+              ]
+            : // Beside the bubble, towards the middle, when the mouse is on it (like Instagram); on a phone always there.
+              // Not "relative": its small menus are placed on the message's row, so they never leave the screen.
+              "flex shrink-0 items-center gap-0.5 self-center transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100",
           // An open menu sits above the next message's bar too (in the narrow chat window it reaches over it).
-          (reacting || menu) && "md:z-30 md:opacity-100",
+          (reacting || menu) && "z-30 md:opacity-100",
         )}
       >
         {!m.deleted && (
@@ -393,7 +439,7 @@ export function MessageItem({
           </button>
         )}
         {reacting && (
-          <div role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute end-0 z-20 flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+          <div role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute z-20", post ? "end-0" : mine ? "right-3 md:right-5" : "left-12 md:left-14", " flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
             {QUICK_REACTIONS.map((e) => (
               <button
                 key={e}
@@ -447,7 +493,7 @@ export function MessageItem({
           <MoreHorizontal size={15} aria-hidden="true" />
         </button>
         {menu && (
-          <div role="menu" aria-label={tr("خيارات الرسالة", "Message options")} className={cn("absolute end-0 z-20 flex w-44 flex-col rounded-xl border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+          <div role="menu" aria-label={tr("خيارات الرسالة", "Message options")} className={cn("absolute z-20", post ? "end-0" : mine ? "right-3 md:right-5" : "left-12 md:left-14", " flex w-44 flex-col rounded-xl border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
             {m.body && !m.deleted && (
               <button
                 type="button"

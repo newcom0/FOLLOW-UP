@@ -19,7 +19,6 @@ import { DashHeader } from "../components/dash-header";
 import { MonitorSummary } from "../components/monitor-summary";
 import { PmPlan } from "../components/pm-plan";
 import { UpcomingBirthdays } from "../components/upcoming-birthdays";
-import { CeoDesk } from "../components/ceo-desk";
 import { teamShares, totals } from "../compute";
 import { overviewMoons } from "../report-moons";
 import { canSeeReports } from "../rules";
@@ -148,9 +147,6 @@ export function DashboardPage() {
         }
         action={{ label: tr("كل التقارير", "All reports"), href: "/reports" }}
       />
-
-      {/* The CEO: quick management, a folder card for each page he runs (the client, 7 December 2026). */}
-      {user.role === "ceo" && <CeoDesk o={o} t={t} users={users} announcements={announcements} inbox={inbox} />}
 
       {monitor && <MonitorSummary o={o} />}
 

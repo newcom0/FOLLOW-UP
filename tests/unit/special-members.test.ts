@@ -43,7 +43,8 @@ describe("the rule", () => {
 
   it("two more themes, for members only; ten badges, the gem first", () => {
     expect(PALETTES.filter((p) => p.special).map((p) => p.key)).toEqual(["onyx", "aurora"]);
-    expect(PALETTES).toHaveLength(6);
+    // Six for everyone (crimson and sapphire joined on 19 December 2026), two for members.
+    expect(PALETTES).toHaveLength(8);
     expect(isSpecialPalette("olive")).toBe(false);
     expect(isSpecialPalette("aurora")).toBe(true);
     expect(SPECIAL_BADGES[0]).toBe("💎");

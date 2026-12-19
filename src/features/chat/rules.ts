@@ -144,6 +144,15 @@ export function startsDay(before: { created_at: string } | undefined, m: { creat
   return !before || localDay(before.created_at) !== localDay(m.created_at);
 }
 
+/** A pause in the talk this long or more shows the time in the middle of the chat, like Instagram. */
+export const BREAK_MS = 60 * 60 * 1000;
+
+/** The time goes above this message: the first one, after an hour's pause, or on a new day. */
+export function timeBreak(before: { created_at: string } | undefined, m: { created_at: string }) {
+  if (!before) return true;
+  return new Date(m.created_at).getTime() - new Date(before.created_at).getTime() >= BREAK_MS || startsDay(before, m);
+}
+
 // ───────────── Servers (docs/backend.md section 11b) ─────────────
 
 /** Who may make a server: a team leader and every job above (PM, CEO), and the monitoring officer (Yasser, 14 December 2026). */
