@@ -5,7 +5,7 @@ test("the CEO's dashboard: totals, projects that need a decision, teams, staff, 
   await signInAs(page, /مريم العبيدي/);
   await (await menuLink(page, "لوحة التحكم")).click();
   await expect(page.getByRole("heading", { level: 1, name: "لوحة التحكم" })).toBeVisible();
-  await expect(page.getByText("المشاريع النشطة")).toBeVisible();
+  await expect(page.getByRole("link", { name: /مشاريع نشطة/ }).first()).toBeVisible();
   await expect(page.getByText("أخطاء مفتوحة")).toBeVisible();
   await expect(page.getByRole("region", { name: "مستوى الفرق" }).getByText("فريق التطوير")).toBeVisible();
   await expect(page.getByRole("region", { name: "ملخص الموظفين" }).getByText("سارة علي")).toBeVisible();
@@ -59,16 +59,17 @@ test("the team leader's dashboard opens with the team: its line, its progress an
   await expect(head.getByRole("progressbar", { name: "إنجاز فريق التطوير" })).toBeVisible();
   await expect(head.getByRole("link", { name: /قيد المراجعة/ })).toBeVisible();
   // The rest of the dashboard is still under it.
-  await expect(page.getByText("المشاريع النشطة")).toBeVisible();
+  await expect(page.getByRole("region", { name: "مشاريع تحتاج إلى قرار" })).toBeVisible();
 });
 
 test("the monitoring officer's dashboard: who is signed in, the summary cards, and every project against its plan with a filter and a search", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/dashboard");
   const top = page.getByRole("region", { name: "لوحة التحكم" });
-  await expect(top.getByText("هدى ناصر")).toBeVisible();
+  // The header greets her by her first name.
+  await expect(top.getByText("هدى", { exact: true })).toBeVisible();
   await expect(page.getByText(/آخر تحديث للبيانات/)).toBeVisible();
-  await expect(page.getByText("المشاريع النشطة")).toBeVisible();
+  await expect(page.getByRole("link", { name: /مشاريع نشطة/ }).first()).toBeVisible();
   const list = page.getByRole("region", { name: "متابعة المشاريع" });
   await expect(list.getByRole("link", { name: /منصة الحجز الإلكتروني/ })).toBeVisible();
   await list.getByLabel("ابحث باسم المشروع").fill("المبيعات");
