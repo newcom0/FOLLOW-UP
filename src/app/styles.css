@@ -3658,3 +3658,13 @@ html[data-gx-low] .galaxy-links * {
     transition: none;
   }
 }
+
+/* Ratings: the "Rate now" list stays in view beside the ranking on a wide screen. Written here, after .rt-section,
+   because that rule's position: relative (for its lit top line) would beat Tailwind's lg:sticky and leave only the
+   offset, pushing the list down over the log. Sticky also holds the lit line, so nothing else changes. */
+@media (min-width: 1024px) {
+  .rt-section.rt-stick {
+    position: sticky;
+    top: 6rem;
+  }
+}

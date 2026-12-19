@@ -322,7 +322,7 @@ function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; last
     .sort((a, b) => (a.last ?? "").localeCompare(b.last ?? "") || a.s.name.localeCompare(b.s.name, "ar"));
   const old = (last?: string) => !last || now.getTime() - new Date(last).getTime() > WAIT_DAYS * 86_400_000;
   return (
-    <section aria-labelledby="rate-title" className="rt-section flex flex-col gap-3 lg:sticky lg:top-24">
+    <section aria-labelledby="rate-title" className="rt-section rt-stick flex flex-col gap-3">
       <div>
         <h2 id="rate-title" className="text-lg font-semibold">
           {tr("قيّم الآن", "Rate now")}
