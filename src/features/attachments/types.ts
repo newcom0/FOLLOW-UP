@@ -1,7 +1,7 @@
 // The data shapes of file attachments, shared by the real API, the demo backend and the pages.
 
-/** What a file is attached to. Bugs and chat messages will be added here later (the brief). */
-export type OwnerType = "task" | "project" | "bug" | "message" | "note";
+/** What a file is attached to. `comment`: a task comment or reply (19 December 2026: "make it we can put pics in the task comments too"). */
+export type OwnerType = "task" | "project" | "bug" | "message" | "note" | "comment";
 
 export interface AttachmentOwner {
   type: OwnerType;

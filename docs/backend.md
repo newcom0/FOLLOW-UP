@@ -830,22 +830,22 @@ with it").** A monitoring note or a request to the CEO (section 7, `MonitorNote`
 **Removing** (`DELETE /attachments/:id`): the person who uploaded it, the project's PM, or the `ceo` (403 otherwise). Log
 `attachment_removed` (`from`: the name). The history keeps the name even after the file is gone.
 
-**Pictures and files in task comments (NEW, 19 December 2026, Yasser: "make it we can put pics in the task comments
-too").** Today a comment is text only, and the attachments service has no owner type for it. Please add the owner type
-**`comment`**, like `message` and `note`:
+**Pictures and files in task comments (19 December 2026, Yasser: "make it we can put pics in the task comments
+too"). Done on the server the same day (backend commit a809c16), and used by the site.** The owner type **`comment`**,
+like `message` and `note`:
 - `GET /comments/:id/attachments` and `POST /comments/:id/attachments` (multipart, one field `file`): the same types and
   sizes as task files (above), at most **10** per comment. `DELETE /attachments/:id` as it is.
 - **See:** whoever can see the comment's task; anyone else → 404. **Add:** only the comment's writer (403 otherwise),
   while the comment is not deleted. The site posts the comment first, then uploads each file to it, like a chat message.
-  A comment may be sent with files and no text: allow an empty `body` on `POST /tasks/:id/comments` **only** when the
-  site uploads files right after (simplest: keep `body` required, and the site sends a short "📎" when there is no text;
-  tell us which you prefer).
+  A comment may be sent with files and no text: `body` stays required, and the site sends **"📎"** as its text (it
+  doesn't show that text under the comment).
 - **Remove:** the person who uploaded it, the project's PM or the `ceo`, like task files.
-- **On the comment itself (nice to have):** `attachments: Attachment[]` on each `TaskComment` in
-  `GET /tasks/:id/comments`, like chat messages, so the site does not ask once per comment.
+- **On the comment itself:** `attachments: Attachment[]` on each `TaskComment` in `GET /tasks/:id/comments`, like
+  chat messages. The site uses it; when it is missing, it asks `GET /comments/:id/attachments` for that comment.
 - **When a comment is deleted** (or kept as `deleted` because it has replies), its files go too.
 - No history line of their own (the comment is already in the history).
-Until this is live the site keeps comments as text; the attachments code is ready on the site (`AttachmentOwner`).
+On the site: the comment and reply boxes take up to 10 files (the button, a drop on the box, or Ctrl+V); pictures show
+under the comment, open in the viewer and can be copied.
 
 **File names as they were written (19 December 2026, TSK-1146).** A file sent from a phone showed in the list as
 `%D8%AA%D9%82%D9%8A…` instead of its Arabic name: the name reached the server percent-encoded and was saved that way.
