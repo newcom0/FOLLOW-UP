@@ -4658,3 +4658,146 @@ html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
     overflow: visible;
   }
 }
+
+/* ── A project opened in the projects' galaxy (features/tasks/components/project-orbit-stage.tsx) ───────────────
+   Pressing a project's moon dives into it, like pressing a planet: the sky grows round the moon and fades back, and
+   the project's orbit comes out of that point. Closing it comes back out. */
+/* The sky's two layers clip what is scaled inside them (contain: paint), so the zoom never makes the page scroll. */
+.galaxy-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  contain: paint;
+}
+.galaxy-links {
+  contain: paint;
+}
+.galaxy-canvas > canvas,
+.galaxy-links > nav {
+  transform-origin: var(--gx-zx, 50%) var(--gx-zy, 40%);
+  transition: transform 0.6s cubic-bezier(0.22, 0.7, 0.18, 1);
+}
+html[data-gx-dive] .galaxy-canvas > canvas,
+html[data-gx-dive] .galaxy-links > nav {
+  transform: scale(2.6);
+  transition-duration: 0.8s;
+}
+html[data-gx-dive] .galaxy-canvas {
+  opacity: 0.13;
+  transition-duration: 0.8s;
+}
+/* Inside the project, the planets' and moons' names have gone past the camera: only the sky's glow stays. */
+html[data-gx-dive] .galaxy-links {
+  opacity: 0;
+}
+html[data-gx-dive] .galaxy-links * {
+  pointer-events: none !important;
+}
+
+.pos {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-block-end: 2rem;
+  animation: pos-in 0.7s 0.22s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+@keyframes pos-in {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pos-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.9rem 1.5rem;
+}
+.pos-name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+.pos-name h1 {
+  font-size: clamp(1.35rem, 1.1rem + 1vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+.pos-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pos-back {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-end: 0.35rem;
+  padding-inline: 0.85rem;
+  border-radius: 9999px;
+  font-size: 13px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+  transition:
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.pos-back:hover,
+.pos-back:focus-visible {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.pos-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pos-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
+}
+.pos-seg button {
+  min-height: 2.15rem;
+  padding-inline: 0.85rem;
+  border-radius: 9999px;
+  font-size: 13px;
+  color: var(--muted);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.pos-seg button:hover {
+  color: var(--text);
+}
+.pos-seg button.is-on {
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-canvas > canvas,
+  .galaxy-links > nav {
+    transition: none;
+  }
+  .pos {
+    animation: none;
+  }
+}

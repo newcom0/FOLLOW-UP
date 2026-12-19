@@ -31,4 +31,4 @@ export { Pager } from "./pager";
 export { GalaxyBackdrop, GalaxySky, galaxyArea, type GalaxyItem, type GalaxyStage } from "./galaxy/galaxy-sky";
 export { TunnelSky } from "./galaxy/tunnel-sky";
 export { useGalaxyFlat } from "./galaxy/flat";
-export { useGalaxyMoons, useMoons, type GalaxyMoon, type GalaxyMoons, type MoonCard, type MoonLook, type MoonTone } from "./galaxy/moons";
+export { pickMoon, useGalaxyMoons, useMoonPick, useMoons, type GalaxyMoon, type MoonSpot, type GalaxyMoons, type MoonCard, type MoonLook, type MoonTone } from "./galaxy/moons";

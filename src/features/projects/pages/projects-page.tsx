@@ -6,7 +6,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons, useMoonPick, type MoonSpot } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
@@ -32,7 +32,16 @@ const fits = (p: ProjectSummary, show: Show) =>
  * The projects this person may see (the server decides which), as cards. Above them, a choice by state and "needs a
  * decision" (late or blocked tasks), kept in the address so the dashboard's numbers open the list already chosen.
  */
-export function ProjectsPage() {
+export function ProjectsPage({
+  open,
+}: {
+  /**
+   * A project pressed (its moon, or its card on a phone) opens here instead of going to its page (Yasser, 19 December
+   * 2026: "don't open it up, make it like I pressed on a planet, but open this orb and tasks"): the tasks feature's
+   * orbit, given through app/. `from` is where the moon was on the screen, for the zoom.
+   */
+  open?: (id: number, from: MoonSpot | undefined, close: () => void) => React.ReactNode;
+} = {}) {
   const { tr, lang, pct, day } = useFmt();
   const [show, setShow] = useQueryParam<Show>("show", "", SHOWS);
   const completedView = show === "done";
@@ -42,6 +51,16 @@ export function ProjectsPage() {
   const may = useMay();
   const projects = useLoad(() => Promise.all([projectsApi.projects(), authApi.users()]));
   const [creating, setCreating] = useState(false);
+  // The project open on the page (?project=3), so Back closes it and a link or a refresh opens it again.
+  const [openParam, setOpenParam] = useQueryParam<string>("project", "");
+  const openId = open ? Number(openParam) || 0 : 0;
+  const [from, setFrom] = useState<MoonSpot>();
+  const pick = (id: number, at?: MoonSpot) => {
+    setFrom(at);
+    setOpenParam(String(id));
+  };
+  const close = () => setOpenParam("");
+  useMoonPick(open ? (key, at) => pick(Number(key), at) : null);
   const all = projects.data?.[0] ?? [];
   const completed = all.filter((p) => p.state === "done").length;
   const shown = all.filter((p) => fits(p, show));
@@ -51,7 +70,7 @@ export function ProjectsPage() {
   const sky = all.length > 0;
   useGalaxyMoons(
     projects.data
-      ? { label: completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"), fill: sky, moons: projectMoons(shown, projects.data[1], { tr, lang, pct, day }, todayIso()) }
+      ? { label: completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"), fill: sky, pick: !!open, moons: projectMoons(shown, projects.data[1], { tr, lang, pct, day }, todayIso()) }
       : null,
   );
   const CHOICES: { key: Show; label: string }[] = [
@@ -59,6 +78,14 @@ export function ProjectsPage() {
     ...(["active", "paused"] as const).map((k) => ({ key: k as Show, label: tr(PROJECT_STATE[k].ar, PROJECT_STATE[k].en) })),
     { key: "attention", label: tr("تحتاج إلى قرار", "Need a decision") },
   ];
+
+  // A project is open: its orbit is the page (the galaxy behind it has zoomed into its moon).
+  if (open && openId)
+    return (
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col">
+        {open(openId, from, close)}
+      </div>
+    );
 
   return (
     <div className={cn("mx-auto flex w-full max-w-[1400px] flex-col gap-5", sky && "sky-page")}>
@@ -184,7 +211,7 @@ export function ProjectsPage() {
           <ul className="sky-only-phone grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {shown.map((p) => (
               <li key={p.id} className="flex">
-                <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} />
+                <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} onOpen={open ? (at) => pick(p.id, at) : undefined} />
               </li>
             ))}
           </ul>

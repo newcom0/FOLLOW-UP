@@ -74,3 +74,17 @@ test("grouped by person, each card is someone with their tasks", async ({ page }
   await card(page, "سارة علي").click();
   await expect(page.getByRole("list", { name: "مهام سارة علي" }).getByRole("button")).not.toHaveCount(0);
 });
+
+test("pressing a project in the projects' galaxy opens its orbit there; Back and «All projects» return to the projects", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.getByRole("link", { name: /تطبيق المبيعات/ }).first().click();
+  await expect(page).toHaveURL(/\/\?project=2$/);
+  await expect(page.getByRole("heading", { level: 1, name: "تطبيق المبيعات" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "مجموعات المهام" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "تطبيق المبيعات" })).toHaveCount(0);
+  await page.goForward();
+  await page.getByRole("button", { name: "كل المشاريع" }).click();
+  await expect(page).toHaveURL(/localhost:\d+\/$/);
+  await expect(page.getByRole("button", { name: "مشروع جديد" })).toBeVisible();
+});

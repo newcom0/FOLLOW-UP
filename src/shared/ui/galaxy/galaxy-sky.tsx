@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { cn } from "@/shared/lib/utils";
 import type { Rgb, Sky, SkyColors, SkyNode, SkyView } from "./scene";
 import { FlatDisc, toneOf, useGalaxyFlat } from "./flat";
-import { useMoons, type MoonCard } from "./moons";
+import { pickMoon, useMoons, type MoonCard } from "./moons";
 import { avatarClass } from "../tones";
 
 const CANVAS = "pointer-events-none fixed inset-0 -z-10 block h-dvh w-screen print:hidden";
@@ -546,6 +546,11 @@ export function GalaxySky({
                     moonLinks.current[j] = el;
                   }}
                   href={m.href}
+                  onClick={(e) => {
+                    if (!moons.pick || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    const box = e.currentTarget.getBoundingClientRect();
+                    if (pickMoon(m.key, { x: box.left + box.width / 2, y: box.top + box.height / 2 })) e.preventDefault();
+                  }}
                   onMouseEnter={() => setHover(items.length + j)}
                   onMouseLeave={() => setHover((h) => (h === items.length + j ? -1 : h))}
                   onFocus={() => setHover(items.length + j)}

@@ -5,7 +5,7 @@
 // Chat). The page says which (useGalaxyMoons); the galaxy draws them, joined to the page's planet, and puts a link on
 // each one (GalaxySky). Only one page's moons at a time: the page on screen.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 export interface GalaxyMoon {
   key: string;
@@ -72,6 +72,18 @@ export interface GalaxyMoons {
   hero?: boolean;
   /** On a "free" stage: the room the page keeps for itself (CSS px from its start side, its end side, the top and the bottom). */
   reserve?: { start: number; end: number; top: number; bottom?: number };
+  /**
+   * A press on a moon opens it on the page itself (useMoonPick) instead of going to its address: the projects, whose
+   * press zooms into the project and opens its orbit there (Yasser, 19 December 2026: "don't open it up, make it like I
+   * pressed on a planet, but open this orb and tasks"). Its address still opens in a new tab (Ctrl or the middle button).
+   */
+  pick?: boolean;
+}
+
+/** Where a pressed moon was on the screen (CSS px): the zoom goes into it. */
+export interface MoonSpot {
+  x: number;
+  y: number;
 }
 
 let current: GalaxyMoons | null = null;
@@ -110,4 +122,30 @@ export function useGalaxyMoons(value: GalaxyMoons | null) {
     },
     [],
   );
+}
+
+let picker: ((key: string, at: MoonSpot) => void) | null = null;
+
+/** The galaxy says which moon was pressed (only for moons with `pick`). */
+export function pickMoon(key: string, at: MoonSpot): boolean {
+  if (!picker) return false;
+  picker(key, at);
+  return true;
+}
+
+/** The page on screen hears which of its moons was pressed. */
+export function useMoonPick(onPick: ((key: string, at: MoonSpot) => void) | null) {
+  const ref = useRef(onPick);
+  useEffect(() => {
+    ref.current = onPick;
+  });
+  const on = !!onPick;
+  useEffect(() => {
+    if (!on) return;
+    const mine = (key: string, at: MoonSpot) => ref.current?.(key, at);
+    picker = mine;
+    return () => {
+      if (picker === mine) picker = null;
+    };
+  }, [on]);
 }
