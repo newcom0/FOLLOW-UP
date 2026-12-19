@@ -4276,6 +4276,9 @@ html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
     0 0 0 5px var(--accent);
 }
 .ob-task-title {
+  /* Next to its dot whatever its language (an English title in Arabic would otherwise run to the far side). */
+  justify-self: start;
+  max-inline-size: 100%;
   overflow: hidden;
   font-size: 13px;
   font-weight: 500;
@@ -4634,6 +4637,14 @@ html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
   }
   .ob-task-title {
     max-inline-size: 220px;
+  }
+  /* One line of chips, so a row never grows into the next one (the last chips are cut rather than wrapped). */
+  .ob-task-chips {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .ob-task-chips > * {
+    flex-shrink: 0;
   }
   .ob-none {
     position: absolute;

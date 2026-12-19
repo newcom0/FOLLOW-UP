@@ -25,10 +25,12 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn, daysBetween } from "@/shared/lib/utils";
 import { Avatar, PRIORITY } from "@/shared/ui";
 import { arcPoints, arcRange, cardCenters, curve, ORBIT, ORBIT_PAGE, pages, stageHeight } from "../orbit-layout";
-import { canMoveTask, latestFirst, movedAt, openDependencies, statusOf } from "../rules";
+import { canMoveTask, latestFirst, movedAt, openDependencies, statusOf, urgentFirst } from "../rules";
 import type { Task } from "../types";
 import { HelperFaces } from "./helper-faces";
 import { groupTasks, type ListGroup, type TaskGroup } from "./task-list";
+
+const isClosed = (tone?: StatusTone) => tone === "done" || tone === "cancelled";
 
 const TONE_ICON: Record<StatusTone, LucideIcon> = {
   new: CircleDashed,
@@ -50,7 +52,7 @@ const TONE_ICON: Record<StatusTone, LucideIcon> = {
  * with the chosen item's details, a big number, a grid of four facts and an input at the bottom. Here:
  * - the orb is the project (its progress round it, its name written on its ring);
  * - the cards are its tasks' groups (by status, person or phase, like the list), each with its count;
- * - the arc is the chosen group's tasks (paged, 12 at a time), each with its priority, code, due day and person;
+ * - the arc is the chosen group's tasks (paged, 10 at a time), each with its priority, code, due day and person;
  * - the panel is the chosen task (its status, the move menu, sub-tasks as a bar, four facts, Open) or, with none
  *   chosen, the group (its share of the project and what in it needs a decision);
  * - the input at the bottom adds a task (the same window as "New task").
@@ -92,7 +94,8 @@ export function TaskOrbit({
   const firstKey = (groups.find((g) => g.tone === "progress" && g.tasks.length) ?? groups.find((g) => g.tasks.length && !g.finished) ?? groups[0])?.key;
   const [chosenKey, setChosenKey] = useState<string | undefined>(undefined);
   const chosen = groups.find((g) => g.key === chosenKey) ?? groups.find((g) => g.key === firstKey);
-  const list = chosen ? (chosen.finished ? latestFirst(chosen.tasks) : chosen.tasks) : [];
+  // Finished work: the latest first; open work: the late, then the most important, then the nearest due.
+  const list = chosen ? (chosen.finished ? latestFirst(chosen.tasks) : urgentFirst(chosen.tasks, today, (t) => isClosed(statusOf(project, t.status)?.tone))) : [];
   const [page, setPage] = useState(0);
   const [taskId, setTaskId] = useState<number | null>(null);
   const task = list.find((t) => t.id === taskId);

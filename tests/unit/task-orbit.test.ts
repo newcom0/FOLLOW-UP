@@ -42,7 +42,13 @@ describe("orbit layout", () => {
     expect(x0).toBe(ORBIT.cardX + ORBIT.cardW + ORBIT.arcGap);
     expect(x1 + ORBIT.label).toBeLessThanOrEqual(900);
     expect(arcRange(300).x1).toBe(x0 + 40);
-    expect(arcRange(3000).x1).toBe(x0 + 420);
+    expect(arcRange(3000).x1).toBe(x0 + 150);
+  });
+
+  it("spaces the tasks evenly, a title and its chips apart", () => {
+    const pts = arcPoints(7, 560, 500, 650);
+    const gaps = pts.slice(1).map((p, i) => p.y - pts[i].y);
+    for (const g of gaps) expect(Math.abs(g - ORBIT.step)).toBeLessThanOrEqual(1);
   });
 
   it("draws curves that leave and arrive level", () => {

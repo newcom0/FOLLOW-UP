@@ -8,7 +8,7 @@ export interface Pt {
 }
 
 /** How many tasks the arc shows at once (the rest are on the next pages). */
-export const ORBIT_PAGE = 12;
+export const ORBIT_PAGE = 10;
 
 /** The fixed parts along the stage, from its start side. */
 export const ORBIT = {
@@ -21,6 +21,8 @@ export const ORBIT = {
   arcGap: 84,
   /** Room the label of a task needs after its dot. */
   label: 236,
+  /** The height between two tasks on the arc: a title and its line of chips. */
+  step: 50,
 };
 
 /** The stage's height for `groups` cards: at least 560 px, taller when the cards need it. */
@@ -43,7 +45,8 @@ export function cardCenters(n: number, h: number): number[] {
 export function arcPoints(n: number, h: number, x0: number, x1: number, pad = 34): Pt[] {
   if (n <= 0) return [];
   const mid = h / 2;
-  const span = Math.min(h / 2 - pad, n === 1 ? 0 : Math.max(60, (n - 1) * 23));
+  // The same step between every two tasks (room for a title and its chips), the column centred on the stage.
+  const span = Math.min(h / 2 - pad, n === 1 ? 0 : Math.max(24, ((n - 1) * ORBIT.step) / 2));
   return Array.from({ length: n }, (_, i) => {
     const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
     const y = mid + t * span;
@@ -56,7 +59,8 @@ export function arcPoints(n: number, h: number, x0: number, x1: number, pad = 34
 /** Where the tasks' arc reaches on a stage `w` wide: as far as leaves room for the labels, never before its start. */
 export function arcRange(w: number) {
   const x0 = ORBIT.cardX + ORBIT.cardW + ORBIT.arcGap;
-  const x1 = Math.max(x0 + 40, Math.min(x0 + 420, w - ORBIT.label - 16));
+  // A gentle bow (at most 150 px out), so the labels stay in one tidy column instead of scattering sideways.
+  const x1 = Math.max(x0 + 40, Math.min(x0 + 150, w - ORBIT.label - 16));
   return { x0, x1 };
 }
 

@@ -271,3 +271,25 @@ export function makesLoop(taskId: number, dependsOn: number[], all: Pick<Task, "
   }
   return false;
 }
+
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
+
+/**
+ * The order of the tasks on the project's orbit (Yasser, 19 December 2026: "make them better sorted"): open work before
+ * finished work (when a group mixes them, by person or phase); then the late ones
+ * first (the longest late at the top), then by priority, high first, then the nearest due day (none last), then by
+ * code, so the same tasks always sit in the same places.
+ */
+export function urgentFirst<T extends Pick<Task, "priority" | "due" | "code">>(list: T[], day: string, done: (t: T) => boolean = () => false): T[] {
+  // Dates as plain text (YYYY-MM-DD) compare in time order; "~" sorts after every digit, so "none" goes last.
+  const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+  const lateKey = (t: T) => (t.due && t.due < day && !done(t) ? t.due : "~");
+  return list.slice().sort(
+    (a, b) =>
+      Number(done(a)) - Number(done(b)) ||
+      cmp(lateKey(a), lateKey(b)) ||
+      PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+      cmp(a.due ?? "~", b.due ?? "~") ||
+      a.code.localeCompare(b.code, "en", { numeric: true }),
+  );
+}
