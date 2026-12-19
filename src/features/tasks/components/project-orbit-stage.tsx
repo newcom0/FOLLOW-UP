@@ -126,6 +126,8 @@ function Stage({
   const trackKeys = ["", String(NO_EPIC), ...(epics ?? []).map((e) => String(e.id))];
   const [track, setTrack] = useQueryParam("track", "", trackKeys);
   const [adding, setAdding] = useState(false);
+  // The task opened whole in the edit window from a track (every field: title, people, dates, phase, track…).
+  const [editing, setEditing] = useState<Task | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [addEpic, setAddEpic] = useState<number | undefined>(undefined);
   const [epicForm, setEpicForm] = useState<{ epic?: Epic } | null>(null);
@@ -214,6 +216,8 @@ function Stage({
             onBack={() => setTrack("")}
             onEdit={mayEpics ? (epic) => setEpicForm({ epic }) : undefined}
             onAddTask={mayAdd ? (key) => add("", key === NO_EPIC ? undefined : key) : undefined}
+            onEditTask={setEditing}
+            onMove={move}
             onChanged={reload}
           />
         ) : (
@@ -265,6 +269,22 @@ function Stage({
         epics={epics ?? undefined}
         epicId={addEpic}
       />
+      {editing && (
+        <TaskForm
+          key={`edit-${editing.id}`}
+          open
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            reload();
+          }}
+          project={project}
+          members={users}
+          sprints={sprints}
+          task={editing}
+          epics={epics ?? undefined}
+        />
+      )}
     </section>
   );
 }

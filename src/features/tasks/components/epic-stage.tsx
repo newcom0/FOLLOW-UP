@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Pencil, Plus } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCheck, ChevronLeft, ChevronRight, ExternalLink, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Project } from "@/features/projects";
@@ -8,7 +8,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, AvatarStack, StatusPill } from "@/shared/ui";
 import { EPIC_TASK_PAGE, epicColor, epicStats, NO_EPIC, ratioArc, ringSpots, stepsOf, tasksOf } from "../epics";
-import { statusOf, urgentFirst } from "../rules";
+import { canEditTask, planMove, statusOf, urgentFirst } from "../rules";
 import type { Epic, Subtask, Task } from "../types";
 import { Ring } from "./epic-sky";
 import { Subtasks } from "./subtasks";
@@ -34,6 +34,8 @@ export function EpicStage({
   onBack,
   onEdit,
   onAddTask,
+  onEditTask,
+  onMove,
   onChanged,
 }: {
   /** The track's id, or NO_EPIC for the tasks in none. */
@@ -49,6 +51,10 @@ export function EpicStage({
   onBack: () => void;
   onEdit?: (epic: Epic) => void;
   onAddTask?: (epicKey: number) => void;
+  /** Opens the whole task in the edit window (every field), for those who may edit it. */
+  onEditTask?: (task: Task) => void;
+  /** Moves a task (useMoveTask: the same approval rules as the board). Used to complete a task whose steps are all done. */
+  onMove?: (task: Task, to: string) => void;
   onChanged: () => void;
 }) {
   const { tr, lang, num, pct, day } = useFmt();
@@ -254,7 +260,7 @@ export function EpicStage({
 
         <aside className="ob-panel ep-panel" aria-live="polite" key={chosen ? `t${chosen.id}` : `e${epicKey}`} style={{ "--lane": chosen ? `var(--st-${toneOf(chosen) ?? "todo"}-ink)` : color } as React.CSSProperties}>
           {chosen ? (
-            <TaskSide task={chosen} project={project} user={user} users={users} subtasks={subtasks} today={today} onChanged={onChanged} />
+            <TaskSide task={chosen} project={project} user={user} users={users} subtasks={subtasks} today={today} onChanged={onChanged} onEdit={onEditTask} onMove={onMove} />
           ) : (
             <>
               <p className="ob-kicker">
@@ -341,11 +347,17 @@ export function EpicStage({
 }
 
 /** The chosen task in the panel: where it stands, its person and day, its full page, and its sub-tasks. */
-function TaskSide({ task, project, user, users, subtasks, today, onChanged }: { task: Task; project: Project; user: User; users: User[]; subtasks: Subtask[] | null; today: string; onChanged: () => void }) {
+function TaskSide({ task, project, user, users, subtasks, today, onChanged, onEdit, onMove }: { task: Task; project: Project; user: User; users: User[]; subtasks: Subtask[] | null; today: string; onChanged: () => void; onEdit?: (task: Task) => void; onMove?: (task: Task, to: string) => void }) {
   const { tr, lang, day } = useFmt();
   const st = statusOf(project, task.status);
   const who = task.assignee_id ? users.find((u) => u.id === task.assignee_id) : undefined;
   const late = st?.tone !== "done" && st?.tone !== "cancelled" && !!task.due && task.due < today;
+  // Every step ticked and the task still open: offer to complete it (Yasser, 19 December 2026). The same move as the
+  // board, so someone who may not finish it alone sends it for approval instead.
+  const doneKey = project.statuses.find((x) => x.tone === "done")?.key;
+  const allSteps = task.subtasks_total > 0 && task.subtasks_done >= task.subtasks_total;
+  const plan = doneKey && allSteps && st?.tone !== "done" && st?.tone !== "cancelled" ? planMove(user, project, task, doneKey) : null;
+  const waiting = !!doneKey && task.approval?.state === "pending" && task.approval.to === doneKey;
   return (
     <>
       <p className="ob-kicker">
@@ -381,10 +393,32 @@ function TaskSide({ task, project, user, users, subtasks, today, onChanged }: { 
       ) : (
         task.subtasks_total > 0 && <p className="text-sm text-muted num">{tr(`المهام الفرعية: ${task.subtasks_done}/${task.subtasks_total}`, `Sub-tasks: ${task.subtasks_done}/${task.subtasks_total}`)}</p>
       )}
-      <Link href={`/tasks/${task.id}`} className="ob-open ep-open">
-        <ExternalLink size={14} aria-hidden="true" />
-        {tr("افتح صفحة المهمة", "Open the task's page")}
-      </Link>
+      {onMove && doneKey && (plan === "move" || plan === "request_approval" || (allSteps && waiting)) && (
+        <div className="ep-finish" role="status">
+          <CheckCheck size={18} aria-hidden="true" />
+          <p>
+            <b>{tr("أُنجزت كل المهام الفرعية", "Every sub-task is done")}</b>
+            {waiting ? tr("بانتظار اعتماد الإكمال.", "Waiting for approval to complete.") : tr("هل انتهت المهمة؟", "Is the task finished?")}
+          </p>
+          {!waiting && (
+            <button type="button" className="ep-finish-btn" onClick={() => onMove(task, doneKey)}>
+              {plan === "request_approval" ? tr("اطلب اعتماد الإكمال", "Ask to complete") : tr("اجعلها مكتملة", "Mark complete")}
+            </button>
+          )}
+        </div>
+      )}
+      <div className="ep-task-actions">
+        {onEdit && canEditTask(user, project, task) && (
+          <button type="button" className="ep-edit-task" onClick={() => onEdit(task)}>
+            <Pencil size={14} aria-hidden="true" />
+            {tr("عرض كامل وتعديل", "Full view and edit")}
+          </button>
+        )}
+        <Link href={`/tasks/${task.id}`} className="ob-open ep-open">
+          <ExternalLink size={14} aria-hidden="true" />
+          {tr("افتح صفحة المهمة", "Open the task's page")}
+        </Link>
+      </div>
     </>
   );
 }
