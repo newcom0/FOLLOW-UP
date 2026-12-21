@@ -39,8 +39,12 @@ export const BOOT_SCRIPT = `(function () {
     if (th && moved[th]) { th = moved[th]; localStorage.setItem("${PALETTE_KEY}", th); }
     if (th === "amber" || th === "crimson" || th === "blueprint" || th === "dune" || th === "abyss" || th === "neon" || th === "onyx" || th === "aurora") d.setAttribute("data-theme", th);
     var p = location.pathname;
+    var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
+    // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same
+    // address RequireAuth would send to, only about 1.3 MB sooner).
+    if (!signedIn && p !== "/login" && p !== "/login/" && p !== "/offline.html") { location.replace("/login?next=" + encodeURIComponent(p)); return; }
     if (p === "/login" || p === "/login/") {
-      if (l === "en" || sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}")) d.setAttribute("data-hold", "");
+      if (l === "en" || signedIn) d.setAttribute("data-hold", "");
       else if (!sessionStorage.getItem("${INTRO_KEY}") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && document.visibilityState === "visible") {
         sessionStorage.setItem("${INTRO_KEY}", "1");
         d.classList.add("intro-play");

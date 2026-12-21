@@ -1829,7 +1829,8 @@ html.gx-turning * {
    the open one, and a small card with more while the mouse is on it. */
 .galaxy-planet.is-moon .galaxy-name {
   top: calc(100% + 6px);
-  max-width: 10.5rem;
+  /* --room: the space to the next moon on its line (galaxy-sky.tsx). */
+  max-width: min(10.5rem, var(--room, 10.5rem));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4101,8 +4102,9 @@ html[data-gx-flat] .galaxy-flat {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 html[data-gx-flat] .galaxy-flat svg {
-  inline-size: calc(var(--r, 16px) * 0.9);
-  block-size: calc(var(--r, 16px) * 0.9);
+  /* One icon size on every circle, a little smaller only on the small ones (a page waiting at the side). */
+  inline-size: clamp(12px, calc(var(--r, 16px) * 0.9), 22px);
+  block-size: clamp(12px, calc(var(--r, 16px) * 0.9), 22px);
 }
 /* The company (the sun) in the middle: the ink colour, so it reads as the centre and not one more page. */
 html[data-gx-flat] .galaxy-planet[data-sun] .galaxy-flat {
@@ -4131,8 +4133,8 @@ html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat {
   inset: 4px;
 }
 html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
-  inline-size: calc(var(--r, 16px) * 0.7);
-  block-size: calc(var(--r, 16px) * 0.7);
+  inline-size: clamp(12px, calc(var(--r, 16px) * 0.7), 18px);
+  block-size: clamp(12px, calc(var(--r, 16px) * 0.7), 18px);
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-gx-flat] .galaxy-flat,
@@ -6554,4 +6556,50 @@ html[data-galaxy-map="closed"]:is([data-theme="neon"], [data-theme="abyss"]) bod
 .galaxy-arrive.is-landing h1,
 .galaxy-arrive.is-landing .hero-in {
   animation: none;
+}
+
+/* 2D (data-gx-flat): the round balls of a project, its tracks and tasks, the chat's servers and the small sun at the
+   edge are flat filled circles too, like the map's (Yasser, 21 December 2026: "in 2D… some bugs and mistakes in each
+   planet or page"): no light spot, no glow, one thin ring. */
+html[data-gx-flat] .ob-orb-core {
+  background: var(--accent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+html[data-gx-flat] .ep-core-ball {
+  background: var(--ep, var(--accent));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--ep, var(--accent)) 18%, transparent);
+}
+html[data-gx-flat] .ep-ball > i {
+  background: var(--ep);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--ep) 18%, transparent);
+}
+html[data-gx-flat] :is(.ep-planet:hover, .ep-planet:focus-visible) .ep-ball > i {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #fff 30%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--ep) 32%, transparent);
+}
+html[data-gx-flat] .ep-body.is-loose .ep-ball > i {
+  background: var(--card-2);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 50%, transparent);
+}
+html[data-gx-flat] .ep-body.is-task .ep-ball > i.is-high {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--danger) 30%, transparent);
+}
+html[data-gx-flat] .server-star-orb {
+  background: color-mix(in srgb, var(--brand-c) 45%, var(--bg));
+}
+html[data-gx-flat] .server-star-orb.is-home {
+  background: var(--accent);
+}
+/* The small sun at the edge is its flat circle with the company icon; the glowing ball would cover the icon. */
+html[data-gx-flat] .galaxy-planet[data-edge="true"]::after {
+  display: none;
 }

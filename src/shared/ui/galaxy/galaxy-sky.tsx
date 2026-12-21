@@ -191,7 +191,9 @@ export function GalaxySky({
     () => false,
   );
   const allMoons = useMoons();
-  const moons = wideSky ? allMoons : null;
+  // A page with no planet of its own on this person's map (Quick actions for a project manager) shows no moons: they
+  // would hang off the sun, on top of the pages' planets and their names.
+  const moons = wideSky && items.some((it) => it.key === activeKey) ? allMoons : null;
   const moonLinks = useRef<(HTMLElement | null)[]>([]);
   const moonsRef = useRef(moons);
   const [hover, setHover] = useState(-1);
@@ -244,7 +246,10 @@ export function GalaxySky({
   
       // A link moves only when its planet has moved at least 2 px: the slow idle sway leaves the buttons still (easier
       // to press, and steady for tests), while flights and turns still carry them along.
-      const place = (a: HTMLElement, x: number, y: number, r: number) => {
+      // In 2D a circle is no nearer or further: its size stays within one small range whatever the camera does (the
+      // 3D depth made one circle 192 px and its neighbour 28 px), the sun a little bigger than a page.
+      const place = (a: HTMLElement, x: number, y: number, r: number, most = 30) => {
+        if (document.documentElement.hasAttribute("data-gx-flat")) r = Math.min(r, most);
         const px = Number(a.dataset.px), py = Number(a.dataset.py), pr = Number(a.dataset.pr);
         if (a.dataset.px && Math.abs(px - x) < 2 && Math.abs(py - y) < 2 && Math.abs(pr - r) < 2) return;
         a.dataset.px = String(x);
@@ -293,7 +298,7 @@ export function GalaxySky({
             }
           }
           const show = edge || (front && inArea) || (k === 0 && front && !whole);
-          place(a, x, y, r);
+          place(a, x, y, r, k === 0 ? 34 : 30);
           stack(a, edge ? 1 : pl[k * 4 + 3]);
           a.dataset.show = show ? "true" : "false";
           if (k === 0) a.dataset.edge = edge ? "true" : "false";
@@ -307,7 +312,7 @@ export function GalaxySky({
             return;
           }
           const x = Math.round(pl[k * 4]), y = Math.round(pl[k * 4 + 1]), r = Math.round(Math.max(14, pl[k * 4 + 2] + 4));
-          place(a, x, y, r);
+          place(a, x, y, r, 28);
           // Near the top of the screen its card opens under it instead.
           const flip = y < 400 ? "true" : "false";
           if (a.dataset.flip !== flip) a.dataset.flip = flip;
@@ -315,6 +320,19 @@ export function GalaxySky({
           // mouse above its neighbours.
           stack(a, pl[k * 4 + 3], 200 + (a.matches(":hover") ? 100 : 0));
           a.dataset.show = pl[k * 4 + 3] > 0 && !whole ? "true" : "false";
+        });
+        // Each moon's name gets the room up to its nearest neighbour on about the same line, so two names never run
+        // into each other (Ali's inbox: two notes side by side). The full name is in the card and the page.
+        const spots = moonLinks.current.map((a, j) => (a && a.dataset.show === "true" ? [pl[(n + j) * 4], pl[(n + j) * 4 + 1]] : null));
+        moonLinks.current.forEach((a, j) => {
+          const me = spots[j];
+          if (!a || !me) return;
+          let gap = Infinity;
+          spots.forEach((o, i) => {
+            if (o && i !== j && Math.abs(o[1] - me[1]) < 40) gap = Math.min(gap, Math.abs(o[0] - me[0]));
+          });
+          const room = gap === Infinity ? "" : `${Math.round(Math.max(64, gap - 12))}px`;
+          if (a.style.getPropertyValue("--room") !== room) a.style.setProperty("--room", room);
         });
       };
   
@@ -416,6 +434,9 @@ export function GalaxySky({
       // The camera starts on the page you opened (no flight in: the page and its planets are there at once; Lighthouse
       // counts the largest text when it shows). Moving to another planet flies.
       sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !still.matches && movedRef.current);
+      // Still (2D, "reduce motion"): nothing draws by itself, so draw the page's view now. Before, a page with no small
+      // planets of its own (Reports, Audit, Admin, Inbox) kept the first frame: the whole map, over its table.
+      if (still.matches) drawStill();
   
       return () => {
         cancelAnimationFrame(raf);
@@ -487,7 +508,10 @@ export function GalaxySky({
 
   // The window changes size: the planet keeps its place beside the page.
   useEffect(() => {
-    const onResize = () => sky.current?.setView(viewFor(focusIndex, map, stage), false);
+    const onResize = () => {
+      sky.current?.setView(viewFor(focusIndex, map, stage), false);
+      if (reduced()) sky.current?.frame(performance.now(), true);
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [focusIndex, map, stage]);

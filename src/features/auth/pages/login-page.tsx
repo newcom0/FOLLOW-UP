@@ -58,8 +58,9 @@ export function LoginPage() {
   useEffect(() => {
     if (!session) return;
     const to = nextPage();
-    // Going to the home page: open on the galaxy map, to choose a planet.
-    if (to === "/") openMapFirst();
+    // Every sign-in opens on the galaxy map, to choose a planet (Yasser, 21 December 2026: "always when sign in make it
+    // show the main page"); the page it lands on (the dashboard for the CEO, or ?next=) waits under the map.
+    openMapFirst();
     router.replace(to);
   }, [session, router]);
 

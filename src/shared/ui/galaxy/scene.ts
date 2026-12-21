@@ -1114,7 +1114,9 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       // Behind an open page the hole steps far back (smaller and faint), so it never sits over the page's buttons and
       // words; on the map it comes forward again, big and bright.
       holeState.near += ((view.whole ? 1 : 0) - holeState.near) * (still ? 1 : 0.06);
-      holeU.uFade.value = 0.14 + 0.86 * holeState.near;
+      // In 2D it goes away behind a page altogether: there its faint ring read as a stray circle under the top bar.
+      holeU.uFade.value = flat ? holeState.near : 0.14 + 0.86 * holeState.near;
+      hole.visible = holeU.uFade.value > 0.01;
       const R = (phone ? Math.min(cssW, cssH) * 0.055 : Math.min(cssW, cssH) * 0.085) * (0.55 + 0.45 * holeState.near);
       // On the side away from the planets: the top left in Arabic, the top right in English.
       const rtl = document.documentElement.dir === "rtl";
