@@ -7,7 +7,7 @@ import { setLang, useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { setSession, useSession } from "@/shared/lib/session";
 import { useReleaseHold } from "@/shared/lib/started";
-import { Logo } from "@/shared/shell";
+import { Logo, playWelcomeNext } from "@/shared/shell";
 import { BRAND } from "@/shared/lib/brand";
 import { Avatar, Button, Field, GalaxyBackdrop, Input, errorText } from "@/shared/ui";
 import { InstallButton } from "@/shared/pwa";
@@ -61,6 +61,7 @@ export function LoginPage() {
     // Every sign-in opens on the galaxy map, to choose a planet (Yasser, 21 December 2026: "always when sign in make it
     // show the main page"); the page it lands on (the dashboard for the CEO, or ?next=) waits under the map.
     openMapFirst();
+    playWelcomeNext();
     router.replace(to);
   }, [session, router]);
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { menuLink } from "./helpers";
 
-test("each time the app opens, a welcome greets the person by name, never blocks a click, and is gone after a moment", async ({ page }) => {
+test("after signing in, a welcome greets the person by name, never blocks a click, and is gone after a moment", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /هدى ناصر/ }).click();
   const splash = page.locator(".welcome");

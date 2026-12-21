@@ -8,6 +8,17 @@ import { useSession, useUser } from "@/shared/lib/session";
 import { today } from "@/shared/lib/utils";
 
 const KEY = "p3.welcome";
+// Set by the sign-in page: the next signed-in page plays the splash (this tab only).
+const NEXT = "p3.welcome.next";
+
+/** The sign-in page asks for the splash on the page it opens next. */
+export function playWelcomeNext() {
+  try {
+    sessionStorage.setItem(NEXT, "1");
+  } catch {
+    // Storage turned off: no splash, the page opens as it is.
+  }
+}
 // The tunnel glides for EXIT_MS, then dives and the splash fades into the page (gone at SHOWN_MS).
 const EXIT_MS = 3200;
 const SHOWN_MS = 4000;
@@ -20,14 +31,15 @@ export function greeting(hour: number) {
 // Decided once per sign-in (React may run a start-up effect twice in development; the answer must not change).
 const decided = new Map<string, boolean>();
 /**
- * Should the splash show now? Yes the first time a signed-in page opens in this tab for this sign-in: in a new tab, a
- * new browser start, and after every sign-in (a new sign-in has a new token). Not on a reload of the same tab.
+ * Should the splash show now? Only right after signing in (Yasser, 21 December 2026, for speed: "splash only after
+ * sign-in"). A new tab or a reload opens the page at once: before, every new tab played four seconds of 3D first.
  */
 function opensNow(token: string) {
   if (!decided.has(token)) {
     let show = false;
     try {
-      show = sessionStorage.getItem(KEY) !== token && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      show = sessionStorage.getItem(NEXT) === "1" && sessionStorage.getItem(KEY) !== token && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      sessionStorage.removeItem(NEXT);
       sessionStorage.setItem(KEY, token);
     } catch {
       show = false;
@@ -41,8 +53,7 @@ function opensNow(token: string) {
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
- * The welcome splash: every time the app opens (a new tab or a new browser start) and after every sign-in (not on a
- * reload of the same tab). Since 17 December 2026 it is Yasser's tunnel (shared/ui/galaxy/tunnel.ts): the camera glides
+ * The welcome splash: right after every sign-in (since 21 December 2026; before, also in every new tab). Since 17 December 2026 it is Yasser's tunnel (shared/ui/galaxy/tunnel.ts): the camera glides
  * down a wormhole of light while the greeting rises out of its throat (good morning or good evening with the person's
  * first name, their job and the day, and «عيد ميلاد سعيد» on their birthday), a thin ring round it counting the
  * moment; then the camera dives and the splash fades into their page.

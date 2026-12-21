@@ -2,4 +2,5 @@
 export { AppFrame } from "./app-frame";
 export { MenuSwitch, type ProfileSlot } from "./account-menu";
 export { Logo } from "./logo";
+export { playWelcomeNext } from "./welcome-splash";
 export { BannerBar } from "./site-notices";

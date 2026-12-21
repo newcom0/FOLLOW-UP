@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const noop = () => () => {};
 
@@ -32,4 +32,22 @@ export function useReleaseHold() {
 export function BrowserOnly({ children }: { children: React.ReactNode }) {
   useReleaseHold();
   return useStarted() ? children : null;
+}
+
+/**
+ * Draws its children a moment after the page has shown (when the browser is idle, at most `wait` ms later). For parts
+ * nobody sees on arrival (alerts listening in the background, a celebration that may pop up, the install hint): drawn
+ * with the page, they made its first drawing longer and a slow phone waited for them (Lighthouse "blocking time").
+ */
+export function Later({ children, wait = 1500 }: { children: React.ReactNode; wait?: number }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(() => setReady(true), { timeout: wait });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(() => setReady(true), 200);
+    return () => window.clearTimeout(id);
+  }, [wait]);
+  return ready ? children : null;
 }

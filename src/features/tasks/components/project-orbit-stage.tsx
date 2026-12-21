@@ -207,7 +207,7 @@ function Stage({
               </button>
             ))}
           </div>
-          <ButtonLink href={`/projects/${project.id}?view=${project.uses_sprints ? "sprint" : "all"}`} variant="secondary" pill size="sm" data-guide="full-system">
+          <ButtonLink href={`/projects/${project.id}?view=${project.uses_sprints ? "sprint" : "all"}`} variant="secondary" pill size="sm">
             <LayoutGrid size={14} aria-hidden="true" />
             {tr("نظام المهام الكامل", "Full task system")}
           </ButtonLink>

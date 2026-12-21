@@ -149,7 +149,7 @@ export function ProjectsPage({
           />
         ) : (
           <>
-          <div data-guide="project-dock" className="sky-dock flex flex-wrap items-center gap-2">
+          <div className="sky-dock flex flex-wrap items-center gap-2">
           {completedView && (
             <button type="button" onClick={() => setShow("")} className="hidden h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] text-muted transition-colors hover:border-accent hover:text-text md:inline-flex">
               <ArrowRight size={14} aria-hidden="true" className="ltr:rotate-180" />
@@ -157,7 +157,7 @@ export function ProjectsPage({
             </button>
           )}
           {!completedView && (
-          <div role="group" data-guide="project-filter" aria-label={tr("عرض المشاريع", "Show projects")} className="flex flex-wrap gap-2 md:contents">
+          <div role="group" aria-label={tr("عرض المشاريع", "Show projects")} className="flex flex-wrap gap-2 md:contents">
             {CHOICES.map((c) => {
               const n = all.filter((p) => fits(p, c.key)).length;
               if (c.key && !n && show !== c.key) return null;

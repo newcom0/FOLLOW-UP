@@ -35,7 +35,7 @@ export function HistoryButtons({ className }: { className?: string }) {
 
   const button = "flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-chip hover:text-text disabled:pointer-events-none disabled:opacity-35";
   return (
-    <div role="group" dir="ltr" data-guide="history" aria-label={tr("التنقّل بين الصفحات", "Page history")} className={cn("flex items-center", className)}>
+    <div role="group" dir="ltr" aria-label={tr("التنقّل بين الصفحات", "Page history")} className={cn("flex items-center", className)}>
       <button type="button" onClick={() => window.history.back()} disabled={!can.back} aria-label={tr("رجوع", "Back")} title={tr("رجوع (Alt+←)", "Back (Alt+←)")} className={button}>
         <ArrowLeft size={18} aria-hidden="true" />
       </button>
