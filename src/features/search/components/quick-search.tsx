@@ -140,12 +140,13 @@ export function QuickSearch() {
         ref={button}
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={tr("بحث سريع (Ctrl+K)", "Quick search (Ctrl+K)")}
+        // Its name is the words it shows ("Search Ctrl K"), so a person who speaks to the screen can say them.
+        aria-keyshortcuts="Control+K"
         aria-haspopup="dialog"
         className="flex h-9 items-center gap-2 rounded-full px-2 text-sm text-muted hover:bg-chip hover:text-text xl:border xl:border-line xl:ps-3 xl:pe-2"
       >
         <Search size={17} aria-hidden="true" />
-        <span className="hidden xl:inline">{tr("بحث", "Search")}</span>
+        <span className="sr-only xl:not-sr-only xl:inline">{tr("بحث", "Search")}</span>
         <kbd dir="ltr" className="hidden rounded border border-line px-1 font-sans text-[11px] text-faint xl:inline">
           Ctrl K
         </kbd>

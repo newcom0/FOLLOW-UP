@@ -32,7 +32,7 @@ export function MembershipButton() {
         title={label}
         onClick={() => setOpen(true)}
         className={cn(
-          "relative flex size-[1.35rem] items-center justify-center rounded-full ring-2 ring-bg transition-transform before:absolute before:-start-2 before:-bottom-2 before:end-0 before:top-0 before:content-[''] hover:scale-110",
+          "relative flex size-6 items-center justify-center rounded-full ring-2 ring-bg transition-transform before:absolute before:-start-2 before:-bottom-2 before:end-0 before:top-0 before:content-[''] hover:scale-110",
           member ? "bg-gradient-to-b from-[#fff3cf] to-[#e7bf6a] shadow-[0_1px_3px_rgb(120_80_10/0.35)] dark:from-[#5a4416] dark:to-[#2c210b]" : "bg-chip",
         )}
       >

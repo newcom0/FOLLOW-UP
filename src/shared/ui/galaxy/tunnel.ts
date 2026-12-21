@@ -175,7 +175,8 @@ export function createTunnel(canvas: HTMLCanvasElement, opts: { light: boolean }
   scene.add(camera);
 
   // The tunnel: a sphere's grid of points, every one moved onto the tube in the shader.
-  const segs = opts.light ? [120, 360] : [200, 600];
+  // A phone draws fewer points (19 200, not 43 200): the same walls of light, a slow phone keeps up (Lighthouse).
+  const segs = opts.light ? [80, 240] : [200, 600];
   const tunnelGeo = new THREE.SphereGeometry(4.2, segs[0], segs[1]);
   const uniforms = {
     uTime: { value: 0 },
@@ -305,7 +306,7 @@ export function createTunnel(canvas: HTMLCanvasElement, opts: { light: boolean }
       composer.render();
     },
     resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, opts.light ? 1.5 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, opts.light ? 1 : 2);
       const w = Math.max(1, canvas.clientWidth);
       const h = Math.max(1, canvas.clientHeight);
       renderer.setPixelRatio(dpr);

@@ -207,8 +207,9 @@ export function AccountMenu({
         <Avatar user={user} size="lg" />
       </button>
       {/* TSK-1142 (17 December 2026): "merge the badge circle with the picture, smaller, at the bottom right": one circle
-          less in the bar. A sibling of the avatar button (a button can't hold another), placed on its corner. */}
-      {badge && <div className="absolute -start-1 -bottom-1 z-10">{badge}</div>}
+          less in the bar. A sibling of the avatar button (a button can't hold another), placed on its corner, far enough out
+          that both stay at least 24 px to press (Lighthouse "touch targets"). */}
+      {badge && <div className="absolute -start-2.5 -bottom-2.5 z-10">{badge}</div>}
       {open && (
         // The keys are handled for the whole menu here; each item is a real button or link.
         <div
