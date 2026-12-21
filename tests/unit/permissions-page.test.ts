@@ -105,13 +105,15 @@ describe("the demo backend", () => {
     expect((await api.roles()).roles).toEqual([]);
   });
 
-  it("the monitor puts people of the role's job in it and takes them out, never another job", async () => {
+  it("the monitor puts people in a role and takes them out; with the system admin's rights (21 December 2026) also from another job, never on the CEO", async () => {
     as(3);
     await api.saveRoles([auditor()]);
     expect(await adminMock.updateUser(5, { custom_role: "role-audit" })).toMatchObject({ role: "employee", custom_role: "role-audit" });
     expect((await adminMock.updateUser(5, { custom_role: null })).custom_role).toBeUndefined();
-    expect((await fails(adminMock.updateUser(4, { custom_role: "role-audit" })))?.status).toBe(403);
-    expect(getDb().users.find((u) => u.id === 4)?.role).toBe("lead");
+    // A role of another job changes the job too, as when the system admin does it.
+    expect(await adminMock.updateUser(4, { custom_role: "role-audit" })).toMatchObject({ role: "employee", custom_role: "role-audit" });
+    expect((await fails(adminMock.updateUser(1, { custom_role: "role-audit" })))?.status).toBe(403);
+    expect(getDb().users.find((u) => u.id === 1)?.role).toBe("ceo");
   });
 
   it("a change made on a page the role only reads is refused, and nothing of it stays", async () => {
