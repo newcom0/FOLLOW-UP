@@ -66,3 +66,42 @@ test("employees don't see templates", async ({ page }) => {
   await page.goto("/templates");
   await expect(page.getByText("القوالب لمن ينشئ المشاريع")).toBeVisible();
 });
+
+test("a task with no dependencies and no bugs shows no empty boxes, only the two buttons; adding one brings its box (TSK-1185)", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  await page.getByRole("link", { name: /TSK-104/ }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "الوصف والمطلوب" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "التبعيات" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "الأخطاء البرمجية" })).toHaveCount(0);
+  await expect(page.getByText("لا شيء.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "سجّل مشكلة" })).toBeVisible();
+
+  await page.getByRole("button", { name: "أضف تبعية" }).click();
+  const dialog = page.getByRole("dialog", { name: "ما تنتظره TSK-104" });
+  await dialog.getByLabel("ابحث عن مهمة").fill("TSK-115");
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "احفظ" }).click();
+  await expect(page.getByRole("region", { name: "التبعيات" }).getByRole("link", { name: /TSK-115/ })).toBeVisible();
+  // Only the side that has tasks: nothing waits for TSK-104.
+  await expect(page.getByRole("region", { name: "التبعيات" }).getByText("مهام تنتظرها")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "أضف تبعية" })).toHaveCount(0);
+});
+
+test("pressing a stop reason opens it whole, on the board card and on the task page, as its writer typed it (21 December 2026)", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  // On the card: the window opens, the board stays (the card's link doesn't open the task).
+  await page.getByRole("button", { name: "سبب التوقف، اقرأه كاملاً" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "سبب التوقف · TSK-097" });
+  await expect(dialog.getByText("بانتظار صلاحية الوصول إلى المستودع")).toBeVisible();
+  await expect(dialog.getByText("مصطفى جواد")).toBeVisible();
+  await expect(page).toHaveURL(/\/projects\/1/);
+  await dialog.getByRole("button", { name: "أغلق" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // On the task page, the same.
+  await page.getByRole("link", { name: /TSK-097/ }).click();
+  await page.getByRole("button", { name: "سبب التوقف، اقرأه كاملاً" }).click();
+  await expect(page.getByRole("dialog", { name: "سبب التوقف · TSK-097" }).getByText("بانتظار صلاحية الوصول إلى المستودع")).toBeVisible();
+});

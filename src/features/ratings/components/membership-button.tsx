@@ -6,7 +6,7 @@ import { roleName } from "@/shared/lib/site";
 import { earnsSpecial, isSpecial, SPECIAL_MEMBER } from "@/shared/lib/special";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { badgeOf, Dialog, Emoji, Skeleton } from "@/shared/ui";
+import { BadgeIcon, badgeOf, Dialog, Skeleton } from "@/shared/ui";
 import { ratingsApi } from "../api";
 
 /**
@@ -36,7 +36,7 @@ export function MembershipButton() {
           member ? "bg-gradient-to-b from-[#fff3cf] to-[#e7bf6a] shadow-[0_1px_3px_rgb(120_80_10/0.35)] dark:from-[#5a4416] dark:to-[#2c210b]" : "bg-chip",
         )}
       >
-        <Emoji emoji={member ? badgeOf(me) : "💎"} className={cn("size-3.5", !member && "opacity-45 grayscale")} />
+        <BadgeIcon badge={member ? badgeOf(me) : "💎"} className={cn("size-3.5", !member && "opacity-45 grayscale")} />
       </button>
       {open && <MembershipDialog onClose={() => setOpen(false)} />}
     </>
@@ -50,7 +50,7 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
   const employee = me.role === "employee";
 
   const perks = [
-    { Icon: Star, ar: "شارة بجانب اسمك في المحادثات، تختارها من بين عشر شارات.", en: "A badge next to your name in the chat, picked from ten." },
+    { Icon: Star, ar: "شارة بجانب اسمك في المحادثات، تختارها من بين ست عشرة شارة.", en: "A badge next to your name in the chat, picked from sixteen." },
     { Icon: ImageIcon, ar: "بانر خاص على بطاقتك، يراه من يضغط على اسمك أو صورتك.", en: "A banner of your own on your card, seen by whoever presses your name or picture." },
     { Icon: Eye, ar: "ترى من قرأ رسائلك ومن لم يقرأها بعد.", en: "See who has read your messages and who hasn't yet." },
     { Icon: Palette, ar: "سمتان جديدتان في المظهر: «أسود وذهب» و«شفق قطبي».", en: "Two more themes in Appearance: Onyx & gold, and Aurora." },
@@ -63,7 +63,7 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
         {/* Where you stand. */}
         <div className={cn("flex items-center gap-4 rounded-2xl p-4", member ? "bg-gradient-to-l from-[#4c2a9e] to-[#7a55c9] text-white" : "border border-dashed border-line-strong bg-card-2")}>
           <span className={cn("flex size-14 shrink-0 items-center justify-center rounded-full", member ? "bg-white/15 ring-2 ring-[#e7bf6a]" : "bg-chip")}>
-            <Emoji emoji={member ? badgeOf(me) : "💎"} className={cn("size-8", !member && "opacity-45 grayscale")} />
+            <BadgeIcon badge={member ? badgeOf(me) : "💎"} className={cn("size-8", !member && "opacity-45 grayscale")} />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-lg font-semibold">{member ? tr("أنت عضو مميّز", "You are a special member") : tr("لست عضواً مميّزاً بعد", "You're not a special member yet")}</p>

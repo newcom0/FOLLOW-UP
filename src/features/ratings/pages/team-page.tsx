@@ -1,7 +1,7 @@
 import { arN, W } from "@/shared/lib/count-words";
 import { BarChart3, Pencil, Users } from "lucide-react";
 import { useState } from "react";
-import { canManageTeams, TeamDialog } from "@/features/admin";
+import { canChangeMemberJob, canManageTeams, TeamDialog } from "@/features/admin";
 import Link from "next/link";
 import { CelebrateButton } from "@/features/celebrations";
 import { TrialMark } from "@/features/projects";
@@ -13,6 +13,7 @@ import { useRoleName } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, ButtonLink, ErrorBox, LoadingBlock, PersonName, Pill, Skeleton, Stat, Avatar, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
+import { MemberJob } from "../components/member-job";
 import { RatingsPanel } from "../components/ratings-panel";
 
 /**
@@ -122,7 +123,15 @@ export function TeamPage() {
                 <Avatar user={m} size="lg" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <PersonName person={m} cover className="truncate font-medium" />
-                  <span className="truncate text-xs text-muted">{m.title || roleName(m)}</span>
+                  {/* The CEO and the monitor change the member's job here (never to CEO); others see the title or the job. */}
+                  {canChangeMemberJob(me, m) ? (
+                    <>
+                      {m.title && <span className="truncate text-xs text-muted">{m.title}</span>}
+                      <MemberJob member={m} label={roleName(m)} onChanged={load.reload} />
+                    </>
+                  ) : (
+                    <span className="truncate text-xs text-muted">{m.title || roleName(m)}</span>
+                  )}
                 </span>
                 {m.id === team.lead_id && <Pill tone="progress">{tr("القائد", "Leader")}</Pill>}
               </li>
