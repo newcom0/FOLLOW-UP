@@ -11,16 +11,27 @@ import { MemberPicker } from "../member-picker";
 /**
  * Who works on the project. The department manager is always in. Someone with open tasks here can't be removed until
  * the tasks are given to another member (the server answers with who, and the message shows below).
+ * A stopped or deleted account, or a system admin, still in the list is not offered by the picker and is not sent:
+ * the server refuses a list with one of them in it, so every save failed (21 December 2026). They leave the project
+ * on the next save, and a line says who.
  */
 export function MembersTab({ project, people }: { project: Project; people: User[] }) {
-  const { tr } = useFmt();
-  const [ids, setIds] = useState(project.member_ids);
+  const { tr, lang } = useFmt();
+  const mayBeIn = (id: number) => people.some((u) => u.id === id && u.active && u.role !== "admin");
+  const [ids, setIds] = useState(() => project.member_ids.filter(mayBeIn));
+  const gone = project.member_ids.filter((id) => !mayBeIn(id) && id !== project.pm_id);
+  const goneNames = gone.map((id) => people.find((u) => u.id === id)).map((u) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : tr("حساب محذوف", "a deleted account")));
   const { busy, errors, formError, save } = useSave();
   const changed = ids.length !== project.member_ids.length || ids.some((id) => !project.member_ids.includes(id));
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <MemberPicker people={people} value={ids} onChange={setIds} locked={[project.pm_id]} error={errors.member_ids} />
+      {gone.length > 0 && (
+        <p className="text-[13px] text-muted">
+          {tr(`يخرج من المشروع عند الحفظ (حساب موقوف أو محذوف أو مدير نظام): ${goneNames.join("، ")}.`, `Leaves the project when you save (a stopped or deleted account, or a system admin): ${goneNames.join(", ")}.`)}
+        </p>
+      )}
       <FormError text={formError} />
       <div>
         <Button

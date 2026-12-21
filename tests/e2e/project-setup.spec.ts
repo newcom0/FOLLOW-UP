@@ -190,3 +190,26 @@ test("the monitoring officer changes the leader of a project she created; not of
   await expect(page.getByRole("heading", { level: 1, name: /منصة الحجز الإلكتروني/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "غيّر المسؤول" })).toHaveCount(0);
 });
+
+test("a stopped member still in the list is not sent: no more \"a member doesn't exist\" on every save (21 December)", async ({ page }) => {
+  test.setTimeout(60_000); // two sign-ins
+  await signInAs(page, /حسن رعد/);
+  await page.goto("/admin");
+  const users = page.getByRole("list", { name: "المستخدمون" });
+  await users.getByRole("button", { name: /زينب فاضل/ }).click();
+  await page.getByRole("dialog", { name: /تعديل زينب فاضل/ }).getByRole("button", { name: "أوقف الحساب" }).click();
+  await expect(users.getByRole("button", { name: /زينب فاضل/ }).getByText("موقوف")).toBeVisible();
+
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/3/settings");
+  await page.getByRole("tab", { name: "الأعضاء" }).click();
+  await expect(page.getByText(/يخرج من المشروع عند الحفظ .*زينب فاضل/)).toBeVisible();
+  await page.getByRole("checkbox", { name: /سارة علي/ }).check();
+  await page.getByRole("button", { name: "احفظ الأعضاء" }).click();
+  // Zainab leaves with the save; she still has a task here, so the server names her (the open-tasks rule), and
+  // the old answer for every save is gone.
+  await expect(page.getByRole("alert").filter({ hasText: /لدى زينب فاضل مهام مفتوحة/ })).toBeVisible();
+  await expect(page.getByText(/أحد الأعضاء غير موجود/)).toHaveCount(0);
+});
