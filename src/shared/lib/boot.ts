@@ -6,6 +6,8 @@ export const LOCALE_KEY = "p3.locale";
 export const THEME_KEY = "p3.theme";
 /** The chosen theme (its colours); none = the first, wine (shared/lib/theme.ts). */
 export const PALETTE_KEY = "p3.palette";
+/** The colour a full look wears (shared/lib/theme.ts TINTS); none = the look's own. */
+export const TINT_KEY = "p3.tint";
 /** The signed-in person (shared/lib/session.ts). */
 export const SESSION_KEY = "p3.session";
 /** Set for this browser tab once the sign-in page's intro ring has played (features/auth front-door.tsx). */
@@ -38,6 +40,9 @@ export const BOOT_SCRIPT = `(function () {
     var moved = { amethyst: "onyx", teal: "blueprint", olive: "dune", sapphire: "abyss" };
     if (th && moved[th]) { th = moved[th]; localStorage.setItem("${PALETTE_KEY}", th); }
     if (th === "amber" || th === "crimson" || th === "blueprint" || th === "dune" || th === "abyss" || th === "neon" || th === "onyx" || th === "aurora") d.setAttribute("data-theme", th);
+    // A full look's chosen colour (styles.css html[data-tint]); the other themes ignore it.
+    var ti = localStorage.getItem("${TINT_KEY}");
+    if (ti && /^(orchid|amber|crimson|sky|sand|sea|pink)$/.test(ti)) d.setAttribute("data-tint", ti);
     var p = location.pathname;
     var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
     // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same

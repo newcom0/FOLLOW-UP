@@ -2,7 +2,7 @@ import { Check, Lock } from "lucide-react";
 import { useSession } from "@/shared/lib/session";
 import { isSpecial } from "@/shared/lib/special";
 import { useFmt } from "@/shared/lib/i18n";
-import { PALETTES, setPalette, usePalette, type PaletteGroup } from "@/shared/lib/theme";
+import { isLook, PALETTES, setPalette, setTint, TINTS, usePalette, useTint, type PaletteGroup } from "@/shared/lib/theme";
 import { cn } from "@/shared/lib/utils";
 import { Dialog, Emoji } from "@/shared/ui";
 
@@ -27,6 +27,10 @@ const GROUPS: { key: PaletteGroup; ar: string; en: string; aboutAr: string; abou
 export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { tr, lang } = useFmt();
   const palette = usePalette();
+  const tint = useTint();
+  // The colour every full look wears now (its own when none is chosen): drawn in their small previews too.
+  const tintHex = TINTS.find((t) => t.key === tint)?.hex;
+  const lookOn = isLook(palette);
   const user = useSession()?.user;
   const member = !!user && isSpecial(user);
 
@@ -43,6 +47,7 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
           {PALETTES.filter((p) => p.group === g.key).map((p) => {
             // Night only: the site is a galaxy (19 December 2026); each theme is its night colours.
             const c = p.dark;
+            const accent = p.group === "look" && tintHex ? tintHex : c.accent;
             const r = p.look?.radius;
             const corner = r === undefined ? undefined : { borderRadius: r };
             const on = palette === p.key;
@@ -65,7 +70,7 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
                 {/* The app in small, in this theme's colours. */}
                 <span aria-hidden="true" className="relative flex h-24 flex-col gap-1.5 overflow-hidden rounded-xl p-2" style={{ background: p.look?.backdrop ?? c.bg }}>
                   <span className="flex h-4 items-center gap-1 rounded-md px-1.5" style={{ background: c.card, ...corner }}>
-                    <span className="size-2 rounded-sm" style={{ background: c.accent }} />
+                    <span className="size-2 rounded-sm" style={{ background: accent }} />
                     <span className="h-1 w-8 rounded-full opacity-60" style={{ background: c.text }} />
                     <span className="ms-auto h-2 w-5 rounded-full" style={{ background: c.chip }} />
                   </span>
@@ -73,7 +78,7 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
                     <span className="flex flex-1 flex-col gap-1 rounded-md p-1.5" style={{ background: c.card, ...corner }}>
                       <span className="h-1 w-3/4 rounded-full opacity-70" style={{ background: c.text }} />
                       <span className="h-1 w-1/2 rounded-full opacity-35" style={{ background: c.text }} />
-                      <span className="mt-auto h-3 w-10 rounded-full" style={{ background: c.accent, ...corner, ...(p.look ? { boxShadow: `0 0 10px -2px ${c.accent}` } : {}) }} />
+                      <span className="mt-auto h-3 w-10 rounded-full" style={{ background: accent, ...corner, ...(p.look ? { boxShadow: `0 0 10px -2px ${accent}` } : {}) }} />
                     </span>
                     <span className="flex w-1/3 flex-col gap-1 rounded-md p-1.5" style={{ background: c.card, ...corner }}>
                       <span className="h-2 rounded-sm" style={{ background: c.chip }} />
@@ -88,7 +93,7 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
                     </span>
                   )}
                   {on && (
-                    <span className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full" style={{ background: c.accent, color: c.onAccent }}>
+                    <span className="absolute end-1.5 top-1.5 flex size-5 items-center justify-center rounded-full" style={{ background: accent, color: c.onAccent }}>
                       <Check size={12} strokeWidth={3} />
                     </span>
                   )}
@@ -109,6 +114,36 @@ export function ThemeDialog({ open, onClose }: { open: boolean; onClose: () => v
             );
           })}
         </div>
+        {/* The full looks wear any of our colours: first the look, then its colour. */}
+        {g.key === "look" && (
+          <div className="flex flex-col gap-2 rounded-2xl border border-line p-3">
+            <p className="text-xs font-semibold">
+              {tr("لون المظهر", "The look's colour")}
+              {!lookOn && <span className="ms-1.5 font-normal text-muted">{tr("· اختر مظهراً كاملاً أولاً", "· choose a full look first")}</span>}
+            </p>
+            <div role="radiogroup" aria-label={tr("لون المظهر", "The look's colour")} className="flex flex-wrap gap-2">
+              {TINTS.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={tint === t.key}
+                  aria-disabled={!lookOn || undefined}
+                  title={tr(t.ar, t.en)}
+                  onClick={() => lookOn && setTint(t.key)}
+                  className={cn("tint-chip", tint === t.key && "is-on", !lookOn && "cursor-not-allowed opacity-45")}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="tint-dot"
+                    style={t.hex ? { background: t.hex } : { background: `conic-gradient(${PALETTES.filter((x) => x.group === "look").map((x) => x.dark.accent).join(",")})` }}
+                  />
+                  <span>{tr(t.ar, t.en)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         </section>
         ))}
       </div>

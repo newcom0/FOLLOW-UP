@@ -192,6 +192,7 @@
 /* Blueprint: an engineer's sheet. A grid of fine lines with a heavier line every fifth, sharp corners, outlines
    instead of shadows, and wide-spaced small capitals. The stars are dimmed so the grid leads. */
 .dark[data-theme="blueprint"] {
+  --glow-rgb: 143 211 255; --glow-2-rgb: 79 143 216;
   --bg: #071a33; --card: #0a2142; --card-2: #081d3a; --chip: #11305a;
   --text: #e6f1ff; --muted: #a3bddc; --faint: #8ba6c8; --line: #1d4675; --line-strong: #5fa8e8;
   --brand-a: #8fd3ff; --brand-b: #4f8fd8; --brand-c: #2c5f9e; --brand-d: #0d2848;
@@ -202,7 +203,7 @@
   --ridge-far: #0c284e; --ridge-near: #04122a; --hero-tint: #d7efff; --hero-soft: #11305a; --hero-btn-ink: #04223f;
   --banner-1: #061733; --banner-2: #164a85; --banner-3: #8fd3ff;
   --desk-1: #164a85; --desk-2: #0c2a52; --desk-3: #051530; --desk-shadow: 3 12 28;
-  --shadow: 0 0 0 1px color-mix(in srgb, #8fd3ff 18%, transparent);
+  --shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
   --radius-xs: 1px; --radius-sm: 2px; --radius-md: 2px; --radius-lg: 3px; --radius-xl: 4px; --radius-2xl: 5px;
   --radius-3xl: 6px; --radius-4xl: 8px;
 }
@@ -213,10 +214,10 @@ html[data-theme="blueprint"] body::before {
   z-index: -5;
   pointer-events: none;
   background:
-    linear-gradient(rgb(143 211 255 / 0.13) 1px, transparent 1px) 0 0 / 120px 120px,
-    linear-gradient(90deg, rgb(143 211 255 / 0.13) 1px, transparent 1px) 0 0 / 120px 120px,
-    linear-gradient(rgb(143 211 255 / 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, rgb(143 211 255 / 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(rgb(var(--glow-rgb) / 0.13) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, rgb(var(--glow-rgb) / 0.13) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(rgb(var(--glow-rgb) / 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgb(var(--glow-rgb) / 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
     radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(2 10 24 / 0.7));
 }
 html[data-theme="blueprint"] .galaxy-canvas {
@@ -224,7 +225,7 @@ html[data-theme="blueprint"] .galaxy-canvas {
 }
 html[data-theme="blueprint"] .galaxy-panel {
   --card: color-mix(in srgb, var(--bg) 78%, transparent);
-  --line: color-mix(in srgb, #8fd3ff 24%, transparent);
+  --line: color-mix(in srgb, var(--accent) 24%, transparent);
 }
 html[data-theme="blueprint"] :is(h1, h2) {
   letter-spacing: 0.01em;
@@ -235,12 +236,13 @@ html[data-theme="blueprint"][lang="en"] :is(h1, h2) {
 }
 html[data-theme="blueprint"] .shadow-xl,
 html[data-theme="blueprint"] .shadow-lg {
-  box-shadow: 0 0 0 1px color-mix(in srgb, #8fd3ff 30%, transparent), 0 12px 30px -18px rgb(0 0 0 / 0.8);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 12px 30px -18px rgb(0 0 0 / 0.8);
 }
 
 /* Dune: a desert night. Golden sand and warm clay, two dunes on the horizon under a low warm glow, a fine grain over
    everything, wide soft corners, and solid warm surfaces instead of glass. */
 .dark[data-theme="dune"] {
+  --glow-rgb: 240 185 121; --glow-2-rgb: 217 130 91;
   --bg: #140d0a; --card: #21160f; --card-2: #1a110c; --chip: #2f2017;
   --text: #f6ebdd; --muted: #d0bba3; --faint: #b49f88; --line: #35261c; --line-strong: #8a6a48;
   --brand-a: #f0b979; --brand-b: #d9825b; --brand-c: #8f5538; --brand-d: #2a1a12;
@@ -263,8 +265,8 @@ html[data-theme="dune"] body::before {
   background:
     radial-gradient(70% 34% at 22% 104%, #4a2b1a 0 60%, transparent 61%),
     radial-gradient(80% 30% at 82% 108%, #352015 0 62%, transparent 63%),
-    radial-gradient(90% 40% at 50% 100%, rgb(240 185 121 / 0.22), transparent 70%),
-    linear-gradient(transparent 55%, rgb(217 130 91 / 0.08));
+    radial-gradient(90% 40% at 50% 100%, rgb(var(--glow-rgb) / 0.22), transparent 70%),
+    linear-gradient(transparent 55%, rgb(var(--glow-2-rgb) / 0.08));
 }
 html[data-theme="dune"] body::after {
   content: "";
@@ -280,7 +282,7 @@ html[data-theme="dune"] .galaxy-canvas {
 }
 html[data-theme="dune"] .galaxy-panel {
   --card: color-mix(in srgb, var(--card) 88%, transparent);
-  --line: color-mix(in srgb, #f0b979 14%, transparent);
+  --line: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 html[data-theme="dune"] :is(h1, h2) {
   font-weight: 600;
@@ -290,6 +292,7 @@ html[data-theme="dune"] :is(h1, h2) {
 /* Abyss: the deep sea. Dark blue-green, slanted shafts of light from the surface, motes drifting up, round corners,
    and a living cyan glow on what is chosen. */
 .dark[data-theme="abyss"] {
+  --glow-rgb: 63 240 208; --glow-2-rgb: 43 183 224;
   --bg: #02111a; --card: #06202b; --card-2: #041923; --chip: #0b2f3b;
   --text: #e2fbff; --muted: #9ccbd3; --faint: #82b2bb; --line: #0f3542; --line-strong: #1f8a9a;
   --brand-a: #3ff0d0; --brand-b: #2bb7e0; --brand-c: #136a8a; --brand-d: #062635;
@@ -310,10 +313,10 @@ html[data-theme="abyss"] body::before {
   z-index: -5;
   pointer-events: none;
   background:
-    linear-gradient(104deg, transparent 18%, rgb(63 240 208 / 0.07) 24%, transparent 31%),
-    linear-gradient(98deg, transparent 44%, rgb(43 183 224 / 0.08) 50%, transparent 57%),
-    linear-gradient(108deg, transparent 66%, rgb(63 240 208 / 0.05) 71%, transparent 77%),
-    radial-gradient(90% 50% at 50% -10%, rgb(43 183 224 / 0.22), transparent 70%),
+    linear-gradient(104deg, transparent 18%, rgb(var(--glow-rgb) / 0.07) 24%, transparent 31%),
+    linear-gradient(98deg, transparent 44%, rgb(var(--glow-2-rgb) / 0.08) 50%, transparent 57%),
+    linear-gradient(108deg, transparent 66%, rgb(var(--glow-rgb) / 0.05) 71%, transparent 77%),
+    radial-gradient(90% 50% at 50% -10%, rgb(var(--glow-2-rgb) / 0.22), transparent 70%),
     linear-gradient(transparent 60%, rgb(1 6 10 / 0.6));
 }
 html[data-theme="abyss"] body::after {
@@ -324,8 +327,8 @@ html[data-theme="abyss"] body::after {
   z-index: -4;
   pointer-events: none;
   background:
-    radial-gradient(circle, rgb(142 247 228 / 0.5) 0 1.2px, transparent 2px) 0 0 / 190px 230px,
-    radial-gradient(circle, rgb(43 183 224 / 0.45) 0 1px, transparent 1.8px) 95px 115px / 190px 230px;
+    radial-gradient(circle, rgb(var(--glow-rgb) / 0.5) 0 1.2px, transparent 2px) 0 0 / 190px 230px,
+    radial-gradient(circle, rgb(var(--glow-2-rgb) / 0.45) 0 1px, transparent 1.8px) 95px 115px / 190px 230px;
   animation: abyss-rise 11s linear infinite;
   will-change: transform;
 }
@@ -339,15 +342,16 @@ html[data-theme="abyss"] .galaxy-canvas {
 }
 html[data-theme="abyss"] .galaxy-panel {
   --card: color-mix(in srgb, var(--bg) 55%, transparent);
-  --line: color-mix(in srgb, #3ff0d0 13%, transparent);
+  --line: color-mix(in srgb, var(--accent) 13%, transparent);
 }
 html[data-theme="abyss"] .bg-accent {
-  box-shadow: 0 0 22px -6px rgb(63 240 208 / 0.7);
+  box-shadow: 0 0 22px -6px rgb(var(--glow-rgb) / 0.7);
 }
 
 /* Neon: a city night. A magenta sun setting behind a cyan grid that runs to the horizon, glowing buttons and
    headings, and tight corners. */
 .dark[data-theme="neon"] {
+  --glow-rgb: 255 79 176; --glow-2-rgb: 67 230 255;
   --bg: #0b0416; --card: #160a26; --card-2: #12071f; --chip: #241038;
   --text: #fbeaff; --muted: #cdb0df; --faint: #b195c4; --line: #2e1548; --line-strong: #a93fd6;
   --brand-a: #ff4fb0; --brand-b: #43e6ff; --brand-c: #8a3ffc; --brand-d: #1d0b33;
@@ -368,8 +372,8 @@ html[data-theme="neon"] body::before {
   z-index: -5;
   pointer-events: none;
   background:
-    radial-gradient(22vmax 22vmax at 50% 64%, rgb(255 79 176 / 0.38), rgb(255 79 176 / 0.12) 45%, transparent 70%),
-    linear-gradient(transparent 63.6%, rgb(255 79 176 / 0.6) 63.8%, transparent 64.4%),
+    radial-gradient(22vmax 22vmax at 50% 64%, rgb(var(--glow-rgb) / 0.38), rgb(var(--glow-rgb) / 0.12) 45%, transparent 70%),
+    linear-gradient(transparent 63.6%, rgb(var(--glow-rgb) / 0.6) 63.8%, transparent 64.4%),
     linear-gradient(transparent 64%, rgb(26 6 46 / 0.85));
 }
 html[data-theme="neon"] body::after {
@@ -381,8 +385,8 @@ html[data-theme="neon"] body::after {
   z-index: -4;
   pointer-events: none;
   background:
-    linear-gradient(rgb(67 230 255 / 0.35) 1.5px, transparent 1.5px) 0 0 / 100% 48px,
-    linear-gradient(90deg, rgb(67 230 255 / 0.35) 1.5px, transparent 1.5px) 0 0 / 64px 100%;
+    linear-gradient(rgb(var(--glow-2-rgb) / 0.35) 1.5px, transparent 1.5px) 0 0 / 100% 48px,
+    linear-gradient(90deg, rgb(var(--glow-2-rgb) / 0.35) 1.5px, transparent 1.5px) 0 0 / 64px 100%;
   transform: perspective(380px) rotateX(62deg);
   transform-origin: 50% 0;
   -webkit-mask-image: linear-gradient(transparent, #000 30%);
@@ -393,18 +397,41 @@ html[data-theme="neon"] .galaxy-canvas {
 }
 html[data-theme="neon"] .galaxy-panel {
   --card: color-mix(in srgb, var(--bg) 70%, transparent);
-  --line: color-mix(in srgb, #ff4fb0 18%, transparent);
+  --line: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 html[data-theme="neon"] .bg-accent {
-  box-shadow: 0 0 0 1px rgb(255 140 203 / 0.6), 0 0 24px -4px rgb(255 79 176 / 0.75);
+  box-shadow: 0 0 0 1px rgb(var(--glow-rgb) / 0.6), 0 0 24px -4px rgb(var(--glow-rgb) / 0.75);
 }
 html[data-theme="neon"] h1 {
-  text-shadow: 0 0 18px rgb(255 79 176 / 0.45);
+  text-shadow: 0 0 18px rgb(var(--glow-rgb) / 0.45);
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme="abyss"] body::after {
     animation: none;
   }
+}
+
+
+/* ── A full look in any of our colours (Yasser, 21 December 2026: "I should be able to choose the full looks, then pick
+   a colour of ours, not just one"). <html data-tint> holds the colour (shared/lib/theme.ts TINTS); the look keeps its
+   surfaces, corners, type and backdrop, and takes the colour for its accent, brand, glows and sky. Plain values only
+   for what the sky reads (it reads colours as rgb), mixes for the rest. */
+html[data-tint="orchid"] { --tint: #d98be8; --tint-2: #c27ee0; --tint-3: #7cacc5; --tint-hi: #ecb8f4; --on-tint: #1a0524; --tint-rgb: 217 139 232; --tint-2-rgb: 194 126 224; --tint-3-rgb: 124 172 197; }
+html[data-tint="amber"] { --tint: #f5b454; --tint-2: #e0a24a; --tint-3: #a8732c; --tint-hi: #ffd28a; --on-tint: #2a1a00; --tint-rgb: 245 180 84; --tint-2-rgb: 224 162 74; --tint-3-rgb: 168 115 44; }
+html[data-tint="crimson"] { --tint: #f2596d; --tint-2: #ff9b8a; --tint-3: #a3203a; --tint-hi: #ffb3bd; --on-tint: #2a0309; --tint-rgb: 242 89 109; --tint-2-rgb: 255 155 138; --tint-3-rgb: 163 32 58; }
+html[data-tint="sky"] { --tint: #8fd3ff; --tint-2: #4f8fd8; --tint-3: #2c5f9e; --tint-hi: #c6e9ff; --on-tint: #04223f; --tint-rgb: 143 211 255; --tint-2-rgb: 79 143 216; --tint-3-rgb: 44 95 158; }
+html[data-tint="sand"] { --tint: #f0b979; --tint-2: #d9825b; --tint-3: #8f5538; --tint-hi: #f8d3a6; --on-tint: #2b1806; --tint-rgb: 240 185 121; --tint-2-rgb: 217 130 91; --tint-3-rgb: 143 85 56; }
+html[data-tint="sea"] { --tint: #3ff0d0; --tint-2: #2bb7e0; --tint-3: #136a8a; --tint-hi: #8ef7e4; --on-tint: #013229; --tint-rgb: 63 240 208; --tint-2-rgb: 43 183 224; --tint-3-rgb: 19 106 138; }
+html[data-tint="pink"] { --tint: #ff4fb0; --tint-2: #43e6ff; --tint-3: #8a3ffc; --tint-hi: #ffb3dc; --on-tint: #2a0019; --tint-rgb: 255 79 176; --tint-2-rgb: 67 230 255; --tint-3-rgb: 138 63 252; }
+html.dark[data-tint]:is([data-theme="blueprint"], [data-theme="dune"], [data-theme="abyss"], [data-theme="neon"]) {
+  --accent: var(--tint); --accent-hover: var(--tint-hi); --accent-ink: var(--tint-hi); --on-accent: var(--on-tint);
+  --accent-soft: color-mix(in srgb, var(--tint) 20%, var(--bg));
+  --brand-a: var(--tint); --brand-b: var(--tint-2); --brand-c: var(--tint-3);
+  --line-strong: color-mix(in srgb, var(--tint) 55%, var(--bg));
+  --st-progress: var(--accent-soft); --st-progress-ink: var(--tint-hi); --av-1: var(--accent-soft); --av-1-ink: var(--tint-hi);
+  --scene-glow: var(--tint-rgb); --scene-glow-2: var(--tint-2-rgb); --scene-glow-3: var(--tint-3-rgb);
+  --glow-rgb: var(--tint-rgb); --glow-2-rgb: var(--tint-2-rgb);
+  --hero-tint: var(--tint-hi); --hero-btn-ink: var(--on-tint); --banner-2: var(--tint-3); --banner-3: var(--tint);
 }
 
 /* The two themes of special members (shared/lib/special.ts): onyx and gold, and aurora. */
@@ -6841,4 +6868,32 @@ a[data-href] {
   .sm-menu.is-placed {
     animation: none;
   }
+}
+
+/* The look's colour chips in "Appearance" (shared/shell/theme-dialog.tsx). */
+.tint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.5rem 0.75rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.15s ease, color 0.15s ease;
+}
+.tint-chip:hover:not([aria-disabled]) {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.tint-chip.is-on {
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tint-dot {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 0 10px -3px currentColor;
 }

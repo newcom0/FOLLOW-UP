@@ -4,7 +4,7 @@
 // Both are saved in the browser. The mode follows the device's setting the first time. On <html>: the class "dark" for
 // night, and data-theme for any theme but the first (styles.css swaps the colour tokens for each).
 import { useSyncExternalStore } from "react";
-import { PALETTE_KEY, THEME_KEY } from "./boot";
+import { PALETTE_KEY, THEME_KEY, TINT_KEY } from "./boot";
 
 export type Theme = "light" | "dark";
 export type Palette = "wine" | "amber" | "crimson" | "blueprint" | "dune" | "abyss" | "neon" | "onyx" | "aurora";
@@ -147,6 +147,26 @@ export const PALETTES: { key: Palette; group: PaletteGroup; ar: string; en: stri
   },
 ];
 
+/**
+ * The colours a full look can wear (Yasser, 21 December 2026: "choose the full looks, then pick a colour of ours, not
+ * just one"): the accents of our own themes. The look keeps its shape and backdrop; styles.css html[data-tint] gives
+ * it the colour. "own" (no data-tint): the look's own colour. The boot script (./boot.ts) knows the same keys.
+ */
+export type Tint = "own" | "orchid" | "amber" | "crimson" | "sky" | "sand" | "sea" | "pink";
+export const TINTS: { key: Tint; ar: string; en: string; hex?: string }[] = [
+  { key: "own", ar: "لونه الأصلي", en: "Its own" },
+  { key: "orchid", ar: "أوركيدي", en: "Orchid", hex: "#d98be8" },
+  { key: "amber", ar: "كهرماني", en: "Amber", hex: "#f5b454" },
+  { key: "crimson", ar: "قرمزي", en: "Crimson", hex: "#f2596d" },
+  { key: "sky", ar: "سماوي", en: "Sky", hex: "#8fd3ff" },
+  { key: "sand", ar: "رملي", en: "Sand", hex: "#f0b979" },
+  { key: "sea", ar: "بحري", en: "Sea", hex: "#3ff0d0" },
+  { key: "pink", ar: "وردي", en: "Pink", hex: "#ff4fb0" },
+];
+
+/** Whether this theme is a full look (it may wear any of TINTS). */
+export const isLook = (p: Palette) => PALETTES.some((x) => x.key === p && x.group === "look");
+
 /** A special member's theme (shared/lib/special.ts): others see it locked. */
 export const isSpecialPalette = (p: Palette) => PALETTES.some((x) => x.key === p && x.special);
 
@@ -184,6 +204,25 @@ export function setPalette(palette: Palette) {
   if (palette === "wine") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = palette;
   listeners.forEach((l) => l());
+}
+
+export function setTint(tint: Tint) {
+  try {
+    if (tint === "own") localStorage.removeItem(TINT_KEY);
+    else localStorage.setItem(TINT_KEY, tint);
+  } catch {}
+  if (tint === "own") delete document.documentElement.dataset.tint;
+  else document.documentElement.dataset.tint = tint;
+  listeners.forEach((l) => l());
+}
+
+function readTint(): Tint {
+  const t = document.documentElement.dataset.tint;
+  return TINTS.some((x) => x.key === t) ? (t as Tint) : "own";
+}
+
+export function useTint(): Tint {
+  return useSyncExternalStore(subscribe, readTint, () => "own");
 }
 
 export function useTheme(): Theme {

@@ -437,7 +437,7 @@ export function GalaxySky({
           run();
         } else if (still.matches) drawStill();
       });
-      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style", "data-gx-flat"] });
+      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-tint", "style", "data-gx-flat"] });
       window.addEventListener("resize", onResize);
       still.addEventListener("change", run);
       run();
@@ -813,7 +813,7 @@ export function GalaxyBackdrop() {
           run();
         } else if (still.matches) bh.frame(performance.now());
       });
-      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "dir", "data-gx-flat"] });
+      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-tint", "dir", "data-gx-flat"] });
       window.addEventListener("resize", onResize);
       still.addEventListener("change", run);
       run();
