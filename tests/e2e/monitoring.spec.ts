@@ -141,7 +141,7 @@ test("a department manager's request goes through monitoring to the CEO; the CEO
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
   await toThePage(page);
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  await expect(nav).toBeVisible();
+  await expect(nav).toBeAttached(); // (the planets: hidden while a page is open)
   await expect(nav.getByRole("link", { name: "طلباتي", includeHidden: true })).toHaveCount(0);
   await (await menuLink(page, "ملاحظات المتابعة")).click();
   const inbox = page.getByRole("list", { name: "ملاحظات المتابعة" });

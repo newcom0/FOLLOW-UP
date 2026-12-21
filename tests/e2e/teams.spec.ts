@@ -2,22 +2,26 @@ import { expect, type Page, test } from "@playwright/test";
 import { signInAs, toThePage } from "./helpers";
 
 /**
- * The teams on the Teams page: rows on a phone; on a computer the small planets round the Teams planet (galaxy design),
- * whose names also carry the count and the average. The row buttons (edit, rate) are the phone's: on a computer a team
- * is changed from its own page.
+ * A team on the Teams page: a row of the list on a phone, and on a computer for whoever has no Teams planet on their
+ * map (an admin, a leader, an employee); otherwise a small planet round the Teams planet (galaxy design), whose name
+ * also carries the count and the average. Whichever shows.
  */
-const teamLink = (page: Page, isMobile: boolean, team: string) =>
-  isMobile
-    ? page.getByRole("list", { name: "قائمة الفرق" }).getByRole("link", { name: team })
-    : page.getByRole("navigation", { name: "قائمة الفرق" }).getByRole("link", { name: new RegExp(`^${team} `) });
+const teamLink = (page: Page, _isMobile: boolean, team: string) =>
+  page
+    .getByRole("list", { name: "قائمة الفرق" })
+    .getByRole("link", { name: team, exact: true })
+    .or(page.getByRole("navigation", { name: "قائمة الفرق" }).getByRole("link", { name: new RegExp(`^${team} `) }))
+    .filter({ visible: true });
 
-/** Opens the change window of a team: from its row on a phone, from its page on a computer. */
+/** Opens the change window of a team: from its row when the list shows, else from the team's own page. */
 async function editTeam(page: Page, isMobile: boolean, team: string) {
-  if (isMobile) {
-    await page.getByRole("button", { name: `عدّل ${team}` }).click();
+  await expect(teamLink(page, isMobile, team)).toBeVisible();
+  const fromRow = page.getByRole("button", { name: `عدّل ${team}` });
+  if (await fromRow.isVisible()) {
+    await fromRow.click();
     return;
   }
-  await teamLink(page, false, team).click();
+  await teamLink(page, isMobile, team).click();
   await expect(page.getByRole("heading", { level: 1, name: team })).toBeVisible();
   await page.getByRole("button", { name: "عدّل الفريق" }).click();
 }
@@ -82,7 +86,7 @@ test("the CEO changes a team from its row and from its page: a new name, one per
   await expect(dialog.getByRole("checkbox", { name: /مصطفى جواد/ })).toBeChecked();
   await dialog.getByRole("button", { name: "احفظ" }).click();
   await expect(page.getByText("حُفظ الفريق.")).toBeVisible();
-  if (!isMobile) await page.goto("/teams");
+  if (page.url().includes("/teams/")) await page.goto("/teams");
   await expect(teamLink(page, isMobile, "فريق المنصة")).toBeVisible();
 
   await teamLink(page, isMobile, "فريق المنصة").click();

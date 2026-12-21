@@ -14,7 +14,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import type { Team, User } from "@/shared/api/types";
-import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, useGalaxyMoons, type MoonCard, type MoonTone, usePaged } from "@/shared/ui";
+import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, useGalaxyMoons, type MoonCard, type MoonTone, usePaged, useMoonsHomeless } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { AverageMark, RateButton } from "../components/rate-button";
 import { reasonWords, SCORE_WORDS, trendOf } from "../rules";
@@ -48,6 +48,8 @@ export function TeamsPage() {
   // The list in pages of 20 (everywhere in pages, 19 December 2026). The hook runs before the "loading" returns below,
   // so it is called on every render; while loading it gets an empty list.
   const allRows = load.data?.[0] ?? [];
+  // No Teams planet on this person's map (an admin, a leader, an employee): the page's own list, not planets.
+  const homeless = useMoonsHomeless();
   const { items: pageRows, pager, top } = usePaged(show === "waiting" ? allRows.filter((r) => waiting(r, now)) : allRows, { label: tr("صفحات الفرق", "Team pages"), param: "page", size: 20, resetOn: show });
   /** A team's card on the mouse: who leads it and who is in it, its rating in numbers and its trend, when it was last rated. */
   const teamCard = (r: TeamListRow, lead: User | undefined, members: User[], now: Date): MoonCard => {
@@ -130,7 +132,7 @@ export function TeamsPage() {
   const rater = rows.some((r) => r.can_rate);
 
   return (
-    <div className={cn("mx-auto flex w-full max-w-6xl flex-col gap-5", rows.length > 0 && "sky-page")}>
+    <div className={cn("mx-auto flex w-full max-w-6xl flex-col gap-5", rows.length > 0 && !homeless && "sky-page")}>
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold md:sr-only">{tr("الفرق", "Teams")}</h1>

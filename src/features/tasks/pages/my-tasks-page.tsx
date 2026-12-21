@@ -8,7 +8,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, daysBetween, today as todayIso } from "@/shared/lib/utils";
-import { Empty, ErrorBox, Greeting, LoadingBlock, PRIORITY, PriorityPill, Skeleton, StatusPill, useGalaxyMoons, usePaged } from "@/shared/ui";
+import { Empty, ErrorBox, Greeting, LoadingBlock, PRIORITY, PriorityPill, Skeleton, StatusPill, useGalaxyMoons, usePaged, useMoonsHomeless } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { MySummary, MySummarySkeleton, type ListPlace } from "../components/my-summary";
 import { TaskTimes } from "../components/task-times";
@@ -41,7 +41,9 @@ export function MyTasksPage() {
   }, [ceo, router]);
   const load = useLoad(() => (ceo ? new Promise<never>(() => {}) : Promise.all([tasksApi.myTasks(), projectsApi.projects()])), [ceo]);
 
-  const sky = !!load.data && load.data[0].length > 0;
+  const homeless = useMoonsHomeless();
+
+  const sky = !!load.data && load.data[0].length > 0 && !homeless;
   return (
     <div className={cn("mx-auto flex w-full max-w-4xl flex-col gap-5", sky && "sky-page")}>
       <div className="sky-only-phone">

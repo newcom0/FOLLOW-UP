@@ -501,7 +501,7 @@ test("a person's card in a message leads to what they shared: pictures, files an
   const info = page.getByRole("dialog", { name: "معلومات المحادثة" });
   await expect(info.getByRole("tab", { name: "الصور" })).toHaveAttribute("aria-selected", "true");
   await expect(info.getByLabel("من:")).toHaveValue(/\d+/);
-  await info.getByLabel("من:").selectOption({ label: "سارة علي" });
+  await info.getByLabel("من:").selectOption({ label: "أنا" }); // Sara herself
   await expect(info.getByRole("button", { name: /اعرض الصورة واجهة\.png، من سارة علي/ })).toBeVisible();
   await info.getByRole("tab", { name: "الملفات" }).click();
   await expect(info.getByRole("link", { name: /الخطة\.txt/ })).toHaveAttribute("download", "الخطة.txt");

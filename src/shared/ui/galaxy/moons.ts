@@ -124,6 +124,25 @@ export function useGalaxyMoons(value: GalaxyMoons | null) {
   );
 }
 
+/**
+ * The page on screen has no planet on this person's map (an admin, a team leader or an employee who opens Teams from a
+ * link): its moons have nowhere to hang, so the page shows its own list as on a phone. The galaxy says so.
+ */
+let homeless = false;
+export function setMoonsHomeless(value: boolean) {
+  if (value === homeless) return;
+  homeless = value;
+  emit();
+}
+/** True when the page's moons can't show (no planet of its own on this person's map): show the list instead. */
+export function useMoonsHomeless(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => homeless,
+    () => false,
+  );
+}
+
 let picker: ((key: string, at: MoonSpot) => void) | null = null;
 
 /** The galaxy says which moon was pressed (only for moons with `pick`). */

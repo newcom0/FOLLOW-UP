@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { cn } from "@/shared/lib/utils";
 import type { Rgb, Sky, SkyColors, SkyNode, SkyView } from "./scene";
 import { FlatDisc, toneOf, useGalaxyFlat } from "./flat";
-import { pickMoon, useMoons, type MoonCard } from "./moons";
+import { pickMoon, setMoonsHomeless, useMoons, type MoonCard } from "./moons";
 import { avatarClass } from "../tones";
 
 // w-full, not w-screen: 100vw counts the scrollbar, and the drawing then sat 10 px off the circles in right to left
@@ -200,7 +200,10 @@ export function GalaxySky({
   const allMoons = useMoons();
   // A page with no planet of its own on this person's map (Quick actions for a project manager) shows no moons: they
   // would hang off the sun, on top of the pages' planets and their names.
-  const moons = wideSky && items.some((it) => it.key === activeKey) ? allMoons : null;
+  const hasHome = items.some((it) => it.key === activeKey);
+  const moons = wideSky && hasHome ? allMoons : null;
+  // ...and the page hears it, to show its own list instead (useMoonsHomeless).
+  useEffect(() => setMoonsHomeless(wideSky && !hasHome), [wideSky, hasHome]);
   const moonLinks = useRef<(HTMLElement | null)[]>([]);
   const moonsRef = useRef(moons);
   const [hover, setHover] = useState(-1);

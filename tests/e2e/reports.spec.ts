@@ -137,7 +137,7 @@ test("each dashboard greets the person by name, with the time and the date", asy
     await page.goto(path);
     await expect(page.getByText(new RegExp(`(صباح الخير|نهارك سعيد|مساء الخير)، ${first}`))).toBeVisible();
     // The CEO's page (from the landing page Yasser chose, 19 December 2026) says the day in its line, with no clock.
-    if (first === "مريم") await expect(page.getByText(/حتى \d{1,2} /)).toBeVisible();
+    if (first === "مريم") await expect(page.getByText(/، حتى \d{1,2} /).first()).toBeVisible();
     else await expect(page.locator("time").filter({ hasText: /\d{1,2}:\d{2}/ }).first()).toBeVisible();
     await page.getByRole("button", { name: /حسابي/ }).click();
     await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();

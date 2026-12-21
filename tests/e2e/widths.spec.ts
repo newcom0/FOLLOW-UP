@@ -104,6 +104,8 @@ for (const lang of ["ar", "en"] as const) {
 }
 
 test("the monitor's banner grows with her greeting, so the card under it never hides the name or the clock", async ({ page }) => {
+  // Still: the greeting and the lines under it slide in, and are measured where they settle.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await signIn(page, "monitor", "ar");
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/dashboard");

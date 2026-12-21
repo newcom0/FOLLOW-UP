@@ -6,7 +6,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons, useMoonPick, type MoonSpot, usePaged } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons, useMoonPick, type MoonSpot, usePaged, useMoonsHomeless } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
@@ -74,8 +74,9 @@ export function ProjectsPage({
   const { items, pager, top } = usePaged(shown, { label: tr("صفحات المشاريع", "Project pages"), size: 12, resetOn: show });
   // The projects shown are the small planets round the Projects planet, and on a wide screen they are the page itself
   // (Yasser: "those should go away, the smaller planets are the projects"): the cards are for the phone, where the
+  const homeless = useMoonsHomeless();
   // galaxy is small; the choices and the buttons ride in a bar at the bottom.
-  const sky = all.length > 0;
+  const sky = all.length > 0 && !homeless;
   useGalaxyMoons(
     projects.data
       ? { label: completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"), fill: sky, pick: !!open, moons: projectMoons(items, projects.data[1], { tr, lang, pct, day }, todayIso()) }

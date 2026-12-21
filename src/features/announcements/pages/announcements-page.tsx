@@ -8,7 +8,7 @@ import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton, useGalaxyMoons, usePaged } from "@/shared/ui";
+import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton, useGalaxyMoons, usePaged, useMoonsHomeless } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
 import { canManageAnnouncement, canPostAnnouncements } from "../rules";
@@ -27,7 +27,9 @@ export function AnnouncementsPage() {
   // The announcements are the small planets round their planet, and on a wide screen the page itself (Yasser,
   // 17 December 2026): the important ones in the accent's colour, "new" beside the ones you haven't seen, the first
   // words and who posted it on the mouse.
-  const sky = (load.data?.[0] ?? []).length > 0;
+  const homeless = useMoonsHomeless();
+  // The announcements are planets round their planet; with no planet on this person's map, the page's own list.
+  const sky = (load.data?.[0] ?? []).length > 0 && !homeless;
   useGalaxyMoons(
     load.data
       ? {

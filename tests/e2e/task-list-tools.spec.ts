@@ -82,6 +82,8 @@ test("dragging a row onto another status group moves the task", async ({ page })
 });
 
 test("dragging a row onto a person's group gives the task to that person", async ({ page }) => {
+  // Still, like the drag above: the drop must land on a group that has stopped moving.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await openList(page, /أحمد كريم/, "&group=person");
   const sara = page.getByRole("region", { name: /^سارة علي/ });
   const other = page.locator(".tl-group").filter({ hasNot: page.getByRole("heading", { name: /^سارة علي/ }) }).locator(".tl-row").first();
