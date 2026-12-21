@@ -103,6 +103,6 @@ test("a deleted report waits in the deleted reports with the days left, and she 
   await fresh.getByRole("button", { name: "أعد ملخص الأسبوع إلى الأرشيف" }).click();
   await expect(page.getByText("أُعيد التقرير إلى الأرشيف.")).toBeVisible();
   await expect(fresh).toHaveCount(0);
-  await bin.getByRole("button", { name: "الأرشيف" }).click();
+  await bin.getByRole("button", { name: "الأرشيف", exact: true }).click();
   await expect(page.getByRole("region", { name: /أرشيف التقارير/ }).getByRole("link", { name: "ملخص الأسبوع", exact: true })).toBeVisible();
 });
