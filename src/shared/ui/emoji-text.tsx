@@ -1,11 +1,10 @@
 import { Fragment, useState } from "react";
-import { EMOJI_FOLDER, useEmojiStyle, type EmojiStyle } from "@/shared/lib/emoji-style";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * Emoji drawn as pictures, the same on every device: Apple's (public/emoji-apple, the default since 17 December 2026,
- * scripts/make-emoji-apple.mjs), or Microsoft's Fluent Emoji (MIT licence), flat (public/emoji-flat, Ali: "clearer, 2D")
- * or 3D (public/emoji), made by scripts/make-emoji.mjs, as each person picks in Appearance (shared/lib/emoji-style.ts). Without this each
+ * Emoji drawn as pictures, the same on every device: Apple's, for everyone (public/emoji-apple, made by
+ * scripts/make-emoji-apple.mjs; Yasser, 21 December 2026: "everything will be Apple emojis for all", so the flat and 3D
+ * sets and the choice in the account menu are gone). Without this each
  * device draws its own (flat ones on Windows). The text itself does not change: the picture's alt is the emoji, so
  * copying, searching and screen readers still get it. An emoji the set does not have (a new one, a skin tone) stays as
  * the device draws it.
@@ -16,7 +15,7 @@ import { cn } from "@/shared/lib/utils";
 const PART = String.raw`(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️)\p{Emoji_Modifier}?`;
 const EMOJI = String.raw`\p{Regional_Indicator}{2}|[0-9#*]️?⃣|${PART}(?:‍(?:${PART}|\p{Extended_Pictographic}️?))*`;
 
-/** The picture's name: the emoji's code points in hex joined by "-", without FE0F (as scripts/make-emoji.mjs saves them). */
+/** The picture's name: the emoji's code points in hex joined by "-", without FE0F (as scripts/make-emoji-apple.mjs saves them). */
 export const emojiKey = (emoji: string) =>
   [...emoji]
     .map((c) => c.codePointAt(0)!.toString(16))
@@ -36,12 +35,10 @@ export function splitEmoji(text: string): { text?: string; emoji?: string }[] {
   return out;
 }
 
-/** One emoji as a picture, as big as the text around it unless a size is given. `look` fixes the style (a preview). */
-export function Emoji({ emoji, className, look }: { emoji: string; className?: string; look?: EmojiStyle }) {
-  const chosen = useEmojiStyle();
-  const style = look ?? chosen;
-  const src = `${EMOJI_FOLDER[style]}/${emojiKey(emoji)}.webp`;
-  // Remembered per picture, so switching the style tries the other set again.
+/** One emoji as a picture, as big as the text around it unless a size is given. */
+export function Emoji({ emoji, className }: { emoji: string; className?: string }) {
+  const src = `/emoji-apple/${emojiKey(emoji)}.webp`;
+  // Remembered per picture: the set does not have it, so the text emoji shows.
   const [missing, setMissing] = useState<string>();
   if (missing === src) return <span className={className}>{emoji}</span>;
   return (

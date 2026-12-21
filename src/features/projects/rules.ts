@@ -77,12 +77,13 @@ export function canChangePm(user: Pick<User, "role">) {
 }
 
 /**
- * Change who runs a project (its `pm_id`, "المسؤول"): the CEO on any project, and the monitoring officer on the projects
- * she created, whenever she wants (the client, 8 December 2026). She may choose the same people as when creating
- * (mayLeadNewProject: a department manager, a team leader, or the CEO).
+ * Change who runs a project (its `pm_id`, "المسؤول"): the CEO and the monitoring officer, on any project (Yasser,
+ * 21 December 2026: "the monitor can assign the CEO as the project's manager"; before, the monitor only on the projects
+ * she created, the client, 8 December 2026). She may choose the same people as when creating (mayLeadNewProject: a
+ * department manager, a team leader, or the CEO).
  */
-export function canChangeLeader(user: Pick<User, "id" | "role">, project: { created_by?: number }) {
-  return canChangePm(user) || (user.role === "monitor" && project.created_by === user.id);
+export function canChangeLeader(user: Pick<User, "id" | "role">) {
+  return canChangePm(user) || user.role === "monitor";
 }
 
 /** The base statuses (the brief, plus «ملغاة» since 15 December 2026): every project keeps them; they can't be renamed or removed. */

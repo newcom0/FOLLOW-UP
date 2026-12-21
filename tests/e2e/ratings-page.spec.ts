@@ -35,3 +35,25 @@ test("the ratings page is only for the CEO and the monitor", async ({ page }) =>
   await page.goto("/ratings");
   await expect(page.getByText("صفحة التقييمات للمدير التنفيذي ومسؤول المتابعة")).toBeVisible();
 });
+
+test("people's ratings are divided by team: a team narrows the leaderboard, the list to rate and the log; all teams groups the list (TSK-1182)", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/ratings");
+  const teams = page.getByRole("radiogroup", { name: "الفريق" });
+  await expect(teams.getByRole("radio", { name: /كل الفرق/ })).toHaveAttribute("aria-checked", "true");
+  const rate = page.getByRole("region", { name: "قيّم الآن" });
+  // All teams: the list to rate in groups, one heading per team.
+  await expect(rate.getByText("فريق التطوير", { exact: true })).toBeVisible();
+  await expect(rate.getByText("بلا فريق", { exact: true })).toBeVisible();
+
+  await teams.getByRole("radio", { name: /بلا فريق/ }).click();
+  await expect(page).toHaveURL(/team=none/);
+  await expect(rate.getByRole("button", { name: /أحمد كريم/ })).toBeVisible();
+  await expect(rate.getByRole("button", { name: /سارة علي/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "المتصدّرون من الأشخاص" }).getByText("سارة علي")).toHaveCount(0);
+
+  await teams.getByRole("radio", { name: /فريق التطوير/ }).click();
+  await expect(rate.getByRole("button", { name: /سارة علي/ })).toBeVisible();
+  await expect(rate.getByRole("button", { name: /أحمد كريم/ })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "سجل التقييمات" }).getByText("أحمد كريم", { exact: true })).toHaveCount(0);
+});

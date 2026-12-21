@@ -174,7 +174,7 @@ test("the monitoring officer opens a completed project again; it is back among t
 });
 
 // The client, 8 December 2026: the monitor changes the leader (المسؤول) of a project she created, whenever she wants.
-test("the monitoring officer changes the leader of a project she created; not of one she didn't", async ({ page }) => {
+test("the monitoring officer changes the leader of any project, and may make the CEO its manager (21 December)", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/projects/3");
   await page.getByRole("button", { name: "غيّر المسؤول" }).click();
@@ -185,10 +185,15 @@ test("the monitoring officer changes the leader of a project she created; not of
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("تغيّر مسؤول المشروع.")).toBeVisible();
 
-  // A project the CEO created: no button for her.
+  // A project the CEO created: she may change it too, and give it to the CEO.
   await page.goto("/projects/1");
   await expect(page.getByRole("heading", { level: 1, name: /منصة الحجز الإلكتروني/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "غيّر المسؤول" })).toHaveCount(0);
+  await page.getByRole("button", { name: "غيّر المسؤول" }).click();
+  const second = page.getByRole("dialog", { name: "مسؤول المشروع" });
+  await second.getByLabel("المسؤول", { exact: true }).selectOption({ label: "مريم العبيدي" });
+  await second.getByRole("button", { name: "احفظ" }).click();
+  await expect(second).toHaveCount(0);
+  await expect(page.getByText("تغيّر مسؤول المشروع.")).toBeVisible();
 });
 
 test("a stopped member still in the list is not sent: no more \"a member doesn't exist\" on every save (21 December)", async ({ page }) => {

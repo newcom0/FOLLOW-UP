@@ -32,13 +32,11 @@ beforeEach(() => {
   setDbForTests(seed());
 });
 
-describe("the monitor changes the leader of a project she created", () => {
-  it("who: the CEO on any project; the monitor on hers only", () => {
-    expect(canChangeLeader({ id: 3, role: "monitor" }, { created_by: 3 })).toBe(true);
-    expect(canChangeLeader({ id: 3, role: "monitor" }, { created_by: 1 })).toBe(false);
-    expect(canChangeLeader({ id: 3, role: "monitor" }, {})).toBe(false); // an older project with no creator
-    expect(canChangeLeader({ id: 1, role: "ceo" }, { created_by: 3 })).toBe(true);
-    expect(canChangeLeader({ id: 2, role: "pm" }, { created_by: 2 })).toBe(false);
+describe("the monitor changes the leader of any project", () => {
+  it("who: the CEO and the monitor, on any project (21 December 2026)", () => {
+    expect(canChangeLeader({ id: 3, role: "monitor" })).toBe(true);
+    expect(canChangeLeader({ id: 1, role: "ceo" })).toBe(true);
+    expect(canChangeLeader({ id: 2, role: "pm" })).toBe(false);
   });
 
   it("a new project remembers who created it", async () => {
@@ -57,12 +55,16 @@ describe("the monitor changes the leader of a project she created", () => {
     expect(project(3).pm_id).toBe(1);
   });
 
-  it("refuses an employee as leader (422), a project she didn't create (403), and other fields with it (403)", async () => {
+  it("refuses an employee as leader (422) and other fields with it (403)", async () => {
     as(3);
     expect(Object.keys((await fails(api.updateProject(3, { pm_id: 5 })))?.errors ?? {})).toEqual(["pm_id"]);
-    expect((await fails(api.updateProject(1, { pm_id: 4 })))?.status).toBe(403);
     expect((await fails(api.updateProject(3, { pm_id: 4, description: "x" })))?.status).toBe(403);
-    expect(project(1).pm_id).toBe(2);
     expect(project(3).pm_id).toBe(2);
+  });
+
+  it("gives a project she didn't create to the CEO (21 December 2026)", async () => {
+    as(3);
+    await api.updateProject(1, { pm_id: 1, note: "المدير التنفيذي يتابعه بنفسه" });
+    expect(project(1).pm_id).toBe(1);
   });
 });

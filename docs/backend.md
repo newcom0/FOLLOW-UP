@@ -58,6 +58,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 19 December 2026:** pictures and files in task comments | a new owner type `comment`: `GET`/`POST /comments/:id/attachments`, `attachments` on each `TaskComment`, files removed with their comment | 8 |
 | **19 December 2026:** readable file names | a name sent percent-encoded (`%D8%AA…`) is saved decoded; `Content-Disposition` with `filename*=UTF-8''…` | 8 |
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
+| **New, 21 December 2026:** the monitor changes the leader of **any** project, the CEO too | `PATCH /projects/:id` with only `pm_id` (+ `note`) from the `monitor`: allowed on every project, not only the ones she created; she may pick an active `pm`, `lead` or the `ceo` | 6 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
@@ -617,14 +618,14 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 **Changing** (`PATCH /projects/:id`, any of the fields above plus `state` and `note`):
 
 - Same checks as creating. `note` (≤ 300) is the reason; it goes into the history events below.
-- `pm_id` changed by someone who isn't the `ceo` → 403, **except the `monitor` on a project she created** (the client,
-  8 December 2026: "when the monitor creates a project she can change المسؤول whenever she wants"): a body with only
-  `pm_id` and/or `note` → 200; she may choose whoever she could when creating it (an active `pm`, `lead`, or the `ceo`;
-  others 422 on `pm_id`); any other field from her → 403; on a project she didn't create → 403. The old PM **stays a
-  member** (their tasks keep working).
+- `pm_id` changed by someone who isn't the `ceo` → 403, **except the `monitor`, on any project** (the client,
+  8 December 2026, on the projects she created; Yasser, 21 December 2026: "the monitor can assign the CEO as
+  مسؤول المشروع", on every project): a body with only `pm_id` and/or `note` → 200; she may choose an active `pm`,
+  `lead`, or the `ceo` (others 422 on `pm_id`); any other field from her → 403. The old PM **stays a member** (their
+  tasks keep working). On the server: `canChangeLeader` and `allowCEO` in `internal/projects/projects.go` drop the
+  `CreatedBy == u.ID` condition for the monitor.
 - **`Project.created_by`** (new, 8 December 2026): the id of who created it, set by the server on `POST /projects` and
-  returned with every project. For older projects fill it from their `created` history event if you can; if it's
-  missing, the monitor simply can't change that project's leader. Rule: `canChangeLeader` in `src/features/projects/rules.ts`.
+  returned with every project. For older projects fill it from their `created` history event if you can; (it no longer limits the monitor). Rule: `canChangeLeader` in `src/features/projects/rules.ts`.
 - **The `monitor` renames any project** (the client, 7 December 2026: "make the monitor can change the name of the
   project when she wants"): a body with only `name` and/or `name_en` → 200, same checks as above (422 on `name`), logged
   as a `details` event with her as the actor. Any other field from her → 403. Rule: `canRenameProject` in
