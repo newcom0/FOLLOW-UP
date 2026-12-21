@@ -72,7 +72,7 @@ export function canTakePart(user: Pick<User, "id" | "role">, project: Members) {
  * else sees only the day and month (birthdayView in shared/lib/birthday.ts uses this; docs/backend.md section 20).
  */
 export function canSeeBirthDate(viewer: Pick<User, "id" | "role">, person: Pick<User, "id">) {
-  return isCeo(viewer) || viewer.role === "admin" || viewer.id === person.id;
+  return isCeo(viewer) || hasAdminRights(viewer) || viewer.id === person.id;
 }
 
 export const ROLES: Record<Role, { ar: string; en: string }> = {
@@ -100,6 +100,8 @@ export interface NavItem {
   notForCeo?: boolean;
   /** Opened from the account menu (the avatar), not from the top bar. */
   inAccountMenu?: boolean;
+  /** For these jobs only, in the account menu instead of the side rail (the monitor's rail is full). */
+  accountMenuFor?: Role[];
   /**
    * Not in the side rail: opened from inside the projects and tasks (the bugs, Yasser 14 December 2026). Still listed
    * here, so the CEO's feature switch and the custom roles' pages keep deciding who sees it.
@@ -131,10 +133,22 @@ export const NAV: NavItem[] = [
   { key: "users", ar: "المستخدمون", en: "Users", href: "/users", roles: ["monitor"], ready: true, notForCeo: true, inAccountMenu: true },
   { key: "inbox", ar: "ملاحظات المتابعة", en: "Monitoring notes", href: "/inbox", roles: ["ceo"], ready: true },
   { key: "requests", ar: "طلباتي", en: "My requests", href: "/requests", roles: ["pm", "monitor", "lead", "employee", "admin"], ready: true, notForCeo: true },
-  { key: "admin", ar: "إدارة النظام", en: "Administration", href: "/admin", roles: ["admin"], ready: true },
-  { key: "audit", ar: "سجل العمليات", en: "Audit log", href: "/audit", roles: ["ceo", "admin"], ready: true },
+  // The monitor has the system admin's rights (21 December 2026): both pages, from her account menu.
+  { key: "admin", ar: "إدارة النظام", en: "Administration", href: "/admin", roles: ["admin", "monitor"], ready: true, accountMenuFor: ["monitor"] },
+  { key: "audit", ar: "سجل العمليات", en: "Audit log", href: "/audit", roles: ["ceo", "admin", "monitor"], ready: true, accountMenuFor: ["monitor"] },
   { key: "advanced", ar: "الإعدادات المتقدمة", en: "Advanced settings", href: "/advanced", roles: ["ceo"], ready: true, inAccountMenu: true },
 ];
+
+/** Is this item in the account menu (the avatar) for this job, instead of the side rail? */
+export const inAccountMenu = (item: Pick<NavItem, "inAccountMenu" | "accountMenuFor">, role: Role) => !!item.inAccountMenu || !!item.accountMenuFor?.includes(role);
+
+/**
+ * The system admin's rights (accounts, teams, settings, sessions, the audit log, data health, import): the system
+ * admin, and the monitor (Yasser, 21 December 2026: "make the monitor see and do what the system admin sees and does").
+ * The monitor keeps her own work too (monitoring, ratings, projects). Two limits stay hers: she never makes anyone CEO,
+ * and the CEO's own account is changed by the CEO or the system admin only.
+ */
+export const hasAdminRights = (user: Pick<User, "role">) => user.role === "admin" || user.role === "monitor";
 
 /** The menu of a job. The CEO sees every item, also the ones added later (the CEO rule above). */
 export function navFor(role: Role) {

@@ -59,6 +59,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **19 December 2026:** readable file names | a name sent percent-encoded (`%D8%AA…`) is saved decoded; `Content-Disposition` with `filename*=UTF-8''…` | 8 |
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
 | **New, 21 December 2026:** the monitor changes the leader of **any** project, the CEO too | `PATCH /projects/:id` with only `pm_id` (+ `note`) from the `monitor`: allowed on every project, not only the ones she created; she may pick an active `pm`, `lead` or the `ceo` | 6 |
+| **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
@@ -1475,6 +1476,29 @@ or who may review them (404 otherwise).
 
 Shapes: `src/features/admin/types.ts`; rules: `src/features/admin/rules.ts`; the demo backend: `src/features/admin/mock.ts`,
 the sign-in lock in `src/features/auth/mock.ts`, the audit helper in `src/mock/audit.ts`.
+
+### 14.0 The monitor has the system admin's rights (21 December 2026)
+
+Yasser: "make the monitor see and do what the system admin sees and does". So **everything below that says "the admin"
+is the monitor's too** (the older, narrower monitor rules in this section are replaced by it), with two limits:
+
+- She **never gives the job `ceo`** (`POST`/`PATCH /admin/users`, also through a custom role): **422** on `role`.
+  She may give `admin`.
+- She **never changes the CEO's own account** (`PATCH /admin/users/:id` on the CEO, stop or delete it): **403**.
+
+On the server (FOLLOW-UP_Backend):
+
+1. `internal/access/access.go` `CanAdminister`: `u.IsCEO() || u.Role == "admin" || u.Role == "monitor"`. That opens
+   every admin call (users, teams, settings, health, import, sessions, unlock, avatars).
+2. The two checks that use `u.Role != "admin"` directly, `internal/admin/admin.go` ~1905 and ~2037: use
+   `access.CanAdminister(u)`. `CanManageAnnouncement` (access.go ~606) and the birth year in `internal/store/store.go`
+   ~140 (`viewer.Role == "admin"`): add the monitor.
+3. Keep the two limits above where the monitor's old limits were (admin.go ~536 and ~850): refuse `ceo` as a job she
+   gives, and any change to an account whose `role` is `ceo`.
+4. Her actions are logged with her as the actor, as the admin's.
+
+The site: her account menu has «إدارة النظام» and «سجل العمليات»; the rules are `hasAdminRights` (shared/lib/access.ts),
+`canAdminister`, `rolesToGive`, `canChangeAccount` and `canStopUser` (features/admin/rules.ts).
 
 **Users** (`GET /admin/users` → `AdminUser[]` with `failed_logins`, `locked_until?`, `last_login_at?`;
 `POST /admin/users`; `PATCH /admin/users/:id`): the `admin` (and the CEO) only (403), **except** that the

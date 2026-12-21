@@ -8,7 +8,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
 import { Avatar, Button, ErrorBox, Input, Pill, Select, Skeleton, usePaged } from "@/shared/ui";
 import { adminApi } from "../api";
-import { canAdminister, canStopUser, isLocked } from "../rules";
+import { canChangeAccount, canStopUser, isLocked } from "../rules";
 import type { AdminUser } from "../types";
 import { StopUserDialog } from "./stop-user-dialog";
 import { UserDialog } from "./user-dialog";
@@ -22,7 +22,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 export function UsersList() {
   const { tr, lang } = useFmt();
   const me = useUser();
-  const canEdit = canAdminister(me);
+  const canEdit = (u: AdminUser) => canChangeAccount(me, u);
   const load = useLoad(() => Promise.all([adminApi.users(), adminApi.teams()]));
   // Kept in the address (?q=&role=&nobirth=1&status=stopped), so other pages link to the list already filtered.
   const [q, setQ] = useQueryParam<string>("q", "");
@@ -116,7 +116,7 @@ export function UsersList() {
       <ul ref={top} aria-label={tr("المستخدمون", "Users")} className="flex flex-col gap-2">
         {items.map((u) => (
           <li key={u.id}>
-            {canEdit ? (
+            {canEdit(u) ? (
               // The whole row opens the user (click anywhere).
               <button type="button" onClick={() => setEditing({ user: u })} className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3 text-start hover:border-accent">
                 {row(u)}

@@ -2,7 +2,7 @@
 // The dialog checks the picked file first (a quick message), and the server checks the upload again (the dialog can be
 // skipped). docs/backend.md section 18 lists the same rules for the real server.
 import type { User } from "@/shared/api/types";
-import { isCeo } from "@/shared/lib/access";
+import { hasAdminRights, isCeo } from "@/shared/lib/access";
 
 export const PICTURE = {
   /** The types a person may pick. Never SVG: a browser can run code inside one. */
@@ -26,7 +26,7 @@ export const PICTURE_ACCEPT = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.
  * picture that is not appropriate. Setting a picture has no rule: it is always the person's own (`PUT /me/avatar`).
  */
 export const canRemovePicture = (actor: Pick<User, "id" | "role">, owner: Pick<User, "id">) =>
-  isCeo(actor) || actor.role === "admin" || actor.id === owner.id;
+  isCeo(actor) || hasAdminRights(actor) || actor.id === owner.id;
 
 export type PickProblem = "type" | "size" | "empty";
 

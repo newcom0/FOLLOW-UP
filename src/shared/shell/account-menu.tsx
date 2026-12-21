@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Avatar } from "@/shared/ui";
-import { navFor } from "@/shared/lib/access";
+import { inAccountMenu, navFor } from "@/shared/lib/access";
+import { NavIcon } from "./nav-icons";
 import { hiddenNavKeys, roleName, useSiteLive } from "@/shared/lib/site";
 import { resetDemoData } from "@/shared/api";
 import type { User } from "@/shared/api/types";
@@ -179,7 +180,7 @@ export function AccountMenu({
   const hasOwnPerformance = user.role !== "ceo" && user.role !== "admin";
   // Pages that open from here instead of the top bar (the CEO's advanced settings).
   const hidden = hiddenNavKeys(useSiteLive(), user);
-  const settings = navFor(user.role).filter((n) => n.inAccountMenu && n.ready && !hidden.includes(n.key));
+  const settings = navFor(user.role).filter((n) => inAccountMenu(n, user.role) && n.ready && !hidden.includes(n.key));
 
   return (
     <div ref={box} className="relative">
@@ -318,7 +319,7 @@ export function AccountMenu({
               {settings.map((n) => (
                 <Link key={n.key} href={n.href} role="menuitem" tabIndex={-1} className={rowClass} onClick={() => setOpen(false)}>
                   <span className={cn(iconBox, "bg-chip text-text")}>
-                    {n.key === "users" ? <UsersRound size={16} aria-hidden="true" /> : <SlidersHorizontal size={16} aria-hidden="true" />}
+                    {n.key === "users" ? <UsersRound size={16} aria-hidden="true" /> : n.key === "advanced" ? <SlidersHorizontal size={16} aria-hidden="true" /> : <NavIcon navKey={n.key} size={16} aria-hidden="true" />}
                   </span>
                   <span className="flex-1">{tr(n.ar, n.en)}</span>
                   <ChevronRight size={16} aria-hidden="true" className="text-faint rtl:-scale-x-100" />
