@@ -233,10 +233,11 @@ test("the chat's name and faces open its details: the way to the project and eve
 // (3 s) so the test can see the page before the answer comes: the message is in the chat and the box is empty at once.
 test("a sent message shows at once, before the server answers, and stays when the answer comes", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
-  await page.evaluate(() => localStorage.setItem("p3.mock.latency", "3000"));
   await page.goto("/chat/p-1");
   const box = page.getByLabel("اكتب رسالة");
   await expect(page.getByRole("list", { name: "الرسائل" })).toBeVisible({ timeout: 15_000 });
+  // Slow from here on (the demo reads the delay on every call), so opening the chat itself isn't slowed many times over.
+  await page.evaluate(() => localStorage.setItem("p3.mock.latency", "3000"));
   await expect(box).toBeEnabled();
   await box.fill("وصلت فوراً");
   await box.press("Enter");

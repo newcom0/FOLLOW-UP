@@ -88,6 +88,9 @@ test("dragging a row onto a person's group gives the task to that person", async
   const sara = page.getByRole("region", { name: /^سارة علي/ });
   const other = page.locator(".tl-group").filter({ hasNot: page.getByRole("heading", { name: /^سارة علي/ }) }).locator(".tl-row").first();
   const code = (await other.locator(".tl-code").textContent())!.trim();
+  // Both on the screen before the drag (on a phone the planets above push the list down, and a drag that has to
+  // scroll the page loses its drop).
+  await sara.evaluate((e) => e.scrollIntoView({ block: "end" }));
   await other.dragTo(sara);
   await expect(page.getByText(`${code}: أُسندت إلى سارة علي`)).toBeVisible();
   await expect(sara.locator(".tl-row", { hasText: code })).toBeVisible();

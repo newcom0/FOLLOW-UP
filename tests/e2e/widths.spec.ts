@@ -118,7 +118,8 @@ test("the monitor's banner grows with her greeting, so the card under it never h
   const clockBox = await clock.boundingBox();
   const nextBox = await head.locator("p.gx-title").boundingBox();
   const factsBox = await head.getByRole("list").first().boundingBox();
-  expect(clockBox && nextBox && clockBox.y + clockBox.height <= nextBox.y + 1).toBe(true);
+  // (The clock's own box is a little taller than its line: a few pixels of its empty leading may meet the next line.)
+  expect(clockBox && nextBox && clockBox.y + clockBox.height <= nextBox.y + 4).toBe(true);
   expect(nextBox && factsBox && nextBox.y + nextBox.height <= factsBox.y + 1).toBe(true);
   // Nothing sticks out sideways at 320 pixels.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
