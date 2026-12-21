@@ -1,4 +1,4 @@
-import { Link2, Pencil } from "lucide-react";
+import { Link2, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { isDone, type Project } from "@/features/projects";
@@ -19,6 +19,22 @@ export function Dependencies({ task, project, tasks, canEdit, onSaved }: { task:
   const waitsFor = tasks.filter((t) => task.depends_on?.includes(t.id));
   const blocks = waitingOn(task, tasks);
   const open = openDependencies(project, task, tasks);
+  const dialog = editing && <EditDependencies task={task} project={project} tasks={tasks} onClose={() => setEditing(false)} onSaved={onSaved} />;
+
+  // Nothing either way (TSK-1185, 21 December 2026: "information with no items: hide the empty space, show it only when
+  // there is something"): no box, only a small button for whoever may add one (the task page puts it in one row).
+  if (!waitsFor.length && !blocks.length) {
+    if (!canEdit) return null;
+    return (
+      <>
+        <Button variant="secondary" size="sm" pill onClick={() => setEditing(true)}>
+          <Plus size={15} aria-hidden="true" />
+          {tr("أضف تبعية", "Add a dependency")}
+        </Button>
+        {dialog}
+      </>
+    );
+  }
 
   const row = (t: Task) => {
     const status = statusOf(project, t.status);
@@ -55,12 +71,21 @@ export function Dependencies({ task, project, tasks, canEdit, onSaved }: { task:
           {tr("لا يمكن إكمال هذه المهمة قبل إنجاز ما تنتظره.", "This task can't be done before the tasks it waits for.")}
         </p>
       )}
-      <h3 className="mt-1 text-xs font-medium text-faint">{tr("تنتظر", "Waits for")}</h3>
-      {waitsFor.length ? <ul className="flex flex-col">{waitsFor.map(row)}</ul> : <p className="px-2 py-1.5 text-sm text-faint">{tr("لا شيء.", "Nothing.")}</p>}
-      <h3 className="mt-2 text-xs font-medium text-faint">{tr("مهام تنتظرها", "Waited for by")}</h3>
-      {blocks.length ? <ul className="flex flex-col">{blocks.map(row)}</ul> : <p className="px-2 py-1.5 text-sm text-faint">{tr("لا شيء.", "Nothing.")}</p>}
+      {/* Only the side that has tasks. */}
+      {waitsFor.length > 0 && (
+        <>
+          <h3 className="mt-1 text-xs font-medium text-faint">{tr("تنتظر", "Waits for")}</h3>
+          <ul className="flex flex-col">{waitsFor.map(row)}</ul>
+        </>
+      )}
+      {blocks.length > 0 && (
+        <>
+          <h3 className={waitsFor.length ? "mt-2 text-xs font-medium text-faint" : "mt-1 text-xs font-medium text-faint"}>{tr("مهام تنتظرها", "Waited for by")}</h3>
+          <ul className="flex flex-col">{blocks.map(row)}</ul>
+        </>
+      )}
 
-      {editing && <EditDependencies task={task} project={project} tasks={tasks} onClose={() => setEditing(false)} onSaved={onSaved} />}
+      {dialog}
     </section>
   );
 }
