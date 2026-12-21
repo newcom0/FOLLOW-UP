@@ -45,6 +45,16 @@ export const canDeleteUser = (actor: Pick<User, "id" | "role">, target: Pick<Use
  */
 export const canManageTeams = (user: Pick<User, "role">) => canAdminister(user) || user.role === "monitor";
 
+/**
+ * Changing a member's job from a team's page (21 December 2026, Yasser: the CEO and the monitor open a team, choose a
+ * member and make them team leader, department manager…, but never CEO). These jobs only: not the CEO's, not the
+ * system admin's. Not their own job, and not the job of the CEO or a system admin.
+ */
+export const MEMBER_JOBS: Role[] = ["pm", "monitor", "lead", "employee"];
+
+export const canChangeMemberJob = (actor: Pick<User, "id" | "role">, target: Pick<User, "id" | "role">) =>
+  canManageTeams(actor) && actor.id !== target.id && !isCeo(target) && target.role !== "admin";
+
 /** The audit log: the admin and the CEO. Read only; nobody can change or remove a line (the brief). */
 export const canSeeAudit = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin";
 

@@ -75,6 +75,38 @@ describe("users", () => {
   });
 });
 
+describe("changing a member's job from a team's page (21 December 2026)", () => {
+  it("the monitor gives any job but CEO and admin; not to the CEO, an admin or herself; only the job", async () => {
+    const { canChangeMemberJob, MEMBER_JOBS } = await import("@/features/admin/rules");
+    expect(MEMBER_JOBS).not.toContain("ceo");
+    expect(MEMBER_JOBS).not.toContain("admin");
+    as(3);
+    expect((await api.updateUser(5, { role: "lead" })).role).toBe("lead");
+    expect(getDb().users.find((u) => u.id === 5)!.role).toBe("lead");
+    // Never CEO or admin, and nothing but the job.
+    expect((await fails(api.updateUser(6, { role: "ceo" })))?.status).toBe(403);
+    expect((await fails(api.updateUser(6, { role: "admin" })))?.status).toBe(403);
+    expect((await fails(api.updateUser(6, { role: "lead", name: "x" })))?.status).toBe(403);
+    // Not the CEO's job, the admin's or her own.
+    expect((await fails(api.updateUser(1, { role: "employee" })))?.status).toBe(403);
+    expect((await fails(api.updateUser(8, { role: "employee" })))?.status).toBe(403);
+    expect((await fails(api.updateUser(3, { role: "lead" })))?.status).toBe(409);
+    // The page's rule says the same.
+    const monitor = getDb().users.find((u) => u.id === 3)!;
+    expect(canChangeMemberJob(monitor, { id: 6, role: "employee" })).toBe(true);
+    expect(canChangeMemberJob(monitor, { id: 1, role: "ceo" })).toBe(false);
+    expect(canChangeMemberJob(monitor, { id: 3, role: "monitor" })).toBe(false);
+    expect(canChangeMemberJob({ id: 5, role: "employee" }, { id: 6, role: "employee" })).toBe(false);
+  });
+
+  it("the CEO changes a member's job too; an employee can't", async () => {
+    as(1);
+    expect((await api.updateUser(6, { role: "lead" })).role).toBe("lead");
+    as(5);
+    expect((await fails(api.updateUser(7, { role: "lead" })))?.status).toBe(403);
+  });
+});
+
 describe("sign-in locking", () => {
   it("after the set number of wrong passwords the account locks; the admins are told; the admin unlocks it", async () => {
     for (let i = 0; i < 5; i++) await fails(authMock.login("employee@demo.test", "wrong"));
