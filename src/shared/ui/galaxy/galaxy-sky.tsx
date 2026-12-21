@@ -117,17 +117,20 @@ function viewFor(i: number, whole: boolean, stage: GalaxyStage): SkyView {
   return { focus: i, whole: false, area: areaFor(stage, w, h), screen, tight: moonsNow && (stage === "free" || (heroNow && stage === "top")) };
 }
 
-/** The map in 2D (flat.tsx): still, like "reduce motion" (Yasser, 19 December 2026: "make the 2D static, and I can't move
- * the screen"): one finished picture, no sway, no flights, and no turning or zooming with the mouse. */
+/** The map in 2D (flat.tsx): the map holds still (Yasser, 19 December 2026: "make the 2D static, and I can't move the
+ * screen"): no sway, no flights, no turning or zooming with the mouse. The light along the links still runs (21 December:
+ * "why the light stopped? in 2D"). */
 const flatNow = () => typeof document !== "undefined" && document.documentElement.hasAttribute("data-gx-flat");
+// "Reduce motion" alone: then nothing draws by itself, and each change draws one still frame.
+const motionOff = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const reduced = () => typeof window !== "undefined" && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || flatNow());
 
-/** "Reduce motion" or the 2D map: the sky draws still frames instead of moving. Listens like a media query. */
+/** "Reduce motion": the sky draws still frames instead of moving. Listens like a media query. */
 function stillQuery() {
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   return {
     get matches() {
-      return media.matches || flatNow();
+      return media.matches;
     },
     addEventListener: (type: "change", fn: () => void) => media.addEventListener(type, fn),
     removeEventListener: (type: "change", fn: () => void) => media.removeEventListener(type, fn),
@@ -433,7 +436,7 @@ export function GalaxySky({
       sk.setMoons(m ? focusRef.current.owner : -1, m?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key, look: x.look })) ?? [], !movedRef.current);
       // The camera starts on the page you opened (no flight in: the page and its planets are there at once; Lighthouse
       // counts the largest text when it shows). Moving to another planet flies.
-      sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !still.matches && movedRef.current);
+      sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !reduced() && movedRef.current);
       // Still (2D, "reduce motion"): nothing draws by itself, so draw the page's view now. Before, a page with no small
       // planets of its own (Reports, Audit, Admin, Inbox) kept the first frame: the whole map, over its table.
       if (still.matches) drawStill();
@@ -482,7 +485,7 @@ export function GalaxySky({
     document.documentElement.dataset.galaxyMap = map ? "open" : "closed";
     if (focusIndex !== firstFocus.current || map) movedRef.current = true;
     s.setView(viewFor(focusIndex, map, stage), !reduced() && movedRef.current);
-    if (reduced()) s.frame(performance.now(), true);
+    if (motionOff()) s.frame(performance.now(), true);
   }, [focusIndex, map, nodesKey, stage, ownerIndex]);
 
   useEffect(() => {
@@ -502,7 +505,7 @@ export function GalaxySky({
     // The opening page's planets are there at once; after a move they grow in one after another.
     s.setMoons(moons ? ownerIndex : -1, moons?.moons.map((x) => ({ tone: x.tone ?? 0, key: x.key, look: x.look })) ?? [], !movedRef.current);
     s.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), !reduced() && movedRef.current);
-    if (reduced()) s.frame(performance.now(), true);
+    if (motionOff()) s.frame(performance.now(), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- moonsKey stands for the moons
   }, [moonsKey, ownerIndex]);
 
@@ -510,7 +513,7 @@ export function GalaxySky({
   useEffect(() => {
     const onResize = () => {
       sky.current?.setView(viewFor(focusIndex, map, stage), false);
-      if (reduced()) sky.current?.frame(performance.now(), true);
+      if (motionOff()) sky.current?.frame(performance.now(), true);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);

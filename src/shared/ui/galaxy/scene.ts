@@ -1088,7 +1088,8 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
 
       // The camera.
       const view = camAt(still ? Infinity : nowMs);
-      const sway = still ? 0 : 1;
+      // 2D: the map holds still (no sway), while the light still runs along its links.
+      const sway = still || flat ? 0 : 1;
       camera.position.set(view.f[0] + Math.sin(t * 0.05) * 0.25 * sway, view.f[1] + Math.sin(t * 0.04) * 0.15 * sway, view.f[2] + view.d * turnS.zoom);
       camera.up.set(Math.cos(view.a), Math.sin(view.a), 0);
       camera.lookAt(view.f[0], view.f[1], view.f[2]);

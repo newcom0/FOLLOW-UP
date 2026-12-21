@@ -6444,3 +6444,14 @@ html[data-gx-flat] .server-star-orb.is-home {
 html[data-gx-flat] .galaxy-planet[data-edge="true"]::after {
   display: none;
 }
+/* 2D: a name sits on a soft patch of the night, so no link runs through its words (Yasser, 21 December 2026: "the
+   lines are not centred": the line to a lower circle crossed the name under the page's circle). */
+html[data-gx-flat] .galaxy-name {
+  padding: 1px 7px;
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--bg) 82%, transparent);
+}
+html[data-gx-flat] .galaxy-planet[data-here="true"] .galaxy-name {
+  padding-bottom: 4px;
+  background-color: color-mix(in srgb, var(--bg) 82%, transparent);
+}
