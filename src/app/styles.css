@@ -3363,9 +3363,13 @@ a.gx-row:focus-visible,
 .galaxy-links {
   transition: opacity 0.45s ease;
 }
-html[data-gx-low] .galaxy-canvas,
+/* Scrolled into the page, the planets fade away and the page reads as a plain page (Yasser, 21 December 2026: "if we
+   scroll they fade and show the page normally"); only the faint stars stay. */
+html[data-gx-low] .galaxy-canvas {
+  opacity: 0.1;
+}
 html[data-gx-low] .galaxy-links {
-  opacity: 0.12;
+  opacity: 0;
 }
 html[data-gx-low] .galaxy-links * {
   pointer-events: none !important;

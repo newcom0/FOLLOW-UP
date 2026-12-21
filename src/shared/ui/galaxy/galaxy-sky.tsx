@@ -9,7 +9,11 @@ import { FlatDisc, toneOf, useGalaxyFlat } from "./flat";
 import { pickMoon, useMoons, type MoonCard } from "./moons";
 import { avatarClass } from "../tones";
 
-const CANVAS = "pointer-events-none fixed inset-0 -z-10 block h-dvh w-screen print:hidden";
+// w-full, not w-screen: 100vw counts the scrollbar, and the drawing then sat 10 px off the circles in right to left
+// (Yasser, 21 December 2026: "the line between a page and another should be centred to the circles").
+const CANVAS = "pointer-events-none fixed inset-0 -z-10 block h-dvh w-full print:hidden";
+/** The page's width without the scrollbar: what the canvas and the planets' buttons share. */
+const pageW = () => document.documentElement.clientWidth || window.innerWidth;
 
 /**
  * Makes the scene on a new canvas inside `host` (three.js is loaded only now, after the page is on the screen). A new
@@ -110,7 +114,7 @@ function areaFor(stage: GalaxyStage, w: number, h: number) {
 // The part of the screen the planet and its links fit into: its own place beside its page, or the whole screen for
 // the map.
 function viewFor(i: number, whole: boolean, stage: GalaxyStage): SkyView {
-  const w = window.innerWidth;
+  const w = pageW();
   const h = window.innerHeight;
   const screen = { w, h };
   if (whole) return { focus: i, whole: true, area: { x: 0, y: 60, w, h: h - 140 }, screen };
@@ -270,7 +274,7 @@ export function GalaxySky({
       // Every frame, each planet's link follows its planet.
       sk.onPlace = (pl) => {
         const f = focusRef.current;
-        const area = areaFor(f.stage, window.innerWidth, window.innerHeight);
+        const area = areaFor(f.stage, pageW(), window.innerHeight);
         const whole = document.documentElement.dataset.galaxyMap === "open";
         links.current.forEach((a, k) => {
           if (!a) return;
@@ -281,7 +285,7 @@ export function GalaxySky({
           // screen or under the top bar, a small sun waits at the edge of the galaxy's part, on its side, and takes you home.
           let edge = false;
           if (k === 0 && !whole) {
-            const W = window.innerWidth, H = window.innerHeight;
+            const W = pageW(), H = window.innerHeight;
             const top = 82, pad = 26;
             const out = !front || x < pad || x > W - pad || y < top || y > H - pad;
             // Only half under the top bar: the press area moves onto the part you can see, with no second sun drawn.
@@ -352,8 +356,13 @@ export function GalaxySky({
       };
       const onResize = () => {
         sk.resize();
+        sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), false);
         if (still.matches) drawStill();
       };
+      // The canvas's own size, not only the window's: a scrollbar coming or going changes it with no "resize" event,
+      // and the picture was then squeezed 10 px off the planets' circles.
+      const sized = new ResizeObserver(onResize);
+      sized.observe(el);
 
       // The mouse turns the galaxy (Yasser: "make that I can rotate or move it with the mouse"): a drag from empty
       // space; the wheel zooms while the map is open; a double-click straightens it.
@@ -445,6 +454,7 @@ export function GalaxySky({
         cancelAnimationFrame(raf);
         themeWatch.disconnect();
         window.removeEventListener("resize", onResize);
+        sized.disconnect();
         still.removeEventListener("change", run);
         window.removeEventListener("pointerdown", onDown);
         window.removeEventListener("pointermove", onMove);
@@ -777,7 +787,7 @@ export function GalaxyBackdrop() {
         const mix = (p: Rgb, q: Rgb, t: number): Rgb => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
         bh.setColors({ bg: c.bg, hot: mix([1, 1, 1], c.flameA, 0.3), warm: c.twinkle, cool: mix(c.mid, c.core, 0.35) });
       };
-      const place = () => bh.resize(holePlace(window.innerWidth, window.innerHeight, document.documentElement.dir === "rtl"));
+      const place = () => bh.resize(holePlace(pageW(), window.innerHeight, document.documentElement.dir === "rtl"));
       colors();
       place();
       let raf = 0;

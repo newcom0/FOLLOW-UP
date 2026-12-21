@@ -66,7 +66,9 @@ export function AppFrame({
   const moonsNow = useMoons();
   // Until the page has said it (its data is still loading), its usual layout is taken from the address, so the page
   // does not open lower and then jump up (Lighthouse: layout shift).
-  const fill = moonsNow ? !!moonsNow.fill : FILL_PAGES.has(active ?? "");
+  // Inside one project the planets always sit above the page (Yasser, 21 December 2026: "put them on top"), even
+  // though its menu key is still "projects".
+  const fill = moonsNow ? !!moonsNow.fill : !wideWork && FILL_PAGES.has(active ?? "");
   const hero = moonsNow ? !!moonsNow.hero : HERO_PAGES.has(active ?? "");
   const items = useMemo(() => {
     const off = hidden.split(",");
