@@ -1,16 +1,18 @@
-import { Download, FileText, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowRight, Download, FileText, RotateCcw, Search, Trash2, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { sizeText } from "@/features/attachments";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
+import { G, arN, enN } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePasteFiles } from "@/shared/lib/paste-files";
+import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches, today as todayIso } from "@/shared/lib/utils";
 import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, Select, Skeleton, errorText, useToast, usePaged } from "@/shared/ui";
 import { reportsApi } from "../api";
-import { ARCHIVE_TITLE_MAX, canAddArchivedReport, canRemoveArchivedReport, isPdf, reportDateProblem } from "../rules";
+import { ARCHIVE_TITLE_MAX, DELETED_REPORT_DAYS, canAddArchivedReport, canRemoveArchivedReport, daysLeft, isPdf, reportDateProblem } from "../rules";
 import type { ArchivedReport } from "../types";
 
 /** The largest PDF the real server takes (the same as any attached file). */
@@ -34,9 +36,20 @@ function openPdf(url: string) {
  * The reports archive (TSK-1178, 21 December 2026: "a place for the reports: I upload reports as PDF, each with the
  * report's date; a short archive of the reports"). The people who see the reports add a PDF with its title and the
  * day it is about; the list is newest first, by month, with a search and a year. Whoever added a report, or the CEO,
- * may remove it.
+ * may delete it: it then waits 30 days in the deleted reports, where they can restore it (21 December 2026: "a place
+ * for deleted reports, for 30 days").
  */
 export function ReportArchive({ people }: { people: Map<number, User> }) {
+  const [view, setView] = useQueryParam<"list" | "deleted">("archive-view", "list", VIEWS);
+  const bin = useLoad(() => reportsApi.deletedReports(), []);
+  if (view === "deleted") return <DeletedReports people={people} load={bin} onBack={() => setView("list")} />;
+  return <ArchiveList people={people} deleted={bin.data?.length ?? 0} onChanged={bin.reload} onOpenDeleted={() => setView("deleted")} />;
+}
+
+const VIEWS = ["list", "deleted"] as const;
+
+/** The archive itself: the add form, then the reports by month, with a search, a year and a way to the deleted ones. */
+function ArchiveList({ people, deleted, onChanged, onOpenDeleted }: { people: Map<number, User>; deleted: number; onChanged: () => void; onOpenDeleted: () => void }) {
   const { tr, lang, num } = useFmt();
   const user = useUser();
   const load = useLoad(() => reportsApi.archive(), []);
@@ -58,8 +71,14 @@ export function ReportArchive({ people }: { people: Map<number, User> }) {
             {tr("أرشيف التقارير", "Reports archive")}
             {load.data && <span className="ms-2 text-sm font-normal text-muted">({num(all.length)})</span>}
           </h2>
-          {all.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={onOpenDeleted}>
+              <Trash2 size={14} aria-hidden="true" />
+              {tr("التقارير المحذوفة", "Deleted reports")}
+              {deleted > 0 && <span className="rounded-full bg-chip px-1.5 text-xs">{num(deleted)}</span>}
+            </Button>
+            {all.length > 0 && (
+              <>
               <div className="relative">
                 <Search size={14} aria-hidden="true" className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-faint" />
                 <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("ابحث بالعنوان", "Search by title")} aria-label={tr("ابحث في الأرشيف", "Search the archive")} className="h-9 w-56 ps-8" />
@@ -72,8 +91,9 @@ export function ReportArchive({ people }: { people: Map<number, User> }) {
                   </option>
                 ))}
               </Select>
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
 
         {load.state.status === "loading" && (
@@ -93,7 +113,15 @@ export function ReportArchive({ people }: { people: Map<number, User> }) {
               return (
                 <li key={r.id}>
                   {newMonth && <p className="border-b border-line bg-card-2 px-4 py-1.5 text-xs font-semibold text-muted">{month}</p>}
-                  <ArchiveRow report={r} uploader={people.get(r.uploaded_by)} canRemove={canRemoveArchivedReport(user, r)} onRemoved={load.reload} />
+                  <ArchiveRow
+                    report={r}
+                    uploader={people.get(r.uploaded_by)}
+                    canRemove={canRemoveArchivedReport(user, r)}
+                    onRemoved={() => {
+                      load.reload();
+                      onChanged();
+                    }}
+                  />
                 </li>
               );
             })}
@@ -117,7 +145,7 @@ function ArchiveRow({ report: r, uploader, canRemove, onRemoved }: { report: Arc
     setBusy(true);
     try {
       await reportsApi.removeFromArchive(r.id);
-      toast(tr("حُذف التقرير من الأرشيف.", "Report removed from the archive."));
+      toast(tr(`نُقل التقرير إلى المحذوفات، ويبقى فيها ${DELETED_REPORT_DAYS} يوماً.`, `Moved to the deleted reports, kept there for ${DELETED_REPORT_DAYS} days.`));
       onRemoved();
     } catch (e) {
       toast(errorText(e, tr), "danger");
@@ -156,7 +184,7 @@ function ArchiveRow({ report: r, uploader, canRemove, onRemoved }: { report: Arc
       <div className="relative z-10 flex shrink-0 items-center gap-1">
         {asking ? (
           <span role="group" aria-label={tr("تأكيد الحذف", "Confirm removing")} className="inline-flex items-center gap-1 rounded-lg bg-danger-soft px-2 py-1 text-xs">
-            <span className="font-medium text-danger">{tr("تحذفه من الأرشيف؟", "Remove it?")}</span>
+            <span className="font-medium text-danger">{tr("تنقله إلى المحذوفات؟", "Move it to the deleted reports?")}</span>
             <button type="button" onClick={remove} disabled={busy} className="rounded px-1.5 font-semibold text-danger hover:underline">
               {tr("نعم، احذف", "Yes, remove")}
             </button>
@@ -176,6 +204,115 @@ function ArchiveRow({ report: r, uploader, canRemove, onRemoved }: { report: Arc
             )}
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The deleted reports: what this person deleted (or, for the CEO, anyone), for 30 days after it was deleted, with the
+ * days left and a way back to the archive. After the 30 days the server deletes it for good.
+ */
+function DeletedReports({ people, load, onBack }: { people: Map<number, User>; load: ReturnType<typeof useLoad<ArchivedReport[]>>; onBack: () => void }) {
+  const { tr, num } = useFmt();
+  const all = load.data ?? [];
+  const { items, pager, top } = usePaged(all, { label: tr("صفحات التقارير المحذوفة", "Deleted reports pages"), param: "deleted-page" });
+
+  return (
+    <section aria-labelledby="deleted-title" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+          <ArrowRight size={14} aria-hidden="true" className="ltr:rotate-180" />
+          {tr("الأرشيف", "The archive")}
+        </Button>
+        <h2 id="deleted-title" className="text-base font-semibold">
+          {tr("التقارير المحذوفة", "Deleted reports")}
+          {load.data && <span className="ms-2 text-sm font-normal text-muted">({num(all.length)})</span>}
+        </h2>
+      </div>
+      <p className="text-sm text-muted">
+        {tr(
+          `يبقى التقرير المحذوف هنا ${DELETED_REPORT_DAYS} يوماً من يوم حذفه، ثم يُحذف نهائياً. أعده إلى الأرشيف قبل ذلك إن احتجته.`,
+          `A deleted report stays here for ${DELETED_REPORT_DAYS} days from the day it was deleted, then it is deleted for good. Restore it before then if you need it.`,
+        )}
+      </p>
+
+      {load.state.status === "loading" && (
+        <LoadingBlock>
+          <Skeleton className="h-32" />
+        </LoadingBlock>
+      )}
+      {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
+      {load.data && all.length === 0 && <Empty title={tr("لا تقارير محذوفة", "No deleted reports")} body={tr("ما تحذفه من الأرشيف يبقى هنا 30 يوماً.", "What you delete from the archive stays here for 30 days.")} />}
+
+      {items.length > 0 && (
+        <ol ref={top} className="overflow-hidden rounded-xl border border-line bg-card">
+          {items.map((r) => (
+            <li key={r.id}>
+              <DeletedRow report={r} deleter={people.get(r.deleted_by ?? r.uploaded_by)} onRestored={load.reload} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {pager}
+    </section>
+  );
+}
+
+/** One deleted report: the whole row opens its PDF; the days left and "restore" sit at its end. */
+function DeletedRow({ report: r, deleter, onRestored }: { report: ArchivedReport; deleter?: User; onRestored: () => void }) {
+  const { tr, lang, day } = useFmt();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const who = deleter ? (lang === "en" && deleter.name_en ? deleter.name_en : deleter.name) : "-";
+  const left = daysLeft(r.deleted_at!);
+
+  const restore = async () => {
+    setBusy(true);
+    try {
+      await reportsApi.restoreReport(r.id);
+      toast(tr("أُعيد التقرير إلى الأرشيف.", "Report restored to the archive."));
+      onRestored();
+    } catch (e) {
+      toast(errorText(e, tr), "danger");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="relative flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0 hover:bg-card-2">
+      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-card-2 text-muted">
+        <FileText size={18} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <a
+          href={r.file.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => {
+            e.preventDefault();
+            openPdf(r.file.url);
+          }}
+          className="truncate font-medium text-muted after:absolute after:inset-0 hover:underline"
+        >
+          <span dir="auto">{r.title}</span>
+        </a>
+        <p className="flex flex-wrap gap-x-3 text-xs text-muted">
+          <span>
+            {tr("تاريخ التقرير:", "Report date:")} {day(r.report_date)}
+          </span>
+          <span>{tr(`حذفه ${who} في ${day(r.deleted_at!.slice(0, 10))}`, `Deleted by ${who} on ${day(r.deleted_at!.slice(0, 10))}`)}</span>
+        </p>
+      </div>
+      <div className="relative z-10 flex shrink-0 items-center gap-2">
+        <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", left <= 7 ? "bg-danger-soft text-danger" : "bg-chip text-muted")}>
+          {tr(`يُحذف نهائياً بعد ${arN(left, G.day)}`, `Deleted for good in ${enN(left, G.day)}`)}
+        </span>
+        <Button type="button" variant="secondary" size="sm" onClick={restore} disabled={busy} aria-label={tr(`أعد ${r.title} إلى الأرشيف`, `Restore ${r.title}`)}>
+          <RotateCcw size={14} aria-hidden="true" />
+          {tr("أعده", "Restore")}
+        </Button>
       </div>
     </div>
   );

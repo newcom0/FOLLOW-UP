@@ -808,11 +808,15 @@ export function seed(now = new Date()): MockDb {
     },
   ].map((r) => ({ private: false, ...r }) as Rating);
 
-  // The reports archive: a few PDFs added by the monitoring officer and the PM (the same small demo PDF).
+  // The reports archive: a few PDFs added by the monitoring officer and the PM (the same small demo PDF), and two deleted.
   const report_archive: ArchivedReport[] = [
     { id: 1, title: "تقرير المتابعة الشهري", report_date: d(-20), file: { name: "تقرير-المتابعة-الشهري.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 3, created_at: `${d(-19)}T09:10:00Z` },
     { id: 2, title: "تقرير سير مشروع البوابة", report_date: d(-8), file: { name: "سير-مشروع-البوابة.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 2, created_at: `${d(-7)}T11:30:00Z` },
     { id: 3, title: "ملخص الأسبوع", report_date: d(-2), file: { name: "ملخص-الأسبوع.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 3, created_at: `${d(-1)}T08:00:00Z` },
+    // In the deleted reports: one she deleted 26 days ago (a few days left), and one past the 30 days, which the
+    // clean-up deletes for good the first time the archive is read.
+    { id: 4, title: "مسودة تقرير تشرين الثاني", report_date: d(-35), file: { name: "مسودة-تشرين-الثاني.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 3, created_at: `${d(-34)}T10:00:00Z`, deleted_at: `${d(-26)}T10:00:00Z`, deleted_by: 3 },
+    { id: 5, title: "تقرير مكرر", report_date: d(-50), file: { name: "مكرر.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 3, created_at: `${d(-49)}T10:00:00Z`, deleted_at: `${d(-31)}T10:00:00Z`, deleted_by: 3 },
   ];
 
   return {

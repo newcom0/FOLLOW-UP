@@ -116,6 +116,7 @@ const CHECKS: Record<string, () => boolean> = {
   canSeeReports: () => reports.canSeeReports(ceo),
   canAddArchivedReport: () => reports.canAddArchivedReport(ceo),
   canRemoveArchivedReport: () => reports.canRemoveArchivedReport(ceo, { uploaded_by: 3 }),
+  canRestoreArchivedReport: () => reports.canRestoreArchivedReport(ceo, { uploaded_by: 3 }),
   // tasks
   canManageTasks: () => tasks.canManageTasks(ceo, project),
   canAddTasks: () => tasks.canAddTasks(ceo, project),

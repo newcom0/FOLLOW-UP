@@ -1,6 +1,6 @@
 // The reports archive (TSK-1178): its rules, and the demo backend as different people (the rules the real server keeps).
 import { beforeEach, describe, expect, it } from "vitest";
-import { canAddArchivedReport, canRemoveArchivedReport, isPdf, reportDateProblem } from "@/features/reports/rules";
+import { DELETED_REPORT_DAYS, canAddArchivedReport, canRemoveArchivedReport, canRestoreArchivedReport, daysLeft, isPdf, purgeAt, reportDateProblem } from "@/features/reports/rules";
 import { ApiError } from "@/shared/api/errors";
 import { today } from "@/shared/lib/utils";
 
@@ -52,13 +52,24 @@ describe("the archive's rules", () => {
     expect(reportDateProblem("2026-12-22", "2026-12-21")).toBe("future");
     expect(reportDateProblem("2026-12-21", "2026-12-21")).toBeNull();
   });
+
+  it("a deleted report waits 30 days; the days left round up, and whoever may delete it may restore it", () => {
+    expect(DELETED_REPORT_DAYS).toBe(30);
+    expect(purgeAt("2026-12-01T10:00:00.000Z")).toBe("2026-12-31T10:00:00.000Z");
+    expect(daysLeft("2026-12-01T10:00:00Z", "2026-12-01T10:00:00Z")).toBe(30);
+    expect(daysLeft("2026-12-01T10:00:00Z", "2026-12-30T22:00:00Z")).toBe(1);
+    expect(daysLeft("2026-12-01T10:00:00Z", "2027-01-05T00:00:00Z")).toBe(0);
+    expect(canRestoreArchivedReport({ id: 3, role: "monitor" }, { uploaded_by: 3 })).toBe(true);
+    expect(canRestoreArchivedReport({ id: 2, role: "pm" }, { uploaded_by: 3 })).toBe(false);
+    expect(canRestoreArchivedReport({ id: 1, role: "ceo" }, { uploaded_by: 3 })).toBe(true);
+  });
 });
 
 describe("the archive on the demo backend", () => {
   it("lists the newest report date first; an employee or the admin gets 403", async () => {
     as(4);
     const list = await api.archive();
-    expect(list.length).toBe(3);
+    expect(list.length).toBe(3); // the two deleted ones aren't in it
     expect(list.map((r) => r.report_date)).toEqual([...list.map((r) => r.report_date)].sort().reverse());
     for (const id of [5, 8]) {
       as(id);
@@ -80,7 +91,15 @@ describe("the archive on the demo backend", () => {
     expect(await field(api.addToArchive({ title: "x", report_date: today(), file: pdf("فارغ.pdf", "") }))).toEqual(["file"]);
   });
 
-  it("only whoever added a report, or the CEO, removes it; a missing one is 404", async () => {
+  it("a report the monitoring officer adds is in the archive for her and for the CEO", async () => {
+    as(3);
+    const added = await api.addToArchive({ title: "تقرير المتابعة", report_date: today(), file: pdf() });
+    expect((await api.archive()).some((r) => r.id === added.id)).toBe(true);
+    as(1);
+    expect((await api.archive()).find((r) => r.id === added.id)).toMatchObject({ uploaded_by: 3, title: "تقرير المتابعة" });
+  });
+
+  it("only whoever added a report, or the CEO, deletes it; a missing one is 404", async () => {
     // Report 2 was added by the PM (2).
     as(3);
     expect((await fails(api.removeFromArchive(2)))?.status).toBe(403);
@@ -88,7 +107,53 @@ describe("the archive on the demo backend", () => {
     await api.removeFromArchive(2);
     expect((await api.archive()).some((r) => r.id === 2)).toBe(false);
     as(1);
-    await api.removeFromArchive(1); // the monitoring officer's, removed by the CEO
+    await api.removeFromArchive(1); // the monitoring officer's, deleted by the CEO
     expect((await fails(api.removeFromArchive(99)))?.status).toBe(404);
+    expect((await fails(api.removeFromArchive(1)))?.status).toBe(404); // already deleted
+  });
+
+  it("a deleted report goes to the deleted reports: hers to see and restore, and the CEO's; not the others'", async () => {
+    as(3);
+    await api.removeFromArchive(3);
+    const bin = await api.deletedReports();
+    // Hers: the one just deleted first, then the seeded one from 26 days ago; the one past 30 days is gone for good.
+    expect(bin.map((r) => r.id)).toEqual([3, 4]);
+    expect(bin[0]).toMatchObject({ deleted_by: 3 });
+    expect(daysLeft(bin[0].deleted_at!)).toBe(30);
+    expect(daysLeft(bin[1].deleted_at!)).toBeGreaterThanOrEqual(4);
+    expect(daysLeft(bin[1].deleted_at!)).toBeLessThanOrEqual(5);
+    expect(getDb().report_archive!.some((r) => r.id === 5)).toBe(false);
+
+    // The PM sees none of hers; the CEO sees them all, and the PM can't restore hers.
+    as(2);
+    expect(await api.deletedReports()).toEqual([]);
+    expect((await fails(api.restoreReport(3)))?.status).toBe(403);
+    as(1);
+    expect((await api.deletedReports()).map((r) => r.id)).toEqual([3, 4]);
+
+    // She restores it: back in the archive, out of the deleted reports. Restoring it again is 404.
+    as(3);
+    const back = await api.restoreReport(3);
+    expect(back).toMatchObject({ id: 3, deleted_at: null, deleted_by: null });
+    expect((await api.archive()).some((r) => r.id === 3)).toBe(true);
+    expect((await api.deletedReports()).map((r) => r.id)).toEqual([4]);
+    expect((await fails(api.restoreReport(3)))?.status).toBe(404);
+  });
+
+  it("30 days after it was deleted, a report is deleted for good", async () => {
+    as(3);
+    const r = getDb().report_archive!.find((x) => x.id === 4)!;
+    r.deleted_at = new Date(Date.now() - (DELETED_REPORT_DAYS * 24 + 1) * 60 * 60 * 1000).toISOString();
+    expect(await api.deletedReports()).toEqual([]);
+    expect(getDb().report_archive!.some((x) => x.id === 4)).toBe(false);
+    expect((await fails(api.restoreReport(4)))?.status).toBe(404);
+  });
+
+  it("an employee or the admin can't see or restore deleted reports", async () => {
+    for (const id of [5, 8]) {
+      as(id);
+      expect((await fails(api.deletedReports()))?.status).toBe(403);
+      expect((await fails(api.restoreReport(4)))?.status).toBe(403);
+    }
   });
 });

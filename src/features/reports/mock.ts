@@ -6,7 +6,7 @@ import { canSeeProject } from "@/shared/lib/access";
 import { today } from "@/shared/lib/utils";
 import type { ReportsApi } from "./api";
 import { overview } from "./compute";
-import { ARCHIVE_TITLE_MAX, canAddArchivedReport, canRemoveArchivedReport, canSeeReports, isPdf, reportDateProblem } from "./rules";
+import { ARCHIVE_TITLE_MAX, canAddArchivedReport, canRemoveArchivedReport, canRestoreArchivedReport, canSeeReports, isPdf, purgeAt, reportDateProblem } from "./rules";
 import type { ArchivedReport } from "./types";
 
 /** The demo's largest PDF (it keeps files in the browser's storage); the real server takes up to 50 MB. */
@@ -39,7 +39,7 @@ export const reportsMock: ReportsApi = {
 
   async archive() {
     if (!canSeeReports(currentUser())) return notForYou();
-    return wait([...(getDb().report_archive ?? [])].sort(newestFirst));
+    return wait(live().filter((r) => !r.deleted_at).sort(newestFirst));
   },
 
   async addToArchive({ title, report_date, file }) {
@@ -70,11 +70,43 @@ export const reportsMock: ReportsApi = {
   async removeFromArchive(id) {
     const user = currentUser();
     if (!canSeeReports(user)) return notForYou();
-    const db = getDb();
-    const report = db.report_archive?.find((r) => r.id === id);
-    if (!report) return fail(404, "NOT_FOUND", "لم يُعثر على التقرير.", "Report not found.");
+    const report = live().find((r) => r.id === id && !r.deleted_at);
+    if (!report) return notFound();
     if (!canRemoveArchivedReport(user, report)) return fail(403, "FORBIDDEN", "يحذف التقرير من رفعه أو المدير التنفيذي.", "Only whoever added it, or the CEO, removes a report.");
-    db.report_archive = db.report_archive!.filter((r) => r.id !== id);
+    // Not gone yet: it waits 30 days in the deleted reports.
+    report.deleted_at = nowIso();
+    report.deleted_by = user.id;
     return wait(undefined);
   },
+
+  async deletedReports() {
+    const user = currentUser();
+    if (!canSeeReports(user)) return notForYou();
+    const mine = live().filter((r) => r.deleted_at && canRestoreArchivedReport(user, r));
+    return wait(mine.sort((a, b) => b.deleted_at!.localeCompare(a.deleted_at!) || b.id - a.id));
+  },
+
+  async restoreReport(id) {
+    const user = currentUser();
+    if (!canSeeReports(user)) return notForYou();
+    const report = live().find((r) => r.id === id && r.deleted_at);
+    if (!report) return notFound();
+    if (!canRestoreArchivedReport(user, report)) return fail(403, "FORBIDDEN", "يعيد التقرير من رفعه أو المدير التنفيذي.", "Only whoever added it, or the CEO, restores a report.");
+    report.deleted_at = null;
+    report.deleted_by = null;
+    return wait(report);
+  },
 };
+
+const notFound = () => fail(404, "NOT_FOUND", "لم يُعثر على التقرير.", "Report not found.");
+
+/**
+ * The archive after the 30-day clean-up: a report deleted 30 days ago or more is deleted for good. The real server
+ * does this on a schedule (docs/backend.md, section 12.1); the demo does it whenever the archive is read.
+ */
+function live() {
+  const db = getDb();
+  const now = Date.now();
+  db.report_archive = (db.report_archive ?? []).filter((r) => !r.deleted_at || Date.parse(purgeAt(r.deleted_at)) > now);
+  return db.report_archive;
+}

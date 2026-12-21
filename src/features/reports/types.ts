@@ -93,6 +93,12 @@ export interface ArchivedReport {
   file: { name: string; size: number; url: string };
   uploaded_by: number;
   created_at: string;
+  /**
+   * Set when it was deleted (21 December 2026: "a place for deleted reports, for 30 days"): it then sits in the
+   * deleted reports, where it can be restored, until the server deletes it for good 30 days later.
+   */
+  deleted_at?: string | null;
+  deleted_by?: number | null;
 }
 
 /** What is sent to add a report to the archive. */

@@ -10,8 +10,12 @@ export interface ReportsApi {
   archive(): Promise<ArchivedReport[]>;
   /** Adds a PDF to the archive (`POST /reports/archive`, multipart: title, report_date, file). */
   addToArchive(input: ArchiveInput, onProgress?: (ratio: number) => void): Promise<ArchivedReport>;
-  /** Removes one from the archive: whoever added it, or the CEO (`DELETE /reports/archive/:id`). */
+  /** Deletes one: it moves to the deleted reports for 30 days. Whoever added it, or the CEO (`DELETE /reports/archive/:id`). */
   removeFromArchive(id: number): Promise<void>;
+  /** The deleted reports this person may restore (their own; the CEO: all), deleted last first (`GET /reports/archive/deleted`). */
+  deletedReports(): Promise<ArchivedReport[]>;
+  /** Puts a deleted report back in the archive (`POST /reports/archive/:id/restore`). */
+  restoreReport(id: number): Promise<ArchivedReport>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -27,6 +31,8 @@ export const reportsHttp: ReportsApi = {
     return data(http.post<ArchivedReport>("/reports/archive", form, { onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0) }));
   },
   removeFromArchive: (id) => data(http.delete<void>(`/reports/archive/${id}`)),
+  deletedReports: () => data(http.get<ArchivedReport[]>("/reports/archive/deleted")),
+  restoreReport: (id) => data(http.post<ArchivedReport>(`/reports/archive/${id}/restore`)),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.
