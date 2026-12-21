@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // The demo's invented birthdays (src/mock/seed.ts): Sara Ali's is today, Mustafa Jawad's is in exactly a week.
 const saraBirthYear = String(new Date().getFullYear() - 28);
@@ -81,6 +81,7 @@ test("colleagues see only the day and month; Sara sees her own full date; employ
   await page.getByLabel("البريد الإلكتروني").fill("ali@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   await page.getByRole("button", { name: /^الإشعارات/ }).click();
   const panel = page.getByRole("dialog", { name: "آخر الإشعارات" });

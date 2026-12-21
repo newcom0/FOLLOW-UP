@@ -1,6 +1,6 @@
 import { deflateSync, crc32 } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 /** A small real PNG, made here (no file on disk, no real photo): a wine and blush pattern. */
 function makePng(w = 64, h = 48) {
@@ -107,6 +107,7 @@ test("a picture one person sets is what everyone else sees: the dashboard, the b
   await accountButton(page).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/dashboard");
   const staff = page.getByRole("region", { name: "ملخص الموظفين" });

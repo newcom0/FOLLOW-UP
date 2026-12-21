@@ -20,11 +20,17 @@ test("Appearance: the site is always night; a theme is chosen in its window and 
   // No day mode any more (19 December 2026): the galaxy is a night sky. Crimson is one of the two new themes.
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(themes.getByRole("radio", { name: "نهاري", exact: true })).toHaveCount(0);
-  await themes.getByRole("radio", { name: /^قرمزي/ }).click();
+  // (Among the primary themes: "قرمزي" is also one of the full looks' colours below.)
+  await themes.getByRole("radiogroup", { name: "الأساسية" }).getByRole("radio", { name: /^قرمزي/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "crimson");
   await themes.getByRole("radio", { name: /^كثبان/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dune");
   await expect(themes.getByRole("radio", { name: /^كثبان/ })).toHaveAttribute("aria-checked", "true");
+  // A full look wears any of our colours (21 December 2026): first the look, then its colour.
+  const colours = themes.getByRole("radiogroup", { name: "لون المظهر" });
+  await colours.getByRole("radio", { name: "سماوي" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-tint", "sky");
+  await expect(colours.getByRole("radio", { name: "سماوي" })).toHaveAttribute("aria-checked", "true");
   // There is no third "fully dark" mode any more.
   await expect(themes.getByRole("radio", { name: "داكن", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -33,9 +39,10 @@ test("Appearance: the site is always night; a theme is chosen in its window and 
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dune");
+  await expect(page.locator("html")).toHaveAttribute("data-tint", "sky");
   // Back to the first theme: no data-theme at all.
   await page.getByRole("button", { name: /حسابي/ }).click();
-  await page.getByRole("menuitem", { name: /^المظهر.*زيتوني/ }).click();
+  await page.getByRole("menuitem", { name: /^المظهر.*كثبان/ }).click();
   await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^المجرّة/ }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs, menuLink } from "./helpers";
+import { signInAs, menuLink, toThePage } from "./helpers";
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -159,6 +159,7 @@ test("two tabs, two people: Ahmed's message appears in Sara's open chat without 
   await sara.getByRole("button", { name: /حسابي: أحمد كريم/ }).click();
   await sara.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await sara.getByRole("button", { name: /سارة علي/ }).click();
+  await toThePage(sara);
   await expect(sara.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await ahmed.goto("/chat/p-1");
   await expect(ahmed.getByRole("button", { name: /حسابي: أحمد كريم/ })).toBeVisible();

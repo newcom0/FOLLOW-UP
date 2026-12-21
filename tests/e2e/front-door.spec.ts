@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { toThePage } from "./helpers";
 
 // 17 December 2026 (the galaxy redesign: "delete the headline, make the black hole bigger"): the sign-in page is the
 // card alone, its title the page's heading, beside a big black hole drawn behind it.
@@ -8,6 +9,7 @@ test("the front door: the card is the page, and signing in works at once", async
   await page.getByLabel("البريد الإلكتروني").fill("pm@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
 });
 
@@ -51,6 +53,7 @@ test("an English visitor gets the page in English, with no Arabic first and no w
 test("someone already signed in goes straight on from the sign-in page, to where it was asked", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /أحمد كريم/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   await page.goto("/login?next=%2Fmy-tasks");
   await expect(page).toHaveURL(/\/my-tasks$/);

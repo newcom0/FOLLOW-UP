@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 const textFile = (name: string) => ({ name, mimeType: "text/plain", buffer: Buffer.from("ملاحظات تجريبية") });
 
@@ -110,6 +110,7 @@ test("a comment can carry a picture: posted with no text, shown under the commen
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /أحمد كريم/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/projects/1");
   await page.getByRole("link", { name: /TSK-109/ }).click();

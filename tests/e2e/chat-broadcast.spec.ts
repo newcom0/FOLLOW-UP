@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // Broadcast channels (docs/backend.md section 11f), like Telegram's: the owner (and the admins they pick) post; anyone
 // who joins reads and reacts only.
@@ -16,6 +16,7 @@ async function zainabTab(context: BrowserContext) {
   await tab.getByLabel("البريد الإلكتروني").fill("zainab@demo.test");
   await tab.getByLabel("كلمة المرور").fill("123456");
   await tab.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(tab);
   await expect(tab.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   return tab;
 }

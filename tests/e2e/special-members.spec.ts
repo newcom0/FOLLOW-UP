@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // Special membership (shared/lib/special.ts): Sara (rated 4.7 stars) is one (4 stars are enough since 19 December 2026); Zainab (one demo rating, 3 stars) is not;
 // every manager is one already.
@@ -10,6 +10,7 @@ async function signInAsZainab(page: Page) {
   await page.getByLabel("البريد الإلكتروني").fill("zainab@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
 }
 

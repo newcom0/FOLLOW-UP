@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { menuLink } from "./helpers";
+import { menuLink, toThePage } from "./helpers";
 
 test("after signing in, a welcome greets the person by name, never blocks a click, and is gone after a moment", async ({ page }) => {
   await page.goto("/login");
@@ -32,6 +32,7 @@ test("with reduce motion there is no welcome splash", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
   await page.getByRole("button", { name: /هدى ناصر/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   await expect(page.locator(".welcome")).toHaveCount(0);
 });

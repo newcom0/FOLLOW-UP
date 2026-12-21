@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // Who has seen a special member's messages (docs/backend.md section 11e). In #عام, Ahmed, Mustafa and Ali have read
 // Sara's messages; Zainab hasn't opened it yet.
@@ -21,6 +21,7 @@ async function signInAsZainab(page: Page) {
   await page.getByLabel("البريد الإلكتروني").fill("zainab@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
 }
 

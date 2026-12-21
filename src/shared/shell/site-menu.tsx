@@ -65,6 +65,10 @@ export function SiteMenu() {
       if (held && held.dataset.href !== undefined) {
         held.setAttribute("href", held.dataset.href);
         delete held.dataset.href;
+        if (held.dataset.hrefRole) {
+          held.removeAttribute("role");
+          delete held.dataset.hrefRole;
+        }
       }
       held = null;
     };
@@ -76,6 +80,11 @@ export function SiteMenu() {
       held = a;
       a.dataset.href = a.getAttribute("href")!;
       a.removeAttribute("href");
+      // Without its address an <a> is no longer a link to screen readers: it stays one while the mouse is on it.
+      if (!a.hasAttribute("role")) {
+        a.setAttribute("role", "link");
+        a.dataset.hrefRole = "1";
+      }
     };
     const out = (e: PointerEvent) => {
       if (held && !held.contains(e.relatedTarget as Node | null)) giveBack();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 test("a page that needs sign-in sends you to the login page, and back after signing in", async ({ page }) => {
   await page.goto("/projects/1");
@@ -7,6 +7,7 @@ test("a page that needs sign-in sends you to the login page, and back after sign
   await page.getByLabel("البريد الإلكتروني").fill("pm@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page).toHaveURL(/\/projects\/1$/);
   await expect(page.getByRole("heading", { level: 1, name: /منصة الحجز الإلكتروني/ })).toBeVisible();
 });

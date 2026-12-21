@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs, menuLink } from "./helpers";
+import { signInAs, menuLink, toThePage } from "./helpers";
 
 test("the monitoring officer writes feedback on someone and sends it to the CEO; the CEO opens it, answers, and she sees the answer", async ({ page }) => {
   // Three sign-ins in one test: more time than the usual 30 s.
@@ -23,6 +23,7 @@ test("the monitoring officer writes feedback on someone and sends it to the CEO;
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
+  await toThePage(page);
   // Signed in: the menu is there (signing in goes back to the page you were on).
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await (await menuLink(page, "ملاحظات المتابعة")).click();
@@ -36,6 +37,7 @@ test("the monitoring officer writes feedback on someone and sends it to the CEO;
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /هدى ناصر/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/monitoring");
   await expect(page.getByRole("list", { name: "ما كتبته" }).getByText("شكراً، سأشكره بنفسي.")).toBeVisible();
@@ -121,6 +123,7 @@ test("a department manager's request goes through monitoring to the CEO; the CEO
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /هدى ناصر/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/monitoring?show=requests");
   const waiting = page.getByRole("list", { name: "الطلبات الواردة" }).getByRole("article").filter({ hasText: "زيادة ميزانية الحملة" });
@@ -136,6 +139,7 @@ test("a department manager's request goes through monitoring to the CEO; the CEO
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
+  await toThePage(page);
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole("link", { name: "طلباتي", includeHidden: true })).toHaveCount(0);
@@ -175,6 +179,7 @@ test("the monitoring officer answers a request herself; the answer reaches the e
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /هدى ناصر/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/monitoring?show=requests");
   const waiting = page.getByRole("list", { name: "الطلبات الواردة" }).getByRole("article").filter({ hasText: "يوم إجازة الخميس" });
@@ -186,6 +191,7 @@ test("the monitoring officer answers a request herself; the answer reaches the e
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /سارة علي/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/requests");
   const mine = page.getByRole("list", { name: "طلباتي" }).getByRole("article").filter({ hasText: "يوم إجازة الخميس" });
@@ -211,6 +217,7 @@ test("the monitoring officer sends the CEO a request with a file; the CEO opens 
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await (await menuLink(page, "ملاحظات المتابعة")).click();
   const inbox = page.getByRole("list", { name: "ملاحظات المتابعة" });
@@ -322,6 +329,7 @@ test("the monitoring officer edits a request she sent the CEO, the CEO sees it m
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/inbox");
   const inCeo = page.getByRole("list", { name: "ملاحظات المتابعة" }).getByRole("article").filter({ hasText: "دورة تدريبية لفريق التطوير" });
@@ -331,6 +339,7 @@ test("the monitoring officer edits a request she sent the CEO, the CEO sees it m
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /هدى ناصر/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
   await page.goto("/requests");
   await card().getByRole("button", { name: "احذف" }).click();
