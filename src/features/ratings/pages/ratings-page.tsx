@@ -1,4 +1,4 @@
-import { Lock, Search, Star, Trophy, Users } from "lucide-react";
+import { Crown, Lock, Search, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
@@ -10,10 +10,11 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
+import type { CSSProperties } from "react";
 import { Avatar, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons, type GalaxyMoon, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingDialog, type RatingTarget } from "../components/rating-dialog";
-import { ScoreBars, ScoreMark } from "../components/score-scale";
+import { ScoreMark } from "../components/score-scale";
 import { canSeeRatingsLog, factorsOf, leaderboard, praiseOf, reasonWords } from "../rules";
 import type { Rating, RankRow, RankWindow, SubjectType } from "../types";
 
@@ -44,7 +45,7 @@ interface Subject {
  * quick ratings (factors with stars, compliments, a period), the same as on the team and performance pages.
  */
 export function RatingsPage() {
-  const { tr, lang, ago } = useFmt();
+  const { tr, lang, ago, num } = useFmt();
   usePageTitle(tr("التقييمات", "Ratings"));
   const me = useUser();
   const [section, setSection] = useQueryParam<SubjectType>("for", "person", ["person", "team"]);
@@ -187,22 +188,24 @@ export function RatingsPage() {
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section aria-labelledby="board-title" className="rt-section flex flex-col gap-5">
+        <section aria-labelledby="board-title" className="rt-game flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="board-title" className="flex items-center gap-2 text-lg font-semibold">
-              <Trophy size={17} aria-hidden="true" className="text-muted" />
-              {section === "person" ? tr("المتصدّرون من الأشخاص", "Top people") : tr("الفرق المتصدّرة", "Top teams")}
-            </h2>
-            <div role="radiogroup" aria-label={tr("الفترة", "Period")} className="gx-tabs border-b-0">
+            <div className="flex items-center gap-3">
+              <span className="rt-hex" aria-hidden="true">
+                <span className="num">{num(ranks.length)}</span>
+              </span>
+              <div className="flex flex-col">
+                <h2 id="board-title" className="text-lg font-semibold">
+                  {section === "person" ? tr("ترتيب الأشخاص", "People ranking") : tr("ترتيب الفرق", "Team ranking")}
+                </h2>
+                <span className="text-xs text-muted">
+                  {tr(`قُيِّم ${num(ranks.length)} من ${num(list.length)} في هذه الفترة`, `${ranks.length} of ${list.length} rated in this period`)}
+                </span>
+              </div>
+            </div>
+            <div role="radiogroup" aria-label={tr("الفترة", "Period")} className="rt-windows">
               {WINDOWS.map((w) => (
-                <button
-                  key={w.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={win === w.key}
-                  onClick={() => setWin(w.key)}
-                  className="gx-tab px-2.5 py-1.5 text-[13px]"
-                >
+                <button key={w.key} type="button" role="radio" aria-checked={win === w.key} onClick={() => setWin(w.key)} className="rt-window">
                   {tr(w.ar, w.en)}
                 </button>
               ))}
@@ -213,7 +216,7 @@ export function RatingsPage() {
               {tr("لا تقييمات في هذه الفترة بعد. ابدأ من قائمة «قيّم الآن».", "No ratings in this period yet. Start from the “Rate now” list.")}
             </p>
           ) : (
-            <Board ranks={ranks} subjectOf={(id) => subjectOf(section, id)} />
+            <Board key={`${section}-${win}`} ranks={ranks} subjectOf={(id) => subjectOf(section, id)} meId={section === "person" ? me.id : me.team_id ?? null} />
           )}
         </section>
 
@@ -227,69 +230,95 @@ export function RatingsPage() {
   );
 }
 
-/** The podium (the first three) and the rest of the ranking, each row opening the team or the person. */
-function Board({ ranks, subjectOf }: { ranks: RankRow[]; subjectOf: (id: number) => Subject | undefined }) {
-  const { tr, num } = useFmt();
+const PLACE_WORDS: Record<number, { ar: string; en: string }> = {
+  1: { ar: "الأول", en: "st" },
+  2: { ar: "الثاني", en: "nd" },
+  3: { ar: "الثالث", en: "rd" },
+};
+
+/**
+ * The ranking as a game's leaderboard card (Yasser, 21 December 2026, after the Dribbble shot "Rating UI Design – THE
+ * GAME"): the first three on a podium in shield frames, each with its own colour (first in the middle, highest), the
+ * rest as soft raised rows with their score in a pill, and my own place pinned at the bottom of the card. Every row
+ * opens the team or the person.
+ */
+function Board({ ranks, subjectOf, meId }: { ranks: RankRow[]; subjectOf: (id: number) => Subject | undefined; meId: number | null }) {
+  const { tr, num, lang } = useFmt();
   const top = ranks.slice(0, 3);
   // On the podium the first stands in the middle: second, first, third.
   const podium = [top[1], top[0], top[2]].map((r, i) => (r ? { r, place: [2, 1, 3][i] } : null)).filter(Boolean) as { r: RankRow; place: number }[];
   const avg = (n: number) => n.toFixed(1);
-  // The rest of the ranking (4th on) in pages of 20; the podium stays on every page. Its own address key: the page has
-  // three paged lists.
+  const count = (n: number) => tr(`${num(n)} تقييم`, `${n} rating${n === 1 ? "" : "s"}`);
+  // The rest of the ranking (4th on) in pages of 20; the podium stays on every page.
   const size = 20;
   const { items: rest, page, pager, top: restTop } = usePaged(ranks.slice(3), { label: tr("صفحات الترتيب", "Ranking pages"), param: "rank-page", size });
   const first = 4 + (page - 1) * size;
+  // My own place, pinned under the list when it is not already on the podium or this page.
+  const mine = meId == null ? -1 : ranks.findIndex((r) => r.subject_id === meId);
+  const showMine = mine >= 3 && !rest.some((r) => r.subject_id === meId);
+  const face = (s: Subject, big: boolean) =>
+    s.person ? <Avatar user={s.person} size={big ? "lg" : "md"} /> : <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-chip text-accent-ink", big ? "size-10" : "size-8")}><Users size={big ? 18 : 15} aria-hidden="true" /></span>;
+  const row = (r: RankRow, place: number, i: number, me = false) => {
+    const s = subjectOf(r.subject_id)!;
+    const Row = s.href ? Link : "div";
+    const to = s.href ? { href: s.href } : {};
+    return (
+      <li key={`${me ? "me-" : ""}${r.subject_id}`} className={cn(me && "rt-me-li")} style={{ "--i": i } as CSSProperties}>
+        <Row {...(to as { href: string })} className={cn("rt-tile", me && "is-me", s.href && "is-link")} aria-label={me ? tr(`مكانك: ${num(place)}`, `Your place: ${place}`) : undefined}>
+          <span className="rt-tile-no num">{num(place)}</span>
+          {face(s, me)}
+          <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+          <PraiseLine praise={r.praise} />
+          <span className="hidden text-xs text-muted sm:block">{count(r.count)}</span>
+          <span className="rt-pill">
+            <Star size={12} aria-hidden="true" />
+            <b className="tabular-nums">{avg(r.average)}</b>
+          </span>
+        </Row>
+      </li>
+    );
+  };
   return (
-    <div className="flex flex-col gap-4">
-      <ol aria-label={tr("المراكز الأولى", "The top three")} className="rt-podium grid grid-cols-3 items-end gap-2 sm:gap-4">
+    <div className="flex flex-col gap-5">
+      <ol aria-label={tr("المراكز الأولى", "The top three")} className="rt-stage grid grid-cols-3 items-end gap-2 sm:gap-4">
         {podium.map(({ r, place }) => {
           const s = subjectOf(r.subject_id)!;
           const Box = s.href ? Link : "div";
           const to = s.href ? { href: s.href } : {};
+          const w = PLACE_WORDS[place];
           return (
-            <li key={r.subject_id} className={cn("min-w-0", place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3")} aria-label={tr(`المركز ${num(place)}: ${s.name}`, `Place ${place}: ${s.name}`)}>
-              <Box
-                {...(to as { href: string })}
-                className={cn("rt-place group flex flex-col items-center gap-1.5 px-2 pt-2 text-center", place === 1 ? "is-first pb-6" : "pb-2")}
-              >
-                <span className="rt-face">
-                  {s.person ? <Avatar user={s.person} size={place === 1 ? "xl" : "lg"} /> : <span className={cn("flex items-center justify-center rounded-full bg-chip text-accent-ink", place === 1 ? "size-14" : "size-10")}><Users size={place === 1 ? 24 : 18} aria-hidden="true" /></span>}
-                  <span className="rt-place-no num">{num(place)}</span>
+            <li key={r.subject_id} data-place={place} className={cn("rt-spot min-w-0", place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3")} aria-label={tr(`المركز ${num(place)}: ${s.name}`, `Place ${place}: ${s.name}`)}>
+              <Box {...(to as { href: string })} className="rt-spot-link flex flex-col items-center text-center">
+                <span className="rt-shield">
+                  <span className="rt-shield-in">{s.person ? <Avatar user={s.person} size={place === 1 ? "xl" : "lg"} /> : <Users size={place === 1 ? 26 : 20} aria-hidden="true" />}</span>
                 </span>
-                <b className="w-full truncate text-sm">{s.name}</b>
-                <span className="flex flex-col items-center gap-0.5 text-[13px] sm:flex-row sm:gap-1">
-                  <b className="order-first text-base whitespace-nowrap tabular-nums sm:order-last sm:text-[13px]">{avg(r.average)}</b>
-                  <ScoreBars value={r.average} />
+                <b className="mt-2 w-full truncate text-sm">{s.name}</b>
+                <span className="text-xs text-muted tabular-nums">
+                  ★ {avg(r.average)} · {count(r.count)}
                 </span>
-                <span className="text-xs text-muted">{tr(`${num(r.count)} تقييم`, `${r.count} rating${r.count === 1 ? "" : "s"}`)}</span>
-                <PraiseLine praise={r.praise} />
+                <span className="rt-step" aria-hidden="true">
+                  <Crown size={14} />
+                  {lang === "en" ? (
+                    <span className="rt-step-no">
+                      {place}
+                      <small>{w.en}</small>
+                    </span>
+                  ) : (
+                    <span className="rt-step-no">
+                      {num(place)}
+                      <small>{w.ar}</small>
+                    </span>
+                  )}
+                </span>
               </Box>
             </li>
           );
         })}
       </ol>
-      {ranks.length > 3 && (
-        <ol ref={restTop} start={first} aria-label={tr("بقية الترتيب", "The rest of the ranking")} className="rt-rows flex flex-col">
-          {rest.map((r, i) => {
-            const s = subjectOf(r.subject_id)!;
-            const Row = s.href ? Link : "div";
-            const to = s.href ? { href: s.href } : {};
-            return (
-              <li key={r.subject_id}>
-                <Row {...(to as { href: string })} className={cn("rt-row flex items-center gap-3 px-2 py-2.5", s.href && "is-link")}>
-                  <span className="w-6 shrink-0 text-center text-[13px] font-semibold text-muted tabular-nums">{num(i + first)}</span>
-                  {s.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>
-                  <PraiseLine praise={r.praise} />
-                  <span className="gx-orbit-track hidden w-24 sm:block" aria-hidden="true">
-                    <span className="gx-orbit-fill" style={{ width: `${(r.average / 5) * 100}%` }} />
-                  </span>
-                  <b className="w-8 text-end text-sm tabular-nums">{avg(r.average)}</b>
-                  <span className="hidden w-16 text-end text-xs text-muted sm:block">{tr(`${num(r.count)} تقييم`, `${r.count} rating${r.count === 1 ? "" : "s"}`)}</span>
-                </Row>
-              </li>
-            );
-          })}
+      {(ranks.length > 3 || showMine) && (
+        <ol ref={restTop} start={first} aria-label={tr("بقية الترتيب", "The rest of the ranking")} className="rt-list flex flex-col gap-2">
+          {rest.map((r, i) => row(r, i + first, i))}
+          {showMine && row(ranks[mine], mine + 1, rest.length, true)}
         </ol>
       )}
       {pager}

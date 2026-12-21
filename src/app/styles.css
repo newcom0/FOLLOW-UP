@@ -6459,3 +6459,249 @@ html[data-gx-flat] .galaxy-planet[data-here="true"] .galaxy-name {
   padding-bottom: 4px;
   background-color: color-mix(in srgb, var(--bg) 82%, transparent);
 }
+
+/* ── Ratings: the ranking as a game leaderboard (features/ratings/pages/ratings-page.tsx), after the Dribbble shot
+   "Rating UI Design – THE GAME" (Yasser, 21 December 2026). Our colours: the first in our accent, the second bronze,
+   the third sage; a dotted dark card that tilts in once; shield frames on crowned steps; soft raised rows. ───────── */
+.rt-game {
+  --rt-1: var(--accent);
+  --rt-2: #c98a5a;
+  --rt-3: #7fb08a;
+  position: relative;
+  padding: 1.25rem;
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 0) 0 0 / 18px 18px,
+    linear-gradient(170deg, color-mix(in srgb, var(--card) 92%, var(--text)), var(--card-2));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent),
+    0 30px 60px -30px rgb(0 0 0 / 0.7);
+  animation: rt-tilt 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: 50% 0;
+}
+@keyframes rt-tilt {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) rotateX(16deg) rotateZ(-3deg) translateY(28px) scale(0.97);
+  }
+}
+@media (min-width: 640px) {
+  .rt-game {
+    padding: 1.5rem 1.75rem;
+  }
+}
+/* The count of who was rated, in a hexagon badge. */
+.rt-hex {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 3rem;
+  flex-shrink: 0;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rt-1) 70%, #fff 10%), color-mix(in srgb, var(--rt-1) 35%, var(--card)));
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--on-accent);
+}
+.rt-windows {
+  display: flex;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.rt-window {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-block-size: 2.25rem;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.rt-window:hover {
+  color: var(--text);
+}
+.rt-window[aria-checked="true"] {
+  color: var(--on-accent);
+  font-weight: 600;
+  background: var(--accent);
+}
+/* The podium. */
+.rt-spot {
+  --c: var(--rt-1);
+}
+.rt-spot[data-place="2"] {
+  --c: var(--rt-2);
+}
+.rt-spot[data-place="3"] {
+  --c: var(--rt-3);
+}
+.rt-spot-link {
+  border-radius: 1rem;
+  outline-offset: 4px;
+}
+/* A shield (a pentagon) in the place's colour, the picture inside. */
+.rt-shield {
+  display: grid;
+  place-items: center;
+  inline-size: 4.25rem;
+  block-size: 4.25rem;
+  clip-path: polygon(50% 0, 100% 36%, 84% 100%, 16% 100%, 0 36%);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 90%, #fff 15%), color-mix(in srgb, var(--c) 55%, #000 25%));
+  transition: transform 0.3s ease;
+}
+.rt-spot[data-place="1"] .rt-shield {
+  inline-size: 5.25rem;
+  block-size: 5.25rem;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 55%, transparent));
+}
+.rt-shield-in {
+  display: grid;
+  place-items: center;
+  inline-size: 84%;
+  block-size: 84%;
+  margin-block-start: 6%;
+  clip-path: polygon(50% 0, 100% 36%, 84% 100%, 16% 100%, 0 36%);
+  background: color-mix(in srgb, var(--c) 30%, var(--card));
+  color: var(--text);
+}
+.rt-shield-in > * {
+  inline-size: 100% !important;
+  block-size: 100% !important;
+  border-radius: 0 !important;
+}
+.rt-spot-link:is(:hover, :focus-visible) .rt-shield {
+  transform: translateY(-4px);
+}
+/* The step under each: a crown and the place, the first the highest. */
+.rt-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  align-self: stretch;
+  margin-block-start: 0.75rem;
+  block-size: 4.25rem;
+  border-radius: 0.9rem 0.9rem 0.4rem 0.4rem;
+  color: color-mix(in srgb, var(--c) 75%, var(--text));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 32%, var(--card)), color-mix(in srgb, var(--c) 10%, var(--card-2)));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--c) 50%, transparent),
+    0 14px 24px -16px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.rt-spot[data-place="1"] .rt-step {
+  block-size: 5.5rem;
+}
+.rt-step-no {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+.rt-step-no small {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c) 70%, var(--text));
+}
+/* The rest: soft raised rows, rising in one after another. */
+.rt-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.25rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 1rem;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--text) 5%, var(--card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 7%, transparent),
+    0 8px 18px -14px rgb(0 0 0 / 0.7);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.rt-list > li {
+  animation: rt-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.35s + min(var(--i, 0), 12) * 0.05s);
+}
+@keyframes rt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.rt-tile.is-link:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--text) 9%, var(--card));
+  transform: translateY(-1px);
+}
+.rt-tile-no {
+  inline-size: 1.75rem;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--rt-3) 16%, transparent);
+}
+.rt-pill > svg {
+  color: var(--rt-3);
+  fill: currentColor;
+}
+/* My own place: bigger, lighter, floating at the bottom of the card. */
+.rt-me-li {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 1;
+  margin-block-start: 0.5rem;
+}
+.rt-tile.is-me {
+  min-block-size: 3.75rem;
+  font-size: 15px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 18px 36px -16px rgb(0 0 0 / 0.8);
+}
+@media (max-width: 639px) {
+  .rt-shield {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+  }
+  .rt-spot[data-place="1"] .rt-shield {
+    inline-size: 4.25rem;
+    block-size: 4.25rem;
+  }
+  .rt-tile {
+    gap: 0.55rem;
+    padding-inline: 0.6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-game,
+  .rt-list > li {
+    animation: none;
+  }
+  .rt-shield,
+  .rt-tile {
+    transition: none;
+  }
+}
