@@ -93,6 +93,7 @@ const CHECKS: Record<string, () => boolean> = {
   // projects
   canCreateProject: () => projects.canCreateProject(ceo),
   canManageProject: () => projects.canManageProject(ceo, project),
+  canSetProjectVideo: () => projects.canSetProjectVideo(ceo, project),
   canChangePm: () => projects.canChangePm(ceo),
   canChangeLeader: () => projects.canChangeLeader(ceo, { created_by: 3 }),
   canEndProject: () => projects.canEndProject(ceo, { pm_id: 7 }),
