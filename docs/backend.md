@@ -1433,6 +1433,13 @@ CSV in the browser (no server call). Cells that start with `= + - @` are written
 
 ### 12.1 The reports archive (NEW, 21 December 2026, TSK-1178)
 
+**The live server (checked 21 December 2026):** the routes are there, and a report comes back as `period_from`/`period_to`,
+`file_name`, `size_bytes`, `url` and `author_id`. The site reads that shape too (`reports/archive-shape.ts`): the
+report's date is `period_to` (else `period_from`, else the day it was added), and with no `url` it uses
+`GET /reports/archive/:id/download`. Please always fill `url` with a signed link, like attachments, so the PDF opens
+in a new tab without the sign-in header. On upload the site sends `title`, `report_date`, `period_from` and
+`period_to` (both the report's date), `format: "pdf"` and `file`.
+
 The task: "a place for the reports: I upload reports as PDF, each with the report's date; a short archive of the
 reports". The reports page has a fourth tab, **Reports archive**: a PDF with its title and the day it is about, listed
 newest first. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
