@@ -6,7 +6,7 @@
 import { canManageProject } from "@/features/projects";
 import { chatMembers, chatPosters } from "@/mock/chat";
 import { commit, getDb } from "@/mock/db";
-import { currentUser, fail, invalid, nowIso, wait } from "@/mock/helpers";
+import { currentUser, fail, invalid, nowIso, wait, toDataUrl } from "@/mock/helpers";
 import { requireFeature } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canAddNoteFiles, canSeeNote, canSeeProject, canTakePart } from "@/shared/lib/access";
@@ -79,14 +79,6 @@ function log(owner: AttachmentOwner, actorId: number, kind: "attachment_added" |
   if (owner.type === "task") db.events.push({ id: ++db.seq.event, task_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
   else if (owner.type === "bug") db.bug_events.push({ id: ++db.seq.bug_event, bug_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
   else db.project_events.push({ id: ++db.seq.project_event, project_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
-}
-
-/** The file as a "data:" link (its bytes written as text), so the demo can keep it in the browser's storage. */
-async function toDataUrl(file: File, mime: string) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let text = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return `data:${mime};base64,${btoa(text)}`;
 }
 
 export const attachmentsMock: AttachmentsApi = {

@@ -79,3 +79,25 @@ export interface Overview {
   sprints: SprintRow[];
   bugs: BugCounts;
 }
+
+/**
+ * A report kept in the reports archive (TSK-1178, 21 December 2026: "a place for the reports: I upload reports as PDF,
+ * each with the report's date; a short archive of the reports"). One PDF, its title and the day it is about.
+ */
+export interface ArchivedReport {
+  id: number;
+  title: string;
+  /** The day the report is about ("YYYY-MM-DD"), chosen by whoever uploads it; not the upload day. */
+  report_date: string;
+  /** The PDF. `url` opens or downloads it. */
+  file: { name: string; size: number; url: string };
+  uploaded_by: number;
+  created_at: string;
+}
+
+/** What is sent to add a report to the archive. */
+export interface ArchiveInput {
+  title: string;
+  report_date: string;
+  file: File;
+}
