@@ -2191,7 +2191,7 @@ Every user object the server sends (`POST /auth/login`, `GET /auth/me`, `GET /us
 | Field | Type | Notes |
 | --- | --- | --- |
 | `special_member` | boolean | always sent, true or false, by the rule above |
-| `badge` | string, optional | the emoji the member picked: one of 💎 👑 🌟 🔥 🚀 🦁 🦅 ⚡ 🦂 🐙 (💎 when not set); **not sent** for a non-member |
+| `badge` | string, optional | the badge the member picked: one of 💎 👑 🌟 🔥 🚀 🦁 🦅 ⚡ 🦂 🐙, or a coloured scorpion `scorpion-ruby`, `scorpion-gold`, `scorpion-onyx`, `scorpion-ice`, `scorpion-emerald`, `scorpion-amethyst` (17 December 2026; the site draws these itself) (💎 when not set); **not sent** for a non-member |
 | `banner` | string, optional | the member's banner: a design key or the address of their picture (21.1.1); **not sent** for a non-member |
 
 A member who loses it keeps the saved badge and banner on the server, unseen, and gets them back with the membership.
@@ -2209,7 +2209,7 @@ The front end:
 
 | Call | Who | Body | Answers |
 | --- | --- | --- | --- |
-| `PATCH /me/special` | a special member (else **403** `FORBIDDEN`) | `{ "badge"?: "👑", "banner"?: "ocean" }`: a badge of the eight, a design key of the eight (`royal`, `dusk`, `aurora`, `ocean`, `ember`, `forest`, `rose`, `night`). Anything else: **422** with the field's error | me (the user object, with the new values) |
+| `PATCH /me/special` | a special member (else **403** `FORBIDDEN`) | `{ "badge"?: "👑", "banner"?: "ocean" }`: a badge of the sixteen (the ten emoji and the six `scorpion-…` keys above), a design key of the eight (`royal`, `dusk`, `aurora`, `ocean`, `ember`, `forest`, `rose`, `night`). Anything else: **422** with the field's error | me (the user object, with the new values) |
 | `PUT /me/banner` | a special member (else 403) | multipart, one field `file`: the 960×320 WebP or JPEG the browser made (the server checks the real content, like the profile picture, at most **400 KB**; else 422) | me, with `banner` = the picture's address |
 | `DELETE /me/banner` | a special member (else 403) | none | me, without `banner` (the first design shows) |
 

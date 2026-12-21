@@ -21,8 +21,24 @@ export const isSpecial = (person: Pick<User, "role" | "special_member">) => pers
 /** An employee who earned it with their stars (the celebration when they come in is for them). */
 export const earnedSpecial = (person: Pick<User, "role" | "special_member">) => person.role === "employee" && person.special_member === true;
 
+/**
+ * The scorpion in colours (Yasser, 17 December 2026: "put more scorpion variations"): the site's own drawing, recoloured
+ * by scripts/make-badges.mjs into public/badges/<key>.webp. Their badge value is the key, not an emoji.
+ */
+export const SCORPIONS = {
+  "scorpion-ruby": { ar: "عقرب ياقوتي", en: "Ruby scorpion" },
+  "scorpion-gold": { ar: "عقرب ذهبي", en: "Gold scorpion" },
+  "scorpion-onyx": { ar: "عقرب أسود", en: "Onyx scorpion" },
+  "scorpion-ice": { ar: "عقرب جليدي", en: "Ice scorpion" },
+  "scorpion-emerald": { ar: "عقرب زمردي", en: "Emerald scorpion" },
+  "scorpion-amethyst": { ar: "عقرب بنفسجي", en: "Amethyst scorpion" },
+} as const;
+
+/** A badge drawn as the site's own picture (a coloured scorpion), not an emoji. */
+export const isPictureBadge = (badge: string): badge is keyof typeof SCORPIONS => Object.hasOwn(SCORPIONS, badge);
+
 /** The badges a member may pick to show next to their name (the first one when they picked none). */
-export const SPECIAL_BADGES = ["💎", "👑", "🌟", "🔥", "🚀", "🦁", "🦅", "⚡", "🦂", "🐙"] as const;
+export const SPECIAL_BADGES = ["💎", "👑", "🌟", "🔥", "🚀", "🦁", "🦅", "⚡", "🦂", ...(Object.keys(SCORPIONS) as (keyof typeof SCORPIONS)[]), "🐙"] as const;
 
 /**
  * The banners a member may pick for their profile card, like Discord's: eight designs drawn by the site, or a picture
