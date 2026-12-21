@@ -4,7 +4,15 @@ import { signInAs, menuLink } from "./helpers";
 test("the team leader reviews Sara: counted scores, stars for quality and teamwork, notes, then final", async ({ page }) => {
   await signInAs(page, /مصطفى جواد/);
   await (await menuLink(page, "الأداء")).click();
-  await page.getByRole("table", { name: "أداء الموظفين" }).getByRole("link", { name: /سارة علي/ }).click();
+  // On a phone the people are a table; on a computer they are moons: "الأعضاء" first, then the person.
+  const row = page.getByRole("table", { name: "أداء الموظفين" }).getByRole("link", { name: /سارة علي/ });
+  const members = page.getByRole("navigation", { name: "الأداء" }).getByRole("link", { name: /^الأعضاء/ });
+  await expect(row.or(members).first()).toBeVisible();
+  if (await row.isVisible()) await row.click();
+  else {
+    await members.click();
+    await page.getByRole("navigation", { name: "أداء الموظفين" }).getByRole("link", { name: /^سارة علي/ }).click();
+  }
   await expect(page.getByRole("heading", { level: 1, name: "سارة علي" })).toBeVisible();
 
   await page.getByRole("button", { name: "تقييم دوري جديد" }).click();
