@@ -490,9 +490,11 @@ export function GalaxySky({
   // The page (or the whole map) changed: the camera flies there.
   useEffect(() => {
     focusRef.current = { i: focusIndex, map, stage, owner: ownerIndex };
+    // Before the scene is ready too: right after signing in the map is open from the first drawing, while the 3D scene
+    // is still loading, and the page's styles and parts that read this would otherwise wait for the first move.
+    document.documentElement.dataset.galaxyMap = map ? "open" : "closed";
     const s = sky.current;
     if (!s) return;
-    document.documentElement.dataset.galaxyMap = map ? "open" : "closed";
     if (focusIndex !== firstFocus.current || map) movedRef.current = true;
     s.setView(viewFor(focusIndex, map, stage), !reduced() && movedRef.current);
     if (motionOff()) s.frame(performance.now(), true);

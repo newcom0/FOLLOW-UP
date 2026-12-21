@@ -4,7 +4,19 @@ import { expect, type Page } from "@playwright/test";
 export async function signInAs(page: Page, name: string | RegExp) {
   await page.goto("/login");
   await page.getByRole("button", { name }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
+}
+
+/**
+ * Every sign-in opens on the galaxy map, the page it lands on waiting under it (Yasser, 21 December 2026: "always when
+ * sign in make it show the main page"). As a person would, this presses "back to the page" and waits for the map to close.
+ */
+export async function toThePage(page: Page) {
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-galaxy-map", "open", { timeout: 20_000 });
+  await page.getByRole("button", { name: "العودة إلى الصفحة" }).click();
+  await expect(html).not.toHaveAttribute("data-galaxy-map", "open");
 }
 
 /**
