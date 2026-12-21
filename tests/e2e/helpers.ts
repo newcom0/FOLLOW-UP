@@ -15,7 +15,7 @@ export async function signInAs(page: Page, name: string | RegExp) {
 export async function toThePage(page: Page) {
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-galaxy-map", "open", { timeout: 20_000 });
-  await page.getByRole("button", { name: "العودة إلى الصفحة" }).click();
+  await page.getByRole("button", { name: /^(العودة إلى الصفحة|Back to the page)$/ }).click();
   await expect(html).not.toHaveAttribute("data-galaxy-map", "open");
 }
 

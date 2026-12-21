@@ -10,7 +10,8 @@ import { usePasteFiles } from "@/shared/lib/paste-files";
 import { Button, copyOnKey, CopyPictureButton, Dialog, errorText, IconButton, PasteButton, Skeleton, usePaged, useToast } from "@/shared/ui";
 import { attachmentsApi } from "../api";
 import { ImageViewer } from "./image-viewer";
-import { ACCEPT, fileProblem, isImage, MAX_FILE_BYTES, sizeText } from "../rules";
+import { TextViewer } from "./text-viewer";
+import { ACCEPT, fileProblem, isImage, isTextFile, MAX_FILE_BYTES, sizeText } from "../rules";
 import type { Attachment, AttachmentOwner } from "../types";
 
 /**
@@ -31,6 +32,8 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
   const [dragging, setDragging] = useState(false);
   const [removing, setRemoving] = useState<Attachment | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
+  // A text file read in its window (TSK-1229).
+  const [reading, setReading] = useState<Attachment | null>(null);
   const panel = useRef<HTMLDivElement>(null);
 
   /** Uploads the chosen files one after another; files that can't go are listed with the reason. */
@@ -82,16 +85,22 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
             const by = people.get(a.uploaded_by);
             return (
               <li key={a.id} className="flex items-center gap-2 rounded-lg border border-line bg-card-2 pe-1.5">
-                {/* The whole row opens the file (click anywhere): a picture in the viewer, anything else downloads. The
-                    remove button sits apart. */}
+                {/* The whole row opens the file (click anywhere): a picture in the viewer, a text file in the reading
+                    window (with copy and download), anything else downloads. The remove button sits apart. */}
                 <a
                   href={a.url}
                   download={a.name}
                   onKeyDown={isImage(a.mime) ? copyOnKey(a.url) : undefined}
                   onClick={(e) => {
-                    if (!isImage(a.mime)) return;
-                    e.preventDefault();
-                    setViewing(pictures.findIndex((p) => p.id === a.id));
+                    // Ctrl, Shift or the middle button keep the browser's own way (a new tab, a download).
+                    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                    if (isImage(a.mime)) {
+                      e.preventDefault();
+                      setViewing(pictures.findIndex((p) => p.id === a.id));
+                    } else if (isTextFile(a.name, a.mime)) {
+                      e.preventDefault();
+                      setReading(a);
+                    }
                   }}
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 hover:bg-chip"
                 >
@@ -198,6 +207,7 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
         onIndex={setViewing}
         onClose={() => setViewing(null)}
       />
+      {reading && <TextViewer name={reading.name} size={reading.size} url={reading.url} onClose={() => setReading(null)} />}
       <Dialog
         open={!!removing}
         onClose={() => setRemoving(null)}

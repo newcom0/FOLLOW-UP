@@ -1,5 +1,5 @@
 import { Clock3, Smile } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Emoji, IconButton } from "@/shared/ui";
@@ -38,6 +38,18 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("keydown", esc);
     };
+  }, [open]);
+
+  // On a short phone screen the chat's box may not have the panel's full height above the message box: its emoji list
+  // gets shorter (it scrolls), so the tabs stay inside the box and can be pressed.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const p = panel.current;
+    const box = p?.parentElement?.closest(".overflow-hidden");
+    const grid = p?.querySelector<HTMLElement>("[role=tabpanel]");
+    if (!p || !box || !grid) return;
+    const over = box.getBoundingClientRect().top + 4 - p.getBoundingClientRect().top;
+    if (over > 0) grid.style.maxHeight = `${Math.max(96, grid.clientHeight - over)}px`;
   }, [open]);
 
   return (

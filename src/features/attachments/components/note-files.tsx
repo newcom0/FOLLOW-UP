@@ -6,8 +6,9 @@ import { usePasteFiles } from "@/shared/lib/paste-files";
 import { useLoad } from "@/shared/lib/use-load";
 import { copyOnKey, CopyPictureButton, PasteButton } from "@/shared/ui";
 import { attachmentsApi } from "../api";
-import { ACCEPT, fileProblem, isImage, MAX_FILE_BYTES, sizeText } from "../rules";
+import { ACCEPT, fileProblem, isImage, isTextFile, MAX_FILE_BYTES, sizeText } from "../rules";
 import { ImageViewer } from "./image-viewer";
+import { TextViewer } from "./text-viewer";
 import type { Attachment, AttachmentOwner } from "../types";
 
 /** At most this many files go with one note or request. */
@@ -177,6 +178,8 @@ export function OwnerFiles({ owner, given, bare }: { owner: AttachmentOwner; giv
   const { tr, lang } = useFmt();
   const load = useLoad(() => (given ? Promise.resolve(given) : attachmentsApi.list(owner)), [owner.type, owner.id, given?.length ?? -1]);
   const [viewing, setViewing] = useState<number | null>(null);
+  // A text file read in its window (TSK-1229).
+  const [reading, setReading] = useState<Attachment | null>(null);
   const files = load.data ?? [];
   if (!files.length) return null;
   // Pictures show as small previews that open the viewer, and can be copied (19 December 2026: "everywhere that
@@ -220,6 +223,12 @@ export function OwnerFiles({ owner, given, bare }: { owner: AttachmentOwner; giv
                 download={a.name}
                 target="_blank"
                 rel="noreferrer"
+                onClick={(e) => {
+                  // A text file opens in the reading window (copy and download inside); Ctrl or Shift keep the browser's way.
+                  if (!isTextFile(a.name, a.mime) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                  e.preventDefault();
+                  setReading(a);
+                }}
                 className="flex max-w-64 items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm transition-colors hover:border-accent"
               >
                 <FileText size={15} aria-hidden="true" className="shrink-0 text-accent-ink" />
@@ -233,6 +242,7 @@ export function OwnerFiles({ owner, given, bare }: { owner: AttachmentOwner; giv
         </ul>
       )}
       <ImageViewer images={pictures} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />
+      {reading && <TextViewer name={reading.name} size={reading.size} url={reading.url} onClose={() => setReading(null)} />}
     </div>
   );
 }

@@ -1,19 +1,12 @@
-import { Check, Copy, Download, FileText, Maximize2 } from "lucide-react";
+import { Download, FileText, Maximize2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { sizeText, type Attachment } from "@/features/attachments";
-import { Dialog } from "@/shared/ui";
+import { MONO, sizeText, TextViewer, type Attachment } from "@/features/attachments";
 import { useFmt } from "@/shared/lib/i18n";
 
 /** Lines shown in the message. */
 const SHOWN_LINES = 8;
 /** Letters shown in the message (a few very long lines count too). */
 const SHOWN_LETTERS = 700;
-/** The most of a file read for the preview; the rest is in the download. */
-const READ_LETTERS = 100_000;
-
-/** Latin letters in a fixed-width font (code reads well); Arabic falls through to the site's font, since a
- *  fixed-width Arabic font pulls the letters of a word apart. */
-const MONO = { fontFamily: `ui-monospace, Consolas, Menlo, var(--font-sans)` };
 
 /**
  * A Markdown or text file in a message, like Discord (Ali, 7 December 2026): its name, size and a download button,
@@ -30,7 +23,7 @@ export function TextFilePreview({ file, url }: { file: Attachment; url: string }
     let live = true;
     fetch(url)
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-      .then((t) => live && setText(t.slice(0, READ_LETTERS)))
+      .then((t) => live && setText(t))
       .catch(() => live && setText(""));
     return () => {
       live = false;
@@ -41,7 +34,6 @@ export function TextFilePreview({ file, url }: { file: Attachment; url: string }
   const lines = full ? full.split("\n") : [];
   const short = lines.slice(0, SHOWN_LINES).join("\n").slice(0, SHOWN_LETTERS);
   const clipped = short.length < full.length;
-  const cut = text !== null && text.length >= READ_LETTERS;
   const size = sizeText(file.size, lang);
   const count = tr(`${lines.length} سطر`, `${lines.length} lines`);
 
@@ -78,7 +70,7 @@ export function TextFilePreview({ file, url }: { file: Attachment; url: string }
       {text === null && <div aria-hidden="true" className="mx-3 mb-3 h-16 animate-pulse rounded bg-chip" />}
       {!!text && (
         <>
-          <pre dir="auto" style={MONO} className="pointer-events-none border-t border-line px-3 py-2 text-[12.5px] leading-6 break-words whitespace-pre-wrap">
+          <pre dir="auto" style={MONO} className="pointer-events-none border-t border-line px-3 py-2 text-start text-[12.5px] leading-6 break-words whitespace-pre-wrap [unicode-bidi:plaintext]">
             {short}
             {clipped && "…"}
           </pre>
@@ -88,88 +80,8 @@ export function TextFilePreview({ file, url }: { file: Attachment; url: string }
           </span>
         </>
       )}
-      {open && <TextFileWindow file={file} url={url} text={full} cut={cut} size={size} count={count} onClose={() => setOpen(false)} />}
+      {/* The whole text in the reading window, with copy and download (the same window as the project's files). */}
+      {open && <TextViewer name={file.name} size={file.size} url={url} text={full} onClose={() => setOpen(false)} />}
     </div>
-  );
-}
-
-/** The whole file in a window: its name, size and lines, the text (it scrolls), and copy and download. */
-function TextFileWindow({
-  file,
-  url,
-  text,
-  cut,
-  size,
-  count,
-  onClose,
-}: {
-  file: Attachment;
-  url: string;
-  text: string;
-  cut: boolean;
-  size: string;
-  count: string;
-  onClose: () => void;
-}) {
-  const { tr } = useFmt();
-  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied("yes");
-    } catch {
-      setCopied("no");
-    }
-    window.setTimeout(() => setCopied(null), 2000);
-  };
-
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      className="max-w-3xl"
-      title={
-        <span className="flex min-w-0 items-center gap-2">
-          <FileText size={18} aria-hidden="true" className="shrink-0 text-muted" />
-          <span dir="auto" className="truncate">
-            {file.name}
-          </span>
-        </span>
-      }
-      footer={
-        <>
-          <span role="status" className="me-auto self-center text-xs text-muted">
-            {copied === "yes" ? tr("نُسخ النص.", "Text copied.") : copied === "no" ? tr("تعذّر النسخ.", "Couldn't copy.") : `${size} · ${count}`}
-          </span>
-          <button
-            type="button"
-            onClick={copy}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-card px-3 text-[13px] font-medium hover:bg-card-2"
-          >
-            {copied === "yes" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-            {tr("انسخ النص", "Copy text")}
-          </button>
-          <a
-            href={url}
-            download={file.name}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
-          >
-            <Download size={15} aria-hidden="true" />
-            {tr("نزّل", "Download")}
-          </a>
-        </>
-      }
-    >
-      <pre dir="auto" style={MONO} className="rounded-lg bg-card-2 p-4 text-[13px] leading-7 break-words whitespace-pre-wrap select-text">
-        {text}
-        {cut && "\n…"}
-      </pre>
-      {cut && (
-        <p className="mt-2 text-xs text-muted">
-          {tr("الملف طويل، يظهر أوله هنا. نزّله لقراءته كاملاً.", "The file is long; its start shows here. Download it to read it all.")}
-        </p>
-      )}
-    </Dialog>
   );
 }

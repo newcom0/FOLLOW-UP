@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { toThePage } from "./helpers";
 
 // 25 November 2026 ("make it responsive for all the devices"): every page, for the jobs that open it, at the smallest
 // phone width (320 px: iPhone SE) and a small Android (360 px), in Arabic and English, never scrolls sideways.
@@ -24,6 +25,7 @@ async function signIn(page: Page, role: string, lang: "ar" | "en") {
   await page.locator("#password").fill("123456");
   await page.locator("form button[type=submit]").click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await toThePage(page);
 }
 
 for (const lang of ["ar", "en"] as const) {

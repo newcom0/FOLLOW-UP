@@ -14,8 +14,8 @@ export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2, asFile: 
 /** A text too long for a message (over `asFile` letters), as the file it is sent as. */
 export const longTextFile = (text: string) => new File([text], "message.txt", { type: "text/plain" });
 
-/** Files whose text the chat shows in the message (the first lines, then all of it): Markdown and plain text. */
-export const isTextFile = (name: string) => /\.(md|txt)$/i.test(name);
+/** A text file shown as its first lines in a message (.md, .txt and, since TSK-1229, .csv): the whole opens in the reading window. */
+export const isTextFile = (name: string) => /\.(md|txt|csv)$/i.test(name);
 
 const PREFIX: Record<ChatKind, string> = { project: "p", team: "t", direct: "d", group: "g", channel: "c", broadcast: "b" };
 

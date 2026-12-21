@@ -116,3 +116,32 @@ test("a comment can carry a picture: posted with no text, shown under the commen
   await page.getByRole("link", { name: /TSK-109/ }).click();
   await expect(page.getByRole("button", { name: "اعرض الصورة لقطة-الشاشة.png" })).toBeVisible();
 });
+
+// TSK-1229 (21 December 2026, Yasser: "put a preview for message files"): a text file opens in a reading window instead
+// of only downloading, wherever files are listed; the text can be copied and the file downloaded from the window.
+test("a text file opens in a reading window with its text, copy and download, from the project's files and a task's", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1/files");
+  const note = "ملاحظات الاجتماع\n1. مراجعة شاشة الحجز.\n2. Ali: fix the reminder (TSK-109).";
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "message (1).txt", mimeType: "text/plain", buffer: Buffer.from(note) });
+  // The whole row opens it (click anywhere), and the address stays a download for Ctrl or the middle button.
+  const row = page.getByRole("link", { name: /message \(1\)\.txt/ });
+  await expect(row).toHaveAttribute("download", "message (1).txt");
+  await row.click();
+  const reader = page.getByRole("dialog", { name: /message \(1\)\.txt/ });
+  await expect(reader.locator("pre")).toHaveText(note);
+  await expect(reader.getByText(/3 سطر/)).toBeVisible();
+  await expect(reader.getByRole("link", { name: "نزّل" })).toHaveAttribute("download", "message (1).txt");
+  await reader.getByRole("button", { name: "انسخ النص" }).click();
+  await expect(reader.getByText("نُسخ النص.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(note);
+  await page.keyboard.press("Escape");
+  await expect(reader).toBeHidden();
+
+  // A task's file too.
+  await page.goto("/tasks/5");
+  await page.getByRole("region", { name: "المرفقات" }).locator('input[type="file"]').setInputFiles(textFile("المطلوب.txt"));
+  await page.getByRole("region", { name: "المرفقات" }).getByRole("link", { name: /المطلوب\.txt/ }).click();
+  await expect(page.getByRole("dialog", { name: /المطلوب\.txt/ }).locator("pre")).toHaveText("ملاحظات تجريبية");
+});
