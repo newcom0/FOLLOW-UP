@@ -336,9 +336,10 @@ function TaskSide({ task, project, allTasks, users, user, today, onMove }: { tas
         <span aria-hidden="true">·</span>
         <span dir="ltr">{task.code}</span>
       </p>
-      <h3 className="ob-title" dir="auto">
+      {/* h2: the panel sits right under the page title (h1), with no section heading between. */}
+      <h2 className="ob-title" dir="auto">
         {task.title}
-      </h3>
+      </h2>
       <div className="ob-row">
         <span className={cn("ob-badge", task.priority === "high" && "is-bad")}>{tr(p.ar, p.en)}</span>
         <span className="ob-muted">{tr(`آخر تحريك ${ago(movedAt(task))}`, `Last moved ${ago(movedAt(task))}`)}</span>
@@ -419,7 +420,7 @@ function GroupSide({ g, project, total, today }: { g: TaskGroup; project: Projec
       <p className="ob-kicker" dir="auto">
         {name}
       </p>
-      <h3 className="ob-title">{g.name}</h3>
+      <h2 className="ob-title">{g.name}</h2>
       <p className="ob-muted">{tr("اختر مهمة من المدار لترى تفاصيلها وتنقلها.", "Pick a task on the orbit to see it and move it.")}</p>
       <div className={cn("ob-big", late.length > 0 && !g.finished && "is-bad")}>
         <span className="ob-big-label">{tr("من مهام المشروع", "Of the project's tasks")}</span>
