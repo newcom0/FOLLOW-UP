@@ -44,7 +44,7 @@ export function AppFrame({
       {featureOn(live, "welcome", user.role) && <WelcomeSplash />}
       <SideRail user={user} />
       <TopNav user={user} actions={actions} profile={profile} switches={switches} badge={badge} />
-      <SiteNotices role={user.role} />
+      <SiteNotices user={user} />
       <main id="main" className="flex min-h-0 flex-1 flex-col px-3 pt-5 pb-8 sm:px-7">
         <div key={part} className="settle flex min-h-0 flex-1 flex-col">
           {children}

@@ -58,6 +58,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 19 December 2026:** pictures and files in task comments | a new owner type `comment`: `GET`/`POST /comments/:id/attachments`, `attachments` on each `TaskComment`, files removed with their comment | 8 |
 | **19 December 2026:** readable file names | a name sent percent-encoded (`%D8%AA…`) is saved decoded; `Content-Disposition` with `filename*=UTF-8''…` | 8 |
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
+| **New, 21 December 2026:** the permissions page (TSK-1181) | `GET`/`PUT /site/roles` for the CEO, the system admin and the monitor; `read_pages` on a custom role (pages it only reads: **403 `READ_ONLY_PAGE`** on changes made there); `PATCH /admin/users/:id` takes `{ custom_role }` alone from the `monitor` | 17.2 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
@@ -237,6 +238,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 17 | `GET` | `/site/live` | signed in | What this person must obey: features on/off, the banner for their job, read-only mode, the custom roles, their own job (`me`), the shortest password allowed (`password_min`) |
 | 14.5 | `PUT` | `/me/password` | signed in | Change my own password `{current_password, password}` |
 | 14.5 | `PATCH` | `/me` | signed in | Change my own name `{name, name_en}` (15 December 2026) |
+| 17.2 | `GET` | `/site/roles` | ceo, admin, monitor | The permissions page: `{ roles, permissions, updated_at?, updated_by? }` (21 December 2026) |
+| 17.2 | `PUT` | `/site/roles` | ceo, admin, monitor | Save the custom roles only `{ roles }`; the other settings stay; same checks and history as `rules.roles` |
 | 17.1 | `PUT` | `/ceo/advanced` (`rules.roles`) | ceo | Make, change, copy or remove the CEO's custom roles (a role in use can't be removed: 409) |
 | 21 | `GET` | `/teams/ratings/summary` | signed in | The teams this person may see, each with its members count, its ratings in numbers (or null) and `can_rate` |
 | 21 | `GET` | `/teams/:id` | ceo, monitor, pm, admin; lead and employee: their own team | One team, its active members (the leader first), `can_see_ratings` and the members' task numbers (`tasks`, or null) |
@@ -1914,6 +1917,7 @@ CustomRole {
   base: "pm" | "monitor" | "lead" | "employee"   (never "ceo" or "admin"; can't change after it is made),
   actions: ActionKey[]   (the actions of «who may do what» it may do; only ones its base job does today),
   pages: string[]        (the menu items it sees; only ones its base job sees: NAV keys in src/shared/lib/access.ts)
+  read_pages?: string[]  (of `pages`, the ones it may only read: §17.2; 21 December 2026)
 }
 User { …, role: <the base job>, custom_role?: <the role's key> }
 ```
@@ -1951,6 +1955,39 @@ rules first (everything above, unchanged), **and then against the role**: these 
 The pages hide the matching buttons. **The CEO is never limited** (the CEO rule), and people without a custom role are
 unaffected. The menu hides the pages the role doesn't see (now). **Later:** refusing those pages' calls for the role
 (today a direct link still opens what the base job may open), and the other seven actions.
+
+### 17.2 The permissions page: the admin and the monitor edit the roles too (21 December 2026, TSK-1181)
+
+The client asked for a detailed list to edit every permission of a role (see, read only, change; and its actions),
+"done by the system admin and Miss Asawer" (the monitor), with no database edits. The page is `/permissions` (from the
+account menu of the CEO, the system admin and the monitor). Three things for the server:
+
+1. **Two calls**, for `ceo`, `admin` and `monitor` (others: **403**):
+   - `GET /site/roles` → `{ roles: CustomRole[], permissions: <the «who may do what» table>, updated_at?, updated_by?: {id, name} }`
+     (the same `roles` and `permissions` as `GET /ceo/advanced`; `permissions` is read only here: a new role starts
+     from its base job's column).
+   - `PUT /site/roles` with `{ roles: CustomRole[] }` (the whole list): exactly the rules of §17.1 (422 per field,
+     409 for a role still given to active people, the base can't change), but **only the roles change**: every other
+     setting stays as it is. The same history line (`roles.<key>`), the same `settings_changed` audit line, by the
+     person who saved (an admin or the monitor shows as such). Answers like `GET /site/roles`. Tell the open pages
+     (`site_live` on the WebSocket) as `PUT /ceo/advanced` does.
+2. **`read_pages`** on a role: the pages it may only read (each must be in `pages`, else **422** on
+   `roles.<key>.read_pages`; missing = none). A change (`POST`/`PUT`/`PATCH`/`DELETE`) by someone with the role,
+   **made from such a page**, answers **403 `READ_ONLY_PAGE`** ("دورك يقرأ هذه الصفحة فقط، فلم يُحفظ التغيير."). The
+   site already refuses it before sending, using the page the person is on; for the server the simplest sure way is by
+   the call's own path, the same map as the site's `pageOfPath` (`src/shared/lib/access.ts`):
+   - `bugs`: `/projects/:id/bugs`, `/bugs/…`; `chat`: `/chats/…`; `announcements`: `/announcements/…`;
+     `projects`: `/projects/…` and `/tasks/…` (not the bugs); `reports`: `/reports/…`; `teams`: `/teams/…`;
+     `ratings`: the ratings calls; `requests`: `/requests/…`; `performance`: `/reviews/…`.
+   - Never for the CEO, and never a person's own bookkeeping (the same list as read-only mode: signing out, reading
+     notifications, chats, announcements and notes, notification choices, their picture, banner and phone, following a
+     project: `isOwnBookkeepingRoute` in internal/advanced).
+3. **`PATCH /admin/users/:id` from the monitor** also takes `{ custom_role: <key> | null }` **alone**: putting a person
+   in a role of their own job, or taking them out. A role of another job → **403** (changing jobs stays the admin's).
+   Not on the CEO, an admin or herself (as today). Audit as for the admin.
+
+Until these are on the server the page answers 403/404 for the admin and the monitor; the CEO's own «Jobs and roles» in
+the advanced settings keeps working (it saves through `PUT /ceo/advanced`).
 
 ## 18. Quick search (Ctrl+K)
 

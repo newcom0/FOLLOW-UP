@@ -43,6 +43,7 @@ const ICONS: Record<string, LucideIcon> = {
   admin: ShieldCheck,
   audit: ScrollText,
   advanced: SlidersHorizontal,
+  permissions: ShieldCheck,
 };
 
 /** A page's picture, drawn by its key (a fixed component, so React keeps it between draws). */

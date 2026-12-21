@@ -13,6 +13,12 @@ import type { ActionKey, AdvancedRules, Approver, CodeKind, CustomRole, StaffRol
 /** The advanced settings are the CEO's alone (page and server). */
 export const canUseAdvancedSettings = (user: Pick<User, "role">) => isCeo(user);
 
+/**
+ * The permissions page: the jobs and roles, with what each may see, read, change and do (TSK-1181, 21 December 2026:
+ * "done by the system admin and Miss Asawer", the monitor): the CEO, the system admin and the monitor.
+ */
+export const canEditRoles = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin" || user.role === "monitor";
+
 export const ALL_ROLES: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "admin"];
 export const STAFF_ROLES: StaffRole[] = ["pm", "monitor", "lead", "employee", "admin"];
 
@@ -341,7 +347,7 @@ export function duplicateRole(role: CustomRole, all: CustomRole[]): CustomRole {
   const name = () => (i === 1 ? `نسخة من ${role.name}` : `نسخة ${i} من ${role.name}`).slice(0, LIMITS.roleName);
   const nameEn = () => (i === 1 ? `Copy of ${role.name_en}` : `Copy ${i} of ${role.name_en}`).slice(0, LIMITS.roleName);
   while (taken(name()) || taken(nameEn())) i++;
-  return { ...role, key: makeRoleKey(), name: name(), name_en: nameEn(), actions: [...role.actions], pages: [...role.pages] };
+  return { ...role, key: makeRoleKey(), name: name(), name_en: nameEn(), actions: [...role.actions], pages: [...role.pages], ...(role.read_pages ? { read_pages: [...role.read_pages] } : {}) };
 }
 
 /** The active accounts that have this role. */
@@ -376,6 +382,7 @@ export function checkRoles(roles: CustomRole[]): Problems {
     }
     if (!Array.isArray(r.actions) || r.actions.some((a) => !baseDoes(r.base, a))) e[at("actions")] = { ar: "لا يأخذ أكثر مما لوظيفته الأساسية", en: "Never more than its base job" };
     if (!Array.isArray(r.pages) || r.pages.some((p) => !basePages(r.base).includes(p))) e[at("pages")] = { ar: "صفحات لا تراها وظيفته الأساسية", en: "Pages its base job doesn't see" };
+    else if (r.read_pages !== undefined && (!Array.isArray(r.read_pages) || r.read_pages.some((p) => !r.pages.includes(p)))) e[at("read_pages")] = { ar: "صفحة للقراءة فقط وهي غير ظاهرة له", en: "A read-only page it doesn't see" };
   }
   return e;
 }
@@ -404,3 +411,43 @@ export const PART_WORDS: Record<string, string> = {
   announce: "إعلان شريط قراءة فقط تعديل banner read only",
   history: "سجل ملف تصدير استيراد تنزيل افتراضي إرجاع history file export import download default reset",
 };
+
+// ---- the permissions page (TSK-1181) ----
+
+/** What a role may do on one page of its menu: not see it, only read it, or read and change things on it. */
+export type PageAccess = "hidden" | "read" | "write";
+
+export const pageAccess = (role: Pick<CustomRole, "pages" | "read_pages">, page: string): PageAccess =>
+  !role.pages.includes(page) ? "hidden" : role.read_pages?.includes(page) ? "read" : "write";
+
+/** The role with one page set to hidden, read only, or read and write (read_pages stays a part of pages). */
+export function withPageAccess<R extends Pick<CustomRole, "pages" | "read_pages">>(role: R, page: string, access: PageAccess): R {
+  const pages = access === "hidden" ? role.pages.filter((p) => p !== page) : role.pages.includes(page) ? role.pages : [...role.pages, page];
+  const read = (role.read_pages ?? []).filter((p) => p !== page);
+  if (access === "read") read.push(page);
+  const next: R = { ...role, pages, read_pages: read };
+  if (!read.length) delete (next as Partial<CustomRole>).read_pages;
+  return next;
+}
+
+/**
+ * What differs in a role from its saved copy, as keys ("name", "page:chat", "action:give_ratings"…), so the page can
+ * show a «not saved yet» mark beside each changed line. A new role (no saved copy) is "new".
+ */
+export function roleChanges(saved: CustomRole | undefined, draft: CustomRole): string[] {
+  if (!saved) return ["new"];
+  const out: string[] = [];
+  for (const f of ["name", "name_en", "description", "color"] as const) if ((saved[f] ?? "") !== (draft[f] ?? "")) out.push(f);
+  for (const p of new Set([...saved.pages, ...draft.pages, ...(saved.read_pages ?? []), ...(draft.read_pages ?? [])])) {
+    if (pageAccess(saved, p) !== pageAccess(draft, p)) out.push(`page:${p}`);
+  }
+  for (const a of new Set([...saved.actions, ...draft.actions])) if (saved.actions.includes(a) !== draft.actions.includes(a)) out.push(`action:${a}`);
+  return out;
+}
+
+/** The changes of the whole list: the roles changed or new, and the saved roles taken out. */
+export function rolesDiff(saved: CustomRole[], draft: CustomRole[]) {
+  const changed = draft.filter((r) => roleChanges(saved.find((s) => s.key === r.key), r).length > 0).map((r) => r.key);
+  const removed = saved.filter((s) => !draft.some((r) => r.key === s.key)).map((s) => s.key);
+  return { changed, removed, count: changed.length + removed.length };
+}

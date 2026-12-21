@@ -5,10 +5,18 @@ import { audit } from "@/mock/audit";
 import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, msg, nowIso, wait } from "@/mock/helpers";
 import type { AdvancedApi } from "./api";
-import { canUseAdvancedSettings, changedRules, checkRules, diffRules, liveFor, peopleWithRole, rulesOf } from "./rules";
-import type { AdvancedData, AdvancedRules } from "./types";
+import { canEditRoles, canUseAdvancedSettings, changedRules, checkRules, diffRules, liveFor, peopleWithRole, rulesOf } from "./rules";
+import type { User } from "@/shared/api/types";
+import type { AdvancedData, AdvancedRules, RolesData, SaveHow } from "./types";
 
 const HISTORY_KEPT = 300;
+
+/** The permissions page: the CEO, the system admin and the monitor. */
+function editor() {
+  const user = currentUser();
+  if (!canEditRoles(user)) return fail(403, "FORBIDDEN", "الصلاحيات للمدير التنفيذي ومسؤول النظام ومسؤول المتابعة.", "Permissions are for the CEO, the system admin and the monitor.");
+  return user;
+}
 
 function ceo() {
   const user = currentUser();
@@ -41,7 +49,46 @@ export const advancedMock: AdvancedApi = {
   },
 
   async save(sent, how) {
-    const user = ceo();
+    return wait(apply(ceo(), sent, how));
+  },
+
+  async history() {
+    ceo();
+    return wait([...getDb().advanced_log].reverse());
+  },
+
+  async live() {
+    const user = currentUser();
+    return wait({ ...liveFor(current(), user.role), me: { role: user.role, ...(user.custom_role ? { custom_role: user.custom_role } : {}) } });
+  },
+
+  async roles() {
+    editor();
+    return wait(rolesAnswer());
+  },
+
+  async saveRoles(roles) {
+    const user = editor();
+    if (!Array.isArray(roles)) return fail(422, "VALIDATION", "أدوار غير صحيحة.", "Wrong roles.");
+    // Only the roles change: the rest is sent back as it is (its security numbers too, kept in one place).
+    const now = current();
+    apply(user, { ...changedRules(now), security: now.security, roles });
+    return wait(rolesAnswer());
+  },
+};
+
+/** The permissions page's answer: the roles, the base jobs' «who may do what», and the last save. */
+function rolesAnswer(): RolesData {
+  const a = answer();
+  return { roles: a.rules.roles, permissions: a.rules.permissions, updated_at: a.updated_at, updated_by: a.updated_by };
+}
+
+/**
+ * Save the whole settings (the CEO's page) or only the roles (the permissions page), with the same checks, history and
+ * audit line. Returns the answer of the settings.
+ */
+function apply(user: User, sent: Partial<AdvancedRules>, how?: SaveHow): AdvancedData {
+  {
     if (!sent || typeof sent !== "object" || Array.isArray(sent)) return fail(422, "VALIDATION", "إعدادات غير صحيحة.", "Wrong settings.");
     if (how !== undefined && how !== "import" && how !== "reset") return fail(422, "VALIDATION", "طريقة حفظ غير معروفة.", "Unknown way of saving.");
     // What was sent is the whole state: anything missing is its default (so "reset" sends nothing).
@@ -56,7 +103,7 @@ export const advancedMock: AdvancedApi = {
     const before = current();
     const changes = diffRules(before, next);
     // Nothing really changed: no history line, no audit line (Project 2 wrote one anyway).
-    if (!changes.length) return wait(answer());
+    if (!changes.length) return answer();
 
     // Custom roles: a role keeps its base job (its people's rules come from it), and a role still given to someone
     // can't simply go: move them first. An import or a reset may drop it: its people go back to their base job.
@@ -88,16 +135,6 @@ export const advancedMock: AdvancedApi = {
     db.advanced_log = db.advanced_log.slice(-HISTORY_KEPT);
     audit(user.id, "settings_changed", { type: "settings", label: "الإعدادات المتقدمة" }, changes.map((c) => ({ field: c.key, from: short(c.from), to: short(c.to) })));
     commit();
-    return wait(answer());
-  },
-
-  async history() {
-    ceo();
-    return wait([...getDb().advanced_log].reverse());
-  },
-
-  async live() {
-    const user = currentUser();
-    return wait({ ...liveFor(current(), user.role), me: { role: user.role, ...(user.custom_role ? { custom_role: user.custom_role } : {}) } });
-  },
-};
+    return answer();
+  }
+}
