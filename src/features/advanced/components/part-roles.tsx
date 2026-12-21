@@ -10,7 +10,7 @@ import { BASE_JOBS, ENFORCED_ACTIONS, ROLE_COLORS, type BaseJob } from "@/shared
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, Field, Input, Pill, Select, Textarea, TONE_CLASS, errorText, useToast } from "@/shared/ui";
-import { ACTION_GROUPS, ACTIONS, baseDoes, basePages, checkRoles, duplicateRole, LIMITS, newRole, peopleWithRole, type ActionGroup } from "../rules";
+import { ACTION_GROUPS, ACTIONS, baseDoes, basePages, checkRoles, duplicateRole, LIMITS, newRole, peopleWithRole, withPageAccess, type ActionGroup } from "../rules";
 import type { CustomRole } from "../types";
 import { type Ctx, Note, Part } from "./controls";
 import { Live } from "./parts-rules";
@@ -286,7 +286,7 @@ function RoleDialog({ c, start, isNew, onClose, onDone }: { c: Ctx; start: Custo
           <div className="grid gap-1 p-4 sm:grid-cols-3">
             {pages.map((n) => (
               <label key={n.key} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-card-2">
-                <input type="checkbox" className="size-4 accent-(--accent)" checked={v.pages.includes(n.key)} onChange={(e) => setV({ ...v, pages: toggle(v.pages, n.key, e.target.checked) })} />
+                <input type="checkbox" className="size-4 accent-(--accent)" checked={v.pages.includes(n.key)} onChange={(e) => setV(withPageAccess(v, n.key, e.target.checked ? "write" : "hidden"))} />
                 {tr(n.ar, n.en)}
               </label>
             ))}
