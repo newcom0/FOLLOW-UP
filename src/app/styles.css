@@ -2295,10 +2295,16 @@ html.gx-turning * {
     height: calc(100dvh - 11rem);
   }
 }
-/* On a phone the page starts under the strip of sky (34vh): the chat fills the rest, its message box on screen. */
+/* On a phone the page starts under the strip of sky (34vh): the chat fills the rest, its message box on screen, and
+   the page itself never scrolls (TSK-1138), whatever shows above the chat (the alerts offer, a notice): the frame is
+   one screen tall and the chat takes what is left of it. */
 @media (max-width: 767px) {
+  .galaxy-panel:has(.chat-page) {
+    height: 100dvh;
+  }
   .galaxy-panel .chat-page {
-    height: calc(66dvh - 2rem);
+    flex: 1 1 0;
+    height: auto;
     min-height: 22rem;
   }
 }

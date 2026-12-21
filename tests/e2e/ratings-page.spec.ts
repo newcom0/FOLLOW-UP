@@ -27,7 +27,7 @@ test("the monitor rates a person from the ratings page and sees it in the log", 
 
   // The teams section.
   await page.getByRole("tab", { name: "الفرق" }).click();
-  await expect(page.getByRole("heading", { name: "الفرق المتصدّرة" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ترتيب الفرق" })).toBeVisible();
 });
 
 test("the ratings page is only for the CEO and the monitor", async ({ page }) => {

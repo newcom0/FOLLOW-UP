@@ -61,7 +61,8 @@ export function projectMoons(list: ProjectSummary[], people: User[], f: Fmt, tod
         ],
         text: words ? (words.length > 140 ? `${words.slice(0, 140)}…` : words) : undefined,
       },
-      hint: ` ${note}. ${p.code}. ${f.tr(`المهام المكتملة ${p.tasks_done} من ${p.tasks_total}`, `${p.tasks_done} of ${p.tasks_total} tasks done`)}${p.tasks_late ? f.tr(`، ${p.tasks_late} متأخرة`, `, ${p.tasks_late} late`) : ""}${p.tasks_blocked ? f.tr(`، ${p.tasks_blocked} متوقفة`, `, ${p.tasks_blocked} blocked`) : ""}${pmName ? f.tr(`. المدير ${pmName}`, `. Manager ${pmName}`) : ""}${p.end ? f.tr(`. الإنجاز المتوقع ${f.day(p.end)}`, `. Expected end ${f.day(p.end)}`) : ""}`,
+      // A trial project says so in its name for screen readers too (the card shows it on the mouse).
+      hint: ` ${note}. ${p.code}${p.trial ? f.tr(" · تجريبي", " · Trial") : ""}. ${f.tr(`المهام المكتملة ${p.tasks_done} من ${p.tasks_total}`, `${p.tasks_done} of ${p.tasks_total} tasks done`)}${p.tasks_late ? f.tr(`، ${p.tasks_late} متأخرة`, `, ${p.tasks_late} late`) : ""}${p.tasks_blocked ? f.tr(`، ${p.tasks_blocked} متوقفة`, `, ${p.tasks_blocked} blocked`) : ""}${pmName ? f.tr(`. المدير ${pmName}`, `. Manager ${pmName}`) : ""}${p.end ? f.tr(`. الإنجاز المتوقع ${f.day(p.end)}`, `. Expected end ${f.day(p.end)}`) : ""}`,
     };
   });
 }

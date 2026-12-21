@@ -39,7 +39,7 @@ test("choosing a group shows its tasks; choosing a task shows it in the panel an
   const tasks = page.getByRole("list", { name: "مهام قيد المراجعة" });
   await tasks.getByRole("button").first().click();
   const panel = page.locator(".ob-panel");
-  await expect(panel.getByRole("heading", { level: 3 })).toBeVisible();
+  await expect(panel.getByRole("heading", { level: 2 })).toBeVisible();
   await expect(panel.getByText(/آخر تحريك/)).toBeVisible();
   await panel.getByRole("link", { name: "افتح المهمة" }).click();
   // The task page may still be compiling on a dev server the first time.
@@ -80,7 +80,8 @@ test("pressing a project in the projects' galaxy opens its orbit there; Back and
   await page.getByRole("link", { name: /تطبيق المبيعات/ }).first().click();
   await expect(page).toHaveURL(/\/\?project=2$/);
   await expect(page.getByRole("heading", { level: 1, name: "تطبيق المبيعات" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "مجموعات المهام" })).toBeVisible();
+  // In the projects' galaxy the tasks gather round the project by its tracks first (or by status).
+  await expect(page.getByRole("list", { name: "محاور المشروع" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "تطبيق المبيعات" })).toHaveCount(0);
   await page.goForward();

@@ -160,7 +160,7 @@ test("two tabs, two people: Ahmed's message appears in Sara's open chat without 
   await sara.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await sara.getByRole("button", { name: /سارة علي/ }).click();
   await toThePage(sara);
-  await expect(sara.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  await expect(sara.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached(); // (the planets: hidden while a page is open)
   await ahmed.goto("/chat/p-1");
   await expect(ahmed.getByRole("button", { name: /حسابي: أحمد كريم/ })).toBeVisible();
   await sara.goto("/chat/p-1");
@@ -199,14 +199,15 @@ test("a long chat opens with the newest messages; scrolling up loads the older o
   await addMessages(page, "p-1", 45);
   const list = page.getByRole("list", { name: "الرسائل" });
   await expect(list.getByText("رسالة قديمة 45", { exact: true })).toBeVisible();
-  // Only the newest 30 at first.
-  await expect(list.getByRole("listitem")).toHaveCount(30);
+  // Only the newest 30 at first (the messages' own rows: a time between them after a pause has its row too).
+  const messageRows = list.locator(':scope > li[id^="msg-"]');
+  await expect(messageRows).toHaveCount(30);
   await expect(list.getByText("رسالة قديمة 10", { exact: true })).toHaveCount(0);
 
   // To the top of the list: the older ones come in.
   await list.evaluate((ol) => (ol.parentElement!.scrollTop = 0));
   await expect(list.getByText("رسالة قديمة 10", { exact: true })).toBeAttached();
-  await expect.poll(() => list.getByRole("listitem").count()).toBeGreaterThan(30);
+  await expect.poll(() => messageRows.count()).toBeGreaterThan(30);
 
   // Sending: the list goes to the new message, the page itself stays where it is. (Typing first: the test tool scrolls
   // a box into view before it types in it, so the page is measured just before pressing send.)
@@ -493,12 +494,14 @@ test("a person's card in a message leads to what they shared: pictures, files an
   const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "التصميم هنا" });
   await expect(sent.getByRole("button", { name: "اعرض الصورة واجهة.png" })).toBeVisible();
 
-  // The picture opens her card (like Discord); the card leads to what she shared.
-  await sent.getByRole("button", { name: "بطاقة سارة علي" }).click();
-  await page.getByRole("dialog", { name: /سارة علي/ }).getByRole("button", { name: "ما شاركه في هذه المحادثة" }).click();
+  // A picture opens that person's card (like Discord); the card leads to what they shared. Her own messages carry no
+  // picture (mine on the right, like Instagram), so Ahmed's card, then "from" Sara.
+  await page.getByRole("list", { name: "الرسائل" }).getByRole("button", { name: "بطاقة أحمد كريم" }).last().click();
+  await page.getByRole("dialog", { name: /أحمد كريم/ }).getByRole("button", { name: "ما شاركه في هذه المحادثة" }).click();
   const info = page.getByRole("dialog", { name: "معلومات المحادثة" });
   await expect(info.getByRole("tab", { name: "الصور" })).toHaveAttribute("aria-selected", "true");
   await expect(info.getByLabel("من:")).toHaveValue(/\d+/);
+  await info.getByLabel("من:").selectOption({ label: "سارة علي" });
   await expect(info.getByRole("button", { name: /اعرض الصورة واجهة\.png، من سارة علي/ })).toBeVisible();
   await info.getByRole("tab", { name: "الملفات" }).click();
   await expect(info.getByRole("link", { name: /الخطة\.txt/ })).toHaveAttribute("download", "الخطة.txt");
@@ -540,7 +543,7 @@ test("mute a chat for a while or always: the bell in its header says so, the lis
   await expect(page.getByRole("menu", { name: "كتم المحادثة" }).getByText(/مكتومة حتى/)).toBeVisible();
   await page.keyboard.press("Escape");
   await page.goto("/chat");
-  await expect(chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).getByText("مكتومة")).toBeAttached();
+  await expect(chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).getByText("مكتومة", { exact: true })).toBeAttached();
   await chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).click();
   await page.getByRole("button", { name: "المحادثة مكتومة: غيّر أو ألغِ الكتم" }).click();
   await page.getByRole("menuitem", { name: "ألغِ الكتم" }).click();

@@ -123,7 +123,7 @@ test("employees don't have the dashboard or the reports", async ({ page }) => {
   await expect(page.getByText("التقارير للإدارة")).toBeVisible();
 });
 
-test("each dashboard greets the person by name, with the time and the date", async ({ page }) => {
+test("each dashboard greets the person by name, with the time and the date", async ({ page, isMobile }) => {
   for (const [who, first, path] of [
     [/هدى ناصر/, "هدى", "/dashboard"],
     [/مريم العبيدي/, "مريم", "/dashboard"],
@@ -131,10 +131,14 @@ test("each dashboard greets the person by name, with the time and the date", asy
     [/أحمد كريم/, "أحمد", "/dashboard"],
     [/سارة علي/, "سارة", "/my-tasks"],
   ] as const) {
+    // On a computer My tasks is the planets round its planet: the greeting is the phone's (my-tasks.spec.ts).
+    if (first === "سارة" && !isMobile) continue;
     await signInAs(page, who);
     await page.goto(path);
     await expect(page.getByText(new RegExp(`(صباح الخير|نهارك سعيد|مساء الخير)، ${first}`))).toBeVisible();
-    await expect(page.locator("time").filter({ hasText: /\d{1,2}:\d{2}/ }).first()).toBeVisible();
+    // The CEO's page (from the landing page Yasser chose, 19 December 2026) says the day in its line, with no clock.
+    if (first === "مريم") await expect(page.getByText(/حتى \d{1,2} /)).toBeVisible();
+    else await expect(page.locator("time").filter({ hasText: /\d{1,2}:\d{2}/ }).first()).toBeVisible();
     await page.getByRole("button", { name: /حسابي/ }).click();
     await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   }

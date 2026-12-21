@@ -61,6 +61,7 @@ export function SiteMenu() {
   // The link addresses: put aside under the mouse, given back on press or leave.
   useEffect(() => {
     let held: HTMLAnchorElement | null = null;
+    const hoverable = matchMedia("(hover: hover) and (pointer: fine)");
     const giveBack = () => {
       if (held && held.dataset.href !== undefined) {
         held.setAttribute("href", held.dataset.href);
@@ -73,7 +74,8 @@ export function SiteMenu() {
       held = null;
     };
     const over = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      // Only a real mouse on a screen that has one (a phone shows no address box; its taps can come as "mouse").
+      if (e.pointerType !== "mouse" || !hoverable.matches) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a === held) return;
       giveBack();

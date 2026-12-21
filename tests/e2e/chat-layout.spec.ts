@@ -4,7 +4,9 @@ import { signInAs } from "./helpers";
 // TSK-1138 (17 December 2026): on a phone the chat list "came out cut". With a long list the page itself scrolled far
 // past the chat (the list's screen-reader words escaped its scroll box), so the chat slid under the top bar and its
 // list ended halfway down the screen. The chat must fill the screen and the page must never scroll, however long the list.
-test("the chat fills the screen and the page never scrolls, even with a long list of chats", async ({ page }) => {
+test("the chat fills the screen and the page never scrolls, even with a long list of chats", async ({ page, isMobile }) => {
+  // The phone's list: on a computer the chats are stars round the Chat planet.
+  test.skip(!isMobile, "on a computer the chats are stars");
   await signInAs(page, /أحمد كريم/);
   await page.goto("/chat");
   const list = page.getByRole("navigation", { name: "قائمة المحادثات" });
