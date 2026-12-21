@@ -16,7 +16,7 @@ export { OrbitProgress, ProgressBar } from "./progress";
 export { Stat } from "./stat";
 export { MaybeLink } from "./maybe-link";
 export { PersonName } from "./person-name";
-export { badgeOf, SpecialBadge } from "./special-badge";
+export { BadgeIcon, badgeOf, SpecialBadge, useBadgeName } from "./special-badge";
 export { bannerCss, ProfileBanner } from "./profile-banner";
 export { Mention } from "./mention";
 export { LoadingRing, Reveal } from "./motion";

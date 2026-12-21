@@ -22,7 +22,8 @@ import { Subtasks } from "../components/subtasks";
 import { TaskForm } from "../components/task-form";
 import { hasMoved, movedAt } from "../rules";
 import { useMoveTask } from "../hooks/use-move-task";
-import { canApprove, canComment, canEditTask, canMoveTask, statusOf } from "../rules";
+import { canApprove, canComment, canEditTask, canMoveTask, movedBy, statusOf } from "../rules";
+import { ReasonNote } from "../components/reason-note";
 import type { Epic, Subtask, Task, TaskComment, TaskEvent } from "../types";
 import { boardHref } from "@/shared/lib/board-link";
 
@@ -137,16 +138,9 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
 
       <ApprovalBanner task={task} people={people} canDecide={mayApprove} onDone={reload} />
 
-      {task.blocked_reason && (
-        <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-          <b>{tr("سبب التوقف:", "Blocked:")}</b> {task.blocked_reason}
-        </p>
-      )}
-      {task.cancel_reason && statusOf(project, task.status)?.tone === "cancelled" && (
-        <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-          <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> {task.cancel_reason}
-        </p>
-      )}
+      {/* Pressing the reason opens it whole, as its writer (who moved it here) typed it (21 December 2026). */}
+      {task.blocked_reason && <ReasonNote kind="blocked" text={task.blocked_reason} code={task.code} by={people.get(movedBy(task) ?? -1)} at={task.moved_at} />}
+      {task.cancel_reason && statusOf(project, task.status)?.tone === "cancelled" && <ReasonNote kind="cancelled" text={task.cancel_reason} code={task.code} by={people.get(movedBy(task) ?? -1)} at={task.moved_at} />}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-5">
@@ -173,9 +167,12 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
             </div>
           )}
 
-          <Dependencies task={task} project={project} tasks={projectTasks} canEdit={canEditTask(user, project, task)} onSaved={reload} />
-
-          {bugs?.({ task, project })}
+          {/* Dependencies and bugs: a full-width box when there is something, else only their "add" buttons, side by side
+              in one row (TSK-1185); nothing at all when there is nothing and nothing to add. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-5 empty:hidden [&>section]:basis-full">
+            <Dependencies task={task} project={project} tasks={projectTasks} canEdit={canEditTask(user, project, task)} onSaved={reload} />
+            {bugs?.({ task, project })}
+          </div>
 
           <GithubPanel owner={{ type: "task", id: task.id }} />
 

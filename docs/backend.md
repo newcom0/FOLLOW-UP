@@ -58,6 +58,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 19 December 2026:** pictures and files in task comments | a new owner type `comment`: `GET`/`POST /comments/:id/attachments`, `attachments` on each `TaskComment`, files removed with their comment | 8 |
 | **19 December 2026:** readable file names | a name sent percent-encoded (`%D8%AA…`) is saved decoded; `Content-Disposition` with `filename*=UTF-8''…` | 8 |
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
+| **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
 
@@ -529,8 +530,18 @@ Every change updates the task's `updated_at`.
 | `GET /performance/people/:id` `?from&to` | see section 13 | `PersonDetail` |
 | `GET /performance/criteria`, `PUT …`, `POST …/approve` | read: signed in; change: `ceo` | `Criteria` |
 | `POST /reviews`, `PATCH /reviews/:id`, `POST /reviews/:id/finalize` | the direct manager (section 13) | `Review` |
-| `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` | `admin` (the `monitor`: list, add, and `{ active }` only) | `AdminUser[]` / `User` (section 14) |
+| `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` | `admin` (the `monitor`: list, add, and `{ active }` or `{ role }` only, see below) | `AdminUser[]` / `User` (section 14) |
 | `DELETE /admin/users/:id` | whoever may stop the account (`admin`, `ceo`; the `monitor` for the jobs she may stop), never their own | `{ success: true, data: null }` |
+
+**Changing a member's job from a team's page** (21 December 2026, Yasser: the CEO and the monitor open a team, choose a
+member and make them team leader, department manager…, never CEO). The site sends `PATCH /admin/users/:id` with
+`{ "role": "lead" }` and nothing else. The CEO and the admin may already do this. **New for the `monitor`:**
+- She may send `{ role }` alone (with any other field: **403**, as today), and only `pm`, `monitor`, `lead` or
+  `employee`: `ceo` or `admin` → **403** `FORBIDDEN`.
+- Not on the CEO's or a system admin's account (**403**), and not on her own (**409**, as for anyone).
+- The usual guards stay: a PM who still manages unfinished projects keeps the job (**409**); the change goes in the
+  audit log with the old and new job, like any job change.
+- A changed job drops a `custom_role` whose base is another job (as the backend already does).
 
 **Deleting an account** (the monitor, 15 December 2026: "able to delete users"): only a **stopped** account (`active:
 false`; an active one → 422 "Stop the account first"), so a delete is always a second step. Keep the row and set
@@ -830,22 +841,22 @@ with it").** A monitoring note or a request to the CEO (section 7, `MonitorNote`
 **Removing** (`DELETE /attachments/:id`): the person who uploaded it, the project's PM, or the `ceo` (403 otherwise). Log
 `attachment_removed` (`from`: the name). The history keeps the name even after the file is gone.
 
-**Pictures and files in task comments (NEW, 19 December 2026, Yasser: "make it we can put pics in the task comments
-too").** Today a comment is text only, and the attachments service has no owner type for it. Please add the owner type
-**`comment`**, like `message` and `note`:
+**Pictures and files in task comments (19 December 2026, Yasser: "make it we can put pics in the task comments
+too"). Done on the server the same day (backend commit a809c16), and used by the site.** The owner type **`comment`**,
+like `message` and `note`:
 - `GET /comments/:id/attachments` and `POST /comments/:id/attachments` (multipart, one field `file`): the same types and
   sizes as task files (above), at most **10** per comment. `DELETE /attachments/:id` as it is.
 - **See:** whoever can see the comment's task; anyone else → 404. **Add:** only the comment's writer (403 otherwise),
   while the comment is not deleted. The site posts the comment first, then uploads each file to it, like a chat message.
-  A comment may be sent with files and no text: allow an empty `body` on `POST /tasks/:id/comments` **only** when the
-  site uploads files right after (simplest: keep `body` required, and the site sends a short "📎" when there is no text;
-  tell us which you prefer).
+  A comment may be sent with files and no text: `body` stays required, and the site sends **"📎"** as its text (it
+  doesn't show that text under the comment).
 - **Remove:** the person who uploaded it, the project's PM or the `ceo`, like task files.
-- **On the comment itself (nice to have):** `attachments: Attachment[]` on each `TaskComment` in
-  `GET /tasks/:id/comments`, like chat messages, so the site does not ask once per comment.
+- **On the comment itself:** `attachments: Attachment[]` on each `TaskComment` in `GET /tasks/:id/comments`, like
+  chat messages. The site uses it; when it is missing, it asks `GET /comments/:id/attachments` for that comment.
 - **When a comment is deleted** (or kept as `deleted` because it has replies), its files go too.
 - No history line of their own (the comment is already in the history).
-Until this is live the site keeps comments as text; the attachments code is ready on the site (`AttachmentOwner`).
+On the site: the comment and reply boxes take up to 10 files (the button, a drop on the box, or Ctrl+V); pictures show
+under the comment, open in the viewer and can be copied.
 
 **File names as they were written (19 December 2026, TSK-1146).** A file sent from a phone showed in the list as
 `%D8%AA%D9%82%D9%8A…` instead of its Arabic name: the name reached the server percent-encoded and was saved that way.
@@ -2191,7 +2202,7 @@ Every user object the server sends (`POST /auth/login`, `GET /auth/me`, `GET /us
 | Field | Type | Notes |
 | --- | --- | --- |
 | `special_member` | boolean | always sent, true or false, by the rule above |
-| `badge` | string, optional | the emoji the member picked: one of 💎 👑 🌟 🔥 🚀 🦁 🦅 ⚡ 🦂 🐙 (💎 when not set); **not sent** for a non-member |
+| `badge` | string, optional | the badge the member picked: one of 💎 👑 🌟 🔥 🚀 🦁 🦅 ⚡ 🦂 🐙, or a coloured scorpion `scorpion-ruby`, `scorpion-gold`, `scorpion-onyx`, `scorpion-ice`, `scorpion-emerald`, `scorpion-amethyst` (17 December 2026; the site draws these itself) (💎 when not set); **not sent** for a non-member |
 | `banner` | string, optional | the member's banner: a design key or the address of their picture (21.1.1); **not sent** for a non-member |
 
 A member who loses it keeps the saved badge and banner on the server, unseen, and gets them back with the membership.
@@ -2209,7 +2220,7 @@ The front end:
 
 | Call | Who | Body | Answers |
 | --- | --- | --- | --- |
-| `PATCH /me/special` | a special member (else **403** `FORBIDDEN`) | `{ "badge"?: "👑", "banner"?: "ocean" }`: a badge of the eight, a design key of the eight (`royal`, `dusk`, `aurora`, `ocean`, `ember`, `forest`, `rose`, `night`). Anything else: **422** with the field's error | me (the user object, with the new values) |
+| `PATCH /me/special` | a special member (else **403** `FORBIDDEN`) | `{ "badge"?: "👑", "banner"?: "ocean" }`: a badge of the sixteen (the ten emoji and the six `scorpion-…` keys above), a design key of the eight (`royal`, `dusk`, `aurora`, `ocean`, `ember`, `forest`, `rose`, `night`). Anything else: **422** with the field's error | me (the user object, with the new values) |
 | `PUT /me/banner` | a special member (else 403) | multipart, one field `file`: the 960×320 WebP or JPEG the browser made (the server checks the real content, like the profile picture, at most **400 KB**; else 422) | me, with `banner` = the picture's address |
 | `DELETE /me/banner` | a special member (else 403) | none | me, without `banner` (the first design shows) |
 

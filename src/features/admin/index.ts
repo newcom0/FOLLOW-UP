@@ -10,6 +10,6 @@ export { SecurityPage } from "./pages/security-page";
 export { StructurePage } from "./pages/structure-page";
 export { UsersPage } from "./pages/users-page";
 export { TeamDialog } from "./components/team-dialog";
-export { canManageTeams, DEFAULT_SETTINGS, SETTING_RANGE } from "./rules";
+export { canChangeMemberJob, canManageTeams, DEFAULT_SETTINGS, SETTING_RANGE, MEMBER_JOBS } from "./rules";
 export type { SessionRecord } from "./security";
 export type * from "./types";

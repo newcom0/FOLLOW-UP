@@ -36,6 +36,8 @@ interface Subject {
   href?: string;
   canRate: boolean;
   memberIds: number[];
+  /** A person's team ("none": no team), for the team filter and the groups (TSK-1182). */
+  group?: string;
 }
 
 /**
@@ -43,6 +45,9 @@ interface Subject {
  * the leaderboard of the chosen window (this week, month, 6 months or all time), the list to rate from (one press;
  * the ones not rated for a month first), and the log of every rating, kept for good. The ratings themselves are the
  * quick ratings (factors with stars, compliments, a period), the same as on the team and performance pages.
+ * People by team (TSK-1182, 21 December 2026: "the ratings of the employees, divided and ordered more"): a team picked
+ * above narrows the leaderboard, the list to rate and the log to that team; with all teams, the list to rate is in
+ * groups, one per team.
  */
 export function RatingsPage() {
   const { tr, lang, ago, num } = useFmt();
@@ -50,6 +55,7 @@ export function RatingsPage() {
   const me = useUser();
   const [section, setSection] = useQueryParam<SubjectType>("for", "person", ["person", "team"]);
   const [win, setWin] = useQueryParam<RankWindow>("w", "month", ["week", "month", "half", "all"]);
+  const [team, setTeam] = useQueryParam<string>("team", "");
   const allowed = canSeeRatingsLog(me);
   const load = useLoad(() => (allowed ? Promise.all([ratingsApi.log(), ratingsApi.people(), ratingsApi.teams(), authApi.users()]) : Promise.resolve(null)));
   const [rating, setRating] = useState<RatingTarget | null>(null);
@@ -135,7 +141,7 @@ export function RatingsPage() {
   const subjects = new Map<string, Subject>();
   for (const row of peopleRows) {
     const u = byUser.get(row.user_id);
-    if (u) subjects.set(`person-${u.id}`, { id: u.id, name: nameOfUser(u), person: u, href: personHref(me, u) ?? undefined, canRate: row.can_rate, memberIds: [u.id] });
+    if (u) subjects.set(`person-${u.id}`, { id: u.id, name: nameOfUser(u), person: u, href: personHref(me, u) ?? undefined, canRate: row.can_rate, memberIds: [u.id], group: u.team_id ? String(u.team_id) : "none" });
   }
   for (const row of teamRows) {
     subjects.set(`team-${row.team.id}`, {
@@ -146,9 +152,21 @@ export function RatingsPage() {
       memberIds: users.filter((u) => u.team_id === row.team.id).map((u) => u.id),
     });
   }
+  // The teams people are in, by name, and "no team" last when someone has none; each with how many people.
+  const people = [...subjects.values()].filter((x) => x.person);
+  const groups = [
+    ...teamRows
+      .map((row) => ({ key: String(row.team.id), name: nameOfTeam(row.team) }))
+      .sort((a, b) => a.name.localeCompare(b.name, "ar")),
+    { key: "none", name: tr("بلا فريق", "No team") },
+  ]
+    .map((g) => ({ ...g, count: people.filter((p) => p.group === g.key).length }))
+    .filter((g) => g.count > 0);
+  const byTeam = section === "person" && groups.some((g) => g.key === team) ? team : "";
+  const inTeam = (x?: Subject) => !!x && (!byTeam || x.group === byTeam);
   const subjectOf = (type: SubjectType, id: number) => subjects.get(`${type}-${id}`);
-  const list = [...subjects.entries()].filter(([k]) => k.startsWith(section)).map(([, s]) => s);
-  const ranks = leaderboard(log, section, win, now).filter((r) => subjectOf(section, r.subject_id));
+  const list = [...subjects.entries()].filter(([k]) => k.startsWith(section)).map(([, s]) => s).filter(inTeam);
+  const ranks = leaderboard(log, section, win, now).filter((r) => inTeam(subjectOf(section, r.subject_id)));
   const lastOf = (id: number) => log.find((r) => r.subject_type === section && r.subject_id === id)?.created_at;
   const openRate = (s: Subject) => setRating({ subject: { type: section, id: s.id }, name: s.name, memberIds: s.memberIds });
 
@@ -187,6 +205,18 @@ export function RatingsPage() {
         </div>
       </div>
 
+      {section === "person" && groups.length > 1 && (
+        <div role="radiogroup" aria-label={tr("الفريق", "Team")} className="rt-windows -mt-3 self-start">
+          {[{ key: "", name: tr("كل الفرق", "All teams"), count: people.length }, ...groups].map((g) => (
+            <button key={g.key || "all"} type="button" role="radio" aria-checked={byTeam === g.key} onClick={() => setTeam(g.key)} className="rt-window inline-flex items-center gap-1.5">
+              {g.key && g.key !== "none" && <Users size={13} aria-hidden="true" />}
+              {g.name}
+              <span className="num text-[11px] opacity-75">{num(g.count)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-labelledby="board-title" className="rt-game flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -216,14 +246,14 @@ export function RatingsPage() {
               {tr("لا تقييمات في هذه الفترة بعد. ابدأ من قائمة «قيّم الآن».", "No ratings in this period yet. Start from the “Rate now” list.")}
             </p>
           ) : (
-            <Board key={`${section}-${win}`} ranks={ranks} subjectOf={(id) => subjectOf(section, id)} meId={section === "person" ? me.id : me.team_id ?? null} />
+            <Board key={`${section}-${win}-${byTeam}`} ranks={ranks} subjectOf={(id) => subjectOf(section, id)} meId={section === "person" ? me.id : me.team_id ?? null} />
           )}
         </section>
 
-        <RateList subjects={list} lastOf={lastOf} now={now} onRate={openRate} />
+        <RateList subjects={list} lastOf={lastOf} now={now} onRate={openRate} groups={section === "person" && !byTeam && groups.length > 1 ? groups : undefined} resetOn={[section, byTeam]} />
       </div>
 
-      <RatingsLog log={log.filter((r) => r.subject_type === section)} subjectOf={(id) => subjectOf(section, id)} raterOf={(id) => byUser.get(id)} />
+      <RatingsLog log={log.filter((r) => r.subject_type === section && inTeam(subjectOf(section, r.subject_id)))} subjectOf={(id) => subjectOf(section, id)} raterOf={(id) => byUser.get(id)} resetOn={[section, byTeam]} />
 
       {rating && <RatingDialog target={rating} onClose={() => setRating(null)} onSaved={load.reload} />}
     </div>
@@ -348,16 +378,17 @@ function PraiseLine({ praise }: { praise: { key: string; count: number }[] }) {
 }
 
 /** Everyone I may rate, the longest without a rating first; a press on the row opens the rating window. */
-function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; lastOf: (id: number) => string | undefined; now: Date; onRate: (s: Subject) => void }) {
+function RateList({ subjects, lastOf, now, onRate, groups, resetOn }: { subjects: Subject[]; lastOf: (id: number) => string | undefined; now: Date; onRate: (s: Subject) => void; groups?: { key: string; name: string }[]; resetOn: unknown }) {
   const { tr, ago } = useFmt();
   const [q, setQ] = useState("");
+  const groupOrder = (s: Subject) => (groups ? groups.findIndex((g) => g.key === s.group) : 0);
   const rows = subjects
     .filter((s) => s.canRate && matches(q, s.name, s.person?.name, s.person?.name_en))
     .map((s) => ({ s, last: lastOf(s.id) }))
-    .sort((a, b) => (a.last ?? "").localeCompare(b.last ?? "") || a.s.name.localeCompare(b.s.name, "ar"));
+    .sort((a, b) => groupOrder(a.s) - groupOrder(b.s) || (a.last ?? "").localeCompare(b.last ?? "") || a.s.name.localeCompare(b.s.name, "ar"));
   const old = (last?: string) => !last || now.getTime() - new Date(last).getTime() > WAIT_DAYS * 86_400_000;
   // In pages of 20, the search on the whole list; the page control sits under the (still scrolling) list.
-  const { items: pageRows, page, pager, top } = usePaged(rows, { label: tr("صفحات «قيّم الآن»", "Rate now pages"), param: "rate-page", size: 20 });
+  const { items: pageRows, page, pager, top } = usePaged(rows, { label: tr("صفحات «قيّم الآن»", "Rate now pages"), param: "rate-page", size: 20, resetOn: [resetOn, q] });
   return (
     <section ref={top} aria-labelledby="rate-title" className="rt-section rt-stick flex flex-col gap-3">
       <div>
@@ -375,8 +406,15 @@ function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; last
       ) : (
         // Keyed by the page, so a new page starts at the top of the scrolling box, not where the last one was left.
         <ul key={page} className="rt-rows flex max-h-[28rem] flex-col overflow-y-auto">
-          {pageRows.map(({ s, last }) => (
+          {pageRows.map(({ s, last }, i) => (
             <li key={s.id}>
+              {/* A team's heading before its first person on this page. */}
+              {groups && pageRows[i - 1]?.s.group !== s.group && (
+                <p className={cn("sticky top-0 z-[1] flex items-center gap-1.5 bg-card px-2 pb-1 text-xs font-semibold text-muted", i > 0 && "mt-2 border-t border-line pt-2.5")}>
+                  {s.group !== "none" && <Users size={12} aria-hidden="true" />}
+                  {groups.find((g) => g.key === s.group)?.name}
+                </p>
+              )}
               <button type="button" onClick={() => onRate(s)} className="rt-row is-link group flex w-full items-center gap-3 px-2 py-2.5 text-start">
                 {s.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
                 <span className="flex min-w-0 flex-1 flex-col">
@@ -400,13 +438,13 @@ function RateList({ subjects, lastOf, now, onRate }: { subjects: Subject[]; last
 }
 
 /** Every rating of this section, newest first, searchable: who rated whom, when, the stars, factors, compliments and reason. */
-function RatingsLog({ log, subjectOf, raterOf }: { log: Rating[]; subjectOf: (id: number) => Subject | undefined; raterOf: (id: number) => User | undefined }) {
+function RatingsLog({ log, subjectOf, raterOf, resetOn }: { log: Rating[]; subjectOf: (id: number) => Subject | undefined; raterOf: (id: number) => User | undefined; resetOn: unknown }) {
   const { tr, lang, ago, dateTime, day } = useFmt();
   const [q, setQ] = useState("");
   const name = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
   const rows = log.filter((r) => matches(q, subjectOf(r.subject_id)?.name, name(raterOf(r.rater_id)), r.reason));
   // In pages of 15 (it had "Show more" by 15; pages like every other list now), the search on the whole log.
-  const { items: pageRows, pager, top } = usePaged(rows, { label: tr("صفحات سجل التقييمات", "Ratings log pages"), param: "log-page", size: 15 });
+  const { items: pageRows, pager, top } = usePaged(rows, { label: tr("صفحات سجل التقييمات", "Ratings log pages"), param: "log-page", size: 15, resetOn: [resetOn, q] });
   return (
     <section ref={top} aria-labelledby="log-title" className="rt-section flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">

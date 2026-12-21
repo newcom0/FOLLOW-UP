@@ -5,7 +5,7 @@ import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
 import { BANNER_PICTURE, isBannerKey, isSpecial, SPECIAL_BADGES, SPECIAL_BANNERS } from "@/shared/lib/special";
 import { cn } from "@/shared/lib/utils";
-import { badgeOf, bannerCss, Emoji, errorText, useToast } from "@/shared/ui";
+import { BadgeIcon, badgeOf, bannerCss, Emoji, errorText, useBadgeName, useToast } from "@/shared/ui";
 import { profileApi } from "../api";
 import { makeBanner, readPicture } from "../picture";
 import { PICTURE, PICTURE_ACCEPT } from "../rules";
@@ -23,6 +23,7 @@ export function SpecialSection() {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const badgeName = useBadgeName();
   const run = async (what: string, call: () => Promise<Parameters<typeof updateSessionUser>[0]>, done: string) => {
     setBusy(what);
     setError(null);
@@ -98,7 +99,7 @@ export function SpecialSection() {
             type="button"
             role="radio"
             aria-checked={b === badge}
-            aria-label={tr(`الشارة ${b}`, `Badge ${b}`)}
+            aria-label={tr(`الشارة ${badgeName(b)}`, `Badge ${badgeName(b)}`)}
             disabled={busy !== null}
             onClick={() => b !== badge && run("badge", () => profileApi.setMySpecial({ badge: b }), tr("حُفظت الشارة.", "Your badge is saved."))}
             className={cn(
@@ -106,7 +107,7 @@ export function SpecialSection() {
               b === badge ? "border-[#c99a2e] ring-2 ring-[#e7bf6a]/60" : "border-line hover:border-line-strong",
             )}
           >
-            <Emoji emoji={b} className="size-6" />
+            <BadgeIcon badge={b} className="size-6" />
           </button>
         ))}
       </div>

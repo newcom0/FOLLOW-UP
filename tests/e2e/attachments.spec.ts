@@ -77,3 +77,41 @@ test("files go with a new task (chosen, or dropped anywhere on the card) and wit
   await edit.getByRole("button", { name: "احفظ" }).click();
   await expect(files.getByRole("link", { name: /ملاحظات-إضافية\.txt/ })).toBeVisible();
 });
+
+// A 1×1 PNG, for the comment picture test.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
+
+test("a comment can carry a picture: posted with no text, shown under the comment, opened in the viewer (19 December 2026)", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/projects/1");
+  await page.getByRole("link", { name: /TSK-109/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "صفحة إعلانات الشركة" })).toBeVisible();
+
+  // Nothing written and nothing attached: it asks for one of the two.
+  const form = page.locator("form").filter({ has: page.getByLabel("أضف تعليقاً") });
+  await form.getByRole("button", { name: "أرسل التعليق" }).click();
+  await expect(form.getByText("اكتب التعليق أو أرفق صورة أولاً.")).toBeVisible();
+
+  await form.locator('input[type="file"]').setInputFiles({ name: "لقطة-الشاشة.png", mimeType: "image/png", buffer: PNG });
+  await expect(form.getByText("لقطة-الشاشة.png")).toBeVisible();
+  await form.getByRole("button", { name: "أرسل التعليق" }).click();
+  await expect(page.getByText("أُضيف التعليق.")).toBeVisible();
+
+  // Under the comment: the picture, not the "📎" sent as its text; it opens in the viewer and can be copied.
+  const picture = page.getByRole("button", { name: "اعرض الصورة لقطة-الشاشة.png" });
+  await expect(picture).toBeVisible();
+  await expect(page.getByText("📎", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "انسخ لقطة-الشاشة.png" })).toBeAttached();
+  await picture.click();
+  await expect(page.getByRole("dialog").getByRole("img")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // A colleague on the project sees it too.
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await page.getByRole("button", { name: /أحمد كريم/ }).click();
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  await page.goto("/projects/1");
+  await page.getByRole("link", { name: /TSK-109/ }).click();
+  await expect(page.getByRole("button", { name: "اعرض الصورة لقطة-الشاشة.png" })).toBeVisible();
+});

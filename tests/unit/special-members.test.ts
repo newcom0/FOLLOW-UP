@@ -1,6 +1,7 @@
 // Special membership (shared/lib/special.ts, docs/backend.md section 21).
+import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { earnedSpecial, earnsSpecial, isSpecial, SPECIAL_BADGES } from "@/shared/lib/special";
+import { earnedSpecial, earnsSpecial, isPictureBadge, isSpecial, SCORPIONS, SPECIAL_BADGES } from "@/shared/lib/special";
 import { isSpecialPalette, PALETTES } from "@/shared/lib/theme";
 
 const store = new Map<string, string>();
@@ -43,7 +44,7 @@ describe("the rule", () => {
     expect(earnedSpecial({ role: "lead", special_member: true })).toBe(false);
   });
 
-  it("two more themes, for members only; ten badges, the gem first", () => {
+  it("two more themes, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
     expect(PALETTES.filter((p) => p.special).map((p) => p.key)).toEqual(["onyx", "aurora"]);
     // Seven for everyone (three primary and four full looks, 19 December 2026), two for members.
     expect(PALETTES).toHaveLength(9);
@@ -52,8 +53,16 @@ describe("the rule", () => {
     expect(isSpecialPalette("dune")).toBe(false);
     expect(isSpecialPalette("aurora")).toBe(true);
     expect(SPECIAL_BADGES[0]).toBe("💎");
-    // The membership box says "picked from ten" (ratings/components/membership-button.tsx): change it with the list.
-    expect(SPECIAL_BADGES).toHaveLength(10);
+    // The membership box says "picked from sixteen" (ratings/components/membership-button.tsx): change it with the list.
+    expect(SPECIAL_BADGES).toHaveLength(16);
+    // Each coloured scorpion is a picture of its own, right after the emoji one (17 December 2026).
+    const at = SPECIAL_BADGES.indexOf("🦂");
+    expect(SPECIAL_BADGES.slice(at + 1, at + 7)).toEqual(Object.keys(SCORPIONS));
+    for (const key of Object.keys(SCORPIONS)) {
+      expect(isPictureBadge(key)).toBe(true);
+      expect(existsSync(`public/badges/${key}.webp`)).toBe(true);
+    }
+    expect(isPictureBadge("🦂")).toBe(false);
   });
 });
 

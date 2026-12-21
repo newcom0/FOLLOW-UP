@@ -91,3 +91,24 @@ test("the admin changes teams but has no trial box; the trial teams page is gone
   await expect(dialog.getByRole("checkbox", { name: /فريق تجريبي/ })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق التجريبية", includeHidden: true })).toHaveCount(0);
 });
+
+test("the monitor opens a team and changes a member's job (never to CEO); others see the job only (21 December 2026)", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/teams/1");
+  const job = page.getByRole("button", { name: /غيّر وظيفة سارة علي \(الآن: موظف\)/ });
+  await job.click();
+  const menu = page.getByRole("menu", { name: "وظيفة سارة علي" });
+  await expect(menu.getByRole("menuitemradio", { name: "موظف" })).toBeDisabled();
+  await expect(menu.getByRole("menuitemradio", { name: "المدير التنفيذي" })).toHaveCount(0);
+  await expect(menu.getByRole("menuitemradio", { name: "مسؤول النظام" })).toHaveCount(0);
+  await menu.getByRole("menuitemradio", { name: "قائد الفريق" }).click();
+  await expect(menu.getByText("تجعل سارة علي قائد الفريق؟")).toBeVisible();
+  await menu.getByRole("button", { name: "نعم، غيّرها" }).click();
+  await expect(page.getByText("صار سارة علي قائد الفريق.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /غيّر وظيفة سارة علي \(الآن: قائد الفريق\)/ })).toBeVisible();
+  // A department manager (not the CEO or the monitor) sees the jobs, with no menus.
+  await switchTo(page, /أحمد كريم/);
+  await page.goto("/teams/1");
+  await expect(page.getByRole("heading", { name: "الأعضاء" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /غيّر وظيفة/ })).toHaveCount(0);
+});

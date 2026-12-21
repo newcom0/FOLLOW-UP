@@ -1,6 +1,7 @@
 // The data shapes of tasks: comments, history, approvals and changes. Shared by the real API, the fake one and the pages.
 // Dates are ISO 8601; days are "YYYY-MM-DD".
 import type { Priority } from "@/shared/api/types";
+import type { Attachment } from "@/features/attachments";
 
 export interface Task {
   id: number;
@@ -88,6 +89,8 @@ export interface TaskComment {
   edited_at?: string;
   /** Deleted by its writer while it had replies: it stays as "deleted" (no text) so the replies keep their place. */
   deleted?: boolean;
+  /** Its pictures and files, when the server sends them with it (else the site asks `GET /comments/:id/attachments`). */
+  attachments?: Attachment[];
 }
 
 /** One line of a task's history. Nobody can edit or hide it (the brief). */

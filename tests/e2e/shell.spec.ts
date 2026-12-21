@@ -102,17 +102,14 @@ test("the galaxy menu: the page you are on is marked, its name in the top bar", 
   await expect(page.locator("header").getByRole("button", { name: /المحادثات/ })).toBeVisible();
 });
 
-test("Appearance has an emoji style: Apple by default, flat or 3D when picked, kept after a reload", async ({ page }) => {
+test("emoji are Apple's for everyone: no style to pick, and an old 3D choice is ignored (21 December)", async ({ page }) => {
   await signInAs(page, /مصطفى جواد/);
+  await page.evaluate(() => localStorage.setItem("p3.emoji", "3d"));
   await page.goto("/chat");
   await page.getByRole("button", { name: /حسابي|مصطفى جواد/ }).first().click();
-  const menu = page.getByRole("menu");
-  const style = menu.getByRole("group", { name: "الرموز التعبيرية" });
-  await expect(style.getByRole("menuitemradio", { name: /آبل/ })).toHaveAttribute("aria-checked", "true");
-  await style.getByRole("menuitemradio", { name: /مجسّمة/ }).click();
-  await expect(style.getByRole("menuitemradio", { name: /مجسّمة/ })).toHaveAttribute("aria-checked", "true");
-  expect(await page.evaluate(() => localStorage.getItem("p3.emoji"))).toBe("3d");
-  await page.reload();
-  await page.getByRole("button", { name: /حسابي|مصطفى جواد/ }).first().click();
-  await expect(page.getByRole("menu").getByRole("group", { name: "الرموز التعبيرية" }).getByRole("menuitemradio", { name: /مجسّمة/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("menu").getByRole("group", { name: "الرموز التعبيرية" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const pictures = page.locator('img[src*="/emoji"]');
+  await expect(pictures.first()).toBeVisible();
+  for (const src of await pictures.evaluateAll((all) => all.map((i) => i.getAttribute("src")))) expect(src).toMatch(/^\/emoji-apple\//);
 });

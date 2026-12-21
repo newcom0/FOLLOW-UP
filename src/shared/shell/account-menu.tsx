@@ -1,9 +1,8 @@
-import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Palette, RotateCcw, SlidersHorizontal, Smile, TrendingUp, UserRound, UsersRound } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Palette, RotateCcw, SlidersHorizontal, TrendingUp, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { Avatar, Emoji } from "@/shared/ui";
-import { setEmojiStyle, useEmojiStyle } from "@/shared/lib/emoji-style";
+import { Avatar } from "@/shared/ui";
 import { navFor } from "@/shared/lib/access";
 import { hiddenNavKeys, roleName, useSiteLive } from "@/shared/lib/site";
 import { resetDemoData } from "@/shared/api";
@@ -116,8 +115,6 @@ export function AccountMenu({
   const fromKeyboard = useRef(false);
   const menuId = useId();
   const langId = useId();
-  const emojiId = useId();
-  const emojiStyle = useEmojiStyle();
 
   // Closes on a click outside it, and on Escape (focus goes back to the avatar button).
   useEffect(() => {
@@ -295,26 +292,6 @@ export function AccountMenu({
                 </Segment>
                 <Segment on={lang === "en"} lang="en" onPick={() => setLang("en")}>
                   English
-                </Segment>
-              </div>
-            </div>
-            <div className={settingRow}>
-              <span id={emojiId} className="flex items-center gap-2 text-[13px] text-muted">
-                <Smile size={14} aria-hidden="true" />
-                {tr("الرموز التعبيرية", "Emoji")}
-              </span>
-              <div role="group" aria-labelledby={emojiId} className={settingControl}>
-                <Segment on={emojiStyle === "apple"} onPick={() => setEmojiStyle("apple")}>
-                  <Emoji emoji="😀" look="apple" className="size-4" />
-                  {tr("آبل", "Apple")}
-                </Segment>
-                <Segment on={emojiStyle === "flat"} onPick={() => setEmojiStyle("flat")}>
-                  <Emoji emoji="😀" look="flat" className="size-4" />
-                  {tr("مسطّحة", "Flat")}
-                </Segment>
-                <Segment on={emojiStyle === "3d"} onPick={() => setEmojiStyle("3d")}>
-                  <Emoji emoji="😀" look="3d" className="size-4" />
-                  {tr("مجسّمة", "3D")}
                 </Segment>
               </div>
             </div>

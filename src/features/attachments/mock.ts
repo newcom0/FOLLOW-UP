@@ -43,6 +43,16 @@ function projectOf(user: User, owner: AttachmentOwner) {
  * follow the chat (its members see them; only the message's writer adds them); the rest follow the project.
  */
 function access(user: User, owner: AttachmentOwner) {
+  if (owner.type === "comment") {
+    // A task comment: who can see its task sees its files; only its writer adds them, while it isn't deleted; the
+    // project's manager or the CEO may remove anyone's (like the task's own files).
+    const db = getDb();
+    const comment = db.comments.find((c) => c.id === owner.id);
+    const task = comment && db.tasks.find((t) => t.id === comment.task_id);
+    const project = task && projectOf(user, { type: "task", id: task.id });
+    if (!comment || !project) return fail(404, "NOT_FOUND", "لم يُعثر على المطلوب.", "Not found.");
+    return { canAdd: comment.author_id === user.id && !comment.deleted, canRemoveAny: canManageProject(user, project) };
+  }
   if (owner.type === "note") {
     // A monitoring note or a request to the CEO: its files follow the note (who sees it sees them).
     const note = getDb().monitor_notes.find((n) => n.id === owner.id);
@@ -65,7 +75,7 @@ function access(user: User, owner: AttachmentOwner) {
 function log(owner: AttachmentOwner, actorId: number, kind: "attachment_added" | "attachment_removed", name: string) {
   const db = getDb();
   const side = kind === "attachment_added" ? { to: name } : { from: name };
-  if (owner.type === "message" || owner.type === "note") return;
+  if (owner.type === "message" || owner.type === "note" || owner.type === "comment") return;
   if (owner.type === "task") db.events.push({ id: ++db.seq.event, task_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
   else if (owner.type === "bug") db.bug_events.push({ id: ++db.seq.bug_event, bug_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
   else db.project_events.push({ id: ++db.seq.project_event, project_id: owner.id, actor_id: actorId, kind, ...side, at: nowIso() });
@@ -100,8 +110,10 @@ export const attachmentsMock: AttachmentsApi = {
     if (problem === "type") invalid("file", "هذا النوع من الملفات غير مسموح.", "This type of file isn't allowed.");
     if (problem === "empty") invalid("file", "الملف فارغ.", "The file is empty.");
     if (problem === "size") invalid("file", "الملف أكبر من 1 م.ب (حد النسخة التجريبية).", "The file is over 1 MB (the demo's limit).");
-    if (db.attachments.filter((a) => a.owner_type === owner.type && a.owner_id === owner.id).length >= MAX_FILES) {
-      invalid("file", `الحد الأعلى ${MAX_FILES} ملفاً.`, `At most ${MAX_FILES} files.`);
+    // At most 30 on a task or project, 10 on a comment.
+    const most = owner.type === "comment" ? 10 : MAX_FILES;
+    if (db.attachments.filter((a) => a.owner_type === owner.type && a.owner_id === owner.id).length >= most) {
+      invalid("file", `الحد الأعلى ${most} ملفاً.`, `At most ${most} files.`);
     }
     if (stored(db.attachments) + file.size > DEMO_MAX_TOTAL) {
       invalid("file", "امتلأت مساحة الملفات في النسخة التجريبية. احذف ملفاً أولاً.", "The demo's file space is full. Remove a file first.");

@@ -385,7 +385,9 @@ export const tasksMock: TasksApi = {
 
   async comments(taskId) {
     taskFor(currentUser(), taskId);
-    return wait(data().comments.filter((c) => c.task_id === taskId));
+    // Each with its pictures and files, like the real server (19 December 2026).
+    const files = data().attachments.filter((x) => x.owner_type === "comment");
+    return wait(data().comments.filter((c) => c.task_id === taskId).map((c) => ({ ...c, attachments: files.filter((x) => x.owner_id === c.id) })));
   },
 
   async addComment(taskId, body, mentions, parentId) {
@@ -439,6 +441,8 @@ export const tasksMock: TasksApi = {
     // With replies it stays in place as "deleted"; without, it goes.
     if (db.comments.some((c) => c.parent_id === comment.id)) Object.assign(comment, { body: "", mentions: undefined, deleted: true });
     else db.comments = db.comments.filter((c) => c.id !== comment.id);
+    // Its pictures and files go with it, also when it stays as "deleted" for its replies.
+    db.attachments = db.attachments.filter((a) => !(a.owner_type === "comment" && a.owner_id === comment.id));
     commit();
     return wait(undefined);
   },
