@@ -60,6 +60,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
+| **New, 21 December 2026:** the reports archive (TSK-1178): PDF reports with their date | `GET`/`POST /reports/archive`, `DELETE /reports/archive/:id`, the `ArchivedReport` shape | 12.1 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
 December 2026); `Task` gets `moved_at`, a new task always gets a `start` day, and the task history gets the
@@ -1417,6 +1418,29 @@ sprints: SprintRow[], bugs: {open, late, closed, critical_open}}`.
 
 The dashboard also shows the 3 latest announcements (`GET /announcements`). The reports page downloads each table as
 CSV in the browser (no server call). Cells that start with `= + - @` are written as text (no spreadsheet formulas).
+
+### 12.1 The reports archive (NEW, 21 December 2026, TSK-1178)
+
+The task: "a place for the reports: I upload reports as PDF, each with the report's date; a short archive of the
+reports". The reports page has a fourth tab, **Reports archive**: a PDF with its title and the day it is about, listed
+newest first. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
+`src/features/reports/rules.ts` (`canAddArchivedReport`, `canRemoveArchivedReport`, `isPdf`,
+`reportDateProblem`); demo backend in `src/features/reports/mock.ts`. **Not on the server yet: please add.**
+
+`ArchivedReport`: `{ id, title, report_date: "YYYY-MM-DD", file: { name, size, url }, uploaded_by: user id, created_at }`.
+`report_date` is the day the report is about, chosen by whoever uploads it (not the upload day). `file.url` opens or
+downloads the PDF, like an attachment's `url` (same storage, same sign-in or signed link, `Content-Disposition` with
+`filename*=UTF-8''…`).
+
+| Call | Who | What |
+|---|---|---|
+| `GET /reports/archive` | `ceo`, `pm`, `monitor`, `lead` (else **403**) | Every archived report, **newest `report_date` first**, the same day: the last added first. The whole archive for all four jobs (not per project). |
+| `POST /reports/archive` | the same four jobs (else **403**) | `multipart/form-data`: `title` (text, 1–200 letters after trimming), `report_date` (`YYYY-MM-DD`, a real day, **not after today**), `file` (**PDF only**: `application/pdf` or a `.pdf` name, not empty, **≤ 50 MB**). → **201** `ArchivedReport`. **422** with `errors.title`, `errors.report_date` or `errors.file` (the site shows each under its box). |
+| `DELETE /reports/archive/:id` | whoever uploaded it, or the `ceo` (else **403**) | Removes the report and its file. → **204**. **404** when it doesn't exist. |
+
+- A file name sent percent-encoded (`%D8%AA…`) is saved decoded, like attachments (section 8).
+- Upload progress: the site sends the file with progress, like attachments; no other step is needed.
+- Optional, later: an audit line for adding and removing (`report_archived`, `report_unarchived`).
 
 ## 13. Performance
 
