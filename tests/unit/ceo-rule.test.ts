@@ -50,6 +50,7 @@ const CHECKS: Record<string, () => boolean> = {
   canChangeAccount: () => admin.canChangeAccount(ceo, { role: "ceo" }),
   // advanced settings (the CEO only)
   canUseAdvancedSettings: () => advanced.canUseAdvancedSettings(ceo),
+  canEditRoles: () => advanced.canEditRoles(ceo),
   // announcements
   canPostAnnouncements: () => announcements.canPostAnnouncements(ceo),
   canManageAnnouncement: () => announcements.canManageAnnouncement(ceo, { author_id: 7 }),

@@ -2,4 +2,5 @@
 export { advancedApi, type AdvancedApi } from "./api";
 export { SiteRules } from "./components/site-rules";
 export { AdvancedPage } from "./pages/advanced-page";
+export { PermissionsPage } from "./pages/permissions-page";
 export type * from "./types";
