@@ -6705,3 +6705,70 @@ html[data-gx-flat] .galaxy-planet[data-here="true"] .galaxy-name {
     transition: none;
   }
 }
+
+/* ── The project's short video (features/projects/components/project-video.tsx): a small planet beside the project in
+   its sky, a play mark on a lit ball; empty (for who may add one) it is a dim outline. ───────────────────────────── */
+.pv-moon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-inline-size: 5.5rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  color: var(--text);
+}
+.pv-ball {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 999px;
+  color: var(--on-accent);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 60%, #fff), var(--accent) 55%, color-mix(in srgb, var(--accent) 60%, #000));
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 22px -2px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.pv-moon.is-empty .pv-ball {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 5%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--text) 30%, transparent);
+}
+.pv-moon:is(:hover, :focus-visible) .pv-ball {
+  transform: scale(1.08);
+}
+.pv-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pv-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+.pv-player {
+  inline-size: 100%;
+  max-block-size: 60dvh;
+  border-radius: 0.9rem;
+  background: #000;
+}
+/* In the project's sky: up beside the project, inside the ring of tracks. */
+.ep-sky > .ep-video {
+  position: absolute;
+  inset-inline-start: calc(50% + 6.5rem);
+  top: calc(50% - 8.5rem);
+  z-index: 3;
+}
+@media (max-width: 767px) {
+  .ep-sky > .ep-video {
+    position: static;
+    align-self: center;
+    margin-block-end: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-ball {
+    transition: none;
+  }
+}

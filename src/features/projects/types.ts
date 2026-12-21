@@ -37,6 +37,23 @@ export interface Project {
   trial?: boolean;
   /** Overwatch is on for the person asking: they hear of every new and finished task here (section 7.1). */
   watching?: boolean;
+  /** The project's one short video (up to a minute), shown as a small planet in its sky; null or missing: none yet. */
+  video?: ProjectVideo | null;
+}
+
+/**
+ * A short video that shows the project (Yasser, 21 December 2026: "a place for short videos in the project… up to 60
+ * seconds… one video for a project"). Set and replaced by who manages the project (canSetProjectVideo).
+ */
+export interface ProjectVideo {
+  url: string;
+  /** Its length in seconds (at most VIDEO_LIMITS.seconds). */
+  duration: number;
+  /** In bytes. */
+  size: number;
+  name: string;
+  uploaded_by: number;
+  uploaded_at: string;
 }
 
 /** A project in a list, with its counts (worked out by the server). */

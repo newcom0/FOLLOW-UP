@@ -2506,3 +2506,31 @@ Rules (422 on the field named, like the other forms):
 - While a task's status has tone `done` or `cancelled`, `POST /tasks/{id}/subtasks`, `PATCH /subtasks/{id}` and
   `DELETE /subtasks/{id}` answer **409** `BAD_STATE` ("the task is closed; reopen it to change its sub-tasks").
   Moving the task back to an open status opens its sub-tasks again (their ticks stay as they were).
+
+## 29. The project's short video (21 December 2026)
+
+Yasser: "a place for short videos in the project… a small planet… upload videos up to 60 seconds… one video for a
+project". Each project has at most **one** short video that shows the work. The front end shows it as a small planet
+beside the project in its sky (`features/projects/components/project-video.tsx`).
+
+**On the project.** `GET /projects/:id` (and the list, if cheap) carries `video`, or `null` when there is none:
+
+```json
+"video": { "url": "https://…/projects/8/video.mp4", "duration": 42.5, "size": 5242880, "name": "demo.mp4", "uploaded_by": 3, "uploaded_at": "2026-12-21T10:00:00Z" }
+```
+
+**Set or replace:** `PUT /projects/:id/video`, `multipart/form-data` with `file` (the video) and `duration` (seconds, as
+the browser read it). Answers the `video` object above. A new one replaces the old one (delete the old file).
+**Remove:** `DELETE /projects/:id/video` → 204.
+
+**Rules (the same in `features/projects/rules.ts`: `canSetProjectVideo`, `videoProblem`, `VIDEO_LIMITS`):**
+
+- Who: whoever manages the project (its leader `pm_id`, or the CEO). Everyone who may see the project may watch it.
+  Others get 403 `FORBIDDEN`.
+- Type: `video/mp4`, `video/webm` or `video/quicktime` (MOV). Anything else: 422 `VALIDATION`, field `file`.
+- Length: at most 60 seconds (half a second of slack for recordings stopped at "1:00"). Please measure it on the server
+  too (for example with ffprobe); do not trust `duration` alone. Too long: 422, field `file`.
+- Size: at most 150 MB. Empty file: 422.
+- Serve the file with `Accept-Ranges` (so the player can jump in it) and to project members only.
+
+The demo backend keeps the video in the browser tab only (it is gone after a reload); the real server keeps it.

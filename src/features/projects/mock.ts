@@ -11,8 +11,11 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isCancelled, isFinished, plannedRatio } from "./counts";
-import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canReopenProject, canUseTemplates, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
-import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, Sprint, SprintInput } from "./types";
+import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canReopenProject, canUseTemplates, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
+import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, ProjectVideo, Sprint, SprintInput } from "./types";
+
+/** The demo keeps each project's video in this tab only (a link to the file in the browser's memory), not in the saved data. */
+const videos = new Map<number, ProjectVideo>();
 
 const TONES = new Set(["new", "todo", "progress", "review", "testing", "done", "blocked", "cancelled"]);
 const isDay = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -89,7 +92,31 @@ export const projectsMock: ProjectsApi = {
 
   async project(id) {
     const user = currentUser();
-    return wait({ ...projectFor(user, id), watching: watching(id, user.id) });
+    return wait({ ...projectFor(user, id), watching: watching(id, user.id), video: videos.get(id) ?? null });
+  },
+
+  async setVideo(projectId, file, duration) {
+    const user = currentUser();
+    const project = projectFor(user, projectId);
+    if (!canSetProjectVideo(user, project)) return fail(403, "FORBIDDEN", "فيديو المشروع لمن يدير المشروع.", "The project's video is for who manages the project.");
+    const problem = videoProblem({ type: file.type.split(";")[0], size: file.size, duration });
+    if (problem === "long") invalid("file", "الفيديو أطول من دقيقة.", "The video is longer than a minute.");
+    if (problem) invalid("file", "اختر فيديو MP4 أو WebM أو MOV حتى 150 ميغابايت.", "Choose an MP4, WebM or MOV video up to 150 MB.");
+    const old = videos.get(projectId);
+    if (old) URL.revokeObjectURL(old.url);
+    const v: ProjectVideo = { url: URL.createObjectURL(file), duration, size: file.size, name: file.name, uploaded_by: user.id, uploaded_at: nowIso() };
+    videos.set(projectId, v);
+    return wait(v);
+  },
+
+  async removeVideo(projectId) {
+    const user = currentUser();
+    const project = projectFor(user, projectId);
+    if (!canSetProjectVideo(user, project)) return fail(403, "FORBIDDEN", "فيديو المشروع لمن يدير المشروع.", "The project's video is for who manages the project.");
+    const old = videos.get(projectId);
+    if (old) URL.revokeObjectURL(old.url);
+    videos.delete(projectId);
+    return wait(undefined);
   },
 
   async watch(id, on) {

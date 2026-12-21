@@ -11,6 +11,7 @@ import type {
   ProjectSummary,
   Sprint,
   ProjectTemplate,
+  ProjectVideo,
   SprintClose,
   SprintInput,
   StatusInput,
@@ -50,6 +51,10 @@ export interface ProjectsApi {
   deleteTemplate(id: number): Promise<void>;
   /** The project's history: who changed its setup, what and when. */
   history(projectId: number): Promise<ProjectEvent[]>;
+  /** Sets or replaces the project's one video (`PUT /projects/:id/video`, multipart: file + duration). The video. */
+  setVideo(projectId: number, file: File, duration: number, onProgress?: (ratio: number) => void): Promise<ProjectVideo>;
+  /** Removes the project's video (`DELETE /projects/:id/video`). */
+  removeVideo(projectId: number): Promise<void>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -77,6 +82,13 @@ export const projectsHttp: ProjectsApi = {
   saveTemplate: (projectId, input) => data(http.post<ProjectTemplate>(`/projects/${projectId}/template`, input)),
   deleteTemplate: (id) => data(http.delete<void>(`/templates/${id}`)),
   history: (projectId) => data(http.get<ProjectEvent[]>(`/projects/${projectId}/history`)),
+  setVideo: (projectId, file, duration, onProgress) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("duration", String(duration));
+    return data(http.put<ProjectVideo>(`/projects/${projectId}/video`, form, { onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0) }));
+  },
+  removeVideo: (projectId) => data(http.delete<void>(`/projects/${projectId}/video`)),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

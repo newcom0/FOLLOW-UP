@@ -107,3 +107,23 @@ export const canUseTemplates = canCreateProject;
 export function canRemoveTemplate(user: Pick<User, "id" | "role">, template: { created_by: number }) {
   return isCeo(user) || template.created_by === user.id;
 }
+
+/** The project's short video (types.ts ProjectVideo): one per project, at most a minute, a common video type. */
+export const VIDEO_LIMITS = {
+  seconds: 60,
+  bytes: 150 * 1024 * 1024,
+  types: ["video/mp4", "video/webm", "video/quicktime"],
+} as const;
+
+/** Set, replace or remove the project's video: whoever manages the project (its leader or the CEO). */
+export const canSetProjectVideo = canManageProject;
+
+/** Why this video can't be the project's ("type", "long", "big", "empty"), or null when it can. The server checks the same. */
+export function videoProblem(v: { type: string; size: number; duration: number }): "type" | "long" | "big" | "empty" | null {
+  if (!(VIDEO_LIMITS.types as readonly string[]).includes(v.type)) return "type";
+  if (!(v.size > 0) || !(v.duration > 0)) return "empty";
+  if (v.size > VIDEO_LIMITS.bytes) return "big";
+  // Half a second of slack: a recording stopped at "1:00" is often 60.3 s long.
+  if (v.duration > VIDEO_LIMITS.seconds + 0.5) return "long";
+  return null;
+}
