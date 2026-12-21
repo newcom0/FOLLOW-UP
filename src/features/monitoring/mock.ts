@@ -337,7 +337,7 @@ export const monitoringMock: MonitoringApi = {
       // A request the monitoring officer forwarded: the answer goes back to her, and she sends it on (19 December 2026).
       if (answerGoesThroughMonitor(note)) {
         const back = monitors().filter((id) => id !== user.id);
-        if (back.length) notify(back, "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: "request", queue: "monitor" } });
+        if (back.length) notify(back, "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: "request", queue: "monitor", note_id: note.id } });
         else {
           // No monitoring officer any more: it goes straight to the person who asked, as before.
           Object.assign(note, { returned_at: note.replied_at, returned_by: user.id, returned_reply: reply, return_note: undefined });

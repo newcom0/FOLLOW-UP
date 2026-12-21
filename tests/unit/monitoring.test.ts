@@ -72,7 +72,12 @@ describe("requests to the CEO go through the monitoring officer", () => {
     expect((await api.inbox()).some((n) => n.id === r.id)).toBe(true);
     await api.answer(r.id, { state: "done", reply: "موافقة." });
     // Back to the monitoring officer, not to the employee yet.
-    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 3, kind: "note_answered", actor_id: 1, data: { note_kind: "request", queue: "monitor" } });
+    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 3, kind: "note_answered", actor_id: 1, data: { note_kind: "request", queue: "monitor", note_id: r.id } });
+    // Its button opens "send it on" for this request (21 December 2026); other notifications have none.
+    const { notificationAction } = await import("@/features/notifications/words");
+    expect(notificationAction(getDb().notifications.at(-1)! as never)).toEqual({ ar: "أرسل الرد إلى صاحب الطلب", en: "Send the answer to the person who asked", href: `/monitoring?show=requests&return=${r.id}` });
+    expect(notificationAction({ kind: "note_answered", data: { queue: "monitor" } } as never)?.href).toBe("/monitoring?show=requests");
+    expect(notificationAction({ kind: "note_answered", data: { note_kind: "request" } } as never)).toBeNull();
     expect(getDb().notifications.filter((n) => n.user_id === 5 && n.kind === "note_answered")).toHaveLength(0);
     // The employee sees that the CEO dealt with it, not the answer.
     as(5);
