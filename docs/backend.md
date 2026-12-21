@@ -61,6 +61,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 21 December 2026:** the monitor changes the leader of **any** project, the CEO too | `PATCH /projects/:id` with only `pm_id` (+ `note`) from the `monitor`: allowed on every project, not only the ones she created; she may pick an active `pm`, `lead` or the `ceo` | 6 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
+| **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
@@ -1798,7 +1799,9 @@ it herself (`/answer`). Once forwarded, the CEO's answer (`/ceo/inbox/:id/answer
 to the person of the request"; before, it went straight to the writer):
 - The CEO's reply on a `triage: "forwarded"` request notifies every active `monitor` (not the writer): kind
   `note_answered`, `data.title`, `data.note` = the reply, `data.note_kind: "request"`, **`data.queue: "monitor"`** (the
-  site opens `/monitoring?show=requests`). If there is no active `monitor`, it goes straight to the writer as before
+  site opens `/monitoring?show=requests`), and **`data.note_id`** = the request's id (new, 21 December 2026: the
+  notification has a button «أرسل الرد إلى صاحب الطلب» that opens the send window for this request; without `note_id`
+  it opens her requests list). If there is no active `monitor`, it goes straight to the writer as before
   (and the server fills `returned_*` itself, with no `return_note`).
 - She sends it on with `POST /monitoring/requests/:id/return` (above), with an optional word of her own.
 - **What the writer sees:** on a forwarded request, `ceo_reply` and `replied_at` are **left out** until it was sent on;
