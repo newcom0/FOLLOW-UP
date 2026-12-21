@@ -6897,3 +6897,86 @@ a[data-href] {
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 0 10px -3px currentColor;
 }
+
+/* ── The site's own dropdown list (shared/ui/select-menu.tsx), in place of every browser's: the same card as the
+   right-click menu. It is a popover (the top layer), so the browser's popover defaults are undone first. ─────────── */
+.sel-menu,
+.sm-menu[popover] {
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+}
+.sel-menu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  max-inline-size: min(26rem, calc(100vw - 16px));
+  padding: 0.3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--pop);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--line),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
+    0 18px 44px -14px rgb(0 0 0 / 0.75),
+    0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+  scrollbar-width: thin;
+  animation: sel-in 0.12s ease-out both;
+}
+.sel-menu[data-side="up"] {
+  animation-name: sel-in-up;
+}
+@keyframes sel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes sel-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.sel-group {
+  padding: 0.55rem 0.7rem 0.25rem;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+.sel-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.5rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  user-select: none;
+}
+.sel-row.is-active {
+  background: var(--chip);
+}
+.sel-row[aria-selected="true"] {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.sel-row[aria-disabled] {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+@media (pointer: coarse) {
+  .sel-row {
+    min-block-size: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sel-menu {
+    animation: none;
+  }
+}

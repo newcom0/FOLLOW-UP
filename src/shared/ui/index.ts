@@ -36,3 +36,4 @@ export { PAGE_SIZE, usePaged } from "./use-paged";
 export { PasteButton } from "./paste-button";
 export { copyOnKey, CopyPictureButton } from "./copy-picture";
 export { SwipeAway } from "./swipe-away";
+export { SelectMenus } from "./select-menu";

@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, ClipboardPaste, Copy, ExternalLink, Image as ImageIcon, Link2, RotateCw, Scissors, SquareArrowOutUpRight, TextSelect } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -201,6 +202,12 @@ export function SiteMenu() {
   // Placed at the pointer, kept inside the window, then focused for the keyboard.
   useLayoutEffect(() => {
     if (!menu || !box.current) return;
+    try {
+      // The top layer: above an open window (<dialog>) too.
+      box.current.showPopover();
+    } catch {
+      /* shown already, or no popovers in this browser */
+    }
     const r = box.current.getBoundingClientRect();
     const rtl = document.dir === "rtl";
     let left = rtl ? menu.x - r.width : menu.x;
@@ -243,9 +250,12 @@ export function SiteMenu() {
     const next = e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length;
     all[next]?.focus();
   };
-  return (
+  // Inside the open window when there is one: an open window makes everything outside it unclickable.
+  const modal = [...document.querySelectorAll("dialog[open]")].filter((d) => d.matches(":modal")).pop();
+  return createPortal(
     <div
       ref={box}
+      popover="manual"
       role="menu"
       aria-label={tr("قائمة", "Menu")}
       tabIndex={-1}
@@ -269,7 +279,8 @@ export function SiteMenu() {
           {it.label}
         </button>
       ))}
-    </div>
+    </div>,
+    modal ?? document.body,
   );
 }
 
