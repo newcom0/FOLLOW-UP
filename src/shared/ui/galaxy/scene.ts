@@ -813,7 +813,10 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     const a = v.whole || parent == null ? Math.PI / 2 : Math.atan2(pos[parent][1] - F[1], pos[parent][0] - F[0]);
     // Aimed between the planet and the middle of its links, closer to the planet.
     const withMoons = !v.whole && moonOwner === v.focus && moonPos.length > 0;
-    const pts: Rgb[] = v.tight && withMoons ? [F, ...moonPos] : [...show.map((i) => pos[i]), ...(withMoons ? moonPos : [])];
+    // A page shown as its small planets keeps the big sun (the platform) in the picture above it, not a small mark at the
+    // edge (Yasser, 21 December 2026: "here should be the main follow-up planet up there, not this small one").
+    const sunToo: Rgb[] = v.focus !== 0 && pos[0] ? [pos[0]] : [];
+    const pts: Rgb[] = v.tight && withMoons ? [...sunToo, F, ...moonPos] : [...show.map((i) => pos[i]), ...(withMoons ? moonPos : [])];
     const mid = pts.reduce<Rgb>((m, p) => [m[0] + p[0], m[1] + p[1], m[2] + p[2]], [0, 0, 0]).map((x) => x / pts.length) as Rgb;
     const target: Rgb = v.whole ? [0, 0, 0] : v.tight && withMoons ? mid : [F[0] * 0.55 + mid[0] * 0.45, F[1] * 0.55 + mid[1] * 0.45, F[2] * 0.55 + mid[2] * 0.45];
     const ux = Math.cos(a), uy = Math.sin(a), rx = uy, ry = -ux;
