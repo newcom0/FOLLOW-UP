@@ -97,6 +97,12 @@ describe("checking import rows", () => {
     expect(roleFromText("PM")).toBe("pm");
     expect(roleFromText("مدير القسم")).toBe("pm");
     expect(roleFromText("boss")).toBeNull();
+    // 21 December 2026: the old employee is «مطوّر» (the key "employee" stays it); «موظف» is the new view-only job.
+    expect(roleFromText("مطوّر")).toBe("employee");
+    expect(roleFromText("Developer")).toBe("employee");
+    expect(roleFromText("employee")).toBe("employee");
+    expect(roleFromText("موظف")).toBe("viewer");
+    expect(roleFromText("viewer")).toBe("viewer");
   });
 
   it("every problem of a row is listed, with its field", () => {

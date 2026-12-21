@@ -23,7 +23,7 @@ export interface Attention {
 }
 
 /** The jobs that belong to a team (the CEO, the PMs, monitoring and the admin work across teams). */
-export const TEAM_JOBS = ["lead", "employee"] as const;
+export const TEAM_JOBS = ["lead", "employee", "viewer"] as const;
 
 /** Has a job that belongs in a team, and is in none. */
 export const needsTeam = (u: Pick<AdminUser, "role" | "active" | "team_id">) => u.active && (TEAM_JOBS as readonly string[]).includes(u.role) && !u.team_id;

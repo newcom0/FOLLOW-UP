@@ -39,7 +39,7 @@ describe("the rules", () => {
   });
 
   it("every job but the CEO's; every account but the CEO's", () => {
-    expect(rolesToGive(monitor)).toEqual(["pm", "monitor", "lead", "employee", "admin"]);
+    expect(rolesToGive(monitor)).toEqual(["pm", "monitor", "lead", "employee", "viewer", "admin"]);
     expect(rolesToGive({ role: "admin" })).toContain("ceo");
     expect(canChangeAccount(monitor, { role: "admin" })).toBe(true);
     expect(canChangeAccount(monitor, { role: "ceo" })).toBe(false);

@@ -1,4 +1,5 @@
 import { AlertTriangle, CalendarClock, Check, ChevronDown, Crosshair, Plus, Search, Settings2, SquareCheckBig } from "lucide-react";
+import { takesWork } from "@/shared/lib/access";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -178,7 +179,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   // The title box takes the focus once, when the row opens (not again while the person is chosen).
   const focusOnce = useCallback((el: HTMLInputElement | null) => el?.focus(), []);
   // Who a task can be given to: anyone active but the system admin; the project's people first.
-  const assignable = users.filter((u) => u.active && u.role !== "admin");
+  const assignable = users.filter((u) => u.active && takesWork(u));
   const inProject = (u: User) => u.id === project.pm_id || project.member_ids.includes(u.id);
   /** "+ Task" at the end of a group: for the managers; not in an ended sprint (it takes no new tasks). */
   const createIn = (g: TimelineGroup) => {

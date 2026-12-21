@@ -142,7 +142,7 @@ describe("Copy details", () => {
         "Device: Firefox 132 on Ubuntu",
         "Session: s_abc",
         "Request: req_1",
-        "  Role: Employee → Team leader",
+        "  Role: Developer → Team leader",
       ]),
     );
   });

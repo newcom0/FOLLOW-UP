@@ -103,8 +103,8 @@ describe("the shared helpers", () => {
   it("the job's name: the custom role's, else the base job's", () => {
     expect(roleName({ role: "employee", custom_role: "role-coord" }, "ar", roles)).toBe("منسق مشاريع");
     expect(roleName({ role: "employee", custom_role: "role-coord" }, "en", roles)).toBe("Project coordinator");
-    expect(roleName({ role: "employee" }, "ar", roles)).toBe("موظف");
-    expect(roleName({ role: "employee", custom_role: "gone" }, "en", roles)).toBe("Employee"); // a removed role
+    expect(roleName({ role: "employee" }, "ar", roles)).toBe("مطوّر");
+    expect(roleName({ role: "employee", custom_role: "gone" }, "en", roles)).toBe("Developer"); // a removed role
   });
 
   it("the menu hides the pages the role doesn't see; the CEO is never limited", () => {

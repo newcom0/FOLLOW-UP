@@ -242,9 +242,9 @@ describe("the top of the admin page: the counting", () => {
     await api.updateUser(7, { active: false });
     await api.createTeam({ name: "فريق الجودة" });
     const o = adminOverview(await api.users(), await api.teams(), await api.audit({}));
-    expect(o.accounts).toMatchObject({ total: 8, added: 0 });
-    expect(o.active).toMatchObject({ total: 7, stopped: 1, locked: 0 });
-    expect(o.active.trend.slice(-2)).toEqual([8, 7]);
+    expect(o.accounts).toMatchObject({ total: 9, added: 0 });
+    expect(o.active).toMatchObject({ total: 8, stopped: 1, locked: 0 });
+    expect(o.active.trend.slice(-2)).toEqual([9, 8]);
     expect(o.teams).toMatchObject({ total: 2, added: 1 });
     expect(o.teams.trend.slice(-2)).toEqual([1, 2]);
     expect(o.perDay.at(-1)).toBe(2);

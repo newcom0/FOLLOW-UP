@@ -11,6 +11,32 @@ import type { Role, User } from "../api/types";
 export const isCeo = (user: Pick<User, "role">) => user.role === "ceo";
 
 /**
+ * The new «موظف» (Employee, Yasser 21 December 2026): "can see everything but can't do anything, only chat; things just
+ * for the CEO or the system admin he can't see". He sees what a department manager sees (every project and team,
+ * performance, reports, announcements), changes nothing (the server answers 403 VIEW_ONLY), and chats. The old
+ * employee is now «مطوّر» (Developer), with the same rights as before.
+ */
+export const isViewer = (user: Pick<User, "role">) => user.role === "viewer";
+
+/** May the person be given work (a task, a project's membership)? Not the system admin, not the view-only employee. */
+export const takesWork = (user: Pick<User, "role">) => user.role !== "admin" && !isViewer(user);
+
+/**
+ * The changes a view-only employee may still make: chat (messages, chats, servers and their channels), and their own
+ * bookkeeping (signing out, reading notifications and chats, their notification choices, picture and banner).
+ */
+export function viewerMay(url: string) {
+  const p = url.replace(/\?.*$/, "").replace(/\/+$/, "");
+  return (
+    /^\/(chats|messages|servers|broadcasts|channels|categories|emoji|roles)(\/|$)/.test(p) ||
+    /^\/requests\/\d+\/(accept|deny)$/.test(p) ||
+    ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/banner", "/me/special", "/me/push-subscriptions", "/me/password"].includes(p) ||
+    (p.startsWith("/notifications/") && p.endsWith("/read")) ||
+    (p.startsWith("/announcements/") && p.endsWith("/seen"))
+  );
+}
+
+/**
  * Marking a team or a project as a trial («تجريبي»), and taking the mark off: the monitor and the CEO (Yasser for the
  * client, 14 December 2026; it replaces the separate trial teams page). Everyone sees the mark; nobody else may set it.
  */
@@ -25,7 +51,7 @@ export const isMember = (user: Pick<User, "id">, project: Members) =>
 
 /** The brief: the CEO, M&E and the admin see every project; a PM the ones they run; others the ones they're in. */
 export function canSeeProject(user: Pick<User, "id" | "role">, project: Members) {
-  if (isCeo(user) || user.role === "monitor" || user.role === "admin") return true;
+  if (isCeo(user) || user.role === "monitor" || user.role === "admin" || isViewer(user)) return true;
   return isMember(user, project);
 }
 
@@ -80,7 +106,8 @@ export const ROLES: Record<Role, { ar: string; en: string }> = {
   pm: { ar: "مدير القسم", en: "Department manager" },
   monitor: { ar: "مسؤول المتابعة والتقييم", en: "Monitoring & evaluation" },
   lead: { ar: "قائد الفريق", en: "Team leader" },
-  employee: { ar: "موظف", en: "Employee" },
+  employee: { ar: "مطوّر", en: "Developer" },
+  viewer: { ar: "موظف", en: "Employee" },
   admin: { ar: "مسؤول النظام", en: "System admin" },
 };
 
@@ -109,11 +136,11 @@ export interface NavItem {
   insideProjects?: boolean;
 }
 
-const ALL: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "admin"];
-const WORK: Role[] = ["ceo", "pm", "monitor", "lead", "employee"];
+const ALL: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "viewer", "admin"];
+const WORK: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "viewer"];
 
 export const NAV: NavItem[] = [
-  { key: "dashboard", ar: "لوحة التحكم", en: "Dashboard", href: "/dashboard", roles: ["ceo", "pm", "monitor", "lead"], ready: true },
+  { key: "dashboard", ar: "لوحة التحكم", en: "Dashboard", href: "/dashboard", roles: ["ceo", "pm", "monitor", "lead", "viewer"], ready: true },
   { key: "my-tasks", ar: "مهامي", en: "My tasks", href: "/my-tasks", roles: ["pm", "lead", "employee"], ready: true, notForCeo: true },
   { key: "projects", ar: "المشاريع", en: "Projects", href: "/", roles: WORK, ready: true },
   { key: "chat", ar: "المحادثات", en: "Chat", href: "/chat", roles: WORK, ready: true },
@@ -123,10 +150,10 @@ export const NAV: NavItem[] = [
   { key: "quick-actions", ar: "إجراءات سريعة", en: "Quick actions", href: "/quick-actions", roles: ["monitor"], ready: true, notForCeo: true },
   { key: "announcements", ar: "الإعلانات", en: "Announcements", href: "/announcements", roles: ALL, ready: true },
   { key: "performance", ar: "الأداء", en: "Performance", href: "/performance", roles: WORK, ready: true },
-  { key: "teams", ar: "الفرق", en: "Teams", href: "/teams", roles: ["ceo", "pm", "monitor"], ready: true },
+  { key: "teams", ar: "الفرق", en: "Teams", href: "/teams", roles: ["ceo", "pm", "monitor", "viewer"], ready: true },
   // People and teams rated, the leaderboard and the log (14 December 2026).
   { key: "ratings", ar: "التقييمات", en: "Ratings", href: "/ratings", roles: ["ceo", "monitor"], ready: true },
-  { key: "reports", ar: "التقارير", en: "Reports", href: "/reports", roles: ["ceo", "pm", "monitor", "lead"], ready: true },
+  { key: "reports", ar: "التقارير", en: "Reports", href: "/reports", roles: ["ceo", "pm", "monitor", "lead", "viewer"], ready: true },
   { key: "monitoring", ar: "المتابعة", en: "Monitoring", href: "/monitoring", roles: ["monitor"], ready: true, notForCeo: true },
   // The monitor adds accounts here (from her account menu: the top bar is full); the CEO and the admin have the whole
   // administration page instead.
@@ -166,7 +193,7 @@ export function activeNavKey(path: string) {
  * Here (not in the ratings feature) because quick search finds teams too, and features may not import each other in a loop.
  */
 export const canSeeTeam = (user: Pick<User, "id" | "role" | "team_id">, team: { id: number }) =>
-  isCeo(user) || ["monitor", "pm", "admin"].includes(user.role) || (!!user.team_id && user.team_id === team.id);
+  isCeo(user) || ["monitor", "pm", "admin", "viewer"].includes(user.role) || (!!user.team_id && user.team_id === team.id);
 
 /** A monitoring note or a request, as far as who may see it goes (monitoring's notes; also their files). */
 interface NoteAccess {

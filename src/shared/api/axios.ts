@@ -1,9 +1,10 @@
 import axios, { AxiosError, type AxiosResponse } from "axios";
 import { API_URL } from "../lib/config";
 import { currentLocale } from "../lib/boot";
-import { clearSession, getToken } from "../lib/session";
+import { isViewer, viewerMay } from "../lib/access";
+import { clearSession, getSessionUser, getToken } from "../lib/session";
 import { dataChanged } from "../lib/live";
-import { ApiError, NETWORK_ERROR, type ErrorCode } from "./errors";
+import { ApiError, NETWORK_ERROR, viewOnlyError, type ErrorCode } from "./errors";
 
 // Calls to these paths never get the login token.
 const PUBLIC_PATHS = ["/auth/login", "/auth/refresh", "/auth/reset-password"];
@@ -27,6 +28,10 @@ http.interceptors.request.use((config) => {
   const token = getToken();
   if (!isPublic && token) config.headers.Authorization = `Bearer ${token}`;
   config.headers["Accept-Language"] = currentLocale();
+  // The view-only «موظف»: a change other than chat is refused here, with the server's answer (403 VIEW_ONLY).
+  const method = (config.method ?? "get").toLowerCase();
+  const user = getSessionUser();
+  if (!isPublic && user && isViewer(user) && method !== "get" && method !== "head" && !viewerMay(config.url ?? "")) throw viewOnlyError();
   return config;
 });
 
@@ -40,7 +45,9 @@ http.interceptors.response.use(
     if (method !== "get" && !res.config.url?.startsWith("/auth/")) dataChanged();
     return { ...res, data: body?.success ? body.data : body };
   },
-  (err: AxiosError<Envelope>) => {
+  (err: AxiosError<Envelope> | ApiError) => {
+    // Refused before it left (the view-only guard above).
+    if (err instanceof ApiError) throw err;
     if (!err.response) throw new ApiError(NETWORK_ERROR, "", undefined, "NETWORK");
     const { status, data } = err.response;
     // The token is wrong or expired: sign out (the app sends the person to the login page).

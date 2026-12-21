@@ -6,7 +6,7 @@ import { hasAdminRights, isCeo } from "@/shared/lib/access";
 import type { Settings } from "./types";
 
 /** Every job, in the order the role picker shows them (their names are in shared/lib/access.ts, ROLES). */
-export const ROLE_KEYS: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "admin"];
+export const ROLE_KEYS: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "viewer", "admin"];
 
 /**
  * Users, teams, settings, data health: the system admin (the brief), and the monitor since 21 December 2026 (Yasser:
@@ -59,7 +59,7 @@ export const canManageTeams = (user: Pick<User, "role">) => canAdminister(user) 
  * member and make them team leader, department manager…, but never CEO). These jobs only: not the CEO's, not the
  * system admin's. Not their own job, and not the job of the CEO or a system admin.
  */
-export const MEMBER_JOBS: Role[] = ["pm", "monitor", "lead", "employee"];
+export const MEMBER_JOBS: Role[] = ["pm", "monitor", "lead", "employee", "viewer"];
 
 export const canChangeMemberJob = (actor: Pick<User, "id" | "role">, target: Pick<User, "id" | "role">) =>
   canManageTeams(actor) && actor.id !== target.id && !isCeo(target) && target.role !== "admin";

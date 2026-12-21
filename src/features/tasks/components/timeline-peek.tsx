@@ -1,4 +1,5 @@
 import { CalendarClock, ExternalLink, Link2, X } from "lucide-react";
+import { takesWork } from "@/shared/lib/access";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { lateDays, type Project, type Sprint } from "@/features/projects";
@@ -60,7 +61,7 @@ export function TimelinePeek({
   const allWaitsFor = tasks.filter((t) => task.depends_on?.includes(t.id));
   const waiting = waitingOn(task, tasks);
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
-  const people = users.filter((u) => u.active && u.role !== "admin");
+  const people = users.filter((u) => u.active && takesWork(u));
 
   // Opening moves the focus into the panel; closing gives it back to what opened it. Escape closes.
   useEffect(() => {

@@ -7,7 +7,7 @@ import type { Role } from "@/shared/api/types";
 import { ROLES } from "@/shared/lib/access";
 import { cn } from "@/shared/lib/utils";
 import { Pill } from "@/shared/ui";
-import { ACTION_GROUPS, ACTIONS, ALL_ROLES, baseDoes, DEFAULT_RULES as D, STAFF_ROLES, type ActionGroup } from "../rules";
+import { ACTION_GROUPS, ACTION_ROLES, ACTIONS, ALL_ROLES, baseDoes, DEFAULT_RULES as D, STAFF_ROLES, type ActionGroup } from "../rules";
 import type { ActionKey, StaffRole } from "../types";
 import { type Ctx, Note, Part, same } from "./controls";
 import { RoleBadge } from "./part-roles";
@@ -75,7 +75,7 @@ export function PermissionsPart(c: Ctx) {
                   <th scope="col" className="px-5 py-2.5 text-start font-medium">
                     {tr("العمل", "Action")}
                   </th>
-                  {ALL_ROLES.map((role) => (
+                  {ACTION_ROLES.map((role) => (
                     <th key={role} scope="col" className="px-2 py-2.5 text-center font-medium">
                       {roleName(role, tr)}
                     </th>
@@ -101,7 +101,7 @@ export function PermissionsPart(c: Ctx) {
                         </span>
                         {isChanged && <DefaultLink onClick={() => setAction(a.key, a.def)} label={tr("الافتراضي", "Default")} />}
                       </th>
-                      {ALL_ROLES.map((role) => (
+                      {ACTION_ROLES.map((role) => (
                         <td key={role} className="px-2 py-3 text-center">
                           {role === "ceo" ? (
                             <Tick checked disabled label={tr(`${a.ar}: ${roleName(role, tr)} (دائماً)`, `${a.en}: ${roleName(role, tr)} (always)`)} />

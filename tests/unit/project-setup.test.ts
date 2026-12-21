@@ -85,11 +85,11 @@ describe("changing a project", () => {
   it("only the CEO hands it to another PM; the old PM stays a member, and it is logged", async () => {
     as(2);
     expect((await fails(api.updateProject(1, { pm_id: 1 })))?.errors).toBeUndefined();
-    getDb().users.push({ id: 9, name: "رنا", email: "rana@demo.test", role: "pm", title: "مديرة مشاريع", active: true });
-    expect((await fails(api.updateProject(1, { pm_id: 9 })))?.status).toBe(403);
+    getDb().users.push({ id: 10, name: "رنا", email: "rana@demo.test", role: "pm", title: "مديرة مشاريع", active: true });
+    expect((await fails(api.updateProject(1, { pm_id: 10 })))?.status).toBe(403);
     as(1);
-    const p = await api.updateProject(1, { pm_id: 9 });
-    expect(p.pm_id).toBe(9);
+    const p = await api.updateProject(1, { pm_id: 10 });
+    expect(p.pm_id).toBe(10);
     expect(p.member_ids).toContain(2);
     expect(await kinds(1)).toContain("pm");
   });

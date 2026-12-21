@@ -35,9 +35,9 @@ describe("posting", () => {
     as(1);
     const before = getDb().seq.notification;
     const a = await api.create({ title: "  إجازة رسمية يوم الأحد  ", body: "تُغلق الشركة يوم الأحد.", important: false });
-    expect(a).toMatchObject({ title: "إجازة رسمية يوم الأحد", seen: true, seen_count: 1, audience_count: 8 });
+    expect(a).toMatchObject({ title: "إجازة رسمية يوم الأحد", seen: true, seen_count: 1, audience_count: 9 });
     const told = getDb().notifications.filter((n) => n.id > before);
-    expect(told.map((n) => n.user_id).sort()).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(told.map((n) => n.user_id).sort()).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
     expect(told.every((n) => n.kind === "announcement" && n.announcement_id === a.id)).toBe(true);
   });
 
@@ -82,9 +82,9 @@ describe("who has seen it", () => {
     as(1);
     const r = await api.reads(1);
     expect(r.seen.map((s) => s.user_id)).toEqual([1, 2, 4]);
-    expect(r.not_seen).toEqual([3, 5, 6, 7, 8]);
+    expect(r.not_seen).toEqual([3, 5, 6, 7, 8, 9]);
     as(8);
-    expect((await api.reads(1)).not_seen).toHaveLength(5);
+    expect((await api.reads(1)).not_seen).toHaveLength(6);
   });
 
   it("an employee can't see the lists (403)", async () => {

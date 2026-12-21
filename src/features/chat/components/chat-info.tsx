@@ -18,7 +18,7 @@ import { useManagedProjects } from "@/shared/lib/managed-projects";
 type Tab = "members" | SharedKind;
 
 // Who comes first in the list: the people who lead, then the rest.
-const ORDER: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "admin"];
+const ORDER: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "viewer", "admin"];
 
 /**
  * The chat's details, opened from its header (its name or the faces): what kind of chat it is, the way to its project,
