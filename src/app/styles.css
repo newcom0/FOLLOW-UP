@@ -6772,3 +6772,73 @@ html[data-gx-flat] .galaxy-planet[data-here="true"] .galaxy-name {
     transition: none;
   }
 }
+
+/* ── The site's own right-click menu (shared/shell/site-menu.tsx): a small dark glass card at the pointer. ───────── */
+a[data-href] {
+  cursor: pointer;
+}
+.sm-menu {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 13rem;
+  max-inline-size: 18rem;
+  padding: 0.35rem;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent),
+    0 22px 50px -18px rgb(0 0 0 / 0.75);
+  visibility: hidden;
+}
+.sm-menu.is-placed {
+  visibility: visible;
+  animation: sm-in 0.12s ease-out both;
+}
+@keyframes sm-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.sm-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.25rem;
+  padding: 0 0.7rem;
+  border-radius: 0.55rem;
+  font-size: 13.5px;
+  text-align: start;
+  color: var(--text);
+}
+.sm-item > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.sm-item:is(:hover, :focus-visible) {
+  outline: none;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.sm-item:is(:hover, :focus-visible) > svg {
+  color: var(--accent-ink);
+}
+.sm-item.has-sep {
+  margin-block-start: 0.35rem;
+  position: relative;
+}
+.sm-item.has-sep::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0.4rem;
+  top: -0.2rem;
+  block-size: 1px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-menu.is-placed {
+    animation: none;
+  }
+}

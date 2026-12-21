@@ -4,3 +4,4 @@ export { MenuSwitch, type ProfileSlot } from "./account-menu";
 export { Logo } from "./logo";
 export { playWelcomeNext } from "./welcome-splash";
 export { BannerBar } from "./site-notices";
+export { SiteMenu } from "./site-menu";
