@@ -135,7 +135,8 @@ test("a text file opens in a reading window with its text, copy and download, fr
   await expect(reader.getByRole("link", { name: "نزّل" })).toHaveAttribute("download", "message (1).txt");
   await reader.getByRole("button", { name: "انسخ النص" }).click();
   await expect(reader.getByText("نُسخ النص.")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(note);
+  // (The Windows clipboard ends its lines with \r\n.)
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(note);
   await page.keyboard.press("Escape");
   await expect(reader).toBeHidden();
 

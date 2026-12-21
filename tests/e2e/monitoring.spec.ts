@@ -245,10 +245,15 @@ test("a request's file opens with one tap and the card stays open; a name in web
   const file = card.getByRole("link", { name: /تقييم\.txt/ });
   await expect(file).toHaveAttribute("download", "تقييم.txt");
   await expect(card.getByText(/%D8/)).toHaveCount(0);
-  // The tap reaches the file (it used to land on the card's own button and close the card).
-  const download = page.waitForEvent("download");
+  // The tap reaches the file (it used to land on the card's own button and close the card). A text file opens in the
+  // reading window (TSK-1229), where it downloads.
   await file.click();
+  const reader = page.getByRole("dialog", { name: /تقييم\.txt/ });
+  await expect(reader).toBeVisible();
+  const download = page.waitForEvent("download");
+  await reader.getByRole("link", { name: "نزّل" }).click();
   expect((await download).suggestedFilename()).toBe("تقييم.txt");
+  await page.keyboard.press("Escape");
   await expect(title).toHaveAttribute("aria-expanded", "true");
 });
 
