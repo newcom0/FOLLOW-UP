@@ -17,7 +17,7 @@ import type { Project } from "../types";
 export function ChangeLeaderButton({ project, user, users, onDone }: { project: Project; user: User; users: User[]; onDone: () => void }) {
   const { tr } = useFmt();
   const [open, setOpen] = useState(false);
-  if (!canChangeLeader(user, project) || canManageProject(user, project)) return null;
+  if (!canChangeLeader(user) || canManageProject(user, project)) return null;
 
   return (
     <>
