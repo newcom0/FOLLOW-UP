@@ -4,7 +4,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, ErrorBox, Skeleton } from "@/shared/ui";
+import { Avatar, ErrorBox, Skeleton, usePaged } from "@/shared/ui";
 import { chatApi } from "../../../api";
 import { AUDIT_KINDS, auditKind, auditTone, filterAudit, type AuditFilter, type AuditKind } from "../../../rules";
 import type { Server, ServerAccess, ServerAuditAction, ServerAuditEntry } from "../../../types";
@@ -118,6 +118,10 @@ export function AuditSection({ server, people }: { server: Server; people: Map<n
   const beforeKind = filterAudit(all, rest, sentence, now);
   const shown = filterAudit(beforeKind, { kind }, sentence, now);
   const filtered = Object.values(filter).some((v) => v !== undefined && v !== "");
+  // In pages of 25 lines: the filtered log is paged first, then the page's lines are put under their days (a day can
+  // run over two pages; its heading keeps the day's full count). Inside the settings window, so not in the address.
+  // The CSV keeps every line that matches.
+  const { items: pageLines, pager, top } = usePaged(shown, { label: tr("صفحات سجل التدقيق", "Audit log pages"), param: null, size: 25, resetOn: [filter, kind] });
 
   // Days, newest first: "Today", "Yesterday", then the date.
   const dayKey = (iso: string) => new Date(iso).toDateString();
@@ -129,8 +133,10 @@ export function AuditSection({ server, people }: { server: Server; people: Map<n
     if (d.toDateString() === yesterday.toDateString()) return tr("أمس", "Yesterday");
     return d.toLocaleDateString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
   };
+  const dayCount = new Map<string, number>();
+  for (const e of shown) dayCount.set(dayKey(e.at), (dayCount.get(dayKey(e.at)) ?? 0) + 1);
   const days: { key: string; name: string; lines: ServerAuditEntry[] }[] = [];
-  for (const e of shown) {
+  for (const e of pageLines) {
     const last = days.at(-1);
     if (last?.key === dayKey(e.at)) last.lines.push(e);
     else days.push({ key: dayKey(e.at), name: dayName(e.at), lines: [e] });
@@ -264,79 +270,84 @@ export function AuditSection({ server, people }: { server: Server; people: Map<n
       )}
       {filtered && shown.length > 0 && <p className="-mt-2 text-xs text-muted">{tr(`${num(shown.length)} من ${num(all.length)}`, `${num(shown.length)} of ${num(all.length)}`)}</p>}
 
-      {days.map((d) => (
-        <div key={d.key} className="flex flex-col gap-2">
-          <h3 className="sticky top-0 z-10 bg-card py-1 text-xs font-bold tracking-wide text-muted uppercase">
-            {d.name} <span className="font-normal">· {num(d.lines.length)}</span>
-          </h3>
-          <ol className="flex flex-col divide-y divide-line rounded-xl border border-line">
-            {d.lines.map((e) => {
-              const Icon = ICONS[e.action];
-              const who = doer(e);
-              const actor = people.get(who);
-              const expanded = open === e.id;
-              return (
-                <li key={e.id}>
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={expanded}
-                    onClick={() => setOpen(expanded ? null : e.id)}
-                    onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), setOpen(expanded ? null : e.id))}
-                    className="flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-card-2"
-                  >
-                    <span className="relative shrink-0">
-                      {actor ? <Avatar user={actor} size="md" /> : <span className="block size-9 rounded-full bg-chip" />}
-                      <span className={cn("absolute -end-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-card", TONE[auditTone(e.action)])}>
-                        <Icon size={11} aria-hidden={true} />
-                      </span>
-                    </span>
-                    <span dir="auto" className="min-w-0 flex-1 text-sm">
-                      <Person uid={who} onPick={() => set({ actor: who === e.actor_id ? who : undefined, about: who === e.actor_id ? undefined : who })} /> {what(e)}
-                    </span>
-                    <time dateTime={e.at} title={dateTime(e.at)} className="shrink-0 text-xs text-muted tabular-nums">
-                      {d.name === tr("اليوم", "Today") ? ago(e.at) : clock(e.at)}
-                    </time>
-                    <ChevronDown size={15} aria-hidden="true" className={cn("shrink-0 text-faint transition-transform", expanded && "rotate-180")} />
-                  </div>
-                  {expanded && (
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-t border-line bg-card-2/60 px-4 py-3 ps-16 text-sm">
-                      <dt className="text-muted">{tr("النوع", "Kind")}</dt>
-                      <dd>
-                        <button type="button" onClick={() => set({ kind: auditKind(e.action) })} className="hover:underline">
-                          {kindName[auditKind(e.action)]}
-                        </button>
-                      </dd>
-                      <dt className="text-muted">{tr("الوقت", "Time")}</dt>
-                      <dd className="tabular-nums">{dateTime(e.at)}</dd>
-                      <dt className="text-muted">{tr("فعله", "Done by")}</dt>
-                      <dd>
-                        <Person uid={e.actor_id} onPick={() => set({ actor: e.actor_id })} />
-                      </dd>
-                      {e.user_id !== undefined && (
-                        <>
-                          <dt className="text-muted">{tr("على", "About")}</dt>
+      {days.length > 0 && (
+        <div ref={top} className="flex flex-col gap-5">
+          {days.map((d) => (
+            <div key={d.key} className="flex flex-col gap-2">
+              <h3 className="sticky top-0 z-10 bg-card py-1 text-xs font-bold tracking-wide text-muted uppercase">
+                {d.name} <span className="font-normal">· {num(dayCount.get(d.key) ?? d.lines.length)}</span>
+              </h3>
+              <ol className="flex flex-col divide-y divide-line rounded-xl border border-line">
+                {d.lines.map((e) => {
+                  const Icon = ICONS[e.action];
+                  const who = doer(e);
+                  const actor = people.get(who);
+                  const expanded = open === e.id;
+                  return (
+                    <li key={e.id}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={expanded}
+                        onClick={() => setOpen(expanded ? null : e.id)}
+                        onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), setOpen(expanded ? null : e.id))}
+                        className="flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-card-2"
+                      >
+                        <span className="relative shrink-0">
+                          {actor ? <Avatar user={actor} size="md" /> : <span className="block size-9 rounded-full bg-chip" />}
+                          <span className={cn("absolute -end-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-card", TONE[auditTone(e.action)])}>
+                            <Icon size={11} aria-hidden={true} />
+                          </span>
+                        </span>
+                        <span dir="auto" className="min-w-0 flex-1 text-sm">
+                          <Person uid={who} onPick={() => set({ actor: who === e.actor_id ? who : undefined, about: who === e.actor_id ? undefined : who })} /> {what(e)}
+                        </span>
+                        <time dateTime={e.at} title={dateTime(e.at)} className="shrink-0 text-xs text-muted tabular-nums">
+                          {d.name === tr("اليوم", "Today") ? ago(e.at) : clock(e.at)}
+                        </time>
+                        <ChevronDown size={15} aria-hidden="true" className={cn("shrink-0 text-faint transition-transform", expanded && "rotate-180")} />
+                      </div>
+                      {expanded && (
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-t border-line bg-card-2/60 px-4 py-3 ps-16 text-sm">
+                          <dt className="text-muted">{tr("النوع", "Kind")}</dt>
                           <dd>
-                            <Person uid={e.user_id} onPick={() => set({ about: e.user_id })} />
+                            <button type="button" onClick={() => set({ kind: auditKind(e.action) })} className="hover:underline">
+                              {kindName[auditKind(e.action)]}
+                            </button>
                           </dd>
-                        </>
-                      )}
-                      {e.target && (
-                        <>
-                          <dt className="text-muted">{tr("التفاصيل", "Details")}</dt>
-                          <dd dir="auto" className="break-words">
-                            {e.action === "access_changed" ? accessName(e.target) : e.target}
+                          <dt className="text-muted">{tr("الوقت", "Time")}</dt>
+                          <dd className="tabular-nums">{dateTime(e.at)}</dd>
+                          <dt className="text-muted">{tr("فعله", "Done by")}</dt>
+                          <dd>
+                            <Person uid={e.actor_id} onPick={() => set({ actor: e.actor_id })} />
                           </dd>
-                        </>
+                          {e.user_id !== undefined && (
+                            <>
+                              <dt className="text-muted">{tr("على", "About")}</dt>
+                              <dd>
+                                <Person uid={e.user_id} onPick={() => set({ about: e.user_id })} />
+                              </dd>
+                            </>
+                          )}
+                          {e.target && (
+                            <>
+                              <dt className="text-muted">{tr("التفاصيل", "Details")}</dt>
+                              <dd dir="auto" className="break-words">
+                                {e.action === "access_changed" ? accessName(e.target) : e.target}
+                              </dd>
+                            </>
+                          )}
+                        </dl>
                       )}
-                    </dl>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
+      {pager}
     </section>
   );
 }

@@ -9,7 +9,7 @@ import { roleName } from "@/shared/lib/site";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, errorText, LoadingBlock, Select, Skeleton, useToast } from "@/shared/ui";
+import { Avatar, Button, Empty, ErrorBox, errorText, LoadingBlock, Select, Skeleton, usePaged, useToast } from "@/shared/ui";
 import { adminApi } from "../api";
 import { Panel } from "../components/panel";
 import { UserDialog } from "../components/user-dialog";
@@ -17,6 +17,9 @@ import { TEAM_JOBS } from "../health";
 import { canAdminister } from "../rules";
 import { structureOf, structureProblems, type Structure } from "../structure";
 import type { AdminUser } from "../types";
+
+/** Team cards a page: big cards, so fewer than the rows' 20. */
+const TEAM_CARDS = 12;
 
 /**
  * Teams and structure (/admin/structure): who is in which team, and what is wrong with it (people of a team job in no
@@ -83,6 +86,10 @@ function StructureBody({ s, users, teams, me, reload }: { s: Structure; users: A
 
   const across = users.filter((u) => u.active && !(TEAM_JOBS as readonly string[]).includes(u.role));
   const stopped = users.filter((u) => !u.active).length;
+  // Two lists in pages on one page, each with its own address key: the team cards (12, big cards) and the people across teams.
+  // Taken apart at once: the React lint reads a kept hook result that holds a ref as a ref.
+  const { items: teamItems, pager: teamPager, top: teamTop } = usePaged(s.teams, { label: tr("صفحات الفرق", "Team pages"), param: "teams-page", size: TEAM_CARDS });
+  const { items: acrossItems, pager: acrossPager, top: acrossTop } = usePaged(across, { label: tr("صفحات العاملين على مستوى الشركة", "Across-teams people pages"), param: "across-page" });
 
   return (
     <>
@@ -175,8 +182,8 @@ function StructureBody({ s, users, teams, me, reload }: { s: Structure; users: A
           <p className="px-4 py-6 text-sm text-muted">{tr("لا فرق بعد.", "No teams yet.")}</p>
         ) : (
           // Each team draws its bottom and end lines; negative margins push the outer ones under the panel's edge.
-          <ul aria-label={tr("الفرق", "Teams")} className="-me-px -mb-px grid md:grid-cols-2 xl:grid-cols-3">
-            {s.teams.map((t) => (
+          <ul ref={teamTop} aria-label={tr("الفرق", "Teams")} className="-me-px -mb-px grid md:grid-cols-2 xl:grid-cols-3">
+            {teamItems.map((t) => (
               <li key={t.team.id} className="flex flex-col gap-3 border-e border-b border-line p-4">
                 <div className="flex items-start justify-between gap-2">
                   <span className="flex min-w-0 flex-col">
@@ -195,24 +202,20 @@ function StructureBody({ s, users, teams, me, reload }: { s: Structure; users: A
                 {/* A small tree: the leader on top, the members on a line under them. */}
                 <div className="flex flex-col">
                   {t.leader && <Member user={t.leader} lead onOpen={setEditing} />}
-                  <ul aria-label={tr(`أعضاء ${nameOf(t.team)}`, `${nameOf(t.team)} members`)} className={cn("flex flex-col", t.leader && "ms-4 border-s border-line-strong ps-3")}>
-                    {t.members.map((u) => (
-                      <li key={u.id} className={cn("relative", t.leader && "before:absolute before:top-1/2 before:-start-3 before:h-px before:w-3 before:bg-line-strong")}>
-                        <Member user={u} onOpen={setEditing} />
-                      </li>
-                    ))}
-                    {!t.members.length && <li className="py-1.5 text-xs text-faint">{tr("لا أعضاء بعد", "No members yet")}</li>}
-                  </ul>
+                  <TeamMembers team={t.team} members={t.members} led={!!t.leader} onOpen={setEditing} />
                 </div>
               </li>
             ))}
           </ul>
         )}
+        {s.teams.length > TEAM_CARDS && <div className="border-t border-line px-4 py-3">{teamPager}</div>}
         {across.length > 0 && (
           <div className="flex flex-col gap-2 border-t border-line px-4 py-3">
-            <p className="text-xs font-medium text-muted">{tr("يعملون على مستوى الشركة (لا يحتاجون فريقاً)", "Work across teams (need no team)")}</p>
+            <p ref={acrossTop} className="text-xs font-medium text-muted">
+              {tr("يعملون على مستوى الشركة (لا يحتاجون فريقاً)", "Work across teams (need no team)")}
+            </p>
             <ul className="flex flex-wrap gap-1.5">
-              {across.map((u) => (
+              {acrossItems.map((u) => (
                 <li key={u.id}>
                   <button type="button" onClick={() => setEditing(u)} className="flex items-center gap-1.5 rounded-full border border-line bg-card-2 py-0.5 ps-0.5 pe-2.5 text-xs hover:border-accent">
                     <span aria-hidden="true" className="flex">
@@ -223,11 +226,32 @@ function StructureBody({ s, users, teams, me, reload }: { s: Structure; users: A
                 </li>
               ))}
             </ul>
+            {acrossPager}
           </div>
         )}
         {stopped > 0 && <p className="border-t border-line px-4 py-2 text-xs text-faint">{tr(`الحسابات الموقوفة لا تظهر هنا: ${num(stopped)}.`, `${stopped} stopped accounts are not shown here.`)}</p>}
       </Panel>
       {editing && <UserDialog user={editing} teams={teams} me={me} onClose={() => setEditing(null)} onSaved={reload} />}
+    </>
+  );
+}
+
+/** A team's members under its leader, in pages of their own inside the card (kept out of the address). */
+function TeamMembers({ team, members, led, onOpen }: { team: Team; members: AdminUser[]; led: boolean; onOpen: (u: AdminUser) => void }) {
+  const { tr, lang } = useFmt();
+  const name = lang === "en" && team.name_en ? team.name_en : team.name;
+  const { items, pager, top } = usePaged(members, { label: tr(`صفحات أعضاء ${name}`, `${name} member pages`), param: null });
+  return (
+    <>
+      <ul ref={top} aria-label={tr(`أعضاء ${name}`, `${name} members`)} className={cn("flex flex-col", led && "ms-4 border-s border-line-strong ps-3")}>
+        {items.map((u) => (
+          <li key={u.id} className={cn("relative", led && "before:absolute before:top-1/2 before:-start-3 before:h-px before:w-3 before:bg-line-strong")}>
+            <Member user={u} onOpen={onOpen} />
+          </li>
+        ))}
+        {!members.length && <li className="py-1.5 text-xs text-faint">{tr("لا أعضاء بعد", "No members yet")}</li>}
+      </ul>
+      {pager}
     </>
   );
 }

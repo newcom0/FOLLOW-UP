@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, ErrorBox, Skeleton, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, ErrorBox, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
 import { bannerBg } from "../../servers";
 import type { DiscoverableServer } from "../../types";
@@ -21,6 +21,9 @@ export function ExploreDialog({ open, onClose, onJoined }: { open: boolean; onCl
   const [asking, setAsking] = useState<DiscoverableServer | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
+  // The server cards in pages of 12; inside a window, so the page isn't in the address. The hook lives here, not in the
+  // list, so "Back" from a server's rules returns to the same page.
+  const { items: shown, pager, top } = usePaged(load.data ?? [], { label: tr("صفحات الخوادم", "Server pages"), param: null, size: 12 });
 
   const join = async (s: DiscoverableServer) => {
     setBusy(s.id);
@@ -110,8 +113,8 @@ export function ExploreDialog({ open, onClose, onJoined }: { open: boolean; onCl
             </div>
           )}
           {load.data && load.data.length > 0 && (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {load.data.map((s) => (
+            <ul ref={top} className="grid gap-3 sm:grid-cols-2">
+              {shown.map((s) => (
                 <li key={s.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-card-2">
                   <div className="h-16" style={{ background: bannerBg(s.banner) }} />
                   <div className="-mt-7 flex flex-1 flex-col gap-2 px-4 pb-4">
@@ -161,6 +164,7 @@ export function ExploreDialog({ open, onClose, onJoined }: { open: boolean; onCl
               ))}
             </ul>
           )}
+          {load.data && <div className="mt-4 empty:hidden">{pager}</div>}
         </>
       )}
     </Dialog>

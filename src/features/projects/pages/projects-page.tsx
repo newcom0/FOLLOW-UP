@@ -6,7 +6,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
@@ -44,6 +44,8 @@ export function ProjectsPage() {
   const all = projects.data?.[0] ?? [];
   const completed = all.filter((p) => p.state === "done").length;
   const shown = all.filter((p) => fits(p, show));
+  // Big cards: 12 a page (four rows of three on a wide screen). The counts above stay the whole list's.
+  const { items, pager, top } = usePaged(shown, { label: tr("صفحات المشاريع", "Project pages"), size: 12, resetOn: show });
   const CHOICES: { key: Show; label: string }[] = [
     { key: "", label: tr("الكل", "All") },
     ...(["active", "paused"] as const).map((k) => ({ key: k as Show, label: tr(PROJECT_STATE[k].ar, PROJECT_STATE[k].en) })),
@@ -146,13 +148,14 @@ export function ProjectsPage() {
             ) : (
               <Empty title={tr("لا مشاريع هنا", "No projects here")} body={tr("اختر «الكل» لترى كل المشاريع.", "Choose \"All\" to see every project.")} />
             ))}
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {shown.map((p) => (
+          <ul ref={top} className="grid scroll-mt-24 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {items.map((p) => (
               <li key={p.id} className="flex">
                 <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} />
               </li>
             ))}
           </ul>
+          {pager}
           </>
         ))}
       {projects.data && <NewProjectDialog open={creating} onClose={() => setCreating(false)} user={user} people={projects.data[1]} />}

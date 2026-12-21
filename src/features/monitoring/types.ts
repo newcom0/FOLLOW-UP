@@ -59,6 +59,16 @@ export interface MonitorNote {
   triaged_by?: number;
   triaged_at?: string;
   /**
+   * A forwarded request: the CEO's answer goes to the monitoring officer first, and she sends it on to the person who
+   * asked (Yasser, 19 December 2026: "there should be a button for the monitor to send the request back with the answer
+   * to the person of the request"). When she did, who, the answer as she sent it, and her own words with it (optional).
+   * The person who asked sees `ceo_reply` only after this, and then the answer as it was sent.
+   */
+  returned_at?: string;
+  returned_by?: number;
+  returned_reply?: string;
+  return_note?: string;
+  /**
    * Requests only: the comments between the monitoring officer and the CEO (the monitor, 15 December 2026: "comments in
    * the requests section, with Dr. Ali"). Only they two see them, not the person who asked (like `forward_note`).
    */

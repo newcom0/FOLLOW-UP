@@ -78,6 +78,7 @@ const CHECKS: Record<string, () => boolean> = {
   canSendToCeo: () => monitoring.canSendToCeo(ceo, { author_id: 3 }),
   canTriageRequests: () => monitoring.canTriageRequests(ceo),
   canDiscussRequest: () => monitoring.canDiscussRequest(ceo, { kind: "request", sent_at: "2026-12-15T08:00:00Z" }),
+  canReturnAnswer: () => monitoring.canReturnAnswer(ceo, { kind: "request", triage: "forwarded", ceo_reply: "موافقة.", replied_at: "2026-12-19T08:00:00Z" }),
   canShareNote: () => monitoring.canShareNote(ceo, { author_id: 3, kind: "report" }),
   canUseCeoInbox: () => monitoring.canUseCeoInbox(ceo),
   // performance

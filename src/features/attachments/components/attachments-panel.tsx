@@ -7,7 +7,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { usePasteFiles } from "@/shared/lib/paste-files";
-import { Button, Dialog, errorText, IconButton, PasteButton, Skeleton, useToast } from "@/shared/ui";
+import { Button, copyOnKey, CopyPictureButton, Dialog, errorText, IconButton, PasteButton, Skeleton, usePaged, useToast } from "@/shared/ui";
 import { attachmentsApi } from "../api";
 import { ImageViewer } from "./image-viewer";
 import { ACCEPT, fileProblem, isImage, MAX_FILE_BYTES, sizeText } from "../rules";
@@ -66,6 +66,8 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
   const files = load.data?.[0] ?? [];
   // The pictures among them open in the viewer, one after the other.
   const pictures = files.filter((f) => isImage(f.mime));
+  // The list is paged; the viewer still goes through every picture, not only this page's.
+  const { items, pager, top } = usePaged(files, { label: tr("صفحات الملفات", "File pages"), param: "files-page" });
 
   return (
     <div ref={panel} className="flex flex-col gap-3">
@@ -75,8 +77,8 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
       {load.data && files.length === 0 && !canAdd && <p className="text-sm text-faint">{tr("لا توجد ملفات.", "No files.")}</p>}
 
       {files.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {files.map((a) => {
+        <ul ref={top} className="flex scroll-mt-24 flex-col gap-2">
+          {items.map((a) => {
             const by = people.get(a.uploaded_by);
             return (
               <li key={a.id} className="flex items-center gap-2 rounded-lg border border-line bg-card-2 pe-1.5">
@@ -85,6 +87,7 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
                 <a
                   href={a.url}
                   download={a.name}
+                  onKeyDown={isImage(a.mime) ? copyOnKey(a.url) : undefined}
                   onClick={(e) => {
                     if (!isImage(a.mime)) return;
                     e.preventDefault();
@@ -110,6 +113,8 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
                     </span>
                   </span>
                 </a>
+                {/* A picture can be copied straight from its row (the viewer has the same button). */}
+                {isImage(a.mime) && <CopyPictureButton url={a.url} name={a.name} className="size-9 border-0 bg-transparent shadow-none" />}
                 {(canManage || a.uploaded_by === user.id) && (
                   <IconButton label={tr(`احذف ${a.name}`, `Remove ${a.name}`)} onClick={() => setRemoving(a)} className="size-9 bg-transparent text-danger hover:bg-danger-soft">
                     <Trash2 size={15} aria-hidden="true" />
@@ -120,6 +125,7 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
           })}
         </ul>
       )}
+      {pager}
 
       {canAdd && (
         <div

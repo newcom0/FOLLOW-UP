@@ -9,7 +9,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, Empty, ErrorBox, LoadingBlock, PrintButton, ProgressBar, Skeleton } from "@/shared/ui";
+import { Avatar, ButtonLink, Empty, ErrorBox, LoadingBlock, PrintButton, ProgressBar, Skeleton, usePaged } from "@/shared/ui";
 import { performanceApi } from "../api";
 import { PeriodPicker } from "../components/period-picker";
 import { PersonView } from "../components/person-view";
@@ -49,6 +49,9 @@ function PeopleList() {
   const personRatings = new Map((quick.data?.[1] ?? []).map((r) => [r.user_id, r]));
   const ratingColumn = (load.data?.[0].people ?? []).some((r) => personRatings.has(r.user_id));
   const nameOf = (u?: { name: string; name_en?: string }) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
+  // Both lists in pages: the team cards by 12 ("teams-page"), the people's table by 25 (the page's main list, "page").
+  const { items: teamItems, pager: teamPager, top: teamTop } = usePaged(load.data?.[0].teams ?? [], { label: tr("صفحات الفرق", "Team pages"), param: "teams-page", size: 12 });
+  const { items: rowItems, pager: rowPager, top: rowTop } = usePaged(load.data?.[0].people ?? [], { label: tr("صفحات الموظفين", "People pages"), param: "page", size: 25 });
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
@@ -77,11 +80,11 @@ function PeopleList() {
       {load.data && (
         <>
           {load.data[0].teams.length > 0 && (
-            <section aria-labelledby="teams-perf" className="grid gap-3 md:grid-cols-2">
+            <section ref={teamTop} aria-labelledby="teams-perf" className="grid gap-3 md:grid-cols-2">
               <h2 id="teams-perf" className="sr-only">
                 {tr("أداء الفرق", "Team performance")}
               </h2>
-              {load.data[0].teams.map((t) => {
+              {teamItems.map((t) => {
                 const rated = teamRatings.get(t.team_id);
                 const teamName = lang === "en" && t.name_en ? t.name_en : t.name;
                 return (
@@ -111,11 +114,12 @@ function PeopleList() {
               })}
             </section>
           )}
+          {teamPager}
 
           {load.data[0].people.length === 0 ? (
             <Empty title={tr("لا أحد في قائمتك", "Nobody in your list")} body={tr("يظهر هنا الأشخاص الذين تتابع أداءهم.", "The people whose work you follow show here.")} />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-line bg-card">
+            <div ref={rowTop} className="overflow-x-auto rounded-xl border border-line bg-card">
               <table className="w-full text-sm">
                 <caption className="sr-only">{tr("أداء الموظفين", "People's performance")}</caption>
                 <thead className="border-b border-line">
@@ -131,7 +135,7 @@ function PeopleList() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {load.data[0].people.map((r) => {
+                  {rowItems.map((r) => {
                     const u = people.get(r.user_id);
                     return (
                       // The whole row opens the person (the name is the link, stretched over the row).
@@ -169,6 +173,7 @@ function PeopleList() {
               </table>
             </div>
           )}
+          {rowPager}
         </>
       )}
       {/* Fixed words, there from the first paint (they don't wait for the numbers). */}

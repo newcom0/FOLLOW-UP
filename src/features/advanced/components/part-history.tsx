@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePasteFiles } from "@/shared/lib/paste-files";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, Empty, ErrorBox, errorText, LoadingBlock, Pill, Skeleton, useToast } from "@/shared/ui";
+import { Button, Dialog, Empty, ErrorBox, errorText, LoadingBlock, PAGE_SIZE, Pill, Skeleton, usePaged, useToast } from "@/shared/ui";
 import { adminApi } from "@/features/admin";
 import { advancedApi } from "../api";
 import { changedRules, checkRules, DEFAULT_RULES, diffRules, rulesOf } from "../rules";
@@ -42,6 +42,8 @@ export function HistoryPart({ saved, dirty }: { saved: AdvancedRules; dirty: boo
   const [incoming, setIncoming] = useState<{ name: string; rules: AdvancedRules } | null>(null);
   const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Its own address key: the other parts of this page (?s=) may page their lists under "page".
+  const { items: saves, pager, top } = usePaged(h.data ?? [], { label: tr("صفحات سجل الإعدادات", "Settings history pages"), param: "history-page" });
 
   // A copied settings file pasted on the page is read like a chosen one.
   const filePart = useRef<HTMLDivElement>(null);
@@ -148,22 +150,26 @@ export function HistoryPart({ saved, dirty }: { saved: AdvancedRules; dirty: boo
             <Empty title={tr("لم تتغير الإعدادات بعد", "No changes yet")} body={tr("كل حفظ يُسجَّل هنا: من، ومتى، وما تغيّر.", "Every save is written here: who, when and what changed.")} />
           </div>
         ) : (
-          <ol aria-label={tr("سجل التغييرات", "Change history")} className="divide-y divide-line">
-            {h.state.data.map((x) => (
-              <li key={x.id} className="px-5 py-4">
-                <p className="flex flex-wrap items-center gap-2 text-sm">
-                  <b className="font-semibold">{lang === "en" && x.by.name_en ? x.by.name_en : x.by.name}</b>
-                  <time dateTime={x.at} title={dateTime(x.at)} className="text-xs text-muted">
-                    {dateTime(x.at)} · {ago(x.at)}
-                  </time>
-                  {x.how === "import" && <Pill tone="testing">{tr("من ملف", "From a file")}</Pill>}
-                  {x.how === "reset" && <Pill tone="review">{tr("إرجاع الافتراضي", "Back to default")}</Pill>}
-                  <span className="text-xs text-faint">{tr(`التغييرات: ${x.changes.length}`, `${x.changes.length} changes`)}</span>
-                </p>
-                <ChangeLines changes={x.changes} />
-              </li>
-            ))}
-          </ol>
+          <>
+            <ol ref={top} aria-label={tr("سجل التغييرات", "Change history")} className="scroll-mt-24 divide-y divide-line">
+              {saves.map((x) => (
+                <li key={x.id} className="px-5 py-4">
+                  <p className="flex flex-wrap items-center gap-2 text-sm">
+                    <b className="font-semibold">{lang === "en" && x.by.name_en ? x.by.name_en : x.by.name}</b>
+                    <time dateTime={x.at} title={dateTime(x.at)} className="text-xs text-muted">
+                      {dateTime(x.at)} · {ago(x.at)}
+                    </time>
+                    {x.how === "import" && <Pill tone="testing">{tr("من ملف", "From a file")}</Pill>}
+                    {x.how === "reset" && <Pill tone="review">{tr("إرجاع الافتراضي", "Back to default")}</Pill>}
+                    <span className="text-xs text-faint">{tr(`التغييرات: ${x.changes.length}`, `${x.changes.length} changes`)}</span>
+                  </p>
+                  <ChangeLines changes={x.changes} />
+                </li>
+              ))}
+            </ol>
+            {/* The page control shows nothing (not even this frame) when every save fits on one page. */}
+            {h.state.data.length > PAGE_SIZE && <div className="border-t border-line px-5 py-3">{pager}</div>}
+          </>
         )}
       </Part>
 

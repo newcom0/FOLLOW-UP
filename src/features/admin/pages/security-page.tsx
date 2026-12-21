@@ -10,7 +10,7 @@ import { roleName } from "@/shared/lib/site";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, Empty, ErrorBox, errorText, Input, LoadingBlock, Pill, Skeleton, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, Empty, ErrorBox, errorText, Input, LoadingBlock, PAGE_SIZE, Pill, Skeleton, usePaged, useToast } from "@/shared/ui";
 import { adminApi } from "../api";
 import { deviceWords, parseUserAgent, shortSession, type Device } from "../audit-detail";
 import { Panel } from "../components/panel";
@@ -142,6 +142,8 @@ function SessionsPanel({ sessions, people, reload }: { sessions: AdminSession[];
     }
     return [...byUser.entries()];
   }, [sessions, people, q]);
+  // The page's main list, in pages of 20 people (each person's few sessions stay together on one page).
+  const { items, pager, top } = usePaged(groups, { label: tr("صفحات الجلسات", "Session pages") });
 
   const run = async () => {
     if (!confirm) return;
@@ -198,8 +200,8 @@ function SessionsPanel({ sessions, people, reload }: { sessions: AdminSession[];
       {groups.length === 0 ? (
         <p className="px-4 py-6 text-sm text-muted">{q ? tr("لا جلسة تطابق البحث.", "No session matches the search.") : tr("لا أحد مسجّل الدخول الآن.", "Nobody is signed in now.")}</p>
       ) : (
-        <ul aria-label={tr("الجلسات حسب الشخص", "Sessions by person")} className="divide-y divide-line">
-          {groups.map(([userId, list]) => {
+        <ul ref={top} aria-label={tr("الجلسات حسب الشخص", "Sessions by person")} className="divide-y divide-line">
+          {items.map(([userId, list]) => {
             const u = people.get(userId);
             const others = list.filter((s) => !s.current).length;
             return (
@@ -266,6 +268,7 @@ function SessionsPanel({ sessions, people, reload }: { sessions: AdminSession[];
           })}
         </ul>
       )}
+      {groups.length > PAGE_SIZE && <div className="border-t border-line px-4 py-3">{pager}</div>}
       <Dialog
         open={!!confirm}
         onClose={() => setConfirm(null)}
@@ -462,6 +465,12 @@ function NeverPanel({ summary, people, teams, me, reload }: { summary: SecurityS
   const { tr, lang, day } = useFmt();
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const old = new Date().getTime() - NEVER_SIGNED_IN_DAYS * 86_400_000;
+  // A new company's accounts can all be here at first: in pages, with their own address key (the sessions use "page").
+  const never = summary.never_signed_in.flatMap((n) => {
+    const u = people.get(n.user_id);
+    return u ? [{ ...n, u }] : [];
+  });
+  const { items, pager, top } = usePaged(never, { label: tr("صفحات الحسابات التي لم تُستعمل", "Never signed in pages"), param: "never-page" });
   return (
     <Panel id="never" title={tr("لم يدخلها أصحابها قط", "Never signed in")} note={tr("حسابات نشطة لم يدخل بها أصحابها بعد: تأكد أنهم استلموا بياناتهم.", "Active accounts their owners have not used yet: check they got their details.")}>
       {summary.never_signed_in.length === 0 ? (
@@ -470,10 +479,8 @@ function NeverPanel({ summary, people, teams, me, reload }: { summary: SecurityS
           {tr("دخل كل أصحاب الحسابات مرة على الأقل.", "Everyone has signed in at least once.")}
         </p>
       ) : (
-        <ul aria-label={tr("لم يدخلها أصحابها قط", "Never signed in")} className="divide-y divide-line">
-          {summary.never_signed_in.map((n) => {
-            const u = people.get(n.user_id);
-            if (!u) return null;
+        <ul ref={top} aria-label={tr("لم يدخلها أصحابها قط", "Never signed in")} className="divide-y divide-line">
+          {items.map(({ u, ...n }) => {
             const stale = !n.created_at || Date.parse(n.created_at) < old;
             return (
               <li key={n.user_id}>
@@ -496,6 +503,7 @@ function NeverPanel({ summary, people, teams, me, reload }: { summary: SecurityS
           })}
         </ul>
       )}
+      {never.length > PAGE_SIZE && <div className="border-t border-line px-4 py-3">{pager}</div>}
       {editing && <UserDialog user={editing} teams={teams} me={me} onClose={() => setEditing(null)} onSaved={reload} />}
     </Panel>
   );

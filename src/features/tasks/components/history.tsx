@@ -1,11 +1,69 @@
+import {
+  ArrowLeftRight,
+  BadgeCheck,
+  Ban,
+  CalendarClock,
+  CalendarDays,
+  ChevronDown,
+  Layers,
+  Link2,
+  MessageSquare,
+  Paperclip,
+  Pencil,
+  Play,
+  Plus,
+  Send,
+  Signal,
+  Timer,
+  Trash2,
+  Type,
+  Undo2,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
-import { Avatar, PRIORITY, PersonName } from "@/shared/ui";
+import { useState } from "react";
+import { Avatar, PRIORITY, PersonName, StatusPill, TONE_CLASS, usePaged } from "@/shared/ui";
 import type { Project, Sprint } from "@/features/projects";
 import { boardHref } from "@/shared/lib/board-link";
-import type { Priority, User } from "@/shared/api/types";
+import type { Priority, StatusTone, User } from "@/shared/api/types";
+import { cn } from "@/shared/lib/utils";
 import { useFmt, type Fmt } from "@/shared/lib/i18n";
 import { statusOf } from "../rules";
-import type { Task, TaskEvent } from "../types";
+import type { Task, TaskEvent, TaskEventKind } from "../types";
+
+/** Each kind of step: its sign on the timeline and its short name (the whole sentence shows when it is opened). */
+const STEP: Record<TaskEventKind, { icon: LucideIcon; ar: string; en: string }> = {
+  created: { icon: Plus, ar: "أُنشئت المهمة", en: "Task created" },
+  status: { icon: ArrowLeftRight, ar: "نُقلت إلى", en: "Moved to" },
+  blocked: { icon: Ban, ar: "أُوقفت", en: "Blocked" },
+  unblocked: { icon: Play, ar: "استؤنفت إلى", en: "Unblocked to" },
+  approval_requested: { icon: Send, ar: "طلب اعتماد", en: "Approval asked" },
+  approved: { icon: BadgeCheck, ar: "اعتُمد إكمالها", en: "Approved as done" },
+  rejected: { icon: Undo2, ar: "أُعيدت إلى", en: "Sent back to" },
+  helpers: { icon: Users, ar: "المشاركون", en: "Participants" },
+  assignee: { icon: UserRound, ar: "الإسناد", en: "Assignee" },
+  due: { icon: CalendarClock, ar: "موعد التسليم", en: "Due date" },
+  start: { icon: CalendarDays, ar: "تاريخ البدء", en: "Start date" },
+  priority: { icon: Signal, ar: "الأولوية", en: "Priority" },
+  title: { icon: Type, ar: "العنوان", en: "Title" },
+  description: { icon: Pencil, ar: "الوصف", en: "Description" },
+  dependency_added: { icon: Link2, ar: "تبعية جديدة", en: "New dependency" },
+  dependency_removed: {
+    icon: Link2,
+    ar: "أُزيلت تبعية",
+    en: "Dependency removed",
+  },
+  sprint: { icon: Timer, ar: "الدورة", en: "Sprint" },
+  phase: { icon: Layers, ar: "المرحلة", en: "Phase" },
+  comment: { icon: MessageSquare, ar: "تعليق", en: "Comment" },
+  attachment_added: { icon: Paperclip, ar: "ملف مرفق", en: "File attached" },
+  attachment_removed: { icon: Trash2, ar: "ملف محذوف", en: "File removed" },
+};
+
+/** The status a step moved the task to, when it did: its colour tints the step's sign. */
+const MOVES = new Set<TaskEventKind>(["status", "unblocked", "rejected"]);
 
 /**
  * What a history line points at, as a link at its end: the person it was given to, the task it waits for, its phase or
@@ -112,8 +170,11 @@ function eventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "
 const withinWeek = (iso: string, now = Date.now()) => now - new Date(iso).getTime() < 7 * 86_400_000;
 
 /**
- * The task's log, newest first: who did what, and when (the date and the time, then how long ago). Read-only: nobody
- * can edit or hide a line (the brief).
+ * The task's log as a timeline, newest first (TSK-1151, 19 December 2026: "change the history into a timeline, like a
+ * workflow; the details take space: show only the step, and the details when it is pressed"). Each step is one line on
+ * a rail: its sign (tinted with the status a move went to), its short name, who did it and how long ago. Pressing it
+ * opens the whole sentence (with its links), the note and the exact date and time. Read-only: nobody can edit or hide
+ * a step (the brief).
  */
 export function History({
   events,
@@ -130,38 +191,116 @@ export function History({
   sprints?: Pick<Sprint, "id" | "name">[];
 }) {
   const fmt = useFmt();
+  const { tr } = fmt;
+  // "Show all" is a mode (it also opens steps that arrive later); `flipped` are the steps pressed against it.
+  const [all, setAll] = useState(false);
+  const [flipped, setFlipped] = useState<Set<number>>(() => new Set());
+  const isOpen = (id: number) => all !== flipped.has(id);
   const list = [...events].sort((a, b) => b.at.localeCompare(a.at));
+  const toggle = (id: number) =>
+    setFlipped((o) => {
+      const next = new Set(o);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const allOpen = list.length > 0 && list.every((e) => isOpen(e.id));
+  // 20 steps a page, the newest first (19 December 2026: every list in pages).
+  const { items, pager, top } = usePaged(list, { label: tr("صفحات السجل", "History pages"), param: "history-page" });
 
   return (
-    <ol className="flex flex-col">
-      {list.map((e) => {
-        const actor = people.get(e.actor_id);
-        const name = actor ? (fmt.lang === "en" && actor.name_en ? actor.name_en : actor.name) : "-";
-        return (
-          <li key={e.id} className="flex gap-3 border-b border-line py-3 last:border-0">
-            {actor && <Avatar user={actor} size="sm" className="mt-0.5" />}
-            <div className="flex min-w-0 flex-col gap-0.5 text-sm">
-              <p>
-                <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b> <EventLine e={e} text={eventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks, sprints)} project={project} />
-              </p>
-              {e.note && <p className="text-[13px] text-muted">«{e.note}»</p>}
-              <p className="text-xs text-faint">
-                <time dateTime={e.at} className="num">
-                  {fmt.dateTime(e.at)}
-                </time>
-                {/* "How long ago" only while it says more than the date (a week; after that it is the date again). */}
-                {withinWeek(e.at) && (
-                  <>
-                    <span aria-hidden="true"> · </span>
-                    <span>{fmt.ago(e.at)}</span>
-                  </>
+    <div className="flex flex-col">
+      {list.length > 0 && (
+        <button
+          type="button"
+          aria-pressed={allOpen}
+          onClick={() => {
+            setAll(!allOpen);
+            setFlipped(new Set());
+          }}
+          className="mt-2 self-end rounded-full px-3 py-1 text-xs font-medium text-accent-ink hover:bg-chip"
+        >
+          {allOpen ? tr("أخفِ التفاصيل", "Hide details") : tr("اعرض التفاصيل كلها", "Show all details")}
+        </button>
+      )}
+      <ol ref={top} className="flex scroll-mt-24 flex-col py-1">
+        {items.map((e, i) => {
+          const actor = people.get(e.actor_id);
+          const name = actor ? (fmt.lang === "en" && actor.name_en ? actor.name_en : actor.name) : "-";
+          const step = STEP[e.kind] ?? {
+            icon: Pencil,
+            ar: "تغيير",
+            en: "Change",
+          };
+          const Icon = step.icon;
+          const to = MOVES.has(e.kind) && e.to ? statusOf(project, e.to) : undefined;
+          const tone: StatusTone | undefined = to?.tone ?? (e.kind === "approved" ? "done" : e.kind === "blocked" ? "blocked" : undefined);
+          const shown = isOpen(e.id);
+          const detailsId = `step-${e.id}`;
+          return (
+            <li key={e.id} className="flex gap-3">
+              {/* The rail: a line through every step's sign (none above the newest, none below the oldest). */}
+              <div aria-hidden="true" className="relative flex w-8 shrink-0 justify-center">
+                <span className={cn("absolute w-px bg-line", i === 0 ? "top-4" : "top-0", i === items.length - 1 ? "h-4" : "bottom-0")} />
+                <span
+                  className={cn(
+                    "relative mt-1.5 flex size-8 items-center justify-center rounded-full border border-line",
+                    tone ? TONE_CLASS[tone].pill : "bg-card text-muted",
+                  )}
+                >
+                  <Icon size={14} />
+                </span>
+              </div>
+              <div className="min-w-0 flex-1 border-b border-line pb-1 last:border-0">
+                <button
+                  type="button"
+                  aria-expanded={shown}
+                  aria-controls={detailsId}
+                  onClick={() => toggle(e.id)}
+                  className="flex w-full items-center gap-2 rounded-lg py-2.5 text-start text-sm hover:bg-chip/60"
+                >
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium">{tr(step.ar, step.en)}</span>
+                    {to && <StatusPill status={to} />}
+                    <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+                      {actor && (
+                      <span aria-hidden="true">
+                        <Avatar user={actor} size="sm" className="size-5 text-[9px]" />
+                      </span>
+                    )}
+                      <span className="truncate">{name}</span>
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-faint">{withinWeek(e.at) ? fmt.ago(e.at) : fmt.day(e.at)}</span>
+                  <ChevronDown size={15} aria-hidden="true" className={cn("shrink-0 text-faint transition-transform", shown && "rotate-180")} />
+                </button>
+                {shown && (
+                  <div id={detailsId} className="flex flex-col gap-1 pb-3 text-sm">
+                    <p>
+                      <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b>{" "}
+                      <EventLine e={e} text={eventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks, sprints)} project={project} />
+                    </p>
+                    {e.note && <p className="text-[13px] text-muted">«{e.note}»</p>}
+                    <p className="text-xs text-faint">
+                      <time dateTime={e.at} className="num">
+                        {fmt.dateTime(e.at)}
+                      </time>
+                      {withinWeek(e.at) && (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          <span>{fmt.ago(e.at)}</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
                 )}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {pager}
+    </div>
   );
 }
 
@@ -173,7 +312,11 @@ function EventLine({ e, text, target, project }: { e: TaskEvent; text: string; t
   if (!target) return <>{text}</>;
   if (target.person) {
     const { name, name_en } = target.person;
-    const at = [name_en, name].filter(Boolean).map((n) => text.lastIndexOf(n!)).find((i) => i >= 0) ?? -1;
+    const at =
+      [name_en, name]
+        .filter(Boolean)
+        .map((n) => text.lastIndexOf(n!))
+        .find((i) => i >= 0) ?? -1;
     if (at < 0) return <>{text}</>;
     const shown = text.startsWith(name, at) ? name : name_en!;
     return (
@@ -188,10 +331,13 @@ function EventLine({ e, text, target, project }: { e: TaskEvent; text: string; t
   }
   // The linked part: a task code ("TSK-109"), else the last quoted name («…» or "…").
   const code = e.kind === "dependency_added" ? e.to : e.kind === "dependency_removed" ? e.from : undefined;
-  const m = code && text.includes(code) ? { index: text.lastIndexOf(code), part: code } : (() => {
-    const q = [...text.matchAll(/«[^»]+»|"[^"]+"/g)].at(-1);
-    return q ? { index: q.index!, part: q[0] } : undefined;
-  })();
+  const m =
+    code && text.includes(code)
+      ? { index: text.lastIndexOf(code), part: code }
+      : (() => {
+          const q = [...text.matchAll(/«[^»]+»|"[^"]+"/g)].at(-1);
+          return q ? { index: q.index!, part: q[0] } : undefined;
+        })();
   if (!m) return <>{text}</>;
   return (
     <>

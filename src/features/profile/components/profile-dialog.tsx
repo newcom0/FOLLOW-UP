@@ -5,7 +5,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, errorText, ProfileBanner, SpecialBadge, useToast, CopyText } from "@/shared/ui";
+import { Avatar, Button, CopyPictureButton, Dialog, errorText, ProfileBanner, SpecialBadge, useToast, CopyText } from "@/shared/ui";
 import { ChangeName } from "./change-name";
 import { ChangePassword } from "./change-password";
 import { profileApi } from "../api";
@@ -147,9 +147,14 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
           <div className="flex flex-col gap-5">
             {/* The card's top, as colleagues see it: the banner (a special member's own), the picture over its edge. */}
             <div className="flex flex-col">
-              <ProfileBanner person={user} className="h-24 rounded-2xl sm:h-28" />
+              <ProfileBanner person={user} className="h-24 rounded-2xl sm:h-28" copyable />
               <div className="-mt-12 flex flex-col items-center gap-2 text-center sm:items-start sm:px-4 sm:text-start">
-                <Avatar user={user} size="xxl" className="ring-[6px] ring-card" />
+                <div className="group relative">
+                  <Avatar user={user} size="xxl" className="ring-[6px] ring-card" />
+                  {user.avatar_url && (
+                    <CopyPictureButton url={user.avatar_url} name={tr("صورتك", "your picture")} className="absolute end-0 bottom-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" />
+                  )}
+                </div>
                 <div className="flex min-w-0 flex-col items-center gap-1 sm:items-start">
                 <p className="inline-flex items-center gap-1.5 text-lg font-semibold">
                   {name}

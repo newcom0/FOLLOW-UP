@@ -4,7 +4,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { matches } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, ErrorBox, Field, Skeleton, Textarea, errorText, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, ErrorBox, Field, Skeleton, Textarea, errorText, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../../../api";
 import { canAppointAdmins, isAdminRole, isServerAdmin, memberColor, roleColor, SERVER_LIMITS as S, serverCan } from "../../../rules";
 import type { Server, ServerMember } from "../../../types";
@@ -38,6 +38,8 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
     })
     .filter(({ u }) => matches(search, u.name, u.name_en, u.title))
     .sort((a, b) => Number(b.u.id === server.owner_id) - Number(a.u.id === server.owner_id) || nameOf(a.u).localeCompare(nameOf(b.u), lang));
+  // In pages of 20, the search on every member; inside the settings window, so the page isn't in the address.
+  const { items: pageRows, pager, top } = usePaged(rows, { label: tr("صفحات الأعضاء", "Member pages"), param: null, size: 20, resetOn: search });
 
   const setRoles = async (m: ServerMember, roleIds: number[]) => {
     try {
@@ -67,7 +69,7 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
       {!load.data && load.state.status !== "error" && <Skeleton className="h-40 rounded-xl" />}
       {load.data && (
-        <div className="overflow-x-auto rounded-xl border border-line">
+        <div ref={top} className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full min-w-[34rem] text-sm">
             <thead className="bg-card-2 text-xs text-muted uppercase">
               <tr>
@@ -86,7 +88,7 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {rows.map(({ m, u }) => {
+              {pageRows.map(({ m, u }) => {
                 const owner = u.id === server.owner_id;
                 const mine = server.roles.filter((r) => m.role_ids.includes(r.id));
                 // An admin is the owner's and the CEO's to remove.
@@ -156,6 +158,7 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
           {rows.length === 0 && <p className="p-6 text-center text-sm text-muted">{tr("لا عضو يطابق البحث.", "No member matches the search.")}</p>}
         </div>
       )}
+      {load.data && pager}
       <RemoveDialog
         server={server}
         acting={acting}

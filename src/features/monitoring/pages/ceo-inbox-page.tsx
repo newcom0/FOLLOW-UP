@@ -7,11 +7,11 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Select, Skeleton, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Select, Skeleton, Textarea, errorText, usePaged, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { KIND } from "../components/note-dialog";
-import { canUseCeoInbox, NOTE_LIMITS as L } from "../rules";
+import { canUseCeoInbox, NOTE_LIMITS as L, answerGoesThroughMonitor } from "../rules";
 import type { MonitorNote, NoteKind } from "../types";
 
 type Show = "open" | "done" | "all";
@@ -45,6 +45,20 @@ export function CeoInboxPage() {
     return list.sort((a, b) => rank(a) - rank(b) || (b.sent_at ?? "").localeCompare(a.sent_at ?? ""));
   }, [load.data, changed]);
 
+  // The shown list is worked out before the returns below, so the page hook always runs (on nothing while loading).
+  const people = new Map((load.data?.[1] ?? []).map((p) => [p.id, p]));
+  const nameOf = (id: number) => {
+    const p = people.get(id);
+    return p && (lang === "en" && p.name_en ? p.name_en : p.name);
+  };
+  const isDone = (n: MonitorNote) => n.ceo_state === "done";
+  const shown = notes
+    .filter((n) => (show === "open" ? !isDone(n) : show === "done" ? isDone(n) : true))
+    .filter((n) => !kind || n.kind === kind)
+    .filter((n) => matches(q, n.title, n.body, n.subject ?? "", n.about.label ?? "", n.about.label_en ?? "", nameOf(n.author_id) ?? ""));
+  // Notes are big cards: 12 a page. The tab counts stay the whole tab's.
+  const { items, pager, top } = usePaged(shown, { label: tr("صفحات ملاحظات المتابعة", "Monitoring notes pages"), size: 12, resetOn: [show, kind, q] });
+
   if (!allowed) return <Empty title={tr("ملاحظات المتابعة للمدير التنفيذي", "Monitoring notes are for the CEO")} />;
   if (load.state.status === "loading") {
     return (
@@ -57,11 +71,6 @@ export function CeoInboxPage() {
   }
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   if (!load.data) return null;
-  const people = new Map(load.data[1].map((p) => [p.id, p]));
-  const nameOf = (id: number) => {
-    const p = people.get(id);
-    return p && (lang === "en" && p.name_en ? p.name_en : p.name);
-  };
 
   const answer = async (note: MonitorNote, state: "seen" | "done", text?: string, reopen?: boolean) => {
     setBusy(true);
@@ -90,13 +99,8 @@ export function CeoInboxPage() {
     if (note.ceo_state === "new") answer(note, "seen");
   };
 
-  const isDone = (n: MonitorNote) => n.ceo_state === "done";
   const counts = { open: notes.filter((n) => !isDone(n)).length, done: notes.filter(isDone).length, all: notes.length };
   const waiting = notes.filter((n) => n.ceo_state === "new").length;
-  const shown = notes
-    .filter((n) => (show === "open" ? !isDone(n) : show === "done" ? isDone(n) : true))
-    .filter((n) => !kind || n.kind === kind)
-    .filter((n) => matches(q, n.title, n.body, n.subject ?? "", n.about.label ?? "", n.about.label_en ?? "", nameOf(n.author_id) ?? ""));
   const TABS: { key: Show; ar: string; en: string; icon: typeof Inbox }[] = [
     { key: "open", ar: "للمتابعة", en: "To handle", icon: Inbox },
     { key: "done", ar: "المنجزة", en: "Done", icon: Archive },
@@ -165,8 +169,8 @@ export function CeoInboxPage() {
       ) : (
         <>
           <h2 className="sr-only">{tr("الرسائل", "Messages")}</h2>
-          <ul aria-label={tr("ملاحظات المتابعة", "Monitoring notes")} className="flex flex-col gap-3">
-            {shown.map((n) => {
+          <ul ref={top} aria-label={tr("ملاحظات المتابعة", "Monitoring notes")} className="flex flex-col gap-3">
+            {items.map((n) => {
               const isOpen = openId === n.id;
               return (
                 <li key={n.id} className={cn("rounded-xl", n.ceo_state === "new" && "ring-2 ring-accent/40", isDone(n) && "opacity-90")}>
@@ -188,7 +192,12 @@ export function CeoInboxPage() {
                         if (reply.trim()) answer(n, isDone(n) ? "done" : "seen", reply);
                       }}
                     >
-                      <Field label={isDone(n) ? tr("رد إضافي", "Another answer") : tr("الرد", "Your answer")} htmlFor={`reply-${n.id}`}>
+                      <Field
+                        label={isDone(n) ? tr("رد إضافي", "Another answer") : tr("الرد", "Your answer")}
+                        htmlFor={`reply-${n.id}`}
+                        // A request the monitoring officer sent on: the answer goes back to her, and she sends it on (19 December 2026).
+                        hint={answerGoesThroughMonitor(n) ? tr("يصل ردك إلى مسؤول المتابعة، وهو يرسله إلى صاحب الطلب.", "Your answer goes to the monitoring officer, who sends it to the person who asked.") : undefined}
+                      >
                         <Textarea id={`reply-${n.id}`} dir="auto" rows={3} maxLength={L.reply} value={reply} onChange={(e) => setReply(e.target.value)} />
                       </Field>
                       <div className="flex flex-wrap justify-end gap-2">
@@ -213,6 +222,7 @@ export function CeoInboxPage() {
               );
             })}
           </ul>
+          {pager}
         </>
       )}
     </div>

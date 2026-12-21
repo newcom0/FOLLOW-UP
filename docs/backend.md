@@ -55,6 +55,11 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | The person who made a task moves, cancels and edits it (16 December 2026) | `POST /tasks/:id/status`, `PATCH /tasks/:id`, `PUT /tasks/:id/dependencies`: `created_by` allowed like a manager, for that task | 4 |
 | A server's colour can be any colour (TSK-1105, 15 December 2026) | `banner` on `POST /servers` and `PATCH /servers/:id` also takes `#rrggbb` | 11b |
 | Live updates (the Go service) | the WebSocket `/api/v1/ws`: `auth` first, close `4401`, six events | 25 |
+| **New, 19 December 2026:** pictures and files in task comments | a new owner type `comment`: `GET`/`POST /comments/:id/attachments`, `attachments` on each `TaskComment`, files removed with their comment | 8 |
+| **19 December 2026:** readable file names | a name sent percent-encoded (`%D8%AA…`) is saved decoded; `Content-Disposition` with `filename*=UTF-8''…` | 8 |
+| **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
+| **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
+| **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
 December 2026); `Task` gets `moved_at`, a new task always gets a `start` day, and the task history gets the
@@ -824,6 +829,38 @@ with it").** A monitoring note or a request to the CEO (section 7, `MonitorNote`
 
 **Removing** (`DELETE /attachments/:id`): the person who uploaded it, the project's PM, or the `ceo` (403 otherwise). Log
 `attachment_removed` (`from`: the name). The history keeps the name even after the file is gone.
+
+**Pictures and files in task comments (19 December 2026, Yasser: "make it we can put pics in the task comments
+too"). Done on the server the same day (backend commit a809c16), and used by the site.** The owner type **`comment`**,
+like `message` and `note`:
+- `GET /comments/:id/attachments` and `POST /comments/:id/attachments` (multipart, one field `file`): the same types and
+  sizes as task files (above), at most **10** per comment. `DELETE /attachments/:id` as it is.
+- **See:** whoever can see the comment's task; anyone else → 404. **Add:** only the comment's writer (403 otherwise),
+  while the comment is not deleted. The site posts the comment first, then uploads each file to it, like a chat message.
+  A comment may be sent with files and no text: `body` stays required, and the site sends **"📎"** as its text (it
+  doesn't show that text under the comment).
+- **Remove:** the person who uploaded it, the project's PM or the `ceo`, like task files.
+- **On the comment itself:** `attachments: Attachment[]` on each `TaskComment` in `GET /tasks/:id/comments`, like
+  chat messages. The site uses it; when it is missing, it asks `GET /comments/:id/attachments` for that comment.
+- **When a comment is deleted** (or kept as `deleted` because it has replies), its files go too.
+- No history line of their own (the comment is already in the history).
+On the site: the comment and reply boxes take up to 10 files (the button, a drop on the box, or Ctrl+V); pictures show
+under the comment, open in the viewer and can be copied.
+
+**File names as they were written (19 December 2026, TSK-1146).** A file sent from a phone showed in the list as
+`%D8%AA%D9%82%D9%8A…` instead of its Arabic name: the name reached the server percent-encoded and was saved that way.
+Please, when saving `name`: if it holds `%XX` codes and decodes to valid UTF-8 with no `/` or `\`, save the decoded
+name (the site now also shows such names decoded, `src/shared/lib/file-name.ts`, and sends decoded names itself). On
+download, send the name both ways, so every browser saves it with the right Arabic name:
+`Content-Disposition: attachment; filename="<ASCII fallback>"; filename*=UTF-8''<percent-encoded name>` (RFC 6266).
+
+**Copying pictures (19 December 2026, Yasser: "everywhere that contains pics, make it able to copy and paste").** Every
+picture on the site now has a copy button (task, project, bug and request files, the chat's pictures, profile pictures,
+banners, server pictures, custom emoji). To copy, the browser **fetches the picture** with `fetch(url)` and puts it on
+the clipboard; for that, the answer must carry `Access-Control-Allow-Origin` for the site's address. The API's CORS
+middleware already does it for addresses on the API itself. **Please check that the same header comes back on every
+place a picture is served from**: signed links, a storage bucket or a CDN host (for example R2), profile pictures,
+banners, server pictures and emoji. Without it, the copy button says "couldn't copy" (nothing else breaks).
 
 ## 9. Announcements
 
@@ -1693,6 +1730,7 @@ MonitorNote {
   ceo_seen_at?,                             // when the CEO first opened it after it reached her (16 December 2026)
   triage?: "pending" | "forwarded" | "answered",   // requests only: what the monitoring officer did with it
   forward_note? (≤2000), monitor_reply? (≤2000), triaged_by?, triaged_at?,
+  returned_at?, returned_by?, returned_reply?, return_note? (≤2000),   // a forwarded request: the CEO's answer sent on (19 December 2026)
   shared_with?: [{ id, label, label_en?, at, seen_at? }],   // reports, feedback, problems sent to people other than the CEO
   comments?: [{ id, author_id, label, label_en?, body, created_at }],  // requests: monitoring ↔ CEO only (see below)
   facts?: ReportFacts                       // reports from the report builder: the numbers counted when it was saved
@@ -1722,6 +1760,7 @@ ReportFacts {
 | `POST /monitoring/notes/:id/seen` | a person in `shared_with` | Sets my `seen_at` once (the writer sees who opened it). Not sent to me: **404**. |
 | `POST /monitoring/requests/:id/forward` | `monitor`, `ceo` | Body: `{ note? }` (≤2000, for the CEO's eyes). Only a `triage: "pending"` request (else **409 `BAD_STATE`**). Sets `triage: "forwarded"`, `triaged_by`, `triaged_at`, `forward_note`, then sends it to the CEO like `/send` (`sent_at`, `ceo_state: "new"`, `note_sent` to the CEOs). |
 | `POST /monitoring/requests/:id/answer` | `monitor`, `ceo` | Body: `{ reply }` (required, ≤2000: **422** `reply`). Only a pending request (**409**). Sets `triage: "answered"`, `monitor_reply`, `triaged_by`, `triaged_at`; it is **not** sent to the CEO. Notifies the writer: kind `note_answered`, `data.title`, `data.note` = the reply, `data.note_kind: "request"`. |
+| `POST /monitoring/requests/:id/return` | `monitor`, `ceo` | **New, 19 December 2026.** Body: `{ note? }` (≤2000, her own word to the person who asked: **422** `note`). Sends the CEO's answer to a request she **forwarded** on to the person who asked. Only `triage: "forwarded"` (else **409 `BAD_STATE`**), and only when there is an answer not sent yet: `ceo_reply` set and (`returned_at` empty, or `replied_at` later than `returned_at`), else **409**. Sets `returned_at` = now, `returned_by`, `returned_reply` = the current `ceo_reply`, `return_note`. Notifies the writer: kind `note_answered`, `data.title`, `data.note` = the CEO's answer, `data.note_kind: "request"`. |
 | `POST /monitoring/notes/:id/comments` | `monitor`, `ceo` | Body: `{ body }` (trimmed, 1–2000, 422 on `body`). The monitor's note (15 December 2026): "comments in the requests section, with Dr. Ali". Only on a **request** that has **reached the CEO** (`sent_at` set: forwarded, or sent straight to her); otherwise, and for anyone else, **403**; a note they can't see: 404. Adds `{ id, author_id, label, label_en, body, created_at }` (the name copied) to `comments` and answers the note. Tells the other side with **`note_comment`** `{ title }`: the CEOs, and the monitoring officers with `queue: "monitor"` (not the writer). **Only the monitor and the CEO get `comments`**: leave the field out of the note for everyone else, the person who asked included (like `forward_note`). New notification kind `note_comment` (group "monitoring", may be switched off). |
 | `PATCH /monitoring/notes/:id` | the `monitor` who wrote it | Yasser, 15 December 2026: the monitoring officer changes a request she sent the CEO. Only `kind: "request"` written by her (else **403**). Body: `{ subject, title, body }`, each trimmed and required, the same limits as `POST` (**422** on the field). Not once the CEO has answered it (`ceo_reply`) or marked it done: **409 `BAD_STATE`**. Sets `edited_at` (only when something changed) → the note; the CEO's inbox shows it marked edited. |
 | `DELETE /monitoring/notes/:id` | the `monitor` who wrote it | Deletes her own request (`kind: "request"`, else **403**) at any time, with its files, comments and the CEO's answer; it leaves the CEO's inbox. → **204**. Others: **403**; unknown: **404**. |
@@ -1742,8 +1781,19 @@ ReportFacts {
 **Requests pass through the monitoring officer (the client, 22 November 2026):** a new request is **not** sent to the
 CEO. It gets `triage: "pending"` (no `sent_at`) and every active `monitor` is notified (`note_sent`,
 `data.queue: "monitor"`). She then either **forwards** it to the CEO (`/forward`, with an optional note) or **answers**
-it herself (`/answer`). Once forwarded, the CEO's answer (`/ceo/inbox/:id/answer`) goes **straight to the writer**, not
-back to her. Two cases go straight to the CEO (as before: `sent_at` set at once, no `triage`): a request written by the
+it herself (`/answer`). Once forwarded, the CEO's answer (`/ceo/inbox/:id/answer`) **comes back to her first**
+(**changed 19 December 2026**, Yasser: "there should be a button for the monitor to send the request back with the answer
+to the person of the request"; before, it went straight to the writer):
+- The CEO's reply on a `triage: "forwarded"` request notifies every active `monitor` (not the writer): kind
+  `note_answered`, `data.title`, `data.note` = the reply, `data.note_kind: "request"`, **`data.queue: "monitor"`** (the
+  site opens `/monitoring?show=requests`). If there is no active `monitor`, it goes straight to the writer as before
+  (and the server fills `returned_*` itself, with no `return_note`).
+- She sends it on with `POST /monitoring/requests/:id/return` (above), with an optional word of her own.
+- **What the writer sees:** on a forwarded request, `ceo_reply` and `replied_at` are **left out** until it was sent on;
+  after that they are the answer **as it was sent** (`returned_reply`, `returned_at`), even if the CEO changes the answer
+  later (she sends the new one again). `return_note` is sent to the writer; `returned_reply` itself only to the
+  `monitor` and `ceo`. The writer still sees `ceo_state` (seen / done).
+- Requests that go straight to the CEO (no `triage`) are unchanged: the answer reaches the writer at once. Two cases go straight to the CEO (as before: `sent_at` set at once, no `triage`): a request written by the
 `monitor` herself, and any request when there is no active `monitor`.
 
 **Reports to anyone (22 November 2026):** the monitoring officer chooses who gets a report, feedback or problem: the
@@ -2131,8 +2181,9 @@ the monitor; they rate when they want, every week, month or 6 months". The page 
 
 A **special member** gets a badge next to their name, a banner of their own on their profile card, the read receipts of
 their own chat messages, and two more themes. **Who:** every role above an employee (lead, pm, monitor, ceo, admin)
-always; an **employee** when the average of their person ratings (section 21, **not the private ones**) is **4.6 or
-more, from 3 ratings at least** (rounded to one decimal, like the average shown on their page). The server works it out
+always; an **employee** when the average of their person ratings (section 21, **not the private ones**) is **4 or
+more, from 3 ratings at least** (**4 since 19 December 2026**, was 4.6: Yasser, "anyone who has the rating of 4 and more
+takes the membership") (rounded to one decimal, like the average shown on their page). The server works it out
 each time, the client never stores it: when a rating is added, changed or deleted, the membership may change.
 
 Every user object the server sends (`POST /auth/login`, `GET /auth/me`, `GET /users`, chat members...) gains:
@@ -2378,3 +2429,22 @@ required notifications (7), file sizes and types (8), what a team is (11, 12, 14
 the review criteria and who reviews whom (13), the sign-in lock and backups (14), how long the audit log keeps IP
 addresses and devices (14), GitHub one-way or two-way (15), whether a birth date must be required and whether the CEO gets the birthday
 reminders too (20), who gives and reads quick ratings and the 24-hour window to change one (21).
+
+## 27. Lists in pages (19 December 2026)
+
+Yasser's rule: **every list on the site comes in pages** (20 lines a page, 12 for cards, 25 for tables and logs). The
+site pages on its own side (`src/shared/ui/use-paged.tsx`), from the whole list the server already sends, and keeps the
+page in the address (`?page=2`). **Nothing has to change on the server now.**
+
+When a list gets long (a few hundred lines), sending it whole gets slow. For these, `?limit=&offset=` with the total
+(a header `X-Total-Count`, or `{items, total}`) would be welcome, and the site will send them: `GET /audit` (the longest),
+`GET /admin/sessions`, `GET /monitoring/notes`, `GET /ratings`, `GET /bugs`, `GET /tasks/:id/history`,
+`GET /projects/:id/history`, `GET /servers/:id/audit`. Tell us before changing a list's answer, so both sides switch
+together. Chat messages already come in pages (section 11).
+
+**Hiding a notification (19 December 2026, TSK-1148).** Swiping a notification away (or its "hide" button) marks it read
+with the existing call and hides it **in this browser only** (`localStorage`). Nothing new on the server. If it should
+follow the person to other devices later, a `hidden` flag with `POST /notifications/:id/hide` would do it.
+
+**The task history as a timeline (19 December 2026, TSK-1151):** the site only draws `GET /tasks/:id/history`
+differently. Nothing new on the server.

@@ -38,6 +38,7 @@ test("the PM plans a backlog task into the sprint, then ends the sprint and move
   await page.goto("/projects/1");
   await page.getByRole("link", { name: /TSK-104/ }).click();
   await page.getByRole("tab", { name: "السجل" }).click();
+  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
   await expect(page.getByRole("tabpanel").getByText("نقلها إلى الدورة «الدورة 5»")).toBeVisible();
 });
 

@@ -9,7 +9,7 @@ import { useManagedProjects } from "@/shared/lib/managed-projects";
 import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
 import { isSpecial } from "@/shared/lib/special";
-import { Avatar, Emoji, ProfileBanner, SpecialBadge } from "@/shared/ui";
+import { Avatar, CopyPictureButton, Emoji, ProfileBanner, SpecialBadge } from "@/shared/ui";
 
 type Open = (person: User, from: HTMLElement) => void;
 
@@ -108,10 +108,16 @@ function PersonCard({
       }}
       className="fixed z-50 overflow-hidden rounded-2xl border border-line bg-card shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] menu-pop outline-none"
     >
-      <ProfileBanner person={person} className="h-[100px]" />
+      <ProfileBanner person={person} className="h-[100px]" copyable />
       <div className="relative px-4 pb-4">
         <div className="-mt-9 flex items-end justify-between">
-          <Avatar user={person} size="xl" className="size-[72px] text-2xl ring-[5px] ring-card" />
+          <div className="group relative">
+            <Avatar user={person} size="xl" className="size-[72px] text-2xl ring-[5px] ring-card" />
+            {/* Their picture can be copied (19 December 2026: pictures can be copied everywhere). */}
+            {person.avatar_url && (
+              <CopyPictureButton url={person.avatar_url} name={tr(`صورة ${person.name}`, `${person.name_en ?? person.name}'s picture`)} className="absolute -end-1 -bottom-1 size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" />
+            )}
+          </div>
           {special && (
             <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#e6c36a] to-[#b08a2e] px-2 py-0.5 text-[11px] font-bold text-[#2a1d00]">
               <Emoji emoji="💎" className="size-3" />

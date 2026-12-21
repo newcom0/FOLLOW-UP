@@ -44,7 +44,7 @@ export interface User {
    */
   created_at?: string;
   /**
-   * A special member (shared/lib/special.ts, docs/backend.md section 21): true for an employee rated 4.6 stars or more,
+   * A special member (shared/lib/special.ts, docs/backend.md section 21): true for an employee rated 4 stars or more,
    * and for everyone above an employee.
    */
   special_member?: boolean;

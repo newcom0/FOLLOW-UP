@@ -60,7 +60,7 @@ describe("requests to the CEO go through the monitoring officer", () => {
     expect((await api.notes()).some((n) => n.id === r.id)).toBe(true);
   });
 
-  it("she sends it on to the CEO with a note; the CEO's answer goes straight back to the employee", async () => {
+  it("she sends it on to the CEO with a note; the CEO's answer comes back to her first (19 December 2026)", async () => {
     as(5);
     const r = await ask();
     as(3);
@@ -71,9 +71,52 @@ describe("requests to the CEO go through the monitoring officer", () => {
     as(1);
     expect((await api.inbox()).some((n) => n.id === r.id)).toBe(true);
     await api.answer(r.id, { state: "done", reply: "موافقة." });
-    // To the employee, not back to the monitoring officer.
-    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 5, kind: "note_answered", actor_id: 1, data: { note_kind: "request" } });
-    expect(getDb().notifications.filter((n) => n.user_id === 3 && n.kind === "note_answered")).toHaveLength(0);
+    // Back to the monitoring officer, not to the employee yet.
+    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 3, kind: "note_answered", actor_id: 1, data: { note_kind: "request", queue: "monitor" } });
+    expect(getDb().notifications.filter((n) => n.user_id === 5 && n.kind === "note_answered")).toHaveLength(0);
+    // The employee sees that the CEO dealt with it, not the answer.
+    as(5);
+    const before = (await api.notes()).find((n) => n.id === r.id)!;
+    expect(before.ceo_reply).toBeUndefined();
+    expect(before.ceo_state).toBe("done");
+
+    // She sends it on, with a word of her own: now the employee sees both, and is told.
+    as(5);
+    expect((await fails(api.returnAnswer(r.id)))?.status).toBe(403);
+    as(3);
+    const back = await api.returnAnswer(r.id, "تواصل مع الموارد البشرية لإكمال الإجراء.");
+    expect(back).toMatchObject({ returned_by: 3, returned_reply: "موافقة.", return_note: "تواصل مع الموارد البشرية لإكمال الإجراء." });
+    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 5, kind: "note_answered", actor_id: 3, data: { note: "موافقة.", note_kind: "request" } });
+    // Once is enough, until the CEO changes the answer.
+    expect((await fails(api.returnAnswer(r.id)))?.status).toBe(409);
+    as(5);
+    const after = (await api.notes()).find((n) => n.id === r.id)!;
+    expect(after).toMatchObject({ ceo_reply: "موافقة.", return_note: "تواصل مع الموارد البشرية لإكمال الإجراء." });
+    expect(after.returned_reply).toBeUndefined();
+
+    // The CEO changes the answer: the employee keeps the one that was sent until she sends the new one.
+    as(1);
+    getDb().monitor_notes.find((n) => n.id === r.id)!.returned_at = "2026-12-01T08:00:00.000Z";
+    await api.answer(r.id, { state: "done", reply: "موافقة، ابتداءً من الشهر القادم." });
+    as(5);
+    expect((await api.notes()).find((n) => n.id === r.id)!.ceo_reply).toBe("موافقة.");
+    as(3);
+    await api.returnAnswer(r.id);
+    as(5);
+    expect((await api.notes()).find((n) => n.id === r.id)!.ceo_reply).toBe("موافقة، ابتداءً من الشهر القادم.");
+  });
+
+  it("with no monitoring officer left, the CEO's answer to a forwarded request goes straight to the person", async () => {
+    as(5);
+    const r = await ask();
+    as(3);
+    await api.forwardRequest(r.id);
+    for (const u of getDb().users) if (u.role === "monitor") u.active = false;
+    as(1);
+    await api.answer(r.id, { state: "done", reply: "موافقة." });
+    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 5, kind: "note_answered", data: { note_kind: "request" } });
+    as(5);
+    expect((await api.notes()).find((n) => n.id === r.id)!.ceo_reply).toBe("موافقة.");
   });
 
   it("the monitoring officer sees when the request reached the CEO and when the CEO first opened it", async () => {

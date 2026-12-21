@@ -27,7 +27,7 @@ async function paste(where: Locator, copied: Copied) {
   }, copied);
 }
 
-test("a screenshot pasted on a task, even while writing a comment, joins the task's files; copied text stays text", async ({ page }) => {
+test("a screenshot pasted while writing a comment goes with the comment; pasted on the task, it joins the task's files; copied text stays text", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/projects/1");
   await page.getByRole("link", { name: /TSK-109/ }).click();
@@ -36,19 +36,28 @@ test("a screenshot pasted on a task, even while writing a comment, joins the tas
   await expect(files.getByText(/أو اسحب الملفات إلى هنا أو الصقها \(Ctrl\+V\)/)).toBeVisible();
 
   const comment = page.getByRole("textbox", { name: /تعليق/ }).first();
+  const form = page.locator("form").filter({ has: page.getByLabel("أضف تعليقاً") });
   await comment.click();
   // A paragraph copied from Word brings a picture of itself too: it is text, nothing is attached.
   await paste(comment, { text: "ملخص اجتماع اليوم", picture: true });
   await page.waitForTimeout(300);
-  await expect(files.getByRole("link", { name: /pasted-/ })).toHaveCount(0);
+  await expect(page.getByText(/pasted-/)).toHaveCount(0);
 
-  // A screenshot: attached, named with the time.
+  // A screenshot while writing a comment (19 December 2026): it goes with the comment, named with the time.
   await paste(comment, { picture: true });
+  await expect(form.getByText(/pasted-\d{8}-\d{6}\.png/)).toBeVisible();
+  await expect(files.getByRole("link", { name: /pasted-/ })).toHaveCount(0);
+  await form.getByRole("button", { name: "أرسل التعليق" }).click();
+  await expect(page.getByRole("button", { name: /اعرض الصورة pasted-\d{8}-\d{6}\.png/ })).toBeVisible();
+
+  // Pasted on the task's files: it joins them, named with the time.
+  const dropArea = files.getByText(/أو اسحب الملفات إلى هنا/);
+  await paste(dropArea, { picture: true });
   await expect(page.getByText(/أُرفق «pasted-\d{8}-\d{6}\.png»\./)).toBeVisible();
   await expect(files.getByRole("link", { name: /pasted-\d{8}-\d{6}\.png/ })).toBeVisible();
 
   // A file copied in the file explorer keeps its own name (its path comes as text next to it).
-  await paste(page.locator("body"), { files: [{ name: "العقد.pdf", type: "application/pdf" }], text: "C:\\Users\\me\\Desktop\\العقد.pdf" });
+  await paste(dropArea, { files: [{ name: "العقد.pdf", type: "application/pdf" }], text: "C:\\Users\\me\\Desktop\\العقد.pdf" });
   await expect(files.getByRole("link", { name: /العقد\.pdf/ })).toBeVisible();
 });
 
