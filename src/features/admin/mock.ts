@@ -13,7 +13,7 @@ import type { AdminApi } from "./api";
 import { deviceWords, ipMatches, parseUserAgent, searchText, shortSession } from "./audit-detail";
 import { ACTION_KIND, ACTION_WORDS } from "./audit-words";
 import { checkImportRows, IMPORT_LIMIT, roleFromText, teamFromText } from "./csv-import";
-import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canManageTeams, canDeleteUser, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem } from "./rules";
+import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canManageTeams, canDeleteUser, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem, MEMBER_JOBS } from "./rules";
 import { TEAM_JOBS } from "./health";
 import { teamMoves } from "./team-members";
 import { activeSessions, endSessionProblem, securitySummary, sessionsToEnd, type SessionRecord } from "./security";
@@ -193,10 +193,12 @@ export const adminMock: AdminApi = {
   },
 
   async updateUser(id, patch: UserPatch) {
-    // The monitor sends only { active }: stopping or restarting an account she may (canStopUser). The rest is the admin's.
+    // The monitor sends only { active }: stopping or restarting an account she may (canStopUser), or only { role }: one
+    // of the jobs given from a team's page (MEMBER_JOBS, 21 December 2026). The rest is the admin's.
     const actor = currentUser();
     const onlyActive = patch.active !== undefined && Object.keys(patch).every((k) => k === "active");
-    if (!canAdminister(actor) && !(actor.role === "monitor" && onlyActive)) admin();
+    const onlyJob = patch.role !== undefined && Object.keys(patch).every((k) => k === "role") && MEMBER_JOBS.includes(patch.role);
+    if (!canAdminister(actor) && !(actor.role === "monitor" && (onlyActive || onlyJob))) admin();
     const db = getDb();
     const user = db.users.find((u) => u.id === id && !u.deleted_at);
     if (!user) return fail(404, "NOT_FOUND", "لم يُعثر على المستخدم.", "User not found.");
