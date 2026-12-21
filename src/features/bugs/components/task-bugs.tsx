@@ -7,7 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ErrorBox, Skeleton } from "@/shared/ui";
+import { Button, ErrorBox } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { useBugsOn } from "../hooks/use-bugs-on";
 import { canReportBug, isOpen } from "../rules";
@@ -17,6 +17,7 @@ import { ReportBugDialog } from "./report-bug-dialog";
 /**
  * The bugs about one task, on the task's page (Yasser, 14 December 2026): the short list, and reporting a new bug
  * already tied to this task and its project. Nothing shows for someone who doesn't see bugs.
+ * With no bugs there is no box (TSK-1185, 21 December 2026): only the "Report a bug" button, for whoever may.
  */
 export function TaskBugs({ task, project }: { task: Task; project: Project }) {
   const user = useUser();
@@ -34,6 +35,23 @@ function TaskBugsSection({ task, project }: { task: Task; project: Project }) {
   const bugs = load.data?.[0] ?? [];
   const open = bugs.filter(isOpen).length;
 
+  const dialog = mayReport && <ReportBugDialog open={reporting} onClose={() => setReporting(false)} project={project} task={task} user={user} people={load.data?.[1] ?? []} />;
+  const reportButton = mayReport && (
+    <Button variant="secondary" size="sm" pill onClick={() => setReporting(true)}>
+      <Plus size={15} aria-hidden="true" />
+      {tr("سجّل مشكلة", "Report a bug")}
+    </Button>
+  );
+  // Still loading, or none: no empty box, only the button.
+  if (load.state.status !== "error" && (!load.data || bugs.length === 0)) {
+    return (
+      <>
+        {reportButton}
+        {dialog}
+      </>
+    );
+  }
+
   return (
     <section aria-labelledby="task-bugs-title" className="rounded-xl border border-line bg-card p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -41,23 +59,12 @@ function TaskBugsSection({ task, project }: { task: Task; project: Project }) {
           {tr("الأخطاء البرمجية", "Bugs")}
           {load.data && bugs.length > 0 && <span className="num ms-1.5 font-normal">({tr(`${num(open)} مفتوحة من ${num(bugs.length)}`, `${open} open of ${bugs.length}`)})</span>}
         </h2>
-        {mayReport && (
-          <Button variant="secondary" size="sm" pill onClick={() => setReporting(true)}>
-            <Plus size={15} aria-hidden="true" />
-            {tr("سجّل مشكلة", "Report a bug")}
-          </Button>
-        )}
+        {reportButton}
       </div>
-      {load.state.status === "loading" && <Skeleton className="h-14" />}
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
-      {load.data &&
-        (bugs.length === 0 ? (
-          <p className="text-sm text-faint">{tr("لا توجد مشكلات مسجّلة على هذه المهمة.", "No bugs reported on this task.")}</p>
-        ) : (
-          // Its own address key: the task page has other lists in pages.
-          <BugRows bugs={bugs} people={load.data[1]} param="bugs-page" />
-        ))}
-      {mayReport && <ReportBugDialog open={reporting} onClose={() => setReporting(false)} project={project} task={task} user={user} people={load.data?.[1] ?? []} />}
+      {/* Its own address key: the task page has other lists in pages. */}
+      {load.data && <BugRows bugs={bugs} people={load.data[1]} param="bugs-page" />}
+      {dialog}
     </section>
   );
 }

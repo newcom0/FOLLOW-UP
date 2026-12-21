@@ -8,6 +8,7 @@ import { cn, daysBetween } from "@/shared/lib/utils";
 import type { Task } from "../types";
 import { HelperFaces } from "./helper-faces";
 import { ColumnTime } from "./column-time";
+import { ReasonNote } from "./reason-note";
 import { TaskTimes } from "./task-times";
 
 interface CardProps {
@@ -61,16 +62,9 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
         <p className="rounded-md bg-accent-soft px-2 py-1 text-xs font-medium text-accent-ink">{tr("بانتظار اعتماد الإكمال", "Waiting for approval")}</p>
       )}
 
-      {task.blocked_reason && (
-        <p className="rounded-md bg-danger-soft px-2 py-1.5 text-xs leading-relaxed text-danger">
-          <b>{tr("سبب التوقف:", "Blocked:")}</b> {task.blocked_reason}
-        </p>
-      )}
-      {task.cancel_reason && tone === "cancelled" && (
-        <p className="rounded-md bg-danger-soft px-2 py-1.5 text-xs leading-relaxed text-danger">
-          <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> {task.cancel_reason}
-        </p>
-      )}
+      {/* Pressing the reason opens it whole (21 December 2026); the person who moved it here wrote it. */}
+      {task.blocked_reason && <ReasonNote kind="blocked" text={task.blocked_reason} code={task.code} by={mover} at={task.moved_at} inCard />}
+      {task.cancel_reason && tone === "cancelled" && <ReasonNote kind="cancelled" text={task.cancel_reason} code={task.code} by={mover} at={task.moved_at} inCard />}
 
       {task.subtasks_total > 0 && (
         <div className="flex items-center gap-2 text-xs text-muted">
