@@ -1,8 +1,8 @@
 // Makes the Apple emoji set in public/emoji-apple (Yasser, 17 December 2026: "apple emojis in this repo, use them",
 // about emoji-mart, which draws its "apple" set from the same pictures). The pictures are Apple's, from the npm
 // package emoji-datasource-apple (github.com/iamcal/emoji-data). Its code is MIT, but its README says Apple's images
-// are "not licensed for commercial usage": Yasser was told and chose them anyway. Each person can still pick Fluent's
-// flat or 3D set in Appearance (shared/lib/emoji-style.ts).
+// are "not licensed for commercial usage": Yasser was told and chose them anyway. Since 21 December 2026 they are the only
+// set (the Fluent flat and 3D sets and the choice in the account menu were removed).
 //
 // Each picture is saved as public/emoji-apple/<code>.webp, where <code> is the emoji's code points in hex joined by "-",
 // without the invisible FE0F (the key src/shared/ui/emoji-text.tsx makes). The package has 64 by 64 pictures only, so
