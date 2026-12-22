@@ -47,6 +47,7 @@ const CHECKS: Record<string, () => boolean> = {
   canDeleteUser: () => admin.canDeleteUser(ceo, { id: 8, role: "admin", active: false }),
   canManageTeams: () => admin.canManageTeams(ceo),
   canChangeMemberJob: () => admin.canChangeMemberJob(ceo, someone),
+  canChangeAccount: () => admin.canChangeAccount(ceo, { role: "ceo" }),
   // advanced settings (the CEO only)
   canUseAdvancedSettings: () => advanced.canUseAdvancedSettings(ceo),
   canEditRoles: () => advanced.canEditRoles(ceo),

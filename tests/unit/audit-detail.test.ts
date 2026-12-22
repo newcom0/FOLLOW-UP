@@ -142,7 +142,7 @@ describe("Copy details", () => {
         "Device: Firefox 132 on Ubuntu",
         "Session: s_abc",
         "Request: req_1",
-        "  Role: Employee → Team leader",
+        "  Role: Developer → Team leader",
       ]),
     );
   });
@@ -244,7 +244,9 @@ describe("GET /audit (search, kind and address filters) and GET /audit/:id", () 
     as(8);
     expect((await api.auditEntry(one.id)).id).toBe(one.id);
     expect((await fails(api.auditEntry(99999)))?.status).toBe(404);
-    for (const id of [2, 3, 4, 5]) {
+    as(3); // the monitor has the admin's rights (21 December 2026)
+    expect((await api.auditEntry(one.id)).id).toBe(one.id);
+    for (const id of [2, 4, 5]) {
       as(id);
       expect((await fails(api.auditEntry(one.id)))?.status).toBe(403);
     }

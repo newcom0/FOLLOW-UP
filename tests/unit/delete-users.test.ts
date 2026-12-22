@@ -36,7 +36,8 @@ describe("deleting accounts", () => {
     const monitor = { id: 3, role: "monitor" as const };
     expect(canDeleteUser(monitor, { id: 7, role: "employee", active: false })).toBe(true);
     expect(canDeleteUser(monitor, { id: 7, role: "employee", active: true })).toBe(false); // stop first
-    expect(canDeleteUser(monitor, { id: 8, role: "admin", active: false })).toBe(false); // not the system admin
+    expect(canDeleteUser(monitor, { id: 8, role: "admin", active: false })).toBe(true); // the admin's rights (21 December 2026)
+    expect(canDeleteUser(monitor, { id: 1, role: "ceo", active: false })).toBe(false); // never the CEO
     expect(canDeleteUser({ id: 8, role: "admin" }, { id: 8, role: "admin", active: false })).toBe(false);
     expect(canDeleteUser({ id: 5, role: "employee" }, { id: 7, role: "employee", active: false })).toBe(false);
   });

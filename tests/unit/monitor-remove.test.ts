@@ -33,13 +33,13 @@ beforeEach(() => {
 
 describe("canStopUser", () => {
   const monitor = { id: 3, role: "monitor" as const };
-  it("the monitor: every job she can give, not the CEO, not the admin, not herself", () => {
+  it("the monitor: anyone but the CEO and herself (the admin's rights, 21 December 2026)", () => {
     expect(canStopUser(monitor, { id: 5, role: "employee" })).toBe(true);
     expect(canStopUser(monitor, { id: 4, role: "lead" })).toBe(true);
     expect(canStopUser(monitor, { id: 2, role: "pm" })).toBe(true);
     expect(canStopUser(monitor, { id: 9, role: "monitor" })).toBe(true);
     expect(canStopUser(monitor, { id: 1, role: "ceo" })).toBe(false);
-    expect(canStopUser(monitor, { id: 8, role: "admin" })).toBe(false);
+    expect(canStopUser(monitor, { id: 8, role: "admin" })).toBe(true);
     expect(canStopUser(monitor, monitor)).toBe(false);
   });
   it("the admin and the CEO: anyone but themselves; other jobs: nobody", () => {
@@ -64,20 +64,19 @@ describe("the monitor removes and brings back", () => {
     expect((await authMock.login("employee@demo.test", DEMO_PASSWORD)).user.id).toBe(5);
   });
 
-  it("can't touch the CEO or the system admin (403), nor stop herself (409)", async () => {
+  it("can't touch the CEO (403), stop the last system admin (409) or herself (409)", async () => {
     as(3);
     expect((await fails(api.updateUser(1, { active: false })))?.status).toBe(403);
-    expect((await fails(api.updateUser(8, { active: false })))?.status).toBe(403);
+    expect((await fails(api.updateUser(8, { active: false })))?.status).toBe(409);
     expect((await fails(api.updateUser(3, { active: false })))?.status).toBe(409);
     expect(getDb().users.filter((u) => [1, 3, 8].includes(u.id)).every((u) => u.active)).toBe(true);
   });
 
-  it("only the on/off switch: changing anything else stays the admin's (403)", async () => {
+  it("changes accounts like the admin, but never the CEO's (403)", async () => {
     as(3);
-    expect((await fails(api.updateUser(5, { title: "x" })))?.status).toBe(403);
-    expect((await fails(api.updateUser(5, { active: false, role: "lead" })))?.status).toBe(403);
-    expect((await fails(api.updateUser(5, { unlock: true })))?.status).toBe(403);
-    expect(getDb().users.find((u) => u.id === 5)).toMatchObject({ active: true, role: "employee", title: "مطورة واجهات" });
+    expect((await api.updateUser(5, { title: "مطورة أولى" })).title).toBe("مطورة أولى");
+    expect((await fails(api.updateUser(1, { title: "x" })))?.status).toBe(403);
+    expect(getDb().users.find((u) => u.id === 1)?.title).not.toBe("x");
   });
 
   it("the same guards as the admin's: a PM who runs unfinished projects stays (409)", async () => {

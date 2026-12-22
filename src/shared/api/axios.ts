@@ -1,10 +1,11 @@
 import axios, { AxiosError, type AxiosResponse } from "axios";
 import { API_URL } from "../lib/config";
 import { currentLocale } from "../lib/boot";
+import { isViewer, viewerMay } from "../lib/access";
 import { clearSession, getSessionUser, getToken } from "../lib/session";
 import { isOwnBookkeeping, readOnlyPage, siteLiveNow } from "../lib/site";
 import { dataChanged } from "../lib/live";
-import { ApiError, NETWORK_ERROR, readOnlyPageError, type ErrorCode } from "./errors";
+import { ApiError, NETWORK_ERROR, readOnlyPageError, viewOnlyError, type ErrorCode } from "./errors";
 
 // Calls to these paths never get the login token.
 const PUBLIC_PATHS = ["/auth/login", "/auth/refresh", "/auth/reset-password"];
@@ -28,10 +29,12 @@ http.interceptors.request.use((config) => {
   const token = getToken();
   if (!isPublic && token) config.headers.Authorization = `Bearer ${token}`;
   config.headers["Accept-Language"] = currentLocale();
-  // A page the person's role may only read (TSK-1181): a change made from it is refused here, with the same answer
-  // as the server's, except their own bookkeeping (reading notifications and chats…).
+  // The view-only «موظف»: a change other than chat is refused here, with the server's answer (403 VIEW_ONLY).
   const method = (config.method ?? "get").toLowerCase();
   const user = getSessionUser();
+  if (!isPublic && user && isViewer(user) && method !== "get" && method !== "head" && !viewerMay(config.url ?? "")) throw viewOnlyError();
+  // And a page the person's role may only read (TSK-1181): a change made from it is refused here, with the same answer
+  // as the server's, except their own bookkeeping (reading notifications and chats…).
   if (!isPublic && user && method !== "get" && method !== "head" && typeof window !== "undefined" && !isOwnBookkeeping(config.url ?? "")) {
     if (readOnlyPage(siteLiveNow(), user, window.location.pathname)) throw readOnlyPageError();
   }
@@ -50,7 +53,7 @@ http.interceptors.response.use(
     return { ...res, data: body?.success ? body.data : body };
   },
   (err: AxiosError<Envelope> | ApiError) => {
-    // Refused before it left (the read-only page guard above).
+    // Refused before it left (the view-only and read-only page guards above).
     if (err instanceof ApiError) throw err;
     if (!err.response) throw new ApiError(NETWORK_ERROR, "", undefined, "NETWORK");
     const { status, data } = err.response;

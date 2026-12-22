@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { takesWork } from "@/shared/lib/access";
 import { roleName } from "@/shared/lib/site";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -27,7 +28,7 @@ export function MemberPicker({
   const searchId = useId();
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
   // The system admin manages accounts, not project work (the brief), so they are not offered.
-  const shown = people.filter((u) => u.active && u.role !== "admin" && matches(q, u.name, u.name_en, u.title));
+  const shown = people.filter((u) => u.active && takesWork(u) && matches(q, u.name, u.name_en, u.title));
   const toggle = (id: number) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
 
   return (

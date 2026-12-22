@@ -2,14 +2,17 @@
 // the pages (to show only what a person may do) and by the demo backend (to refuse the rest); docs/backend.md
 // section 14 lists them for the real server.
 import type { Role, User } from "@/shared/api/types";
-import { isCeo } from "@/shared/lib/access";
+import { hasAdminRights, isCeo } from "@/shared/lib/access";
 import type { Settings } from "./types";
 
 /** Every job, in the order the role picker shows them (their names are in shared/lib/access.ts, ROLES). */
-export const ROLE_KEYS: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "admin"];
+export const ROLE_KEYS: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "viewer", "admin"];
 
-/** Users, teams, settings, data health: the system admin (the brief). */
-export const canAdminister = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin";
+/**
+ * Users, teams, settings, data health: the system admin (the brief), and the monitor since 21 December 2026 (Yasser:
+ * "make the monitor see and do what the system admin sees and does"; hasAdminRights in shared/lib/access.ts).
+ */
+export const canAdminister = (user: Pick<User, "role">) => isCeo(user) || hasAdminRights(user);
 
 /**
  * Adding accounts and seeing the list of them: the admin, the CEO, and the monitor (the client, 24 November 2026: "add
@@ -18,8 +21,14 @@ export const canAdminister = (user: Pick<User, "role">) => isCeo(user) || user.r
  */
 export const canAddUsers = (user: Pick<User, "role">) => canAdminister(user) || user.role === "monitor";
 
-/** The jobs a person may give a new account: all of them for the admin and the CEO; the monitor every job but those two. */
-export const rolesToGive = (user: Pick<User, "role">): Role[] => (canAdminister(user) ? ROLE_KEYS : ROLE_KEYS.filter((r) => r !== "ceo" && r !== "admin"));
+/**
+ * Changing an account (its name, job, team, password…): whoever administers, but the monitor not the CEO's own account
+ * (21 December 2026).
+ */
+export const canChangeAccount = (actor: Pick<User, "role">, target: Pick<User, "role">) => canAdminister(actor) && !(actor.role === "monitor" && isCeo(target));
+
+/** The jobs a person may give: all of them for the admin and the CEO; the monitor every job but the CEO's (21 December 2026). */
+export const rolesToGive = (user: Pick<User, "role">): Role[] => (user.role === "monitor" ? ROLE_KEYS.filter((r) => r !== "ceo") : canAdminister(user) ? ROLE_KEYS : []);
 
 /**
  * Stopping an account (removing the person from the platform) and restarting it. The admin and the CEO: any account but
@@ -27,7 +36,7 @@ export const rolesToGive = (user: Pick<User, "role">): Role[] => (canAdminister(
  * the CEO, not the system admin, and not herself. Nothing is deleted: stopping blocks sign-in and keeps the history.
  */
 export const canStopUser = (actor: Pick<User, "id" | "role">, target: Pick<User, "id" | "role">) =>
-  actor.id !== target.id && (canAdminister(actor) || (actor.role === "monitor" && rolesToGive(actor).includes(target.role)));
+  actor.id !== target.id && canAdminister(actor) && !(actor.role === "monitor" && isCeo(target));
 
 /**
  * Deleting an account (the monitor, 15 December 2026: "able to delete users"): whoever may stop it, and only once it is
@@ -50,19 +59,19 @@ export const canManageTeams = (user: Pick<User, "role">) => canAdminister(user) 
  * member and make them team leader, department manager…, but never CEO). These jobs only: not the CEO's, not the
  * system admin's. Not their own job, and not the job of the CEO or a system admin.
  */
-export const MEMBER_JOBS: Role[] = ["pm", "monitor", "lead", "employee"];
+export const MEMBER_JOBS: Role[] = ["pm", "monitor", "lead", "employee", "viewer"];
 
 export const canChangeMemberJob = (actor: Pick<User, "id" | "role">, target: Pick<User, "id" | "role">) =>
   canManageTeams(actor) && actor.id !== target.id && !isCeo(target) && target.role !== "admin";
 
 /** The audit log: the admin and the CEO. Read only; nobody can change or remove a line (the brief). */
-export const canSeeAudit = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin";
+export const canSeeAudit = (user: Pick<User, "role">) => canAdminister(user);
 
 /**
  * Sign-in sessions (who is signed in, from where, on what device) and ending them: the admin and the CEO. Sessions are
  * personal data like the audit log's addresses (docs/backend.md section 14).
  */
-export const canManageSessions = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin";
+export const canManageSessions = (user: Pick<User, "role">) => canAdminister(user);
 
 /** How many related lines `GET /audit/:id` sends (the same person that day; the same subject). */
 export const RELATED_LIMIT = 20;

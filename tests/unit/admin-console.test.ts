@@ -97,6 +97,12 @@ describe("checking import rows", () => {
     expect(roleFromText("PM")).toBe("pm");
     expect(roleFromText("مدير القسم")).toBe("pm");
     expect(roleFromText("boss")).toBeNull();
+    // 21 December 2026: the old employee is «مطوّر» (the key "employee" stays it); «موظف» is the new view-only job.
+    expect(roleFromText("مطوّر")).toBe("employee");
+    expect(roleFromText("Developer")).toBe("employee");
+    expect(roleFromText("employee")).toBe("employee");
+    expect(roleFromText("موظف")).toBe("viewer");
+    expect(roleFromText("viewer")).toBe("viewer");
   });
 
   it("every problem of a row is listed, with its field", () => {
@@ -324,6 +330,10 @@ describe("structure and needs attention", () => {
     expect(s.idleLeads.map((x) => x.id)).toEqual([6]);
     expect(s.teams.find((t) => t.team.id === 1)?.members.map((x) => x.id)).toEqual([3]);
     expect(structureProblems(s)).toBe(5);
+  });
+
+  it("a view-only employee in no team is no problem to fix (they may be in a team, and need none)", () => {
+    expect(structureOf([...users, u(14, { role: "viewer" })], teams).noTeam.map((x) => x.id)).toEqual([5]);
   });
 
   it("needs attention: the urgent first, each linking to its fix; nothing when all is well", () => {

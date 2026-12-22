@@ -99,7 +99,7 @@ function seededOrigin(e: AuditEntry): Pick<AuditEntry, "ip" | "user_agent" | "se
 export function demoAccounts() {
   const users = seed().users;
   const firstOf = (role: User["role"]) => users.find((u) => u.role === role)!;
-  return (["ceo", "pm", "monitor", "lead", "employee", "admin"] as const).map(firstOf);
+  return (["ceo", "pm", "monitor", "lead", "employee", "viewer", "admin"] as const).map(firstOf);
 }
 
 export interface MockDb {
@@ -213,6 +213,8 @@ export function seed(now = new Date()): MockDb {
     { id: 6, name: "علي حسين", name_en: "Ali Hussein", email: "ali@demo.test", role: "employee", title: "مطور خوادم", team_id: 1, active: true },
     { id: 7, name: "زينب فاضل", name_en: "Zainab Fadhil", email: "zainab@demo.test", role: "employee", title: "مختبِرة جودة", team_id: 1, active: true },
     { id: 8, name: "حسن رعد", name_en: "Hassan Raad", email: "admin@demo.test", role: "admin", title: "مسؤول النظام", active: true },
+    // The view-only «موظف» (21 December 2026): sees, chats, changes nothing.
+    { id: 9, name: "نور جاسم", name_en: "Noor Jasim", email: "viewer@demo.test", role: "viewer", title: "موظفة إدارية", active: true },
   ];
   // The demo's people have all been here a long time (their first week is long past).
   for (const u of users) u.created_at = `${d(-200)}T06:00:00.000Z`;
@@ -232,6 +234,7 @@ export function seed(now = new Date()): MockDb {
     6: bornOn(d(60), 31),
     7: "1998-01-03",
     8: bornOn(d(200), 36),
+    9: bornOn(d(250), 27),
   };
   for (const u of users) u.birth_date = BIRTH[u.id];
 
@@ -735,6 +738,7 @@ export function seed(now = new Date()): MockDb {
     [6, UA.firefoxUbuntu, demoIp(6), 7 * H, 40],
     [7, UA.chromeWin, demoIp(7), 6 * D, 4 * D],
     [8, UA.firefoxUbuntu, demoIp(8), 3 * H, 1],
+    [9, UA.edgeWin, demoIp(9), 2 * H, 9],
   ];
   const sessions: SessionRecord[] = signedIn.map(([user_id, user_agent, ip, started, seen], i) => ({
     id: `s_${hashHex(`session-${user_id}-${i}`, 16)}`, user_id, ip, user_agent, started_at: minutesAgo(started), last_seen_at: minutesAgo(seen),

@@ -7,7 +7,7 @@ import { notify } from "@/mock/notify";
 import { requireAction, roleMay } from "@/mock/site";
 import { ApiError } from "@/shared/api/errors";
 import type { Team, User } from "@/shared/api/types";
-import { canSeeProject, isCeo } from "@/shared/lib/access";
+import { canSeeProject, isCeo, takesWork } from "@/shared/lib/access";
 import { currentLocale } from "@/shared/lib/boot";
 import { today } from "@/shared/lib/utils";
 import type { RatingsApi } from "./api";
@@ -193,7 +193,7 @@ export const ratingsMock: RatingsApi = {
     const user = currentUser();
     const db = getDb();
     const rows = db.users
-      .filter((u) => u.active && canSeePersonRatings(user, u, db.projects) && u.role !== "ceo" && u.role !== "admin")
+      .filter((u) => u.active && canSeePersonRatings(user, u, db.projects) && u.role !== "ceo" && takesWork(u))
       .map((u) => ({
         user_id: u.id,
         ratings: summarize(visibleRatings(user, { type: "person", id: u.id }), new Date()),

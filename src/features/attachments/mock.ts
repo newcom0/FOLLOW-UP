@@ -124,7 +124,7 @@ export const attachmentsMock: AttachmentsApi = {
     };
     db.attachments.push(attachment);
     log(owner, user.id, "attachment_added", attachment.name);
-    commit();
+    commit({ chat: owner.type === "message" });
     return wait(attachment);
   },
 
@@ -140,7 +140,7 @@ export const attachmentsMock: AttachmentsApi = {
     }
     db.attachments = db.attachments.filter((x) => x.id !== id);
     log(owner, user.id, "attachment_removed", a.name);
-    commit();
+    commit({ chat: owner.type === "message" });
     return wait(undefined);
   },
 };
@@ -190,6 +190,6 @@ async function addVoice(user: User, owner: AttachmentOwner, file: File, voice: V
     voice: { duration_s: Math.round(voice.duration_s * 10) / 10, peaks: [...voice.peaks] },
   };
   db.attachments.push(attachment);
-  commit();
+  commit({ chat: owner.type === "message" }); // a voice message is chat
   return attachment;
 }

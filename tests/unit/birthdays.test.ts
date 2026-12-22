@@ -140,13 +140,14 @@ describe("the privacy rule: the year only for the person, the admin and the CEO"
     expect(canSeeBirthDate({ id: 5, role: "employee" }, sara)).toBe(true);
     expect(canSeeBirthDate({ id: 8, role: "admin" }, sara)).toBe(true);
     expect(canSeeBirthDate({ id: 1, role: "ceo" }, sara)).toBe(true);
-    for (const role of ["pm", "monitor", "lead", "employee"] as const) expect(canSeeBirthDate({ id: 2, role }, sara)).toBe(false);
+    expect(canSeeBirthDate({ id: 3, role: "monitor" }, sara)).toBe(true); // the admin's rights, 21 December 2026
+    for (const role of ["pm", "lead", "employee"] as const) expect(canSeeBirthDate({ id: 2, role }, sara)).toBe(false);
 
     const colleague = birthdayView({ id: 6, role: "employee" }, sara);
     expect(colleague.birth_date).toBeUndefined();
     expect(colleague.birthday).toBe("11-22");
     expect(JSON.stringify(colleague)).not.toContain("1998");
-    expect(birthdayView({ id: 3, role: "monitor" }, sara).birth_date).toBeUndefined();
+    expect(birthdayView({ id: 2, role: "pm" }, sara).birth_date).toBeUndefined();
     expect(birthdayView({ id: 5, role: "employee" }, sara)).toMatchObject({ birth_date: "1998-11-22", birthday: "11-22" });
     expect(birthdayView({ id: 1, role: "ceo" }, sara)).toMatchObject({ birth_date: "1998-11-22" });
     expect(birthdayView({ id: 6, role: "employee" }, person(7)).birthday).toBeUndefined();
@@ -162,9 +163,9 @@ describe("the privacy rule: the year only for the person, the admin and the CEO"
     const others = JSON.stringify(seen.filter((u) => u.id !== 6));
     for (const y of years) expect(others).not.toContain(`${y}-`);
     expect((await authMock.me()).birth_date).toBe(getDb().users.find((u) => u.id === 6)!.birth_date);
-    as(3); // monitoring: reminded of birthdays, but still no years
-    expect((await authMock.users()).filter((u) => u.birth_date).map((u) => u.id)).toEqual([3]);
-    for (const id of [8, 1]) {
+    as(2); // a manager: the days, never the years
+    expect((await authMock.users()).filter((u) => u.birth_date).map((u) => u.id)).toEqual([2]);
+    for (const id of [8, 3, 1]) {
       as(id);
       expect((await authMock.users()).every((u) => u.birth_date)).toBe(true);
     }
@@ -209,15 +210,15 @@ describe("the demo makes the reminders", () => {
     const db = getDb();
     db.users.find((u) => u.id === 4)!.active = false;
     db.users.find((u) => u.id === 3)!.birth_date = db.users.find((u) => u.id === 5)!.birth_date;
-    db.users.push({ id: 9, name: "رنا", email: "rana@demo.test", role: "monitor", title: "", active: true, birth_date: "1990-01-01" });
+    db.users.push({ id: 10, name: "رنا", email: "rana@demo.test", role: "monitor", title: "", active: true, birth_date: "1990-01-01" });
     as(3);
     await notificationsMock.notifications();
     expect(birthdaysOf(3)).toEqual(["birthday_today:5"]);
     // The other monitor hears about both of today's birthdays (Sara and Huda).
-    as(9);
+    as(10);
     await notificationsMock.savePrefs({ birthday_soon: false });
     await notificationsMock.notifications();
-    expect(birthdaysOf(9)).toEqual(["birthday_today:3", "birthday_today:5"]);
+    expect(birthdaysOf(10)).toEqual(["birthday_today:3", "birthday_today:5"]);
     await notificationsMock.savePrefs({ birthday_today: false });
     // The CEO unticks her own job for both kinds in the notification table.
     db.advanced = { notify: { birthday_soon: ["monitor"], birthday_today: ["monitor"] } as never };

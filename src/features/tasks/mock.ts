@@ -8,7 +8,7 @@ import { currentUser, fail, invalid, nowIso, projectFor, wait } from "@/mock/hel
 import { aboutProject, aboutTask, notify, notifyWatchers } from "@/mock/notify";
 import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
-import { canSeeProject } from "@/shared/lib/access";
+import { canSeeProject, takesWork } from "@/shared/lib/access";
 import type { TasksApi } from "./api";
 import { canAddTasks, canApprove, canBringIntoProject, canComment, canEditSubtasks, canEditTask, canManageEpics, canManageTasks, cleanHelpers, defaultStart, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, stepsClosed, waitingOn } from "./rules";
 import type { Epic, EpicInput, EpicPatch, Subtask, Task, TaskEvent, TaskPatch } from "./types";
@@ -56,7 +56,7 @@ function checkFields(project: Project, f: Partial<TaskPatch> & { title?: string 
   // not project work). Someone outside the project joins it when the task is saved (joinProject).
   if (f.assignee_id !== undefined && f.assignee_id !== null) {
     const person = data().users.find((u) => u.id === f.assignee_id);
-    if (!person || !person.active || person.role === "admin") invalid("assignee_id", "لا يمكن إسناد المهمة إلى هذا الشخص.", "The task can't be given to this person.");
+    if (!person || !person.active || !takesWork(person)) invalid("assignee_id", "لا يمكن إسناد المهمة إلى هذا الشخص.", "The task can't be given to this person.");
   }
   // The participants: the same people may be chosen as for the main person, at most LIMITS.helpers.
   if (f.helper_ids !== undefined) {
@@ -65,7 +65,7 @@ function checkFields(project: Project, f: Partial<TaskPatch> & { title?: string 
     if (ids.length > LIMITS.helpers) invalid("helper_ids", `لا يزيد المشاركون على ${LIMITS.helpers}.`, `At most ${LIMITS.helpers} participants.`);
     for (const id of ids) {
       const person = data().users.find((u) => u.id === id);
-      if (!person || !person.active || person.role === "admin") invalid("helper_ids", "لا يمكن إشراك أحد هؤلاء في المهمة.", "One of these people can't take part in the task.");
+      if (!person || !person.active || !takesWork(person)) invalid("helper_ids", "لا يمكن إشراك أحد هؤلاء في المهمة.", "One of these people can't take part in the task.");
     }
   }
   if (f.due && f.start && f.due < f.start) invalid("due", "موعد التسليم قبل تاريخ البدء.", "The due date is before the start date.");

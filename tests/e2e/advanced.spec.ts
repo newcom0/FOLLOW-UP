@@ -84,7 +84,7 @@ test("the banner shows on top of the pages for the chosen job only", async ({ pa
   await page.goto("/advanced?s=announce");
   await page.getByRole("switch", { name: "الإعلان" }).click();
   await page.getByLabel("نص الإعلان", { exact: true }).fill("اجتماع عام يوم الأحد الساعة العاشرة");
-  await page.getByRole("group", { name: "لمن يظهر الإعلان" }).getByRole("button", { name: "موظف", exact: true }).click();
+  await page.getByRole("group", { name: "لمن يظهر الإعلان" }).getByRole("button", { name: "مطوّر", exact: true }).click();
   await saveBar(page).getByRole("button", { name: "حفظ" }).click();
   await expect(page.getByText("حُفظت الإعدادات، وتسري على الجميع الآن.")).toBeVisible();
 

@@ -119,27 +119,28 @@ test("a new account can't be saved without a password; the admin makes one, and 
   await expect(page.getByRole("button", { name: /حسابي: رنا علي/ })).toBeVisible();
 });
 
-test("the monitor adds a new account from Users: any job but the CEO and the system admin; she can't open those two or herself", async ({ page }) => {
+test("the monitor has the system admin's rights (21 December 2026): she adds any job but the CEO's, opens every account but the CEO's", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
-  // From her account menu (the top bar is full).
+  // From her account menu (the top bar is full): the administration page and the audit log too.
   await page.getByRole("button", { name: /حسابي/ }).click();
+  await expect(page.getByRole("menuitem", { name: "إدارة النظام" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "سجل العمليات" })).toBeVisible();
   await page.getByRole("menuitem", { name: "المستخدمون" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "المستخدمون" })).toBeVisible();
 
-  // She opens the rows she may remove (not the CEO, not the system admin, not herself); changing them stays the admin's.
+  // Every row opens the admin's window, the system admin's too; the CEO's account is not hers to change.
   const list = page.getByRole("list", { name: "المستخدمون" });
-  await expect(list.getByRole("button", { name: "إزالة سارة علي من المنصة" })).toBeVisible();
-  for (const name of ["مريم العبيدي", "حسن رعد", "هدى ناصر"]) {
-    await expect(list.getByText(name)).toBeVisible();
-    await expect(list.getByRole("button", { name: new RegExp(name) })).toHaveCount(0);
-  }
+  await expect(list.getByRole("button", { name: /سارة علي/ })).toBeVisible();
+  await expect(list.getByRole("button", { name: /حسن رعد/ })).toBeVisible();
+  await expect(list.getByText("مريم العبيدي")).toBeVisible();
+  await expect(list.getByRole("button", { name: /مريم العبيدي/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "مستخدم جديد" }).click();
   const dialog = page.getByRole("dialog", { name: "مستخدم جديد" });
   const roles = dialog.getByLabel("الدور");
   await expect(roles.locator("option", { hasText: "المدير التنفيذي" })).toHaveCount(0);
-  await expect(roles.locator("option", { hasText: "مسؤول النظام" })).toHaveCount(0);
+  await expect(roles.locator("option", { hasText: "مسؤول النظام" })).toHaveCount(1);
   await dialog.getByLabel("الاسم", { exact: true }).fill("نادية سالم");
   await dialog.getByLabel("البريد الإلكتروني").fill("nadia@demo.test");
   await roles.selectOption({ label: "قائد الفريق" });
@@ -149,38 +150,24 @@ test("the monitor adds a new account from Users: any job but the CEO and the sys
   await expect(list.getByText("نادية سالم")).toBeVisible();
 });
 
-test("the monitor removes an employee from the platform (the row shows her stopped) and brings her back", async ({ page }) => {
+test("the monitor stops Zainab, starts her again, stops her and deletes the account, the way the admin does", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
-  await page.goto("/users");
+  await page.goto("/admin");
   const list = page.getByRole("list", { name: "المستخدمون" });
-  // The whole row opens the window; it asks first and says nothing is deleted.
-  await list.getByRole("button", { name: "إزالة زينب فاضل من المنصة" }).click();
-  const dialog = page.getByRole("dialog", { name: "إزالة زينب فاضل من المنصة؟" });
-  await expect(dialog.getByText(/لا يُحذف شيء/)).toBeVisible();
-  await dialog.getByRole("button", { name: "أزله من المنصة" }).click();
-  await expect(page.getByText("أُزيل زينب فاضل من المنصة.")).toBeVisible();
-  const row = list.getByRole("button", { name: "إعادة زينب فاضل إلى المنصة" });
-  await expect(row.getByText("موقوف")).toBeVisible();
+  await list.getByRole("button", { name: /زينب فاضل/ }).click();
+  await page.getByRole("dialog", { name: /تعديل زينب فاضل/ }).getByRole("button", { name: "أوقف الحساب" }).click();
+  await expect(list.getByRole("button", { name: /زينب فاضل/ }).getByText("موقوف")).toBeVisible();
 
-  // Bring her back.
-  await row.click();
-  await page.getByRole("dialog", { name: "إعادة زينب فاضل إلى المنصة؟" }).getByRole("button", { name: "أعده إلى المنصة" }).click();
-  await expect(page.getByText("عاد زينب فاضل إلى المنصة.")).toBeVisible();
-  await expect(list.getByRole("button", { name: "إزالة زينب فاضل من المنصة" })).toBeVisible();
-});
+  await list.getByRole("button", { name: /زينب فاضل/ }).click();
+  await page.getByRole("dialog", { name: /تعديل زينب فاضل/ }).getByRole("button", { name: "أعد تفعيل الحساب" }).click();
+  await expect(list.getByRole("button", { name: /زينب فاضل/ }).getByText("موقوف")).toHaveCount(0);
 
-test("the monitor stops Zainab, then deletes her account after one more question; she is gone from the list (15 December 2026)", async ({ page }) => {
-  test.setTimeout(60_000);
-  await signInAs(page, /هدى ناصر/);
-  await page.goto("/users");
-  const list = page.getByRole("list", { name: "المستخدمون" });
-  await list.getByRole("button", { name: "إزالة زينب فاضل من المنصة" }).click();
-  await page.getByRole("dialog", { name: "إزالة زينب فاضل من المنصة؟" }).getByRole("button", { name: "أزله من المنصة" }).click();
-  await expect(page.getByText("أُزيل زينب فاضل من المنصة.")).toBeVisible();
-
-  await list.getByRole("button", { name: "إعادة زينب فاضل إلى المنصة" }).click();
-  await page.getByRole("dialog", { name: "إعادة زينب فاضل إلى المنصة؟" }).getByRole("button", { name: "احذف الحساب" }).click();
+  await list.getByRole("button", { name: /زينب فاضل/ }).click();
+  await page.getByRole("dialog", { name: /تعديل زينب فاضل/ }).getByRole("button", { name: "أوقف الحساب" }).click();
+  await expect(list.getByRole("button", { name: /زينب فاضل/ }).getByText("موقوف")).toBeVisible();
+  await list.getByRole("button", { name: /زينب فاضل/ }).click();
+  await page.getByRole("dialog", { name: /تعديل زينب فاضل/ }).getByRole("button", { name: "احذف الحساب" }).click();
   const sure = page.getByRole("dialog", { name: "حذف حساب زينب فاضل نهائياً؟" });
   await expect(sure.getByText(/لا يمكن إعادته/)).toBeVisible();
   await sure.getByRole("button", { name: "نعم، احذفه" }).click();

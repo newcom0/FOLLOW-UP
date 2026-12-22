@@ -1,6 +1,6 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { activeNavKey, navFor } from "@/shared/lib/access";
+import { activeNavKey, inAccountMenu, navFor } from "@/shared/lib/access";
 import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
 import { takeMapFirst } from "@/shared/lib/map-first";
@@ -62,7 +62,7 @@ export function AppFrame({
   const active = activeNavKey(path);
   const pages = useMemo(() => {
     const off = hidden.split(",");
-    return navFor(user.role).filter((n) => !off.includes(n.key) && !n.inAccountMenu && !n.insideProjects);
+    return navFor(user.role).filter((n) => !off.includes(n.key) && !inAccountMenu(n, user.role) && !n.insideProjects);
   }, [user.role, hidden]);
   const items = useMemo(() => galaxyTree(pages, tr, BRAND), [pages, tr]);
   // The map covers the screen: the page under it keeps its place but does not scroll.

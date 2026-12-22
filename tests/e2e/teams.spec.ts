@@ -113,10 +113,10 @@ test("the admin changes teams but has no trial box; the trial teams page is gone
 test("the monitor opens a team and changes a member's job (never to CEO); others see the job only (21 December 2026)", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/teams/1");
-  const job = page.getByRole("button", { name: /غيّر وظيفة سارة علي \(الآن: موظف\)/ });
+  const job = page.getByRole("button", { name: /غيّر وظيفة سارة علي \(الآن: مطوّر\)/ });
   await job.click();
   const menu = page.getByRole("menu", { name: "وظيفة سارة علي" });
-  await expect(menu.getByRole("menuitemradio", { name: "موظف" })).toBeDisabled();
+  await expect(menu.getByRole("menuitemradio", { name: "مطوّر" })).toBeDisabled();
   await expect(menu.getByRole("menuitemradio", { name: "المدير التنفيذي" })).toHaveCount(0);
   await expect(menu.getByRole("menuitemradio", { name: "مسؤول النظام" })).toHaveCount(0);
   await menu.getByRole("menuitemradio", { name: "قائد الفريق" }).click();

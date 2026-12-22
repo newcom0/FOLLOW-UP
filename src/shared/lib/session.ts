@@ -64,7 +64,7 @@ export function getToken(): string | null {
   return read()?.token ?? null;
 }
 
-/** The signed-in person, outside React (the read-only page guard of shared/api/axios.ts). */
+/** The signed-in person, outside React (the view-only and read-only page guards of shared/api/axios.ts). */
 export function getSessionUser(): User | null {
   return read()?.user ?? null;
 }

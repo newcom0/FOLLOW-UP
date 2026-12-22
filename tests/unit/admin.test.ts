@@ -76,20 +76,18 @@ describe("users", () => {
 });
 
 describe("changing a member's job from a team's page (21 December 2026)", () => {
-  it("the monitor gives any job but CEO and admin; not to the CEO, an admin or herself; only the job", async () => {
+  it("the monitor gives any job but the CEO's; not to the CEO or herself", async () => {
     const { canChangeMemberJob, MEMBER_JOBS } = await import("@/features/admin/rules");
     expect(MEMBER_JOBS).not.toContain("ceo");
     expect(MEMBER_JOBS).not.toContain("admin");
     as(3);
     expect((await api.updateUser(5, { role: "lead" })).role).toBe("lead");
     expect(getDb().users.find((u) => u.id === 5)!.role).toBe("lead");
-    // Never CEO or admin, and nothing but the job.
-    expect((await fails(api.updateUser(6, { role: "ceo" })))?.status).toBe(403);
-    expect((await fails(api.updateUser(6, { role: "admin" })))?.status).toBe(403);
-    expect((await fails(api.updateUser(6, { role: "lead", name: "x" })))?.status).toBe(403);
-    // Not the CEO's job, the admin's or her own.
+    // Never CEO (she has the admin's other rights since 21 December 2026: monitor-admin-rights.test.ts).
+    expect((await fails(api.updateUser(6, { role: "ceo" })))?.errors).toHaveProperty("role");
+    // Not the CEO's job, the last admin's (409, as for the admin) or her own.
     expect((await fails(api.updateUser(1, { role: "employee" })))?.status).toBe(403);
-    expect((await fails(api.updateUser(8, { role: "employee" })))?.status).toBe(403);
+    expect((await fails(api.updateUser(8, { role: "employee" })))?.status).toBe(409);
     expect((await fails(api.updateUser(3, { role: "lead" })))?.status).toBe(409);
     // The page's rule says the same.
     const monitor = getDb().users.find((u) => u.id === 3)!;
@@ -244,9 +242,9 @@ describe("the top of the admin page: the counting", () => {
     await api.updateUser(7, { active: false });
     await api.createTeam({ name: "فريق الجودة" });
     const o = adminOverview(await api.users(), await api.teams(), await api.audit({}));
-    expect(o.accounts).toMatchObject({ total: 8, added: 0 });
-    expect(o.active).toMatchObject({ total: 7, stopped: 1, locked: 0 });
-    expect(o.active.trend.slice(-2)).toEqual([8, 7]);
+    expect(o.accounts).toMatchObject({ total: 9, added: 0 });
+    expect(o.active).toMatchObject({ total: 8, stopped: 1, locked: 0 });
+    expect(o.active.trend.slice(-2)).toEqual([9, 8]);
     expect(o.teams).toMatchObject({ total: 2, added: 1 });
     expect(o.teams.trend.slice(-2)).toEqual([1, 2]);
     expect(o.perDay.at(-1)).toBe(2);

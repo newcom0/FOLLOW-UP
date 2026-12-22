@@ -334,7 +334,7 @@ export const chatMock: ChatApi = {
     db.chat_reads.push({ chat: key, user_id: user.id, last_id: message.id });
     // The brief: a person called by name gets a direct notification.
     notify(mentions, "chat_mention", { actor_id: user.id, chat_key: key, data: { note: body.slice(0, 120) } });
-    commit();
+    commit({ chat: true });
     return wait(withFiles(message));
   },
 
@@ -365,7 +365,7 @@ export const chatMock: ChatApi = {
     if (!direct) {
       direct = { id: ++db.seq.direct, member_ids: [user.id, userId] };
       db.directs.push(direct);
-      commit();
+      commit({ chat: true });
     }
     return wait(conversation(chatKey("direct", direct.id), user.id));
   },
@@ -381,7 +381,7 @@ export const chatMock: ChatApi = {
     const db = getDb();
     const group = { id: ++db.seq.group, name, created_by: user.id, member_ids: [user.id, ...others], created_at: nowIso() };
     db.groups.push(group);
-    commit();
+    commit({ chat: true });
     return wait(conversation(chatKey("group", group.id), user.id));
   },
 
@@ -394,7 +394,7 @@ export const chatMock: ChatApi = {
     const others = change.member_ids === undefined ? undefined : checkPeople(change.member_ids, group.created_by);
     group.name = name;
     if (others) group.member_ids = [group.created_by, ...others];
-    commit();
+    commit({ chat: true });
     return wait(conversation(key, user.id));
   },
 
@@ -418,7 +418,7 @@ export const chatMock: ChatApi = {
       else rest.push({ emoji, user_ids: [user.id] });
     }
     m.reactions = rest.length ? rest : undefined;
-    commit();
+    commit({ chat: true });
     return wait(withFiles(m));
   },
 
@@ -452,7 +452,7 @@ export const chatMock: ChatApi = {
     const db = getDb();
     Object.assign(m, { body: "", mentions: [], reactions: undefined, deleted: true });
     db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && a.owner_id === m.id));
-    commit();
+    commit({ chat: true });
     return wait(withFiles(m));
   },
 
@@ -466,7 +466,7 @@ export const chatMock: ChatApi = {
     if (!text) return invalid("body", "اكتب نص الرسالة.", "Write the message.");
     if (text.length > L.body) return invalid("body", "الرسالة أطول من المسموح.", "The message is too long.");
     Object.assign(m, { body: text, edited_at: nowIso() });
-    commit();
+    commit({ chat: true });
     return wait(withFiles(m));
   },
 
@@ -523,7 +523,7 @@ export const chatMock: ChatApi = {
     const db = getDb();
     const attachment = { id: ++db.seq.attachment, owner_type: "message" as const, owner_id: m.id, name: `${gif.title}.gif`, size: gif.preview_url.length, mime: "image/gif", url: gif.preview_url, uploaded_by: user.id, at: nowIso() };
     db.attachments.push(attachment);
-    commit();
+    commit({ chat: true });
     return wait(attachment);
   },
 
@@ -546,7 +546,7 @@ export const chatMock: ChatApi = {
     // If the manager leaves, the next member manages the group, so it is never left with nobody to change it.
     if (group.created_by === user.id && group.member_ids.length) group.created_by = group.member_ids[0];
     db.chat_reads = db.chat_reads.filter((r) => !(r.chat === key && r.user_id === user.id));
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -571,7 +571,7 @@ export const chatMock: ChatApi = {
     const category = { id: ++db.seq.category, server_id: server.id, name: msg("القنوات النصية", "Text channels"), position: 0 };
     db.server_categories.push(category);
     db.channels.push({ id: ++db.seq.channel, server_id: server.id, category_id: category.id, name: msg("عام", "general"), kind: "text", private: false, member_ids: [], position: 0, created_at: nowIso() });
-    commit();
+    commit({ chat: true });
     return wait(serverView(server, user));
   },
 
@@ -606,7 +606,7 @@ export const chatMock: ChatApi = {
     }
     if (server.name !== before.name || server.banner !== before.banner || change.rules !== undefined || change.everyone !== undefined) log(server, user, "server_updated");
     if (server.access !== before.access) log(server, user, "access_changed", { target: server.access });
-    commit();
+    commit({ chat: true });
     return wait(serverView(server, user));
   },
 
@@ -623,7 +623,7 @@ export const chatMock: ChatApi = {
       server.icon_url = `data:${picture.type || "image/webp"};base64,${btoa(bin)}`;
     }
     log(server, user, "icon_changed");
-    commit();
+    commit({ chat: true });
     return wait(serverView(server, user));
   },
 
@@ -645,7 +645,7 @@ export const chatMock: ChatApi = {
     db.server_emoji = db.server_emoji.filter((e) => e.server_id !== server.id);
     db.server_audit = db.server_audit.filter((r) => r.server_id !== server.id);
     db.servers = db.servers.filter((x) => x.id !== server.id);
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -660,7 +660,7 @@ export const chatMock: ChatApi = {
       addToServer(server, uid);
       log(server, user, "member_added", { user_id: uid });
     }
-    commit();
+    commit({ chat: true });
     return wait(serverView(server, user));
   },
 
@@ -671,7 +671,7 @@ export const chatMock: ChatApi = {
     if (!server.member_ids.includes(user.id)) return fail(422, "VALIDATION", "لست عضواً في هذا الخادم.", "You aren't a member of this server.");
     removeFromServer(server, user.id);
     log(server, user, "member_left", { user_id: user.id });
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -683,7 +683,7 @@ export const chatMock: ChatApi = {
     const category = { id: ++db.seq.category, server_id: server.id, name: checkServerName("name", name, S.category), position };
     db.server_categories.push(category);
     log(server, user, "category_created", { target: category.name });
-    commit();
+    commit({ chat: true });
     return wait({ id: category.id, name: category.name });
   },
 
@@ -694,7 +694,7 @@ export const chatMock: ChatApi = {
     const server = managedServer(user, category.server_id, "manage_channels");
     category.name = checkServerName("name", name, S.category);
     log(server, user, "category_updated", { target: category.name });
-    commit();
+    commit({ chat: true });
     return wait({ id: category.id, name: category.name });
   },
 
@@ -707,7 +707,7 @@ export const chatMock: ChatApi = {
     // Its channels stay, above the categories.
     db.channels.filter((c) => c.category_id === category.id).forEach((c) => (c.category_id = null));
     db.server_categories = db.server_categories.filter((c) => c.id !== category.id);
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -731,7 +731,7 @@ export const chatMock: ChatApi = {
     };
     db.channels.push(channel);
     log(server, user, "channel_created", { target: `#${channel.name}` });
-    commit();
+    commit({ chat: true });
     return wait(channelView(channel, user.id));
   },
 
@@ -751,7 +751,7 @@ export const chatMock: ChatApi = {
     if (change.private !== undefined) channel.private = change.private;
     if (change.member_ids !== undefined || change.private !== undefined) channel.member_ids = channel.private ? keepServerPeople(server, change.member_ids ?? channel.member_ids) : [];
     log(server, user, "channel_updated", { target: `#${channel.name}` });
-    commit();
+    commit({ chat: true });
     return wait(channelView(channel, user.id));
   },
 
@@ -766,7 +766,7 @@ export const chatMock: ChatApi = {
     db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && gone.has(a.owner_id)));
     db.chat_reads = db.chat_reads.filter((r) => r.chat !== key);
     db.channels = db.channels.filter((c) => c.id !== channel.id);
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -788,7 +788,7 @@ export const chatMock: ChatApi = {
     const row = { id: ++db.seq.emoji, server_id: server.id, name, url: `data:${file.type};base64,${btoa(bin)}`, by: user.id, at: nowIso() };
     db.server_emoji.push(row);
     log(server, user, "emoji_created", { target: `:${name}:` });
-    commit();
+    commit({ chat: true });
     return wait(emojiOf(server.id).find((e) => e.id === row.id)!);
   },
 
@@ -802,7 +802,7 @@ export const chatMock: ChatApi = {
       for (const m of getDb().messages) if (keys.has(m.chat)) for (const r of m.reactions ?? []) if (r.emoji === `:${emoji.name}:`) r.emoji = `:${name}:`;
       log(server, user, "emoji_updated", { target: `:${emoji.name}: → :${name}:` });
       emoji.name = name;
-      commit();
+      commit({ chat: true });
     }
     return wait(emojiOf(server.id).find((e) => e.id === id)!);
   },
@@ -813,7 +813,7 @@ export const chatMock: ChatApi = {
     const db = getDb();
     db.server_emoji = db.server_emoji.filter((e) => e.id !== id);
     log(server, user, "emoji_deleted", { target: `:${emoji.name}:` });
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -831,7 +831,7 @@ export const chatMock: ChatApi = {
     if (adminHere(server, userId)) mustAppoint(user, server);
     removeFromServer(server, userId);
     log(server, user, "member_kicked", { user_id: userId });
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -851,7 +851,7 @@ export const chatMock: ChatApi = {
     else delete server.member_roles[userId];
     const names = rolesOf(server.id).filter((r) => ids.includes(r.id)).map((r) => r.name);
     log(server, user, "member_roles_changed", { user_id: userId, target: names.join("، ") || undefined });
-    commit();
+    commit({ chat: true });
     return wait({ user_id: userId, joined_at: server.joined[userId] ?? server.created_at, role_ids: ids });
   },
 
@@ -866,7 +866,7 @@ export const chatMock: ChatApi = {
     const role = { id: ++db.seq.role, server_id: server.id, name, color: input.color.toLowerCase() as RoleColor, permissions, position: Math.max(-1, ...rolesOf(server.id).map((r) => r.position)) + 1 };
     db.server_roles.push(role);
     log(server, user, "role_created", { target: name });
-    commit();
+    commit({ chat: true });
     return wait(roleView(role));
   },
 
@@ -884,7 +884,7 @@ export const chatMock: ChatApi = {
     }
     if (change.permissions !== undefined) role.permissions = powersOf(change.permissions);
     log(server, user, "role_updated", { target: role.name });
-    commit();
+    commit({ chat: true });
     return wait(roleView(role));
   },
 
@@ -902,7 +902,7 @@ export const chatMock: ChatApi = {
       else delete server.member_roles[Number(uid)];
     }
     log(server, user, "role_deleted", { target: role.name });
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -915,7 +915,7 @@ export const chatMock: ChatApi = {
     if (!same) invalid("role_ids", "قائمة الأدوار تغيّرت. أعد فتح الصفحة.", "The roles have changed. Open the page again.");
     roleIds.forEach((id, i) => (roles.find((r) => r.id === id)!.position = i));
     log(server, user, "roles_reordered", { target: rolesOf(server.id).map((r) => r.name).join(" › ") });
-    commit();
+    commit({ chat: true });
     return wait(rolesOf(server.id).map(roleView));
   },
 
@@ -937,7 +937,7 @@ export const chatMock: ChatApi = {
     db.server_requests = db.server_requests.filter((r) => !(r.server_id === server.id && r.user_id === userId));
     if (!isBanned(server.id, userId)) db.server_bans.push({ server_id: server.id, user_id: userId, reason: reason?.trim() || undefined, by: user.id, at: nowIso() });
     log(server, user, "member_banned", { user_id: userId, target: reason?.trim() || undefined });
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -947,7 +947,7 @@ export const chatMock: ChatApi = {
     const db = getDb();
     db.server_bans = db.server_bans.filter((b) => !(b.server_id === server.id && b.user_id === userId));
     log(server, user, "member_unbanned", { user_id: userId });
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -966,7 +966,7 @@ export const chatMock: ChatApi = {
     db.server_requests = db.server_requests.filter((r) => r.id !== requestId);
     if (accept) addToServer(server, request.user_id);
     log(server, user, accept ? "request_approved" : "request_denied", { user_id: request.user_id });
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -1014,11 +1014,11 @@ export const chatMock: ChatApi = {
     if (server.access === "open") {
       addToServer(server, user.id);
       log(server, user, "member_joined", { user_id: user.id });
-      commit();
+      commit({ chat: true });
       return wait({ joined: true });
     }
     if (!db.server_requests.some((r) => r.server_id === server.id && r.user_id === user.id)) db.server_requests.push({ id: ++db.seq.request, server_id: server.id, user_id: user.id, at: nowIso() });
-    commit();
+    commit({ chat: true });
     return wait({ joined: false });
   },
 
@@ -1026,7 +1026,7 @@ export const chatMock: ChatApi = {
     const user = currentUser();
     const db = getDb();
     db.server_requests = db.server_requests.filter((r) => !(r.server_id === serverId && r.user_id === user.id));
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -1039,7 +1039,7 @@ export const chatMock: ChatApi = {
     const db = getDb();
     const channel = { id: ++db.seq.broadcast, name, description: checkDescription(input.description), owner_id: user.id, admin_ids: [], member_ids: [user.id], created_at: nowIso() };
     db.broadcasts.push(channel);
-    commit();
+    commit({ chat: true });
     return wait(conversation(chatKey("broadcast", channel.id), user.id));
   },
 
@@ -1068,7 +1068,7 @@ export const chatMock: ChatApi = {
       const lastId = db.messages.filter((m) => m.chat === key).at(-1)?.id ?? 0;
       db.chat_reads = db.chat_reads.filter((r) => !(r.chat === key && r.user_id === user.id));
       db.chat_reads.push({ chat: key, user_id: user.id, last_id: lastId });
-      commit();
+      commit({ chat: true });
     }
     return wait(conversation(key, user.id));
   },
@@ -1084,7 +1084,7 @@ export const chatMock: ChatApi = {
     channel.admin_ids = channel.admin_ids.filter((x) => x !== user.id);
     db.chat_reads = db.chat_reads.filter((r) => !(r.chat === key && r.user_id === user.id));
     db.chat_mutes = db.chat_mutes.filter((r) => !(r.chat === key && r.user_id === user.id));
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 
@@ -1111,7 +1111,7 @@ export const chatMock: ChatApi = {
       if (asked.size !== admins.length) invalid("admin_ids", "المشرفون يُختارون من أعضاء القناة فقط.", "Admins are picked from the channel's members only.");
     }
     Object.assign(channel, { name, description, admin_ids: admins, member_ids: members });
-    commit();
+    commit({ chat: true });
     return wait(conversation(chatKey("broadcast", channel.id), user.id));
   },
 
@@ -1127,7 +1127,7 @@ export const chatMock: ChatApi = {
     db.chat_reads = db.chat_reads.filter((r) => r.chat !== key);
     db.chat_mutes = db.chat_mutes.filter((r) => r.chat !== key);
     db.broadcasts = db.broadcasts.filter((b) => b.id !== channel.id);
-    commit();
+    commit({ chat: true });
     return wait(undefined);
   },
 };

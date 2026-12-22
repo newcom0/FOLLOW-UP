@@ -117,11 +117,17 @@ export function LiveCelebrations() {
       const name = firstName(lang === "en" && me.name_en ? me.name_en : me.name);
       const can = (href: string) => navFor(me.role).some((i) => i.href === href) || href === "/chat" || href === "/notifications";
       const eyebrow = tr(`أسبوعك الأول · اليوم ${n} من ${WELCOME_DAYS}`, `Your first week · day ${n} of ${WELCOME_DAYS}`);
+      // The view-only employee has no tasks and writes no comments: their steps speak of the projects instead.
+      const viewer = me.role === "viewer";
       const steps: { title: [string, string]; body: [string, string]; action?: { label: [string, string]; href: string } }[] = [
         {
           title: [`أهلاً بك في الفريق يا ${name}!`, `Welcome to the team, ${name}!`],
-          body: ["يسعدنا انضمامك إلينا. هذه منصتك: مهامك ومشاريعك ومحادثات فريقك في مكان واحد. سنرافقك بخطوة صغيرة كل يوم في أسبوعك الأول.", "We're glad you joined us. This is your platform: your tasks, your projects and your team's chats in one place. We'll walk with you, one small step a day, through your first week."],
-          action: { label: ["ابدأ من مهامي", "Start with My tasks"], href: "/my-tasks" },
+          body: viewer
+            ? ["يسعدنا انضمامك إلينا. هذه منصتك: مشاريع الشركة ومحادثات فريقك في مكان واحد. سنرافقك بخطوة صغيرة كل يوم في أسبوعك الأول.", "We're glad you joined us. This is your platform: the company's projects and your team's chats in one place. We'll walk with you, one small step a day, through your first week."]
+            : ["يسعدنا انضمامك إلينا. هذه منصتك: مهامك ومشاريعك ومحادثات فريقك في مكان واحد. سنرافقك بخطوة صغيرة كل يوم في أسبوعك الأول.", "We're glad you joined us. This is your platform: your tasks, your projects and your team's chats in one place. We'll walk with you, one small step a day, through your first week."],
+          action: viewer
+            ? { label: ["ابدأ من المشاريع", "Start with Projects"], href: "/" }
+            : { label: ["ابدأ من مهامي", "Start with My tasks"], href: "/my-tasks" },
         },
         {
           title: [`صباح الخير يا ${name}`, `Good morning, ${name}`],
@@ -139,8 +145,12 @@ export function LiveCelebrations() {
         },
         {
           title: [`منتصف أسبوعك الأول يا ${name}`, `Halfway through your first week, ${name}`],
-          body: ["كل مهمة لها صفحتها: تعليقات زملائك وملفاتها وتاريخها. افتح إحدى مهامك واكتب أول تعليق.", "Every task has its page: your colleagues' comments, its files and its history. Open one of yours and write your first comment."],
-          action: { label: ["مهامي", "My tasks"], href: "/my-tasks" },
+          body: viewer
+            ? ["كل مشروع له صفحته: مهامه وملفاته وإلى أين وصل. افتح أحد المشاريع واطّلع عليه.", "Every project has its page: its tasks, its files and how far it has come. Open one and have a look."]
+            : ["كل مهمة لها صفحتها: تعليقات زملائك وملفاتها وتاريخها. افتح إحدى مهامك واكتب أول تعليق.", "Every task has its page: your colleagues' comments, its files and its history. Open one of yours and write your first comment."],
+          action: viewer
+            ? { label: ["المشاريع", "Projects"], href: "/" }
+            : { label: ["مهامي", "My tasks"], href: "/my-tasks" },
         },
         {
           title: [`يومك السادس يا ${name}`, `Day six, ${name}`],

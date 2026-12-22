@@ -6,7 +6,7 @@ import { currentUser, fail, invalid, nowIso, projectFor, wait } from "@/mock/hel
 import { aboutProject, notify } from "@/mock/notify";
 import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
-import { canMarkTrial, canSeeProject } from "@/shared/lib/access";
+import { canMarkTrial, canSeeProject, takesWork } from "@/shared/lib/access";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
@@ -60,7 +60,7 @@ function checkFields(f: Partial<ProjectInput>, current?: Project, mayLead: (u: U
   if (f.member_ids !== undefined) {
     const bad = f.member_ids.some((id) => {
       const u = db.users.find((x) => x.id === id && x.active);
-      return !u || u.role === "admin";
+      return !u || !takesWork(u);
     });
     if (bad) invalid("member_ids", "أحد الأعضاء غير موجود أو لا يمكن إضافته.", "A member doesn't exist or can't be added.");
   }

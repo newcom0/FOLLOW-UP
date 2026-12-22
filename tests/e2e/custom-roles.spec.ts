@@ -30,7 +30,7 @@ test("the CEO makes a role, the admin gives it to an account, and that person wo
   const users = page.getByRole("list", { name: "المستخدمون" });
   await users.getByRole("button", { name: /سارة علي/ }).click();
   const edit = page.getByRole("dialog", { name: /تعديل سارة علي/ });
-  await edit.getByLabel("الدور").selectOption({ label: "منسق مشاريع (مثل موظف)" });
+  await edit.getByLabel("الدور").selectOption({ label: "منسق مشاريع (مثل مطوّر)" });
   await edit.getByRole("button", { name: "احفظ" }).click();
   await expect(page.getByText("حُفظ المستخدم.")).toBeVisible();
   await expect(users.getByRole("button", { name: /سارة علي/ })).toContainText("منسق مشاريع");
@@ -64,7 +64,7 @@ test("a role given to someone can't be deleted until they are moved", async ({ p
   // The CEO may give roles in the administration too (the CEO rule).
   await page.goto("/admin");
   await page.getByRole("list", { name: "المستخدمون" }).getByRole("button", { name: /زينب فاضل/ }).click();
-  await page.getByRole("dialog", { name: /تعديل زينب فاضل/ }).getByLabel("الدور").selectOption({ label: "مراجع جودة (مثل موظف)" });
+  await page.getByRole("dialog", { name: /تعديل زينب فاضل/ }).getByLabel("الدور").selectOption({ label: "مراجع جودة (مثل مطوّر)" });
   await page.getByRole("dialog", { name: /تعديل زينب فاضل/ }).getByRole("button", { name: "احفظ" }).click();
   await expect(page.getByText("حُفظ المستخدم.")).toBeVisible();
 

@@ -1,4 +1,5 @@
 import { UserPlus } from "lucide-react";
+import { takesWork } from "@/shared/lib/access";
 import { useState } from "react";
 import { Button, Dialog, Field, Input, OptionalDateField, PeoplePicker, PRIORITY, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { FilePicker, MAX_TASK_FILES, uploadFiles } from "@/features/attachments";
@@ -105,7 +106,7 @@ export function TaskForm({
   const me = useUser();
   // Managers of the project may make a new track from here.
   const mayTrack = !!me && canManageEpics(me, project);
-  const people = members.filter((u) => u.active && u.role !== "admin" && (canBringIntoProject(me, project) || isIn(u)));
+  const people = members.filter((u) => u.active && takesWork(u) && (canBringIntoProject(me, project) || isIn(u)));
   const inProject = people.filter(isIn);
   const others = people.filter((u) => !isIn(u));
   const set = <K extends keyof Values>(k: K, value: Values[K]) => setV((old) => ({ ...old, [k]: value }));
