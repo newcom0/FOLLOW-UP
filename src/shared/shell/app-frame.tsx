@@ -49,6 +49,12 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap">) {
     setAt(path);
     setMapState(false);
   }
+  // So does changing to the dashboard: the map looks the same in both designs, so with it open nothing seemed to happen.
+  const [drawn, setDrawn] = useState(design);
+  if (drawn !== design) {
+    setDrawn(design);
+    if (design === "dashboard") setMapState(false);
+  }
   const splash = featureOn(live, "welcome", user.role);
   const [splashGone, setSplashGone] = useState(false);
   const onSplashGone = useCallback(() => setSplashGone(true), []);

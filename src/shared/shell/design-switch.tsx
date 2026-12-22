@@ -1,7 +1,11 @@
 import { LayoutDashboard, Orbit } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { navFor } from "@/shared/lib/access";
 import { setDesign, useDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
+import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { MenuSwitch } from "./account-menu";
 
 export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; aboutEn: string; icon: typeof Orbit }> = {
@@ -23,17 +27,29 @@ export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; 
 
 /**
  * The button in the top bar that changes to the other design (Yasser, 22 December 2026). It names the design it takes
- * you to. On a phone the bar has no room for it: the account menu's switch is there on every screen.
+ * you to. "Dashboard" also opens the dashboard page at once, from the map or any page (Yasser, 22 December 2026);
+ * someone without that page (an employee) stays on theirs. On a phone the bar has no room for this button: the account
+ * menu's switch, which keeps the page you are on, is there on every screen.
  */
 export function DesignButton() {
   const { tr } = useFmt();
   const user = useUser();
   const other: Design = useDesign() === "planets" ? "dashboard" : "planets";
   const { ar, en, icon: Icon } = DESIGNS[other];
+  const router = useRouter();
+  const live = useSiteLive();
+  const home = other === "dashboard" && !hiddenNavKeys(live, user).includes("dashboard") ? navFor(user.role).find((n) => n.key === "dashboard")?.href : undefined;
+  // Downloaded before the press, so it opens at once.
+  useEffect(() => {
+    if (home) router.prefetch(home);
+  }, [home, router]);
   return (
     <button
       type="button"
-      onClick={() => setDesign(user.id, other)}
+      onClick={() => {
+        setDesign(user.id, other);
+        if (home) router.push(home);
+      }}
       title={tr(`غيّر التصميم إلى ${ar}`, `Change the design to ${en}`)}
       className="hidden h-10 shrink-0 items-center gap-2 rounded-full border border-line px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors hover:border-accent hover:text-accent-ink md:inline-flex"
     >

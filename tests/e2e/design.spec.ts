@@ -67,6 +67,38 @@ test("the button in the top bar goes to the planets and back", async ({ page, is
   await page.getByRole("button", { name: "غيّر التصميم إلى لوحة التحكم" }).click();
   await expect(html(page)).not.toHaveAttribute("data-design", "planets");
   await expect(page.locator(".galaxy-panel[data-menu]")).toBeAttached();
+  // The button is called "Dashboard": it opens that page too.
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+for (const [who, name, url, title] of [
+  ["the dashboard page opens at once", /هدى ناصر/, /\/dashboard$/, "لوحة التحكم"],
+  ["an employee, who has no dashboard page, stays on theirs", /سارة علي/, /:\d+\/$/, "المشاريع"],
+] as const) {
+  test(`pressing "Dashboard" on the planets map closes the map: ${who}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "On a phone the switch is in the account menu.");
+    await firstSignIn(page, name);
+    await question(page).getByRole("button", { name: /الكواكب/ }).click();
+    // Right after signing in the whole map is open.
+    const back = page.getByRole("button", { name: "العودة إلى الصفحة" });
+    await expect(back).toBeVisible();
+    await page.getByRole("button", { name: "غيّر التصميم إلى لوحة التحكم" }).click();
+    await expect(back).toBeHidden({ timeout: 2000 });
+    await expect(page).toHaveURL(url);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.locator(".galaxy-panel[data-menu]")).toHaveAttribute("data-menu", /wide|small/);
+  });
+}
+
+test("the account menu's switch closes the map too, on a phone as well", async ({ page }) => {
+  await firstSignIn(page, /هدى ناصر/);
+  await question(page).getByRole("button", { name: /الكواكب/ }).click();
+  const back = page.getByRole("button", { name: "العودة إلى الصفحة" });
+  await expect(back).toBeVisible();
+  await openAccount(page);
+  await page.getByRole("menuitemradio", { name: "اللوحة" }).click();
+  await expect(back).toBeHidden();
+  await expect(page.locator("main h1").first()).toBeVisible();
 });
 
 test("two people on one browser each keep their own design", async ({ page }) => {
