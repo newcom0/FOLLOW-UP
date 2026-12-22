@@ -1,4 +1,4 @@
-import { Bell, EyeOff } from "lucide-react";
+import { Bell, EyeOff, Reply } from "lucide-react";
 import Link from "next/link";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -6,7 +6,7 @@ import { useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, SwipeAway } from "@/shared/ui";
 import type { Notification } from "../types";
-import { notificationDetail, notificationLink, notificationText } from "../words";
+import { notificationAction, notificationDetail, notificationLink, notificationText } from "../words";
 
 /**
  * One notification. The whole row is one link (click anywhere) to its task or project; `onOpen` runs first, to mark
@@ -22,6 +22,7 @@ export function NotificationItem({ n, people, onOpen, onHide }: { n: Notificatio
   // The person who did it; a birthday reminder shows whose birthday it is.
   const actor = n.actor_id ? people.get(n.actor_id) : n.data.person_id ? people.get(n.data.person_id) : undefined;
   const detail = notificationDetail(n);
+  const action = notificationAction(n);
 
   const link = (
     <Link
@@ -53,12 +54,24 @@ export function NotificationItem({ n, people, onOpen, onHide }: { n: Notificatio
       {!n.read && <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />}
     </Link>
   );
-  if (!onHide) return link;
+  // Its own button (a link beside the row's link, never inside it), lined up with the text.
+  const button = action && (
+    <Link
+      href={action.href}
+      onClick={() => onOpen(n)}
+      className="ms-13 mb-1.5 inline-flex h-8 items-center gap-1.5 self-start rounded-full bg-accent px-3 text-xs font-medium text-on-accent hover:bg-accent-hover"
+    >
+      <Reply size={13} aria-hidden="true" className="rtl:-scale-x-100" />
+      {tr(action.ar, action.en)}
+    </Link>
+  );
+  if (!onHide) return button ? <div className="flex flex-col">{link}{button}</div> : link;
   return (
-    <div className="group relative">
+    <div className="group relative flex flex-col">
       <SwipeAway onSwipe={() => onHide(n)} label={tr("إخفاء", "Hide")}>
         {link}
       </SwipeAway>
+      {button}
       <button
         type="button"
         onClick={() => onHide(n)}
