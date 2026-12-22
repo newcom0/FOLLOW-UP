@@ -95,3 +95,31 @@ test("Back closes the panel; the subject link in a line opens the subject, not t
   await log.getByRole("link", { name: "حملة التسويق الشتوية" }).click();
   await expect(page).toHaveURL(/\/projects\/3/);
 });
+
+test("an action the site doesn't know shows as a plain line: the audit log, its panel and the admin overview all open", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /مريم العبيدي/);
+  // What the real server did on 21 December 2026: a line with an action this version of the site has no words for.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("p3.mock.db")!);
+    const last = saved.db.audit[saved.db.audit.length - 1];
+    const line = { ...last, actor_id: 3, changes: undefined, at: new Date().toISOString() };
+    saved.db.audit.push(
+      { ...line, id: last.id + 1, action: "report_archived", target: { type: "report_archive", id: 1, label: "تقرير المتابعة" } },
+      { ...line, id: last.id + 2, action: "something_new", target: { type: "something", id: 1, label: "عنصر جديد" } },
+    );
+    saved.db.seq.audit = last.id + 2;
+    localStorage.setItem("p3.mock.db", JSON.stringify(saved));
+  });
+
+  await page.goto("/audit");
+  const log = page.getByRole("list", { name: "العمليات" });
+  await expect(log.getByRole("listitem").first()).toContainText("عملية أخرى (something_new): عنصر جديد");
+  await expect(log.getByRole("listitem").nth(1)).toContainText("أضاف تقريراً إلى الأرشيف: تقرير المتابعة");
+  await log.getByRole("listitem").first().getByRole("button").click();
+  await expect(page.getByRole("dialog").getByRole("heading", { level: 2 })).toContainText("عملية أخرى (something_new)");
+
+  await page.goto("/admin");
+  await expect(page.getByRole("row").filter({ hasText: "عملية أخرى (something_new)" })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "أضاف تقريراً إلى الأرشيف" }).getByRole("link", { name: "تقرير المتابعة" })).toHaveAttribute("href", /\/reports/);
+});

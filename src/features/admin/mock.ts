@@ -11,7 +11,7 @@ import { passwordProblem } from "@/shared/lib/password";
 import { matches, today } from "@/shared/lib/utils";
 import type { AdminApi } from "./api";
 import { deviceWords, ipMatches, parseUserAgent, searchText, shortSession } from "./audit-detail";
-import { ACTION_KIND, ACTION_WORDS } from "./audit-words";
+import { ACTION_KIND, actionWords } from "./audit-words";
 import { checkImportRows, IMPORT_LIMIT, roleFromText, teamFromText } from "./csv-import";
 import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canChangeAccount, canManageSessions, canManageTeams, canDeleteUser, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem, MEMBER_JOBS } from "./rules";
 import { TEAM_JOBS } from "./health";
@@ -388,7 +388,7 @@ export const adminMock: AdminApi = {
       .filter((e) => (!filter.action || e.action === filter.action) && (!filter.actor_id || e.actor_id === filter.actor_id))
       .filter((e) => (!filter.kind || ACTION_KIND[e.action] === filter.kind) && ipMatches(e.ip, filter.ip))
       .filter((e) => (!filter.from || e.at.slice(0, 10) >= filter.from) && (!filter.to || e.at.slice(0, 10) <= filter.to))
-      .filter((e) => !q || matches(q, searchText(e, actorWords(e.actor_id), [ACTION_WORDS[e.action].ar, ACTION_WORDS[e.action].en])));
+      .filter((e) => !q || matches(q, searchText(e, actorWords(e.actor_id), [actionWords(e.action).ar, actionWords(e.action).en])));
     return wait([...list].reverse());
   },
 

@@ -141,6 +141,7 @@ export const FIELD_WORDS: Record<string, { ar: string; en: string }> = {
   source: { ar: "المصدر", en: "Source" },
   created: { ar: "أُنشئت", en: "Created" },
   skipped: { ar: "تُركت", en: "Skipped" },
+  format: { ar: "صيغة الملف", en: "File format" },
 };
 
 export const fieldName = (field: string, tr: Tr) => {
@@ -157,7 +158,7 @@ export function valueWords(field: string, value: string | undefined, tr: Tr) {
   }
   if (field === "moved_to" && value === "backlog") return tr("قائمة الانتظار", "Backlog");
   if (field === "source" && value === "import") return tr("استيراد ملف CSV", "CSV import");
-  if (field === "trial" && (value === "yes" || value === "no")) return value === "yes" ? tr("نعم", "Yes") : tr("لا", "No");
+  if ((field === "trial" || field === "can_post_announcements") && (value === "yes" || value === "no")) return value === "yes" ? tr("نعم", "Yes") : tr("لا", "No");
   return value;
 }
 

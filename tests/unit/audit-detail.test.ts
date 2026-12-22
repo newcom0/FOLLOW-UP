@@ -3,6 +3,7 @@
 // permissions and context.
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildDiff, detailText, deviceWords, fieldName, ipMatches, parseUserAgent, shortSession, valueWords } from "@/features/admin/audit-detail";
+import { ACTION_KIND, ACTION_WORDS, actionWords, KIND_WORDS, kindWords, targetHref } from "@/features/admin/audit-words";
 import type { AuditEntry } from "@/features/admin/types";
 import { ApiError } from "@/shared/api/errors";
 import { makeFmt } from "@/shared/lib/format";
@@ -103,6 +104,29 @@ describe("the changes table (before → after)", () => {
     expect(valueWords("role", "pm", ar)).toBe("مدير القسم");
     expect(valueWords("moved_to", "backlog", en)).toBe("Backlog");
     expect(valueWords("title", "pm", en)).toBe("pm");
+  });
+});
+
+describe("an action's words and kind", () => {
+  it("every known action has its own words and a kind with words", () => {
+    for (const action of Object.keys(ACTION_WORDS) as AuditEntry["action"][]) {
+      expect(actionWords(action)).toBe(ACTION_WORDS[action]);
+      expect(kindWords(action)).toBe(KIND_WORDS[ACTION_KIND[action]]);
+      expect(kindWords(action).tone).toBeTruthy();
+    }
+  });
+
+  it("an action the site doesn't know yet still has words (with its key) and a kind, so the page never breaks", () => {
+    expect(actionWords("something_new")).toEqual({ ar: "عملية أخرى (something_new)", en: "other action (something_new)" });
+    expect(kindWords("something_new")).toEqual({ ar: "أخرى", en: "Other", tone: "new" });
+    expect(targetHref({ type: "something_new", id: 1 })).toBeUndefined();
+  });
+
+  it("the report archive's lines are named, and open the reports", () => {
+    expect(actionWords("report_archived").ar).toBe("أضاف تقريراً إلى الأرشيف");
+    expect(kindWords("report_archive_deleted").en).toBe("Report");
+    expect(targetHref({ type: "report_archive", id: 1 })).toBe("/reports");
+    expect(valueWords("can_post_announcements", "yes", ar)).toBe("نعم");
   });
 });
 

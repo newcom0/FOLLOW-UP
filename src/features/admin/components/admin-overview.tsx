@@ -8,7 +8,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, ButtonLink, ErrorBox, LoadingBlock, MaybeLink, Pill, Skeleton, TONE_CLASS } from "@/shared/ui";
 import { adminApi } from "../api";
-import { ACTION_KIND, ACTION_WORDS, KIND_WORDS, targetHref } from "../audit-words";
+import { actionWords, kindWords, targetHref } from "../audit-words";
 import { isLocked } from "../rules";
 import { adminOverview } from "../summary";
 import type { AdminUser } from "../types";
@@ -231,7 +231,7 @@ export function AdminOverview({ me }: { me: number }) {
                   <tbody>
                     {o.latest.map((e) => {
                       const actor = e.actor_id ? people.get(e.actor_id) : undefined;
-                      const kind = KIND_WORDS[ACTION_KIND[e.action]];
+                      const kind = kindWords(e.action);
                       const when = (
                         <time dateTime={e.at} title={dateTime(e.at)}>
                           {ago(e.at)}
@@ -259,7 +259,7 @@ export function AdminOverview({ me }: { me: number }) {
                           <td className={cn(td, "wrap-anywhere")}>
                             <span className="flex flex-col items-start gap-1">
                               <span>
-                                {tr(ACTION_WORDS[e.action].ar, ACTION_WORDS[e.action].en)}:{" "}
+                                {tr(actionWords(e.action).ar, actionWords(e.action).en)}:{" "}
                                 <MaybeLink href={targetHref(e.target)} cover>
                                   <bdi>{e.target.label}</bdi>
                                 </MaybeLink>
