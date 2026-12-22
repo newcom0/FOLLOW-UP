@@ -50,6 +50,8 @@ export interface NotificationData {
   bug_status?: string;
   /** note_answered: the kind of note ("request" opens the Requests page). */
   note_kind?: string;
+  /** note_answered for the monitoring officer: the request the CEO answered (its button opens "send it on", 21 December 2026). */
+  note_id?: number;
   /** team_rated: the team's name in both languages; team_rated and person_rated: the score ("1"–"5"). The reason is in `note`. */
   team_name?: string;
   team_name_en?: string;

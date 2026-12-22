@@ -210,3 +210,14 @@ export function notificationLink(n: Notification, viewer?: Pick<User, "id" | "ro
   if (n.project_id) return `/projects/${n.project_id}`;
   return "/notifications";
 }
+
+/**
+ * A notification's own button, under its row (Yasser, 21 December 2026): the CEO answered a request the monitoring
+ * officer forwarded, so she sends the answer to the person who asked straight from the notification. With the request's
+ * id the link opens the "send it on" window; without it (an older notification) it opens her requests.
+ */
+export function notificationAction(n: Notification): { ar: string; en: string; href: string } | null {
+  if (n.kind !== "note_answered" || n.data.queue !== "monitor") return null;
+  const href = n.data.note_id ? `/monitoring?show=requests&return=${n.data.note_id}` : "/monitoring?show=requests";
+  return { ar: "أرسل الرد إلى صاحب الطلب", en: "Send the answer to the person who asked", href };
+}
