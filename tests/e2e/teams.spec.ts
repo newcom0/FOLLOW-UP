@@ -26,7 +26,7 @@ async function switchTo(page: Page, name: RegExp) {
   await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached();
 }
 
-test("the monitor makes a team with people from another team; the window says who moves first", async ({ page, isMobile }) => {
+test("the monitor makes a team with people from another team; the window says who moves first", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
   await page.goto("/teams");
@@ -48,12 +48,10 @@ test("the monitor makes a team with people from another team; the window says wh
   await expect(page.getByText("أُنشئ فريق التصميم.")).toBeVisible();
 
   // The whole row still opens the team's page, where the two are now.
-  if (isMobile) {
-    const list = page.getByRole("list", { name: "قائمة الفرق" });
-    // The trial sign shows next to the new team's name only.
-    await expect(list.getByRole("listitem").filter({ hasText: "فريق التصميم" }).getByText("تجريبي")).toBeVisible();
-    await expect(list.getByRole("listitem").filter({ hasText: "فريق التطوير" }).getByText("تجريبي")).toHaveCount(0);
-  }
+  const list = page.getByRole("list", { name: "قائمة الفرق" });
+  // The trial sign shows next to the new team's name only.
+  await expect(list.getByRole("listitem").filter({ hasText: "فريق التصميم" }).getByText("تجريبي")).toBeVisible();
+  await expect(list.getByRole("listitem").filter({ hasText: "فريق التطوير" }).getByText("تجريبي")).toHaveCount(0);
   await teamLink(page, "فريق التصميم").click();
   await expect(page.getByRole("heading", { level: 1, name: "فريق التصميم" })).toBeVisible();
   await expect(page.getByRole("main").getByText("تجريبي", { exact: true })).toBeVisible();
