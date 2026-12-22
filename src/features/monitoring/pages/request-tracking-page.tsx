@@ -124,6 +124,7 @@ export function RequestTrackingPage() {
           {items.map((n) => {
             const sender = people.get(n.author_id);
             const stage = requestStage(n);
+            const waitsSince = stage === "with_ceo" ? (n.sent_at ?? n.created_at) : undefined;
             const label = REQUEST_STAGES.find((s) => s.key === stage)!;
             return (
               <li key={n.id}>
@@ -136,16 +137,16 @@ export function RequestTrackingPage() {
                         <b className="font-semibold">{nameOf(n.author_id)}</b>
                         {sender && <span className="text-muted"> · {roleOf(sender)}</span>}
                       </span>
-                      <span dir="auto" className="truncate font-medium">
+                      <span dir="auto" className="line-clamp-2 font-medium">
                         {n.title}
                       </span>
                     </span>
                     <span className="flex flex-col items-end gap-1">
                       <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", STAGE_TONE[stage])}>{tr(label.ar, label.en)}</span>
-                      <time dateTime={n.created_at} className="text-xs text-faint">
-                        {ago(n.created_at)}
+                      {/* Waiting for the CEO: since when it is there; otherwise when it was written. */}
+                      <time dateTime={waitsSince ?? n.created_at} className="text-xs text-faint">
+                        {waitsSince ? tr(`وصله ${ago(waitsSince)}`, `Reached the CEO ${ago(waitsSince)}`) : ago(n.created_at)}
                       </time>
-                      {stage === "with_ceo" && <span className="text-xs text-muted">{tr(`وصله ${ago(n.sent_at ?? n.created_at)}`, `Reached the CEO ${ago(n.sent_at ?? n.created_at)}`)}</span>}
                     </span>
                   </span>
                   <Steps steps={requestSteps(n)} compact />
