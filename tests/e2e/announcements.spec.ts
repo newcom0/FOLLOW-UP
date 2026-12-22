@@ -75,3 +75,24 @@ test("web addresses in an announcement open as links in a new tab; the rest stay
   await expect(page.getByRole("link", { name: "www.hr.example.dev", exact: true })).toHaveAttribute("href", "https://www.hr.example.dev");
   await expect(page.getByText("العنوان الجديد:")).toBeVisible();
 });
+
+test("the system admin lets one developer post announcements, and she posts one (22 December 2026)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /حسن رعد/);
+  await page.goto("/admin");
+  await page.getByRole("button", { name: /سارة علي/ }).first().click();
+  const account = page.getByRole("dialog", { name: /تعديل سارة علي/ });
+  await account.getByRole("checkbox", { name: /يستطيع نشر الإعلانات/ }).check();
+  await account.getByRole("button", { name: "احفظ" }).click();
+  await expect(page.getByText("حُفظ المستخدم.")).toBeVisible();
+  await signOut(page);
+
+  await signInAs(page, /سارة علي/);
+  await page.goto("/announcements");
+  await page.getByRole("button", { name: "إعلان جديد" }).click();
+  const dialog = page.getByRole("dialog", { name: "إعلان جديد" });
+  await dialog.getByLabel("العنوان").fill("تحديث المنصة الليلة");
+  await dialog.getByLabel("النص").fill("تتوقف المنصة عشر دقائق عند منتصف الليل.");
+  await dialog.getByRole("button", { name: "انشر لكل الشركة" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "تحديث المنصة الليلة" })).toBeVisible();
+});

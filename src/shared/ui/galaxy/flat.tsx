@@ -84,6 +84,7 @@ const ICON: Record<string, LucideIcon> = {
   monitoring: Radar,
   inbox: Inbox,
   requests: ClipboardList,
+  "request-tracking": Inbox,
   admin: Settings,
   audit: ScrollText,
   advanced: SlidersHorizontal,

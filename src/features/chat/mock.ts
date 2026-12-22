@@ -11,12 +11,13 @@ import { ApiError, NETWORK_ERROR } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
-import { BROADCAST_LIMITS as B, canManageBroadcast, canUseBroadcasts, keepBroadcastAdmins } from "./rules";
+import { BROADCAST_LIMITS as B, canCreateBroadcast, canManageBroadcast, canUseBroadcasts, keepBroadcastAdmins } from "./rules";
 import { canAppointAdmins, isAdminRole, isServerAdmin, canCreateServer, canManageServer, channelName, customReaction, emojiName, permissionsOf, isRoleColor, SERVER_EMOJI, SERVER_LIMITS as S } from "./rules";
 import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
 import { isServerBanner } from "./servers";
 import type { Channel, ChatKey, ChatRead, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, RolePower, Shared } from "./types";
 import { DEMO_GIFS } from "./gifs-demo";
+import { viewOnlyError } from "@/shared/api/errors";
 import { matches } from "@/shared/lib/utils";
 
 /** The chat's members, if this person is one of them. Not a member answers like a chat that doesn't exist. */
@@ -1035,6 +1036,7 @@ export const chatMock: ChatApi = {
   async createBroadcast(input) {
     const user = currentUser();
     requireBroadcasts(user);
+    if (!canCreateBroadcast(user)) throw viewOnlyError();
     const name = checkBroadcastName(input.name);
     const db = getDb();
     const channel = { id: ++db.seq.broadcast, name, description: checkDescription(input.description), owner_id: user.id, admin_ids: [], member_ids: [user.id], created_at: nowIso() };

@@ -11,7 +11,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton, useGalaxyMoons, usePaged, useMoonsHomeless } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
-import { canManageAnnouncement, canPostAnnouncements } from "../rules";
+import { canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "../rules";
 
 /** The company's announcements: important ones pinned first, then the newest. Unseen ones are marked "new". */
 export function AnnouncementsPage() {
@@ -71,7 +71,7 @@ export function AnnouncementsPage() {
     <div className={cn("mx-auto flex w-full max-w-3xl flex-col gap-5", sky && "sky-page")}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className={cn("text-2xl font-semibold", sky && "md:sr-only")}>{tr("الإعلانات", "Announcements")}</h1>
-        {canPostAnnouncements(user) && may(user, "post_announcement") && (
+        {canPostAnnouncements(user) && (postsByOwnRight(user) || may(user, "post_announcement")) && (
           <span className="sky-dock">
           <Button pill onClick={() => setPosting(true)}>
             <Plus size={16} aria-hidden="true" />

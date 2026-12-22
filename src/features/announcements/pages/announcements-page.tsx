@@ -11,7 +11,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton, PageHead, usePaged } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
-import { canManageAnnouncement, canPostAnnouncements } from "../rules";
+import { canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "../rules";
 
 /** The company's announcements: important ones pinned first, then the newest. Unseen ones are marked "new". */
 export function AnnouncementsPage() {
@@ -27,7 +27,7 @@ export function AnnouncementsPage() {
   return (
     <div className="page-col is-read flex flex-col gap-5">
       <PageHead title={tr("الإعلانات", "Announcements")} note={tr("ما تنشره الإدارة لكل الشركة، المهم أولاً.", "What the management posts to the whole company, the important ones first.")}>
-        {canPostAnnouncements(user) && may(user, "post_announcement") && (
+        {canPostAnnouncements(user) && (postsByOwnRight(user) || may(user, "post_announcement")) && (
           <Button pill onClick={() => setPosting(true)}>
             <Plus size={16} aria-hidden="true" />
             {tr("إعلان جديد", "New announcement")}

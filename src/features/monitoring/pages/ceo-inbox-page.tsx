@@ -63,8 +63,8 @@ export function CeoInboxPage() {
     return (
       <Empty
         title={tr("ملاحظات المتابعة للمدير التنفيذي", "Monitoring notes are for the CEO")}
-        body={user.role === "monitor" ? tr("تابعي الطلبات، من أرسلها وأين وصلت، من «متابعة الطلبات».", "Follow the requests, who sent them and where they are, in request tracking.") : undefined}
-        action={user.role === "monitor" ? <ButtonLink href="/monitoring/requests">{tr("متابعة الطلبات", "Request tracking")}</ButtonLink> : undefined}
+        body={user.role === "monitor" ? tr("كل الطلبات، من أرسلها وأين وصلت، في «طلبات الموظفين».", "All the requests, who sent them and where they are, are in employee requests.") : undefined}
+        action={user.role === "monitor" ? <ButtonLink href="/monitoring/requests">{tr("طلبات الموظفين", "Employee requests")}</ButtonLink> : undefined}
       />
     );
   }

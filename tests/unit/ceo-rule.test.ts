@@ -71,6 +71,7 @@ const CHECKS: Record<string, () => boolean> = {
   serverCan: () => chat.serverCan({ my_permissions: chat.permissionsOf(ceo, { owner_id: 7, roles: [], member_roles: {} }) }, "manage_server"),
   canDeleteForEveryone: () => chat.canDeleteForEveryone(ceo, { kind: "group", created_by: 7 }),
   canUseBroadcasts: () => chat.canUseBroadcasts(ceo),
+  canCreateBroadcast: () => chat.canCreateBroadcast(ceo),
   canPostInBroadcast: () => chat.canPostInBroadcast(ceo, { created_by: 7, admin_ids: [] }),
   canManageBroadcast: () => chat.canManageBroadcast(ceo, { created_by: 7 }),
   // monitoring
@@ -184,6 +185,6 @@ describe("the CEO rule: the CEO may do everything any job can", () => {
 
   it("the menu shows the CEO every item, also the ones added later (except \"My tasks\", \"My requests\", and the monitor's own workspaces: Quick actions, Monitoring, Users and Request tracking (the CEO has his inbox); the CEO has the whole administration and his folder cards)", () => {
     expect(access.navFor("ceo")).toEqual(access.NAV.filter((n) => !n.notForCeo));
-    expect(access.NAV.filter((n) => n.notForCeo).map((n) => n.key)).toEqual(["my-tasks", "quick-actions", "monitoring", "users", "request-tracking", "requests"]);
+    expect(access.NAV.filter((n) => n.notForCeo).map((n) => n.key)).toEqual(["my-tasks", "quick-actions", "monitoring", "request-tracking", "users", "requests"]);
   });
 });

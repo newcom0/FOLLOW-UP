@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, SETTING_RANGE } from "@/features/admin";
 import type { Severity } from "@/features/bugs";
 import { NOTIFICATION_KINDS, REQUIRED_NOTIFICATIONS, type NotificationKind } from "@/shared/api/notification-kinds";
 import type { Priority, Role, User } from "@/shared/api/types";
-import { isCeo, navFor, ROLES } from "@/shared/lib/access";
+import { isCeo, NAV, navFor, ROLES } from "@/shared/lib/access";
 import { ALL_FEATURES_ON, BASE_JOBS, FEATURE_KEYS, ROLE_COLORS, type BaseJob, type FeatureKey, type SiteLive } from "@/shared/lib/site";
 import type { ActionKey, AdvancedRules, Approver, CodeKind, CustomRole, StaffRole } from "./types";
 
@@ -322,6 +322,9 @@ export const baseDoes = (base: BaseJob, action: ActionKey) => !!ACTIONS.find((a)
 /** The menu items (NAV keys) the base job sees: the pages a custom role may keep. */
 export const basePages = (base: BaseJob) => navFor(base).map((n) => n.key);
 
+/** The pages the role editor lists and counts: a page that is part of another has no line of its own. */
+export const ownPages = (keys: string[]) => NAV.filter((n) => !n.partOf && keys.includes(n.key));
+
 /** A new, unique key for a role ("role-mf3k2a1"). */
 export const makeRoleKey = () => `role-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -379,7 +382,7 @@ export function checkRoles(roles: CustomRole[]): Problems {
     if ((r.description?.length ?? 0) > LIMITS.roleDescription) e[at("description")] = { ar: `حتى ${LIMITS.roleDescription} حرف`, en: `Up to ${LIMITS.roleDescription} letters` };
     if (!ROLE_COLORS.includes(r.color)) e[at("color")] = { ar: "اختر لوناً", en: "Choose a colour" };
     if (!BASE_JOBS.includes(r.base)) {
-      e[at("base")] = { ar: "يبدأ مثل: مدير قسم أو مسؤول المتابعة والتقييم أو قائد فريق أو موظف", en: "Starts like: a department manager, monitoring, a team leader or an employee" };
+      e[at("base")] = { ar: "يبدأ مثل: مدير قسم أو مسؤول المتابعة والتقييم أو قائد فريق أو مطوّر أو موظف", en: "Starts like: a department manager, monitoring, a team leader, a developer or an employee" };
       continue;
     }
     if (!Array.isArray(r.actions) || r.actions.some((a) => !baseDoes(r.base, a))) e[at("actions")] = { ar: "لا يأخذ أكثر مما لوظيفته الأساسية", en: "Never more than its base job" };
@@ -421,6 +424,9 @@ export type PageAccess = "hidden" | "read" | "write";
 
 export const pageAccess = (role: Pick<CustomRole, "pages" | "read_pages">, page: string): PageAccess =>
   !role.pages.includes(page) ? "hidden" : role.read_pages?.includes(page) ? "read" : "write";
+
+/** May a role that starts like `base` change things on this page? The view-only employee only reads, and chats. */
+export const baseChanges = (base: BaseJob, page: string) => base !== "viewer" || page === "chat";
 
 /** The role with one page set to hidden, read only, or read and write (read_pages stays a part of pages). */
 export function withPageAccess<R extends Pick<CustomRole, "pages" | "read_pages">>(role: R, page: string, access: PageAccess): R {

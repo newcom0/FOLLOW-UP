@@ -1,7 +1,7 @@
 // The chat's small rules: keys, limits, who may make and manage group chats, and finding @mentions in a message.
 // Pure functions, tested in Node.
 import type { Role, User } from "@/shared/api/types";
-import { isCeo } from "@/shared/lib/access";
+import { isCeo, isViewer } from "@/shared/lib/access";
 import { matches } from "@/shared/lib/utils";
 import type { ChatKey, ChatKind, Conversation, MuteFor, PresetRoleColor, RoleColor, ServerAuditAction, ServerPermission } from "./types";
 
@@ -377,8 +377,11 @@ export function seenBy(reads: { user_id: number; last_id: number }[], messageId:
  */
 export const BROADCAST_LIMITS = { name: CHAT_LIMITS.groupName, description: 300, members: 500 } as const;
 
-/** Who may make, find and join broadcast channels: anyone signed in except the system admin (they manage accounts). */
+/** Who may find and join broadcast channels: anyone signed in except the system admin (they manage accounts). */
 export const canUseBroadcasts = (user: Pick<User, "role">) => user.role !== "admin";
+
+/** Who may make one: whoever uses them, except the view-only employee (the server refuses it, 22 December 2026). */
+export const canCreateBroadcast = (user: Pick<User, "role">) => canUseBroadcasts(user) && !isViewer(user);
 
 /**
  * Who posts in a broadcast channel: its owner (`created_by`), the admins the owner picked, and the CEO, who may do

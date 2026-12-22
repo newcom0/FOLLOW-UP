@@ -63,6 +63,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 21 December 2026:** a new job `viewer` («موظف», view only); `employee` is now called «مطوّر» (Developer) | a database change (`users.role` enum gets `viewer`); he sees what a `pm` sees, every change but chat answers 403 `VIEW_ONLY` | 2.1 |
 | **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
+| **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
@@ -166,7 +167,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 22 | `DELETE` | `/me/push-subscriptions` | signed in | Forget this device's push address `{endpoint}` |
 | 9 | `GET` | `/announcements` | signed in | Announcements, important first |
 | 9 | `GET` | `/announcements/:id` | signed in | One announcement |
-| 9 | `POST` | `/announcements` | ceo, admin, monitor | Post one (everyone is told) |
+| 9 | `POST` | `/announcements` | ceo, admin, monitor, and people with `can_post_announcements` | Post one (everyone is told) |
 | 9 | `DELETE` | `/announcements/:id` | its author, ceo, admin | Remove one |
 | 9 | `POST` | `/announcements/:id/seen` | signed in | I have seen it |
 | 9 | `GET` | `/announcements/:id/reads` | its author, ceo, admin | Who has and hasn't seen it |
@@ -332,6 +333,8 @@ anything, only chat; things just for the CEO he can't see, and things for the sy
   - his own bookkeeping: `/auth/logout`, reading notifications (`/notifications/:id/read`, `/notifications/read-all`),
     `/notifications/preferences`, `/me/avatar`, `/me/banner`, `/me/special`, `/me/push-subscriptions`,
     `/me/password`, `POST /announcements/:id/seen`.
+  - **not** in chat: making a group, a server or a broadcast channel (`POST /chats/groups`, `/servers`,
+    `/broadcasts`). The server refuses these (597ddec) and the site shows no button for them (22 December 2026).
   One middleware after sign-in is enough (the method + the path). The site refuses the same calls before sending them
   (`viewerMay` in `src/shared/lib/access.ts`), so the 403 is a safety net.
 - **He is never given work:** not a task's assignee or participant, not a project member or manager, not rated or
@@ -926,6 +929,14 @@ person asking; `seen_count` / `audience_count` count active people only.
 
 - **Who posts** (`POST /announcements {title, body, important}`): `ceo`, `admin` and `monitor` (403 for others). The monitoring officer posts too (the client, 21 November 2026).
   `title` required, trimmed, ≤ 160 (422 on `title`); `body` ≤ 5000. *(Assumption, to confirm with the client.)*
+- **One person's right to post (22 December 2026):** a new `users` column `can_post_announcements` (boolean, default false).
+  With it a `pm`, `lead` or `employee` may post too, also when their custom role has the action off; never a `viewer`. It
+  gives nothing else: removing others' announcements and the seen lists stay as they are.
+  - Send it, always as true or false, in `GET /me`, in the sign-in answer and in `GET /admin/users`. The site shows the
+    switch on the account only when `GET /admin/users` has the field.
+  - `PATCH /admin/users/:id` takes `can_post_announcements` from whoever may change the account (`admin`, `ceo`, `monitor`; 403
+    for others). Audit: a `can_post_announcements` line on `user_changed`, `to: "yes"` or `"no"`.
+  - Rules: `canPostAnnouncements` and `postsByOwnRight` in `src/features/announcements/rules.ts`.
 - **Audience:** every active person in the company. The author counts as having seen it. Everyone else gets the
   `announcement` notification (section 7), which can't be turned off.
 - **Seen:** `POST /announcements/:id/seen` when someone opens it. Only the first time counts (keep its time).
@@ -2021,7 +2032,7 @@ CustomRole {
   key: "role-…" (2–40 of a–z 0–9 -, unique; what User.custom_role holds),
   name (1–40), name_en (1–40): unique among the roles, and never the name of one of the six jobs,
   description? (≤ 200), color: "todo" | "progress" | "review" | "testing" | "done" | "new",
-  base: "pm" | "monitor" | "lead" | "employee"   (never "ceo" or "admin"; can't change after it is made),
+  base: "pm" | "monitor" | "lead" | "employee" | "viewer"   (never "ceo" or "admin"; can't change after it is made),
   actions: ActionKey[]   (the actions of «who may do what» it may do; only ones its base job does today),
   pages: string[]        (the menu items it sees; only ones its base job sees: NAV keys in src/shared/lib/access.ts)
   read_pages?: string[]  (of `pages`, the ones it may only read: §17.2; 21 December 2026)

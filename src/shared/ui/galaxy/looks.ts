@@ -42,6 +42,7 @@ export const LOOK: Record<string, Look> = {
   monitoring: { kind: 1, tone: 2, gear: "radar" },
   inbox: { kind: 2, tone: 4, gear: "letter" },
   requests: { kind: 2, tone: 4, gear: "letter" },
+  "request-tracking": { kind: 0, tone: 3, gear: "letter" },
   "quick-actions": { kind: 0, tone: 1, gear: "sparks" },
   bugs: { kind: 1, tone: 1, gear: "bugs" },
 };

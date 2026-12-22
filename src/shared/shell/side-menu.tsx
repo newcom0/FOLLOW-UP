@@ -11,7 +11,7 @@ import { PageDisc } from "@/shared/ui";
 // A page not named here (a new one) joins the last part.
 const GROUPS: { key: string; ar: string; en: string; pages: string[] }[] = [
   { key: "work", ar: "العمل", en: "Work", pages: ["dashboard", "my-tasks", "projects", "chat", "quick-actions", "announcements"] },
-  { key: "people", ar: "الأداء والفرق", en: "People and results", pages: ["performance", "teams", "ratings", "reports", "monitoring"] },
+  { key: "people", ar: "الأداء والفرق", en: "People and results", pages: ["performance", "teams", "ratings", "reports", "monitoring", "request-tracking"] },
   { key: "office", ar: "الإدارة", en: "Office", pages: [] },
 ];
 

@@ -5,7 +5,9 @@ import { signInAs, toThePage } from "./helpers";
 test("the view-only employee sees the projects and the teams, changes nothing, and chats", async ({ page, isMobile }) => {
   test.setTimeout(60_000);
   await signInAs(page, /نور جاسم/);
-  await expect(page.getByRole("status").filter({ hasText: "حسابك للاطلاع." })).toBeVisible();
+  // No bar on top of every page about it (22 December 2026).
+  await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
+  await expect(page.getByText("حسابك للاطلاع.")).toHaveCount(0);
 
   // His menu: what a department manager sees; nothing only for the CEO or the system admin, nothing to do.
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
@@ -26,6 +28,14 @@ test("the view-only employee sees the projects and the teams, changes nothing, a
 
   // He chats.
   await page.goto("/chat");
+  // Channels to find and join, but no button to make one (the server refuses it), in the column or in the window.
+  await page.getByRole("button", { name: "قنوات البث" }).click();
+  const channels = page.getByRole("dialog", { name: "قنوات البث" });
+  await expect(channels).toBeVisible();
+  await expect(page.getByRole("button", { name: "قناة بث جديدة" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(channels).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "قناة بث جديدة" })).toHaveCount(0);
   await page.getByRole("button", { name: "محادثة خاصة جديدة" }).click();
   await page.getByRole("dialog", { name: "محادثة خاصة جديدة" }).getByRole("button", { name: /سارة علي/ }).click();
   const box = page.getByLabel("اكتب رسالة");

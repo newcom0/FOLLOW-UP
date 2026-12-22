@@ -58,6 +58,33 @@ test("the monitor makes a read-only role on the permissions page and gives it to
   await expect(page.getByText(/للقراءة فقط لدورك/)).toHaveCount(0);
 });
 
+test("a role can start from the view-only employee: his pages are read only, and Noor gets it", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/permissions");
+  await page.getByRole("button", { name: "دور جديد" }).click();
+  await page.getByRole("combobox", { name: "يبدأ مثل" }).selectOption("viewer");
+  await page.getByLabel("الاسم بالعربية").fill("زائر");
+  await page.getByLabel("الاسم بالإنجليزية").fill("Visitor");
+
+  const projects = page.getByRole("radiogroup", { name: "صفحة المشاريع" });
+  await expect(projects.getByRole("radio", { name: "قراءة فقط" })).toHaveAttribute("aria-checked", "true");
+  await expect(projects.getByRole("radio", { name: "قراءة وتعديل" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "صفحة المحادثات" }).getByRole("radio", { name: "قراءة وتعديل" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radiogroup", { name: "صفحة التقارير" }).getByRole("radio", { name: "مخفية" }).click();
+  await page.getByRole("region", { name: "حفظ الصلاحيات" }).getByRole("button", { name: "حفظ" }).click();
+  await expect(page.getByText("حُفظت الصلاحيات. تسري على أصحابها الآن.")).toBeVisible();
+  await page.getByRole("region", { name: "من في هذا الدور" }).getByRole("switch", { name: "نور جاسم في هذا الدور" }).click();
+  await expect(page.getByText("صار نور جاسم في «زائر».")).toBeVisible();
+  await signOut(page);
+
+  // Noor: the hidden page left the menu, the others stay.
+  await signInAs(page, /نور جاسم/);
+  const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
+  await expect(nav.getByRole("link", { name: "المشاريع" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "التقارير" })).toHaveCount(0);
+});
+
 test("a PM can't open the permissions page", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/permissions");

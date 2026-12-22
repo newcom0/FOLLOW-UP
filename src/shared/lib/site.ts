@@ -60,8 +60,8 @@ export type ActionKey =
   | "bug_severity";
 
 /** The jobs a custom role can start like (never the CEO, never the system admin). */
-export type BaseJob = "pm" | "monitor" | "lead" | "employee";
-export const BASE_JOBS: BaseJob[] = ["pm", "monitor", "lead", "employee"];
+export type BaseJob = "pm" | "monitor" | "lead" | "employee" | "viewer";
+export const BASE_JOBS: BaseJob[] = ["pm", "monitor", "lead", "employee", "viewer"];
 
 /** The colours a custom role's badge can have (the status colour families). */
 export type RoleColor = "todo" | "progress" | "review" | "testing" | "done" | "new";
@@ -157,7 +157,7 @@ export function hiddenNavKeys(live: Pick<SiteLive, "features" | "roles">, user: 
   if (user.role === "ceo") return [];
   const off = FEATURE_KEYS.filter((k) => live.features[k] === false && FEATURE_NAV[k]).map((k) => FEATURE_NAV[k]!);
   const role = customRoleOf(live, user);
-  const notMine = role ? navFor(user.role).filter((n) => !role.pages.includes(n.key)).map((n) => n.key) : [];
+  const notMine = role ? navFor(user.role).filter((n) => !role.pages.includes(n.partOf ?? n.key)).map((n) => n.key) : [];
   return [...new Set([...off, ...notMine])];
 }
 

@@ -36,7 +36,7 @@ export interface UserInput {
 }
 
 /** Changes to a user. `active: false` stops the account (never deleted: their history stays). `unlock` ends a lock. */
-export type UserPatch = Partial<UserInput> & { active?: boolean; unlock?: boolean };
+export type UserPatch = Partial<UserInput> & { active?: boolean; unlock?: boolean; can_post_announcements?: boolean };
 
 export interface TeamInput {
   name: string;

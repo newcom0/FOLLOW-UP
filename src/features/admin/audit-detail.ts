@@ -117,6 +117,7 @@ export const FIELD_WORDS: Record<string, { ar: string; en: string }> = {
   title: { ar: "المسمى الوظيفي", en: "Job title" },
   role: { ar: "الدور", en: "Role" },
   custom_role: { ar: "الدور المخصص", en: "Custom role" },
+  can_post_announcements: { ar: "نشر الإعلانات", en: "Posting announcements" },
   team: { ar: "الفريق", en: "Team" },
   birth_date: { ar: "تاريخ الميلاد", en: "Birth date" },
   lead: { ar: "قائد الفريق", en: "Team leader" },

@@ -1,7 +1,7 @@
 // Broadcast channels (docs/backend.md section 11f), like Telegram's: the owner and the admins they pick post, everyone
 // who joins reads and reacts. The rules, and the demo backend as different people: the same rules the real backend keeps.
 import { beforeEach, describe, expect, it } from "vitest";
-import { BROADCAST_LIMITS, canDeleteForEveryone, canManageBroadcast, canPostInBroadcast, canUseBroadcasts, chatKey, keepBroadcastAdmins, parseKey } from "@/features/chat/rules";
+import { BROADCAST_LIMITS, canCreateBroadcast, canDeleteForEveryone, canManageBroadcast, canPostInBroadcast, canUseBroadcasts, chatKey, keepBroadcastAdmins, parseKey } from "@/features/chat/rules";
 import { ApiError } from "@/shared/api/errors";
 
 // The demo backend reads the session from localStorage: a small in-memory one for Node.
@@ -64,6 +64,13 @@ describe("rules", () => {
     expect(canUseBroadcasts(sara)).toBe(true);
     expect(canUseBroadcasts(ceo)).toBe(true);
     expect(canUseBroadcasts({ role: "admin" })).toBe(false);
+  });
+
+  it("the view-only employee finds and joins channels, but makes none", () => {
+    expect(canUseBroadcasts({ role: "viewer" })).toBe(true);
+    expect(canCreateBroadcast({ role: "viewer" })).toBe(false);
+    expect(canCreateBroadcast({ role: "admin" })).toBe(false);
+    for (const role of ["ceo", "pm", "monitor", "lead", "employee"] as const) expect(canCreateBroadcast({ role })).toBe(true);
   });
 
   it("admins are members only, each once, never the owner; the name is as long as a group's", () => {

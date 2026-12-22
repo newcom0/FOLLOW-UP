@@ -183,7 +183,7 @@ export function MonitoringPage() {
         {filter === "requests" && canTrackRequests(user) && (
           <Link href="/monitoring/requests" className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium hover:border-accent hover:text-accent-ink">
             <ClipboardList size={15} aria-hidden="true" />
-            {tr("متابعة الطلبات", "Request tracking")}
+            {tr("طلبات الموظفين", "Employee requests")}
           </Link>
         )}
         {shown.length > 0 && <PrintButton target={() => list.current} label={tr("اطبع القائمة أو احفظها بصيغة PDF", "Print the list or save as PDF")} className={filter === "requests" && canTrackRequests(user) ? undefined : "ms-auto"} />}

@@ -1,4 +1,4 @@
-import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Palette, RotateCcw, SlidersHorizontal, TrendingUp, UserRound, UsersRound, ShieldCheck, ClipboardList, type LucideIcon, ScrollText, ServerCog } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Palette, RotateCcw, SlidersHorizontal, TrendingUp, UserRound, UsersRound, ShieldCheck, type LucideIcon, ScrollText, ServerCog } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -33,7 +33,6 @@ const iconBox = "flex size-8 shrink-0 items-center justify-center rounded-lg";
 const PAGE_ICONS: Record<string, LucideIcon> = {
   users: UsersRound,
   permissions: ShieldCheck,
-  "request-tracking": ClipboardList,
   admin: ServerCog,
   audit: ScrollText,
 };

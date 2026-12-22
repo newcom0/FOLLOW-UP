@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { menuLink, signInAs } from "./helpers";
 
 // The monitoring officer follows every request: who sent it and where it is now (Yasser, 21 December 2026).
 const switchTo = async (page: Page, who: RegExp) => {
@@ -18,7 +18,7 @@ const ask = async (page: Page, title: string) => {
   await expect(page.getByRole("list", { name: "طلباتي" }).getByText(title)).toBeVisible();
 };
 
-test("the monitoring officer sees who sent each request and where it is now", async ({ page }) => {
+test("the monitoring officer sees who sent each request and where it is now", async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await signInAs(page, /أحمد كريم/);
   await ask(page, "شراء شاشة إضافية");
@@ -32,15 +32,26 @@ test("the monitoring officer sees who sent each request and where it is now", as
   await page.getByRole("dialog").getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
   await expect(card.getByRole("button", { name: "أجب بنفسك" })).toHaveCount(0);
 
-  // From her account menu.
-  await page.getByRole("button", { name: /حسابي/ }).click();
-  await page.getByRole("menuitem", { name: "متابعة الطلبات" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "متابعة الطلبات" })).toBeVisible();
+  // «طلباتي» holds only her own requests; everyone's are one click away, there and in the side menu.
+  const menu = page.getByRole("navigation", { name: "القائمة الرئيسية" });
+  await (await menuLink(page, "طلباتي")).click();
+  await page.getByRole("main").getByRole("link", { name: "طلبات الموظفين" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "طلبات الموظفين" })).toBeVisible();
+  await page.goto("/dashboard");
+  await (await menuLink(page, "طلبات الموظفين")).click();
+  await expect(page.getByRole("heading", { level: 1, name: "طلبات الموظفين" })).toBeVisible();
+  // (A phone's bar has no room for these two: they are on the map.)
+  if (!isMobile) {
+    await expect(menu.getByRole("link", { name: "طلبات الموظفين" })).toHaveAttribute("aria-current", "page");
+    await expect(menu.getByRole("link", { name: "المتابعة", exact: true })).not.toHaveAttribute("aria-current", "page");
+  }
   const list = page.getByRole("list", { name: "الطلبات" });
   const ahmed = list.getByRole("button", { name: /شراء شاشة إضافية/ });
   const sara = list.getByRole("button", { name: /تغيير وقت الدوام/ });
   await expect(ahmed.getByText("أحمد كريم")).toBeVisible();
-  await expect(ahmed.getByText("عند المدير التنفيذي")).toBeVisible();
+  // Sent to the CEO and not answered: it stays here, and says so.
+  await expect(ahmed.getByText("عند المدير التنفيذي، لم يردّ بعد")).toBeVisible();
+  await expect(ahmed.getByText(/^وصله /)).toBeVisible();
   await expect(sara.getByText("سارة علي")).toBeVisible();
   await expect(sara.getByText("تنتظرك")).toBeVisible();
 
@@ -65,6 +76,6 @@ test("the monitoring officer sees who sent each request and where it is now", as
 test("the CEO-only inbox sends the monitoring officer to her request tracking", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/inbox");
-  await page.getByRole("link", { name: "متابعة الطلبات" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "متابعة الطلبات" })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "طلبات الموظفين" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "طلبات الموظفين" })).toBeVisible();
 });

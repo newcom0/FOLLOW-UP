@@ -83,7 +83,7 @@ export function requestStage(note: Tracked): RequestStage {
 
 export const REQUEST_STAGES: { key: RequestStage; ar: string; en: string }[] = [
   { key: "waiting", ar: "تنتظرك", en: "Waiting for you" },
-  { key: "with_ceo", ar: "عند المدير التنفيذي", en: "With the CEO" },
+  { key: "with_ceo", ar: "عند المدير التنفيذي، لم يردّ بعد", en: "With the CEO, no answer yet" },
   { key: "to_send", ar: "ردّ ولم يُرسل لصاحبه", en: "Answered, not sent on" },
   { key: "done", ar: "انتهت", en: "Done" },
 ];

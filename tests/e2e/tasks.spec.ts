@@ -9,12 +9,25 @@ async function drag(page: Page, code: string, to: string) {
   await settled(page);
   await column(page, to).scrollIntoViewIfNeeded();
   await expect(card(page, code)).toBeInViewport();
-  const from = await card(page, code).boundingBox();
+  // The "turn on notifications" bar can show just now and push the board down, so the mouse would press where the card
+  // was. Pick it up again until it is under the mouse and the board says a drag began.
+  const heard = page.locator('[id^="DndLiveRegion"]');
+  await expect(async () => {
+    const from = await card(page, code).boundingBox();
+    if (!from) throw new Error("not on screen");
+    await page.mouse.move(from.x + from.width / 2, from.y + 20);
+    if (!(await card(page, code).evaluate((el) => el.matches(":hover")))) throw new Error("the card moved away");
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2 + 10, from.y + 30, { steps: 3 });
+    try {
+      await expect(heard).toContainText(/بدأ سحب|فوق عمود/, { timeout: 1000 });
+    } catch (e) {
+      await page.mouse.up();
+      throw e;
+    }
+  }).toPass({ timeout: 10_000 });
   const target = await column(page, to).boundingBox();
-  if (!from || !target) throw new Error("not on screen");
-  await page.mouse.move(from.x + from.width / 2, from.y + 20);
-  await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2 + 10, from.y + 30, { steps: 3 });
+  if (!target) throw new Error("not on screen");
   await page.mouse.move(target.x + target.width / 2, target.y + 80, { steps: 12 });
   await page.mouse.up();
 }

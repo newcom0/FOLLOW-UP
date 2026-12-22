@@ -35,7 +35,7 @@ import { rememberChannel, ServerRail } from "../components/servers/server-rail";
 import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
 import { ServerWelcome } from "../components/servers/server-welcome";
-import { canPostInBroadcast, canUseBroadcasts } from "../rules";
+import { canCreateBroadcast, canPostInBroadcast, canUseBroadcasts } from "../rules";
 import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, chatMatches, chatTitle, serverCan, serverOf } from "../rules";
 import { channelChat } from "../servers";
 import type { Channel, ChatKind, Conversation, Server } from "../types";
@@ -372,7 +372,7 @@ export function ChatPage() {
           {/* The servers' column and, beside it, Home's chats or the open server's channels: always on a computer; on
               a phone only when no chat or channel is open. min-w-0: on a phone its chip row scrolls instead of widening the page. */}
           <div className={cn("flex min-h-0 min-w-0 shrink-0 border-line bg-card-2 max-md:flex-1 md:w-[calc(4.5rem+17rem)] md:border-e", !listOnPhone && "max-md:hidden")}>
-            <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onNewBroadcast={broadcasts ? () => setNewBroadcast(true) : undefined} onExplore={() => setExploring(true)} />
+            <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onNewBroadcast={canCreateBroadcast(me) ? () => setNewBroadcast(true) : undefined} onExplore={() => setExploring(true)} />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-ss-2xl border-s border-t border-line bg-card max-md:rounded-ss-none max-md:border-t-0">
           {inServer && server && (
             <ServerSidebar
@@ -410,7 +410,7 @@ export function ChatPage() {
       <NewDirectDialog open={starting} onClose={() => setStarting(false)} people={users} me={me.id} />
       <GroupDialog open={grouping} onClose={() => setGrouping(false)} people={users} me={me.id} onCreated={setMade} />
       <CreateBroadcastDialog open={newBroadcast} onClose={() => setNewBroadcast(false)} onCreated={setMade} />
-      <BroadcastExploreDialog open={findingBroadcasts} onClose={() => setFindingBroadcasts(false)} people={people} onJoined={(c) => (setMade(c), load.reload())} onNew={() => setNewBroadcast(true)} />
+      <BroadcastExploreDialog open={findingBroadcasts} onClose={() => setFindingBroadcasts(false)} people={people} onJoined={(c) => (setMade(c), load.reload())} onNew={canCreateBroadcast(me) ? () => setNewBroadcast(true) : undefined} />
       <ExploreDialog open={exploring} onClose={() => setExploring(false)} onJoined={load.reload} />
       <CreateServerDialog open={creating} onClose={() => setCreating(false)} me={me} onCreated={(s) => (setMadeServer(s), load.reload())} />
       {server && (
