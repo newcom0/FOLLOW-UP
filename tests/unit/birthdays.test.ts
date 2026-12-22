@@ -140,13 +140,14 @@ describe("the privacy rule: the year only for the person, the admin and the CEO"
     expect(canSeeBirthDate({ id: 5, role: "employee" }, sara)).toBe(true);
     expect(canSeeBirthDate({ id: 8, role: "admin" }, sara)).toBe(true);
     expect(canSeeBirthDate({ id: 1, role: "ceo" }, sara)).toBe(true);
-    for (const role of ["pm", "monitor", "lead", "employee"] as const) expect(canSeeBirthDate({ id: 2, role }, sara)).toBe(false);
+    expect(canSeeBirthDate({ id: 3, role: "monitor" }, sara)).toBe(true); // the admin's rights, 21 December 2026
+    for (const role of ["pm", "lead", "employee"] as const) expect(canSeeBirthDate({ id: 2, role }, sara)).toBe(false);
 
     const colleague = birthdayView({ id: 6, role: "employee" }, sara);
     expect(colleague.birth_date).toBeUndefined();
     expect(colleague.birthday).toBe("11-22");
     expect(JSON.stringify(colleague)).not.toContain("1998");
-    expect(birthdayView({ id: 3, role: "monitor" }, sara).birth_date).toBeUndefined();
+    expect(birthdayView({ id: 2, role: "pm" }, sara).birth_date).toBeUndefined();
     expect(birthdayView({ id: 5, role: "employee" }, sara)).toMatchObject({ birth_date: "1998-11-22", birthday: "11-22" });
     expect(birthdayView({ id: 1, role: "ceo" }, sara)).toMatchObject({ birth_date: "1998-11-22" });
     expect(birthdayView({ id: 6, role: "employee" }, person(7)).birthday).toBeUndefined();
@@ -162,9 +163,9 @@ describe("the privacy rule: the year only for the person, the admin and the CEO"
     const others = JSON.stringify(seen.filter((u) => u.id !== 6));
     for (const y of years) expect(others).not.toContain(`${y}-`);
     expect((await authMock.me()).birth_date).toBe(getDb().users.find((u) => u.id === 6)!.birth_date);
-    as(3); // monitoring: reminded of birthdays, but still no years
-    expect((await authMock.users()).filter((u) => u.birth_date).map((u) => u.id)).toEqual([3]);
-    for (const id of [8, 1]) {
+    as(2); // a manager: the days, never the years
+    expect((await authMock.users()).filter((u) => u.birth_date).map((u) => u.id)).toEqual([2]);
+    for (const id of [8, 3, 1]) {
       as(id);
       expect((await authMock.users()).every((u) => u.birth_date)).toBe(true);
     }

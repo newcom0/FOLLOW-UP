@@ -3,7 +3,7 @@
 // - who posts: the CEO, the system admin and the monitoring officer (the client, 21 November 2026);
 // - the seen / not-seen lists: the author, the CEO and the system admin.
 import type { User } from "@/shared/api/types";
-import { isCeo } from "@/shared/lib/access";
+import { hasAdminRights, isCeo } from "@/shared/lib/access";
 import type { Announcement } from "./types";
 
 export function canPostAnnouncements(user: Pick<User, "role">) {
@@ -12,7 +12,7 @@ export function canPostAnnouncements(user: Pick<User, "role">) {
 
 /** See who has and hasn't seen it, and remove it. */
 export function canManageAnnouncement(user: Pick<User, "id" | "role">, a: Pick<Announcement, "author_id">) {
-  return isCeo(user) || a.author_id === user.id || user.role === "admin";
+  return isCeo(user) || a.author_id === user.id || hasAdminRights(user);
 }
 
 export const ANNOUNCEMENT_LIMITS = { title: 160, body: 5000 };

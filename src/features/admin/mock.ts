@@ -13,7 +13,7 @@ import type { AdminApi } from "./api";
 import { deviceWords, ipMatches, parseUserAgent, searchText, shortSession } from "./audit-detail";
 import { ACTION_KIND, ACTION_WORDS } from "./audit-words";
 import { checkImportRows, IMPORT_LIMIT, roleFromText, teamFromText } from "./csv-import";
-import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canManageSessions, canManageTeams, canDeleteUser, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem, MEMBER_JOBS } from "./rules";
+import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canChangeAccount, canManageSessions, canManageTeams, canDeleteUser, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem, MEMBER_JOBS } from "./rules";
 import { TEAM_JOBS } from "./health";
 import { teamMoves } from "./team-members";
 import { activeSessions, endSessionProblem, securitySummary, sessionsToEnd, type SessionRecord } from "./security";
@@ -22,7 +22,7 @@ import type { AdminUser, AuditEntry, ImportCheck, TeamInput, UserInput, UserPatc
 
 function admin() {
   const user = currentUser();
-  if (!canAdminister(user)) return fail(403, "FORBIDDEN", "هذه الصفحة لمسؤول النظام والمدير التنفيذي.", "This page is for the system admin and the CEO.");
+  if (!canAdminister(user)) return fail(403, "FORBIDDEN", "هذه الصفحة لمسؤول النظام ومسؤول المتابعة والمدير التنفيذي.", "This page is for the system admin, the monitor and the CEO.");
   return user;
 }
 
@@ -204,6 +204,14 @@ export const adminMock: AdminApi = {
     const db = getDb();
     const user = db.users.find((u) => u.id === id && !u.deleted_at);
     if (!user) return fail(404, "NOT_FOUND", "لم يُعثر على المستخدم.", "User not found.");
+    // The monitor has the admin's rights but two (21 December 2026): the CEO's own account isn't hers to change, and
+    // she never makes anyone CEO.
+    if (!canChangeAccount(actor, user) && canAdminister(actor)) {
+      return fail(403, "FORBIDDEN", "حساب المدير التنفيذي يغيّره المدير التنفيذي أو مسؤول النظام.", "The CEO's account is changed by the CEO or the system admin.");
+    }
+    if (patch.role !== undefined && ROLE_KEYS.includes(patch.role) && !rolesToGive(actor).includes(patch.role)) {
+      invalid("role", "لا تستطيع إعطاء هذا الدور: يعطيه مسؤول النظام.", "You can't give this role: the system admin does.");
+    }
     if (!canAdminister(actor) && id !== actor.id && !canStopUser(actor, user)) {
       return fail(403, "FORBIDDEN", "تستطيع المتابِعة إيقاف أي حساب عدا المدير التنفيذي ومسؤول النظام.", "The monitor can stop any account but the CEO's and the system admin's.");
     }

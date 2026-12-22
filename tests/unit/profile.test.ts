@@ -108,12 +108,12 @@ describe("the square crop", () => {
 
 describe("who may remove a picture", () => {
   const person = (id: number, role: Role) => ({ id, role });
-  it("your own; the CEO and the admin anyone's; nobody else someone else's", () => {
+  it("your own; the CEO, the admin and the monitor anyone's; nobody else someone else's", () => {
     expect(canRemovePicture(person(5, "employee"), { id: 5 })).toBe(true);
     expect(canRemovePicture(person(5, "employee"), { id: 6 })).toBe(false);
     expect(canRemovePicture(person(2, "pm"), { id: 5 })).toBe(false);
     expect(canRemovePicture(person(4, "lead"), { id: 5 })).toBe(false);
-    expect(canRemovePicture(person(3, "monitor"), { id: 5 })).toBe(false);
+    expect(canRemovePicture(person(3, "monitor"), { id: 5 })).toBe(true); // the admin's rights, 21 December 2026
     expect(canRemovePicture(person(1, "ceo"), { id: 5 })).toBe(true);
     expect(canRemovePicture(person(8, "admin"), { id: 5 })).toBe(true);
   });
@@ -159,7 +159,7 @@ describe("the demo backend", () => {
   it("only yourself: someone else's picture can't be removed (403), and nobody signed in gets 401", async () => {
     as(6);
     await api.setMyPicture(picture("png"));
-    for (const id of [5, 2, 4, 3]) {
+    for (const id of [5, 2, 4]) {
       as(id);
       expect((await fails(api.removePictureOf(6)))?.status).toBe(403);
     }
