@@ -1,9 +1,10 @@
 import axios, { AxiosError, type AxiosResponse } from "axios";
 import { API_URL } from "../lib/config";
 import { currentLocale } from "../lib/boot";
-import { clearSession, getToken } from "../lib/session";
+import { clearSession, getSessionUser, getToken } from "../lib/session";
+import { isOwnBookkeeping, readOnlyPage, siteLiveNow } from "../lib/site";
 import { dataChanged } from "../lib/live";
-import { ApiError, NETWORK_ERROR, type ErrorCode } from "./errors";
+import { ApiError, NETWORK_ERROR, readOnlyPageError, type ErrorCode } from "./errors";
 
 // Calls to these paths never get the login token.
 const PUBLIC_PATHS = ["/auth/login", "/auth/refresh", "/auth/reset-password"];
@@ -27,8 +28,16 @@ http.interceptors.request.use((config) => {
   const token = getToken();
   if (!isPublic && token) config.headers.Authorization = `Bearer ${token}`;
   config.headers["Accept-Language"] = currentLocale();
+  // A page the person's role may only read (TSK-1181): a change made from it is refused here, with the same answer
+  // as the server's, except their own bookkeeping (reading notifications and chats…).
+  const method = (config.method ?? "get").toLowerCase();
+  const user = getSessionUser();
+  if (!isPublic && user && method !== "get" && method !== "head" && typeof window !== "undefined" && !isOwnBookkeeping(config.url ?? "")) {
+    if (readOnlyPage(siteLiveNow(), user, window.location.pathname)) throw readOnlyPageError();
+  }
   return config;
 });
+
 
 // After each response: unwrap { success, data }, and turn every failure into an ApiError.
 // A change that worked (not a read, not signing in) tells the open screens to show the new data.
@@ -40,7 +49,9 @@ http.interceptors.response.use(
     if (method !== "get" && !res.config.url?.startsWith("/auth/")) dataChanged();
     return { ...res, data: body?.success ? body.data : body };
   },
-  (err: AxiosError<Envelope>) => {
+  (err: AxiosError<Envelope> | ApiError) => {
+    // Refused before it left (the read-only page guard above).
+    if (err instanceof ApiError) throw err;
     if (!err.response) throw new ApiError(NETWORK_ERROR, "", undefined, "NETWORK");
     const { status, data } = err.response;
     // The token is wrong or expired: sign out (the app sends the person to the login page).

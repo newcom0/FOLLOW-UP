@@ -136,11 +136,23 @@ export const NAV: NavItem[] = [
   { key: "admin", ar: "إدارة النظام", en: "Administration", href: "/admin", roles: ["admin"], ready: true },
   { key: "audit", ar: "سجل العمليات", en: "Audit log", href: "/audit", roles: ["ceo", "admin"], ready: true },
   { key: "advanced", ar: "الإعدادات المتقدمة", en: "Advanced settings", href: "/advanced", roles: ["ceo"], ready: true, inAccountMenu: true },
+  // Who may see and change what, per job and role (TSK-1181, 21 December 2026: "done by the system admin and the
+  // monitor"; the CEO too).
+  { key: "permissions", ar: "الصلاحيات", en: "Permissions", href: "/permissions", roles: ["ceo", "monitor", "admin"], ready: true, inAccountMenu: true },
 ];
 
 /** The menu of a job. The CEO sees every item, also the ones added later (the CEO rule above). */
 export function navFor(role: Role) {
   return role === "ceo" ? NAV.filter((n) => !n.notForCeo) : NAV.filter((n) => n.roles.includes(role));
+}
+
+/**
+ * Which page of the menu an address is, for the pages a role may only read: like activeNavKey, but the bugs are their
+ * own page ("/bugs", "/projects/3/bugs").
+ */
+export function pageOfPath(path: string) {
+  if (path.startsWith("/bugs") || /^\/projects\/\d+\/bugs/.test(path)) return "bugs";
+  return activeNavKey(path);
 }
 
 /** Which menu item a page belongs to: "/projects/3" → "projects". */

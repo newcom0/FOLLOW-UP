@@ -69,6 +69,17 @@ export interface AdvancedData {
   updated_by?: { id: number; name: string };
 }
 
+/**
+ * The permissions page (TSK-1181): the custom roles, and «who may do what» of the base jobs (a new role starts from its
+ * column; read only here), with the last save.
+ */
+export interface RolesData {
+  roles: CustomRole[];
+  permissions: AdvancedRules["permissions"];
+  updated_at?: string;
+  updated_by?: { id: number; name: string };
+}
+
 /** How a save was made: an import from a file, or everything back to the defaults. */
 export type SaveHow = "import" | "reset";
 
