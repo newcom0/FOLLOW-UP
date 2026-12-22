@@ -2848,6 +2848,16 @@ a.gx-row:focus-visible,
   background: var(--line-strong);
   opacity: 0.5;
 }
+@media (max-width: 379px) {
+  .ph-period {
+    justify-content: space-between;
+    gap: 0.25rem;
+    font-size: 12px;
+  }
+  .ph-period i {
+    display: none;
+  }
+}
 .ph-round {
   display: grid;
   flex: none;
@@ -5344,8 +5354,9 @@ a.cb-card:hover {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.35rem;
 }
+/* Three boxes share the row by what they hold: a day with its month needs more room than a number. */
 .ep-card-stats.is-three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(min-content, auto));
 }
 .ep-card-stats > span {
   display: flex;
@@ -5358,7 +5369,8 @@ a.cb-card:hover {
   background: color-mix(in srgb, var(--chip) 70%, transparent);
 }
 .ep-card-stats b {
-  font-size: 14px;
+  font-size: 13px;
+  white-space: nowrap;
   font-weight: 700;
   color: var(--text);
 }
@@ -5499,7 +5511,7 @@ a.cb-card:hover {
   font-size: 11.5px;
 }
 .ep-panel-stats.is-three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(min-content, auto));
 }
 .ep-panel-stats > span > .size-6 {
   margin-block-end: 0.15rem;
