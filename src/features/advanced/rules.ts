@@ -379,7 +379,7 @@ export function checkRoles(roles: CustomRole[]): Problems {
     if ((r.description?.length ?? 0) > LIMITS.roleDescription) e[at("description")] = { ar: `حتى ${LIMITS.roleDescription} حرف`, en: `Up to ${LIMITS.roleDescription} letters` };
     if (!ROLE_COLORS.includes(r.color)) e[at("color")] = { ar: "اختر لوناً", en: "Choose a colour" };
     if (!BASE_JOBS.includes(r.base)) {
-      e[at("base")] = { ar: "يبدأ مثل: مدير قسم أو مسؤول المتابعة والتقييم أو قائد فريق أو موظف", en: "Starts like: a department manager, monitoring, a team leader or an employee" };
+      e[at("base")] = { ar: "يبدأ مثل: مدير قسم أو مسؤول المتابعة والتقييم أو قائد فريق أو مطوّر أو موظف", en: "Starts like: a department manager, monitoring, a team leader, a developer or an employee" };
       continue;
     }
     if (!Array.isArray(r.actions) || r.actions.some((a) => !baseDoes(r.base, a))) e[at("actions")] = { ar: "لا يأخذ أكثر مما لوظيفته الأساسية", en: "Never more than its base job" };
@@ -421,6 +421,9 @@ export type PageAccess = "hidden" | "read" | "write";
 
 export const pageAccess = (role: Pick<CustomRole, "pages" | "read_pages">, page: string): PageAccess =>
   !role.pages.includes(page) ? "hidden" : role.read_pages?.includes(page) ? "read" : "write";
+
+/** May a role that starts like `base` change things on this page? The view-only employee only reads, and chats. */
+export const baseChanges = (base: BaseJob, page: string) => base !== "viewer" || page === "chat";
 
 /** The role with one page set to hidden, read only, or read and write (read_pages stays a part of pages). */
 export function withPageAccess<R extends Pick<CustomRole, "pages" | "read_pages">>(role: R, page: string, access: PageAccess): R {

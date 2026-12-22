@@ -60,8 +60,8 @@ export type ActionKey =
   | "bug_severity";
 
 /** The jobs a custom role can start like (never the CEO, never the system admin). */
-export type BaseJob = "pm" | "monitor" | "lead" | "employee";
-export const BASE_JOBS: BaseJob[] = ["pm", "monitor", "lead", "employee"];
+export type BaseJob = "pm" | "monitor" | "lead" | "employee" | "viewer";
+export const BASE_JOBS: BaseJob[] = ["pm", "monitor", "lead", "employee", "viewer"];
 
 /** The colours a custom role's badge can have (the status colour families). */
 export type RoleColor = "todo" | "progress" | "review" | "testing" | "done" | "new";

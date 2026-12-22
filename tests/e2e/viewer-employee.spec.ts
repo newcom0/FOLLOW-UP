@@ -5,7 +5,9 @@ import { signInAs } from "./helpers";
 test("the view-only employee sees the projects and the teams, changes nothing, and chats", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /نور جاسم/);
-  await expect(page.getByRole("status").filter({ hasText: "حسابك للاطلاع." })).toBeVisible();
+  // No bar on top of every page about it (22 December 2026).
+  await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
+  await expect(page.getByText("حسابك للاطلاع.")).toHaveCount(0);
 
   // His menu: what a department manager sees; nothing only for the CEO or the system admin, nothing to do.
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
