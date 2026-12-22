@@ -333,6 +333,8 @@ anything, only chat; things just for the CEO he can't see, and things for the sy
   - his own bookkeeping: `/auth/logout`, reading notifications (`/notifications/:id/read`, `/notifications/read-all`),
     `/notifications/preferences`, `/me/avatar`, `/me/banner`, `/me/special`, `/me/push-subscriptions`,
     `/me/password`, `POST /announcements/:id/seen`.
+  - **not** in chat: making a group, a server or a broadcast channel (`POST /chats/groups`, `/servers`,
+    `/broadcasts`). The server refuses these (597ddec) and the site shows no button for them (22 December 2026).
   One middleware after sign-in is enough (the method + the path). The site refuses the same calls before sending them
   (`viewerMay` in `src/shared/lib/access.ts`), so the 403 is a safety net.
 - **He is never given work:** not a task's assignee or participant, not a project member or manager, not rated or
