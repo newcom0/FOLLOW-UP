@@ -115,6 +115,9 @@ const CHECKS: Record<string, () => boolean> = {
   canChangeRating: () => ratings.canChangeRating(ceo, { rater_id: 3, created_at: "2020-01-01T00:00:00.000Z" }, new Date()),
   // reports
   canSeeReports: () => reports.canSeeReports(ceo),
+  canAddArchivedReport: () => reports.canAddArchivedReport(ceo),
+  canRemoveArchivedReport: () => reports.canRemoveArchivedReport(ceo, { uploaded_by: 3 }),
+  canRestoreArchivedReport: () => reports.canRestoreArchivedReport(ceo, { uploaded_by: 3 }),
   // tasks
   canManageTasks: () => tasks.canManageTasks(ceo, project),
   canAddTasks: () => tasks.canAddTasks(ceo, project),
