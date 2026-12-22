@@ -1015,7 +1015,7 @@ html[data-hold] body > * {
   animation-delay: 0.35s;
 }
 .clock-colon {
-  animation: clock-breathe 2s ease-in-out infinite;
+  animation: clock-breathe 2s steps(4) infinite;
 }
 @keyframes clock-breathe {
   50% {
@@ -1887,6 +1887,12 @@ html.gx-turning * {
 [dir="rtl"] .page-night {
   transform: scaleX(-1);
 }
+/* A phone redraws what is behind the page while it scrolls: there the night is one plain colour. */
+@media (max-width: 767px) {
+  .page-night {
+    background: none;
+  }
+}
 /* The sky of the map fades in and out over it. */
 .galaxy-canvas {
   position: fixed;
@@ -2514,7 +2520,7 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
   order: -1;
   margin-inline-end: calc(-8px - 0.5rem);
   opacity: 0;
-  animation: gx-beat 1.8s ease-out infinite;
+  animation: gx-beat 1.8s ease-out 5;
 }
 @keyframes gx-beat {
   0% {
@@ -4023,7 +4029,8 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
    inside the drawing laid the page out again on every frame. */
 .ob-orb-ring.is-turning {
   will-change: transform;
-  animation: ob-turn 80s linear infinite;
+  /* Ten small steps a second (half a pixel each) look the same as a full-speed turn and cost a weak device far less. */
+  animation: ob-turn 80s steps(800) infinite;
 }
 @keyframes ob-turn {
   to {
@@ -4858,7 +4865,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
 }
 .cb-rings {
   transform-origin: 50px 50px;
-  animation: cb-turn 38s linear infinite;
+  animation: cb-turn 38s steps(760) infinite;
 }
 .cb-rings-back {
   animation-duration: 60s;
