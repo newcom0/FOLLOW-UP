@@ -2,7 +2,7 @@
 // he can see everything but can't do anything, only chat; things just for the CEO or the system admin he can't see").
 import { beforeEach, describe, expect, it } from "vitest";
 import { canSeePeoplePerf } from "@/features/performance/rules";
-import { canSeeReports } from "@/features/reports/rules";
+import { canSeeReports, canAddArchivedReport } from "@/features/reports/rules";
 import { ApiError } from "@/shared/api/errors";
 import { canSeeProject, canSeeTeam, isViewer, navFor, ROLES, takesWork, viewerMay } from "@/shared/lib/access";
 
@@ -96,5 +96,12 @@ describe("what he does: only chat", () => {
     const chat = await chatMock.startDirect(5);
     const m = await chatMock.send(chat.key, { body: "مرحباً سارة" } as never);
     expect(m.body).toBe("مرحباً سارة");
+  });
+
+  it("reads the reports archive, and has no form to add a report (the server refuses him)", () => {
+    expect(canSeeReports({ role: "viewer" })).toBe(true);
+    expect(canAddArchivedReport({ role: "viewer" })).toBe(false);
+    expect(canAddArchivedReport({ role: "monitor" })).toBe(true);
+    expect(canAddArchivedReport({ role: "ceo" })).toBe(true);
   });
 });
