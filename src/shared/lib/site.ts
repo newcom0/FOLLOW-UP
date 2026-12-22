@@ -6,7 +6,7 @@
 // The last answer is kept in the browser, so a new tab knows them before the server answers (the welcome splash).
 import { useSyncExternalStore } from "react";
 import type { Role, User } from "../api/types";
-import { navFor, ROLES } from "./access";
+import { navFor, pageOfPath, ROLES } from "./access";
 import type { Lang } from "./format";
 import { useFmt } from "./i18n";
 
@@ -85,6 +85,11 @@ export interface CustomRole {
   actions: ActionKey[];
   /** The menu items (NAV keys) it sees. */
   pages: string[];
+  /**
+   * Of `pages`, the ones it may only read (TSK-1181, 21 December 2026: "read, write"): they open, but nothing on them
+   * can be changed. A page in `pages` and not here is read and write; a page not in `pages` is hidden.
+   */
+  read_pages?: string[];
 }
 
 /**
@@ -112,6 +117,34 @@ export const ALL_FEATURES_ON = Object.fromEntries(FEATURE_KEYS.map((k) => [k, tr
 export const DEFAULT_LIVE: SiteLive = { features: ALL_FEATURES_ON, banner: null, read_only: { on: false, message: "" }, roles: [] };
 
 type Person = Pick<User, "role" | "custom_role">;
+
+/**
+ * The page of this address, when the person's custom role may only read it (TSK-1181); null when they may change things
+ * on it. Never for the CEO.
+ */
+export function readOnlyPage(live: Pick<SiteLive, "roles">, user: Person, path: string): string | null {
+  if (user.role === "ceo") return null;
+  const role = customRoleOf(live, user);
+  const page = pageOfPath(path);
+  return role && page && role.read_pages?.includes(page) ? page : null;
+}
+
+/**
+ * A person's own bookkeeping, allowed on a read-only page and in read-only mode (the same list as the server's): signing
+ * out, reading notifications, chats, announcements and notes, their notification choices, picture, membership and
+ * phone, and following a project.
+ */
+export function isOwnBookkeeping(url: string) {
+  const p = url.replace(/\?.*$/, "").replace(/\/+$/, "");
+  return (
+    ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/special", "/me/banner", "/me/push-subscriptions"].includes(p) ||
+    (p.startsWith("/notifications/") && p.endsWith("/read")) ||
+    (p.startsWith("/chats/") && p.endsWith("/read")) ||
+    (p.startsWith("/announcements/") && p.endsWith("/seen")) ||
+    (p.startsWith("/monitoring/notes/") && p.endsWith("/seen")) ||
+    (p.startsWith("/projects/") && p.endsWith("/watch"))
+  );
+}
 
 /** The person's custom role, if they have one that still exists. */
 export const customRoleOf = (live: Pick<SiteLive, "roles">, user: Person) => (user.custom_role ? live.roles?.find((r) => r.key === user.custom_role) : undefined);
@@ -142,7 +175,9 @@ export function roleAllows(live: Pick<SiteLive, "roles">, user: Person, action: 
 export function roleName(user: Person, lang: Lang, roles: CustomRole[] = load().roles ?? []) {
   const role = user.custom_role ? roles.find((r) => r.key === user.custom_role) : undefined;
   if (role) return lang === "en" ? role.name_en || role.name : role.name;
-  const w = ROLES[user.role];
+  // A job this version of the site doesn't know yet (the server added one first): its key, never a crash.
+  const w = ROLES[user.role] as { ar: string; en: string } | undefined;
+  if (!w) return user.role;
   return lang === "en" ? w.en : w.ar;
 }
 
@@ -196,6 +231,9 @@ function subscribe(l: () => void) {
     listeners.delete(l);
   };
 }
+
+/** The switches now, outside React (the read-only page guard of shared/api/axios.ts). */
+export const siteLiveNow = () => load();
 
 /** The switches for the signed-in person (the defaults until the server answers). */
 export function useSiteLive(): SiteLive {

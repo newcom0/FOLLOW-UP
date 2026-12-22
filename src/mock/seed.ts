@@ -4,6 +4,7 @@ import type { AdvancedRules, SettingsChange } from "@/features/advanced";
 import type { CheckinSettings } from "@/shared/api/notification-kinds";
 import type { Announcement } from "@/features/announcements";
 import type { Attachment } from "@/features/attachments";
+import type { ArchivedReport } from "@/features/reports";
 import type { Bug, BugEvent } from "@/features/bugs";
 import type { StoredCelebration } from "@/features/celebrations";
 import type { Message, RoleColor, RolePower, ServerAccess, ServerAuditAction, ServerBanner, ServerPermission } from "@/features/chat";
@@ -118,6 +119,8 @@ export interface MockDb {
   /** Notes on completed projects (the monitoring officer's closing remarks). */
   project_notes?: ProjectNote[];
   notifications: Notification[];
+  /** The reports archive (TSK-1178): PDFs with a title and the report's date. Optional: data saved before it has none. */
+  report_archive?: ArchivedReport[];
   /** Files attached to tasks and projects (the demo keeps each file's bytes in `url`). */
   attachments: Attachment[];
   announcements: Omit<Announcement, "seen" | "seen_count" | "audience_count">[];
@@ -856,7 +859,19 @@ export function seed(now = new Date()): MockDb {
     },
   ].map((r) => ({ private: false, ...r }) as Rating);
 
+  // The reports archive: a few PDFs added by the monitoring officer and the PM (the same small demo PDF), and two deleted.
+  const report_archive: ArchivedReport[] = [
+    { id: 1, title: "تقرير المتابعة الشهري", report_date: d(-20), file: { name: "تقرير-المتابعة-الشهري.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 3, created_at: `${d(-19)}T09:10:00Z` },
+    { id: 2, title: "تقرير سير مشروع البوابة", report_date: d(-8), file: { name: "سير-مشروع-البوابة.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 2, created_at: `${d(-7)}T11:30:00Z` },
+    { id: 3, title: "ملخص الأسبوع", report_date: d(-2), file: { name: "ملخص-الأسبوع.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 3, created_at: `${d(-1)}T08:00:00Z` },
+    // In the deleted reports: one she deleted 26 days ago (a few days left), and one past the 30 days, which the
+    // clean-up deletes for good the first time the archive is read.
+    { id: 4, title: "مسودة تقرير تشرين الثاني", report_date: d(-35), file: { name: "مسودة-تشرين-الثاني.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 3, created_at: `${d(-34)}T10:00:00Z`, deleted_at: `${d(-26)}T10:00:00Z`, deleted_by: 3 },
+    { id: 5, title: "تقرير مكرر", report_date: d(-50), file: { name: "مكرر.pdf", size: DEMO_PDF_SIZE, url: DEMO_PDF }, uploaded_by: 3, created_at: `${d(-49)}T10:00:00Z`, deleted_at: `${d(-31)}T10:00:00Z`, deleted_by: 3 },
+  ];
+
   return {
+    report_archive,
     monitor_notes, ratings,
     users, projects, sprints, tasks, epics, subtasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
     announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
@@ -874,6 +889,10 @@ export function seed(now = new Date()): MockDb {
     },
   };
 }
+
+/** A one-page PDF ("Demo report") for the demo's reports archive. */
+const DEMO_PDF = "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0MiA+PgpzdHJlYW0KQlQgL0YxIDI4IFRmIDcyIDc2MCBUZCAoRGVtbyByZXBvcnQpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzMzIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDAzCiUlRU9GCg==";
+const DEMO_PDF_SIZE = 586;
 
 /** Short descriptions for some demo tasks, so the task page has something to show. */
 const DESCRIPTIONS: Record<string, string> = {

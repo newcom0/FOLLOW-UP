@@ -1,14 +1,15 @@
 // The demo database: kept in this browser's localStorage, so changes survive a reload and every tab of the
 // browser sees the same data (a change in one tab refreshes the others through shared/lib/live.ts).
 // Bump DB_VERSION whenever the shape or the seed changes: old saved data is then replaced by a fresh seed.
-import { ApiError } from "@/shared/api/errors";
+import { ApiError, readOnlyPageError } from "@/shared/api/errors";
 import { currentLocale } from "@/shared/lib/boot";
 import { dataChanged } from "@/shared/lib/live";
 import { getToken } from "@/shared/lib/session";
+import { readOnlyPage } from "@/shared/lib/site";
 import { seed, type MockDb } from "./seed";
 
 const KEY = "p3.mock.db";
-const DB_VERSION = 46;
+const DB_VERSION = 48;
 
 let db: MockDb | null = null;
 /** The data as last saved, to drop a change the read-only mode refuses. */
@@ -41,11 +42,16 @@ export function getDb(): MockDb {
  */
 function refuseReadOnly() {
   const current = db;
-  if (!current?.advanced?.read_only?.on) return;
   const token = getToken();
   const id = token?.startsWith("demo-") ? Number(token.slice(5)) : NaN;
-  const user = current.users.find((u) => u.id === id);
-  if (!user || user.role === "ceo") return;
+  const user = current?.users.find((u) => u.id === id);
+  if (!current || !user || user.role === "ceo") return;
+  // A page the person's role may only read (TSK-1181): the demo has no addresses, so it is the page they are on.
+  if (typeof window !== "undefined" && readOnlyPage({ roles: current.advanced?.roles ?? [] }, user, window.location.pathname)) {
+    db = lastSaved ? (JSON.parse(lastSaved) as MockDb) : seed();
+    throw readOnlyPageError();
+  }
+  if (!current.advanced?.read_only?.on) return;
   db = lastSaved ? (JSON.parse(lastSaved) as MockDb) : seed();
   const ar = currentLocale() === "ar";
   const note = ar ? current.advanced.read_only.message : current.advanced.read_only.message_en || current.advanced.read_only.message;

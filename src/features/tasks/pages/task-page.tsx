@@ -242,6 +242,17 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
           ) : null}
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
+            {/* Who made the task comes first, with their picture (Yasser, 21 December 2026). */}
+            <dt className="text-muted">{tr("أنشأها", "Created by")}</dt>
+            <dd className="flex items-center gap-2">
+              {creator ? (
+                <>
+                  <Avatar user={creator} size="sm" /> <PersonName person={creator} projects={[project]} />
+                </>
+              ) : (
+                "-"
+              )}
+            </dd>
             <dt className="text-muted">{tr("المسؤول", "Assignee")}</dt>
             <dd className="flex items-center gap-2">
               {assignee ? (
@@ -305,8 +316,6 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
                 {day(task.due)}
               </Link>
             </dd>
-            <dt className="text-muted">{tr("أنشأها", "Created by")}</dt>
-            <dd>{creator ? <PersonName person={creator} projects={[project]} /> : "-"}</dd>
             {/* When it was made and when it last moved to another column, with the time (the client, 14 December 2026). */}
             <dt className="text-muted">{tr("أُنشئت", "Created")}</dt>
             <dd>

@@ -1869,6 +1869,33 @@ html.gx-turning * {
   }
 }
 
+/* What was changed and not saved yet: along the bottom, beside the menu and never over it (above a phone's bar). It
+   sits straight in <body>, so the menu's width is read from the frame. */
+.save-bar {
+  position: fixed;
+  inset-inline: 15.5rem 0;
+  inset-block-end: 0;
+  z-index: 40;
+  padding: 0.75rem 1.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.08);
+}
+html:has(.galaxy-panel[data-menu="small"]) .save-bar {
+  inset-inline-start: 4.75rem;
+}
+html:has(.galaxy-panel[data-menu="none"]) .save-bar {
+  display: none;
+}
+@media (max-width: 767px) {
+  .save-bar,
+  html:has(.galaxy-panel[data-menu="small"]) .save-bar {
+    inset-inline: 0;
+    inset-block-end: calc(3.7rem + env(safe-area-inset-bottom));
+    padding: 0.75rem 1rem;
+  }
+}
+
 /* The night behind the pages: a few faint stars and a light from the top corner, drawn once. */
 .page-night {
   position: fixed;

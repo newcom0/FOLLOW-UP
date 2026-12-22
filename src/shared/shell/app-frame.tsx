@@ -104,7 +104,7 @@ export function AppFrame({
         {/* The top bar stays on the map too (Yasser, 19 December 2026: "put the profile and search here too"). */}
         <TopNav user={user} search={search} actions={actions} profile={profile} switches={switches} badge={badge} map={map} onMap={() => setMap((m) => !m)} />
         <div className={cn("contents", map && "hidden")}>
-          <SiteNotices role={user.role} />
+          <SiteNotices user={user} />
         </div>
         <main id="main" className={cn("flex min-h-0 flex-1 flex-col px-4 pt-3 pb-10 sm:px-7", map && "hidden")}>
           <div key={part} className="page-in flex min-h-0 flex-1 flex-col">

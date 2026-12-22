@@ -7,7 +7,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Select, Skeleton, Textarea, errorText, useToast, usePaged } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Select, Skeleton, Textarea, errorText, usePaged, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { KIND } from "../components/note-dialog";
@@ -58,7 +58,16 @@ export function CeoInboxPage() {
   // Notes are big cards: 12 a page. The tab counts stay the whole tab's.
   const { items, pager, top } = usePaged(shown, { label: tr("صفحات ملاحظات المتابعة", "Monitoring notes pages"), size: 12, resetOn: [show, kind, q] });
 
-  if (!allowed) return <Empty title={tr("ملاحظات المتابعة للمدير التنفيذي", "Monitoring notes are for the CEO")} />;
+  if (!allowed) {
+    // The monitoring officer follows the requests on her own page (21 December 2026).
+    return (
+      <Empty
+        title={tr("ملاحظات المتابعة للمدير التنفيذي", "Monitoring notes are for the CEO")}
+        body={user.role === "monitor" ? tr("تابعي الطلبات، من أرسلها وأين وصلت، من «متابعة الطلبات».", "Follow the requests, who sent them and where they are, in request tracking.") : undefined}
+        action={user.role === "monitor" ? <ButtonLink href="/monitoring/requests">{tr("متابعة الطلبات", "Request tracking")}</ButtonLink> : undefined}
+      />
+    );
+  }
   if (load.state.status === "loading") {
     return (
       <LoadingBlock className="page-col flex flex-col gap-3">

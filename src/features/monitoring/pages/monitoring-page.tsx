@@ -1,4 +1,4 @@
-import { Calculator, FileText, Forward, MessageSquareHeart, MessageSquareReply, Plus, Send, TriangleAlert, Users, Reply } from "lucide-react";
+import { Calculator, ClipboardList, FileText, Forward, MessageSquareHeart, MessageSquareReply, Plus, Send, TriangleAlert, Users, Reply } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { adminApi } from "@/features/admin";
@@ -16,7 +16,7 @@ import { NoteCard } from "../components/note-card";
 import { NoteDialog } from "../components/note-dialog";
 import { RequestDialog, type RequestMode } from "../components/request-dialog";
 import { ShareDialog } from "../components/share-dialog";
-import { canSendToCeo, canShareNote, canTriageRequests, canWriteNotes, canReturnAnswer } from "../rules";
+import { canSendToCeo, canShareNote, canTriageRequests, canWriteNotes, canReturnAnswer, canTrackRequests } from "../rules";
 import type { MonitorNote, NoteKind } from "../types";
 
 type Filter = "all" | NoteKind | "unsent" | "requests";
@@ -37,6 +37,8 @@ export function MonitoringPage() {
   // In the address, so her notification opens the requests waiting for her: /monitoring?show=requests.
   const [filter, setFilter] = useQueryParam<Filter>("show", "all", FILTERS);
   const [handling, setHandling] = useState<{ note: MonitorNote; mode: RequestMode } | null>(null);
+  // From her notification's button (21 December 2026): ?return=<id> opens "send the answer to the person who asked".
+  const [returnId, setReturnId] = useQueryParam("return", "");
   const [sharing, setSharing] = useState<MonitorNote | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const [sending, setSending] = useState<number | null>(null);
@@ -89,6 +91,9 @@ export function MonitoringPage() {
   const pending = requests.filter((n) => n.triage === "pending").length;
   const count = (f: Filter) => (f === "requests" ? pending : pick(f).length);
   const done = (n: MonitorNote) => setExtra((x) => [...x.filter((y) => y.id !== n.id), n]);
+  // The window: the one she opened, else the one her notification asked for (while the answer still waits to be sent).
+  const fromLink = returnId ? requests.find((n) => String(n.id) === returnId) : undefined;
+  const open = handling ?? (fromLink && canReturnAnswer(user, fromLink) ? { note: fromLink, mode: "return" as const } : null);
   const tabs: { key: Filter; ar: string; en: string }[] = [
     ...(canTriageRequests(user) ? [{ key: "requests" as const, ar: "الطلبات الواردة", en: "Incoming requests" }] : []),
     { key: "all", ar: "الكل", en: "All" },
@@ -158,7 +163,13 @@ export function MonitoringPage() {
         ))}
       </div>
         {/* Next to the tabs, not among them: a tab list holds only tabs. */}
-        {shown.length > 0 && <PrintButton target={() => list.current} label={tr("اطبع القائمة أو احفظها بصيغة PDF", "Print the list or save as PDF")} className="ms-auto" />}
+        {filter === "requests" && canTrackRequests(user) && (
+          <Link href="/monitoring/requests" className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium hover:border-accent hover:text-accent-ink">
+            <ClipboardList size={15} aria-hidden="true" />
+            {tr("متابعة الطلبات", "Request tracking")}
+          </Link>
+        )}
+        {shown.length > 0 && <PrintButton target={() => list.current} label={tr("اطبع القائمة أو احفظها بصيغة PDF", "Print the list or save as PDF")} className={filter === "requests" && canTrackRequests(user) ? undefined : "ms-auto"} />}
       </div>
 
       {shown.length === 0 ? (
@@ -233,7 +244,15 @@ export function MonitoringPage() {
         </>
       )}
 
-      <RequestDialog note={handling?.note ?? null} mode={handling?.mode ?? "forward"} onClose={() => setHandling(null)} onDone={done} />
+      <RequestDialog
+        note={open?.note ?? null}
+        mode={open?.mode ?? "forward"}
+        onClose={() => {
+          setHandling(null);
+          if (returnId) setReturnId("");
+        }}
+        onDone={done}
+      />
       <ShareDialog note={sharing} people={people} me={user.id} onClose={() => setSharing(null)} onDone={done} />
 
       <NoteDialog

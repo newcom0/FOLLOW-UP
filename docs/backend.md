@@ -58,9 +58,13 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 19 December 2026:** pictures and files in task comments | a new owner type `comment`: `GET`/`POST /comments/:id/attachments`, `attachments` on each `TaskComment`, files removed with their comment | 8 |
 | **19 December 2026:** readable file names | a name sent percent-encoded (`%D8%AA…`) is saved decoded; `Content-Disposition` with `filename*=UTF-8''…` | 8 |
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
+| **New, 21 December 2026:** the permissions page (TSK-1181) | `GET`/`PUT /site/roles` for the CEO, the system admin and the monitor; `read_pages` on a custom role (pages it only reads: **403 `READ_ONLY_PAGE`** on changes made there); `PATCH /admin/users/:id` takes `{ custom_role }` alone from the `monitor` | 17.2 |
+| **New, 21 December 2026:** the monitor changes the leader of **any** project, the CEO too | `PATCH /projects/:id` with only `pm_id` (+ `note`) from the `monitor`: allowed on every project, not only the ones she created; she may pick an active `pm`, `lead` or the `ceo` | 6 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
+| **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
+| **New, 21 December 2026:** the reports archive (TSK-1178): PDF reports with their date, and deleted reports kept 30 days | `GET`/`POST /reports/archive`, `DELETE /reports/archive/:id`, `GET /reports/archive/deleted`, `POST /reports/archive/:id/restore`, the 30-day clean-up, the `ArchivedReport` shape | 12.1 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
 December 2026); `Task` gets `moved_at`, a new task always gets a `start` day, and the task history gets the
@@ -237,6 +241,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 17 | `GET` | `/site/live` | signed in | What this person must obey: features on/off, the banner for their job, read-only mode, the custom roles, their own job (`me`), the shortest password allowed (`password_min`) |
 | 14.5 | `PUT` | `/me/password` | signed in | Change my own password `{current_password, password}` |
 | 14.5 | `PATCH` | `/me` | signed in | Change my own name `{name, name_en}` (15 December 2026) |
+| 17.2 | `GET` | `/site/roles` | ceo, admin, monitor | The permissions page: `{ roles, permissions, updated_at?, updated_by? }` (21 December 2026) |
+| 17.2 | `PUT` | `/site/roles` | ceo, admin, monitor | Save the custom roles only `{ roles }`; the other settings stay; same checks and history as `rules.roles` |
 | 17.1 | `PUT` | `/ceo/advanced` (`rules.roles`) | ceo | Make, change, copy or remove the CEO's custom roles (a role in use can't be removed: 409) |
 | 21 | `GET` | `/teams/ratings/summary` | signed in | The teams this person may see, each with its members count, its ratings in numbers (or null) and `can_rate` |
 | 21 | `GET` | `/teams/:id` | ceo, monitor, pm, admin; lead and employee: their own team | One team, its active members (the leader first), `can_see_ratings` and the members' task numbers (`tasks`, or null) |
@@ -616,14 +622,14 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 **Changing** (`PATCH /projects/:id`, any of the fields above plus `state` and `note`):
 
 - Same checks as creating. `note` (≤ 300) is the reason; it goes into the history events below.
-- `pm_id` changed by someone who isn't the `ceo` → 403, **except the `monitor` on a project she created** (the client,
-  8 December 2026: "when the monitor creates a project she can change المسؤول whenever she wants"): a body with only
-  `pm_id` and/or `note` → 200; she may choose whoever she could when creating it (an active `pm`, `lead`, or the `ceo`;
-  others 422 on `pm_id`); any other field from her → 403; on a project she didn't create → 403. The old PM **stays a
-  member** (their tasks keep working).
+- `pm_id` changed by someone who isn't the `ceo` → 403, **except the `monitor`, on any project** (the client,
+  8 December 2026, on the projects she created; Yasser, 21 December 2026: "the monitor can assign the CEO as
+  مسؤول المشروع", on every project): a body with only `pm_id` and/or `note` → 200; she may choose an active `pm`,
+  `lead`, or the `ceo` (others 422 on `pm_id`); any other field from her → 403. The old PM **stays a member** (their
+  tasks keep working). On the server: `canChangeLeader` and `allowCEO` in `internal/projects/projects.go` drop the
+  `CreatedBy == u.ID` condition for the monitor.
 - **`Project.created_by`** (new, 8 December 2026): the id of who created it, set by the server on `POST /projects` and
-  returned with every project. For older projects fill it from their `created` history event if you can; if it's
-  missing, the monitor simply can't change that project's leader. Rule: `canChangeLeader` in `src/features/projects/rules.ts`.
+  returned with every project. For older projects fill it from their `created` history event if you can; (it no longer limits the monitor). Rule: `canChangeLeader` in `src/features/projects/rules.ts`.
 - **The `monitor` renames any project** (the client, 7 December 2026: "make the monitor can change the name of the
   project when she wants"): a body with only `name` and/or `name_en` → 200, same checks as above (422 on `name`), logged
   as a `details` event with her as the actor. Any other field from her → 403. Rule: `canRenameProject` in
@@ -1429,6 +1435,44 @@ sprints: SprintRow[], bugs: {open, late, closed, critical_open}}`.
 The dashboard also shows the 3 latest announcements (`GET /announcements`). The reports page downloads each table as
 CSV in the browser (no server call). Cells that start with `= + - @` are written as text (no spreadsheet formulas).
 
+### 12.1 The reports archive (NEW, 21 December 2026, TSK-1178)
+
+**The live server (checked 21 December 2026):** the routes are there, and a report comes back as `period_from`/`period_to`,
+`file_name`, `size_bytes`, `url` and `author_id`. The site reads that shape too (`reports/archive-shape.ts`): the
+report's date is `period_to` (else `period_from`, else the day it was added), and with no `url` it uses
+`GET /reports/archive/:id/download`. Please always fill `url` with a signed link, like attachments, so the PDF opens
+in a new tab without the sign-in header. On upload the site sends `title`, `report_date`, `period_from` and
+`period_to` (both the report's date), `format: "pdf"` and `file`.
+
+The task: "a place for the reports: I upload reports as PDF, each with the report's date; a short archive of the
+reports". The reports page has a fourth tab, **Reports archive**: a PDF with its title and the day it is about, listed
+newest first. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
+`src/features/reports/rules.ts` (`canAddArchivedReport`, `canRemoveArchivedReport`, `canRestoreArchivedReport`,
+`DELETED_REPORT_DAYS`, `daysLeft`, `isPdf`, `reportDateProblem`); demo backend in `src/features/reports/mock.ts`. **Not on the server yet: please add.**
+
+`ArchivedReport`: `{ id, title, report_date: "YYYY-MM-DD", file: { name, size, url }, uploaded_by: user id, created_at,
+deleted_at: time | null, deleted_by: user id | null }`.
+`report_date` is the day the report is about, chosen by whoever uploads it (not the upload day). `file.url` opens or
+downloads the PDF, like an attachment's `url` (same storage, same sign-in or signed link, `Content-Disposition` with
+`filename*=UTF-8''…`).
+
+| Call | Who | What |
+|---|---|---|
+| `GET /reports/archive` | `ceo`, `pm`, `monitor`, `lead` (else **403**) | Every archived report **not deleted**, **newest `report_date` first**, the same day: the last added first. The whole archive for all four jobs (not per project): a report the monitoring officer adds is seen by her and by the CEO (and the PMs and team leaders). |
+| `POST /reports/archive` | the same four jobs (else **403**) | `multipart/form-data`: `title` (text, 1–200 letters after trimming), `report_date` (`YYYY-MM-DD`, a real day, **not after today**), `file` (**PDF only**: `application/pdf` or a `.pdf` name, not empty, **≤ 50 MB**). → **201** `ArchivedReport`. **422** with `errors.title`, `errors.report_date` or `errors.file` (the site shows each under its box). |
+| `DELETE /reports/archive/:id` | whoever uploaded it, or the `ceo` (else **403**) | **Moves it to the deleted reports** (changed 21 December 2026): sets `deleted_at` = now and `deleted_by` = the person; the file stays. → **204**. **404** when it doesn't exist or is already deleted. |
+| `GET /reports/archive/deleted` | the same four jobs (else **403**) | The deleted reports this person may restore: **the ones they uploaded; the CEO: all**. **Last deleted first.** Only those deleted less than 30 days ago. |
+| `POST /reports/archive/:id/restore` | whoever uploaded it, or the `ceo` (else **403**) | Puts a deleted report back: `deleted_at` and `deleted_by` back to `null`. → **200** `ArchivedReport`. **404** when it isn't in the deleted reports (never deleted, or already gone for good). |
+
+- A file name sent percent-encoded (`%D8%AA…`) is saved decoded, like attachments (section 8).
+- Upload progress: the site sends the file with progress, like attachments; no other step is needed.
+- **The 30-day clean-up** (21 December 2026: "a place for deleted reports, for 30 days"): a scheduled job (once a day
+  is enough) **deletes for good** every report whose `deleted_at` is 30 days ago or more, **with its file**. Until then
+  the file still opens from the deleted reports. The site shows the days left as `deleted_at` + 30 days − now, rounded
+  up; nothing else is needed from the server.
+- Optional, later: an audit line for adding, deleting and restoring (`report_archived`, `report_deleted`,
+  `report_restored`).
+
 ## 13. Performance
 
 Shapes: `src/features/performance/types.ts`. **Counting and scoring: `src/features/performance/metrics.ts`**; who may do
@@ -1801,7 +1845,9 @@ it herself (`/answer`). Once forwarded, the CEO's answer (`/ceo/inbox/:id/answer
 to the person of the request"; before, it went straight to the writer):
 - The CEO's reply on a `triage: "forwarded"` request notifies every active `monitor` (not the writer): kind
   `note_answered`, `data.title`, `data.note` = the reply, `data.note_kind: "request"`, **`data.queue: "monitor"`** (the
-  site opens `/monitoring?show=requests`). If there is no active `monitor`, it goes straight to the writer as before
+  site opens `/monitoring?show=requests`), and **`data.note_id`** = the request's id (new, 21 December 2026: the
+  notification has a button «أرسل الرد إلى صاحب الطلب» that opens the send window for this request; without `note_id`
+  it opens her requests list). If there is no active `monitor`, it goes straight to the writer as before
   (and the server fills `returned_*` itself, with no `return_note`).
 - She sends it on with `POST /monitoring/requests/:id/return` (above), with an optional word of her own.
 - **What the writer sees:** on a forwarded request, `ceo_reply` and `replied_at` are **left out** until it was sent on;
@@ -1918,6 +1964,7 @@ CustomRole {
   base: "pm" | "monitor" | "lead" | "employee"   (never "ceo" or "admin"; can't change after it is made),
   actions: ActionKey[]   (the actions of «who may do what» it may do; only ones its base job does today),
   pages: string[]        (the menu items it sees; only ones its base job sees: NAV keys in src/shared/lib/access.ts)
+  read_pages?: string[]  (of `pages`, the ones it may only read: §17.2; 21 December 2026)
 }
 User { …, role: <the base job>, custom_role?: <the role's key> }
 ```
@@ -1955,6 +2002,39 @@ rules first (everything above, unchanged), **and then against the role**: these 
 The pages hide the matching buttons. **The CEO is never limited** (the CEO rule), and people without a custom role are
 unaffected. The menu hides the pages the role doesn't see (now). **Later:** refusing those pages' calls for the role
 (today a direct link still opens what the base job may open), and the other seven actions.
+
+### 17.2 The permissions page: the admin and the monitor edit the roles too (21 December 2026, TSK-1181)
+
+The client asked for a detailed list to edit every permission of a role (see, read only, change; and its actions),
+"done by the system admin and Miss Asawer" (the monitor), with no database edits. The page is `/permissions` (from the
+account menu of the CEO, the system admin and the monitor). Three things for the server:
+
+1. **Two calls**, for `ceo`, `admin` and `monitor` (others: **403**):
+   - `GET /site/roles` → `{ roles: CustomRole[], permissions: <the «who may do what» table>, updated_at?, updated_by?: {id, name} }`
+     (the same `roles` and `permissions` as `GET /ceo/advanced`; `permissions` is read only here: a new role starts
+     from its base job's column).
+   - `PUT /site/roles` with `{ roles: CustomRole[] }` (the whole list): exactly the rules of §17.1 (422 per field,
+     409 for a role still given to active people, the base can't change), but **only the roles change**: every other
+     setting stays as it is. The same history line (`roles.<key>`), the same `settings_changed` audit line, by the
+     person who saved (an admin or the monitor shows as such). Answers like `GET /site/roles`. Tell the open pages
+     (`site_live` on the WebSocket) as `PUT /ceo/advanced` does.
+2. **`read_pages`** on a role: the pages it may only read (each must be in `pages`, else **422** on
+   `roles.<key>.read_pages`; missing = none). A change (`POST`/`PUT`/`PATCH`/`DELETE`) by someone with the role,
+   **made from such a page**, answers **403 `READ_ONLY_PAGE`** ("دورك يقرأ هذه الصفحة فقط، فلم يُحفظ التغيير."). The
+   site already refuses it before sending, using the page the person is on; for the server the simplest sure way is by
+   the call's own path, the same map as the site's `pageOfPath` (`src/shared/lib/access.ts`):
+   - `bugs`: `/projects/:id/bugs`, `/bugs/…`; `chat`: `/chats/…`; `announcements`: `/announcements/…`;
+     `projects`: `/projects/…` and `/tasks/…` (not the bugs); `reports`: `/reports/…`; `teams`: `/teams/…`;
+     `ratings`: the ratings calls; `requests`: `/requests/…`; `performance`: `/reviews/…`.
+   - Never for the CEO, and never a person's own bookkeeping (the same list as read-only mode: signing out, reading
+     notifications, chats, announcements and notes, notification choices, their picture, banner and phone, following a
+     project: `isOwnBookkeepingRoute` in internal/advanced).
+3. **`PATCH /admin/users/:id` from the monitor** also takes `{ custom_role: <key> | null }` **alone**: putting a person
+   in a role of their own job, or taking them out. A role of another job → **403** (changing jobs stays the admin's).
+   Not on the CEO, an admin or herself (as today). Audit as for the admin.
+
+Until these are on the server the page answers 403/404 for the admin and the monitor; the CEO's own «Jobs and roles» in
+the advanced settings keeps working (it saves through `PUT /ceo/advanced`).
 
 ## 18. Quick search (Ctrl+K)
 

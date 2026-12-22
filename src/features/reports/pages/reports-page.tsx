@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 import { authApi } from "@/features/auth";
 import { PROJECT_STATE, projectsApi } from "@/features/projects";
 import { personHref } from "@/shared/lib/access";
@@ -14,14 +15,17 @@ import { Button, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, PrintButton, Pr
 import { reportsApi } from "../api";
 import { velocity } from "../compute";
 import { canSeeReports } from "../rules";
+import { ReportArchive } from "../components/report-archive";
 import { boardHref } from "@/shared/lib/board-link";
 
-type Tab = "projects" | "people" | "sprints";
-const TAB_KEYS = ["projects", "people", "sprints"] as const;
+type Tab = "projects" | "people" | "sprints" | "archive";
+const TAB_KEYS = ["projects", "people", "sprints", "archive"] as const;
 const TABS: { key: Tab; ar: string; en: string }[] = [
   { key: "projects", ar: "حسب المشروع", en: "By project" },
   { key: "people", ar: "حسب الفريق والموظف", en: "By team and person" },
   { key: "sprints", ar: "حسب الدورة", en: "By sprint" },
+  // The PDFs people upload, each with its date (TSK-1178).
+  { key: "archive", ar: "أرشيف التقارير", en: "Reports archive" },
 ];
 
 const th = "px-3 py-2 text-start text-xs font-medium whitespace-nowrap text-muted";
@@ -42,6 +46,10 @@ export function ReportsPage() {
   const [team, setTeam] = useQueryParam<string>("team", "");
   const [project, setProject] = useQueryParam<string>("project", "");
   const projectId = Number(project) || undefined;
+  // On a phone the tabs are wider than the screen: the chosen one is always in view, also when a link opened it.
+  useEffect(() => {
+    document.getElementById(`report-${tab}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab]);
   // No small planets round the Reports' planet (Yasser, 19 December 2026: "don't need those here"): the tabs say it.
 
   const o = load.data?.[0];
@@ -100,7 +108,8 @@ export function ReportsPage() {
           {/* The whole line is there from the start (today's date until the server's comes), so nothing under it moves. */}
           <p className="text-sm text-muted">{tr(`حتى ${day(o?.today ?? todayIso())}، للمشاريع التي تراها.`, `Up to ${day(o?.today ?? todayIso())}, for the projects you can see.`)}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* The archive is files, not a table: nothing to print or download as CSV there. */}
+        <div className={cn("flex flex-wrap items-center gap-2", tab === "archive" && "hidden")}>
           <PrintButton target={() => null} />
           <Button variant="secondary" pill onClick={csv} disabled={!o || (tab === "sprints" && !chosen)}>
             <Download size={15} aria-hidden="true" />
@@ -127,12 +136,13 @@ export function ReportsPage() {
       </div>
 
       <div id="report-panel" role="tabpanel" aria-labelledby={`report-${tab}`}>
-        {load.state.status === "loading" && (
+        {tab === "archive" && <ReportArchive people={people} />}
+        {tab !== "archive" && load.state.status === "loading" && (
           <LoadingBlock>
             <Skeleton className="h-72" />
           </LoadingBlock>
         )}
-        {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
+        {tab !== "archive" && load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
 
         {o && tab === "projects" && (
           <div className="flex flex-col gap-3">

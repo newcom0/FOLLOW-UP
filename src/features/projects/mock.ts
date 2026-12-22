@@ -254,18 +254,17 @@ export const projectsMock: ProjectsApi = {
 
   async updateProject(id, patch) {
     const user = currentUser();
-    // The monitoring officer may change the name of any project (canRenameProject), and the leader of the ones she
-    // created (canChangeLeader), with a reason; the rest stays its managers'.
+    // The monitoring officer may change the name of any project (canRenameProject), and the leader of any project (canChangeLeader, the CEO too), with a reason; the rest stays its managers'.
     const keys = Object.keys(patch);
     trialAllowed(user, patch);
     const seen = projectFor(user, id);
     // The monitor and the CEO may set or take off the trial mark on any project they see (a body of only { trial }).
     const trialOnly = keys.length > 0 && keys.every((k) => k === "trial");
     const nameOnly = keys.every((k) => k === "name" || k === "name_en") && canRenameProject(user, seen);
-    const leaderOnly = keys.every((k) => k === "pm_id" || k === "note") && !canManageProject(user, seen) && canChangeLeader(user, seen);
+    const leaderOnly = keys.every((k) => k === "pm_id" || k === "note") && !canManageProject(user, seen) && canChangeLeader(user);
     const project = nameOnly || leaderOnly || trialOnly ? seen : manageable(user, id);
     const p: ProjectPatch = { ...patch };
-    if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangeLeader(user, project)) {
+    if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangeLeader(user)) {
       return fail(403, "FORBIDDEN", "تغيير مسؤول المشروع من صلاحية المدير التنفيذي ومن أنشأه من المتابعة.", "Only the CEO, or the monitoring officer who created it, can change the project's leader.");
     }
     if (p.state !== undefined && !["planned", "active", "paused", "done"].includes(p.state)) invalid("state", "حالة غير معروفة.", "Unknown state.");

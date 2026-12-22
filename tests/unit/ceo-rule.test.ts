@@ -49,6 +49,7 @@ const CHECKS: Record<string, () => boolean> = {
   canChangeMemberJob: () => admin.canChangeMemberJob(ceo, someone),
   // advanced settings (the CEO only)
   canUseAdvancedSettings: () => advanced.canUseAdvancedSettings(ceo),
+  canEditRoles: () => advanced.canEditRoles(ceo),
   // announcements
   canPostAnnouncements: () => announcements.canPostAnnouncements(ceo),
   canManageAnnouncement: () => announcements.canManageAnnouncement(ceo, { author_id: 7 }),
@@ -78,6 +79,7 @@ const CHECKS: Record<string, () => boolean> = {
   canAddNoteFiles: () => monitoring.canAddNoteFiles(ceo, { author_id: 3, kind: "request" }),
   canSendToCeo: () => monitoring.canSendToCeo(ceo, { author_id: 3 }),
   canTriageRequests: () => monitoring.canTriageRequests(ceo),
+  canTrackRequests: () => monitoring.canTrackRequests(ceo),
   canDiscussRequest: () => monitoring.canDiscussRequest(ceo, { kind: "request", sent_at: "2026-12-15T08:00:00Z" }),
   canReturnAnswer: () => monitoring.canReturnAnswer(ceo, { kind: "request", triage: "forwarded", ceo_reply: "موافقة.", replied_at: "2026-12-19T08:00:00Z" }),
   canShareNote: () => monitoring.canShareNote(ceo, { author_id: 3, kind: "report" }),
@@ -95,7 +97,7 @@ const CHECKS: Record<string, () => boolean> = {
   canManageProject: () => projects.canManageProject(ceo, project),
   canSetProjectVideo: () => projects.canSetProjectVideo(ceo, project),
   canChangePm: () => projects.canChangePm(ceo),
-  canChangeLeader: () => projects.canChangeLeader(ceo, { created_by: 3 }),
+  canChangeLeader: () => projects.canChangeLeader(ceo),
   canEndProject: () => projects.canEndProject(ceo, { pm_id: 7 }),
   canRenameProject: () => projects.canRenameProject(ceo, { pm_id: 7 }),
   canReopenProject: () => projects.canReopenProject(ceo, { pm_id: 7, state: "done" }),
@@ -115,6 +117,9 @@ const CHECKS: Record<string, () => boolean> = {
   canChangeRating: () => ratings.canChangeRating(ceo, { rater_id: 3, created_at: "2020-01-01T00:00:00.000Z" }, new Date()),
   // reports
   canSeeReports: () => reports.canSeeReports(ceo),
+  canAddArchivedReport: () => reports.canAddArchivedReport(ceo),
+  canRemoveArchivedReport: () => reports.canRemoveArchivedReport(ceo, { uploaded_by: 3 }),
+  canRestoreArchivedReport: () => reports.canRestoreArchivedReport(ceo, { uploaded_by: 3 }),
   // tasks
   canManageTasks: () => tasks.canManageTasks(ceo, project),
   canAddTasks: () => tasks.canAddTasks(ceo, project),
@@ -176,8 +181,8 @@ describe("the CEO rule: the CEO may do everything any job can", () => {
     it(`${name} is the agreed exception: it says no to the CEO`, () => expect(check()).toBe(false));
   }
 
-  it("the menu shows the CEO every item, also the ones added later (except \"My tasks\", \"My requests\", and the monitor's own workspaces: Quick actions, Monitoring and Users; the CEO has the whole administration and his folder cards)", () => {
+  it("the menu shows the CEO every item, also the ones added later (except \"My tasks\", \"My requests\", and the monitor's own workspaces: Quick actions, Monitoring, Users and Request tracking (the CEO has his inbox); the CEO has the whole administration and his folder cards)", () => {
     expect(access.navFor("ceo")).toEqual(access.NAV.filter((n) => !n.notForCeo));
-    expect(access.NAV.filter((n) => n.notForCeo).map((n) => n.key)).toEqual(["my-tasks", "quick-actions", "monitoring", "users", "requests"]);
+    expect(access.NAV.filter((n) => n.notForCeo).map((n) => n.key)).toEqual(["my-tasks", "quick-actions", "monitoring", "users", "request-tracking", "requests"]);
   });
 });

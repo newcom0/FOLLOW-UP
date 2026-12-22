@@ -412,3 +412,44 @@ test("the CEO's answer to a forwarded request comes back to the monitoring offic
   await expect(mine.getByText("موافقة، ابدأ من الأحد الأول.")).toBeVisible();
   await expect(mine.getByText("سجّلها في نظام الدوام أيضاً.")).toBeVisible();
 });
+
+test("the monitoring officer sends the CEO's answer on straight from her notification (21 December 2026)", async ({ page }) => {
+  test.setTimeout(120_000);
+  const switchTo = async (who: RegExp) => {
+    await page.getByRole("button", { name: /حسابي/ }).click();
+    await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+    await page.getByRole("button", { name: who }).click();
+    await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  };
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/requests");
+  await page.getByRole("button", { name: "طلب جديد" }).click();
+  await page.getByLabel("الموضوع").fill("تدريب");
+  await page.getByLabel("العنوان").fill("دورة تدريبية خارجية");
+  await page.getByLabel("الطلب").fill("أرغب بحضور دورة في إدارة المشاريع.");
+  await page.getByRole("button", { name: "أرسل الطلب" }).click();
+
+  await switchTo(/هدى ناصر/);
+  await page.goto("/monitoring?show=requests");
+  const card = page.getByRole("list", { name: "الطلبات الواردة" }).getByRole("article").filter({ hasText: "دورة تدريبية خارجية" });
+  await card.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await expect(card.getByRole("button", { name: "أجب بنفسك" })).toHaveCount(0);
+
+  await switchTo(/مريم العبيدي/);
+  await page.goto("/inbox");
+  await page.getByRole("list", { name: "ملاحظات المتابعة" }).getByRole("button", { name: "دورة تدريبية خارجية" }).click();
+  await page.getByLabel("الرد").fill("موافقة على الدورة.");
+  await page.getByRole("button", { name: "أرسل الرد وانقله إلى «المنجزة»" }).click();
+
+  // Her notification has the button; it opens the window for this request, wherever she is.
+  await switchTo(/هدى ناصر/);
+  await page.getByRole("button", { name: /^الإشعارات/ }).click();
+  await page.getByRole("dialog", { name: "آخر الإشعارات" }).getByRole("link", { name: "أرسل الرد إلى صاحب الطلب" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "أرسل رد المدير التنفيذي إلى صاحب الطلب" });
+  await expect(dialog.getByText("موافقة على الدورة.")).toBeVisible();
+  await dialog.getByRole("button", { name: "أرسل إلى صاحب الطلب" }).click();
+  await expect(page.getByText("أُرسل رد المدير التنفيذي إلى صاحب الطلب.")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(card.getByText(/^أُرسل إلى صاحب الطلب/)).toBeVisible();
+});

@@ -193,12 +193,14 @@ export const adminMock: AdminApi = {
   },
 
   async updateUser(id, patch: UserPatch) {
-    // The monitor sends only { active }: stopping or restarting an account she may (canStopUser), or only { role }: one
-    // of the jobs given from a team's page (MEMBER_JOBS, 21 December 2026). The rest is the admin's.
+    // The monitor sends only { active }: stopping or restarting an account she may (canStopUser), only { role }: one
+    // of the jobs given from a team's page (MEMBER_JOBS, 21 December 2026), or only { custom_role }: putting someone in
+    // a role of their own job, or taking them out of it (the permissions page, TSK-1181). The rest is the admin's.
     const actor = currentUser();
     const onlyActive = patch.active !== undefined && Object.keys(patch).every((k) => k === "active");
     const onlyJob = patch.role !== undefined && Object.keys(patch).every((k) => k === "role") && MEMBER_JOBS.includes(patch.role);
-    if (!canAdminister(actor) && !(actor.role === "monitor" && (onlyActive || onlyJob))) admin();
+    const onlyRole = "custom_role" in patch && Object.keys(patch).every((k) => k === "custom_role");
+    if (!canAdminister(actor) && !(actor.role === "monitor" && (onlyActive || onlyJob || onlyRole))) admin();
     const db = getDb();
     const user = db.users.find((u) => u.id === id && !u.deleted_at);
     if (!user) return fail(404, "NOT_FOUND", "لم يُعثر على المستخدم.", "User not found.");
@@ -206,6 +208,10 @@ export const adminMock: AdminApi = {
       return fail(403, "FORBIDDEN", "تستطيع المتابِعة إيقاف أي حساب عدا المدير التنفيذي ومسؤول النظام.", "The monitor can stop any account but the CEO's and the system admin's.");
     }
     const base = customRole(patch);
+    // From the permissions page the job stays: a role of another job is the admin's change.
+    if (onlyRole && !canAdminister(actor) && base && base !== user.role) {
+      return fail(403, "FORBIDDEN", "هذا الدور لوظيفة أخرى: يغيّر الوظيفة مسؤول النظام.", "This role is for another job: the system admin changes jobs.");
+    }
     if (base) patch = { ...patch, role: base };
     checkUser(patch, id);
     if (patch.password !== undefined) {
