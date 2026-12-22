@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { takesWork } from "@/shared/lib/access";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { Button } from "@/shared/ui";
@@ -17,7 +18,7 @@ import { MemberPicker } from "../member-picker";
  */
 export function MembersTab({ project, people }: { project: Project; people: User[] }) {
   const { tr, lang } = useFmt();
-  const mayBeIn = (id: number) => people.some((u) => u.id === id && u.active && u.role !== "admin");
+  const mayBeIn = (id: number) => people.some((u) => u.id === id && u.active && takesWork(u));
   const [ids, setIds] = useState(() => project.member_ids.filter(mayBeIn));
   const gone = project.member_ids.filter((id) => !mayBeIn(id) && id !== project.pm_id);
   const goneNames = gone.map((id) => people.find((u) => u.id === id)).map((u) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : tr("حساب محذوف", "a deleted account")));

@@ -1,13 +1,13 @@
 // Who sees the dashboard and the reports (the brief: CEO, PM, M&E, team leaders). Employees see their own tasks
 // ("My tasks"); the admin runs accounts, not projects. The same jobs as the menu items in shared/lib/access.ts.
 import type { User } from "@/shared/api/types";
-import { isCeo } from "@/shared/lib/access";
+import { isCeo, isViewer } from "@/shared/lib/access";
 
-export const REPORT_ROLES: User["role"][] = ["ceo", "pm", "monitor", "lead"];
+export const REPORT_ROLES: User["role"][] = ["ceo", "pm", "monitor", "lead", "viewer"];
 export const canSeeReports = (user: Pick<User, "role">) => isCeo(user) || REPORT_ROLES.includes(user.role);
 
 /** The reports archive: who sees the reports sees it and may add a report to it. */
-export const canAddArchivedReport = (user: Pick<User, "role">) => canSeeReports(user);
+export const canAddArchivedReport = (user: Pick<User, "role">) => canSeeReports(user) && !isViewer(user);
 
 /** A report in the archive is removed by whoever added it, or by the CEO. */
 export const canRemoveArchivedReport = (user: Pick<User, "id" | "role">, report: { uploaded_by: number }) => isCeo(user) || report.uploaded_by === user.id;

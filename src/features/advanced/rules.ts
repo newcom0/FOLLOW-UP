@@ -19,7 +19,9 @@ export const canUseAdvancedSettings = (user: Pick<User, "role">) => isCeo(user);
  */
 export const canEditRoles = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin" || user.role === "monitor";
 
-export const ALL_ROLES: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "admin"];
+export const ALL_ROLES: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "viewer", "admin"];
+/** The columns of «who may do what»: every job but the view-only employee, who does nothing (only chats). */
+export const ACTION_ROLES: Role[] = ALL_ROLES.filter((r) => r !== "viewer");
 export const STAFF_ROLES: StaffRole[] = ["pm", "monitor", "lead", "employee", "admin"];
 
 /** The week as the company reads it, Saturday first. The number is JavaScript's day (0 = Sunday). */

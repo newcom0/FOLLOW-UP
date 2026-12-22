@@ -24,7 +24,7 @@ export const IMPORT_COLUMNS: { key: keyof ImportRow; ar: string; en: string; req
 ];
 
 /** The jobs an import may give. The CEO and the system admin are made one by one in the users list, never in bulk. */
-export const IMPORT_ROLES: Role[] = ["pm", "monitor", "lead", "employee"];
+export const IMPORT_ROLES: Role[] = ["pm", "monitor", "lead", "employee", "viewer"];
 
 // ── Reading CSV text ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -125,7 +125,7 @@ export function templateRows(): string[][] {
   return [
     IMPORT_COLUMNS.map((c) => c.key === "role" ? "job" : c.key),
     ["نور الهدى سالم", "Noor Al-Huda Salem", "noor.salem@example.test", "07700000001", "employee", "محاسبة", "", "Noor-Start-2026"],
-    ["كرار محمد", "Karrar Mohammed", "karrar.m@example.test", "", "موظف", "مطور واجهات", "فريق التطوير", "Karrar-Start-2026"],
+    ["كرار محمد", "Karrar Mohammed", "karrar.m@example.test", "", "مطوّر", "مطور واجهات", "فريق التطوير", "Karrar-Start-2026"],
   ];
 }
 
@@ -133,10 +133,17 @@ export function templateRows(): string[][] {
 
 const lower = (s: string) => s.trim().toLowerCase();
 
-/** A job as written in a file ("employee", "موظف", "Employee", "team leader") → its key, or null when unknown. */
+/** Other ways of writing the developer (the old «موظف», 21 December 2026). */
+const DEV_WORDS = ["dev", "developer", "مطور", "مطوّر"];
+
+/**
+ * A job as written in a file ("employee", "مطوّر", "موظف", "team leader") → its key, or null when unknown. The key
+ * "employee" stays the developer (files written before 21 December 2026 say it); «موظف» is now the view-only job.
+ */
 export function roleFromText(text: string): Role | null {
   const t = lower(text);
   if (!t) return "employee";
+  if (DEV_WORDS.includes(t)) return "employee";
   for (const [key, w] of Object.entries(ROLES) as [Role, { ar: string; en: string }][]) {
     if (t === key || t === lower(w.ar) || t === lower(w.en)) return key;
   }

@@ -1,4 +1,5 @@
 import { UserPlus } from "lucide-react";
+import { takesWork } from "@/shared/lib/access";
 import { useState } from "react";
 import { Button, Dialog, Field, Input, OptionalDateField, PeoplePicker, PRIORITY, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { FilePicker, MAX_TASK_FILES, uploadFiles } from "@/features/attachments";
@@ -85,7 +86,7 @@ export function TaskForm({
   // is not a manager (an employee adding a task) chooses only from the people already in the project.
   const isIn = (u: User) => u.id === project.pm_id || project.member_ids.includes(u.id);
   const me = useUser();
-  const people = members.filter((u) => u.active && u.role !== "admin" && (canBringIntoProject(me, project) || isIn(u)));
+  const people = members.filter((u) => u.active && takesWork(u) && (canBringIntoProject(me, project) || isIn(u)));
   const inProject = people.filter(isIn);
   const others = people.filter((u) => !isIn(u));
   const set = <K extends keyof Values>(k: K, value: Values[K]) => setV((old) => ({ ...old, [k]: value }));

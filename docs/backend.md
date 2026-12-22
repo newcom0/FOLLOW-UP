@@ -60,6 +60,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
 | **New, 21 December 2026:** the permissions page (TSK-1181) | `GET`/`PUT /site/roles` for the CEO, the system admin and the monitor; `read_pages` on a custom role (pages it only reads: **403 `READ_ONLY_PAGE`** on changes made there); `PATCH /admin/users/:id` takes `{ custom_role }` alone from the `monitor` | 17.2 |
 | **New, 21 December 2026:** the monitor changes the leader of **any** project, the CEO too | `PATCH /projects/:id` with only `pm_id` (+ `note`) from the `monitor`: allowed on every project, not only the ones she created; she may pick an active `pm`, `lead` or the `ceo` | 6 |
+| **New, 21 December 2026:** a new job `viewer` («موظف», view only); `employee` is now called «مطوّر» (Developer) | a database change (`users.role` enum gets `viewer`); he sees what a `pm` sees, every change but chat answers 403 `VIEW_ONLY` | 2.1 |
 | **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
@@ -302,7 +303,42 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 
 ## 2. Jobs and who sees what
 
-`role`: `ceo`, `pm` (department manager), `monitor` (monitoring & evaluation), `lead` (team leader), `employee`, `admin`.
+`role`: `ceo`, `pm` (department manager), `monitor` (monitoring & evaluation), `lead` (team leader), `employee`
+(shown as «مطوّر», Developer, since 21 December 2026), `viewer` («موظف», Employee: view only, §2.1), `admin`.
+
+### 2.1 The view-only employee: `viewer` (21 December 2026)
+
+Yasser: "the old employee will be called dev, and a new one called employee: he can see everything but can't do
+anything, only chat; things just for the CEO he can't see, and things for the system admin he can't see".
+
+- **Names only change for `employee`:** the key stays `employee`, its name is now «مطوّر» / Developer. Nothing else
+  about it changes. In a CSV import, `employee`, `dev`, `developer` and «مطوّر» are the developer; «موظف» and
+  `viewer` are the new job.
+- **The database:** `users.role` is an enum (docs/schema.sql: `enum('ceo','pm','monitor','lead','employee','admin')`):
+  add `'viewer'`. Also the job lists in Go: `internal/admin/admin.go` `importRoles` and `mapImportRole`,
+  `internal/advanced/advanced.go` `BaseJobs` / `StaffRoles` and the pages table (§17), so a custom role can be based on it.
+- **What he sees** (the same as a `pm` sees, without being anyone's manager): **every** project and its tasks, bugs
+  and files (like the `monitor`); every team; the dashboard; performance (the people list and their pages, final
+  reviews only); reports; announcements; chat. Add `viewer` where these are checked (`access.CanSeeProject`,
+  `CanSeeTeam`, the performance and reports checks).
+- **What he never sees:** what is only for the `ceo` (the advanced settings, the monitoring notes inbox, private
+  ratings, drafts) and only for the `admin` (administration, the audit log, sessions, birth years). No change needed:
+  those checks don't list him.
+- **What he does: only chat.** Every `POST`/`PUT`/`PATCH`/`DELETE` by a `viewer` answers **403** with
+  `code: "VIEW_ONLY"`, **except**:
+  - chat: `/chats…`, `/messages…`, `/servers…`, `/broadcasts…`, `/channels…`, `/categories…`, `/emoji…`,
+    `/roles…` (a server's roles), `POST /requests/:id/accept|deny`, and an attachment whose owner is a `message`
+    (a chat picture, file or voice message);
+  - his own bookkeeping: `/auth/logout`, reading notifications (`/notifications/:id/read`, `/notifications/read-all`),
+    `/notifications/preferences`, `/me/avatar`, `/me/banner`, `/me/special`, `/me/push-subscriptions`,
+    `/me/password`, `POST /announcements/:id/seen`.
+  One middleware after sign-in is enough (the method + the path). The site refuses the same calls before sending them
+  (`viewerMay` in `src/shared/lib/access.ts`), so the 403 is a safety net.
+- **He is never given work:** not a task's assignee or participant, not a project member or manager, not rated or
+  reviewed (422 on those fields, like the `admin`). He may be in a team (`team_id`) for the team pages.
+- **Messages:** `message: "حسابك للاطلاع فقط: تستطيع المحادثة، ولا يُحفظ أي تغيير آخر."` (English: "Your account is
+  view only: you can chat, and no other change is saved.").
+- The demo account is نور جاسم (`viewer@demo.test`, id 9).
 
 The server must filter, not only the pages:
 

@@ -210,15 +210,15 @@ describe("the demo makes the reminders", () => {
     const db = getDb();
     db.users.find((u) => u.id === 4)!.active = false;
     db.users.find((u) => u.id === 3)!.birth_date = db.users.find((u) => u.id === 5)!.birth_date;
-    db.users.push({ id: 9, name: "رنا", email: "rana@demo.test", role: "monitor", title: "", active: true, birth_date: "1990-01-01" });
+    db.users.push({ id: 10, name: "رنا", email: "rana@demo.test", role: "monitor", title: "", active: true, birth_date: "1990-01-01" });
     as(3);
     await notificationsMock.notifications();
     expect(birthdaysOf(3)).toEqual(["birthday_today:5"]);
     // The other monitor hears about both of today's birthdays (Sara and Huda).
-    as(9);
+    as(10);
     await notificationsMock.savePrefs({ birthday_soon: false });
     await notificationsMock.notifications();
-    expect(birthdaysOf(9)).toEqual(["birthday_today:3", "birthday_today:5"]);
+    expect(birthdaysOf(10)).toEqual(["birthday_today:3", "birthday_today:5"]);
     await notificationsMock.savePrefs({ birthday_today: false });
     // The CEO unticks her own job for both kinds in the notification table.
     db.advanced = { notify: { birthday_soon: ["monitor"], birthday_today: ["monitor"] } as never };

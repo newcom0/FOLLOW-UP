@@ -84,7 +84,8 @@ function StructureBody({ s, users, teams, me, reload }: { s: Structure; users: A
     return save(() => adminApi.updateTeam(team.id, { name: team.name, name_en: team.name_en, lead_id: leadId }), tr(`${nameOf(u)} يقود ${nameOf(team)} الآن.`, `${nameOf(u)} now leads ${nameOf(team)}.`));
   };
 
-  const across = users.filter((u) => u.active && !(TEAM_JOBS as readonly string[]).includes(u.role));
+  // A view-only employee in no team is listed here too: they need none.
+  const across = users.filter((u) => u.active && (!(TEAM_JOBS as readonly string[]).includes(u.role) || (u.role === "viewer" && !u.team_id)));
   const stopped = users.filter((u) => !u.active).length;
   // Two lists in pages on one page, each with its own address key: the team cards (12, big cards) and the people across teams.
   // Taken apart at once: the React lint reads a kept hook result that holds a ref as a ref.

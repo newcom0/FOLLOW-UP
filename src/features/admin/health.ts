@@ -22,11 +22,11 @@ export interface Attention {
   level: "high" | "normal";
 }
 
-/** The jobs that belong to a team (the CEO, the PMs, monitoring and the admin work across teams). */
-export const TEAM_JOBS = ["lead", "employee"] as const;
+/** The jobs that may be in a team (the CEO, the PMs, monitoring and the admin work across teams). */
+export const TEAM_JOBS = ["lead", "employee", "viewer"] as const;
 
-/** Has a job that belongs in a team, and is in none. */
-export const needsTeam = (u: Pick<AdminUser, "role" | "active" | "team_id">) => u.active && (TEAM_JOBS as readonly string[]).includes(u.role) && !u.team_id;
+/** Has a job that belongs in a team, and is in none. The view-only employee may be in a team but doesn't need one. */
+export const needsTeam = (u: Pick<AdminUser, "role" | "active" | "team_id">) => u.active && (TEAM_JOBS as readonly string[]).includes(u.role) && u.role !== "viewer" && !u.team_id;
 
 /**
  * The short "needs attention" list (the admin overview and the health page), the urgent first: locked accounts,

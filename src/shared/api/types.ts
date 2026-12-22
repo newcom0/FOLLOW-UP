@@ -3,7 +3,11 @@
 // Dates are ISO 8601; days are "YYYY-MM-DD".
 
 /** The six jobs in the client's brief. HR may be added later. */
-export type Role = "ceo" | "pm" | "monitor" | "lead" | "employee" | "admin";
+/**
+ * The jobs. "employee" is shown as «مطوّر» (Developer) since 21 December 2026; "viewer" is the new «موظف» (Employee):
+ * sees what a department manager sees, changes nothing, only chats (shared/lib/access.ts isViewer).
+ */
+export type Role = "ceo" | "pm" | "monitor" | "lead" | "employee" | "viewer" | "admin";
 
 export interface User {
   id: number;
