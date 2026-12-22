@@ -147,170 +147,172 @@ export function TaskOrbit({
   if (!groups.length) return <p className="tl-empty">{tr("لا توجد مهام هنا بعد.", "No tasks here yet.")}</p>;
 
   return (
-    <div className="ob" style={{ "--ob-h": `${h}px` } as React.CSSProperties}>
-      <div ref={stage} className="ob-stage">
-        {/* The lines: from the orb to every card, and from the chosen card to each of its tasks. Mirrored in Arabic. */}
-        {w > 0 && (
-          <svg aria-hidden="true" className="ob-lines" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={rtl ? { transform: "scaleX(-1)" } : undefined}>
-            <circle cx={ORBIT.orbX} cy={h / 2} r={Math.min(h * 0.47, 290)} className="ob-halo" />
-            {ys.map((y, i) => (
-              <path
-                key={`c${groups[i].key}`}
-                d={curve({ x: ORBIT.orbX + ORBIT.orbR + 6, y: h / 2 }, { x: ORBIT.cardX, y })}
-                className={cn("ob-line", i === chosenIndex && "is-lit")}
-                pathLength={1}
-                style={{ "--i": i } as React.CSSProperties}
-              />
-            ))}
-            {/* Each new choice draws its fan again (it grows out of the card). */}
-            <g key={`${chosen?.key}-${at}`}>
-              {pts.map((p, i) => (
-                <path key={onPage[i].id} d={curve({ x: cardEnd, y: cardY }, p, 0.42)} className={cn("ob-fan", onPage[i].id === taskId && "is-lit")} pathLength={1} style={{ "--i": i } as React.CSSProperties} />
+    <div className="ob-room">
+      <div className="ob" style={{ "--ob-h": `${h}px` } as React.CSSProperties}>
+        <div ref={stage} className="ob-stage">
+          {/* The lines: from the orb to every card, and from the chosen card to each of its tasks. Mirrored in Arabic. */}
+          {w > 0 && (
+            <svg aria-hidden="true" className="ob-lines" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={rtl ? { transform: "scaleX(-1)" } : undefined}>
+              <circle cx={ORBIT.orbX} cy={h / 2} r={Math.min(h * 0.47, 290)} className="ob-halo" />
+              {ys.map((y, i) => (
+                <path
+                  key={`c${groups[i].key}`}
+                  d={curve({ x: ORBIT.orbX + ORBIT.orbR + 6, y: h / 2 }, { x: ORBIT.cardX, y })}
+                  className={cn("ob-line", i === chosenIndex && "is-lit")}
+                  pathLength={1}
+                  style={{ "--i": i } as React.CSSProperties}
+                />
               ))}
-              {/* A few lights run from the card along the fan. */}
-              {pts.slice(0, 3).map((p, i) => (
-                <circle key={`d${i}`} r={2.4} className="ob-spark">
-                  <animateMotion dur={`${2.6 + i * 0.7}s`} begin={`${0.6 + i * 0.5}s`} repeatCount="indefinite" path={curve({ x: cardEnd, y: cardY }, pts[(i * 5 + 2) % pts.length] ?? p, 0.42)} />
-                </circle>
-              ))}
-            </g>
-          </svg>
-        )}
+              {/* Each new choice draws its fan again (it grows out of the card). */}
+              <g key={`${chosen?.key}-${at}`}>
+                {pts.map((p, i) => (
+                  <path key={onPage[i].id} d={curve({ x: cardEnd, y: cardY }, p, 0.42)} className={cn("ob-fan", onPage[i].id === taskId && "is-lit")} pathLength={1} style={{ "--i": i } as React.CSSProperties} />
+                ))}
+                {/* A few lights run from the card along the fan. */}
+                {pts.slice(0, 3).map((p, i) => (
+                  <circle key={`d${i}`} r={2.4} className="ob-spark">
+                    <animateMotion dur={`${2.6 + i * 0.7}s`} begin={`${0.6 + i * 0.5}s`} repeatCount="indefinite" path={curve({ x: cardEnd, y: cardY }, pts[(i * 5 + 2) % pts.length] ?? p, 0.42)} />
+                  </circle>
+                ))}
+              </g>
+            </svg>
+          )}
 
-        {/* The project: an orb with its progress round it and its name on its ring. */}
-        <div className="ob-orb" style={{ "--y": `${h / 2}px` } as React.CSSProperties}>
-          <p className="ob-orb-name">
-            <span dir="auto">{name}</span>
-            <span className="num">{tr(`${num(done)} من ${num(allTasks.length)} منجزة`, `${done} of ${allTasks.length} done`)}</span>
-          </p>
-          <div className="ob-orb-body" role="img" aria-label={tr(`إنجاز المشروع ${pct(ratio)}`, `Project ${pct(ratio)} done`)}>
-            <svg viewBox="0 0 140 140" aria-hidden="true" className="ob-orb-ring is-turning">
-              <defs>
-                <path id={`ob-ring-${project.id}`} d="M70 70 m-62 0 a62 62 0 1 1 124 0 a62 62 0 1 1 -124 0" />
-              </defs>
-              <text direction="ltr">
-                <textPath textLength={382} lengthAdjust="spacing" href={`#ob-ring-${project.id}`}>{ring}</textPath>
-              </text>
-            </svg>
-            <svg viewBox="0 0 140 140" aria-hidden="true" className="ob-orb-ring">
-              <circle cx="70" cy="70" r="54" className="ob-orb-track" />
-              <circle cx="70" cy="70" r="54" className="ob-orb-done" pathLength={100} strokeDasharray={`${Math.round(ratio * 100)} 100`} />
-            </svg>
-            <span className="ob-orb-core num">{pct(ratio)}</span>
+          {/* The project: an orb with its progress round it and its name on its ring. */}
+          <div className="ob-orb" style={{ "--y": `${h / 2}px` } as React.CSSProperties}>
+            <p className="ob-orb-name">
+              <span dir="auto">{name}</span>
+              <span className="num">{tr(`${num(done)} من ${num(allTasks.length)} منجزة`, `${done} of ${allTasks.length} done`)}</span>
+            </p>
+            <div className="ob-orb-body" role="img" aria-label={tr(`إنجاز المشروع ${pct(ratio)}`, `Project ${pct(ratio)} done`)}>
+              <svg viewBox="0 0 140 140" aria-hidden="true" className="ob-orb-ring is-turning">
+                <defs>
+                  <path id={`ob-ring-${project.id}`} d="M70 70 m-62 0 a62 62 0 1 1 124 0 a62 62 0 1 1 -124 0" />
+                </defs>
+                <text direction="ltr">
+                  <textPath textLength={382} lengthAdjust="spacing" href={`#ob-ring-${project.id}`}>{ring}</textPath>
+                </text>
+              </svg>
+              <svg viewBox="0 0 140 140" aria-hidden="true" className="ob-orb-ring">
+                <circle cx="70" cy="70" r="54" className="ob-orb-track" />
+                <circle cx="70" cy="70" r="54" className="ob-orb-done" pathLength={100} strokeDasharray={`${Math.round(ratio * 100)} 100`} />
+              </svg>
+              <span className="ob-orb-core num">{pct(ratio)}</span>
+            </div>
+            <p className="ob-orb-chips">
+              <span dir="ltr">{project.code}</span>
+            </p>
           </div>
-          <p className="ob-orb-chips">
-            <span dir="ltr">{project.code}</span>
-          </p>
+
+          {/* The groups: a card each, its count large; the chosen one is lit. */}
+          <ul className="ob-cards" aria-label={tr("مجموعات المهام", "Task groups")}>
+            {groups.map((g, i) => {
+              const Icon = g.tone ? TONE_ICON[g.tone] : group === "phase" ? Flag : UsersRound;
+              const lit = g.key === chosen?.key;
+              const late = g.tasks.filter((t) => lateDays(project, t, today) > 0).length;
+              const canDrop = group === "status" && !!dragTask && dragTask.status !== g.key;
+              return (
+                <li key={g.key} style={{ "--y": `${ys[i]}px`, "--lane": g.tone ? `var(--st-${g.tone}-ink)` : "var(--accent)", "--i": i } as React.CSSProperties}>
+                  <button
+                    type="button"
+                    aria-pressed={lit}
+                    onClick={() => choose(g.key)}
+                    className={cn("ob-card", lit && "is-lit", over === g.key && "is-over")}
+                    onDragOver={(e) => {
+                      if (!canDrop) return;
+                      e.preventDefault();
+                      if (over !== g.key) setOver(g.key);
+                    }}
+                    onDragLeave={() => setOver((o) => (o === g.key ? null : o))}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setOver(null);
+                      if (canDrop && dragTask) onMove(dragTask, g.key);
+                      setDragId(null);
+                    }}
+                  >
+                    <span className="ob-card-top">
+                      {g.person ? <Avatar user={g.person} size="sm" /> : <Icon size={14} aria-hidden="true" className="ob-card-icon" />}
+                      <span className="ob-card-count num">{num(g.tasks.length)}</span>
+                    </span>
+                    <span className="ob-card-name">
+                      <span className="truncate">{g.name}</span>
+                      {late > 0 && !g.finished && <span className="ob-card-late num">{tr(`${num(late)} متأخرة`, `${late} late`)}</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* The chosen group's tasks on the arc. */}
+          <ul className="ob-tasks" aria-label={chosen ? tr(`مهام ${chosen.name}`, `${chosen.name} tasks`) : undefined} key={`${chosen?.key}-${at}`}>
+            {onPage.length === 0 && <li className="ob-none">{tr("لا مهام في هذه المجموعة.", "No tasks in this group.")}</li>}
+            {onPage.map((t, i) => {
+              const p = pts[i];
+              const late = lateDays(project, t, today);
+              const st = statusOf(project, t.status);
+              const finished = st?.tone === "done" || st?.tone === "cancelled";
+              const dueIn = t.due ? daysBetween(today, t.due) : undefined;
+              const who = t.assignee_id ? byId.get(t.assignee_id) : undefined;
+              return (
+                <li key={t.id} style={{ "--x": `${p?.x ?? 0}px`, "--y": `${p?.y ?? 0}px`, "--i": i } as React.CSSProperties}>
+                  <button
+                    type="button"
+                    aria-pressed={t.id === taskId}
+                    onClick={() => setTaskId(t.id === taskId ? null : t.id)}
+                    draggable={group === "status" && canMoveTask(user, project, t)}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", t.code);
+                      setDragId(t.id);
+                    }}
+                    onDragEnd={() => {
+                      setDragId(null);
+                      setOver(null);
+                    }}
+                    className={cn("ob-task", t.id === taskId && "is-lit", late > 0 && !finished && "is-late")}
+                  >
+                    <span className={cn("ob-dot", `is-${t.priority}`)} aria-hidden="true" />
+                    <span className="ob-task-title" dir="auto">
+                      {t.title}
+                    </span>
+                    <span className="ob-task-chips">
+                      <span className="ob-chip" dir="ltr">
+                        {t.code}
+                      </span>
+                      {t.due && <span className={cn("ob-chip", late > 0 && !finished ? "is-bad" : dueIn !== undefined && dueIn >= 0 && dueIn <= 1 && !finished ? "is-soon" : "")}>{late > 0 && !finished ? due(-late) : day(t.due)}</span>}
+                      {t.subtasks_total > 0 && <span className="ob-chip num">{t.subtasks_done}/{t.subtasks_total}</span>}
+                      {t.approval?.state === "pending" && <ShieldCheck size={12} aria-label={tr("بانتظار الاعتماد", "Awaiting approval")} className="text-accent" />}
+                      {who && <span className="ob-chip is-face">{nameOf(who).split(" ")[0]}</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {lastPage > 0 && (
+            <div className="ob-pager">
+              <button type="button" onClick={() => setPage(at - 1)} disabled={at === 0} aria-label={tr("الصفحة السابقة", "Previous page")}>
+                {rtl ? <ChevronRight size={15} aria-hidden="true" /> : <ChevronLeft size={15} aria-hidden="true" />}
+              </button>
+              <span className="num">{tr(`${num(at + 1)} من ${num(lastPage + 1)}`, `${at + 1} of ${lastPage + 1}`)}</span>
+              <button type="button" onClick={() => setPage(at + 1)} disabled={at === lastPage} aria-label={tr("الصفحة التالية", "Next page")}>
+                {rtl ? <ChevronLeft size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* The groups: a card each, its count large; the chosen one is lit. */}
-        <ul className="ob-cards" aria-label={tr("مجموعات المهام", "Task groups")}>
-          {groups.map((g, i) => {
-            const Icon = g.tone ? TONE_ICON[g.tone] : group === "phase" ? Flag : UsersRound;
-            const lit = g.key === chosen?.key;
-            const late = g.tasks.filter((t) => lateDays(project, t, today) > 0).length;
-            const canDrop = group === "status" && !!dragTask && dragTask.status !== g.key;
-            return (
-              <li key={g.key} style={{ "--y": `${ys[i]}px`, "--lane": g.tone ? `var(--st-${g.tone}-ink)` : "var(--accent)", "--i": i } as React.CSSProperties}>
-                <button
-                  type="button"
-                  aria-pressed={lit}
-                  onClick={() => choose(g.key)}
-                  className={cn("ob-card", lit && "is-lit", over === g.key && "is-over")}
-                  onDragOver={(e) => {
-                    if (!canDrop) return;
-                    e.preventDefault();
-                    if (over !== g.key) setOver(g.key);
-                  }}
-                  onDragLeave={() => setOver((o) => (o === g.key ? null : o))}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setOver(null);
-                    if (canDrop && dragTask) onMove(dragTask, g.key);
-                    setDragId(null);
-                  }}
-                >
-                  <span className="ob-card-top">
-                    {g.person ? <Avatar user={g.person} size="sm" /> : <Icon size={14} aria-hidden="true" className="ob-card-icon" />}
-                    <span className="ob-card-count num">{num(g.tasks.length)}</span>
-                  </span>
-                  <span className="ob-card-name">
-                    <span className="truncate">{g.name}</span>
-                    {late > 0 && !g.finished && <span className="ob-card-late num">{tr(`${num(late)} متأخرة`, `${late} late`)}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        {/* The chosen group's tasks on the arc. */}
-        <ul className="ob-tasks" aria-label={chosen ? tr(`مهام ${chosen.name}`, `${chosen.name} tasks`) : undefined} key={`${chosen?.key}-${at}`}>
-          {onPage.length === 0 && <li className="ob-none">{tr("لا مهام في هذه المجموعة.", "No tasks in this group.")}</li>}
-          {onPage.map((t, i) => {
-            const p = pts[i];
-            const late = lateDays(project, t, today);
-            const st = statusOf(project, t.status);
-            const finished = st?.tone === "done" || st?.tone === "cancelled";
-            const dueIn = t.due ? daysBetween(today, t.due) : undefined;
-            const who = t.assignee_id ? byId.get(t.assignee_id) : undefined;
-            return (
-              <li key={t.id} style={{ "--x": `${p?.x ?? 0}px`, "--y": `${p?.y ?? 0}px`, "--i": i } as React.CSSProperties}>
-                <button
-                  type="button"
-                  aria-pressed={t.id === taskId}
-                  onClick={() => setTaskId(t.id === taskId ? null : t.id)}
-                  draggable={group === "status" && canMoveTask(user, project, t)}
-                  onDragStart={(e) => {
-                    e.dataTransfer.effectAllowed = "move";
-                    e.dataTransfer.setData("text/plain", t.code);
-                    setDragId(t.id);
-                  }}
-                  onDragEnd={() => {
-                    setDragId(null);
-                    setOver(null);
-                  }}
-                  className={cn("ob-task", t.id === taskId && "is-lit", late > 0 && !finished && "is-late")}
-                >
-                  <span className={cn("ob-dot", `is-${t.priority}`)} aria-hidden="true" />
-                  <span className="ob-task-title" dir="auto">
-                    {t.title}
-                  </span>
-                  <span className="ob-task-chips">
-                    <span className="ob-chip" dir="ltr">
-                      {t.code}
-                    </span>
-                    {t.due && <span className={cn("ob-chip", late > 0 && !finished ? "is-bad" : dueIn !== undefined && dueIn >= 0 && dueIn <= 1 && !finished ? "is-soon" : "")}>{late > 0 && !finished ? due(-late) : day(t.due)}</span>}
-                    {t.subtasks_total > 0 && <span className="ob-chip num">{t.subtasks_done}/{t.subtasks_total}</span>}
-                    {t.approval?.state === "pending" && <ShieldCheck size={12} aria-label={tr("بانتظار الاعتماد", "Awaiting approval")} className="text-accent" />}
-                    {who && <span className="ob-chip is-face">{nameOf(who).split(" ")[0]}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        {lastPage > 0 && (
-          <div className="ob-pager">
-            <button type="button" onClick={() => setPage(at - 1)} disabled={at === 0} aria-label={tr("الصفحة السابقة", "Previous page")}>
-              {rtl ? <ChevronRight size={15} aria-hidden="true" /> : <ChevronLeft size={15} aria-hidden="true" />}
-            </button>
-            <span className="num">{tr(`${num(at + 1)} من ${num(lastPage + 1)}`, `${at + 1} of ${lastPage + 1}`)}</span>
-            <button type="button" onClick={() => setPage(at + 1)} disabled={at === lastPage} aria-label={tr("الصفحة التالية", "Next page")}>
-              {rtl ? <ChevronLeft size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
-            </button>
-          </div>
-        )}
+        <aside className="ob-panel" aria-live="polite" key={task ? `t${task.id}` : `g${chosen?.key}`}>
+          {task ? (
+            <TaskSide task={task} project={project} allTasks={allTasks} users={users} user={user} today={today} onMove={onMove} />
+          ) : chosen ? (
+            <GroupSide g={chosen} project={project} total={allTasks.length} today={today} />
+          ) : null}
+          {onAdd && <QuickAdd onAdd={onAdd} />}
+        </aside>
       </div>
-
-      <aside className="ob-panel" aria-live="polite" key={task ? `t${task.id}` : `g${chosen?.key}`}>
-        {task ? (
-          <TaskSide task={task} project={project} allTasks={allTasks} users={users} user={user} today={today} onMove={onMove} />
-        ) : chosen ? (
-          <GroupSide g={chosen} project={project} total={allTasks.length} today={today} />
-        ) : null}
-        {onAdd && <QuickAdd onAdd={onAdd} />}
-      </aside>
     </div>
   );
 }

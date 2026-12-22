@@ -2817,6 +2817,7 @@ a.gx-row:focus-visible,
    One big number on a pale badge in the night, its line round the edge; two pale papers beside it. The paper is the
    night's ink colour and its ink the card's colour, so every theme turns it by itself. */
 .ph {
+  grid-template-columns: minmax(0, 1fr);
   --paper: var(--text);
   --ink: var(--card-2);
   --soft: color-mix(in srgb, var(--ink) 68%, var(--paper));
@@ -2972,10 +2973,12 @@ a.gx-row:focus-visible,
 /* The round buttons lie over one another like the reference's; the chosen one takes the accent. */
 .ph-picks {
   display: flex;
+  inline-size: min(100%, 20.5rem);
 }
 .ph-pick {
   display: flex;
-  inline-size: 4.1rem;
+  min-inline-size: 0;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
@@ -2986,9 +2989,8 @@ a.gx-row:focus-visible,
 .ph-pick-ball {
   display: grid;
   place-items: center;
-  inline-size: 3.4rem;
-  block-size: 3.4rem;
-  margin-inline: -0.1rem;
+  inline-size: min(100%, 3.4rem);
+  aspect-ratio: 1;
   border-radius: 9999px;
   color: var(--ink);
   background: var(--paper);
@@ -4480,12 +4482,16 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   background: var(--accent);
 }
 
-/* A wide screen (1280 px and up: the arc and its labels need the room beside the panel): the whole constellation,
-   the panel at the end. */
-@media (min-width: 1280px) {
+/* Room for the whole constellation with the panel at the end. The room is the page's own, not the screen's: the side
+   menu takes some of it, wide or narrow. */
+.ob-room {
+  container: orbit / inline-size;
+}
+@container orbit (min-width: 966px) {
   .ob {
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 300px;
     align-items: start;
+    overflow-x: clip;
   }
   .ob-stage {
     display: block;
@@ -4577,6 +4583,22 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
     inset-block-start: 6rem;
   }
 }
+@container orbit (min-width: 1150px) {
+  .ob {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+/* A laptop beside the open menu: the orb goes half past the edge, so the tasks and the panel keep their room (its name
+   and progress are at the top of the page). */
+@container orbit (min-width: 966px) and (max-width: 1149px) {
+  .ob-stage {
+    margin-inline-start: -150px;
+  }
+  .ob-orb-name,
+  .ob-orb-chips {
+    visibility: hidden;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .ob-line,
@@ -4595,7 +4617,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   }
 }
 /* A tablet or a narrow laptop: the cards wrap instead of scrolling sideways. */
-@media (min-width: 640px) and (max-width: 1279px) {
+@container orbit (min-width: 600px) and (max-width: 965px) {
   .ob-cards {
     flex-wrap: wrap;
     overflow: visible;

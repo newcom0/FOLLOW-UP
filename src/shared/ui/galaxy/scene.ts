@@ -113,7 +113,8 @@ export function layoutMap(nodes: SkyNode[], tall = false): Rgb[] {
   // Every page on the one circle round the sun: a wider circle when there are many, so they keep their room.
   const rx = Math.max(4.4, first.length * 0.44);
   first.forEach((k, idx) => {
-    const a = -Math.PI / 2 + (idx / Math.max(1, first.length)) * TAU + 0.35;
+    // (Standing up, one page sits right at the bottom: its neighbours are then higher, and their names never touch.)
+    const a = -Math.PI / 2 + (idx / Math.max(1, first.length)) * TAU + (tall ? 0.03 : 0.35);
     angle[k] = a;
     pos[k] = [Math.cos(a) * rx * (tall ? 0.62 : 1), Math.sin(a) * rx * (tall ? 1.2 : 0.73), (rand() - 0.5) * (tall ? 0.8 : 1.6)];
   });
