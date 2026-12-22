@@ -9,7 +9,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { BASE_JOBS, ENFORCED_ACTIONS, ROLE_COLORS, type BaseJob } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Field, Input, Pill, Select, Textarea, TONE_CLASS, errorText, usePaged, useToast } from "@/shared/ui";
-import { ACTION_GROUPS, ACTIONS, baseDoes, basePages, LIMITS, newRole, pageAccess, roleChanges, withPageAccess, type ActionGroup, type PageAccess } from "../rules";
+import { ACTION_GROUPS, ACTIONS, baseChanges, baseDoes, basePages, LIMITS, newRole, pageAccess, roleChanges, withPageAccess, type ActionGroup, type PageAccess } from "../rules";
 import type { AdvancedRules, CustomRole } from "../types";
 import { Switch } from "./controls";
 import { RoleBadge } from "./part-roles";
@@ -147,19 +147,28 @@ export function RoleEditor({
             <h2 id={`${id}-pages`} className="text-sm font-semibold">
               {tr("الصفحات: ما يراه وما يغيّره", "Pages: what it sees and what it changes")}
             </h2>
-            <p className="text-xs text-muted">{tr("«قراءة فقط»: تفتح الصفحة ولا يُحفظ فيها أي تغيير.", "«Read only»: the page opens, and no change on it is saved.")}</p>
+            <p className="text-xs text-muted">
+              {role.base === "viewer"
+                ? tr("هذه الوظيفة للاطلاع: تقرأ الصفحات، وتكتب في المحادثات فقط.", "This job is view only: it reads the pages, and writes only in the chats.")
+                : tr("«قراءة فقط»: تفتح الصفحة ولا يُحفظ فيها أي تغيير.", "«Read only»: the page opens, and no change on it is saved.")}
+            </p>
           </div>
-          <Switch
-            checked={allRead}
-            disabled={!shown.length}
-            label={tr("كل صفحاته للقراءة فقط", "All its pages read only")}
-            text={tr("الكل للقراءة فقط", "All read only")}
-            onChange={(on) => onChange(shown.reduce((r, n) => withPageAccess(r, n.key, on ? "read" : "write"), role))}
-          />
+          {role.base !== "viewer" && (
+            <Switch
+              checked={allRead}
+              disabled={!shown.length}
+              label={tr("كل صفحاته للقراءة فقط", "All its pages read only")}
+              text={tr("الكل للقراءة فقط", "All read only")}
+              onChange={(on) => onChange(shown.reduce((r, n) => withPageAccess(r, n.key, on ? "read" : "write"), role))}
+            />
+          )}
         </div>
         <ul className="divide-y divide-line">
           {pages.map((n) => {
-            const now = pageAccess(role, n.key);
+            const changes = baseChanges(role.base, n.key);
+            const access = pageAccess(role, n.key);
+            // A page its job only reads anyway shows as read only, with no third choice.
+            const now = access === "write" && !changes ? "read" : access;
             return (
               <li key={n.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5">
                 <span className="flex min-w-36 flex-1 items-center gap-2 text-sm">
@@ -167,13 +176,13 @@ export function RoleEditor({
                   {mark(`page:${n.key}`)}
                 </span>
                 <div role="radiogroup" aria-label={tr(`صفحة ${n.ar}`, `The ${n.en} page`)} className="inline-flex rounded-full border border-line bg-card-2 p-0.5">
-                  {ACCESS.map((a) => (
+                  {ACCESS.filter((a) => changes || a.key !== "write").map((a) => (
                     <button
                       key={a.key}
                       type="button"
                       role="radio"
                       aria-checked={now === a.key}
-                      onClick={() => onChange(withPageAccess(role, n.key, a.key))}
+                      onClick={() => onChange(withPageAccess(role, n.key, a.key === "read" && !changes ? "write" : a.key))}
                       className={cn(
                         "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
                         now === a.key ? (a.key === "hidden" ? "bg-line-strong/50 text-text" : a.key === "read" ? "bg-(--st-testing) text-(--st-testing-ink)" : "bg-accent text-card") : "text-muted hover:text-text",

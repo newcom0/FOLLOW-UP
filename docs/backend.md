@@ -2028,7 +2028,7 @@ CustomRole {
   key: "role-…" (2–40 of a–z 0–9 -, unique; what User.custom_role holds),
   name (1–40), name_en (1–40): unique among the roles, and never the name of one of the six jobs,
   description? (≤ 200), color: "todo" | "progress" | "review" | "testing" | "done" | "new",
-  base: "pm" | "monitor" | "lead" | "employee"   (never "ceo" or "admin"; can't change after it is made),
+  base: "pm" | "monitor" | "lead" | "employee" | "viewer"   (never "ceo" or "admin"; can't change after it is made),
   actions: ActionKey[]   (the actions of «who may do what» it may do; only ones its base job does today),
   pages: string[]        (the menu items it sees; only ones its base job sees: NAV keys in src/shared/lib/access.ts)
   read_pages?: string[]  (of `pages`, the ones it may only read: §17.2; 21 December 2026)

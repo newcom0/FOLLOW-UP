@@ -120,7 +120,7 @@ export function RolesPart(c: Ctx) {
             <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong/60 px-6 py-10 text-center">
               <UserCog size={22} aria-hidden="true" className="text-accent" />
               <p className="font-semibold">{tr("لم تنشئ أدواراً بعد", "You haven't made any roles yet")}</p>
-              <p className="max-w-md text-[13px] text-muted">{tr("مثلاً: «منسق مشاريع» يبدأ مثل الموظف، بلا تسجيل مشكلات وبلا صفحة الأداء.", "For example: «Project coordinator» starts like an employee, without reporting bugs and without the performance page.")}</p>
+              <p className="max-w-md text-[13px] text-muted">{tr("مثلاً: «منسق مشاريع» يبدأ مثل المطوّر، بلا تسجيل مشكلات وبلا صفحة الأداء.", "For example: «Project coordinator» starts like a developer, without reporting bugs and without the performance page.")}</p>
             </div>
           )}
         </div>
