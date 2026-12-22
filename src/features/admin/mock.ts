@@ -150,7 +150,7 @@ export const adminMock: AdminApi = {
 
   async users() {
     const viewer = adder();
-    return wait(adminUsers().map((u) => ({ ...u, ...birthdayView(viewer, u) })));
+    return wait(adminUsers().map((u) => ({ ...u, can_post_announcements: !!u.can_post_announcements, ...birthdayView(viewer, u) })));
   },
 
   async createUser(input) {
@@ -266,6 +266,10 @@ export const adminMock: AdminApi = {
       changes.push({ field: "custom_role", from: roleLabel(user.custom_role), to: roleLabel(custom) });
       if (custom) user.custom_role = custom;
       else delete user.custom_role;
+    }
+    if (patch.can_post_announcements !== undefined && patch.can_post_announcements !== !!user.can_post_announcements) {
+      changes.push({ field: "can_post_announcements", to: patch.can_post_announcements ? "yes" : "no" });
+      user.can_post_announcements = patch.can_post_announcements;
     }
     if (patch.team_id !== undefined && (patch.team_id ?? undefined) !== user.team_id) {
       changes.push({ field: "team", from: teamName(user.team_id), to: teamName(patch.team_id ?? undefined) });

@@ -6,7 +6,7 @@ import { currentUser, fail, invalid, nowIso, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import { requireAction, requireFeature } from "@/mock/site";
 import type { AnnouncementsApi } from "./api";
-import { ANNOUNCEMENT_LIMITS as L, canManageAnnouncement, canPostAnnouncements } from "./rules";
+import { ANNOUNCEMENT_LIMITS as L, canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "./rules";
 import type { Announcement } from "./types";
 
 type Stored = Omit<Announcement, "seen" | "seen_count" | "audience_count">;
@@ -43,8 +43,8 @@ export const announcementsMock: AnnouncementsApi = {
   async create(input) {
     const user = currentUser();
     requireFeature(user, "announcements");
-    if (!canPostAnnouncements(user)) return fail(403, "FORBIDDEN", "ينشر الإعلانات المدير التنفيذي ومسؤول النظام ومسؤول المتابعة.", "Announcements are posted by the CEO, the system admin and the monitoring officer.");
-    requireAction(user, "post_announcement");
+    if (!canPostAnnouncements(user)) return fail(403, "FORBIDDEN", "ينشر الإعلانات المدير التنفيذي ومسؤول النظام ومسؤول المتابعة ومن أُعطي هذا الحق.", "Announcements are posted by the CEO, the system admin, the monitoring officer and people given this right.");
+    if (!postsByOwnRight(user)) requireAction(user, "post_announcement");
     const title = input.title.trim();
     const body = input.body.trim();
     if (!title) invalid("title", "اكتب عنوان الإعلان.", "Enter the announcement's title.");

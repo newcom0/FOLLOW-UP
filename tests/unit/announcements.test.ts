@@ -14,6 +14,8 @@ globalThis.localStorage = {
 } as Storage;
 
 const { announcementsMock: api } = await import("@/features/announcements/mock");
+const { adminMock } = await import("@/features/admin/mock");
+const { canPostAnnouncements } = await import("@/features/announcements/rules");
 const { notificationsMock } = await import("@/features/notifications/mock");
 const { setDbForTests, getDb } = await import("@/mock/db");
 const { seed } = await import("@/mock/seed");
@@ -51,6 +53,27 @@ describe("posting", () => {
     expect((await fails(api.create({ title: "x", body: "", important: false })))?.status).toBe(403);
     as(8);
     expect((await fails(api.create({ title: " ", body: "", important: false })))?.errors).toHaveProperty("title");
+  });
+
+  it("someone given the right on their account posts, and may do nothing more with others' announcements", async () => {
+    as(8);
+    expect((await adminMock.users()).every((u) => typeof u.can_post_announcements === "boolean")).toBe(true);
+    const old = await api.create({ title: "إعلان المسؤول", body: "", important: false });
+    await adminMock.updateUser(5, { can_post_announcements: true });
+    as(5);
+    expect((await api.create({ title: "تحديث المنصة", body: "", important: false })).author_id).toBe(5);
+    expect((await fails(api.remove(old.id)))?.status).toBe(403);
+    // Taken back: refused again.
+    as(8);
+    await adminMock.updateUser(5, { can_post_announcements: false });
+    as(5);
+    expect((await fails(api.create({ title: "x", body: "", important: false })))?.status).toBe(403);
+  });
+
+  it("nobody gives themselves the right, and the view-only employee never posts", async () => {
+    as(5);
+    expect((await fails(adminMock.updateUser(5, { can_post_announcements: true })))?.status).toBe(403);
+    expect(canPostAnnouncements({ role: "viewer", can_post_announcements: true })).toBe(false);
   });
 
   it("the new-announcement notification can't be turned off (the brief: employees must receive it)", async () => {

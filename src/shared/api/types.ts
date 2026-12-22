@@ -52,6 +52,11 @@ export interface User {
    * and for everyone above an employee.
    */
   special_member?: boolean;
+  /**
+   * This person may post announcements whatever their job (22 December 2026; docs/backend.md section 9). The system
+   * admin, the monitor and the CEO set it on the account. Absent: the server doesn't have it yet.
+   */
+  can_post_announcements?: boolean;
   /** A special member's badge emoji next to their name (one of SPECIAL_BADGES); none = the first. */
   badge?: string;
   /**
