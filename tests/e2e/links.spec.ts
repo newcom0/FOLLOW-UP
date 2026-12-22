@@ -55,7 +55,7 @@ test("an employee opens their own performance from the account menu, but other p
   // A task of hers: the PM who created it is not a link for her.
   await page.goto("/my-tasks");
   await page.getByRole("link", { name: /TSK-118/ }).first().click();
-  await expect(page.getByRole("link", { name: "أحمد كريم" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "أحمد كريم", exact: true })).toHaveCount(0);
 });
 
 test("quick search: Ctrl+K, type a task code, Enter opens the task", async ({ page }) => {

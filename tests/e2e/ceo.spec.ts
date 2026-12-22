@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 import { signInAs, menuLink } from "./helpers";
 
 // The CEO rule: the CEO may see and do everything any other job can (shared/lib/access.ts).
-test("the CEO's menu has every page, the system admin's included, and its pages open", async ({ page }) => {
+test("the CEO's menu has every page, the system admin's included, and its pages open", async ({ page, isMobile }) => {
   await signInAs(page, /مريم العبيدي/);
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
+  // The side menu lists them all; on a phone the map does (the bar has the first four).
+  if (isMobile) await page.getByRole("button", { name: "كل الصفحات" }).click();
   for (const item of ["لوحة التحكم", "المشاريع", "المحادثات", "إدارة النظام", "سجل العمليات"]) {
     await expect(nav.getByRole("link", { name: item, exact: true, includeHidden: true })).toHaveCount(1);
   }
@@ -12,7 +14,6 @@ test("the CEO's menu has every page, the system admin's included, and its pages 
   await expect(nav.getByRole("link", { name: "مهامي", includeHidden: true })).toHaveCount(0);
   await page.goto("/my-tasks");
   await expect(page).toHaveURL(/\/dashboard$/);
-  await nav.getByRole("link", { name: "لوحة التحكم", includeHidden: true }).waitFor({ state: "attached" });
   await (await menuLink(page, "إدارة النظام")).click();
   await expect(page.getByRole("heading", { level: 1, name: "إدارة النظام" })).toBeVisible();
   await expect(page.getByText("هذه الصفحة لمسؤول النظام")).toHaveCount(0);

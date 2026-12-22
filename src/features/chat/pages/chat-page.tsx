@@ -362,7 +362,7 @@ export function ChatPage() {
   );
 
   return (
-    <div data-open={!listOnPhone || undefined} className="chat-page mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[28rem] w-full flex-col gap-3">
+    <div data-open={!listOnPhone || undefined} className="chat-page mx-auto flex w-full flex-col gap-3">
       <h1 className="sr-only">{tr("المحادثات", "Chats")}</h1>
 
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}

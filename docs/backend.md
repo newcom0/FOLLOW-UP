@@ -1470,6 +1470,10 @@ people = everyone they may open (the CEO and M&E: everyone but the CEO and admin
 their team). `GET /performance/people/:id?from&to` → `{perf, blocked, reviews, can_review}`: themselves, the CEO, M&E,
 or who may review them (404 otherwise).
 
+The person's page asks for `GET /performance/people/:id` **twice**: the chosen period, and the same number of days right
+before it ("higher / lower than the period before"). Any past `from`/`to` must be answered, also when nothing was assigned
+then (`assigned: 0`). If the second call fails, the page only leaves the comparison out.
+
 ## 14. Administration and the audit log
 
 Shapes: `src/features/admin/types.ts`; rules: `src/features/admin/rules.ts`; the demo backend: `src/features/admin/mock.ts`,

@@ -30,7 +30,7 @@ export function PageHead({
   const arrow = <ArrowRight size={14} aria-hidden="true" className="ltr:rotate-180" />;
   return (
     <div className={cn("page-head", className)}>
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex max-w-full min-w-0 flex-col gap-0.5 [overflow-wrap:anywhere]">
         {back &&
           (back.href ? (
             <Link href={back.href} className={up}>

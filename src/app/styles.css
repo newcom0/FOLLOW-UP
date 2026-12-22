@@ -411,7 +411,6 @@ html[data-theme="neon"] h1 {
   }
 }
 
-
 /* ── A full look in any of our colours (Yasser, 21 December 2026: "I should be able to choose the full looks, then pick
    a colour of ours, not just one"). <html data-tint> holds the colour (shared/lib/theme.ts TINTS); the look keeps its
    surfaces, corners, type and backdrop, and takes the colour for its accent, brand, glows and sky. Plain values only
@@ -1770,7 +1769,6 @@ form.file-drop[data-dropping] {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.3);
 }
 
-
 /* ── The galaxy frame (shared/shell/app-frame.tsx, shared/ui/galaxy) ──────────────────────────────────────────────
    The planets are the pages: each one's link sits over its planet (placed every frame), as a round hit area the size
    of the planet with its name under it. The name shows for the planet in focus and the ones linked to it, for the one
@@ -1937,7 +1935,7 @@ html[data-galaxy-map="open"] .galaxy-canvas {
 }
 /* A page that is read (notifications, an announcement, requests): from the same edge, with shorter lines. */
 .page-col.is-read > * {
-  max-inline-size: 62rem;
+  max-inline-size: min(100%, 62rem);
 }
 .page-head {
   display: flex;
@@ -2346,6 +2344,7 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 35%, transparent);
 }
 .galaxy-back {
+  white-space: nowrap;
   height: 44px;
   padding-inline: 22px;
   border-radius: 9999px;
@@ -2375,178 +2374,27 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
 }
 
 /* ── The chat page (features/chat/pages/chat-page.tsx) ── */
-@media (min-width: 768px) {
-  .galaxy-panel .chat-page {
-    height: calc(100dvh - 7rem);
-  }
-}
-/* On a phone the chat fills the screen under the top controls, its message box on screen, and
+/* The chat fills the screen under the top controls, its message box on screen, and
    the page itself never scrolls (TSK-1138), whatever shows above the chat (the alerts offer, a notice): the frame is
    one screen tall and the chat takes what is left of it. */
-@media (max-width: 767px) {
-  .galaxy-panel:has(.chat-page) {
-    height: 100dvh;
-  }
-  .galaxy-panel .chat-page {
-    flex: 1 1 0;
-    height: auto;
-    min-height: 22rem;
+.galaxy-panel:has(.chat-page) {
+  height: 100dvh;
+}
+.galaxy-panel .chat-page {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 22rem;
+}
+@media (min-width: 768px) {
+  .galaxy-panel:has(.chat-page) > main {
+    padding-bottom: 1.25rem;
   }
 }
 
-/* The chats' stars. Each one glides to its place (with a chat open they gather on the start side), twinkles at its
-   own pace, and comes in one after another. */
-@keyframes chat-line-in {
-  from {
-    opacity: 0;
-  }
-}
-.chat-star-place {
-  position: absolute;
-  transition: inset-inline-start 0.9s cubic-bezier(0.16, 1, 0.3, 1), top 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-  animation: chat-star-in 0.9s var(--in, 0s) cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes chat-star-in {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-}
-.chat-star {
-  --star: var(--brand-c);
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 40px;
-  padding-block: 0.25rem;
-  padding-inline: 0.35rem 0.7rem;
-  margin-inline-start: -20px;
-  margin-top: -20px;
-  border-radius: 9999px;
-  color: var(--text);
-  white-space: nowrap;
-  transition: background-color 0.25s ease;
-}
-.chat-star[data-kind="group"] { --star: var(--accent); }
-.chat-star[data-kind="project"] { --star: var(--brand-b); }
-.chat-star[data-kind="team"] { --star: #6fc7b0; }
-.chat-star[data-kind="broadcast"] { --star: var(--brand-a); }
-.chat-star[data-kind="direct"] { --star: color-mix(in srgb, var(--brand-c) 45%, white); }
-.chat-star-core {
-  position: relative;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: radial-gradient(circle, white 0 2.5px, var(--star) 3.5px, color-mix(in srgb, var(--star) 40%, transparent) 6px, transparent 15px);
-  animation: chat-twinkle var(--tw, 3s) ease-in-out infinite alternate;
-}
-/* The star's two crossed rays. */
-.chat-star-core::before,
-.chat-star-core::after {
-  content: "";
-  position: absolute;
-  inset: 50% 0 auto;
-  height: 1px;
-  translate: 0 -0.5px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--star) 80%, white), transparent);
-}
-.chat-star-core::after {
-  rotate: 90deg;
-}
 @keyframes chat-twinkle {
   to {
     transform: scale(0.78) rotate(18deg);
     opacity: 0.75;
-  }
-}
-.chat-star-name {
-  font-size: 13.5px;
-  font-weight: 500;
-  text-shadow: 0 0 14px var(--bg), 0 0 4px var(--bg);
-  opacity: 0.88;
-  transition: opacity 0.2s ease, text-shadow 0.2s ease;
-}
-.chat-star:hover,
-.chat-star:focus-visible {
-  background: color-mix(in srgb, var(--star) 12%, transparent);
-}
-.chat-star:hover .chat-star-name,
-.chat-star:focus-visible .chat-star-name,
-.chat-star.is-open .chat-star-name {
-  opacity: 1;
-  text-shadow: 0 0 16px color-mix(in srgb, var(--star) 70%, transparent), 0 0 4px var(--bg);
-}
-.chat-star:hover .chat-star-core {
-  animation-play-state: paused;
-}
-/* New messages: the star burns brighter, with the count beside the name. */
-.chat-star[data-unread="true"] .chat-star-core {
-  background: radial-gradient(circle, white 0 3.5px, var(--star) 5px, color-mix(in srgb, var(--star) 55%, transparent) 8px, transparent 15px);
-}
-.chat-star[data-unread="true"] .chat-star-core::before,
-.chat-star[data-unread="true"] .chat-star-core::after {
-  inset-inline: -8px;
-}
-.chat-star[data-unread="true"] .chat-star-name {
-  font-weight: 700;
-}
-.chat-star-count {
-  border-radius: 9999px;
-  padding: 0 0.4rem;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.25rem;
-  color: var(--on-accent);
-  background: var(--accent);
-  box-shadow: 0 0 14px -2px var(--accent);
-}
-/* The open chat's star: a ring round it. */
-.chat-star.is-open .chat-star-core {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--star) 80%, transparent), 0 0 18px -2px var(--star);
-}
-
-/* The servers' stars along the top. */
-@keyframes chat-pulse {
-  to {
-    box-shadow: inset 0 0 0 2px transparent;
-  }
-}
-
-/* The open chat: a small window of liquid glass floating over the stars. Thick and see-through at once (no live
-   blur: the stars move under it), lit along its top edge, with a slow sheen across it; it swells in like a drop. */
-@keyframes chat-pop-in {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 24px, 0) scale(0.82, 0.74);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(1.02, 1.04);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes chat-sheen {
-  from {
-    background-position: 140% 0;
-  }
-  to {
-    background-position: -40% 0;
-  }
-}
-@keyframes chat-hint {
-  to {
-    opacity: 0.45;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .chat-star-place,
-  .chat-star-core {
-    animation: none;
-    transition: none;
   }
 }
 
@@ -2741,7 +2589,7 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
   align-items: center;
   gap: 0.4rem;
   padding: 0.3rem;
-  border-radius: 9999px;
+  border-radius: 22px;
   background: color-mix(in srgb, var(--card) 70%, transparent);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.05),
@@ -3026,7 +2874,7 @@ a.gx-row:focus-visible,
 }
 .ph-badge {
   position: relative;
-  inline-size: min(100%, 23rem);
+  inline-size: min(100%, 23rem, max(17rem, 46vh));
   aspect-ratio: 1;
 }
 .ph-badge > svg {
@@ -4993,7 +4841,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
 /* The soft band of light under the hero (the reference's wave). */
 .cb-wave {
   position: absolute;
-  inset-inline: -10%;
+  inset-inline: 0;
   top: -4.5rem;
   z-index: -1;
   height: 7rem;

@@ -101,9 +101,10 @@ function rng(seed: number) {
 
 /**
  * Where each page planet sits: the sun in the middle, its children on a wide ring round it (a little in front and
- * behind, for depth), and their children fanned out further along the same direction.
+ * behind, for depth), and their children fanned out further along the same direction. On a screen taller than it is
+ * wide (a phone held up) the ring stands up too, so no planet is past the sides.
  */
-export function layoutMap(nodes: SkyNode[]): Rgb[] {
+export function layoutMap(nodes: SkyNode[], tall = false): Rgb[] {
   const rand = rng(77);
   const kids = nodes.map((_, i) => nodes.map((n, j) => (n.parent === i ? j : -1)).filter((j) => j >= 0));
   const pos: Rgb[] = nodes.map(() => [0, 0, 0]);
@@ -114,7 +115,7 @@ export function layoutMap(nodes: SkyNode[]): Rgb[] {
   first.forEach((k, idx) => {
     const a = -Math.PI / 2 + (idx / Math.max(1, first.length)) * TAU + 0.35;
     angle[k] = a;
-    pos[k] = [Math.cos(a) * rx, Math.sin(a) * rx * 0.73, (rand() - 0.5) * 1.6];
+    pos[k] = [Math.cos(a) * rx * (tall ? 0.62 : 1), Math.sin(a) * rx * (tall ? 1.2 : 0.73), (rand() - 0.5) * (tall ? 0.8 : 1.6)];
   });
   const place = (i: number, depth: number) => {
     const list = kids[i];
@@ -390,7 +391,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
-  const mapPos = layoutMap(opts.nodes);
+  const mapPos = layoutMap(opts.nodes, canvas.clientHeight > canvas.clientWidth * 1.2);
   const depthOf = (i: number): number => (opts.nodes[i].parent == null ? 0 : 1 + depthOf(opts.nodes[i].parent!));
   const rand = rng(1217);
   const time = { value: 0 };
@@ -700,7 +701,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     const H = v.screen.h;
     const halfW = Math.max(60, v.area.w / 2 - 40);
     const halfH = Math.max(60, v.area.h / 2 - 50);
-    const d = v.distance ?? Math.min(24, Math.max(4.5, (across * H) / (2 * tan * halfW), (along * H) / (2 * tan * halfH)));
+    const d = v.distance ?? Math.min(32, Math.max(4.5, (across * H) / (2 * tan * halfW), (along * H) / (2 * tan * halfH)));
     return {
       f: target,
       d,
