@@ -63,7 +63,7 @@ test("a role can start from the view-only employee: his pages are read only, and
   await signInAs(page, /هدى ناصر/);
   await page.goto("/permissions");
   await page.getByRole("button", { name: "دور جديد" }).click();
-  await page.getByLabel("يبدأ مثل").selectOption("viewer");
+  await page.getByRole("combobox", { name: "يبدأ مثل" }).selectOption("viewer");
   await page.getByLabel("الاسم بالعربية").fill("زائر");
   await page.getByLabel("الاسم بالإنجليزية").fill("Visitor");
 
