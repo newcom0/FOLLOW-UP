@@ -6,7 +6,7 @@ import { roleName } from "@/shared/lib/site";
 
 describe("the name of a job", () => {
   it("a known job: its words; an unknown one: its key", () => {
-    expect(roleName({ id: 1, name: "أ", role: "pm" }, "ar", [])).toBe("مدير القسم");
-    expect(roleName({ id: 2, name: "ب", role: "brand-new" as Role }, "ar", [])).toBe("brand-new");
+    expect(roleName({ role: "pm" }, "ar", [])).toBe("مدير القسم");
+    expect(roleName({ role: "brand-new" as Role }, "ar", [])).toBe("brand-new");
   });
 });
