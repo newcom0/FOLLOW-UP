@@ -23,8 +23,8 @@ export function BroadcastExploreDialog({
   onClose: () => void;
   people: Map<number, User>;
   onJoined: (c: Conversation) => void;
-  /** Opens "New broadcast channel". */
-  onNew: () => void;
+  /** Opens "New broadcast channel"; left out for someone who may not make one. */
+  onNew?: () => void;
 }) {
   const { tr, lang, num } = useFmt();
   const toast = useToast();
@@ -56,16 +56,18 @@ export function BroadcastExploreDialog({
       title={tr("قنوات البث", "Broadcast channels")}
       className="max-w-2xl"
       footer={
-        <Button
-          variant="secondary"
-          onClick={() => {
-            onClose();
-            onNew();
-          }}
-        >
-          <Plus size={16} aria-hidden="true" />
-          {tr("قناة بث جديدة", "New broadcast channel")}
-        </Button>
+        onNew && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              onClose();
+              onNew();
+            }}
+          >
+            <Plus size={16} aria-hidden="true" />
+            {tr("قناة بث جديدة", "New broadcast channel")}
+          </Button>
+        )
       }
     >
       <p className="mb-4 text-sm text-muted">
