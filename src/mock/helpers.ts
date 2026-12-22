@@ -70,3 +70,11 @@ export function projectFor(user: User, id: number) {
   if (!project || !canSeeProject(user, project)) return fail(404, "NOT_FOUND", "لم يُعثر على المشروع.", "Project not found.");
   return project;
 }
+
+/** The file as a "data:" link (its bytes written as text), so the demo can keep it in the browser's storage. */
+export async function toDataUrl(file: File, mime: string) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${mime};base64,${btoa(text)}`;
+}
