@@ -92,7 +92,7 @@ export function AdvancedPage() {
 
 function PageSkeleton() {
   return (
-    <LoadingBlock className="mx-auto grid w-full max-w-7xl gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <LoadingBlock className="page-col grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
       <Skeleton className="h-12 lg:h-[34rem]" />
       <Skeleton className="h-[34rem]" />
     </LoadingBlock>
@@ -117,7 +117,7 @@ function Setup() {
 
   if (!data) {
     return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+      <div className="page-col flex flex-col gap-5">
         <Title />
         {load.state.status === "error" ? <ErrorBox error={load.state.error} onRetry={load.reload} /> : <PageSkeleton />}
       </div>
@@ -171,7 +171,7 @@ function Setup() {
   const leafName = (l: Leaf) => tr(l.ar, l.en);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-28">
+    <div className="page-col flex flex-col gap-5 pb-28">
       <Title />
       <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* Phone and tablet: a short list to choose the part from, so the part is on the first screen. */}

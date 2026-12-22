@@ -11,7 +11,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
 import type { CSSProperties } from "react";
-import { Avatar, Empty, ErrorBox, LoadingBlock, Skeleton, useGalaxyMoons, type GalaxyMoon, usePaged } from "@/shared/ui";
+import { Avatar, Empty, ErrorBox, LoadingBlock, PageHead, Skeleton, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingDialog, type RatingTarget } from "../components/rating-dialog";
 import { ScoreMark } from "../components/score-scale";
@@ -50,7 +50,7 @@ interface Subject {
  * groups, one per team.
  */
 export function RatingsPage() {
-  const { tr, lang, ago, num } = useFmt();
+  const { tr, lang, num } = useFmt();
   usePageTitle(tr("التقييمات", "Ratings"));
   const me = useUser();
   const [section, setSection] = useQueryParam<SubjectType>("for", "person", ["person", "team"]);
@@ -60,71 +60,11 @@ export function RatingsPage() {
   const load = useLoad(() => (allowed ? Promise.all([ratingsApi.log(), ratingsApi.people(), ratingsApi.teams(), authApi.users()]) : Promise.resolve(null)));
   const [rating, setRating] = useState<RatingTarget | null>(null);
 
-  // Round the Ratings planet (Yasser, 17 December 2026: "it zooms to the planet and shows the people as avatars and
-  // their details; very simple, but it suits our site"): everyone of the section, the leaderboard of the chosen window
-  // first (the first three glow) and then the ones without a rating in it. A person is their round picture, a team a
-  // small planet. On the mouse: the place, the stars, how many ratings, the compliments and the last rating.
-  const skyMoons = (): GalaxyMoon[] => {
-    if (!load.data) return [];
-    const [log, peopleRows, teamRows, users] = load.data;
-    const w = WINDOWS.find((x) => x.key === win)!;
-    const ranks = leaderboard(log, section, win, new Date());
-    const ids = section === "person" ? peopleRows.map((r) => r.user_id) : teamRows.map((r) => r.team.id);
-    const order = [...ranks.map((r) => r.subject_id), ...ids.filter((id) => !ranks.some((r) => r.subject_id === id))];
-    return order.slice(0, 24).flatMap((id): GalaxyMoon[] => {
-      const r = ranks.find((x) => x.subject_id === id);
-      const place = r ? ranks.indexOf(r) + 1 : 0;
-      const u = section === "person" ? users.find((x) => x.id === id) : undefined;
-      const t = section === "team" ? teamRows.find((x) => x.team.id === id)?.team : undefined;
-      if (!u && !t) return [];
-      const name = u ? (lang === "en" && u.name_en ? u.name_en : u.name) : lang === "en" && t!.name_en ? t!.name_en : t!.name;
-      const href = u ? (personHref(me, u) ?? "/ratings") : `/teams/${t!.id}`;
-      const note = r ? `#${place} · ★ ${r.average.toFixed(1)}` : tr("بلا تقييم", "Not rated");
-      const last = log.find((x) => x.subject_type === section && x.subject_id === id)?.created_at;
-      const praise = (r?.praise ?? [])
-        .slice(0, 3)
-        .map((p) => {
-          const x = praiseOf(p.key);
-          return x ? `${x.emoji} ${tr(x.ar, x.en)} ×${p.count}` : "";
-        })
-        .filter(Boolean)
-        .join("  ");
-      return [
-        {
-          key: `${section}-${id}`,
-          label: name,
-          href,
-          tone: place > 0 && place <= 3 ? 1 : section === "team" ? 3 : 2,
-          look: u ? "avatar" : "planet",
-          face: u ? { src: u.avatar_url || undefined, letter: name.trim().charAt(0), id: u.id } : undefined,
-          note,
-          card: {
-            kicker: r ? tr(`المرتبة ${place} · ${w.ar}`, `Place ${place} · ${w.en}`) : tr(`بلا تقييم · ${w.ar}`, `Not rated · ${w.en}`),
-            chips: place === 1 ? [{ text: tr("الأول", "Top"), tone: "ok" }] : [],
-            stats: r
-              ? [
-                  { label: tr("المتوسط", "Average"), value: `★ ${r.average.toFixed(1)}` },
-                  { label: tr("التقييمات", "Ratings"), value: String(r.count) },
-                ]
-              : [],
-            rows: [
-              ...(u?.title ? [{ label: tr("العمل", "Role"), value: u.title }] : []),
-              { label: tr("آخر تقييم", "Last rated"), value: last ? ago(last) : tr("لم يُقيَّم بعد", "Not yet") },
-            ],
-            text: praise || undefined,
-          },
-          hint: ` ${note}`,
-        },
-      ];
-    });
-  };
-  useGalaxyMoons(load.data && allowed ? { label: tr("لوحة الترتيب", "Leaderboard"), quiet: true, hero: true, moons: skyMoons() } : null);
-
   if (!allowed) return <Empty title={tr("صفحة التقييمات للمدير التنفيذي ومسؤول المتابعة", "The ratings page is for the CEO and the monitoring officer")} />;
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   if (!load.data) {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <LoadingBlock className="page-col flex flex-col gap-4">
         <Skeleton className="h-10 w-56" />
         <Skeleton className="h-56" />
         <Skeleton className="h-72" />
@@ -171,18 +111,11 @@ export function RatingsPage() {
   const openRate = (s: Subject) => setRating({ subject: { type: section, id: s.id }, name: s.name, memberIds: s.memberIds });
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <span className="gx-kicker">{tr("الأشخاص والفرق", "People and teams")}</span>
-          <h1 className="gx-title">{tr("التقييمات", "Ratings")}</h1>
-          <p className="max-w-2xl text-sm text-muted">
-            {tr(
-              "قيّم الأشخاص والفرق متى شئت: عن أسبوع أو شهر أو ستة أشهر، بعوامل ونجوم وإطراء. كل تقييم يُحفظ في السجل، ومنه تُبنى لوحة المتصدّرين.",
-              "Rate people and teams whenever you want: for a week, a month or six months, with factors, stars and a compliment. Every rating is kept in the log, and the leaderboard is built from it.",
-            )}
-          </p>
-        </div>
+    <div className="page-col flex flex-col gap-8">
+      <PageHead
+        title={tr("التقييمات", "Ratings")}
+        note={tr("قيّم أي شخص أو فريق متى شئت. كل تقييم يُحفظ في السجل، ومنه تُبنى لوحة المتصدّرين.", "Rate any person or team whenever you want. Every rating is kept in the log, and the leaderboard is built from it.")}
+      >
         <div role="tablist" aria-label={tr("القسم", "Section")} className="gx-tabs">
           {(
             [
@@ -203,7 +136,7 @@ export function RatingsPage() {
             </button>
           ))}
         </div>
-      </div>
+      </PageHead>
 
       {section === "person" && groups.length > 1 && (
         <div role="radiogroup" aria-label={tr("الفريق", "Team")} className="rt-windows -mt-3 self-start">

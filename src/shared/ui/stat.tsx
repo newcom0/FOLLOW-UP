@@ -36,8 +36,8 @@ export function Stat({
   return (
     <div
       className={cn(
-        // A readout floating on the night (no box): a lit line over it, its name, its number.
-        "gx-stat flex flex-col gap-1 pt-3 pb-1",
+        // A number in its own box: its name, its number, a quiet line.
+        "gx-stat flex flex-col gap-1",
         (href || onClick) && "relative is-live",
         pressed && "is-on",
         danger && "is-bad",

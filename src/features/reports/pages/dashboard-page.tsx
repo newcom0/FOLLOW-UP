@@ -7,13 +7,12 @@ import { monitoringApi } from "@/features/monitoring";
 import { PROJECT_STATE, projectsApi } from "@/features/projects";
 import { TeamsToRate } from "@/features/ratings";
 import { personHref } from "@/shared/lib/access";
-import { roleName } from "@/shared/lib/site";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, ProgressBar, Skeleton, useGalaxyMoons } from "@/shared/ui";
+import { Avatar, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, ProgressBar, Skeleton } from "@/shared/ui";
 import { reportsApi } from "../api";
 import { CeoBoard } from "../components/ceo-board";
 import { DashHeader } from "../components/dash-header";
@@ -21,7 +20,6 @@ import { MonitorSummary } from "../components/monitor-summary";
 import { PmPlan } from "../components/pm-plan";
 import { UpcomingBirthdays } from "../components/upcoming-birthdays";
 import { teamShares, totals } from "../compute";
-import { overviewMoons } from "../report-moons";
 import { canSeeReports } from "../rules";
 
 /**
@@ -46,17 +44,11 @@ export function DashboardPage() {
           ]) : Promise.resolve(null)),
     [allowed],
   );
-  // Round the Dashboard's planet: the running projects and the teams, each with its card on the mouse.
-  useGalaxyMoons(
-    load.data
-      ? { label: tr("المشاريع والفرق", "Projects and teams"), quiet: true, moons: overviewMoons(load.data[0], load.data[1], { tr, lang, pct, day }) }
-      : null,
-  );
 
   if (!allowed) return <Empty title={tr("لوحة التحكم للإدارة", "The dashboard is for management")} body={tr("افتح «مهامي» لترى مهامك.", 'Open "My tasks" to see your tasks.')} />;
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <LoadingBlock className="page-col flex flex-col gap-4">
         <Skeleton className="h-10 w-60" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
@@ -94,19 +86,18 @@ export function DashboardPage() {
   // The CEO has a page of its own, drawn from a fintech landing page (Yasser, 19 December 2026).
   if (user.role === "ceo") {
     return (
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="page-col">
         <CeoBoard viewer={user} o={o} t={t} users={users} announcements={announcements} inbox={inbox} />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10">
-      {/* Every job opens the page the same way (Yasser, 17 December 2026: "change it and make it suit our site, for all
-          users"): the greeting and its own line on the sky, lit readouts, and the progress that matters to it as an orbit. */}
+    <div className="page-col flex flex-col gap-8">
+      {/* Every job opens the page the same way: its name, the greeting, the progress that matters to it and its numbers. */}
       <DashHeader
         user={user}
-        kicker={tr(`لوحة التحكم · ${roleName(user, "ar")}`, `Dashboard · ${roleName(user, "en")}`)}
+        title={tr("لوحة التحكم", "Dashboard")}
         line={
           user.role === "pm"
               ? tr("مشاريع قسمك تدور حول هدف واحد.", "Your department's projects turn round one goal.")

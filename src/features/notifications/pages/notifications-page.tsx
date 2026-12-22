@@ -31,7 +31,7 @@ export function NotificationsPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="page-col is-read flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{tr("الإشعارات", "Notifications")}</h1>
 
       {load.state.status === "loading" && (

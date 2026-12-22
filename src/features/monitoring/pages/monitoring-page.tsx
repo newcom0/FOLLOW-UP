@@ -10,9 +10,8 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LoadingBlock, PrintButton, Skeleton, errorText, useGalaxyMoons, useToast, usePaged } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, PrintButton, Skeleton, errorText, useToast, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
-import { noteAnchor, noteMoons } from "../note-moons";
 import { NoteCard } from "../components/note-card";
 import { NoteDialog } from "../components/note-dialog";
 import { RequestDialog, type RequestMode } from "../components/request-dialog";
@@ -28,7 +27,7 @@ const FILTERS = ["all", "report", "feedback", "problem", "unsent", "requests"] a
  * here; and send any of them to the CEO whenever she wants (the CEO answers in her inbox, and the answer shows here).
  */
 export function MonitoringPage() {
-  const { tr, num, lang, ago } = useFmt();
+  const { tr, num, lang } = useFmt();
   usePageTitle(tr("المتابعة", "Monitoring"));
   const user = useUser();
   const toast = useToast();
@@ -59,27 +58,11 @@ export function MonitoringPage() {
   const shown = pick(filter);
   // Notes are big cards: 12 a page. The tab counts stay the whole tab's.
   const { items, pager, top } = usePaged(shown, { label: tr("صفحات المتابعة", "Monitoring pages"), size: 12, resetOn: filter });
-  // The moons are the page on screen, so each one's card is right below it.
-  useGalaxyMoons(
-    load.data
-      ? {
-          label: tr("ملاحظات المتابعة", "Monitoring notes"),
-          quiet: true,
-          moons: noteMoons(items, (n) => (n.kind === "request" && n.author_id !== user.id ? "/monitoring?show=requests" : "/monitoring?show=all"), { tr, ago }, {
-            unread: (n) => n.kind === "request" && n.triage === "pending",
-            authorOf: (n) => {
-              const u = load.data![1].find((x) => x.id === n.author_id);
-              return u && n.author_id !== user.id ? (lang === "en" && u.name_en ? u.name_en : u.name) : undefined;
-            },
-          }),
-        }
-      : null,
-  );
 
   if (!allowed) return <Empty title={tr("هذه الصفحة لمسؤول المتابعة والتقييم", "This page is for the monitoring officer")} />;
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+      <LoadingBlock className="page-col flex flex-col gap-3">
         <Skeleton className="h-10 w-56" />
         <Skeleton className="h-24" />
         <Skeleton className="h-40" />
@@ -126,7 +109,7 @@ export function MonitoringPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">{tr("المتابعة", "Monitoring")}</h1>
@@ -196,7 +179,7 @@ export function MonitoringPage() {
           className="flex flex-col gap-3"
         >
           {items.map((n) => (
-            <li key={n.id} id={noteAnchor(n.id)} className="scroll-mt-32">
+            <li key={n.id} id={`note-${n.id}`} className="scroll-mt-32">
               <NoteCard
                 note={n}
                 author={n.author_id !== user.id ? nameOf(n.author_id) : undefined}

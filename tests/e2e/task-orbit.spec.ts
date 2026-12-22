@@ -75,7 +75,7 @@ test("grouped by person, each card is someone with their tasks", async ({ page }
   await expect(page.getByRole("list", { name: "مهام سارة علي" }).getByRole("button")).not.toHaveCount(0);
 });
 
-test("pressing a project in the projects' galaxy opens its orbit there; Back and «All projects» return to the projects", async ({ page }) => {
+test("pressing a project opens its orbit; Back and «All projects» return to the projects", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.getByRole("link", { name: /تطبيق المبيعات/ }).first().click();
   await expect(page).toHaveURL(/\/\?project=2$/);
@@ -88,4 +88,17 @@ test("pressing a project in the projects' galaxy opens its orbit there; Back and
   await page.getByRole("button", { name: "كل المشاريع" }).click();
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   await expect(page.getByRole("button", { name: "مشروع جديد" })).toBeVisible();
+});
+
+// Yasser, 22 December 2026, on a task's card in a track: "here should be a place where I can change the state of a task".
+test("a task's status changes from its card in the orbit; a stop asks why first", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/?project=1&track=1");
+  await page.getByRole("button", { name: /TSK-118/ }).first().click();
+  const status = page.getByLabel("حالة المهمة");
+  await status.selectOption({ label: "قيد التنفيذ" });
+  await expect(page.getByText("نُقلت TSK-118 إلى «قيد التنفيذ».")).toBeVisible();
+  await expect(status).toHaveValue("in_progress");
+  await status.selectOption({ label: "متوقفة" });
+  await expect(page.getByRole("dialog")).toBeVisible();
 });

@@ -1,19 +1,18 @@
 import Link from "next/link";
-import type { MoonSpot } from "@/shared/ui";
 import type { User } from "@/shared/api/types";
 import { boardHref } from "@/shared/lib/board-link";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn, daysBetween, today } from "@/shared/lib/utils";
 import { Avatar, Pill, PersonName, PriorityPill, ProgressBar } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
-import type { ProjectSummary } from "../types";
+import type { PressSpot, ProjectSummary } from "../types";
 import { TrialMark } from "./trial-mark";
 
 /**
  * One project in the list. The whole card opens the project (its name is the link, stretched over the card: click
  * anywhere); "2 late" and "1 blocked" open those tasks, and the manager's name opens their page, each above the cover.
  */
-export function ProjectCard({ project, pm, onOpen }: { project: ProjectSummary; pm?: User; /** Opens it on the page (its orbit) instead of going to it. */ onOpen?: (at: MoonSpot) => void }) {
+export function ProjectCard({ project, pm, onOpen }: { project: ProjectSummary; pm?: User; /** Opens it on the page (its orbit) instead of going to it. */ onOpen?: (at: PressSpot) => void }) {
   const { tr, lang, pct, day, num } = useFmt();
   const ratio = project.tasks_total ? project.tasks_done / project.tasks_total : 0;
   const state = PROJECT_STATE[project.state];

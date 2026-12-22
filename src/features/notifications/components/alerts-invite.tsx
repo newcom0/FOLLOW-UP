@@ -7,7 +7,7 @@ import { inviteLater, saveDevicePrefs, useDevicePrefs, useInvitedRecently } from
 import { syncPush } from "../push-sync";
 
 /**
- * After signing in, a small card above the page invites the person to turn on system notifications. The browser's
+ * After signing in, one slim line above the page invites the person to turn on system notifications. The browser's
  * question comes only from the button (never on its own when a page opens). "Later" hides it for a few days; it never
  * shows once the browser has an answer (allowed or blocked: the notifications page explains how to unblock).
  */
@@ -34,14 +34,12 @@ export function AlertsInvite() {
   };
 
   return (
-    <aside aria-label={tr("التنبيهات", "Alerts")} className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-2xl border border-line bg-card p-3 shadow-card">
-      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
-        <BellRing size={18} />
-      </span>
-      <p className="min-w-0 flex-1 basis-56 text-sm">
-        {tr("فعّل التنبيهات لتصلك الرسائل والإشعارات حتى والمنصة في الخلفية", "Turn on alerts to get messages and notifications even while the platform is in the background")}
+    <aside aria-label={tr("التنبيهات", "Alerts")} className="page-col mb-4 flex items-center gap-x-3 rounded-xl border border-line bg-card py-1.5 ps-4 pe-1.5">
+      <BellRing size={16} aria-hidden="true" className="shrink-0 text-accent-ink max-sm:hidden" />
+      <p className="min-w-0 flex-1 text-[13px] text-muted">
+        {tr("فعّل التنبيهات لتصلك الرسائل حتى والمنصة في الخلفية.", "Turn on alerts to get messages even while the platform is in the background.")}
       </p>
-      <div className="flex shrink-0 items-center gap-1.5 max-sm:ms-[3.25rem]">
+      <div className="flex shrink-0 items-center gap-1">
         <button type="button" onClick={() => inviteLater(me)} className="h-9 rounded-xl px-3 text-sm font-medium text-muted transition-colors hover:bg-chip hover:text-text">
           {tr("لاحقاً", "Later")}
         </button>

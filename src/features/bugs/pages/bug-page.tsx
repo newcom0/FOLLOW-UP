@@ -49,7 +49,7 @@ export function BugPage() {
 
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <LoadingBlock className="page-col flex flex-col gap-4">
         <Skeleton className="h-6 w-60" />
         <Skeleton className="h-10 w-full max-w-xl" />
         <Skeleton className="h-64" />
@@ -125,7 +125,7 @@ function BugView({ bug, project, task, people, history }: Loaded) {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         {/* A bug lives inside its project (Yasser, 14 December 2026): Projects / the project / Bugs / the bug. */}
         <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">

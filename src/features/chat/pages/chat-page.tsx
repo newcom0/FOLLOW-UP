@@ -1,6 +1,6 @@
 import { arN, enN, W } from "@/shared/lib/count-words";
-import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Radio, Search, Settings, Users, UsersRound, X } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
 import { useFmt } from "@/shared/lib/i18n";
@@ -11,7 +11,7 @@ import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge, useGalaxyMoons } from "@/shared/ui";
+import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
 import { BroadcastActions, BroadcastReadOnlyBar } from "../components/broadcasts/broadcast-bar";
 import { CreateBroadcastDialog } from "../components/broadcasts/broadcast-dialog";
@@ -19,8 +19,6 @@ import { BroadcastExploreDialog } from "../components/broadcasts/broadcast-explo
 import { ChatInfo } from "../components/chat-info";
 import { MuteButton } from "../components/mute-button";
 import { ConversationList } from "../components/conversation-list";
-import { ChatSkyTools } from "../components/chat-sky-tools";
-import { chatMoons } from "../components/conversation-sky";
 import { GroupActions } from "../components/group-actions";
 import { GroupDialog } from "../components/group-dialog";
 import { NewDirectDialog } from "../components/new-direct-dialog";
@@ -33,7 +31,7 @@ import { ExploreDialog } from "../components/servers/explore-dialog";
 import { InviteDialog } from "../components/servers/invite-dialog";
 import { MembersPanel } from "../components/servers/members-panel";
 import { PersonCardProvider } from "../components/person-card";
-import { rememberChannel, ServerRail, ServerSky } from "../components/servers/server-rail";
+import { rememberChannel, ServerRail } from "../components/servers/server-rail";
 import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
 import { ServerWelcome } from "../components/servers/server-welcome";
@@ -41,15 +39,6 @@ import { canPostInBroadcast, canUseBroadcasts } from "../rules";
 import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, chatMatches, chatTitle, serverCan, serverOf } from "../rules";
 import { channelChat } from "../servers";
 import type { Channel, ChatKind, Conversation, Server } from "../types";
-
-// A computer's screen (768 px and up): the chat as a sky. Read from the browser only (the first HTML is the phone's).
-const WIDE = "(min-width: 768px)";
-const onWidth = (done: () => void) => {
-  const m = window.matchMedia(WIDE);
-  m.addEventListener("change", done);
-  return () => m.removeEventListener("change", done);
-};
-const useWide = () => useSyncExternalStore(onWidth, () => window.matchMedia(WIDE).matches, () => false);
 
 /**
  * The internal chat, laid out like Discord (Yasser, 14 December 2026). On a computer, side by side: the servers (with
@@ -130,23 +119,6 @@ export function ChatPage() {
   const searching = !!search.trim() || only !== "all";
   usePageTitle(channel ? `#${channel.name} · ${server!.name}` : server ? server.name : (title ?? tr("المحادثات", "Chats")));
   const manage = !!server && serverCan(server, "manage_channels");
-  const wide = useWide();
-  // On a computer the chats are small planets round the Chat planet (the galaxy design): the chat list's links.
-  // The page keeps its tools' column on the start side and, with a chat open, its window on the end side.
-  const popWide = channel && membersShown ? 48 * 16 : 30 * 16;
-  // A chat made a moment ago is a new small planet at once (Yasser: "when I create a new chat a new planet should
-  // appear"), before the list has loaded again with it.
-  const moonList = made && shownList && !shownList.some((c) => c.key === made.key) ? [...shownList, made] : shownList;
-  useGalaxyMoons(
-    wide && moonList
-      ? {
-          label: tr("قائمة المحادثات", "Chat list"),
-          moons: inServer ? [] : chatMoons(moonList, people, me.id, key, tr, lang),
-          reserve: { start: 340, end: key ? popWide + 60 : 40, top: 250 },
-        }
-      : null,
-  );
-
   // The list's tools: how many, new chats, the search and the kind filter.
   const tools = (
     <>
@@ -367,7 +339,7 @@ export function ChatPage() {
       </LoadingBlock>
     )}
     {list && list.length === 0 && <p className="p-6 text-center text-sm text-muted">{tr("لا محادثات بعد.", "No chats yet.")}</p>}
-    {shownList && shownList.length > 0 && !wide && <ConversationList list={shownList} people={people} me={me.id} active={key} />}
+    {shownList && shownList.length > 0 && <ConversationList list={shownList} people={people} me={me.id} active={key} />}
     {list && list.length > 0 && shownList?.length === 0 && (
       <div className="flex flex-col items-center gap-2 p-6 text-center text-sm text-muted">
         <p>{tr("لا محادثة تطابق البحث.", "No chat matches the search.")}</p>
@@ -390,86 +362,12 @@ export function ChatPage() {
   );
 
   return (
-    <div className={cn("chat-page mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[28rem] w-full max-w-[110rem] flex-col gap-3", wide && "is-sky")}>
+    <div data-open={!listOnPhone || undefined} className="chat-page mx-auto flex h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-6.75rem)] min-h-[28rem] w-full flex-col gap-3">
       <h1 className="sr-only">{tr("المحادثات", "Chats")}</h1>
 
       {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} />}
 
-      {/* On a computer the chat is a sky (Yasser, 17 December 2026): the servers as bright stars along the top, the
-          chats as named stars, the tools in a slim glass column, and the open chat in a small glass window floating
-          over the stars, which close to let you pick another. */}
-      {load.state.status !== "error" && wide && (
-        <div className="chat-space relative flex min-h-0 flex-1 flex-col">
-          <ServerSky servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onNewBroadcast={broadcasts ? () => setNewBroadcast(true) : undefined} onExplore={() => setExploring(true)} />
-          {inServer ? (
-            <div className="chat-free relative flex min-h-0 flex-1">
-              <div className="chat-glass flex max-h-full w-72 shrink-0 flex-col self-start overflow-hidden rounded-2xl">
-                {server && (
-                  <ServerSidebar
-                    server={server}
-                    me={me}
-                    active={key}
-                    onChanged={load.reload}
-                    onInvite={() => setInviting(true)}
-                    onSettings={() => setSettings(true)}
-                    onNewChannel={(categoryId) => setChannelEdit({ categoryId })}
-                    onEditChannel={(c) => setChannelEdit({ channel: c })}
-                  />
-                )}
-                {!server && (
-                  <div className="m-auto p-6 text-center text-sm text-muted">
-                    {servers ? tr("لم يُعثر على الخادم.", "Server not found.") : <MessagesSquare size={24} aria-hidden="true" className="text-faint" />}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <section aria-label={tr("أدوات المحادثات", "Chat tools")} className="chat-free relative flex min-h-0 flex-1">
-              <div className="chat-glass flex max-h-full w-76 shrink-0 flex-col self-start overflow-hidden rounded-2xl">
-                <ChatSkyTools
-                  list={list}
-                  shown={shownList}
-                  filters={filters}
-                  only={only}
-                  onOnly={setOnly}
-                  search={search}
-                  onSearch={setSearch}
-                  onGroup={canCreateGroupChat(me) && featureOn(live, "group_chats", me.role) && roleAllows(live, me, "create_group_chat") ? () => setGrouping(true) : undefined}
-                  onDirect={() => setStarting(true)}
-                  onBroadcasts={broadcasts ? () => setFindingBroadcasts(true) : undefined}
-                  people={people}
-                  me={me.id}
-                  active={key}
-                  empty={listBody}
-                />
-              </div>
-            </section>
-          )}
-          {!key && list && list.length > 0 && (
-            <p aria-hidden="true" className="chat-hint pointer-events-none absolute bottom-3 start-1/2 text-sm text-muted">
-              {tr("اضغط على كوكب محادثة لتبدأ الحديث", "Press a chat's planet to start talking")}
-            </p>
-          )}
-          {key && (
-            <section
-              key={key}
-              aria-label={channel ? `#${channel.name}` : (title ?? server?.name ?? tr("المحادثة", "Chat"))}
-              className={cn("chat-pop absolute end-0 bottom-0 top-20 z-10 flex min-h-0 flex-col", channel && membersShown ? "w-[min(48rem,calc(100%-19rem))]" : "w-[min(30rem,calc(100%-19rem))]")}
-            >
-              <Link
-                href={server && !key?.startsWith("s-") ? `/chat/s-${server.id}` : "/chat"}
-                aria-label={tr("أغلق المحادثة", "Close the chat")}
-                className="chat-pop-close"
-              >
-                <X size={16} aria-hidden="true" />
-              </Link>
-              {sectionBody}
-            </section>
-          )}
-        </div>
-      )}
-
-      {load.state.status !== "error" && !wide && (
+      {load.state.status !== "error" && (
         <div className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card">
           {/* The servers' column and, beside it, Home's chats or the open server's channels: always on a computer; on
               a phone only when no chat or channel is open. min-w-0: on a phone its chip row scrolls instead of widening the page. */}

@@ -111,16 +111,13 @@ test("the monitor's banner grows with her greeting, so the card under it never h
   await signIn(page, "monitor", "ar");
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/dashboard");
-  // The galaxy design's header: the greeting and its clock, then the page's line and the lit numbers under them.
+  // The panel at the top: the greeting and its clock, then the numbers under them.
   const head = page.locator("section[aria-labelledby=dashboard-title]");
   const clock = head.locator("time").first();
   await expect(clock).toBeVisible();
   const clockBox = await clock.boundingBox();
-  const nextBox = await head.locator("p.gx-title").boundingBox();
   const factsBox = await head.getByRole("list").first().boundingBox();
-  // (The clock's own box is a little taller than its line: a few pixels of its empty leading may meet the next line.)
-  expect(clockBox && nextBox && clockBox.y + clockBox.height <= nextBox.y + 4).toBe(true);
-  expect(nextBox && factsBox && nextBox.y + nextBox.height <= factsBox.y + 1).toBe(true);
+  expect(clockBox && factsBox && clockBox.y + clockBox.height <= factsBox.y + 1).toBe(true);
   // Nothing sticks out sideways at 320 pixels.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });

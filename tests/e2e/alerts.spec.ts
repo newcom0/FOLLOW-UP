@@ -154,7 +154,7 @@ test("the notifications page sets this device's alerts, kept after a reload", as
 test("after sign-in a card invites to turn alerts on; a blocked browser gets the way to unblock instead", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   const invite = page.getByRole("complementary", { name: "التنبيهات" });
-  await expect(invite).toContainText("فعّل التنبيهات لتصلك الرسائل والإشعارات حتى والمنصة في الخلفية");
+  await expect(invite).toContainText("فعّل التنبيهات لتصلك الرسائل حتى والمنصة في الخلفية");
   await invite.getByRole("button", { name: "لاحقاً" }).click();
   await expect(invite).toHaveCount(0);
   await page.reload();

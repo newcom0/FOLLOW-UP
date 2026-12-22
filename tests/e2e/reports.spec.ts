@@ -45,8 +45,7 @@ test("the department manager's dashboard opens with a greeting, its own line, th
   await signInAs(page, /أحمد كريم/);
   await page.goto("/dashboard");
   const head = page.getByRole("region", { name: /لوحة التحكم/ });
-  await expect(head.getByText("أحمد", { exact: true })).toBeVisible();
-  await expect(head.getByText(/مشاريع قسمك تدور حول هدف واحد/)).toBeVisible();
+  await expect(head.getByText(/، أحمد$/)).toBeVisible();
   await expect(head.getByRole("progressbar", { name: "الإنجاز الكلي" })).toBeVisible();
   await head.getByRole("link", { name: /مشاريع نشطة/ }).click();
   await expect(page).toHaveURL(/\/\?show=active$/);
@@ -68,7 +67,7 @@ test("the monitoring officer's dashboard: who is signed in, the summary cards, a
   await page.goto("/dashboard");
   const top = page.getByRole("region", { name: "لوحة التحكم" });
   // The header greets her by her first name.
-  await expect(top.getByText("هدى", { exact: true })).toBeVisible();
+  await expect(top.getByText(/، هدى$/)).toBeVisible();
   await expect(page.getByText(/آخر تحديث للبيانات/)).toBeVisible();
   await expect(page.getByRole("link", { name: /مشاريع نشطة/ }).first()).toBeVisible();
   const list = page.getByRole("region", { name: "متابعة المشاريع" });
@@ -123,7 +122,7 @@ test("employees don't have the dashboard or the reports", async ({ page }) => {
   await expect(page.getByText("التقارير للإدارة")).toBeVisible();
 });
 
-test("each dashboard greets the person by name, with the time and the date", async ({ page, isMobile }) => {
+test("each dashboard greets the person by name, with the time and the date", async ({ page }) => {
   for (const [who, first, path] of [
     [/هدى ناصر/, "هدى", "/dashboard"],
     [/مريم العبيدي/, "مريم", "/dashboard"],
@@ -131,8 +130,6 @@ test("each dashboard greets the person by name, with the time and the date", asy
     [/أحمد كريم/, "أحمد", "/dashboard"],
     [/سارة علي/, "سارة", "/my-tasks"],
   ] as const) {
-    // On a computer My tasks is the planets round its planet: the greeting is the phone's (my-tasks.spec.ts).
-    if (first === "سارة" && !isMobile) continue;
     await signInAs(page, who);
     await page.goto(path);
     await expect(page.getByText(new RegExp(`(صباح الخير|نهارك سعيد|مساء الخير)، ${first}`))).toBeVisible();

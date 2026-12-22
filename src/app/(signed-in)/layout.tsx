@@ -43,12 +43,8 @@ export default function SignedInLayout({ children }: { children: React.ReactNode
           <LiveCelebrations />
         </Later>
         <AppFrame
-          actions={
-            <>
-              <QuickSearch />
-              <NotificationBell />
-            </>
-          }
+          search={<QuickSearch />}
+          actions={<NotificationBell />}
           profile={(o) => <ProfileDialog {...o} />}
           badge={<MembershipButton />}
           switches={

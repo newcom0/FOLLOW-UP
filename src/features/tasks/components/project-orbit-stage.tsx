@@ -7,12 +7,12 @@ import { useUser } from "@/shared/lib/session";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Button, ButtonLink, ErrorBox, LoadingBlock, Pill, Skeleton, type MoonSpot } from "@/shared/ui";
+import { Button, ButtonLink, ErrorBox, LoadingBlock, Pill, Skeleton } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { useMoveTask } from "../hooks/use-move-task";
 import { NO_EPIC } from "../epics";
 import { canAddTasks, canManageEpics } from "../rules";
-import type { Project, Sprint } from "@/features/projects";
+import type { PressSpot, Project, Sprint } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import type { Epic, Subtask, Task } from "../types";
 import { EpicForm } from "./epic-form";
@@ -26,12 +26,11 @@ import { TaskOrbit } from "./task-orbit";
 /**
  * A project opened from the projects' galaxy (Yasser, 19 December 2026: "when I press on a project, don't open it up,
  * make it like I pressed on a planet, but open this orb and tasks… and a button that takes us to the old task system").
- * The galaxy zooms into the project's moon (styles: html[data-gx-dive]) and its orbit comes out of it, on the same
- * page: the orb, the groups, the tasks and the panel, with the same moves, rules and new-task window as the project
+ * Its orbit grows out of the pressed card, on the same page: the orb, the groups, the tasks and the panel, with the same moves, rules and new-task window as the project
  * page. "The full task system" opens the project page on its board (the sprints, the backlog, the timeline, files,
  * chat, settings...).
  */
-export function ProjectOrbitStage({ id, from, onClose }: { id: number; from?: MoonSpot; onClose: () => void }) {
+export function ProjectOrbitStage({ id, from, onClose }: { id: number; from?: PressSpot; onClose: () => void }) {
   const { tr } = useFmt();
   // The tracks and sub-tasks are new (19 December 2026): a server that doesn't keep them yet gives null, and the
   // project then opens on its status groups as before.
@@ -48,15 +47,10 @@ export function ProjectOrbitStage({ id, from, onClose }: { id: number; from?: Mo
     [id],
   );
 
-  // The galaxy dives into the pressed moon while the project is open, and comes back out when it closes.
+  // It opens at its top, wherever the list was scrolled to.
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty("--gx-zx", from ? `${Math.round(from.x)}px` : "50%");
-    root.style.setProperty("--gx-zy", from ? `${Math.round(from.y)}px` : "40%");
-    root.setAttribute("data-gx-dive", "");
     window.scrollTo({ top: 0 });
-    return () => root.removeAttribute("data-gx-dive");
-  }, [from]);
+  }, []);
 
   // The galaxy map opened over the project (its planet at the top): the project closes, so the map shows every planet
   // instead of staying dived into this one (Yasser, 19 December 2026: "it takes me nowhere, like it freezes").
@@ -127,7 +121,7 @@ function Stage({
   subtasks: Subtask[] | null;
   reload: () => void;
   back: React.ReactNode;
-  from?: MoonSpot;
+  from?: PressSpot;
 }) {
   const { tr, lang } = useFmt();
   const user = useUser();

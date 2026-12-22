@@ -26,7 +26,7 @@ export function BugsPage() {
   usePageTitle(tr("الأخطاء البرمجية", "Bugs"));
   const params = useSearchParams();
   const projectId = Number(params.get("project")) || 0;
-  return <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">{projectId ? <ToProject projectId={projectId} show={params.get("show")} /> : <Loaded />}</div>;
+  return <div className="page-col flex flex-col gap-5">{projectId ? <ToProject projectId={projectId} show={params.get("show")} /> : <Loaded />}</div>;
 }
 
 const Loading = () => (

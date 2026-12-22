@@ -1801,26 +1801,6 @@ html.gx-turning * {
 .galaxy-planet:focus-visible {
   outline: 2px solid var(--accent);
 }
-/* The sun waiting at the screen's edge when the camera has left it behind: a small glowing disc that takes you home. */
-.galaxy-planet[data-edge="true"]::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: inherit;
-  background: radial-gradient(circle at 38% 34%, #fff 0 18%, color-mix(in oklab, var(--accent) 35%, #e9f2ff) 46%, color-mix(in oklab, var(--accent) 60%, transparent) 100%);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 18%, transparent), 0 0 18px 2px color-mix(in oklab, var(--accent) 55%, transparent);
-  animation: galaxy-edge-in 0.5s ease both;
-}
-.galaxy-planet[data-edge="true"] .galaxy-name {
-  opacity: 0.9;
-  font-size: 11px;
-}
-@keyframes galaxy-edge-in {
-  from { transform: scale(0.4); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .galaxy-planet[data-edge="true"]::after { animation: none; }
-}
 .galaxy-name {
   position: absolute;
   top: calc(100% + 6px);
@@ -1852,238 +1832,6 @@ html.gx-turning * {
   padding-bottom: 3px;
   background: linear-gradient(90deg, transparent, var(--brand-c), transparent) no-repeat bottom / 100% 1px;
 }
-/* A page's moons (its projects, its chats): the name with a short note under it, a count of new things, a ring round
-   the open one, and a small card with more while the mouse is on it. */
-.galaxy-planet.is-moon .galaxy-name {
-  top: calc(100% + 6px);
-  /* --room: the space to the next moon on its line (galaxy-sky.tsx). */
-  max-width: min(10.5rem, var(--room, 10.5rem));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.galaxy-moon-title {
-  display: inline-flex;
-  max-width: 100%;
-  align-items: center;
-  gap: 0.3rem;
-}
-.galaxy-moon-note {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.galaxy-moon-card {
-  position: absolute;
-  bottom: calc(100% + 14px);
-  left: 50%;
-  z-index: 1;
-  display: flex;
-  width: max-content;
-  min-width: 15rem;
-  max-width: 18rem;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0.75rem 0.85rem 0.8rem;
-  border-radius: 12px;
-  font-size: 12px;
-  line-height: 1.45;
-  text-align: start;
-  white-space: normal;
-  color: var(--muted);
-  background: color-mix(in srgb, var(--bg) 96%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent),
-    0 18px 40px -22px rgb(0 0 0 / 0.8);
-  opacity: 0;
-  transform: translate(-50%, 6px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  pointer-events: none;
-}
-.galaxy-moon-card strong {
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.3;
-  color: var(--text);
-}
-/* Near the top of the screen the card opens under the moon (below its name). */
-.galaxy-planet.is-moon[data-flip="true"] .galaxy-moon-card {
-  top: calc(100% + 52px);
-  bottom: auto;
-  transform: translate(-50%, -6px);
-}
-.galaxy-planet.is-moon[data-flip="true"]:is(:hover, :focus-visible) .galaxy-moon-card {
-  transform: translate(-50%, 0);
-}
-.gmc-kicker {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--brand-c);
-}
-.gmc-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-.gmc-chip {
-  border-radius: 9999px;
-  padding: 1px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
-}
-.gmc-chip[data-tone="ok"] { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
-.gmc-chip[data-tone="warn"] { color: var(--st-review-ink); background: color-mix(in srgb, var(--st-review-ink) 14%, transparent); }
-.gmc-chip[data-tone="bad"] { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
-.gmc-chip[data-tone="info"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.gmc-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 4px;
-}
-.gmc-progress-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11.5px;
-}
-.gmc-progress-head .num {
-  font-weight: 700;
-  color: var(--text);
-}
-.gmc-bar {
-  position: relative;
-  display: block;
-  height: 5px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--text) 10%, transparent);
-  overflow: hidden;
-}
-.gmc-bar > span {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--brand-a), var(--brand-c));
-}
-.gmc-bar > i {
-  position: absolute;
-  inset-block: -2px;
-  width: 2px;
-  background: var(--text);
-  opacity: 0.55;
-}
-.gmc-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr));
-  gap: 4px;
-  margin-top: 4px;
-}
-.gmc-stats > span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 5px 4px;
-  border-radius: 8px;
-  font-size: 10.5px;
-  text-align: center;
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-.gmc-stats b {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-}
-.gmc-stats > span[data-tone="bad"] b { color: var(--danger); }
-.gmc-stats > span[data-tone="ok"] b { color: var(--success); }
-.gmc-stats > span[data-tone="warn"] b { color: var(--st-review-ink); }
-.gmc-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 4px;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
-}
-.gmc-rows > span {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 11.5px;
-}
-.gmc-rows > span > span:last-child {
-  font-weight: 600;
-  color: var(--text);
-  text-align: end;
-}
-.gmc-rows > span[data-tone="bad"] > span:last-child { color: var(--danger); }
-.gmc-rows > span[data-tone="ok"] > span:last-child { color: var(--success); }
-.gmc-text {
-  margin-top: 4px;
-  font-size: 11.5px;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.galaxy-planet.is-moon:hover .galaxy-moon-card,
-.galaxy-planet.is-moon:focus-visible .galaxy-moon-card {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .galaxy-moon-card { transition: none; }
-}
-.galaxy-moon-count {
-  border-radius: 9999px;
-  padding: 0 0.35rem;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1rem;
-  color: var(--on-accent);
-  background: var(--accent);
-  text-shadow: none;
-}
-.galaxy-planet.is-moon::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  /* The ring is drawn only: it never takes a press meant for a neighbour. */
-  pointer-events: none;
-  border-radius: 9999px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-c) 0%, transparent);
-  transition: box-shadow 0.25s ease, inset 0.25s ease;
-}
-.galaxy-planet.is-moon:hover::before,
-.galaxy-planet.is-moon:focus-visible::before {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-c) 70%, transparent), 0 0 14px -2px var(--brand-c);
-}
-.galaxy-planet.is-moon:active::before {
-  inset: -3px;
-  box-shadow: 0 0 0 2px var(--accent), 0 0 28px 2px var(--accent);
-}
-.galaxy-planet.is-moon[aria-current="page"]::before {
-  inset: -7px;
-  box-shadow: 0 0 0 1.5px var(--accent), 0 0 18px -2px var(--accent);
-}
-.galaxy-planet.is-moon[aria-current="page"] .galaxy-name {
-  font-weight: 700;
-  opacity: 1;
-}
 .galaxy-planet[data-sun="true"] .galaxy-name {
   font-size: 13px;
   font-weight: 600;
@@ -2091,148 +1839,488 @@ html.gx-turning * {
   color: var(--brand-a);
 }
 
-/* The page beside its planet (no panel: it floats on the night). Each planet has its own place (galaxy-tree.ts):
-   "start" and "end" keep the galaxy's column on that side (galaxyArea in galaxy-sky.tsx), "top" keeps the top of the
-   screen. The page's boxes are faint glass, so the sky shows through; menus and dialogs stay solid. */
+/* ── The pages' frame (shared/shell/app-frame.tsx, side-menu.tsx; 22 December 2026) ──────────────────────────────
+   Every page has the same places: the menu on the start side, the search and the account on top, the page in the rest.
+   Behind it a still night (.page-night): nothing moves and nothing is drawn while a person works. */
 .galaxy-panel {
-  --gx-col: clamp(300px, 30vw, 460px);
-  /* The parts flying in from the side never make the page scroll sideways while they land. */
-  overflow-x: clip;
-  --card: color-mix(in srgb, var(--bg) 42%, transparent);
-  --card-2: color-mix(in srgb, var(--bg) 30%, transparent);
-  --chip: color-mix(in srgb, var(--text) 8%, transparent);
-  --line: color-mix(in srgb, var(--text) 10%, transparent);
+  --menu-w: 15.5rem;
+  margin-inline-start: var(--menu-w);
 }
-/* The page slides aside when the planet changes side, on a wide screen only: shrinking the window to a phone drops the
-   side margin at once (a sliding margin would push the page off the screen for a moment). */
-@media (min-width: 768px) {
-  .galaxy-panel {
-    transition: margin 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
+.galaxy-panel[data-menu="small"] {
+  --menu-w: 4.75rem;
 }
-/* The page's empty space lets clicks through to the planets behind it (the sun, a page's moons); its things take them. */
-.galaxy-panel,
-.galaxy-panel > main,
-.galaxy-arrive {
+.galaxy-panel[data-menu="none"] {
+  --menu-w: 0rem;
+}
+/* On the map only the planets take presses. */
+.galaxy-panel[data-menu="none"] > main {
   pointer-events: none;
 }
-.galaxy-panel > :not(.galaxy-top, main),
-.galaxy-arrive > * {
-  pointer-events: auto;
-}
-/* Words drawn in the card's colour on a solid chip (a chosen filter) keep the night's colour. */
-.galaxy-panel .text-card {
-  color: var(--bg);
-}
-.galaxy-panel :is([role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"], [popover], dialog) {
-  --card: var(--bg);
-  --card-2: var(--bg);
-  --chip: color-mix(in srgb, var(--text) 8%, var(--bg));
-}
-.galaxy-panel[data-stage="start"] {
-  margin-inline-start: var(--gx-col);
-}
-.galaxy-panel[data-stage="end"] {
-  margin-inline-end: var(--gx-col);
-}
-.galaxy-panel[data-stage="top"] > main {
-  padding-top: calc(30vh - 36px);
-}
-/* A page whose planet is zoomed in above it (Ratings) starts under the taller band. */
-.galaxy-panel[data-stage="top"][data-hero] > main {
-  padding-top: calc(50vh - 30px);
-}
 @media (max-width: 767px) {
-  .galaxy-panel[data-stage] {
-    margin-inline: 0;
-    padding-top: 34vh;
+  .galaxy-panel[data-menu] {
+    --menu-w: 0rem;
   }
-  .galaxy-panel[data-stage="top"] > main {
-    padding-top: 1rem;
-  }
-  /* On a phone the controls ride on top of the sky. */
-  .galaxy-panel > .galaxy-top {
-    position: fixed;
-    inset-inline: 0;
-    top: env(safe-area-inset-top);
+  /* Room for the bar along the bottom. */
+  .galaxy-panel > main {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
 @media print {
-  .galaxy-panel[data-stage] {
+  .galaxy-panel[data-menu] {
     margin: 0;
-    padding: 0;
   }
 }
 
-/* Arriving at a page: its parts come out of the planet's side of the screen one after another, from a little way off
-   and slightly turned, as if flying in; the title lights up as it lands. Transform and opacity only (the title alone
-   is blurred in). */
-.galaxy-panel[data-stage="start"] {
-  --gx-dx: -70px;
-  --gx-dy: 0px;
-  --gx-turn: 10deg;
+/* The night behind the pages: a few faint stars and a light from the top corner, drawn once. */
+.page-night {
+  position: fixed;
+  inset: 0;
+  z-index: -11;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 26rem at 78% -12rem, color-mix(in srgb, var(--brand-b) 13%, transparent), transparent 70%),
+    radial-gradient(1px 1px at 12% 22%, color-mix(in srgb, var(--text) 42%, transparent), transparent 100%),
+    radial-gradient(1px 1px at 31% 64%, color-mix(in srgb, var(--text) 30%, transparent), transparent 100%),
+    radial-gradient(1.4px 1.4px at 47% 12%, color-mix(in srgb, var(--text) 38%, transparent), transparent 100%),
+    radial-gradient(1px 1px at 58% 83%, color-mix(in srgb, var(--text) 30%, transparent), transparent 100%),
+    radial-gradient(1.3px 1.3px at 73% 41%, color-mix(in srgb, var(--text) 34%, transparent), transparent 100%),
+    radial-gradient(1px 1px at 88% 71%, color-mix(in srgb, var(--text) 38%, transparent), transparent 100%);
 }
-.galaxy-panel[data-stage="end"] {
-  --gx-dx: 70px;
-  --gx-dy: 0px;
-  --gx-turn: -10deg;
+[dir="rtl"] .page-night {
+  transform: scaleX(-1);
 }
-[dir="rtl"] .galaxy-panel[data-stage="start"] {
-  --gx-dx: 70px;
-  --gx-turn: -10deg;
+/* The sky of the map fades in and out over it. */
+.galaxy-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  contain: paint;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, visibility 0s 0.45s;
 }
-[dir="rtl"] .galaxy-panel[data-stage="end"] {
-  --gx-dx: -70px;
-  --gx-turn: 10deg;
+html[data-galaxy-map="open"] .galaxy-canvas {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.45s ease;
 }
-.galaxy-panel[data-stage="top"] {
-  --gx-dx: 0px;
-  --gx-dy: -50px;
-  --gx-turn: 0deg;
+.galaxy-links {
+  contain: paint;
 }
-.galaxy-arrive > * > * {
-  animation: gx-arrive 0.85s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(0.18s + var(--gx-i, 6) * 0.07s);
+
+/* A page comes in: once, quick, and only when you move to another part of the site. */
+.page-in {
+  animation: page-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
-.galaxy-arrive > * > *:nth-child(1) { --gx-i: 0; }
-.galaxy-arrive > * > *:nth-child(2) { --gx-i: 1; }
-.galaxy-arrive > * > *:nth-child(3) { --gx-i: 2; }
-.galaxy-arrive > * > *:nth-child(4) { --gx-i: 3; }
-.galaxy-arrive > * > *:nth-child(5) { --gx-i: 4; }
-.galaxy-arrive > * > *:nth-child(6) { --gx-i: 5; }
-@keyframes gx-arrive {
+@keyframes page-in {
   from {
     opacity: 0;
-    transform: perspective(1200px) translate3d(var(--gx-dx), var(--gx-dy), -80px) rotateY(var(--gx-turn)) scale(0.96);
-  }
-}
-.galaxy-arrive h1 {
-  animation: gx-title 1.2s 0.25s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-@keyframes gx-title {
-  0% {
-    opacity: 0;
-    filter: blur(10px);
-    transform: translate3d(calc(var(--gx-dx) * 0.5), calc(var(--gx-dy) * 0.5), 0) scale(1.08);
-    text-shadow: 0 0 0 transparent;
-  }
-  45% {
-    opacity: 1;
-    filter: blur(0);
-    text-shadow: 0 0 28px color-mix(in srgb, var(--brand-c) 90%, transparent), 0 0 4px color-mix(in srgb, var(--brand-c) 60%, transparent);
-  }
-  100% {
-    text-shadow: 0 0 0 transparent;
+    transform: translateY(10px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .galaxy-panel {
-    transition: none;
-  }
-  .galaxy-arrive > * > *,
-  .galaxy-arrive h1 {
+  .page-in {
     animation: none;
   }
+  .galaxy-canvas {
+    transition: none;
+  }
+}
+
+/* ── A page's own parts (shared/ui/page-head.tsx) ─────────────────────────────────────────────────────────────────
+   One width and one header for every page, so the title, the buttons and the filters never move between pages. */
+.page-col {
+  inline-size: 100%;
+  max-inline-size: 100rem;
+  margin-inline: auto;
+}
+/* A page that is read (notifications, an announcement, requests): from the same edge, with shorter lines. */
+.page-col.is-read > * {
+  max-inline-size: 62rem;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.choices {
+  display: flex;
+  max-inline-size: 100%;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  align-self: flex-start;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.choice {
+  display: inline-flex;
+  flex: none;
+  min-block-size: 2.25rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.85rem;
+  border-radius: 9px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.choice:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.choice[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.choice[data-alert] .choice-count {
+  color: var(--danger);
+}
+.choice-count {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .choice {
+    min-block-size: 2.5rem;
+  }
+}
+
+/* The dashboard's first panel (features/reports/components/dash-header.tsx). */
+.dash-panel {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.dash-hello {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1.1rem 1.25rem;
+}
+.dash-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+  border-top: 1px solid var(--line);
+  border-end-start-radius: 13px;
+  border-end-end-radius: 13px;
+}
+.dash-facts > li {
+  display: flex;
+  background: var(--card);
+}
+.dash-fact {
+  display: flex;
+  inline-size: 100%;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1rem 1.25rem;
+  transition: background-color 0.15s ease;
+}
+.dash-fact:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.dash-fact:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.dash-fact-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.dash-fact-value {
+  font-size: 1.85rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.dash-fact.is-bad .dash-fact-value {
+  color: var(--danger);
+}
+.dash-fact-note {
+  font-size: 12px;
+  color: var(--faint);
+}
+@media (min-width: 900px) {
+  .dash-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1500px) {
+  .dash-panel {
+    grid-template-columns: minmax(21rem, 0.7fr) 2fr;
+  }
+  .dash-facts {
+    border-top: 0;
+    border-inline-start: 1px solid var(--line);
+    border-end-start-radius: 0;
+    border-start-end-radius: 13px;
+  }
+  .dash-fact {
+    justify-content: center;
+  }
+}
+
+/* A page's planet as a small ball with its icon (shared/ui/galaxy/flat.tsx PageDisc): the same colour as on the map. */
+.gx-disc {
+  --disc: var(--gx-planet-1);
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 9999px;
+  color: #fff;
+  background: radial-gradient(circle at 34% 26%, color-mix(in oklab, var(--disc) 62%, #fff) 0, var(--disc) 42%, color-mix(in oklab, var(--disc) 62%, #05060f) 100%);
+}
+.gx-disc[data-tone="1"] { --disc: var(--gx-planet-2); }
+.gx-disc[data-tone="2"] { --disc: var(--gx-planet-3); }
+.gx-disc[data-tone="3"] { --disc: var(--gx-planet-4); }
+.gx-disc[data-tone="4"] { --disc: var(--gx-planet-5); }
+.gx-disc[data-tone="5"] { --disc: var(--gx-planet-6); }
+.gx-disc svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+.gx-disc[data-sun] {
+  color: #17123a;
+  background: radial-gradient(circle at 36% 30%, #fff 0, #dfe9f7 45%, #a9c0de 100%);
+}
+.gx-disc[data-sun] svg {
+  filter: none;
+}
+.gx-disc.is-plain {
+  color: var(--muted);
+  background: var(--chip);
+}
+.gx-disc.is-plain svg {
+  filter: none;
+}
+/* 2D: the same flat circles as on the map. */
+html[data-gx-flat] .gx-disc:not([data-sun], .is-plain) {
+  background: var(--disc);
+}
+
+/* The side menu (a computer). */
+.side-menu {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 20;
+  display: none;
+  inline-size: 15.5rem;
+  flex-direction: column;
+  padding: 0.75rem 0.75rem 0.6rem;
+  background: color-mix(in srgb, var(--card) 88%, var(--bg));
+  border-inline-end: 1px solid var(--line);
+}
+@media (min-width: 768px) {
+  .side-menu {
+    display: flex;
+  }
+}
+.side-map,
+.side-link,
+.side-fold {
+  display: flex;
+  inline-size: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 12px;
+  text-align: start;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.side-map {
+  padding: 0.4rem 0.45rem;
+}
+.side-map .gx-disc {
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  margin-inline-start: -0.17rem;
+}
+.side-map .side-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.side-map b {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+.side-map .side-text > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.side-nav {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  margin-block: 0.35rem;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.side-group {
+  position: relative;
+}
+/* The orbit: one thin line through the planets, down from the sun. */
+.side-group::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(0.45rem + 1rem - 0.5px);
+  inline-size: 1px;
+  background: var(--line);
+}
+.side-label {
+  padding: 0.7rem 0.25rem 0.3rem;
+  padding-inline-start: 3.2rem;
+  font-size: 12px;
+  color: var(--faint);
+}
+.side-link {
+  position: relative;
+  min-block-size: 2.65rem;
+  padding: 0.3rem 0.45rem;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.side-link .gx-disc {
+  inline-size: 2rem;
+  opacity: 0.82;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.side-link:hover,
+.side-map:hover,
+.side-fold:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.side-link:hover .gx-disc {
+  opacity: 1;
+}
+.side-link[aria-current="page"] {
+  font-weight: 650;
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.side-link[aria-current="page"] .gx-disc {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--accent-soft), 0 0 0 3.5px var(--accent);
+}
+.side-menu :is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.side-fold {
+  min-block-size: 2.4rem;
+  padding-inline: 0.95rem;
+  gap: 1.2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+/* Narrow: the planets alone; the names stay for screen readers and in the tip on hover. */
+.side-menu.is-small {
+  inline-size: 4.75rem;
+}
+.side-menu.is-small .side-text {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.side-menu.is-small :is(.side-map, .side-link, .side-fold) {
+  justify-content: center;
+  padding-inline: 0;
+}
+.side-menu.is-small .side-map .gx-disc {
+  margin: 0;
+}
+.side-menu.is-small .side-group::before {
+  inset-inline-start: 50%;
+}
+.side-menu.is-small .side-label {
+  block-size: 1.1rem;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+}
+
+/* The phone's bar. */
+/* An open chat needs the whole screen: its message box is where the bar would be. */
+html:has(.chat-page[data-open]) .phone-bar {
+  display: none;
+}
+html:has(.chat-page[data-open]) .galaxy-panel > main {
+  padding-bottom: 0.75rem;
+}
+.phone-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 25;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 768px) {
+  .phone-bar {
+    display: none;
+  }
+}
+.phone-tab {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 3.1rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.phone-tab > span:last-child {
+  max-inline-size: 100%;
+}
+.phone-tab .gx-disc {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.phone-tab:is([aria-current="page"], [data-here]) {
+  font-weight: 650;
+  color: var(--text);
+}
+.phone-tab:is([aria-current="page"], [data-here]) .gx-disc {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--accent);
 }
 
 /* The top controls float on the night: a lit orb for "where you are" (it opens the map), and the round controls. */
@@ -2253,8 +2341,7 @@ html.gx-turning * {
     0 0 0 1px color-mix(in srgb, var(--brand-c) 60%, transparent),
     0 0 30px -2px color-mix(in srgb, var(--brand-b) 90%, transparent);
 }
-.galaxy-where,
-.galaxy-controls {
+.galaxy-where {
   background: color-mix(in srgb, var(--card) 72%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 35%, transparent);
 }
@@ -2287,15 +2374,13 @@ html.gx-turning * {
   color: transparent;
 }
 
-/* ── The chat as a sky (features/chat: conversation-sky.tsx, server-rail.tsx ServerSky, chat-page.tsx) ────────────
-   On a computer: the chats are named stars (their colour says their kind), the servers bright stars along the top,
-   the tools a slim glass column, and an open chat a small "liquid glass" window floating over the stars. */
+/* ── The chat page (features/chat/pages/chat-page.tsx) ── */
 @media (min-width: 768px) {
   .galaxy-panel .chat-page {
-    height: calc(100dvh - 11rem);
+    height: calc(100dvh - 7rem);
   }
 }
-/* On a phone the page starts under the strip of sky (34vh): the chat fills the rest, its message box on screen, and
+/* On a phone the chat fills the screen under the top controls, its message box on screen, and
    the page itself never scrolls (TSK-1138), whatever shows above the chat (the alerts offer, a notice): the frame is
    one screen tall and the chat takes what is left of it. */
 @media (max-width: 767px) {
@@ -2308,99 +2393,9 @@ html.gx-turning * {
     min-height: 22rem;
   }
 }
-/* A page whose small planets are the page itself (the projects, the teams…): on a wide screen it is all sky, presses
-   go through to the moons, and its few buttons ride in a glass bar at the bottom of the screen. On paper the page
-   prints whole (its lists and tables). */
-@media screen and (min-width: 768px) {
-  .galaxy-arrive > .sky-page {
-    pointer-events: none;
-  }
-  /* What the page opens (a window, a menu, a list to choose from) takes presses again ("New team" did not). */
-  .sky-page :is([role="dialog"], dialog, [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [popover]) {
-    pointer-events: auto;
-  }
-  .sky-page .sky-dock {
-    pointer-events: auto;
-    position: fixed;
-    inset-inline: 0;
-    bottom: 1.4rem;
-    z-index: 20;
-    display: flex;
-    width: fit-content;
-    max-width: calc(100vw - 2rem);
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    margin-inline: auto;
-    padding: 0.4rem;
-    border-radius: 9999px;
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent),
-      0 20px 50px -26px rgb(0 0 0 / 0.75);
-  }
-  .sky-page .sky-dock > * {
-    margin: 0;
-  }
-  .sky-page .sky-dock .sky-dock-rule {
-    width: 1px;
-    align-self: stretch;
-    margin-block: 0.3rem;
-    background: color-mix(in srgb, var(--text) 12%, transparent);
-  }
-  /* No rule after the last thing in the bar (nothing to set apart). */
-  .sky-page .sky-dock > :last-child > .sky-dock-rule:last-child {
-    display: none;
-  }
-  .sky-page .sky-only-phone {
-    display: none;
-  }
-  .sky-page .sky-note {
-    pointer-events: auto;
-    position: fixed;
-    inset-inline: 0;
-    bottom: 5.6rem;
-    margin-inline: auto;
-    width: fit-content;
-  }
-}
-@media (max-width: 767.98px) {
-  .sky-page .sky-dock-rule {
-    display: none;
-  }
-}
-
-/* The chat page is mostly sky: its empty space lets the moons behind it be pressed. */
-.chat-page.is-sky,
-.chat-page.is-sky .chat-space,
-.chat-page.is-sky .chat-free {
-  pointer-events: none;
-}
-.chat-page.is-sky > :not(.chat-space),
-.chat-page.is-sky .chat-space > :not(.chat-free),
-.chat-page.is-sky .chat-free > * {
-  pointer-events: auto;
-}
-.chat-glass {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--bg) 70%, transparent), color-mix(in srgb, var(--bg) 52%, transparent));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent),
-    0 20px 50px -30px rgb(0 0 0 / 0.7);
-  --card: transparent;
-  --card-2: color-mix(in srgb, var(--text) 5%, transparent);
-}
 
 /* The chats' stars. Each one glides to its place (with a chat open they gather on the start side), twinkles at its
    own pace, and comes in one after another. */
-.chat-sky-lines line {
-  stroke: color-mix(in srgb, var(--brand-c) 38%, transparent);
-  stroke-width: 1;
-  stroke-dasharray: 2 5;
-  animation: chat-line-in 1.6s 0.5s ease both;
-}
 @keyframes chat-line-in {
   from {
     opacity: 0;
@@ -2513,77 +2508,6 @@ html.gx-turning * {
 }
 
 /* The servers' stars along the top. */
-.server-star {
-  display: flex;
-  width: 4.75rem;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0;
-  border-radius: 1rem;
-  animation: chat-star-in 0.8s var(--in, 0s) cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.server-star.is-action {
-  width: 3rem;
-}
-.server-star-orb {
-  position: relative;
-  display: flex;
-  width: 2.75rem;
-  height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 9999px;
-  color: var(--brand-a);
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--brand-c) 45%, var(--bg)), var(--bg) 75%);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--brand-c) 30%, transparent),
-    0 0 22px -6px color-mix(in srgb, var(--brand-b) 80%, transparent);
-  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.25s ease;
-}
-.server-star.is-action .server-star-orb {
-  width: 2.25rem;
-  height: 2.25rem;
-  margin-top: 0.25rem;
-  color: var(--success);
-}
-.server-star-orb.is-home {
-  color: var(--on-accent);
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, white 35%, var(--accent)), var(--accent) 70%);
-}
-.server-star-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11.5px;
-  color: var(--muted);
-}
-.server-star:hover .server-star-orb,
-.server-star:focus-visible .server-star-orb {
-  transform: scale(1.12);
-  box-shadow:
-    0 0 0 1.5px color-mix(in srgb, var(--brand-c) 60%, transparent),
-    0 0 30px -4px color-mix(in srgb, var(--brand-b) 100%, transparent);
-}
-.server-star[aria-current="page"] .server-star-orb {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    0 0 30px -4px var(--accent);
-}
-.server-star[aria-current="page"] .server-star-name {
-  color: var(--text);
-  font-weight: 600;
-}
-.server-star[data-unread="true"] .server-star-orb::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 2px var(--accent);
-  animation: chat-pulse 1.8s ease-out infinite;
-}
 @keyframes chat-pulse {
   to {
     box-shadow: inset 0 0 0 2px transparent;
@@ -2592,39 +2516,6 @@ html.gx-turning * {
 
 /* The open chat: a small window of liquid glass floating over the stars. Thick and see-through at once (no live
    blur: the stars move under it), lit along its top edge, with a slow sheen across it; it swells in like a drop. */
-.chat-pop {
-  border-radius: 1.75rem;
-  overflow: hidden;
-  isolation: isolate;
-  background:
-    radial-gradient(120% 60% at 15% 0%, color-mix(in srgb, var(--brand-c) 16%, transparent), transparent 60%),
-    radial-gradient(90% 50% at 100% 100%, color-mix(in srgb, var(--brand-b) 14%, transparent), transparent 70%),
-    color-mix(in srgb, var(--bg) 93%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent),
-    inset 0 -18px 40px -30px color-mix(in srgb, var(--brand-c) 60%, transparent),
-    0 30px 80px -30px rgb(0 0 0 / 0.75),
-    0 0 60px -30px var(--brand-b);
-  animation: chat-pop-in 0.7s cubic-bezier(0.2, 1.25, 0.4, 1) backwards;
-  transform-origin: 20% 70%;
-  --card: transparent;
-  --card-2: color-mix(in srgb, var(--text) 6%, transparent);
-  --line: color-mix(in srgb, var(--text) 9%, transparent);
-}
-[dir="rtl"] .chat-pop {
-  transform-origin: 80% 70%;
-}
-.chat-pop::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, white 7%, transparent) 48%, transparent 60%) no-repeat;
-  background-size: 250% 100%;
-  animation: chat-sheen 7s 0.8s ease-in-out infinite;
-}
 @keyframes chat-pop-in {
   0% {
     opacity: 0;
@@ -2646,37 +2537,6 @@ html.gx-turning * {
     background-position: -40% 0;
   }
 }
-.chat-pop > header {
-  padding-inline-end: 3rem;
-}
-.chat-pop-close {
-  position: absolute;
-  z-index: 2;
-  inset-inline-end: 0.75rem;
-  top: 0.75rem;
-  display: flex;
-  width: 2rem;
-  height: 2rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  color: var(--muted);
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-.chat-pop-close:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 14%, transparent);
-  transform: rotate(90deg);
-}
-.chat-hint {
-  translate: -50% 0;
-  letter-spacing: 0.02em;
-  animation: chat-hint 3s ease-in-out infinite alternate;
-}
-[dir="rtl"] .chat-hint {
-  translate: 50% 0;
-}
 @keyframes chat-hint {
   to {
     opacity: 0.45;
@@ -2684,13 +2544,7 @@ html.gx-turning * {
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-star-place,
-  .chat-star-core,
-  .server-star,
-  .chat-sky-lines line,
-  .chat-pop,
-  .chat-pop::before,
-  .chat-hint,
-  .server-star[data-unread="true"] .server-star-orb::after {
+  .chat-star-core {
     animation: none;
     transition: none;
   }
@@ -2705,79 +2559,37 @@ html.gx-turning * {
   --hud: color-mix(in srgb, var(--brand-c) 60%, transparent);
   --hud-faint: color-mix(in srgb, var(--brand-c) 16%, transparent);
 }
-/* The cards: corner marks and a faint sheen drawn as background pictures, so a card's own colour (done, late…) and
-   its lit edge on hover stay as they were. :where() keeps this from beating any card's own classes. */
+/* The cards: solid, one quiet edge. :where() keeps this from beating any card's own classes. */
 :where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
-  border-radius: 6px;
-  background-origin: border-box;
-  background-repeat: no-repeat;
-  background-image:
-    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
-    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
-    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
-    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
-    linear-gradient(180deg, color-mix(in srgb, var(--text) 5%, transparent), transparent 70%);
-  background-size:
-    14px 1px, 1px 14px, 14px 1px, 1px 14px,
-    14px 1px, 1px 14px, 14px 1px, 1px 14px,
-    100% 100%;
-  background-position:
-    0 0, 0 0, 100% 0, 100% 0,
-    0 100%, 0 100%, 100% 100%, 100% 100%,
-    0 0;
-  box-shadow: 0 24px 60px -36px rgb(0 0 0 / 0.75);
-}
-@media print {
-  :where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
-    background-image: none;
-    box-shadow: none;
-  }
+  border-radius: 14px;
 }
 
 /* A readout (shared/ui Stat): its name in small spaced letters, a light big number, a hairline over it lit at its
    start. Pressed (its filter on): the line lights all the way. Something wrong: the number glows red. */
 .gx-stat {
   position: relative;
-  border-top: 1px solid var(--line);
+  overflow: hidden;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  transition: border-color 0.15s ease;
 }
-.gx-stat::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  inset-inline-start: 0;
-  inline-size: 34px;
-  block-size: 1px;
-  background: linear-gradient(90deg, var(--brand-c), var(--accent));
-  transition: inline-size 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
-}
-[dir="rtl"] .gx-stat::before {
-  background: linear-gradient(270deg, var(--brand-c), var(--accent));
-}
-.gx-stat.is-live:hover::before,
-.gx-stat.is-live:focus-within::before {
-  inline-size: 60%;
-}
-.gx-stat.is-on::before {
-  inline-size: 100%;
-  box-shadow: 0 0 12px var(--brand-c);
-}
-.gx-stat.is-bad::before {
-  background: var(--danger);
+.gx-stat:is(.is-live:hover, .is-on) {
+  border-color: var(--accent);
 }
 .gx-stat-label {
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.03em;
   color: var(--muted);
 }
 .gx-stat.is-live:hover .gx-stat-label {
   color: var(--text);
 }
 .gx-stat-value {
-  font-size: 2rem;
-  line-height: 1.1;
-  font-weight: 300;
-  letter-spacing: -0.01em;
+  font-size: 1.85rem;
+  line-height: 1.15;
+  font-weight: 600;
 }
 .gx-stat.is-bad .gx-stat-value {
   text-shadow: 0 0 18px color-mix(in srgb, var(--danger) 55%, transparent);
@@ -2922,7 +2734,7 @@ html.gx-turning * {
   }
 }
 
-/* A page's tools in one glass capsule (instead of loose buttons). */
+/* A page's tools in one capsule (instead of loose buttons). */
 .gx-tools {
   display: flex;
   flex-wrap: wrap;
@@ -2935,12 +2747,6 @@ html.gx-turning * {
     inset 0 1px 0 rgb(255 255 255 / 0.05),
     inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
 }
-@media (max-width: 639px) {
-  .gx-tools {
-    border-radius: 18px;
-  }
-}
-
 /* The board's columns: lanes lit from the top by their status's colour. */
 .gx-lane {
   border-radius: 8px;
@@ -2991,218 +2797,12 @@ html.gx-turning * {
 }
 /* Every page's own title inside a planet reads like the project's: large and faintly lit. */
 .galaxy-panel main h1:not(.sr-only) {
-  font-size: clamp(1.5rem, 2.3vw, 2.2rem);
-  line-height: 1.2;
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  line-height: 1.4;
   font-weight: 650;
   letter-spacing: -0.015em;
   text-shadow: 0 0 32px color-mix(in srgb, var(--brand-c) 28%, transparent);
 }
-
-/* The chat tools on a computer (chat/components/chat-sky-tools.tsx): one glass instrument panel. */
-.chat-tools-new {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding-block-end: 0.45rem;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent-ink);
-}
-.chat-tools-dot {
-  inline-size: 0.45rem;
-  block-size: 0.45rem;
-  border-radius: 999px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
-}
-.chat-tools-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  min-block-size: 3.6rem;
-  border-radius: 0.7rem;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent);
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-.chat-tools-btn:hover,
-.chat-tools-btn:focus-visible {
-  color: var(--text);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
-    0 0 18px -6px var(--accent);
-}
-.chat-tools-search {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  border-bottom: 1px solid var(--line);
-  transition: border-color 0.2s ease;
-}
-.chat-tools-search:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 1px 0 0 var(--accent);
-}
-.chat-tools .gx-tab[aria-pressed="true"] {
-  font-weight: 600;
-  color: var(--text);
-}
-.chat-tools .gx-tab[aria-pressed="true"]::after {
-  transform: scaleX(1);
-}
-.chat-tools-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.5rem 0.6rem;
-  border-radius: 0.6rem;
-  color: var(--muted);
-  transition: background-color 0.2s ease;
-}
-.chat-tools-row:hover {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-.chat-tools-row[aria-current="page"] {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  box-shadow: inset 2px 0 0 var(--accent);
-}
-[dir="rtl"] .chat-tools-row[aria-current="page"] {
-  box-shadow: inset -2px 0 0 var(--accent);
-}
-.chat-tools li + li .chat-tools-row {
-  border-top: 1px solid color-mix(in srgb, var(--text) 5%, transparent);
-  border-radius: 0;
-}
-.chat-tools-count {
-  min-inline-size: 1.25rem;
-  padding-inline: 0.35rem;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.25rem;
-  text-align: center;
-  color: var(--on-accent);
-  background: var(--accent);
-}
-.chat-tools-count.is-muted {
-  color: var(--muted);
-  background: var(--chip);
-}
-@media (prefers-reduced-motion: reduce) {
-  .chat-tools-btn,
-  .chat-tools-search,
-  .chat-tools-row {
-    transition: none;
-  }
-}
-
-/* A person as a small round picture round their page's planet (Ratings), with a thin lit ring; the first three glow. */
-.galaxy-moon-face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 9999px;
-  font-size: calc(var(--r, 16px) * 0.8);
-  font-weight: 600;
-  box-shadow:
-    0 0 0 1.5px color-mix(in srgb, var(--text) 22%, transparent),
-    0 0 0 5px color-mix(in srgb, var(--bg) 70%, transparent),
-    0 0 0 6px color-mix(in srgb, var(--brand-c) 35%, transparent);
-  transition: box-shadow 0.3s ease, transform 0.3s ease;
-}
-.galaxy-moon-face img {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-.galaxy-planet.is-moon[data-look="avatar"][data-tone="1"] .galaxy-moon-face {
-  box-shadow:
-    0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent),
-    0 0 0 5px color-mix(in srgb, var(--bg) 70%, transparent),
-    0 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent),
-    0 0 26px 2px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-.galaxy-planet.is-moon[data-look="avatar"]:is(:hover, :focus-visible) .galaxy-moon-face {
-  transform: scale(1.1);
-}
-/* Performance: the ring says how much of the person's work is done (red: something of theirs is late or stopped). It
-   takes the place of the picture's own rings. */
-.galaxy-moon-ring {
-  position: absolute;
-  inset: -8px;
-  overflow: visible;
-  transform: rotate(-90deg);
-  transition: transform 0.3s ease;
-}
-.galaxy-moon-ring circle {
-  fill: none;
-  stroke: color-mix(in srgb, var(--text) 20%, transparent);
-  stroke-width: 3;
-  vector-effect: non-scaling-stroke;
-}
-.galaxy-moon-ring .is-done {
-  stroke: var(--success);
-  stroke-linecap: round;
-}
-.galaxy-moon-ring[data-late] .is-done {
-  stroke: var(--danger);
-}
-.galaxy-planet.is-moon[data-look="avatar"] .galaxy-moon-ring + .galaxy-moon-face {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent);
-}
-.galaxy-planet.is-moon:is(:hover, :focus-visible) .galaxy-moon-ring {
-  transform: rotate(-90deg) scale(1.1);
-}
-.galaxy-planet.is-moon[data-look="avatar"]::before {
-  inset: -9px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .galaxy-moon-face {
-    transition: none;
-  }
-}
-
-/* A short path of where the sky is (Performance › Teams › a team), each earlier step a button. */
-.gx-crumbs {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-block-size: 2.5rem;
-  padding-inline: 0.9rem;
-  border-radius: 999px;
-  font-size: 13px;
-  background: color-mix(in srgb, var(--bg) 60%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
-}
-.gx-crumb {
-  color: var(--muted);
-  transition: color 0.2s ease;
-}
-button.gx-crumb:hover {
-  color: var(--text);
-}
-.gx-crumb.is-here {
-  font-weight: 600;
-  color: var(--text);
-}
-@media (max-width: 767px) {
-  .galaxy-panel[data-stage="top"][data-hero] > main {
-    padding-top: 1rem;
-  }
-}
-
 /* Ratings (features/ratings/pages/ratings-page.tsx), calm: sections with a lit hairline instead of boxes, the podium as
    lit pictures on a small orbit, rows divided by hairlines. */
 .rt-section,
@@ -3345,50 +2945,6 @@ a.gx-row:focus-visible,
 }
 
 /* The dashboard's header (features/reports/components/dash-header.tsx): words on the sky, lit readouts. */
-.dash-fact {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding-block-start: 0.55rem;
-  border-top: 1px solid var(--line);
-  min-inline-size: 6.5rem;
-  transition: border-color 0.2s ease;
-}
-.dash-fact:hover,
-.dash-fact:focus-visible {
-  border-color: var(--accent);
-}
-.dash-fact-value {
-  font-size: 1.9rem;
-  font-weight: 300;
-  line-height: 1.1;
-}
-.dash-fact.is-bad .dash-fact-value {
-  color: var(--danger);
-}
-.dash-fact-label {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.dash-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-block-size: 2.5rem;
-  padding-inline: 1.1rem;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-  transition: box-shadow 0.2s ease, background-color 0.2s ease;
-}
-.dash-action:hover,
-.dash-action:focus-visible {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  box-shadow: inset 0 0 0 1px var(--accent), 0 0 20px -6px var(--accent);
-}
 .dash-waiting {
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
 }
@@ -3408,42 +2964,309 @@ a.gx-row:focus-visible,
   background: transparent;
   box-shadow: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .dash-fact,
-  .dash-action {
-    transition: none;
+
+/* ── A person's performance (features/performance/components/person-health.tsx), after a health app (Whoop) ───────
+   One big number on a pale badge in the night, its line round the edge; two pale papers beside it. The paper is the
+   night's ink colour and its ink the card's colour, so every theme turns it by itself. */
+.ph {
+  --paper: var(--text);
+  --ink: var(--card-2);
+  --soft: color-mix(in srgb, var(--ink) 68%, var(--paper));
+  display: grid;
+  gap: 1rem;
+}
+.ph-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1.1rem 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card-2);
+}
+.ph-period {
+  display: flex;
+  inline-size: min(100%, 25rem);
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ph-period i {
+  flex: 1;
+  block-size: 1px;
+  background: var(--line-strong);
+  opacity: 0.5;
+}
+.ph-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 9999px;
+  color: var(--text);
+  background: var(--chip);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ph-round:hover:not(:disabled) {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.ph-round:disabled {
+  opacity: 0.4;
+}
+.ph-round.is-ink {
+  color: var(--paper);
+  background: var(--ink);
+}
+.ph-round.is-ink:disabled {
+  opacity: 0.22;
+}
+.ph-badge {
+  position: relative;
+  inline-size: min(100%, 23rem);
+  aspect-ratio: 1;
+}
+.ph-badge > svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+[dir="rtl"] .ph-badge > svg {
+  transform: scaleX(-1);
+}
+.ph-flower {
+  fill: var(--paper);
+  transform-origin: 160px 160px;
+  transition: transform 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.ph-track,
+.ph-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+  stroke-width: 2;
+}
+.ph-line {
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.ph-line.is-bad {
+  stroke: #c02848;
+}
+.ph-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding-inline: 13%;
+  color: var(--ink);
+  text-align: center;
+}
+.ph-tip {
+  position: absolute;
+  top: 17%;
+  color: #1f8a4c;
+}
+.ph-tip.is-bad {
+  color: #c02848;
+}
+.ph-tip.is-none {
+  visibility: hidden;
+}
+.ph-row {
+  display: grid;
+  inline-size: 100%;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ph-side {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--soft);
+}
+.ph-side b {
+  font-size: 15px;
+  color: var(--ink);
+}
+.ph-number {
+  font-size: clamp(2.9rem, 13vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  animation: ph-number 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ph-number {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
-.dash-fact-note {
-  font-size: 11.5px;
-  color: var(--faint);
+.ph-name {
+  font-size: 15px;
+  font-weight: 650;
 }
-/* The dashboard's small line above the greeting is its h1, but it reads as a kicker, not the big lit title. */
-.galaxy-panel main h1.gx-kicker {
+.ph-change {
+  max-inline-size: 13rem;
   font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.05em;
+  line-height: 1.5;
+  color: var(--soft);
+}
+/* The round buttons lie over one another like the reference's; the chosen one takes the accent. */
+.ph-picks {
+  display: flex;
+}
+.ph-pick {
+  display: flex;
+  inline-size: 4.1rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 11.5px;
+  line-height: 1.3;
   color: var(--muted);
-  text-shadow: none;
 }
-
-/* Inside a project (and Ratings): scrolled into the page, the planets above step back to a faint glow
-   (galaxy-sky.tsx sets data-gx-low), so they never sit over the page's numbers. */
-.galaxy-canvas,
-.galaxy-links {
-  transition: opacity 0.45s ease;
+.ph-pick-ball {
+  display: grid;
+  place-items: center;
+  inline-size: 3.4rem;
+  block-size: 3.4rem;
+  margin-inline: -0.1rem;
+  border-radius: 9999px;
+  color: var(--ink);
+  background: var(--paper);
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
-/* Scrolled into the page, the planets fade away and the page reads as a plain page (Yasser, 21 December 2026: "if we
-   scroll they fade and show the page normally"); only the faint stars stay. */
-html[data-gx-low] .galaxy-canvas {
-  opacity: 0.1;
+.ph-pick:hover .ph-pick-ball {
+  transform: translateY(-3px);
 }
-html[data-gx-low] .galaxy-links {
-  opacity: 0;
+.ph-pick[aria-pressed="true"] {
+  font-weight: 650;
+  color: var(--text);
 }
-html[data-gx-low] .galaxy-links * {
-  pointer-events: none !important;
+.ph-pick[aria-pressed="true"] .ph-pick-ball {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.ph :is(button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.ph .ph-round:focus-visible {
+  border-radius: 9999px;
+}
+.ph-paper {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border-radius: 24px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.ph-soft {
+  color: var(--soft);
+}
+.ph-none {
+  margin-block: auto;
+  padding-block: 2rem;
+  font-size: 14px;
+  text-align: center;
+  color: var(--soft);
+}
+.ph-big {
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.ph-chart {
+  inline-size: 100%;
+  margin-block: auto;
+}
+[dir="rtl"] .ph-chart {
+  transform: scaleX(-1);
+}
+.ph-grid {
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.ph-grid.is-fine {
+  stroke: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.ph-trace {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.ph-dot {
+  fill: var(--ink);
+}
+.ph-dot-star {
+  color: var(--paper);
+  fill: var(--paper);
+}
+.ph-reason {
+  display: -webkit-box;
+  overflow: hidden;
+  min-block-size: 2.8em;
+  font-size: 13.5px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ph-dial {
+  position: relative;
+  inline-size: min(100%, 19rem);
+  margin: auto;
+}
+.ph-dial > p {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+.ph-mark {
+  stroke: color-mix(in srgb, var(--ink) 22%, transparent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ph-mark.is-on {
+  stroke: var(--ink);
+}
+@media (min-width: 1100px) {
+  .ph {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
+  }
+  .ph-main {
+    grid-row: 1 / 3;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph-flower,
+  .ph-line,
+  .ph-pick-ball {
+    transition: none;
+  }
+  .ph-number {
+    animation: none;
+  }
 }
 
 /* ── The project page (features/tasks/pages/board-page.tsx), after the Stratify reference ─────────────────────── */
@@ -4203,14 +4026,6 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
     0 0 0 3px var(--bg),
     0 0 0 5px var(--accent);
 }
-/* A page's own small planets: smaller plain circles (the button is a little bigger than the moon). */
-html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat {
-  inset: 4px;
-}
-html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
-  inline-size: clamp(12px, calc(var(--r, 16px) * 0.7), 18px);
-  block-size: clamp(12px, calc(var(--r, 16px) * 0.7), 18px);
-}
 @media (prefers-reduced-motion: reduce) {
   html[data-gx-flat] .galaxy-flat,
   .galaxy-dim button {
@@ -4942,39 +4757,6 @@ html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
 /* ── A project opened in the projects' galaxy (features/tasks/components/project-orbit-stage.tsx) ───────────────
    Pressing a project's moon dives into it, like pressing a planet: the sky grows round the moon and fades back, and
    the project's orbit comes out of that point. Closing it comes back out. */
-/* The sky's two layers clip what is scaled inside them (contain: paint), so the zoom never makes the page scroll. */
-.galaxy-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  pointer-events: none;
-  contain: paint;
-}
-.galaxy-links {
-  contain: paint;
-}
-.galaxy-canvas > canvas,
-.galaxy-links > nav {
-  transform-origin: var(--gx-zx, 50%) var(--gx-zy, 40%);
-  transition: transform 0.6s cubic-bezier(0.22, 0.7, 0.18, 1);
-}
-html[data-gx-dive] .galaxy-canvas > canvas,
-html[data-gx-dive] .galaxy-links > nav {
-  transform: scale(2.6);
-  transition-duration: 0.8s;
-}
-html[data-gx-dive] .galaxy-canvas {
-  opacity: 0.13;
-  transition-duration: 0.8s;
-}
-/* Inside the project, the planets' and moons' names have gone past the camera: only the sky's glow stays. */
-html[data-gx-dive] .galaxy-links {
-  opacity: 0;
-}
-html[data-gx-dive] .galaxy-links * {
-  pointer-events: none !important;
-}
-
 .pos {
   display: flex;
   flex-direction: column;
@@ -5079,37 +4861,6 @@ html[data-gx-dive] .galaxy-links * {
   }
   .pos {
     animation: none;
-  }
-}
-
-/* A list's page buttons (shared/ui/use-paged.tsx) on a page whose moons are the list: on a wide screen they float
-   above the bottom bar, since the moons show the page on screen (every list in pages, Yasser, 19 December 2026). A
-   pager for one of a page's two lists that isn't in the sky now (sky-pager-off), and one only for the moons
-   (sky-pager-wide, the phone's lists page themselves), show where they belong. */
-.sky-pager-wide {
-  display: none;
-}
-@media screen and (min-width: 768px) {
-  .sky-page .sky-pager {
-    pointer-events: auto;
-    position: fixed;
-    inset-inline: 0;
-    bottom: 5.1rem;
-    z-index: 20;
-    width: fit-content;
-    max-width: calc(100vw - 2rem);
-    margin-inline: auto;
-    padding: 0.25rem 0.6rem;
-    border-radius: 9999px;
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
-  }
-  .sky-page .sky-pager:empty,
-  .sky-page .sky-pager-off {
-    display: none;
-  }
-  .sky-page .sky-pager-wide:not(:empty) {
-    display: block;
   }
 }
 
@@ -5945,7 +5696,8 @@ a.cb-card:hover {
 /* The chosen task's track picker (epic-stage.tsx). */
 .ep-place {
   display: grid;
-  grid-template-columns: auto 1fr;
+  /* The names line up when the status and the track sit one under the other. */
+  grid-template-columns: 3.2rem 1fr;
   align-items: center;
   gap: 10px;
   font-size: 0.8rem;
@@ -6468,13 +6220,6 @@ html[data-galaxy-map="closed"]:is([data-theme="blueprint"], [data-theme="neon"],
 html[data-galaxy-map="closed"]:is([data-theme="neon"], [data-theme="abyss"]) body::after {
   opacity: 0.4;
 }
-/* The page the site opened on shows at once (app-frame.tsx): no fly-in, no title fade, no staggered banner words. */
-.galaxy-arrive.is-landing > * > *,
-.galaxy-arrive.is-landing h1,
-.galaxy-arrive.is-landing .hero-in {
-  animation: none;
-}
-
 /* 2D (data-gx-flat): the round balls of a project, its tracks and tasks, the chat's servers and the small sun at the
    edge are flat filled circles too, like the map's (Yasser, 21 December 2026: "in 2D… some bugs and mistakes in each
    planet or page"): no light spot, no glow, one thin ring. */
@@ -6509,16 +6254,6 @@ html[data-gx-flat] .ep-body.is-task .ep-ball > i.is-high {
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
     0 0 0 4px color-mix(in srgb, var(--danger) 30%, transparent);
-}
-html[data-gx-flat] .server-star-orb {
-  background: color-mix(in srgb, var(--brand-c) 45%, var(--bg));
-}
-html[data-gx-flat] .server-star-orb.is-home {
-  background: var(--accent);
-}
-/* The small sun at the edge is its flat circle with the company icon; the glowing ball would cover the icon. */
-html[data-gx-flat] .galaxy-planet[data-edge="true"]::after {
-  display: none;
 }
 /* 2D: a name sits on a soft patch of the night, so no link runs through its words (Yasser, 21 December 2026: "the
    lines are not centred": the line to a lower circle crossed the name under the page's circle). */

@@ -35,7 +35,7 @@ export function AdminPage() {
     { key: "settings", ar: "الإعدادات وصحة البيانات", en: "Settings and data health" },
   ];
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <h1 className="text-2xl font-semibold">{tr("إدارة النظام", "Administration")}</h1>
       {/* The numbers, the week's activity, the newest audit lines and the last changed accounts, before the sections. */}
       <AdminOverview me={me.id} />

@@ -4,15 +4,7 @@ import { signInAs, menuLink } from "./helpers";
 test("the team leader reviews Sara: counted scores, stars for quality and teamwork, notes, then final", async ({ page }) => {
   await signInAs(page, /مصطفى جواد/);
   await (await menuLink(page, "الأداء")).click();
-  // On a phone the people are a table; on a computer they are moons: "الأعضاء" first, then the person.
-  const row = page.getByRole("table", { name: "أداء الموظفين" }).getByRole("link", { name: /سارة علي/ });
-  const members = page.getByRole("navigation", { name: "الأداء" }).getByRole("link", { name: /^الأعضاء/ });
-  await expect(row.or(members).first()).toBeVisible();
-  if (await row.isVisible()) await row.click();
-  else {
-    await members.click();
-    await page.getByRole("navigation", { name: "أداء الموظفين" }).getByRole("link", { name: /^سارة علي/ }).click();
-  }
+  await page.getByRole("table", { name: "أداء الموظفين" }).getByRole("link", { name: /سارة علي/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "سارة علي" })).toBeVisible();
 
   await page.getByRole("button", { name: "تقييم دوري جديد" }).click();
@@ -47,4 +39,17 @@ test("the CEO's criteria: weights must add up to 100; a change needs a new appro
   await expect(page.getByText(/غير معتمدة/)).toBeVisible();
   await page.getByRole("button", { name: "اعتمد المعايير" }).click();
   await expect(page.getByText(/اعتُمدت في/)).toBeVisible();
+});
+
+test("a person's page: the round buttons change the big number, the arrows move the period and stop at today", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/performance/5");
+  const health = page.getByRole("region", { name: "كيف يسير العمل" });
+  await expect(health.getByRole("img", { name: /^الإنجاز: / })).toBeVisible();
+  await health.getByRole("button", { name: "متوقفة الآن" }).click();
+  await expect(health.getByRole("img", { name: /^متوقفة الآن: \d+/ })).toBeVisible();
+  const forward = health.getByRole("button", { name: "الفترة التالية" });
+  await expect(forward).toBeDisabled();
+  await health.getByRole("button", { name: "الفترة السابقة" }).click();
+  await expect(page.getByRole("region", { name: "كيف يسير العمل" }).getByRole("button", { name: "الفترة التالية" })).toBeEnabled();
 });

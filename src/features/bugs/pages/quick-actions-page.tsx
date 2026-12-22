@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Button, ButtonLink, Dialog, Empty, ErrorBox, Field, LoadingBlock, PRIORITY, Skeleton, TONE_CLASS, Textarea, errorText, useGalaxyMoons, useToast, type MoonTone, usePaged } from "@/shared/ui";
+import { Button, ButtonLink, Dialog, Empty, ErrorBox, Field, LoadingBlock, PRIORITY, Skeleton, TONE_CLASS, Textarea, errorText, useToast, usePaged } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
 import { BUG_LIMITS as L, bugLateDays, canManageBugs, isOpen, movesFor, SEVERITY_ORDER } from "../rules";
@@ -32,7 +32,7 @@ export function QuickActionsPage() {
   const load = useLoad(() => Promise.all([bugsApi.bugs(), projectsApi.projects(), authApi.users()]));
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       {load.state.status === "loading" && (
         <LoadingBlock className="flex flex-col gap-3">
           <Skeleton className="h-10 w-60" />
@@ -49,7 +49,7 @@ export function QuickActionsPage() {
 }
 
 function Desk({ bugs: first, projects, people }: { bugs: Bug[]; projects: ProjectSummary[]; people: User[] }) {
-  const { tr, lang, num, due, day: dayText } = useFmt();
+  const { tr, lang, num, due } = useFmt();
   const user = useUser();
   const toast = useToast();
   const day = todayIso();
@@ -93,44 +93,6 @@ function Desk({ bugs: first, projects, people }: { bugs: Bug[]; projects: Projec
     setQueueRaw(q);
   };
 
-  // Round the Quick actions planet: the bugs of the chosen list (open ones first), each opening its page; red for
-  // critical, amber for high. On the mouse: its project, state, severity, who fixes it and when.
-  const SEV_TONE: Record<Severity, number> = { critical: 1, high: 0, medium: 4, low: 3 };
-  const SEV_CHIP: Record<Severity, MoonTone> = { critical: "bad", high: "warn", medium: "info", low: "info" };
-  useGalaxyMoons({
-    label: tr("الأخطاء البرمجية", "Bugs"),
-    quiet: true,
-    moons: shown.slice(0, 30).map((b) => {
-      const p = projectOf.get(b.project_id);
-      const who = b.assignee_id ? personOf.get(b.assignee_id) : undefined;
-      const st = BUG_STATUS[b.status];
-      const sev = SEVERITY[b.severity];
-      const lateBy = bugLateDays(b, day);
-      const note = `${b.code} · ${tr(st.ar, st.en)}`;
-      const words = b.description.replace(/\s+/g, " ").trim();
-      return {
-        key: String(b.id),
-        label: b.title,
-        href: `/bugs/${b.id}`,
-        tone: isOpen(b) ? SEV_TONE[b.severity] : 5,
-        note,
-        card: {
-          kicker: p ? `${b.code} · ${nameOf(p)}` : b.code,
-          chips: [
-            { text: tr(st.ar, st.en), tone: b.status === "closed" ? "ok" : b.status === "reopened" ? "bad" : "info" },
-            { text: tr(`خطورة ${sev.ar}`, `${sev.en} severity`), tone: SEV_CHIP[b.severity] },
-            ...(lateBy > 0 ? [{ text: tr(`متأخر ${lateBy} يوماً`, `${lateBy} days late`), tone: "bad" as MoonTone }] : []),
-          ],
-          rows: [
-            { label: tr("المطوّر", "Developer"), value: who ? nameOf(who) : tr("غير مُسند", "Unassigned"), tone: who ? undefined : ("bad" as MoonTone) },
-            ...(b.due ? [{ label: tr("موعد الإصلاح", "Fix by"), value: dayText(b.due) }] : []),
-          ],
-          text: words ? (words.length > 150 ? `${words.slice(0, 150)}…` : words) : undefined,
-        },
-        hint: ` ${note}`,
-      };
-    }),
-  });
 
   const done = (b: Bug, what: string) => {
     setBugs((all) => all.map((x) => (x.id === b.id ? b : x)));

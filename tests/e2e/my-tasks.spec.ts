@@ -7,24 +7,7 @@ import { signInAs } from "./helpers";
 const tiles = (page: Page, name = "ملخص مهامي") => page.getByRole("region", { name }).getByRole("listitem");
 /** How far the page sticks out sideways (0 = it fits the screen). */
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-/** On a computer the tasks are the small planets round the My tasks planet, the summary and the list are the phone's (galaxy design). */
-const ON_A_COMPUTER = "on a computer My tasks are the planets round its planet (the test below)";
-
-test("on a computer My tasks are the small planets round its planet, the late one first, each opening its task", async ({ page, isMobile }) => {
-  test.skip(isMobile, "the phone shows the summary and the list (the tests below)");
-  await signInAs(page, /سارة علي/);
-  await page.goto("/my-tasks");
-  await expect(page.getByText("مهام مفتوحة: 2")).toBeVisible();
-  const moons = page.getByRole("navigation", { name: "مهامي" }).getByRole("link");
-  await expect(moons).toHaveCount(2);
-  await expect(moons.first()).toHaveAccessibleName(/^صفحة إعلانات الشركة TSK-109 · متأخرة يومين/);
-  await expect(moons.nth(1)).toHaveAccessibleName(/^تصميم شاشة تسجيل الدخول TSK-118 · بعد 4 أيام/);
-  await moons.first().click();
-  await expect(page.getByRole("heading", { level: 1, name: "صفحة إعلانات الشركة" })).toBeVisible();
-});
-
-test("My tasks opens with the summary: the numbers, the projects, the statuses and how much is done", async ({ page, isMobile }) => {
-  test.skip(!isMobile, ON_A_COMPUTER);
+test("My tasks opens with the summary: the numbers, the projects, the statuses and how much is done", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/my-tasks");
 
@@ -57,8 +40,7 @@ test("My tasks opens with the summary: the numbers, the projects, the statuses a
   expect(await sideways(page)).toBe(0);
 });
 
-test("a project's pill in the summary opens the project's board", async ({ page, isMobile }) => {
-  test.skip(!isMobile, ON_A_COMPUTER);
+test("a project's pill in the summary opens the project's board", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/my-tasks");
   await page.getByRole("region", { name: "مهامي حسب المشروع" }).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).click();
@@ -66,7 +48,7 @@ test("a project's pill in the summary opens the project's board", async ({ page,
   await expect(page.getByRole("heading", { level: 1, name: /منصة الحجز الإلكتروني/ })).toBeVisible();
 });
 
-test("Sara marks her own task done: it is done at once, no approval, and her summary counts it (15 December 2026)", async ({ page, isMobile }) => {
+test("Sara marks her own task done: it is done at once, no approval, and her summary counts it (15 December 2026)", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/my-tasks");
   await expect(page.getByText("مهام مفتوحة: 2")).toBeVisible();
@@ -80,12 +62,11 @@ test("Sara marks her own task done: it is done at once, no approval, and her sum
 
   await page.goto("/my-tasks");
   await expect(page.getByText("مهام مفتوحة: 1")).toBeVisible();
-  // The summary (the phone's) counts it too.
-  if (isMobile) await expect(page.getByRole("img", { name: "المنجز: 1 من 2 (50%)" })).toBeVisible();
+  // The summary counts it too.
+  await expect(page.getByRole("img", { name: "المنجز: 1 من 2 (50%)" })).toBeVisible();
 });
 
-test("the summary speaks English, left to right, and fits the screen", async ({ page, isMobile }) => {
-  test.skip(!isMobile, ON_A_COMPUTER);
+test("the summary speaks English, left to right, and fits the screen", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitemradio", { name: "English" }).click();

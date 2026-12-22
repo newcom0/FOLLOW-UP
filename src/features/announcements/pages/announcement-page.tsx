@@ -21,7 +21,7 @@ export function AnnouncementPage() {
 
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <LoadingBlock className="page-col is-read flex flex-col gap-4">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-10 w-full max-w-md" />
         <Skeleton className="h-40" />
@@ -49,7 +49,7 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
   }, [a.id, a.seen]);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="page-col is-read flex flex-col gap-5">
       <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
         <Link href="/announcements" className="hover:text-text hover:underline">
           {tr("الإعلانات", "Announcements")}

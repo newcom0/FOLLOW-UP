@@ -92,11 +92,18 @@ const ICON: Record<string, LucideIcon> = {
 /** The colour a page's planet wears (the same one in 2D): its look's tone, else its place in the menu. */
 export const toneOf = (key: string, index: number) => (LOOK[key]?.tone ?? index) % 6;
 
-/**
- * A circle in 2D: its planet's colour and the icon of what it is for (drawn only while `data-gx-flat`). A page's own
- * small circles wear their page's icon (a project a folder, a chat the messages); a person is their picture instead.
- */
-export function FlatDisc({ k }: { k?: string }) {
-  const Icon = k ? ICON[k] : undefined;
+/** A circle in 2D: its planet's colour and the icon of what it is for (drawn only while `data-gx-flat`). */
+export function FlatDisc({ k }: { k: string }) {
+  const Icon = ICON[k];
   return <span className="galaxy-flat">{Icon && <Icon aria-hidden="true" strokeWidth={1.75} />}</span>;
+}
+
+/** A page's planet as a small ball with its icon, the same colour as on the map: the side menu's and the phone bar's. */
+export function PageDisc({ k }: { k: string }) {
+  const Icon = ICON[k];
+  return (
+    <span aria-hidden="true" className="gx-disc" data-tone={k === "sun" ? undefined : toneOf(k, 0)} data-sun={k === "sun" || undefined}>
+      {Icon && <Icon strokeWidth={1.9} />}
+    </span>
+  );
 }

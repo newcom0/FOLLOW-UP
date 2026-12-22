@@ -143,11 +143,11 @@ export function QuickSearch() {
         // Its name is the words it shows ("Search Ctrl K"), so a person who speaks to the screen can say them.
         aria-keyshortcuts="Control+K"
         aria-haspopup="dialog"
-        className="flex h-9 items-center gap-2 rounded-full px-2 text-sm text-muted hover:bg-chip hover:text-text xl:border xl:border-line xl:ps-3 xl:pe-2"
+        className="flex h-10 items-center gap-2 rounded-full px-2.5 text-sm text-muted transition-colors hover:text-text md:w-[clamp(11rem,28vw,24rem)] md:rounded-xl md:border md:border-line md:bg-card md:px-3 md:hover:border-line-strong"
       >
         <Search size={17} aria-hidden="true" />
-        <span className="sr-only xl:not-sr-only xl:inline">{tr("بحث", "Search")}</span>
-        <kbd dir="ltr" className="hidden rounded border border-line px-1 font-sans text-[11px] text-faint xl:inline">
+        <span className="sr-only md:not-sr-only md:inline">{tr("بحث", "Search")}</span>
+        <kbd dir="ltr" className="ms-auto hidden rounded border border-line px-1 font-sans text-[11px] text-faint md:inline">
           Ctrl K
         </kbd>
       </button>

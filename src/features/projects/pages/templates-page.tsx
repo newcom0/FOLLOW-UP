@@ -38,7 +38,7 @@ export function TemplatesPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
         <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
           <Link href="/" className="hover:text-text hover:underline">

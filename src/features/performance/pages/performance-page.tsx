@@ -9,18 +9,18 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { cn, initialOf, today as todayIso } from "@/shared/lib/utils";
+import { cn, today as todayIso } from "@/shared/lib/utils";
 import {
   Avatar,
   ButtonLink,
+  Choices,
   Empty,
   ErrorBox,
   LoadingBlock,
+  PageHead,
   PrintButton,
   ProgressBar,
   Skeleton,
-  useGalaxyMoons,
-  useMoonsHomeless,
   usePaged,
 } from "@/shared/ui";
 import { performanceApi } from "../api";
@@ -28,7 +28,7 @@ import { PeriodPicker } from "../components/period-picker";
 import { PersonView } from "../components/person-view";
 import { presetPeriods } from "../metrics";
 import { canSeePeoplePerf } from "../rules";
-import type { Period, PersonPerf, TeamPerf } from "../types";
+import type { Period } from "../types";
 
 const th =
   "px-3 py-2 text-start text-xs font-medium whitespace-nowrap text-muted";
@@ -42,7 +42,7 @@ export function PerformancePage() {
   const me = useUser();
   if (!canSeePeoplePerf(me)) {
     return (
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="page-col">
         <PersonView userId={me.id} me={me} />
       </div>
     );
@@ -59,10 +59,11 @@ function PeopleList() {
     () => Promise.all([performanceApi.overview(period), authApi.users()]),
     [period],
   );
+  // One list at a time, the people first; the choice is in the address (?sky=teams, as older links have it).
+  const [part, setPart] = useQueryParam<"people" | "teams">("sky", "people", ["people", "teams"]);
   const people = new Map((load.data?.[1] ?? []).map((u) => [u.id, u]));
   // Quick ratings (the ratings feature): the teams' and people's averages this person may see, and who they may rate.
   // Both lists in pages: the team cards by 12 ("teams-page"), the people's table by 25 (the page's main list, "page").
-  // The galaxy shows the same page: the members' pictures are the table's page, the teams' planets the cards' page.
   const { items: teamItems, pager: teamPager, top: teamTop } = usePaged(load.data?.[0].teams ?? [], { label: tr("صفحات الفرق", "Team pages"), param: "teams-page", size: 12 });
   const { items: rowItems, pager: rowPager, top: rowTop } = usePaged(load.data?.[0].people ?? [], { label: tr("صفحات الموظفين", "People pages"), param: "page", size: 25 });
   const quick = useLoad(() =>
@@ -82,359 +83,29 @@ function PeopleList() {
   );
   const nameOf = (u?: { name: string; name_en?: string }) =>
     u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-";
-  // The teams and the people are the small planets round the Performance planet, and on a wide screen the page itself
-  // (Yasser, 17 December 2026): the teams first, then each person coloured by how their work goes (late or stopped
-  // tasks in the strong pink), the completion under the name and the numbers on the mouse. The table is still printed.
-  const overview = load.data?.[0];
-  const homeless = useMoonsHomeless();
-  // While it loads the page is already laid out as sky (its bar at the bottom), so nothing jumps when the numbers come.
-  const sky = !homeless && (load.state.status === "loading" ? true : !!overview && overview.teams.length + overview.people.length > 0);
-  // The sky has three steps (Yasser, 17 December 2026: "after I press Performance it should have two, one for members
-  // and one for teams"; 22 December: "I don't like those stars, change them": people are their pictures now): first two
-  // small planets, Members and Teams; Members opens everyone as pictures; Teams opens the teams as small planets, and a
-  // team opens its own members the same way. Each step is in the address, so the back arrow returns to the one before.
-  const [skyStep, setSkyStep] = useQueryParam<"" | "members" | "teams">(
-    "sky",
-    "",
-    ["", "members", "teams"],
-  );
-  const [teamParam, setTeamParam] = useQueryParam("team", "");
-  const openTeam = overview?.teams.find((t) => String(t.team_id) === teamParam);
-  const teamMoon = (t: TeamPerf) => {
-    const note = `${tr("فريق", "Team")} · ${pct(t.completion)}`;
-    const lines = [
-      tr(`مخطَّط: ${pct(t.planned)}`, `Planned: ${pct(t.planned)}`),
-      tr(
-        `منجزة ${num(t.done)} · متبقية ${num(t.left)}`,
-        `${t.done} done · ${t.left} left`,
-      ),
-      ...(t.late + t.blocked > 0
-        ? [
-            tr(
-              `متأخرة ${num(t.late)} · متوقفة ${num(t.blocked)}`,
-              `${t.late} late · ${t.blocked} blocked`,
-            ),
-          ]
-        : []),
-    ];
-    return {
-      key: `team-${t.team_id}`,
-      label: lang === "en" && t.name_en ? t.name_en : t.name,
-      href: `/teams/${t.team_id}`,
-      tone: 3,
-      note,
-      card: {
-        kicker: tr(`فريق · ${t.members} أعضاء`, `Team · ${t.members} people`),
-        progress: {
-          value: t.completion,
-          planned: t.planned,
-          label: tr(
-            `الإنجاز · المخطط ${pct(t.planned)}`,
-            `Done · planned ${pct(t.planned)}`,
-          ),
-        },
-        stats: [
-          { label: tr("منجزة", "Done"), value: num(t.done) },
-          { label: tr("متبقية", "Left"), value: num(t.left) },
-          {
-            label: tr("متأخرة", "Late"),
-            value: num(t.late),
-            tone: t.late > 0 ? ("bad" as const) : undefined,
-          },
-          {
-            label: tr("متوقفة", "Blocked"),
-            value: num(t.blocked),
-            tone: t.blocked > 0 ? ("bad" as const) : undefined,
-          },
-        ],
-        rows:
-          teamRatings.get(t.team_id)?.ratings?.average != null
-            ? [
-                {
-                  label: tr("متوسط التقييم", "Average rating"),
-                  value: `★ ${teamRatings.get(t.team_id)!.ratings!.average!.toFixed(1)}`,
-                },
-              ]
-            : [],
-      },
-      hint: ` ${note}. ${lines.join(". ")}`,
-    };
-  };
-  const personMoon = (r: PersonPerf) => {
-    const note = pct(r.completion);
-    const lines = [
-      tr(
-        `مسندة ${num(r.assigned)} · منجزة ${num(r.done)}`,
-        `${r.assigned} assigned · ${r.done} done`,
-      ),
-      ...(r.on_time !== null
-        ? [tr(`في الموعد: ${pct(r.on_time)}`, `On time: ${pct(r.on_time)}`)]
-        : []),
-      ...(r.late + r.blocked > 0
-        ? [
-            tr(
-              `متأخرة ${num(r.late)} · متوقفة ${num(r.blocked)}`,
-              `${r.late} late · ${r.blocked} blocked`,
-            ),
-          ]
-        : []),
-    ];
-    const u = people.get(r.user_id);
-    const q = personRatings.get(r.user_id);
-    return {
-      key: `person-${r.user_id}`,
-      // Their picture with their progress as a ring round it (Yasser, 22 December 2026: "I don't like those stars").
-      look: "avatar" as const,
-      face: { src: u?.avatar_url || undefined, letter: initialOf(nameOf(u)), id: r.user_id },
-      ring: { value: r.completion, late: r.late + r.blocked > 0 },
-      label: nameOf(u),
-      href: `/performance/${r.user_id}`,
-      tone: r.late + r.blocked > 0 ? 1 : r.completion >= 0.75 ? 5 : 2,
-      note,
-      card: {
-        kicker: u?.title || tr("موظف", "Person"),
-        chips: [
-          ...(r.late + r.blocked > 0
-            ? [
-                {
-                  text: tr("يحتاج متابعة", "Needs follow-up"),
-                  tone: "bad" as const,
-                },
-              ]
-            : r.completion >= 0.75
-              ? [{ text: tr("ممتاز", "Doing well"), tone: "ok" as const }]
-              : []),
-          ...(q?.can_rate
-            ? [
-                {
-                  text: tr("تستطيع تقييمه", "You can rate"),
-                  tone: "info" as const,
-                },
-              ]
-            : []),
-        ],
-        progress: { value: r.completion, label: tr("الإنجاز", "Done") },
-        stats: [
-          { label: tr("مسندة", "Assigned"), value: num(r.assigned) },
-          { label: tr("منجزة", "Done"), value: num(r.done) },
-          {
-            label: tr("متأخرة", "Late"),
-            value: num(r.late),
-            tone: r.late > 0 ? ("bad" as const) : undefined,
-          },
-          {
-            label: tr("متوقفة", "Blocked"),
-            value: num(r.blocked),
-            tone: r.blocked > 0 ? ("bad" as const) : undefined,
-          },
-        ],
-        rows: [
-          {
-            label: tr("في الموعد", "On time"),
-            value: r.on_time === null ? "-" : pct(r.on_time),
-          },
-          ...(q?.ratings.average != null
-            ? [
-                {
-                  label: tr("متوسط التقييم", "Average rating"),
-                  value: `★ ${q.ratings.average.toFixed(1)}`,
-                },
-              ]
-            : []),
-        ],
-      },
-      hint: ` ${note}. ${lines.join(". ")}`,
-    };
-  };
-  const avg = (xs: number[]) =>
-    xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
-  const moons = !overview
-    ? []
-    : openTeam
-      ? overview.people
-          .filter((r) => r.team_id === openTeam.team_id)
-          .map(personMoon)
-      : skyStep === "members"
-        ? rowItems.map(personMoon)
-        : skyStep === "teams"
-          ? teamItems.map((t) => ({
-              ...teamMoon(t),
-              href: `/performance?sky=teams&team=${t.team_id}`,
-            }))
-          : [
-              {
-                key: "members",
-                label: tr("الأعضاء", "Members"),
-                href: "/performance?sky=members",
-                tone: 2,
-                note: tr(
-                  arN(overview.people.length, W.person),
-                  `${num(overview.people.length)} people`,
-                ),
-                card: {
-                  kicker: tr("كل الأشخاص", "Everyone"),
-                  progress: {
-                    value: avg(overview.people.map((r) => r.completion)),
-                    label: tr("متوسط الإنجاز", "Average done"),
-                  },
-                  stats: [
-                    {
-                      label: tr("أشخاص", "People"),
-                      value: num(overview.people.length),
-                    },
-                    {
-                      label: tr("يحتاجون متابعة", "Need follow-up"),
-                      value: num(
-                        overview.people.filter((r) => r.late + r.blocked > 0)
-                          .length,
-                      ),
-                      tone: overview.people.some((r) => r.late + r.blocked > 0)
-                        ? ("bad" as const)
-                        : undefined,
-                    },
-                  ],
-                  text: tr(
-                    "اضغط لترى كل شخص وإنجازه.",
-                    "Press to see each person and their progress.",
-                  ),
-                },
-              },
-              {
-                key: "teams",
-                label: tr("الفرق", "Teams"),
-                href: "/performance?sky=teams",
-                tone: 3,
-                note: tr(
-                  arN(overview.teams.length, W.team),
-                  `${num(overview.teams.length)} teams`,
-                ),
-                card: {
-                  kicker: tr("كل الفرق", "Every team"),
-                  progress: {
-                    value: avg(overview.teams.map((t) => t.completion)),
-                    label: tr("متوسط الإنجاز", "Average done"),
-                  },
-                  stats: [
-                    {
-                      label: tr("فرق", "Teams"),
-                      value: num(overview.teams.length),
-                    },
-                    {
-                      label: tr("متأخرة", "Late"),
-                      value: num(
-                        overview.teams.reduce((n, t) => n + t.late, 0),
-                      ),
-                    },
-                  ],
-                  text: tr(
-                    "اضغط لترى الفرق، ثم فريقاً لترى أعضاءه.",
-                    "Press to see the teams, then a team to see its members.",
-                  ),
-                },
-              },
-            ];
-  useGalaxyMoons(
-    overview
-      ? {
-          label: openTeam
-            ? tr(
-                `أعضاء ${openTeam.name}`,
-                `${openTeam.name_en || openTeam.name}'s members`,
-              )
-            : skyStep === "members"
-              ? tr("أداء الموظفين", "People's performance")
-              : skyStep === "teams"
-                ? tr("أداء الفرق", "Teams' performance")
-                : tr("الأداء", "Performance"),
-          fill: sky,
-          moons,
-        }
-      : null,
-  );
-  // Where the sky is now, as a short path in the dock: Performance › Teams › a team (each step can be pressed).
-  const crumbs: { label: string; go?: () => void }[] = [
-    {
-      label: tr("الأداء", "Performance"),
-      go:
-        skyStep || openTeam
-          ? () => (setTeamParam(""), setSkyStep(""))
-          : undefined,
-    },
-    ...(skyStep === "members" ? [{ label: tr("الأعضاء", "Members") }] : []),
-    ...(skyStep === "teams"
-      ? [
-          {
-            label: tr("الفرق", "Teams"),
-            go: openTeam ? () => setTeamParam("") : undefined,
-          },
-        ]
-      : []),
-    ...(openTeam
-      ? [
-          {
-            label:
-              lang === "en" && openTeam.name_en
-                ? openTeam.name_en
-                : openTeam.name,
-          },
-        ]
-      : []),
-  ];
   return (
-    <div
-      className={cn(
-        "mx-auto flex w-full max-w-6xl flex-col gap-5",
-        sky && "sky-page",
-      )}
-    >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className={cn("flex flex-col gap-1", sky && "md:sr-only")}>
-          <h1 className="text-2xl font-semibold">
-            {tr("الأداء", "Performance")}
-          </h1>
-          <p className="text-sm text-muted">
-            {tr(
-              "أرقام يحسبها النظام من المهام، وتقييمات المسؤول المباشر.",
-              "Numbers the system counts from the tasks, and the direct manager's reviews.",
-            )}
-          </p>
-        </div>
-        <div className="sky-dock flex flex-wrap items-center gap-2">
-          {sky && (
-            <nav
-              aria-label={tr(
-                "أين أنت في الأداء",
-                "Where you are in Performance",
-              )}
-              className="gx-crumbs max-md:hidden"
-            >
-              {crumbs.map((c, k) => (
-                <span key={k} className="inline-flex items-center gap-1.5">
-                  {k > 0 && (
-                    <span aria-hidden="true" className="text-faint">
-                      {tr("‹", "›")}
-                    </span>
-                  )}
-                  {c.go ? (
-                    <button type="button" onClick={c.go} className="gx-crumb">
-                      {c.label}
-                    </button>
-                  ) : (
-                    <span aria-current="location" className="gx-crumb is-here">
-                      {c.label}
-                    </span>
-                  )}
-                </span>
-              ))}
-            </nav>
-          )}
-          <PeriodPicker value={period} onChange={setPeriod} today={today} />
-          <ButtonLink href="/performance/criteria" variant="secondary" pill>
-            <SlidersHorizontal size={15} aria-hidden="true" />
-            {tr("معايير التقييم", "Review criteria")}
-          </ButtonLink>
-          <PrintButton target={() => null} />
-        </div>
+    <div className="page-col flex flex-col gap-5">
+      <PageHead
+        title={tr("الأداء", "Performance")}
+        note={tr("أرقام يحسبها النظام من المهام، وتقييمات المسؤول المباشر. اضغط على أي شخص لترى صفحته.", "Numbers the system counts from the tasks, and the direct manager's reviews. Press a person to open their page.")}
+      >
+        <PrintButton target={() => null} />
+        <ButtonLink href="/performance/criteria" variant="secondary" pill>
+          <SlidersHorizontal size={15} aria-hidden="true" />
+          {tr("معايير التقييم", "Review criteria")}
+        </ButtonLink>
+      </PageHead>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Choices
+          label={tr("عرض الأداء", "Show")}
+          items={[
+            { key: "people", label: tr("الأشخاص", "People"), count: load.data && num(load.data[0].people.length) },
+            { key: "teams", label: tr("الفرق", "Teams"), count: load.data && num(load.data[0].teams.length) },
+          ]}
+          value={part}
+          onChange={setPart}
+        />
+        <PeriodPicker value={period} onChange={setPeriod} today={today} />
       </div>
 
       {load.state.status === "loading" && !load.data && (
@@ -448,8 +119,8 @@ function PeopleList() {
 
       {load.data && (
         <>
-          {load.data[0].teams.length > 0 && (
-            <section ref={teamTop} aria-labelledby="teams-perf" className="sky-only-phone grid gap-3 md:grid-cols-2">
+          {part === "teams" && load.data[0].teams.length > 0 && (
+            <section ref={teamTop} aria-labelledby="teams-perf" className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
               <h2 id="teams-perf" className="sr-only">
                 {tr("أداء الفرق", "Team performance")}
               </h2>
@@ -516,9 +187,9 @@ function PeopleList() {
               })}
             </section>
           )}
-          <div className={cn("sky-pager", skyStep !== "teams" && "sky-pager-off")}>{teamPager}</div>
+          {part === "teams" && teamPager}
 
-          {load.data[0].people.length === 0 ? (
+          {part !== "people" ? null : load.data[0].people.length === 0 ? (
             <Empty
               title={tr("لا أحد في قائمتك", "Nobody in your list")}
               body={tr(
@@ -527,7 +198,7 @@ function PeopleList() {
               )}
             />
           ) : (
-            <div ref={rowTop} className="sky-only-phone overflow-x-auto rounded-xl border border-line bg-card">
+            <div ref={rowTop} className="overflow-x-auto rounded-xl border border-line bg-card">
               <table className="w-full text-sm">
                 <caption className="sr-only">
                   {tr("أداء الموظفين", "People's performance")}
@@ -616,11 +287,11 @@ function PeopleList() {
               </table>
             </div>
           )}
-          <div className={cn("sky-pager", skyStep !== "members" && "sky-pager-off")}>{rowPager}</div>
+          {part === "people" && rowPager}
         </>
       )}
       {/* Fixed words, there from the first paint (they don't wait for the numbers). */}
-      <p className="sky-only-phone text-xs text-faint">
+      <p className="text-xs text-faint">
         {tr(
           "الأرقام وحدها لا تكفي للحكم على الأداء: التقييم يجمعها مع تقدير المسؤول لجودة العمل والتعاون، بمعايير تعتمدها الإدارة.",
           "Numbers alone don't judge performance: a review adds the manager's view of quality and teamwork, with criteria the management approves.",

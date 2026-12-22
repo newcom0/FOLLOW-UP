@@ -23,15 +23,11 @@ async function fillRating(page: Page, title: string, o: { score: string; type: s
   await expect(dialog).toHaveCount(0);
 }
 
-test("the monitoring officer rates a team for another reason; the leader is told and reads it, but not her private one", async ({ page, isMobile }) => {
+test("the monitoring officer rates a team for another reason; the leader is told and reads it, but not her private one", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
   await (await menuLink(page, "الفرق")).click();
-  // A row on a phone; on a computer the team's small planet round the Teams planet (galaxy design).
-  await (isMobile
-    ? page.getByRole("list", { name: "قائمة الفرق" }).getByRole("link", { name: "فريق التطوير" })
-    : page.getByRole("navigation", { name: "قائمة الفرق" }).getByRole("link", { name: /^فريق التطوير / })
-  ).click();
+  await page.getByRole("list", { name: "قائمة الفرق" }).getByRole("link", { name: "فريق التطوير" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "فريق التطوير" })).toBeVisible();
 
   // An empty form shows every problem under its field.
@@ -61,9 +57,8 @@ test("the monitoring officer rates a team for another reason; the leader is told
   await expect(page.getByRole("button", { name: "قيّم الفريق" })).toHaveCount(0); // leaders don't rate
 });
 
-test("the monitoring officer rates Sara from the performance page; Sara reads it on her page, not the private one", async ({ page, isMobile }) => {
+test("the monitoring officer rates Sara from the performance page; Sara reads it on her page, not the private one", async ({ page }) => {
   // The table with its Rate buttons is the phone's: on a computer the people are planets, rated from the Ratings page.
-  test.skip(!isMobile, "on a computer the performance table is the planets round Performance");
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
   await page.goto("/performance");

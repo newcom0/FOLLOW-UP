@@ -65,7 +65,7 @@ export function TaskPage({ bugs }: { bugs?: BugsSlot } = {}) {
 
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <LoadingBlock className="page-col flex flex-col gap-4">
         <Skeleton className="h-6 w-60" />
         <Skeleton className="h-10 w-full max-w-xl" />
         <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
@@ -107,7 +107,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
           <Link href="/" className="hover:text-text hover:underline">

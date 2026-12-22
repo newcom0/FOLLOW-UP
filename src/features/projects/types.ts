@@ -204,3 +204,9 @@ export interface ProjectNote {
   body: string;
   created_at: string;
 }
+
+/** Where a pressed card was on the screen (CSS px): what opens grows out of it. */
+export interface PressSpot {
+  x: number;
+  y: number;
+}

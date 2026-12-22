@@ -8,11 +8,10 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, useGalaxyMoons, useToast, usePaged } from "@/shared/ui";
+import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, useToast, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { RequestActions } from "../components/request-actions";
-import { noteAnchor, noteMoons } from "../note-moons";
 import { canSendRequests, NOTE_LIMITS as L } from "../rules";
 import type { MonitorNote } from "../types";
 
@@ -26,7 +25,7 @@ const TABS = ["mine", "received"] as const;
  * she chose to send me; opening one tells her I read it.
  */
 export function RequestsPage() {
-  const { tr, num, ago } = useFmt();
+  const { tr, num } = useFmt();
   usePageTitle(tr("طلباتي", "My requests"));
   const user = useUser();
   const toast = useToast();
@@ -53,28 +52,13 @@ export function RequestsPage() {
   }, [load.data, added, gone, user.id]);
   const received = load.data?.[1] ?? [];
   const unread = received.filter((n) => !n.shared_with?.find((s) => s.id === user.id)?.seen_at).length;
-  // Read already: the requests that reached me and I opened (the moons mark the others new).
-  const seenByMe = (n: MonitorNote) => !!n.shared_with?.find((s) => s.id === user.id)?.seen_at;
   // The open tab's list, in pages of 12 (big cards); before the returns below, so the hook always runs.
   const { items, pager, top } = usePaged(tab === "mine" ? mine : received, { label: tr("صفحات الطلبات", "Request pages"), size: 12, resetOn: tab });
-  // The moons are the page on screen, so each one's card is right below it.
-  useGalaxyMoons(
-    load.data
-      ? {
-          label: tr("طلباتي وما وصلني", "My requests and what I received"),
-          quiet: true,
-          moons:
-            tab === "mine"
-              ? noteMoons(items, "/requests?tab=mine", { tr, ago }, { unread: () => false })
-              : noteMoons(items, "/requests?tab=received", { tr, ago }, { unread: (n) => !seenByMe(n) }),
-        }
-      : null,
-  );
 
   if (!allowed) return <Empty title={tr("الطلبات تصل إليك في «ملاحظات المتابعة»", "Requests reach you in your monitoring notes")} />;
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+      <LoadingBlock className="page-col is-read flex flex-col gap-3">
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-32" />
       </LoadingBlock>
@@ -122,7 +106,7 @@ export function RequestsPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="page-col is-read flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
@@ -169,7 +153,7 @@ export function RequestsPage() {
         ) : (
           <ul ref={top} aria-label={tr("طلباتي", "My requests")} className="flex flex-col gap-3">
             {items.map((n) => (
-              <li key={n.id} id={noteAnchor(n.id)} className="scroll-mt-32">
+              <li key={n.id} id={`note-${n.id}`} className="scroll-mt-32">
                 <NoteCard
                   note={n}
                   open={opened === n.id}
@@ -187,7 +171,7 @@ export function RequestsPage() {
           {items.map((n) => {
             const seen = !!n.shared_with?.find((s) => s.id === user.id)?.seen_at;
             return (
-              <li key={n.id} id={noteAnchor(n.id)} className={cn("scroll-mt-32 rounded-xl", !seen && "ring-2 ring-accent/40")}>
+              <li key={n.id} id={`note-${n.id}`} className={cn("scroll-mt-32 rounded-xl", !seen && "ring-2 ring-accent/40")}>
                 <NoteCard note={n} open={opened === n.id} onToggle={() => read(n)} />
               </li>
             );

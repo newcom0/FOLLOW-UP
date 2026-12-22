@@ -20,22 +20,19 @@ export async function toThePage(page: Page) {
 }
 
 /**
- * A page's planet in the main menu. The menu is the galaxy (drawn once its 3D scene has loaded): next to the page you
- * are on only the nearby planets show, so for any other page this opens the galaxy map first, as a person would, and
- * waits for the camera's flight to end before the planet is pressed.
+ * A page's link in the main menu: the side menu on a computer, the bar along the bottom on a phone. A page the phone's
+ * bar has no room for is on the galaxy map, which its last button ("all pages") opens.
  */
 export async function menuLink(page: Page, name: string) {
-  const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  await nav.getByRole("link", { includeHidden: true }).first().waitFor({ state: "attached", timeout: 30_000 });
-  const link = nav.getByRole("link", { name, exact: true });
-  // The camera flies in to the page first.
-  await page.waitForTimeout(1300);
+  const link = page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name, exact: true });
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).filter({ visible: true }).first()).toBeVisible();
   if (!(await link.isVisible())) {
-    await page.getByTitle("خريطة المجرة").click();
+    await page.getByRole("button", { name: "كل الصفحات" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-galaxy-map", "open");
+    // The map is drawn and its camera flies in before its planets can be pressed.
+    await expect(link).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(1300);
   }
-  await expect(link).toBeVisible();
   return link;
 }
 

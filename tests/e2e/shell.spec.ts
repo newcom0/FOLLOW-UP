@@ -97,16 +97,29 @@ test("each page keeps its own tab title after a full load", async ({ page }) => 
   await expect(page).toHaveTitle("الأخطاء البرمجية · منصة المشاريع");
 });
 
-// 17 December 2026 (the galaxy redesign): the menu is the galaxy. The page you are on is its marked planet, and its
-// name is in the top bar; the other pages are planets too (far ones on the galaxy map).
-test("the galaxy menu: the page you are on is marked, its name in the top bar", async ({ page }) => {
+// 22 December 2026 (Yasser: the pages were confusing): the menu stays beside every page, the page you are on marked in it.
+test("the menu beside the page marks the page you are on, and its sun opens the galaxy map", async ({ page, isMobile }) => {
   await signInAs(page, /أحمد كريم/);
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  await expect(nav.getByRole("link", { name: "المشاريع", exact: true, includeHidden: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "المشاريع", exact: true })).toHaveAttribute("aria-current", "page");
   await (await menuLink(page, "المحادثات")).click();
-  await expect(nav.getByRole("link", { name: "المحادثات", exact: true, includeHidden: true })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: "المشاريع", exact: true, includeHidden: true })).not.toHaveAttribute("aria-current", "page");
-  await expect(page.locator("header").getByRole("button", { name: /المحادثات/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "المحادثات", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "المشاريع", exact: true })).not.toHaveAttribute("aria-current", "page");
+  if (isMobile) await page.getByRole("button", { name: "كل الصفحات" }).click();
+  else await page.locator(".side-map").click();
+  await expect(page.locator("html")).toHaveAttribute("data-galaxy-map", "open");
+});
+
+test("the side menu narrows to its planets and stays so after a reload", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the phone has the bar along the bottom");
+  await signInAs(page, /أحمد كريم/);
+  await page.getByRole("button", { name: "صغّر القائمة" }).click();
+  await expect(page.getByRole("button", { name: "وسّع القائمة" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "وسّع القائمة" })).toBeVisible();
+  // Each planet still says its page.
+  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "المحادثات", exact: true }).click();
+  await expect(page).toHaveURL(/\/chat/);
 });
 
 test("emoji are Apple's for everyone: no style to pick, and an old 3D choice is ignored (21 December)", async ({ page }) => {

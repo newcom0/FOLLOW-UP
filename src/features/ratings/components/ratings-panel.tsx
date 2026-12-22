@@ -1,7 +1,7 @@
 import { arN, W } from "@/shared/lib/count-words";
 import { ArrowDown, ArrowUp, Lock, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { authApi } from "@/features/auth";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
@@ -63,12 +63,16 @@ function Trend({ recent, before, delta }: { recent: number | null; before: numbe
  * of that kind), and the list itself, newest first, with the private ones only for those who may see them. Its writer
  * changes or removes one for 24 hours (the CEO any time). The "Rate" button shows for those who may rate.
  */
-export function RatingsPanel({ target, title, rateLabel }: { target: RatingTarget; title: string; rateLabel: string }) {
+export function RatingsPanel({ target, title, rateLabel, onItems }: { target: RatingTarget; title: string; rateLabel: string; /** Hands the list up each time it loads (the person's page draws them too). */ onItems?: (items: Rating[]) => void }) {
   const { tr, num } = useFmt();
   const me = useUser();
   const toast = useToast();
   const subject: Subject = target.subject;
   const load = useLoad(() => Promise.all([ratingsApi.ratings(subject), authApi.users()]), [subject.type, subject.id]);
+  const loaded = load.data?.[0].items;
+  useEffect(() => {
+    if (loaded) onItems?.(loaded);
+  }, [loaded, onItems]);
   const [type, setType] = useQueryParam<ReasonType | "">("type", "", ["", ...REASON_TYPES]);
   const [dialog, setDialog] = useState<{ editing?: Rating } | null>(null);
   const [removing, setRemoving] = useState<Rating | null>(null);

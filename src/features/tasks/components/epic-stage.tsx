@@ -9,7 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { Avatar, AvatarStack, errorText, Select, StatusPill, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { EPIC_TASK_PAGE, epicColor, epicStats, NO_EPIC, ratioArc, ringSpots, stepsOf, tasksOf } from "../epics";
-import { canEditTask, planMove, statusOf, urgentFirst } from "../rules";
+import { canEditTask, canMoveTask, planMove, statusOf, urgentFirst } from "../rules";
 import type { Epic, Subtask, Task } from "../types";
 import { Ring } from "./epic-sky";
 import { Subtasks } from "./subtasks";
@@ -410,6 +410,20 @@ function TaskSide({ task, project, user, users, subtasks, epics, today, onChange
           {tr("الأولوية", "Priority")}
         </span>
       </div>
+      {/* Its status, changed right here (Yasser, 22 December 2026): the same move as the board, so blocking or cancelling
+          asks why, and finishing it may ask for approval. */}
+      {onMove && canMoveTask(user, project, task) && project.state !== "done" && (
+        <label className="ep-place is-status">
+          <span>{tr("الحالة", "Status")}</span>
+          <Select value={task.status} onChange={(e) => onMove(task, e.target.value)} aria-label={tr("حالة المهمة", "The task's status")}>
+            {project.statuses.map((x) => (
+              <option key={x.key} value={x.key}>
+                {lang === "en" ? x.name_en : x.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
       {canEditTask(user, project, task) && epics.length > 0 && (
         <label className="ep-place">
           <span>{tr("المحور", "Track")}</span>

@@ -1,27 +1,18 @@
 import { expect, type Page, test } from "@playwright/test";
 import { signInAs, toThePage } from "./helpers";
 
-/**
- * A team on the Teams page: a row of the list on a phone, and on a computer for whoever has no Teams planet on their
- * map (an admin, a leader, an employee); otherwise a small planet round the Teams planet (galaxy design), whose name
- * also carries the count and the average. Whichever shows.
- */
-const teamLink = (page: Page, _isMobile: boolean, team: string) =>
-  page
-    .getByRole("list", { name: "قائمة الفرق" })
-    .getByRole("link", { name: team, exact: true })
-    .or(page.getByRole("navigation", { name: "قائمة الفرق" }).getByRole("link", { name: new RegExp(`^${team} `) }))
-    .filter({ visible: true });
+/** A team's row on the Teams page. */
+const teamLink = (page: Page, team: string) => page.getByRole("list", { name: "قائمة الفرق" }).getByRole("link", { name: team, exact: true });
 
 /** Opens the change window of a team: from its row when the list shows, else from the team's own page. */
-async function editTeam(page: Page, isMobile: boolean, team: string) {
-  await expect(teamLink(page, isMobile, team)).toBeVisible();
+async function editTeam(page: Page, team: string) {
+  await expect(teamLink(page, team)).toBeVisible();
   const fromRow = page.getByRole("button", { name: `عدّل ${team}` });
   if (await fromRow.isVisible()) {
     await fromRow.click();
     return;
   }
-  await teamLink(page, isMobile, team).click();
+  await teamLink(page, team).click();
   await expect(page.getByRole("heading", { level: 1, name: team })).toBeVisible();
   await page.getByRole("button", { name: "عدّل الفريق" }).click();
 }
@@ -32,7 +23,7 @@ async function switchTo(page: Page, name: RegExp) {
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name }).click();
   await toThePage(page);
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached(); // (the planets: hidden while a page is open)
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached();
 }
 
 test("the monitor makes a team with people from another team; the window says who moves first", async ({ page, isMobile }) => {
@@ -63,7 +54,7 @@ test("the monitor makes a team with people from another team; the window says wh
     await expect(list.getByRole("listitem").filter({ hasText: "فريق التصميم" }).getByText("تجريبي")).toBeVisible();
     await expect(list.getByRole("listitem").filter({ hasText: "فريق التطوير" }).getByText("تجريبي")).toHaveCount(0);
   }
-  await teamLink(page, isMobile, "فريق التصميم").click();
+  await teamLink(page, "فريق التصميم").click();
   await expect(page.getByRole("heading", { level: 1, name: "فريق التصميم" })).toBeVisible();
   await expect(page.getByRole("main").getByText("تجريبي", { exact: true })).toBeVisible();
   const people = page.locator("section[aria-labelledby=members-title]");
@@ -71,11 +62,11 @@ test("the monitor makes a team with people from another team; the window says wh
   await expect(people.getByText("زينب فاضل")).toBeVisible();
 });
 
-test("the CEO changes a team from its row and from its page: a new name, one person out", async ({ page, isMobile }) => {
+test("the CEO changes a team from its row and from its page: a new name, one person out", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /مريم العبيدي/);
   await page.goto("/teams");
-  await editTeam(page, isMobile, "فريق التطوير");
+  await editTeam(page, "فريق التطوير");
   const dialog = page.getByRole("dialog", { name: "تعديل الفريق" });
   await expect(dialog.getByLabel("اسم الفريق")).toHaveValue("فريق التطوير");
   await dialog.getByLabel("اسم الفريق").fill("فريق المنصة");
@@ -87,22 +78,22 @@ test("the CEO changes a team from its row and from its page: a new name, one per
   await dialog.getByRole("button", { name: "احفظ" }).click();
   await expect(page.getByText("حُفظ الفريق.")).toBeVisible();
   if (page.url().includes("/teams/")) await page.goto("/teams");
-  await expect(teamLink(page, isMobile, "فريق المنصة")).toBeVisible();
+  await expect(teamLink(page, "فريق المنصة")).toBeVisible();
 
-  await teamLink(page, isMobile, "فريق المنصة").click();
+  await teamLink(page, "فريق المنصة").click();
   await expect(page.getByRole("heading", { level: 1, name: "فريق المنصة" })).toBeVisible();
   await expect(page.locator("section[aria-labelledby=members-title]").getByText("زينب فاضل")).toHaveCount(0);
   await page.getByRole("button", { name: "عدّل الفريق" }).click();
   await expect(page.getByRole("dialog", { name: "تعديل الفريق" }).getByLabel("اسم الفريق")).toHaveValue("فريق المنصة");
 });
 
-test("a PM, a team leader and an employee see no team buttons", async ({ page, isMobile }) => {
+test("a PM, a team leader and an employee see no team buttons", async ({ page }) => {
   test.setTimeout(90_000);
   await signInAs(page, /أحمد كريم/);
   for (const who of [null, /مصطفى جواد/, /سارة علي/]) {
     if (who) await switchTo(page, who);
     await page.goto("/teams");
-    await expect(teamLink(page, isMobile, "فريق التطوير")).toBeVisible();
+    await expect(teamLink(page, "فريق التطوير")).toBeVisible();
     await expect(page.getByRole("button", { name: "فريق جديد" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "عدّل فريق التطوير" })).toHaveCount(0);
     await page.goto("/teams/1");
@@ -111,10 +102,10 @@ test("a PM, a team leader and an employee see no team buttons", async ({ page, i
   }
 });
 
-test("the admin changes teams but has no trial box; the trial teams page is gone", async ({ page, isMobile }) => {
+test("the admin changes teams but has no trial box; the trial teams page is gone", async ({ page }) => {
   await signInAs(page, /حسن رعد/);
   await page.goto("/teams");
-  await editTeam(page, isMobile, "فريق التطوير");
+  await editTeam(page, "فريق التطوير");
   const dialog = page.getByRole("dialog", { name: "تعديل الفريق" });
   await expect(dialog.getByLabel("اسم الفريق")).toHaveValue("فريق التطوير");
   await expect(dialog.getByRole("checkbox", { name: /فريق تجريبي/ })).toHaveCount(0);

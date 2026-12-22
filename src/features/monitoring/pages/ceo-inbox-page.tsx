@@ -7,9 +7,8 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Select, Skeleton, Textarea, errorText, useGalaxyMoons, useToast, usePaged } from "@/shared/ui";
+import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, PrintButton, Select, Skeleton, Textarea, errorText, useToast, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
-import { noteAnchor, noteMoons } from "../note-moons";
 import { NoteCard } from "../components/note-card";
 import { KIND } from "../components/note-dialog";
 import { canUseCeoInbox, NOTE_LIMITS as L, answerGoesThroughMonitor } from "../rules";
@@ -25,7 +24,7 @@ const KIND_KEYS = ["report", "feedback", "problem", "request"] as const;
  * opened again). Opening one marks it seen; the CEO can answer (the writer is told).
  */
 export function CeoInboxPage() {
-  const { tr, num, lang, ago } = useFmt();
+  const { tr, num, lang } = useFmt();
   usePageTitle(tr("ملاحظات المتابعة", "Monitoring notes"));
   const user = useUser();
   const toast = useToast();
@@ -58,26 +57,11 @@ export function CeoInboxPage() {
     .filter((n) => matches(q, n.title, n.body, n.subject ?? "", n.about.label ?? "", n.about.label_en ?? "", nameOf(n.author_id) ?? ""));
   // Notes are big cards: 12 a page. The tab counts stay the whole tab's.
   const { items, pager, top } = usePaged(shown, { label: tr("صفحات ملاحظات المتابعة", "Monitoring notes pages"), size: 12, resetOn: [show, kind, q] });
-  // The moons are the page on screen, so each one's card is right below it.
-  useGalaxyMoons(
-    load.data
-      ? {
-          label: tr("ملاحظات المتابعة", "Monitoring notes"),
-          quiet: true,
-          moons: noteMoons(items, (n) => (n.ceo_state === "done" ? "/inbox?show=done" : "/inbox?show=open"), { tr, ago }, {
-            authorOf: (n) => {
-              const u = load.data![1].find((x) => x.id === n.author_id);
-              return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : undefined;
-            },
-          }),
-        }
-      : null,
-  );
 
   if (!allowed) return <Empty title={tr("ملاحظات المتابعة للمدير التنفيذي", "Monitoring notes are for the CEO")} />;
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+      <LoadingBlock className="page-col flex flex-col gap-3">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-32" />
         <Skeleton className="h-32" />
@@ -123,7 +107,7 @@ export function CeoInboxPage() {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
@@ -188,7 +172,7 @@ export function CeoInboxPage() {
             {items.map((n) => {
               const isOpen = openId === n.id;
               return (
-                <li key={n.id} id={noteAnchor(n.id)} className={cn("scroll-mt-32 rounded-xl", n.ceo_state === "new" && "ring-2 ring-accent/40", isDone(n) && "opacity-90")}>
+                <li key={n.id} id={`note-${n.id}`} className={cn("scroll-mt-32 rounded-xl", n.ceo_state === "new" && "ring-2 ring-accent/40", isDone(n) && "opacity-90")}>
                   {/* A click anywhere on the card opens it; opening marks it seen. */}
                   <NoteCard
                     note={n}

@@ -6,7 +6,7 @@ import { signInAs } from "./helpers";
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 
-test("a completed project isn't in the list; it has its own green page", async ({ page, isMobile }) => {
+test("a completed project isn't in the list; it has its own green page", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
   await expect(page.getByRole("link", { name: /PRJ-/ })).toHaveCount(3);
   await expect(page.getByRole("link", { name: /بوابة الموظفين/ })).toHaveCount(0);
@@ -14,10 +14,9 @@ test("a completed project isn't in the list; it has its own green page", async (
   await page.getByRole("button", { name: /^المشاريع المكتملة/ }).click();
   await expect(page).toHaveURL(/\/\?show=done$/);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع المكتملة" })).toBeVisible();
-  // A card on a phone; on a computer a small planet whose name says it is done.
-  const done = page.getByRole("link", { name: isMobile ? /PRJ-4 بوابة الموظفين/ : /^بوابة الموظفين مكتمل .*PRJ-4/ });
+  const done = page.getByRole("link", { name: /PRJ-4 بوابة الموظفين/ });
   await expect(done).toBeVisible();
-  if (isMobile) await expect(page.getByText("مكتمل", { exact: true })).toBeVisible();
+  await expect(page.getByText("مكتمل", { exact: true }).first()).toBeVisible();
 
   await done.click();
   // It opens round its planet in the projects' galaxy, marked done; its full page has the closing file.
