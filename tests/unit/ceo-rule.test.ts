@@ -80,6 +80,7 @@ const CHECKS: Record<string, () => boolean> = {
   canAddNoteFiles: () => monitoring.canAddNoteFiles(ceo, { author_id: 3, kind: "request" }),
   canSendToCeo: () => monitoring.canSendToCeo(ceo, { author_id: 3 }),
   canTriageRequests: () => monitoring.canTriageRequests(ceo),
+  canTrackRequests: () => monitoring.canTrackRequests(ceo),
   canDiscussRequest: () => monitoring.canDiscussRequest(ceo, { kind: "request", sent_at: "2026-12-15T08:00:00Z" }),
   canReturnAnswer: () => monitoring.canReturnAnswer(ceo, { kind: "request", triage: "forwarded", ceo_reply: "موافقة.", replied_at: "2026-12-19T08:00:00Z" }),
   canShareNote: () => monitoring.canShareNote(ceo, { author_id: 3, kind: "report" }),
@@ -175,8 +176,8 @@ describe("the CEO rule: the CEO may do everything any job can", () => {
     it(`${name} is the agreed exception: it says no to the CEO`, () => expect(check()).toBe(false));
   }
 
-  it("the menu shows the CEO every item, also the ones added later (except \"My tasks\", \"My requests\", and the monitor's own workspaces: Quick actions, Monitoring and Users; the CEO has the whole administration and his folder cards)", () => {
+  it("the menu shows the CEO every item, also the ones added later (except \"My tasks\", \"My requests\", and the monitor's own workspaces: Quick actions, Monitoring, Users and Request tracking (the CEO has his inbox); the CEO has the whole administration and his folder cards)", () => {
     expect(access.navFor("ceo")).toEqual(access.NAV.filter((n) => !n.notForCeo));
-    expect(access.NAV.filter((n) => n.notForCeo).map((n) => n.key)).toEqual(["my-tasks", "quick-actions", "monitoring", "users", "requests"]);
+    expect(access.NAV.filter((n) => n.notForCeo).map((n) => n.key)).toEqual(["my-tasks", "quick-actions", "monitoring", "users", "request-tracking", "requests"]);
   });
 });
