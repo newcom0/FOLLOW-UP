@@ -129,6 +129,8 @@ export const NAV: NavItem[] = [
   // The monitor adds accounts here (from her account menu: the top bar is full); the CEO and the admin have the whole
   // administration page instead.
   { key: "users", ar: "المستخدمون", en: "Users", href: "/users", roles: ["monitor"], ready: true, notForCeo: true, inAccountMenu: true },
+  // Every request, who sent it and where it stands (Yasser, 21 December 2026); also from her requests tab and the inbox.
+  { key: "request-tracking", ar: "متابعة الطلبات", en: "Request tracking", href: "/monitoring/requests", roles: ["monitor"], ready: true, notForCeo: true, inAccountMenu: true },
   { key: "inbox", ar: "ملاحظات المتابعة", en: "Monitoring notes", href: "/inbox", roles: ["ceo"], ready: true },
   { key: "requests", ar: "طلباتي", en: "My requests", href: "/requests", roles: ["pm", "monitor", "lead", "employee", "admin"], ready: true, notForCeo: true },
   { key: "admin", ar: "إدارة النظام", en: "Administration", href: "/admin", roles: ["admin"], ready: true },
