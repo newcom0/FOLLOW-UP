@@ -18,7 +18,6 @@ import {
   SlidersHorizontal,
   Star,
   TrendingUp,
-  UserRound,
   UserCog,
   Users,
   Zap,
@@ -95,9 +94,9 @@ export const toneOf = (key: string, index: number) => (LOOK[key]?.tone ?? index)
 
 /**
  * A circle in 2D: its planet's colour and the icon of what it is for (drawn only while `data-gx-flat`). A page's own
- * small circles wear their page's icon (a project a folder, a chat the messages), a person (a star in 3D) a person.
+ * small circles wear their page's icon (a project a folder, a chat the messages); a person is their picture instead.
  */
-export function FlatDisc({ k, person }: { k?: string; person?: boolean }) {
-  const Icon = person ? UserRound : k ? ICON[k] : undefined;
+export function FlatDisc({ k }: { k?: string }) {
+  const Icon = k ? ICON[k] : undefined;
   return <span className="galaxy-flat">{Icon && <Icon aria-hidden="true" strokeWidth={1.75} />}</span>;
 }

@@ -2840,25 +2840,35 @@ html.gx-turning * {
   font-size: 13px;
   color: var(--danger);
 }
-.gx-signal::before {
+.gx-signal::before,
+.gx-signal::after {
   content: "";
   inline-size: 8px;
   block-size: 8px;
   border-radius: 9999px;
   background: var(--danger);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 60%, transparent);
+}
+/* The beat is a second dot under the first that grows and fades: only transform and opacity, which the graphics card
+   moves by itself (a growing shadow was painted again on every frame). */
+.gx-signal::after {
+  order: -1;
+  margin-inline-end: calc(-8px - 0.5rem);
+  opacity: 0;
   animation: gx-beat 1.8s ease-out infinite;
 }
 @keyframes gx-beat {
-  70% {
-    box-shadow: 0 0 0 10px transparent;
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
   }
+  70%,
   100% {
-    box-shadow: 0 0 0 0 transparent;
+    opacity: 0;
+    transform: scale(3.5);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gx-signal::before {
+  .gx-signal::after {
     animation: none;
   }
 }
@@ -3126,6 +3136,34 @@ html.gx-turning * {
 }
 .galaxy-planet.is-moon[data-look="avatar"]:is(:hover, :focus-visible) .galaxy-moon-face {
   transform: scale(1.1);
+}
+/* Performance: the ring says how much of the person's work is done (red: something of theirs is late or stopped). It
+   takes the place of the picture's own rings. */
+.galaxy-moon-ring {
+  position: absolute;
+  inset: -8px;
+  overflow: visible;
+  transform: rotate(-90deg);
+  transition: transform 0.3s ease;
+}
+.galaxy-moon-ring circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 20%, transparent);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.galaxy-moon-ring .is-done {
+  stroke: var(--success);
+  stroke-linecap: round;
+}
+.galaxy-moon-ring[data-late] .is-done {
+  stroke: var(--danger);
+}
+.galaxy-planet.is-moon[data-look="avatar"] .galaxy-moon-ring + .galaxy-moon-face {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.galaxy-planet.is-moon:is(:hover, :focus-visible) .galaxy-moon-ring {
+  transform: rotate(-90deg) scale(1.1);
 }
 .galaxy-planet.is-moon[data-look="avatar"]::before {
   inset: -9px;
@@ -4306,9 +4344,10 @@ html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
   font-size: 7px;
   fill: color-mix(in srgb, var(--text) 42%, transparent);
 }
-.ob-orb-ring text,
-.ob-orb-ring defs + text {
-  transform-origin: 70px 70px;
+/* The name turns as a picture of its own (its own svg), so the browser only turns a finished layer: turning the text
+   inside the drawing laid the page out again on every frame. */
+.ob-orb-ring.is-turning {
+  will-change: transform;
   animation: ob-turn 80s linear infinite;
 }
 @keyframes ob-turn {
@@ -4885,7 +4924,7 @@ html[data-gx-flat] .galaxy-planet.is-moon .galaxy-flat svg {
   .ob-spark {
     display: none;
   }
-  .ob-orb-ring text,
+  .ob-orb-ring.is-turning,
   .ob-cards li,
   .ob-tasks li,
   .ob-panel {

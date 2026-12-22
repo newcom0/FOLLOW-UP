@@ -9,7 +9,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { cn, today as todayIso } from "@/shared/lib/utils";
+import { cn, initialOf, today as todayIso } from "@/shared/lib/utils";
 import {
   Avatar,
   ButtonLink,
@@ -62,7 +62,7 @@ function PeopleList() {
   const people = new Map((load.data?.[1] ?? []).map((u) => [u.id, u]));
   // Quick ratings (the ratings feature): the teams' and people's averages this person may see, and who they may rate.
   // Both lists in pages: the team cards by 12 ("teams-page"), the people's table by 25 (the page's main list, "page").
-  // The galaxy shows the same page: the members' stars are the table's page, the teams' planets the cards' page.
+  // The galaxy shows the same page: the members' pictures are the table's page, the teams' planets the cards' page.
   const { items: teamItems, pager: teamPager, top: teamTop } = usePaged(load.data?.[0].teams ?? [], { label: tr("صفحات الفرق", "Team pages"), param: "teams-page", size: 12 });
   const { items: rowItems, pager: rowPager, top: rowTop } = usePaged(load.data?.[0].people ?? [], { label: tr("صفحات الموظفين", "People pages"), param: "page", size: 25 });
   const quick = useLoad(() =>
@@ -90,9 +90,9 @@ function PeopleList() {
   // While it loads the page is already laid out as sky (its bar at the bottom), so nothing jumps when the numbers come.
   const sky = !homeless && (load.state.status === "loading" ? true : !!overview && overview.teams.length + overview.people.length > 0);
   // The sky has three steps (Yasser, 17 December 2026: "after I press Performance it should have two, one for members
-  // and one for teams; members show as stars, teams as smaller planets; a team's members are stars too"): first two
-  // small planets, Members and Teams; Members opens everyone as stars; Teams opens the teams as small planets, and a
-  // team opens its own members as stars. Each step is in the address, so the back arrow returns to the one before.
+  // and one for teams"; 22 December: "I don't like those stars, change them": people are their pictures now): first two
+  // small planets, Members and Teams; Members opens everyone as pictures; Teams opens the teams as small planets, and a
+  // team opens its own members the same way. Each step is in the address, so the back arrow returns to the one before.
   const [skyStep, setSkyStep] = useQueryParam<"" | "members" | "teams">(
     "sky",
     "",
@@ -183,7 +183,10 @@ function PeopleList() {
     const q = personRatings.get(r.user_id);
     return {
       key: `person-${r.user_id}`,
-      look: "star" as const,
+      // Their picture with their progress as a ring round it (Yasser, 22 December 2026: "I don't like those stars").
+      look: "avatar" as const,
+      face: { src: u?.avatar_url || undefined, letter: initialOf(nameOf(u)), id: r.user_id },
+      ring: { value: r.completion, late: r.late + r.blocked > 0 },
       label: nameOf(u),
       href: `/performance/${r.user_id}`,
       tone: r.late + r.blocked > 0 ? 1 : r.completion >= 0.75 ? 5 : 2,
@@ -291,8 +294,8 @@ function PeopleList() {
                     },
                   ],
                   text: tr(
-                    "اضغط لترى كل شخص نجماً.",
-                    "Press to see each person as a star.",
+                    "اضغط لترى كل شخص وإنجازه.",
+                    "Press to see each person and their progress.",
                   ),
                 },
               },

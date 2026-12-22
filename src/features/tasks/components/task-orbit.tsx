@@ -184,13 +184,15 @@ export function TaskOrbit({
             <span className="num">{tr(`${num(done)} من ${num(allTasks.length)} منجزة`, `${done} of ${allTasks.length} done`)}</span>
           </p>
           <div className="ob-orb-body" role="img" aria-label={tr(`إنجاز المشروع ${pct(ratio)}`, `Project ${pct(ratio)} done`)}>
-            <svg viewBox="0 0 140 140" aria-hidden="true" className="ob-orb-ring">
+            <svg viewBox="0 0 140 140" aria-hidden="true" className="ob-orb-ring is-turning">
               <defs>
                 <path id={`ob-ring-${project.id}`} d="M70 70 m-62 0 a62 62 0 1 1 124 0 a62 62 0 1 1 -124 0" />
               </defs>
               <text direction="ltr">
                 <textPath textLength={382} lengthAdjust="spacing" href={`#ob-ring-${project.id}`}>{ring}</textPath>
               </text>
+            </svg>
+            <svg viewBox="0 0 140 140" aria-hidden="true" className="ob-orb-ring">
               <circle cx="70" cy="70" r="54" className="ob-orb-track" />
               <circle cx="70" cy="70" r="54" className="ob-orb-done" pathLength={100} strokeDasharray={`${Math.round(ratio * 100)} 100`} />
             </svg>

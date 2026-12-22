@@ -7,6 +7,7 @@ import { cn } from "@/shared/lib/utils";
 import type { Rgb, Sky, SkyColors, SkyNode, SkyView } from "./scene";
 import { FlatDisc, toneOf, useGalaxyFlat } from "./flat";
 import { pickMoon, setMoonsHomeless, useMoons, type MoonCard } from "./moons";
+import { createPace, keepLevel, keptLevel, LEVELS } from "./pace";
 import { avatarClass } from "../tones";
 
 // w-full, not w-screen: 100vw counts the scrollbar, and the drawing then sat 10 px off the circles in right to left
@@ -207,6 +208,7 @@ export function GalaxySky({
   const moonLinks = useRef<(HTMLElement | null)[]>([]);
   const moonsRef = useRef(moons);
   const [hover, setHover] = useState(-1);
+  const hoverRef = useRef(-1);
   // 2D or 3D (flat.tsx): the html carries the choice, for the scene and the circles alike.
   const [flat] = useGalaxyFlat();
   useEffect(() => {
@@ -258,6 +260,13 @@ export function GalaxySky({
       // to press, and steady for tests), while flights and turns still carry them along.
       // In 2D a circle is no nearer or further: its size stays within one small range whatever the camera does (the
       // 3D depth made one circle 192 px and its neighbour 28 px), the sun a little bigger than a page.
+      // The page's width and what is shown, read once and not on every frame: asking for the width makes the browser
+      // lay the page out there and then, and every attribute written makes it look for new styles.
+      let width = pageW();
+      const show = (a: HTMLElement, name: "show" | "edge", on: boolean) => {
+        const v = on ? "true" : "false";
+        if (a.dataset[name] !== v) a.dataset[name] = v;
+      };
       const place = (a: HTMLElement, x: number, y: number, r: number, most = 30) => {
         if (document.documentElement.hasAttribute("data-gx-flat")) r = Math.min(r, most);
         const px = Number(a.dataset.px), py = Number(a.dataset.py), pr = Number(a.dataset.pr);
@@ -277,7 +286,7 @@ export function GalaxySky({
       // Every frame, each planet's link follows its planet.
       sk.onPlace = (pl) => {
         const f = focusRef.current;
-        const area = areaFor(f.stage, pageW(), window.innerHeight);
+        const area = areaFor(f.stage, width, window.innerHeight);
         const whole = document.documentElement.dataset.galaxyMap === "open";
         links.current.forEach((a, k) => {
           if (!a) return;
@@ -288,7 +297,7 @@ export function GalaxySky({
           // screen or under the top bar, a small sun waits at the edge of the galaxy's part, on its side, and takes you home.
           let edge = false;
           if (k === 0 && !whole) {
-            const W = pageW(), H = window.innerHeight;
+            const W = width, H = window.innerHeight;
             const top = 82, pad = 26;
             const out = !front || x < pad || x > W - pad || y < top || y > H - pad;
             // Only half under the top bar: the press area moves onto the part you can see, with no second sun drawn.
@@ -307,18 +316,17 @@ export function GalaxySky({
               }
             }
           }
-          const show = edge || (front && inArea) || (k === 0 && front && !whole);
           place(a, x, y, r, k === 0 ? 34 : 30);
           stack(a, edge ? 1 : pl[k * 4 + 3]);
-          a.dataset.show = show ? "true" : "false";
-          if (k === 0) a.dataset.edge = edge ? "true" : "false";
+          show(a, "show", edge || (front && inArea) || (k === 0 && front && !whole));
+          if (k === 0) show(a, "edge", edge);
         });
         const n = links.current.length;
         moonLinks.current.forEach((a, j) => {
           if (!a) return;
           const k = n + j;
           if (k * 4 + 3 >= pl.length) {
-            a.dataset.show = "false";
+            show(a, "show", false);
             return;
           }
           const x = Math.round(pl[k * 4]), y = Math.round(pl[k * 4 + 1]), r = Math.round(Math.max(14, pl[k * 4 + 2] + 4));
@@ -328,8 +336,8 @@ export function GalaxySky({
           if (a.dataset.flip !== flip) a.dataset.flip = flip;
           // The page's own moons sit in front of the map's planets (the camera looks at them), and the one under the
           // mouse above its neighbours.
-          stack(a, pl[k * 4 + 3], 200 + (a.matches(":hover") ? 100 : 0));
-          a.dataset.show = pl[k * 4 + 3] > 0 && !whole ? "true" : "false";
+          stack(a, pl[k * 4 + 3], 200 + (hoverRef.current === k ? 100 : 0));
+          show(a, "show", pl[k * 4 + 3] > 0 && !whole);
         });
         // Each moon's name gets the room up to its nearest neighbour on about the same line, so two names never run
         // into each other (Ali's inbox: two notes side by side). The full name is in the card and the page.
@@ -347,8 +355,16 @@ export function GalaxySky({
       };
   
       let raf = 0;
+      // A device that can't keep up draws less of the sky (pace.ts), so the page itself stays smooth.
+      const pace = createPace(keptLevel());
+      if (pace.level) sk.setLevel(LEVELS[pace.level]);
       const loop = (now: number) => {
-        sk.frame(now);
+        const p = pace.next(now, sk.busy());
+        if (p.changed) {
+          keepLevel(pace.level);
+          sk.setLevel(LEVELS[pace.level]);
+        }
+        if (p.draw) sk.frame(now);
         raf = requestAnimationFrame(loop);
       };
       const drawStill = () => sk.frame(performance.now(), true);
@@ -358,6 +374,7 @@ export function GalaxySky({
         else raf = requestAnimationFrame(loop);
       };
       const onResize = () => {
+        width = pageW();
         sk.resize();
         sk.setView(viewFor(focusRef.current.i, focusRef.current.map, focusRef.current.stage), false);
         if (still.matches) drawStill();
@@ -504,6 +521,7 @@ export function GalaxySky({
   }, [focusIndex, map, nodesKey, stage, ownerIndex]);
 
   useEffect(() => {
+    hoverRef.current = hover;
     sky.current?.setHover(hover);
   }, [hover]);
 
@@ -646,7 +664,14 @@ export function GalaxySky({
                   data-tone={m.tone ?? 0}
                   className="galaxy-planet is-moon"
                 >
-                  {m.look !== "avatar" && <FlatDisc k={activeKey} person={m.look === "star"} />}
+                  {m.look !== "avatar" && <FlatDisc k={activeKey} />}
+                  {m.ring && (
+                    // How far their work is done, as a ring round the picture (Performance; the number is in the note).
+                    <svg aria-hidden="true" viewBox="0 0 100 100" className="galaxy-moon-ring" data-late={m.ring.late || undefined}>
+                      <circle cx="50" cy="50" r="47" />
+                      {m.ring.value > 0 && <circle cx="50" cy="50" r="47" pathLength={100} strokeDasharray={`${Math.min(100, Math.round(m.ring.value * 100))} 100`} className="is-done" />}
+                    </svg>
+                  )}
                   {m.look === "avatar" && m.face && (
                     // The person's round picture (Yasser, on Ratings: "show the people as avatars"), or their letter.
                     <span aria-hidden="true" className={cn("galaxy-moon-face", avatarClass(m.face.id))}>
