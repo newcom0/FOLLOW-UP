@@ -142,7 +142,9 @@ export function roleAllows(live: Pick<SiteLive, "roles">, user: Person, action: 
 export function roleName(user: Person, lang: Lang, roles: CustomRole[] = load().roles ?? []) {
   const role = user.custom_role ? roles.find((r) => r.key === user.custom_role) : undefined;
   if (role) return lang === "en" ? role.name_en || role.name : role.name;
-  const w = ROLES[user.role];
+  // A job this version of the site doesn't know yet (the server added one first): its key, never a crash.
+  const w = ROLES[user.role] as { ar: string; en: string } | undefined;
+  if (!w) return user.role;
   return lang === "en" ? w.en : w.ar;
 }
 
