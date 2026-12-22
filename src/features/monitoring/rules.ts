@@ -57,3 +57,63 @@ export const canDeleteRequest = (user: Pick<User, "id" | "role">, note: Pick<Mon
   note.kind === "request" && note.author_id === user.id && user.role === "monitor";
 
 export const NOTE_LIMITS = { title: 160, body: 5000, reply: 2000, subject: 120, people: 30 };
+
+// ── Following every request (Yasser, 21 December 2026: "the monitor does not have a page to see who sent a request and
+// what is happening with that request") ─────────────────────────────────────────────────────────────────────────────
+
+/** The request-tracking page: the monitoring officer (and the CEO, by THE CEO RULE). */
+export const canTrackRequests = (user: Pick<User, "role">) => canTriageRequests(user);
+
+/**
+ * Where a request stands, in one word: "waiting" (with the monitoring officer), "with_ceo" (sent to the CEO, no answer
+ * yet), "to_send" (the CEO answered a request she forwarded; she has not sent the answer on), "done" (answered: by her,
+ * or the CEO's answer reached the person who asked).
+ */
+export type RequestStage = "waiting" | "with_ceo" | "to_send" | "done";
+
+type Tracked = Pick<MonitorNote, "kind" | "triage" | "ceo_reply" | "replied_at" | "returned_at" | "ceo_state">;
+
+export function requestStage(note: Tracked): RequestStage {
+  if (note.triage === "pending") return "waiting";
+  if (note.triage === "answered") return "done";
+  if (!note.ceo_reply) return note.ceo_state === "done" ? "done" : "with_ceo";
+  if (note.triage === "forwarded" && (!note.returned_at || (note.replied_at ?? "") > note.returned_at)) return "to_send";
+  return "done";
+}
+
+export const REQUEST_STAGES: { key: RequestStage; ar: string; en: string }[] = [
+  { key: "waiting", ar: "تنتظرك", en: "Waiting for you" },
+  { key: "with_ceo", ar: "عند المدير التنفيذي", en: "With the CEO" },
+  { key: "to_send", ar: "ردّ ولم يُرسل لصاحبه", en: "Answered, not sent on" },
+  { key: "done", ar: "انتهت", en: "Done" },
+];
+
+/** One step of a request's way, with when it happened (missing `at`: not yet). */
+export interface RequestStep {
+  key: "received" | "answered_by_monitor" | "forwarded" | "ceo_seen" | "ceo_answered" | "returned";
+  ar: string;
+  en: string;
+  at?: string;
+  done: boolean;
+}
+
+/**
+ * The steps of a request, in order. It reaches the monitoring officer; she answers it herself (the end), or sends it to
+ * the CEO, who opens it and answers; then she sends the answer to the person who asked. A request that went straight to
+ * the CEO (no `triage`: no monitoring officer then) has no "sent on" steps: the person sees the answer at once.
+ */
+export function requestSteps(note: Tracked & Pick<MonitorNote, "created_at" | "sent_at" | "ceo_seen_at" | "triaged_at">): RequestStep[] {
+  const steps: RequestStep[] = [{ key: "received", ar: "وصل", en: "Received", at: note.created_at, done: true }];
+  if (note.triage === "answered") {
+    steps.push({ key: "answered_by_monitor", ar: "أُجيب عليه", en: "Answered", at: note.triaged_at, done: true });
+    return steps;
+  }
+  const viaMonitor = note.triage === "pending" || note.triage === "forwarded";
+  if (viaMonitor) steps.push({ key: "forwarded", ar: "أُرسل إلى المدير التنفيذي", en: "Sent to the CEO", at: note.triage === "forwarded" ? (note.sent_at ?? note.triaged_at) : undefined, done: note.triage === "forwarded" });
+  const atCeo = note.triage !== "pending";
+  const seen = atCeo && (!!note.ceo_seen_at || !!note.ceo_reply || (!!note.ceo_state && note.ceo_state !== "new"));
+  steps.push({ key: "ceo_seen", ar: "قرأه المدير التنفيذي", en: "The CEO read it", at: note.ceo_seen_at, done: seen });
+  steps.push({ key: "ceo_answered", ar: "ردّ المدير التنفيذي", en: "The CEO answered", at: note.replied_at, done: atCeo && !!note.ceo_reply });
+  if (viaMonitor) steps.push({ key: "returned", ar: "وصل الرد إلى صاحبه", en: "The answer reached them", at: note.returned_at, done: !!note.returned_at });
+  return steps;
+}
