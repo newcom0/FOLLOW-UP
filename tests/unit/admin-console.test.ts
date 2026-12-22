@@ -332,6 +332,10 @@ describe("structure and needs attention", () => {
     expect(structureProblems(s)).toBe(5);
   });
 
+  it("a view-only employee in no team is no problem to fix (they may be in a team, and need none)", () => {
+    expect(structureOf([...users, u(14, { role: "viewer" })], teams).noTeam.map((x) => x.id)).toEqual([5]);
+  });
+
   it("needs attention: the urgent first, each linking to its fix; nothing when all is well", () => {
     const health: DataHealth = {
       users_active: 8, users_stopped: 2, users_locked: 1, projects: 1, tasks: 1, files: 1, files_bytes: 1, audit_entries: 1,

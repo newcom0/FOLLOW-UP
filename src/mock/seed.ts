@@ -687,6 +687,7 @@ export function seed(now = new Date()): MockDb {
     [6, UA.firefoxUbuntu, demoIp(6), 7 * H, 40],
     [7, UA.chromeWin, demoIp(7), 6 * D, 4 * D],
     [8, UA.firefoxUbuntu, demoIp(8), 3 * H, 1],
+    [9, UA.edgeWin, demoIp(9), 2 * H, 9],
   ];
   const sessions: SessionRecord[] = signedIn.map(([user_id, user_agent, ip, started, seen], i) => ({
     id: `s_${hashHex(`session-${user_id}-${i}`, 16)}`, user_id, ip, user_agent, started_at: minutesAgo(started), last_seen_at: minutesAgo(seen),

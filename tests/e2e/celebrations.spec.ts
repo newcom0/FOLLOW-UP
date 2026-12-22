@@ -101,7 +101,7 @@ test("a new account made by the monitor gets a welcome card, once a day, in its 
   const dialog = page.getByRole("dialog", { name: "مستخدم جديد" });
   await dialog.getByLabel("الاسم", { exact: true }).fill("نادية سالم");
   await dialog.getByLabel("البريد الإلكتروني").fill("nadia@demo.test");
-  await dialog.getByLabel("الدور").selectOption({ label: "موظف" });
+  await dialog.getByLabel("الدور").selectOption({ label: "مطوّر" });
   await dialog.getByLabel("كلمة المرور", { exact: true }).fill("Welcome-2026!");
   await dialog.getByRole("button", { name: "احفظ" }).click();
   await expect(page.getByText("أُضيف المستخدم.")).toBeVisible();
