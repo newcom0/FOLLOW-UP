@@ -6688,9 +6688,15 @@ a[data-href] {
   border-radius: 18px;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.design-card:is(:hover, :focus-visible) {
+.design-card:focus-visible {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+/* Only with a mouse: on a phone the last tap would leave one card looking chosen. */
+@media (hover: hover) {
+  .design-card:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
 }
 .design-picture {
   display: block;
