@@ -34,7 +34,7 @@ const STAGE_TONE: Record<RequestStage, string> = {
  */
 export function RequestTrackingPage() {
   const { tr, num, ago, lang } = useFmt();
-  usePageTitle(tr("متابعة الطلبات", "Request tracking"));
+  usePageTitle(tr("طلبات الموظفين", "Employee requests"));
   const user = useUser();
   const roleOf = useRoleName();
   const allowed = canTrackRequests(user);
@@ -61,7 +61,7 @@ export function RequestTrackingPage() {
   const { items, pager, top } = usePaged(shown, { label: tr("صفحات الطلبات", "Request pages"), size: 15, resetOn: `${filter}|${q}` });
   const open = requests.find((n) => n.id === opened) ?? null;
 
-  if (!allowed) return <Empty title={tr("متابعة الطلبات لمسؤول المتابعة والتقييم", "Request tracking is for the monitoring officer")} />;
+  if (!allowed) return <Empty title={tr("طلبات الموظفين لمسؤول المتابعة والتقييم", "Employee requests are for the monitoring officer")} />;
   if (load.state.status === "loading") {
     return (
       <LoadingBlock className="mx-auto flex w-full max-w-5xl flex-col gap-3">
@@ -82,8 +82,8 @@ export function RequestTrackingPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">{tr("متابعة الطلبات", "Request tracking")}</h1>
-          <p className="text-sm text-muted">{tr("كل طلب وصلك: من أرسله، وأين وصل الآن.", "Every request that reached you: who sent it, and where it is now.")}</p>
+          <h1 className="text-2xl font-semibold">{tr("طلبات الموظفين", "Employee requests")}</h1>
+          <p className="text-sm text-muted">{tr("كل طلب أرسله الموظفون، وأين وصل الآن، حتى ما ينتظر رد المدير التنفيذي.", "Every request the staff sent and where it is now, also those waiting for the CEO's answer.")}</p>
         </div>
         <ButtonLink href="/monitoring?show=requests" variant="secondary" pill>
           {tr("الطلبات الواردة", "Incoming requests")}
@@ -145,6 +145,7 @@ export function RequestTrackingPage() {
                       <time dateTime={n.created_at} className="text-xs text-faint">
                         {ago(n.created_at)}
                       </time>
+                      {stage === "with_ceo" && <span className="text-xs text-muted">{tr(`وصله ${ago(n.sent_at ?? n.created_at)}`, `Reached the CEO ${ago(n.sent_at ?? n.created_at)}`)}</span>}
                     </span>
                   </span>
                   <Steps steps={requestSteps(n)} compact />

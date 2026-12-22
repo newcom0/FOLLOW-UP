@@ -1,7 +1,8 @@
 // Following every request (Yasser, 21 December 2026): where a request stands, and its way step by step.
 import { describe, expect, it } from "vitest";
 import { canTrackRequests, requestStage, requestSteps } from "@/features/monitoring/rules";
-import { navFor } from "@/shared/lib/access";
+import { activeNavKey, inAccountMenu, navFor, pageOfPath } from "@/shared/lib/access";
+import { ALL_FEATURES_ON, hiddenNavKeys, readOnlyPage, type CustomRole } from "@/shared/lib/site";
 
 const base = { kind: "request" as const, created_at: "2026-12-20T08:00:00.000Z" };
 
@@ -44,10 +45,29 @@ describe("its steps", () => {
 });
 
 describe("who has the page", () => {
-  it("the monitoring officer, from her account menu; the CEO may open it too", () => {
+  it("the monitoring officer, in her side menu; the CEO may open it too", () => {
     expect(canTrackRequests({ role: "monitor" })).toBe(true);
     expect(canTrackRequests({ role: "ceo" })).toBe(true);
     expect(canTrackRequests({ role: "pm" })).toBe(false);
-    expect(navFor("monitor").find((n) => n.key === "request-tracking")).toMatchObject({ href: "/monitoring/requests", inAccountMenu: true });
+    const item = navFor("monitor").find((n) => n.key === "request-tracking")!;
+    expect(item).toMatchObject({ ar: "طلبات الموظفين", href: "/monitoring/requests" });
+    expect(inAccountMenu(item, "monitor")).toBe(false);
+  });
+
+  it("its own place in the menu: the monitoring page isn't lit while she is on it", () => {
+    expect(activeNavKey("/monitoring/requests")).toBe("request-tracking");
+    expect(activeNavKey("/monitoring")).toBe("monitoring");
+    expect(activeNavKey("/monitoring/report")).toBe("monitoring");
+  });
+
+  it("a custom role sees it with the monitoring page, also a role saved before this page existed", () => {
+    const her = { role: "monitor" as const, custom_role: "r1" };
+    const role = (pages: string[], read_pages?: string[]): CustomRole => ({ key: "r1", name: "متابعة", name_en: "Follow", color: "todo", base: "monitor", actions: [], pages, read_pages });
+    const hidden = (r: CustomRole) => hiddenNavKeys({ features: ALL_FEATURES_ON, roles: [r] }, her);
+    expect(hidden(role(["projects", "monitoring"]))).not.toContain("request-tracking");
+    expect(hidden(role(["projects", "request-tracking"]))).toContain("request-tracking");
+    // Read only together too.
+    expect(pageOfPath("/monitoring/requests")).toBe("monitoring");
+    expect(readOnlyPage({ roles: [role(["monitoring"], ["monitoring"])] }, her, "/monitoring/requests")).toBe("monitoring");
   });
 });

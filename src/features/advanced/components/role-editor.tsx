@@ -4,12 +4,12 @@
 import { Clock, Copy, Eye, EyeOff, LoaderCircle, Lock, PencilLine, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { adminApi, type AdminUser } from "@/features/admin";
-import { NAV, ROLES } from "@/shared/lib/access";
+import { ROLES } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { BASE_JOBS, ENFORCED_ACTIONS, ROLE_COLORS, type BaseJob } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Field, Input, Pill, Select, Textarea, TONE_CLASS, errorText, usePaged, useToast } from "@/shared/ui";
-import { ACTION_GROUPS, ACTIONS, baseChanges, baseDoes, basePages, LIMITS, newRole, pageAccess, roleChanges, withPageAccess, type ActionGroup, type PageAccess } from "../rules";
+import { ACTION_GROUPS, ACTIONS, baseChanges, baseDoes, basePages, LIMITS, newRole, ownPages, pageAccess, roleChanges, withPageAccess, type ActionGroup, type PageAccess } from "../rules";
 import type { AdvancedRules, CustomRole } from "../types";
 import { Switch } from "./controls";
 import { RoleBadge } from "./part-roles";
@@ -67,7 +67,7 @@ export function RoleEditor({
   // A new role is marked once, on its header; a saved one beside each changed line.
   const mark = (k: string) => (changed.has(k) ? <PendingMark saving={saving} /> : null);
   const err = (f: string) => errors[`roles.${role.key}.${f}`];
-  const pages = NAV.filter((n) => basePages(role.base).includes(n.key));
+  const pages = ownPages(basePages(role.base));
   const shown = pages.filter((n) => role.pages.includes(n.key));
   const allRead = shown.length > 0 && shown.every((n) => pageAccess(role, n.key) === "read");
   const groups = Object.keys(ACTION_GROUPS) as ActionGroup[];

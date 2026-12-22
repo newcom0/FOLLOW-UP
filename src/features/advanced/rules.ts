@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, SETTING_RANGE } from "@/features/admin";
 import type { Severity } from "@/features/bugs";
 import { NOTIFICATION_KINDS, REQUIRED_NOTIFICATIONS, type NotificationKind } from "@/shared/api/notification-kinds";
 import type { Priority, Role, User } from "@/shared/api/types";
-import { isCeo, navFor, ROLES } from "@/shared/lib/access";
+import { isCeo, NAV, navFor, ROLES } from "@/shared/lib/access";
 import { ALL_FEATURES_ON, BASE_JOBS, FEATURE_KEYS, ROLE_COLORS, type BaseJob, type FeatureKey, type SiteLive } from "@/shared/lib/site";
 import type { ActionKey, AdvancedRules, Approver, CodeKind, CustomRole, StaffRole } from "./types";
 
@@ -321,6 +321,9 @@ export const baseDoes = (base: BaseJob, action: ActionKey) => !!ACTIONS.find((a)
 
 /** The menu items (NAV keys) the base job sees: the pages a custom role may keep. */
 export const basePages = (base: BaseJob) => navFor(base).map((n) => n.key);
+
+/** The pages the role editor lists and counts: a page that is part of another has no line of its own. */
+export const ownPages = (keys: string[]) => NAV.filter((n) => !n.partOf && keys.includes(n.key));
 
 /** A new, unique key for a role ("role-mf3k2a1"). */
 export const makeRoleKey = () => `role-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;

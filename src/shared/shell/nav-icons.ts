@@ -40,6 +40,7 @@ const ICONS: Record<string, LucideIcon> = {
   users: UserCog,
   inbox: Inbox,
   requests: ClipboardList,
+  "request-tracking": Inbox,
   admin: ShieldCheck,
   audit: ScrollText,
   advanced: SlidersHorizontal,

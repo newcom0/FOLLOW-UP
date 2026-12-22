@@ -4,13 +4,13 @@
 import { Copy, Lock, Pencil, Plus, Trash2, UserCog, Users } from "lucide-react";
 import { useId, useState } from "react";
 import { adminApi, type AdminUser } from "@/features/admin";
-import { NAV, ROLES } from "@/shared/lib/access";
+import { ROLES } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { BASE_JOBS, ENFORCED_ACTIONS, ROLE_COLORS, type BaseJob } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, Field, Input, Pill, Select, Textarea, TONE_CLASS, errorText, useToast } from "@/shared/ui";
-import { ACTION_GROUPS, ACTIONS, baseDoes, basePages, checkRoles, duplicateRole, LIMITS, newRole, peopleWithRole, withPageAccess, type ActionGroup } from "../rules";
+import { ACTION_GROUPS, ACTIONS, baseDoes, basePages, checkRoles, duplicateRole, LIMITS, newRole, ownPages, peopleWithRole, withPageAccess, type ActionGroup } from "../rules";
 import type { CustomRole } from "../types";
 import { type Ctx, Note, Part } from "./controls";
 import { Live } from "./parts-rules";
@@ -94,7 +94,7 @@ export function RolesPart(c: Ctx) {
                     <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                       <span>{tr(`يبدأ مثل: ${jobName(role.base, tr)}`, `Starts like: ${jobName(role.base, tr)}`)}</span>
                       <span>{tr(`أعمال: ${role.actions.length}`, `Actions: ${role.actions.length}`)}</span>
-                      <span>{tr(`صفحات: ${role.pages.length} من ${basePages(role.base).length}`, `Pages: ${role.pages.length} of ${basePages(role.base).length}`)}</span>
+                      <span>{tr(`صفحات: ${ownPages(role.pages).length} من ${ownPages(basePages(role.base)).length}`, `Pages: ${ownPages(role.pages).length} of ${ownPages(basePages(role.base)).length}`)}</span>
                       <span className="inline-flex items-center gap-1">
                         <Users size={12} aria-hidden="true" />
                         {users.data ? tr(`حسابات: ${people}`, `Accounts: ${people}`) : "…"}
@@ -174,7 +174,7 @@ function RoleDialog({ c, start, isNew, onClose, onDone }: { c: Ctx; start: Custo
   const blocking = Object.keys(all).some((k) => k.startsWith(`roles.${v.key}.`));
   const changeBase = (base: BaseJob) => setV({ ...newRole(base, c.r), key: v.key, name: v.name, name_en: v.name_en, description: v.description, color: v.color });
   const groups = Object.keys(ACTION_GROUPS) as ActionGroup[];
-  const pages = NAV.filter((n) => basePages(v.base).includes(n.key));
+  const pages = ownPages(basePages(v.base));
   const toggle = <T,>(list: T[], x: T, on: boolean) => (on ? [...list, x] : list.filter((y) => y !== x));
 
   return (

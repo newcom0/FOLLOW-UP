@@ -1,4 +1,5 @@
 import { HandHelping, Inbox, Plus } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FilePicker, uploadFiles } from "@/features/attachments";
 import { ApiError } from "@/shared/api";
@@ -12,7 +13,7 @@ import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, 
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { RequestActions } from "../components/request-actions";
-import { canSendRequests, NOTE_LIMITS as L } from "../rules";
+import { canSendRequests, canTrackRequests, NOTE_LIMITS as L } from "../rules";
 import type { MonitorNote } from "../types";
 
 type Tab = "mine" | "received";
@@ -125,6 +126,7 @@ export function RequestsPage() {
         </Button>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
       <div role="tablist" aria-label={tr("اعرض", "Show")} className="flex max-w-full gap-1 self-start overflow-x-auto rounded-full bg-chip p-1 [scrollbar-width:none]">
         {(
           [
@@ -145,6 +147,14 @@ export function RequestsPage() {
             <span className={cn("num", t.key === "received" && unread > 0 ? "rounded-full bg-accent px-1.5 text-on-accent" : "text-muted")}>{num(t.n)}</span>
           </button>
         ))}
+      </div>
+        {/* This page holds only her own requests; everyone else's are on their own page (next to the tabs, not among them). */}
+        {canTrackRequests(user) && (
+          <Link href="/monitoring/requests" className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium hover:border-accent hover:text-accent-ink">
+            <Inbox size={15} aria-hidden="true" />
+            {tr("طلبات الموظفين", "Employee requests")}
+          </Link>
+        )}
       </div>
 
       {tab === "mine" ? (

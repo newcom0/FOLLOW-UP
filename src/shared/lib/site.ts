@@ -157,7 +157,7 @@ export function hiddenNavKeys(live: Pick<SiteLive, "features" | "roles">, user: 
   if (user.role === "ceo") return [];
   const off = FEATURE_KEYS.filter((k) => live.features[k] === false && FEATURE_NAV[k]).map((k) => FEATURE_NAV[k]!);
   const role = customRoleOf(live, user);
-  const notMine = role ? navFor(user.role).filter((n) => !role.pages.includes(n.key)).map((n) => n.key) : [];
+  const notMine = role ? navFor(user.role).filter((n) => !role.pages.includes(n.partOf ?? n.key)).map((n) => n.key) : [];
   return [...new Set([...off, ...notMine])];
 }
 
