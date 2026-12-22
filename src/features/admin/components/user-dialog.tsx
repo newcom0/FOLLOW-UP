@@ -1,4 +1,4 @@
-import { Cake, Trash2 } from "lucide-react";
+import { Cake, Megaphone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { canRemovePicture, profileApi } from "@/features/profile";
 import { ApiError } from "@/shared/api";
@@ -40,6 +40,9 @@ export function UserDialog({ user, teams, me, onClose, onSaved }: { user?: Admin
   const [busy, setBusy] = useState(false);
   const [password, setPassword] = useState("");
   const passwordMin = useSiteLive().password_min ?? PASSWORD_MIN_DEFAULT;
+  // The right to post announcements: only on a server that has it, and only for a job that can't post already.
+  const [announces, setAnnounces] = useState(!!user?.can_post_announcements);
+  const asksAnnounces = user?.can_post_announcements !== undefined && ["pm", "lead", "employee"].includes(v.role);
   const set = <K extends keyof UserInput>(k: K, value: UserInput[K]) => setV((o) => ({ ...o, [k]: value }));
   const self = user?.id === me;
   const actor = useUser();
@@ -77,7 +80,8 @@ export function UserDialog({ user, teams, me, onClose, onSaved }: { user?: Admin
     return run(() => {
       // An empty birth date is sent as null: none (or cleared).
       const input = { ...v, birth_date: v.birth_date || null, ...(password ? { password } : {}) };
-      return user ? adminApi.updateUser(user.id, input) : adminApi.createUser(input);
+      const right = asksAnnounces && announces !== user?.can_post_announcements ? { can_post_announcements: announces } : {};
+      return user ? adminApi.updateUser(user.id, { ...input, ...right }) : adminApi.createUser(input);
     }, user ? (password ? tr("حُفظ المستخدم وكلمة مروره الجديدة.", "User and new password saved.") : tr("حُفظ المستخدم.", "User saved.")) : tr("أُضيف المستخدم.", "User added."));
   };
 
@@ -194,6 +198,16 @@ export function UserDialog({ user, teams, me, onClose, onSaved }: { user?: Admin
             invalid={!!errors.birth_date}
           />
         </Field>
+        {asksAnnounces && (
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-4 py-3 hover:bg-card-2 sm:col-span-2">
+            <Megaphone size={17} aria-hidden="true" className="shrink-0 text-accent" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{tr("يستطيع نشر الإعلانات", "May post announcements")}</span>
+              <span className="block text-xs text-muted">{tr("ينشر لكل الشركة، ولا يتغير شيء آخر في صلاحياته.", "Posts to the whole company; nothing else about their rights changes.")}</span>
+            </span>
+            <input type="checkbox" checked={announces} onChange={(e) => setAnnounces(e.target.checked)} className="size-5 shrink-0 accent-(--accent)" />
+          </label>
+        )}
       </form>
       {user?.avatar_url && canRemovePicture(actor, user) && (
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4 text-sm">

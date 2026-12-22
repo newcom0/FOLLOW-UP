@@ -134,6 +134,11 @@ export interface NavItem {
    * here, so the CEO's feature switch and the custom roles' pages keep deciding who sees it.
    */
   insideProjects?: boolean;
+  /**
+   * This page belongs to another one (its key): a custom role sees both or neither, and reads or changes both. So a role
+   * saved before this page existed sees it too, and the role editor has one line for the two.
+   */
+  partOf?: string;
 }
 
 const ALL: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "viewer", "admin"];
@@ -155,11 +160,12 @@ export const NAV: NavItem[] = [
   { key: "ratings", ar: "التقييمات", en: "Ratings", href: "/ratings", roles: ["ceo", "monitor"], ready: true },
   { key: "reports", ar: "التقارير", en: "Reports", href: "/reports", roles: ["ceo", "pm", "monitor", "lead", "viewer"], ready: true },
   { key: "monitoring", ar: "المتابعة", en: "Monitoring", href: "/monitoring", roles: ["monitor"], ready: true, notForCeo: true },
+  // Every employee's request, who sent it and where it stands, also while the CEO has not answered yet (Yasser, 21 and
+  // 22 December 2026: "put here a page for the employees' requests").
+  { key: "request-tracking", ar: "طلبات الموظفين", en: "Employee requests", href: "/monitoring/requests", roles: ["monitor"], ready: true, notForCeo: true, partOf: "monitoring" },
   // The monitor adds accounts here (from her account menu: the top bar is full); the CEO and the admin have the whole
   // administration page instead.
   { key: "users", ar: "المستخدمون", en: "Users", href: "/users", roles: ["monitor"], ready: true, notForCeo: true, inAccountMenu: true },
-  // Every request, who sent it and where it stands (Yasser, 21 December 2026); also from her requests tab and the inbox.
-  { key: "request-tracking", ar: "متابعة الطلبات", en: "Request tracking", href: "/monitoring/requests", roles: ["monitor"], ready: true, notForCeo: true, inAccountMenu: true },
   { key: "inbox", ar: "ملاحظات المتابعة", en: "Monitoring notes", href: "/inbox", roles: ["ceo"], ready: true },
   { key: "requests", ar: "طلباتي", en: "My requests", href: "/requests", roles: ["pm", "monitor", "lead", "employee", "admin"], ready: true, notForCeo: true },
   // The monitor has the system admin's rights (21 December 2026): both pages, from her account menu.
@@ -189,17 +195,19 @@ export function navFor(role: Role) {
 
 /**
  * Which page of the menu an address is, for the pages a role may only read: like activeNavKey, but the bugs are their
- * own page ("/bugs", "/projects/3/bugs").
+ * own page ("/bugs", "/projects/3/bugs"), and a page that is part of another counts as that one.
  */
 export function pageOfPath(path: string) {
   if (path.startsWith("/bugs") || /^\/projects\/\d+\/bugs/.test(path)) return "bugs";
-  return activeNavKey(path);
+  const key = activeNavKey(path);
+  return NAV.find((n) => n.key === key)?.partOf ?? key;
 }
 
-/** Which menu item a page belongs to: "/projects/3" → "projects". */
+/** Which menu item a page belongs to: "/projects/3" → "projects"; the closest one ("/monitoring/requests" is its own). */
 export function activeNavKey(path: string) {
   if (path === "/" || path.startsWith("/projects") || path.startsWith("/tasks") || path.startsWith("/bugs")) return "projects";
-  return NAV.find((n) => n.href !== "/" && path.startsWith(n.href))?.key;
+  const mine = NAV.filter((n) => n.href !== "/" && path.startsWith(n.href));
+  return mine.sort((a, b) => b.href.length - a.href.length)[0]?.key;
 }
 
 /**

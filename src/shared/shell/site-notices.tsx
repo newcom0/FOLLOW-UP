@@ -46,9 +46,8 @@ export function SiteNotices({ user }: { user: Pick<User, "role" | "custom_role">
   const role = user.role;
   const banner = live.banner && hidden !== live.banner.text ? live.banner : null;
   const ro = live.read_only;
-  const viewer = role === "viewer";
   const readPage = NAV.find((n) => n.key === readOnlyPage(live, user, path));
-  if (!banner && !ro.on && !readPage && !viewer) return null;
+  if (!banner && !ro.on && !readPage) return null;
   const roText = lang === "en" && ro.message_en?.trim() ? ro.message_en : ro.message;
   return (
     <div className="mx-3 mt-3 flex flex-col gap-2 sm:mx-7 print:hidden">
@@ -58,15 +57,6 @@ export function SiteNotices({ user }: { user: Pick<User, "role" | "custom_role">
           <p dir="auto" className="min-w-0 flex-1">
             <b className="font-semibold">{role === "ceo" ? tr("وضع القراءة فقط مفعّل للجميع غيرك.", "Read-only mode is on for everyone but you.") : tr("المنصة في وضع القراءة فقط.", "The platform is read-only.")}</b>{" "}
             <span className="text-muted">{role === "ceo" ? tr("تُرفض تعديلاتهم حتى توقفه.", "Their changes are refused until you turn it off.") : roText}</span>
-          </p>
-        </div>
-      )}
-      {viewer && (
-        <div role="status" className="flex items-start gap-2.5 rounded-xl border border-line-strong/50 bg-card px-4 py-2.5 text-sm">
-          <Eye size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
-          <p className="min-w-0 flex-1">
-            <b className="font-semibold">{tr("حسابك للاطلاع.", "Your account is view only.")}</b>{" "}
-            <span className="text-muted">{tr("ترى المشاريع والفرق والأداء والتقارير، وتستطيع المحادثة فقط.", "You see the projects, teams, performance and reports, and you can only chat.")}</span>
           </p>
         </div>
       )}

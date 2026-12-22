@@ -2,7 +2,7 @@
 // hidden, read only, or read and write; actions; people), without touching the other settings; a page a role may only
 // read refuses changes made from it; and what changed is known line by line (the «not saved yet» marks, BUG-2).
 import { beforeEach, describe, expect, it } from "vitest";
-import { canEditRoles, changedRules, checkRoles, DEFAULT_RULES, newRole, pageAccess, roleChanges, rolesDiff, withPageAccess } from "@/features/advanced/rules";
+import { baseChanges, canEditRoles, changedRules, checkRoles, DEFAULT_RULES, newRole, pageAccess, roleChanges, rolesDiff, withPageAccess } from "@/features/advanced/rules";
 import type { CustomRole } from "@/features/advanced/types";
 import { ApiError } from "@/shared/api/errors";
 import { isOwnBookkeeping, readOnlyPage } from "@/shared/lib/site";
@@ -30,6 +30,8 @@ const as = (id: number) => {
 };
 const fails = (p: Promise<unknown>) => p.then(() => null, (e: ApiError) => e);
 
+/** «زائر»: a role that starts like the view-only employee. */
+const visitor = (): CustomRole => newRole("viewer", DEFAULT_RULES, { key: "role-visit", name: "زائر", name_en: "Visitor" });
 /** «مدقق»: an employee who reads the bugs but changes nothing there. */
 const auditor = (): CustomRole => withPageAccess(newRole("employee", DEFAULT_RULES, { key: "role-audit", name: "مدقق", name_en: "Auditor" }), "bugs", "read");
 
@@ -48,6 +50,25 @@ describe("who edits the roles", () => {
   it("the CEO, the system admin and the monitor; no one else", () => {
     expect(["ceo", "admin", "monitor"].every((role) => canEditRoles({ role } as never))).toBe(true);
     expect(["pm", "lead", "employee"].some((role) => canEditRoles({ role } as never))).toBe(false);
+  });
+});
+
+describe("a role that starts like the view-only employee", () => {
+  it("takes his pages, none of the actions, and is accepted", () => {
+    const r = visitor();
+    expect(r.actions).toEqual([]);
+    expect(r.pages).toContain("chat");
+    expect(r.pages).toContain("projects");
+    expect(checkRoles([r])).toEqual({});
+    expect(checkRoles([withPageAccess(r, "reports", "hidden")])).toEqual({});
+  });
+  it("never does more than he does: an action is refused", () => {
+    expect(Object.keys(checkRoles([{ ...visitor(), actions: ["create_project"] }]))).toEqual(["roles.role-visit.actions"]);
+  });
+  it("writes in the chats only; the other jobs may change every page they see", () => {
+    expect(baseChanges("viewer", "chat")).toBe(true);
+    expect(baseChanges("viewer", "projects")).toBe(false);
+    expect(baseChanges("employee", "projects")).toBe(true);
   });
 });
 

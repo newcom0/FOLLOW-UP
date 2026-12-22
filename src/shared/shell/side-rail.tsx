@@ -119,10 +119,19 @@ export function SideRail({ user }: { user: User }) {
     [target],
   );
 
-  // A new page: the ball slides there. Before the first paint, so it never shows in the old place.
+  // A new page: the ball slides there. Before the first paint, so it never shows in the old place. In a menu longer than
+  // the window, the page you are on is scrolled into sight first (only the menu moves, never the page).
   useLayoutEffect(() => {
+    const scroller = list.current;
+    const link = target ? scroller?.querySelector<HTMLElement>(`[data-key="${target}"]`) : null;
+    if (scroller && link) {
+      const l = link.getBoundingClientRect();
+      const s = scroller.getBoundingClientRect();
+      const by = (start: number, end: number, from: number, to: number) => (start < from ? start - from : end > to ? end - to : 0);
+      scroller.scrollBy({ top: by(l.top, l.bottom, s.top, s.bottom), left: by(l.left, l.right, s.left, s.right), behavior: "instant" });
+    }
     place(true);
-  }, [place, items.length]);
+  }, [place, target, items.length]);
 
   // A long menu that scrolls, or a window that changes size, keeps the ball on its page (no slide).
   useEffect(() => {
@@ -201,7 +210,7 @@ export function SideRail({ user }: { user: User }) {
         >
           <ul
             ref={list}
-            className="flex min-h-0 min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:flex-col md:gap-1.5 md:overflow-x-hidden md:overflow-y-auto md:py-2"
+            className="flex min-h-0 min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:flex-col md:gap-1.5 md:[@media(max-height:760px)]:gap-0 md:overflow-x-hidden md:overflow-y-auto md:py-2"
           >
             {items.map((item) => {
               const label = tr(item.ar, item.en);
