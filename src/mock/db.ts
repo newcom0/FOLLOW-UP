@@ -9,7 +9,7 @@ import { readOnlyPage } from "@/shared/lib/site";
 import { seed, type MockDb } from "./seed";
 
 const KEY = "p3.mock.db";
-const DB_VERSION = 45;
+const DB_VERSION = 47;
 
 let db: MockDb | null = null;
 /** The data as last saved, to drop a change the read-only mode refuses. */

@@ -37,6 +37,8 @@ export function MonitoringPage() {
   // In the address, so her notification opens the requests waiting for her: /monitoring?show=requests.
   const [filter, setFilter] = useQueryParam<Filter>("show", "all", FILTERS);
   const [handling, setHandling] = useState<{ note: MonitorNote; mode: RequestMode } | null>(null);
+  // From her notification's button (21 December 2026): ?return=<id> opens "send the answer to the person who asked".
+  const [returnId, setReturnId] = useQueryParam("return", "");
   const [sharing, setSharing] = useState<MonitorNote | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const [sending, setSending] = useState<number | null>(null);
@@ -90,6 +92,9 @@ export function MonitoringPage() {
   const pending = requests.filter((n) => n.triage === "pending").length;
   const count = (f: Filter) => (f === "requests" ? pending : pick(f).length);
   const done = (n: MonitorNote) => setExtra((x) => [...x.filter((y) => y.id !== n.id), n]);
+  // The window: the one she opened, else the one her notification asked for (while the answer still waits to be sent).
+  const fromLink = returnId ? requests.find((n) => String(n.id) === returnId) : undefined;
+  const open = handling ?? (fromLink && canReturnAnswer(user, fromLink) ? { note: fromLink, mode: "return" as const } : null);
   const tabs: { key: Filter; ar: string; en: string }[] = [
     ...(canTriageRequests(user) ? [{ key: "requests" as const, ar: "الطلبات الواردة", en: "Incoming requests" }] : []),
     { key: "all", ar: "الكل", en: "All" },
@@ -240,7 +245,15 @@ export function MonitoringPage() {
         </>
       )}
 
-      <RequestDialog note={handling?.note ?? null} mode={handling?.mode ?? "forward"} onClose={() => setHandling(null)} onDone={done} />
+      <RequestDialog
+        note={open?.note ?? null}
+        mode={open?.mode ?? "forward"}
+        onClose={() => {
+          setHandling(null);
+          if (returnId) setReturnId("");
+        }}
+        onDone={done}
+      />
       <ShareDialog note={sharing} people={people} me={user.id} onClose={() => setSharing(null)} onDone={done} />
 
       <NoteDialog
