@@ -61,7 +61,7 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * readers (the page itself is announced), it is gone after about four seconds, and with "reduce motion" it is not
  * shown at all. Styles in app/styles.css (.welcome).
  */
-export function WelcomeSplash() {
+export function WelcomeSplash({ onGone }: { /** It is over, or it does not show this time. */ onGone?: () => void }) {
   const user = useUser();
   const { tr, lang, day } = useFmt();
   const token = useSession()?.token ?? "";
@@ -69,21 +69,29 @@ export function WelcomeSplash() {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    if (!token || !opensNow(token)) return;
+    if (!token) return;
+    if (!opensNow(token)) {
+      const none = requestAnimationFrame(() => onGone?.());
+      return () => cancelAnimationFrame(none);
+    }
     // Shown from the browser only (after the first paint), so the server and the browser draw the same page first.
     const start = requestAnimationFrame(() => setShow(true));
     return () => cancelAnimationFrame(start);
-  }, [token]);
+  }, [token, onGone]);
 
   // Counted from when it shows (the first page may take a moment to load): gone after SHOWN_MS, or soon after a key
   // or a click (the click itself still reaches the page under it).
   useEffect(() => {
     if (!show) return;
-    let done = setTimeout(() => setShow(false), SHOWN_MS);
+    const over = () => {
+      setShow(false);
+      onGone?.();
+    };
+    let done = setTimeout(over, SHOWN_MS);
     const early = () => {
       setLeaving(true);
       clearTimeout(done);
-      done = setTimeout(() => setShow(false), 600);
+      done = setTimeout(over, 600);
     };
     window.addEventListener("keydown", early, { once: true });
     window.addEventListener("pointerdown", early, { once: true });
@@ -92,7 +100,7 @@ export function WelcomeSplash() {
       window.removeEventListener("keydown", early);
       window.removeEventListener("pointerdown", early);
     };
-  }, [show]);
+  }, [show, onGone]);
 
   if (!show) return null;
   const hello = greeting(new Date().getHours());

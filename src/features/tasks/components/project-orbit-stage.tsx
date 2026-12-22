@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { authApi } from "@/features/auth";
 import { PROJECT_STATE, projectsApi } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
+import { useDesign } from "@/shared/lib/design";
 import { useUser } from "@/shared/lib/session";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useLoad } from "@/shared/lib/use-load";
@@ -47,10 +48,18 @@ export function ProjectOrbitStage({ id, from, onClose }: { id: number; from?: Pr
     [id],
   );
 
-  // It opens at its top, wherever the list was scrolled to.
+  // It opens at its top, wherever the list was scrolled to. In the planets design the galaxy dives into the pressed
+  // small planet while the project is open, and comes back out when it closes (styles: html[data-gx-dive]).
+  const planets = useDesign() === "planets";
   useLayoutEffect(() => {
     window.scrollTo({ top: 0 });
-  }, []);
+    if (!planets) return;
+    const root = document.documentElement;
+    root.style.setProperty("--gx-zx", from ? `${Math.round(from.x)}px` : "50%");
+    root.style.setProperty("--gx-zy", from ? `${Math.round(from.y)}px` : "40%");
+    root.setAttribute("data-gx-dive", "");
+    return () => root.removeAttribute("data-gx-dive");
+  }, [from, planets]);
 
   // The galaxy map opened over the project (its planet at the top): the project closes, so the map shows every planet
   // instead of staying dived into this one (Yasser, 19 December 2026: "it takes me nowhere, like it freezes").

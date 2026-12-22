@@ -93,8 +93,8 @@ const ICON: Record<string, LucideIcon> = {
 export const toneOf = (key: string, index: number) => (LOOK[key]?.tone ?? index) % 6;
 
 /** A circle in 2D: its planet's colour and the icon of what it is for (drawn only while `data-gx-flat`). */
-export function FlatDisc({ k }: { k: string }) {
-  const Icon = ICON[k];
+export function FlatDisc({ k }: { k?: string }) {
+  const Icon = k ? ICON[k] : undefined;
   return <span className="galaxy-flat">{Icon && <Icon aria-hidden="true" strokeWidth={1.75} />}</span>;
 }
 

@@ -6,6 +6,10 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 const STATIC = process.env.E2E_STATIC === "true";
 
+// Every demo person has already chosen their design, so the first sign-in's question does not open over each test
+// (its own tests start without it: tests/e2e/design.spec.ts).
+const chosen = (design: "dashboard" | "planets") => Array.from({ length: 9 }, (_, i) => ({ name: `p3.design.${i + 1}`, value: design }));
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
@@ -23,7 +27,7 @@ export default defineConfig({
     // today and one in a week, so every test starts with them off (the account menu switch). Their own tests turn them on.
     // A project opens on the view its person last picked (the orbit at first): the tests start as someone who last used
     // the board, the page most of them were written for; the orbit's own tests open ?view=orbit.
-    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "p3.celebrations", value: "off" }, { name: "p3.project-view", value: "board" }] }] },
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "p3.celebrations", value: "off" }, { name: "p3.project-view", value: "board" }, ...chosen("dashboard")] }] },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.CI ? undefined : "chrome" } },

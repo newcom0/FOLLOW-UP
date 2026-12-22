@@ -8,6 +8,8 @@ export const THEME_KEY = "p3.theme";
 export const PALETTE_KEY = "p3.palette";
 /** The colour a full look wears (shared/lib/theme.ts TINTS); none = the look's own. */
 export const TINT_KEY = "p3.tint";
+/** Each person's design, after this their id: "planets" or "dashboard" (shared/lib/design.tsx). */
+export const DESIGN_KEY = "p3.design.";
 /** The signed-in person (shared/lib/session.ts). */
 export const SESSION_KEY = "p3.session";
 /** Set for this browser tab once the sign-in page's intro ring has played (features/auth front-door.tsx). */
@@ -45,6 +47,10 @@ export const BOOT_SCRIPT = `(function () {
     if (ti && /^(orchid|amber|crimson|sky|sand|sea|pink)$/.test(ti)) d.setAttribute("data-tint", ti);
     var p = location.pathname;
     var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
+    // The planets design (app/planets.css), when this person chose it.
+    if (signedIn) {
+      try { if (localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id) === "planets") d.setAttribute("data-design", "planets"); } catch (e) {}
+    }
     // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same
     // address RequireAuth would send to, only about 1.3 MB sooner).
     if (!signedIn && p !== "/login" && p !== "/login/" && p !== "/offline.html") { location.replace("/login?next=" + encodeURIComponent(p)); return; }

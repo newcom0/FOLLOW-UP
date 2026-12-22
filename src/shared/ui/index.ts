@@ -29,6 +29,7 @@ export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";
 export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
 export { GalaxyBackdrop, GalaxySky, type GalaxyItem } from "./galaxy/galaxy-sky";
+export { pickMoon, useGalaxyMoons, useMoonPick, useMoons, useMoonsHomeless, type GalaxyMoon, type MoonSpot, type GalaxyMoons, type MoonCard, type MoonLook, type MoonTone } from "./galaxy/moons";
 export { TunnelSky } from "./galaxy/tunnel-sky";
 export { PageDisc, useGalaxyFlat } from "./galaxy/flat";
 export { PAGE_SIZE, usePaged } from "./use-paged";

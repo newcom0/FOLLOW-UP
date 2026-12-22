@@ -6,6 +6,7 @@ import { activeNavKey, NAV } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { AccountMenu, type ProfileSlot } from "./account-menu";
+import { DesignButton } from "./design-switch";
 import { HistoryButtons } from "./history-buttons";
 
 /**
@@ -71,6 +72,7 @@ export function TopNav({
       </div>
       <div className="pointer-events-auto flex items-center gap-1">
         {!map && <span className="me-2 hidden text-[13px] text-muted lg:block">{today}</span>}
+        <DesignButton />
         {actions}
         <AccountMenu user={user} profile={profile} switches={switches} badge={badge} />
       </div>

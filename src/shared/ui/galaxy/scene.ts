@@ -11,6 +11,7 @@
 
 import * as THREE from "three";
 import { HOLE_FS, HOLE_VS, holeUniforms } from "./black-hole";
+import type { MoonLook } from "./moons";
 import { type Level, LEVELS } from "./pace";
 import { buildGear, LOOK, type Gear } from "./gear";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -52,6 +53,8 @@ export interface SkyView {
   screen: { w: number; h: number };
   /** The camera's distance, when it is set rather than fitted. */
   distance?: number;
+  /** Fit only the planet and its moons (a page that is its moons): its other links may run off the screen. */
+  tight?: boolean;
 }
 
 export interface Sky {
@@ -60,6 +63,11 @@ export interface Sky {
   setView(v: SkyView, animate: boolean): void;
   /** The planet under the pointer or the keyboard: it lights up with its links. -1 for none. */
   setHover(i: number): void;
+  /**
+   * The page's own things as small planets round the planet `owner` (the page on screen), joined to it. Their places
+   * follow the map planets' in onPlace, and a hover index past the map planets is a moon.
+   */
+  setMoons(owner: number, moons: { tone: number; key?: string; look?: MoonLook }[], instant?: boolean): void;
   /** The mouse turns the galaxy: dx, dy in CSS px of a drag (held: the button is still down). */
   turn(dx: number, dy: number, held: boolean): void;
   /** The wheel brings the galaxy nearer (below 0) or sends it further. */
@@ -74,14 +82,14 @@ export interface Sky {
   /** Draws one frame; `still` draws a finished picture with no movement (reduce motion). */
   frame(nowMs: number, still?: boolean): void;
   /**
-   * After each frame: for every map planet, its place on the screen in CSS px: x, y, the planet's
+   * After each frame: for every map planet, then every moon, its place on the screen in CSS px: x, y, the planet's
    * radius, and its distance from the camera when it is shown and in front of it (0 otherwise: nearer planets'
    * buttons go on top). Four numbers per planet.
    */
   onPlace?: (places: Float32Array) => void;
   /**
    * The flat map (Yasser, 19 December 2026: "2D: circles instead of planets, each with an icon of what it is for"): the
-   * planets are not drawn, only the stars, the links and the black hole; their buttons draw the circles.
+   * planets and moons are not drawn, only the stars, the links and the black hole; their buttons draw the circles.
    */
   setFlat(on: boolean): void;
   destroy(): void;
@@ -354,6 +362,56 @@ const grow = (x: number) => {
   return 1 - Math.pow(1 - k, 3);
 };
 
+/**
+ * Where a page's moons sit round its planet: in rows spread over the widest open side (away from the planet it hangs
+ * from and its own child planets), a little towards the camera so they float in front of the map's lines. `avoid`:
+ * the directions (radians) of the planet's links.
+ */
+export function moonPlaces(center: Rgb, avoid: number[], n: number): Rgb[] {
+  // The middle of the widest gap between the links, and how wide it is.
+  let away = -Math.PI / 2;
+  let gap = Math.PI * 2;
+  if (avoid.length) {
+    const d = avoid.map((x) => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)).sort((p, q) => p - q);
+    gap = 0;
+    d.forEach((x, i) => {
+      const next = i + 1 < d.length ? d[i + 1] : d[0] + Math.PI * 2;
+      if (next - x > gap) {
+        gap = next - x;
+        away = x + gap / 2;
+      }
+    });
+  }
+  // Rows of moons, each an arc inside the open side and never across a link (a line of the map): every moon has room
+  // for its name, so nothing overlaps (Yasser: "this is really bad", names on top of each other). The next row goes
+  // further out; only a planet with no links at all gets whole circles.
+  const out: Rgb[] = [];
+  const size = moonSize(n);
+  const spacing = size * 2 + 1.35;
+  let R = 1.5 + size * 2.4;
+  let left = n;
+  for (let row = 0; left > 0 && row < 12; row++) {
+    const full = !avoid.length;
+    const room = full ? Math.PI * 2 * R : Math.max(0, gap - (2 * 1.05) / R) * R;
+    const fit = full ? Math.max(1, Math.floor(room / spacing)) : Math.max(1, Math.floor(room / spacing) + 1);
+    const m = Math.min(left, fit);
+    const step = spacing / R;
+    // A short last row sits in the middle of the open side.
+    for (let j = 0; j < m; j++) {
+      const a = full ? away + (j / m) * Math.PI * 2 + row * 0.35 : away + (j - (m - 1) / 2) * step;
+      out.push([center[0] + Math.cos(a) * R, center[1] + Math.sin(a) * R, center[2] + 0.25]);
+    }
+    left -= m;
+    R += spacing * 0.9;
+  }
+  return out;
+}
+
+/** A moon's size: big while there are few, smaller when there are many (so they still fit round their planet). */
+export function moonSize(n: number) {
+  return n <= 8 ? 0.34 : n <= 16 ? 0.26 : 0.2;
+}
+
 interface Planet {
   node: number;
   depth: number;
@@ -619,9 +677,29 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
   let cssW = 1;
   let cssH = 1;
   let hover = -1;
-  const places = new Float32Array(opts.nodes.length * 4);
+  let places = new Float32Array(opts.nodes.length * 4);
 
-  /** Colours a planet's surface by its kind from the palette . */
+  // The page's moons (setMoons): small planets round the page's planet, each joined to it.
+  type Moon = { tilt: THREE.Group; body: THREE.Mesh; mat: THREE.ShaderMaterial; atmo: THREE.ShaderMaterial; shell: THREE.Mesh; link: THREE.Mesh; linkMat: THREE.ShaderMaterial; kind: number; tone: number; r: number; at: number; vis: number; look: MoonLook };
+  let moons: Moon[] = [];
+  let moonOwner = -1;
+  // The moons' keys last time: a new one (a chat or a team just made) grows in where it appears, the others stay.
+  let moonKeys = new Set<string>();
+  let moonPos: Rgb[] = [];
+  // Rocky worlds, coloured by their tone, each with its own seas and land: at a moon's size the gas giants' bands look
+  // like sweets and the ice worlds turn white.
+  const MOON_KIND = [1, 1, 1, 1, 1, 1];
+  const dropMoons = () => {
+    moons.forEach((m) => {
+      map.remove(m.tilt);
+      map.remove(m.link);
+      m.mat.dispose();
+      m.atmo.dispose();
+      m.linkMat.dispose();
+    });
+    moons = [];
+  };
+  /** Colours a planet's surface by its kind from the palette (the map planets and the moons alike). */
   const paint = (u: Record<string, THREE.IUniform>, kind: number, k: number) => {
     if (!colors) return;
     const P = colors.planets;
@@ -643,6 +721,25 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     }
     u.uAtmo.value.copy(v3(mixRgb(mixRgb(base, colors.flameA, 0.5), WHITE, colors.light ? 0 : 0.2)));
   };
+  const paintMoon = (m: Moon) => {
+    if (!colors) return;
+    // A moon wears its tone's colour (its state, its kind of chat): deep seas, lighter land and pale clouds of it.
+    const P = colors.planets;
+    const base = P[m.tone % P.length];
+    const u = m.mat.uniforms;
+    u.uA.value.copy(v3(mixRgb(base, [0.02, 0.02, 0.08], 0.45)));
+    u.uB.value.copy(v3(mixRgb(base, WHITE, 0.18)));
+    u.uC.value.copy(v3(mixRgb(base, WHITE, 0.55)));
+    u.uAtmo.value.copy(v3(mixRgb(base, WHITE, colors.light ? 0.1 : 0.35)));
+    const add = colors.light ? THREE.NormalBlending : THREE.AdditiveBlending;
+    m.atmo.blending = add;
+    m.atmo.needsUpdate = true;
+    m.linkMat.uniforms.uCol.value.copy(v3(colors.light ? colors.rim : mixRgb(colors.flameA, WHITE, 0.4)));
+    m.linkMat.uniforms.uCol2.value.copy(v3(colors.light ? colors.mid : colors.rim));
+    m.linkMat.blending = add;
+    m.linkMat.needsUpdate = true;
+  };
+
   // The camera: where it looks (a point), how far it stands, and where that point sits on the screen.
   type Cam = { f: Rgb; d: number; sx: number; sy: number; a: number; focus: number; whole: boolean };
   let cam: Cam = { f: [0, 0, 0], d: 14, sx: 0, sy: 0, a: Math.PI / 2, focus: 0, whole: true };
@@ -688,9 +785,13 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     // Upright: the planet it hangs from straight above it.
     const a = v.whole || parent == null ? Math.PI / 2 : Math.atan2(pos[parent][1] - F[1], pos[parent][0] - F[0]);
     // Aimed between the planet and the middle of its links, closer to the planet.
-    const pts: Rgb[] = show.map((i) => pos[i]);
+    const withMoons = !v.whole && moonOwner === v.focus && moonPos.length > 0;
+    // A page shown as its small planets keeps the big sun (the platform) in the picture above it, not a small mark at the
+    // edge (Yasser, 21 December 2026: "here should be the main follow-up planet up there, not this small one").
+    const sunToo: Rgb[] = v.focus !== 0 && pos[0] ? [pos[0]] : [];
+    const pts: Rgb[] = v.tight && withMoons ? [...sunToo, F, ...moonPos] : [...show.map((i) => pos[i]), ...(withMoons ? moonPos : [])];
     const mid = pts.reduce<Rgb>((m, p) => [m[0] + p[0], m[1] + p[1], m[2] + p[2]], [0, 0, 0]).map((x) => x / pts.length) as Rgb;
-    const target: Rgb = v.whole ? [0, 0, 0] : [F[0] * 0.55 + mid[0] * 0.45, F[1] * 0.55 + mid[1] * 0.45, F[2] * 0.55 + mid[2] * 0.45];
+    const target: Rgb = v.whole ? [0, 0, 0] : v.tight && withMoons ? mid : [F[0] * 0.55 + mid[0] * 0.45, F[1] * 0.55 + mid[1] * 0.45, F[2] * 0.55 + mid[2] * 0.45];
     const ux = Math.cos(a), uy = Math.sin(a), rx = uy, ry = -ux;
     let across = 0, along = 0;
     for (const p of pts) {
@@ -698,11 +799,17 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       across = Math.max(across, Math.abs(dx * rx + dy * ry) + 0.9);
       along = Math.max(along, Math.abs(dx * ux + dy * uy) + 0.9);
     }
+    // A page with one or two moons still shows them as small planets round their planet, not a close-up.
+    if (v.tight && withMoons) {
+      across = Math.max(across, 4.2);
+      along = Math.max(along, 3.2);
+    }
     const tan = Math.tan((22.5 * Math.PI) / 180);
     const H = v.screen.h;
     const halfW = Math.max(60, v.area.w / 2 - 40);
     const halfH = Math.max(60, v.area.h / 2 - 50);
-    const d = v.distance ?? Math.min(32, Math.max(4.5, (across * H) / (2 * tan * halfW), (along * H) / (2 * tan * halfH)));
+    // The open map may stand further back (a phone held up); a page keeps its planets near, their names apart.
+    const d = v.distance ?? Math.min(v.whole ? 32 : 24, Math.max(4.5, (across * H) / (2 * tan * halfW), (along * H) / (2 * tan * halfH)));
     return {
       f: target,
       d,
@@ -775,6 +882,107 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         l.mat.blending = add;
         l.mat.needsUpdate = true;
       });
+      moons.forEach(paintMoon);
+    },
+    setMoons(owner, list, instant) {
+      if (owner < 0 || owner >= planets.length || list.length === 0) {
+        dropMoons();
+        moonOwner = -1;
+        moonKeys = new Set();
+        moonPos = [];
+        places = new Float32Array(planets.length * 4);
+        return;
+      }
+      // The same moons as before (the list refreshed): only their colours change.
+      if (owner === moonOwner && list.length === moons.length && list.every((x, j) => moons[j].look === (x.look ?? "planet") && [...moonKeys][j] === (x.key ?? String(j)))) {
+        list.forEach((x, j) => {
+          if (moons[j].tone !== x.tone) {
+            moons[j].tone = x.tone;
+            paintMoon(moons[j]);
+          }
+        });
+        return;
+      }
+      const again = owner === moonOwner;
+      const before = again ? moonKeys : new Set<string>();
+      moonKeys = new Set(list.map((x, j) => x.key ?? String(j)));
+      dropMoons();
+      moonOwner = owner;
+      const F = mapPos[owner];
+      const par = opts.nodes[owner].parent;
+      const linked = [...(par != null ? [par] : []), ...opts.nodes.flatMap((nd, i) => (nd.parent === owner ? [i] : []))];
+      moonPos = moonPlaces(
+        F,
+        linked.map((i) => Math.atan2(mapPos[i][1] - F[1], mapPos[i][0] - F[0])),
+        list.length,
+      );
+      const now = performance.now();
+      list.forEach((x, j) => {
+        const kind = MOON_KIND[x.tone % MOON_KIND.length];
+        const look: MoonLook = x.look ?? "planet";
+        const r = moonSize(list.length);
+        const tilt = new THREE.Group();
+        tilt.position.set(...moonPos[j]);
+        tilt.rotation.set((rand() - 0.5) * 0.5, 0, (rand() - 0.5) * 0.7);
+        map.add(tilt);
+        const mat = new THREE.ShaderMaterial({
+          vertexShader: SPHERE_VS,
+          fragmentShader: PLANET_FS,
+          uniforms: {
+            uA: { value: new THREE.Vector3() },
+            uB: { value: new THREE.Vector3() },
+            uC: { value: new THREE.Vector3() },
+            uAtmo: { value: new THREE.Vector3() },
+            uKind: { value: kind },
+            uSeed: { value: ((j * 0.618 + owner * 0.31) % 1) },
+            uSun: sunPos,
+            uTime: time,
+            uPaper: paper,
+            uHi: { value: 0 },
+            uAmb: { value: 0.32 },
+          },
+        });
+        const body = new THREE.Mesh(sphere, mat);
+        body.scale.setScalar(r);
+        // A person's picture has no rocky world: the page draws it.
+        body.visible = look === "planet";
+        tilt.add(body);
+        const atmo = new THREE.ShaderMaterial({
+          vertexShader: SPHERE_VS,
+          fragmentShader: ATMO_FS,
+          uniforms: { uAtmo: mat.uniforms.uAtmo, uSun: sunPos, uHi: mat.uniforms.uHi, uPaper: paper },
+          transparent: true,
+          depthWrite: false,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+        });
+        const shell = new THREE.Mesh(sphere, atmo);
+        shell.scale.setScalar(r * 1.18);
+        shell.visible = look === "planet";
+        tilt.add(shell);
+        const linkMat = new THREE.ShaderMaterial({
+          vertexShader: LINK_VS,
+          fragmentShader: LINK_FS,
+          uniforms: { uCol: { value: new THREE.Vector3() }, uCol2: { value: new THREE.Vector3() }, uHi: { value: 0 }, uTime: time, uSeed: { value: (j * 0.37) % 1 }, uShow: { value: 0 } },
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const A = new THREE.Vector3(...F);
+        const B = new THREE.Vector3(...moonPos[j]);
+        const link = new THREE.Mesh(tube, linkMat);
+        link.position.copy(A).add(B).multiplyScalar(0.5);
+        link.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+        link.scale.set(0.01, A.distanceTo(B), 0.01);
+        link.renderOrder = 1;
+        map.add(link);
+        // They come in one after another (at once when only the list changed).
+        const fresh = again && !before.has(x.key ?? String(j));
+        const m: Moon = { tilt, body, mat, atmo, shell, link, linkMat, kind, tone: x.tone, r, look, at: instant ? now - 5000 : fresh ? now + 150 : again ? now - 5000 : now + 500 + j * 70, vis: instant || (again && !fresh) ? 1 : 0 };
+        paintMoon(m);
+        moons.push(m);
+      });
+      places = new Float32Array((planets.length + moons.length) * 4);
     },
     setView(v, animate) {
       const to = fit(v);
@@ -940,6 +1148,23 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
         l.mesh.scale.x = l.mesh.scale.z = 0.012 + 0.012 * hi;
       });
 
+      // The moons: shown round their planet while its page is open (not on the whole map).
+      const moonsOn = !whole && focus === moonOwner && planets[moonOwner]?.vis > 0.5;
+      moons.forEach((m, j) => {
+        m.vis += ((moonsOn ? 1 : 0) - m.vis) * (still ? 1 : 0.1);
+        const come = still ? 1 : grow((nowMs - m.at) / 700);
+        const hi = hover === planets.length + j ? 1 : 0;
+        m.mat.uniforms.uHi.value += (hi - m.mat.uniforms.uHi.value) * (still ? 1 : 0.15);
+        // The one under the mouse grows and turns faster (it answers before you press it).
+        const sc = Math.max(0.001, come * grow(m.vis)) * (1 + 0.32 * m.mat.uniforms.uHi.value);
+        m.tilt.scale.setScalar(sc);
+        m.tilt.visible = sc > 0.01 && !flat;
+        m.body.rotation.y = t * (0.08 + (j % 5) * 0.02 + m.mat.uniforms.uHi.value * 0.25);
+        m.linkMat.uniforms.uShow.value = (still ? 1 : grow((nowMs - m.at - 150) / 600)) * m.vis;
+        m.linkMat.uniforms.uHi.value = hi;
+        m.link.visible = m.linkMat.uniforms.uShow.value > 0.01;
+      });
+
       if (colors.light || level.bloom === "none") renderer.render(scene, camera);
       else composer.render();
 
@@ -955,6 +1180,17 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
           places[k * 4 + 2] = ((p.r * p.tilt.scale.x * e[5]) / Math.max(w, 0.1)) * (cssH / 2);
           places[k * 4 + 3] = w > 0.1 && p.vis > 0.5 ? w : 0;
         });
+        moons.forEach((m, j) => {
+          const k = planets.length + j;
+          m.tilt.getWorldPosition(tmp);
+          tmp2.copy(tmp).applyMatrix4(camera.matrixWorldInverse);
+          const w = -tmp2.z;
+          tmp.project(camera);
+          places[k * 4] = (tmp.x * 0.5 + 0.5) * cssW;
+          places[k * 4 + 1] = (1 - (tmp.y * 0.5 + 0.5)) * cssH;
+          places[k * 4 + 2] = ((m.r * m.tilt.scale.x * e[5]) / Math.max(w, 0.1)) * (cssH / 2);
+          places[k * 4 + 3] = w > 0.1 && m.vis > 0.5 ? w : 0;
+        });
         sky.onPlace(places);
       }
     },
@@ -965,6 +1201,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       if (!on) planets.forEach((p) => p.tilt.children.forEach((c) => (c.visible = true)));
     },
     destroy() {
+      dropMoons();
       disposables.forEach((d) => d.dispose());
       composer.dispose();
       renderer.dispose();

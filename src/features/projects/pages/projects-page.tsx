@@ -39,7 +39,7 @@ export function ProjectsPage({
    * orbit, given through app/. `from` is where its card was on the screen, for the zoom.
    */
   open?: (id: number, from: PressSpot | undefined, close: () => void) => React.ReactNode;
-} = {}) {
+}) {
   const { tr, num } = useFmt();
   const [show, setShow] = useQueryParam<Show>("show", "", SHOWS);
   const completedView = show === "done";

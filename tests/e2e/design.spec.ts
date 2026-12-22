@@ -1,0 +1,96 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// The two designs of the signed-in site (shared/lib/design.tsx): the question at the first sign-in, the button that
+// changes it, and that the choice stays with the person. The other tests start as people who already chose.
+test.use({ storageState: { cookies: [], origins: [] } });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("p3.celebrations", "off"));
+});
+
+const html = (page: Page) => page.locator("html");
+const question = (page: Page) => page.getByRole("dialog", { name: "كيف تحب أن ترى المنصة؟" });
+
+async function firstSignIn(page: Page, name: RegExp) {
+  await page.goto("/login");
+  await page.getByRole("button", { name }).click();
+  await expect(question(page)).toBeVisible({ timeout: 30_000 });
+}
+
+async function openAccount(page: Page) {
+  await page.getByRole("button", { name: /^حسابي/ }).click();
+}
+
+test("the first sign-in asks for the design, says where to change it, and is not asked again", async ({ page }) => {
+  await firstSignIn(page, /سارة علي/);
+  await expect(question(page)).toContainText("يمكنك تغييره في أي وقت من الإعدادات");
+  await question(page).getByRole("button", { name: /الكواكب/ }).click();
+  await expect(question(page)).toBeHidden();
+  await expect(html(page)).toHaveAttribute("data-design", "planets");
+
+  // Before the first paint too, after a reload; and nobody is asked twice.
+  await page.reload();
+  await expect(html(page)).toHaveAttribute("data-design", "planets");
+  await expect(page.locator(".galaxy-panel[data-stage]")).toBeAttached();
+  await expect(question(page)).toBeHidden();
+});
+
+test("closing the question keeps the dashboard", async ({ page }) => {
+  await firstSignIn(page, /سارة علي/);
+  await page.keyboard.press("Escape");
+  await expect(question(page)).toBeHidden();
+  await expect(html(page)).not.toHaveAttribute("data-design", "planets");
+  await page.reload();
+  await expect(page.locator(".galaxy-panel[data-menu]")).toBeAttached();
+  await expect(question(page)).toBeHidden();
+});
+
+test("the account menu changes the design on every screen, and the page stays open", async ({ page }) => {
+  await firstSignIn(page, /أحمد كريم/);
+  await question(page).getByRole("button", { name: /لوحة التحكم/ }).click();
+  await page.goto("/teams");
+  await expect(page.getByRole("heading", { level: 1, name: "الفرق" })).toBeVisible();
+  await openAccount(page);
+  await page.getByRole("menuitemradio", { name: "الكواكب" }).click();
+  await expect(html(page)).toHaveAttribute("data-design", "planets");
+  await expect(page).toHaveURL(/\/teams$/);
+  await expect(page.locator(".galaxy-panel[data-stage]")).toBeAttached();
+  await expect(page.locator(".galaxy-panel[data-menu]")).toHaveCount(0);
+});
+
+test("the button in the top bar goes to the planets and back", async ({ page, isMobile }) => {
+  test.skip(isMobile, "On a phone the switch is in the account menu.");
+  await firstSignIn(page, /أحمد كريم/);
+  await question(page).getByRole("button", { name: /لوحة التحكم/ }).click();
+  await page.goto("/my-tasks");
+  await page.getByRole("button", { name: "غيّر التصميم إلى الكواكب" }).click();
+  await expect(html(page)).toHaveAttribute("data-design", "planets");
+  await page.getByRole("button", { name: "غيّر التصميم إلى لوحة التحكم" }).click();
+  await expect(html(page)).not.toHaveAttribute("data-design", "planets");
+  await expect(page.locator(".galaxy-panel[data-menu]")).toBeAttached();
+});
+
+test("two people on one browser each keep their own design", async ({ page }) => {
+  await firstSignIn(page, /سارة علي/);
+  await question(page).getByRole("button", { name: /الكواكب/ }).click();
+  await openAccount(page);
+  await page.getByRole("menuitem", { name: /تسجيل الخروج/ }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await firstSignIn(page, /أحمد كريم/);
+  await expect(html(page)).not.toHaveAttribute("data-design", "planets");
+});
+
+// Every page of the planets design, for the person who has the most of them: it opens, nothing goes past the sides, and
+// nothing breaks.
+test("every page opens in the planets design", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await firstSignIn(page, /هدى ناصر/);
+  await question(page).getByRole("button", { name: /الكواكب/ }).click();
+  for (const path of ["/", "/teams", "/ratings", "/monitoring", "/requests", "/dashboard", "/performance", "/quick-actions", "/announcements", "/chat", "/projects/1"]) {
+    await page.goto(path);
+    await expect(page.locator(".galaxy-panel[data-stage] h1").first(), path).toBeAttached({ timeout: 20_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
+});

@@ -24,7 +24,7 @@ import { registerProjectsLoader } from "@/shared/lib/managed-projects";
 import { LiveSocket } from "@/shared/lib/socket";
 import { BrowserOnly, Later } from "@/shared/lib/started";
 import { InstallHint } from "@/shared/pwa";
-import { AppFrame, SiteMenu } from "@/shared/shell";
+import { AfterDesignChoice, AppFrame, SiteMenu } from "@/shared/shell";
 
 // A department manager's projects, so a person's name opens their page anywhere on the site (shared/lib/managed-projects.ts).
 registerProjectsLoader(() => projectsApi.projects());
@@ -40,7 +40,10 @@ export default function SignedInLayout({ children }: { children: React.ReactNode
         <Later>
           <LiveSocket />
           <LiveAlerts />
-          <LiveCelebrations />
+          {/* Never on top of the first sign-in's question. */}
+          <AfterDesignChoice>
+            <LiveCelebrations />
+          </AfterDesignChoice>
         </Later>
         <AppFrame
           search={<QuickSearch />}

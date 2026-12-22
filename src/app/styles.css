@@ -1840,7 +1840,7 @@ html.gx-turning * {
 /* ── The pages' frame (shared/shell/app-frame.tsx, side-menu.tsx; 22 December 2026) ──────────────────────────────
    Every page has the same places: the menu on the start side, the search and the account on top, the page in the rest.
    Behind it a still night (.page-night): nothing moves and nothing is drawn while a person works. */
-.galaxy-panel {
+:where(html:not([data-design="planets"])) .galaxy-panel {
   --menu-w: 15.5rem;
   margin-inline-start: var(--menu-w);
 }
@@ -1859,7 +1859,7 @@ html.gx-turning * {
     --menu-w: 0rem;
   }
   /* Room for the bar along the bottom. */
-  .galaxy-panel > main {
+  :where(html:not([data-design="planets"])) .galaxy-panel > main {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
@@ -1921,7 +1921,7 @@ html:has(.galaxy-panel[data-menu="none"]) .save-bar {
   }
 }
 /* The sky of the map fades in and out over it. */
-.galaxy-canvas {
+:where(html:not([data-design="planets"])) .galaxy-canvas {
   position: fixed;
   inset: 0;
   z-index: -10;
@@ -1931,7 +1931,7 @@ html:has(.galaxy-panel[data-menu="none"]) .save-bar {
   visibility: hidden;
   transition: opacity 0.45s ease, visibility 0s 0.45s;
 }
-html[data-galaxy-map="open"] .galaxy-canvas {
+html:where(:not([data-design="planets"]))[data-galaxy-map="open"] .galaxy-canvas {
   opacity: 1;
   visibility: visible;
   transition: opacity 0.45s ease;
@@ -1941,7 +1941,7 @@ html[data-galaxy-map="open"] .galaxy-canvas {
 }
 
 /* A page comes in: once, quick, and only when you move to another part of the site. */
-.page-in {
+:where(html:not([data-design="planets"])) .page-in {
   animation: page-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 @keyframes page-in {
@@ -1951,10 +1951,10 @@ html[data-galaxy-map="open"] .galaxy-canvas {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page-in {
+  :where(html:not([data-design="planets"])) .page-in {
     animation: none;
   }
-  .galaxy-canvas {
+  :where(html:not([data-design="planets"])) .galaxy-canvas {
     transition: none;
   }
 }
@@ -2061,7 +2061,7 @@ html[data-galaxy-map="open"] .galaxy-canvas {
   display: flex;
   background: var(--card);
 }
-.dash-fact {
+:where(html:not([data-design="planets"])) .dash-fact {
   display: flex;
   inline-size: 100%;
   flex-direction: column;
@@ -2069,18 +2069,18 @@ html[data-galaxy-map="open"] .galaxy-canvas {
   padding: 1rem 1.25rem;
   transition: background-color 0.15s ease;
 }
-.dash-fact:hover {
+:where(html:not([data-design="planets"])) .dash-fact:hover {
   background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
-.dash-fact:focus-visible {
+:where(html:not([data-design="planets"])) .dash-fact:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-.dash-fact-label {
+:where(html:not([data-design="planets"])) .dash-fact-label {
   font-size: 13px;
   color: var(--muted);
 }
-.dash-fact-value {
+:where(html:not([data-design="planets"])) .dash-fact-value {
   font-size: 1.85rem;
   font-weight: 600;
   line-height: 1.15;
@@ -2088,7 +2088,7 @@ html[data-galaxy-map="open"] .galaxy-canvas {
 .dash-fact.is-bad .dash-fact-value {
   color: var(--danger);
 }
-.dash-fact-note {
+:where(html:not([data-design="planets"])) .dash-fact-note {
   font-size: 12px;
   color: var(--faint);
 }
@@ -2107,7 +2107,7 @@ html[data-galaxy-map="open"] .galaxy-canvas {
     border-end-start-radius: 0;
     border-start-end-radius: 13px;
   }
-  .dash-fact {
+  :where(html:not([data-design="planets"])) .dash-fact {
     justify-content: center;
   }
 }
@@ -2304,10 +2304,10 @@ html[data-gx-flat] .gx-disc:not([data-sun], .is-plain) {
 
 /* The phone's bar. */
 /* An open chat needs the whole screen: its message box is where the bar would be. */
-html:has(.chat-page[data-open]) .phone-bar {
+html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .phone-bar {
   display: none;
 }
-html:has(.chat-page[data-open]) .galaxy-panel > main {
+html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-panel > main {
   padding-bottom: 0.75rem;
 }
 .phone-bar {
@@ -2372,7 +2372,7 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
     0 0 0 1px color-mix(in srgb, var(--brand-c) 60%, transparent),
     0 0 30px -2px color-mix(in srgb, var(--brand-b) 90%, transparent);
 }
-.galaxy-where {
+:where(html:not([data-design="planets"])) .galaxy-where {
   background: color-mix(in srgb, var(--card) 72%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 35%, transparent);
 }
@@ -2410,16 +2410,16 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
 /* The chat fills the screen under the top controls, its message box on screen, and
    the page itself never scrolls (TSK-1138), whatever shows above the chat (the alerts offer, a notice): the frame is
    one screen tall and the chat takes what is left of it. */
-.galaxy-panel:has(.chat-page) {
+:where(html:not([data-design="planets"])) .galaxy-panel:has(.chat-page) {
   height: 100dvh;
 }
-.galaxy-panel .chat-page {
+:where(html:not([data-design="planets"])) .galaxy-panel .chat-page {
   flex: 1 1 0;
   height: auto;
   min-height: 22rem;
 }
 @media (min-width: 768px) {
-  .galaxy-panel:has(.chat-page) > main {
+  :where(html:not([data-design="planets"])) .galaxy-panel:has(.chat-page) > main {
     padding-bottom: 1.25rem;
   }
 }
@@ -2441,13 +2441,13 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
   --hud-faint: color-mix(in srgb, var(--brand-c) 16%, transparent);
 }
 /* The cards: solid, one quiet edge. :where() keeps this from beating any card's own classes. */
-:where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
+:where(html:not([data-design="planets"])) :where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
   border-radius: 14px;
 }
 
 /* A readout (shared/ui Stat): its name in small spaced letters, a light big number, a hairline over it lit at its
    start. Pressed (its filter on): the line lights all the way. Something wrong: the number glows red. */
-.gx-stat {
+:where(html:not([data-design="planets"])) .gx-stat {
   position: relative;
   overflow: hidden;
   padding: 0.95rem 1.1rem;
@@ -2456,10 +2456,10 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
   background: var(--card);
   transition: border-color 0.15s ease;
 }
-.gx-stat:is(.is-live:hover, .is-on) {
+:where(html:not([data-design="planets"])) .gx-stat:is(.is-live:hover, .is-on) {
   border-color: var(--accent);
 }
-.gx-stat-label {
+:where(html:not([data-design="planets"])) .gx-stat-label {
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
@@ -2467,7 +2467,7 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
 .gx-stat.is-live:hover .gx-stat-label {
   color: var(--text);
 }
-.gx-stat-value {
+:where(html:not([data-design="planets"])) .gx-stat-value {
   font-size: 1.85rem;
   line-height: 1.15;
   font-weight: 600;
@@ -2616,7 +2616,7 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
 }
 
 /* A page's tools in one capsule (instead of loose buttons). */
-.gx-tools {
+:where(html:not([data-design="planets"])) .gx-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2677,7 +2677,7 @@ html:has(.chat-page[data-open]) .galaxy-panel > main {
   }
 }
 /* Every page's own title inside a planet reads like the project's: large and faintly lit. */
-.galaxy-panel main h1:not(.sr-only) {
+:where(html:not([data-design="planets"])) .galaxy-panel main h1:not(.sr-only) {
   font-size: clamp(1.5rem, 2vw, 2rem);
   line-height: 1.4;
   font-weight: 650;
@@ -6675,4 +6675,42 @@ a[data-href] {
   .sel-menu {
     animation: none;
   }
+}
+
+/* The question at the first sign-in: which design (shared/shell/design-choice.tsx). */
+.design-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.design-card:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.design-picture {
+  display: block;
+  inline-size: 100%;
+  border-radius: 11px;
+  background: var(--bg);
+}
+.design-picture .dp-line {
+  fill: none;
+  stroke: var(--line-strong);
+  opacity: 0.55;
+}
+.design-picture .dp-sun,
+.design-picture .dp-on {
+  fill: var(--accent);
+}
+.design-picture .dp-card {
+  fill: var(--chip);
+}
+.design-picture .dp-ink {
+  fill: var(--muted);
+  opacity: 0.45;
 }
