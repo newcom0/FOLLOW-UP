@@ -209,10 +209,13 @@ export type AuditAction =
   | "sessions_ended"
   | "users_imported"
   | "rating_changed"
-  | "rating_deleted";
+  | "rating_deleted"
+  | "report_archived"
+  | "report_archive_deleted"
+  | "report_archive_restored";
 
 /** The part of the platform an action is about (the audit log shows it as a small label and filters by it). */
-export type AuditKind = "account" | "team" | "settings" | "signin" | "project" | "announcement" | "review";
+export type AuditKind = "account" | "team" | "settings" | "signin" | "project" | "announcement" | "review" | "report";
 
 /** One line of the audit log: who did what, to what, what changed, when, and from where. Nobody can change or remove it. */
 export interface AuditEntry {
@@ -220,7 +223,7 @@ export interface AuditEntry {
   /** Who did it. None for a failed sign-in (nobody is signed in yet). */
   actor_id?: number;
   action: AuditAction;
-  target: { type: "user" | "team" | "settings" | "project" | "sprint" | "template" | "announcement" | "criteria" | "review" | "login" | "import"; id?: number; label: string };
+  target: { type: "user" | "team" | "settings" | "project" | "sprint" | "template" | "announcement" | "criteria" | "review" | "login" | "import" | "report_archive"; id?: number; label: string };
   /** What data changed: field, old and new value as text. */
   changes?: { field: string; from?: string; to?: string }[];
   at: string;

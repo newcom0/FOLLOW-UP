@@ -30,6 +30,9 @@ export const ACTION_WORDS: Record<AuditAction, { ar: string; en: string }> = {
   users_imported: { ar: "استورد حسابات", en: "imported accounts" },
   rating_changed: { ar: "عدّل تقييماً سريعاً كتبه غيره", en: "changed someone else's quick rating" },
   rating_deleted: { ar: "حذف تقييماً سريعاً", en: "removed a quick rating" },
+  report_archived: { ar: "أضاف تقريراً إلى الأرشيف", en: "added a report to the archive" },
+  report_archive_deleted: { ar: "حذف تقريراً من الأرشيف", en: "deleted a report from the archive" },
+  report_archive_restored: { ar: "أعاد تقريراً محذوفاً إلى الأرشيف", en: "restored a report to the archive" },
 };
 
 /** The kind of an action: the part of the platform it is about. The admin page shows it as a small coloured label. */
@@ -59,6 +62,9 @@ export const ACTION_KIND: Record<AuditAction, AuditKind> = {
   users_imported: "account",
   rating_changed: "review",
   rating_deleted: "review",
+  report_archived: "report",
+  report_archive_deleted: "report",
+  report_archive_restored: "report",
 };
 
 /** Each kind in words, with its colour family (sign-in trouble is the red one). */
@@ -70,7 +76,20 @@ export const KIND_WORDS: Record<AuditKind, { ar: string; en: string; tone: Statu
   project: { ar: "مشروع", en: "Project", tone: "progress" },
   announcement: { ar: "إعلان", en: "Announcement", tone: "review" },
   review: { ar: "تقييم", en: "Review", tone: "done" },
+  report: { ar: "تقرير", en: "Report", tone: "progress" },
 };
+
+/**
+ * An action in words. The server may write an action this version of the site doesn't know yet (it is updated on its
+ * own): that line still shows, with the action's key, instead of breaking the page. Read the words of a line that came
+ * from the server only through here and kindWords, never straight from the lists above.
+ */
+export const actionWords = (action: string): { ar: string; en: string } =>
+  ACTION_WORDS[action as AuditAction] ?? { ar: `عملية أخرى (${action})`, en: `other action (${action})` };
+
+/** An action's kind in words, with its colour; "Other" for an action this version of the site doesn't know. */
+export const kindWords = (action: string): { ar: string; en: string; tone: StatusTone } =>
+  KIND_WORDS[ACTION_KIND[action as AuditAction]] ?? { ar: "أخرى", en: "Other", tone: "new" };
 
 /**
  * Where an audit line's subject opens (the admin overview and the audit log link it): its own page, or the admin tab
@@ -95,6 +114,8 @@ export function targetHref(target: { type: string; id?: number }): string | unde
       return "/admin?tab=settings";
     case "import":
       return "/admin/import";
+    case "report_archive":
+      return "/reports";
     default:
       return undefined;
   }

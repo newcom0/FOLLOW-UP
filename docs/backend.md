@@ -1518,8 +1518,8 @@ downloads the PDF, like an attachment's `url` (same storage, same sign-in or sig
   is enough) **deletes for good** every report whose `deleted_at` is 30 days ago or more, **with its file**. Until then
   the file still opens from the deleted reports. The site shows the days left as `deleted_at` + 30 days − now, rounded
   up; nothing else is needed from the server.
-- Optional, later: an audit line for adding, deleting and restoring (`report_archived`, `report_deleted`,
-  `report_restored`).
+- **Audit lines** (22 December 2026, the server already writes them): `report_archived` (with the change `format`),
+  `report_archive_deleted` and `report_archive_restored`, with the target `{type: "report_archive", id, label: title}`.
 
 ## 13. Performance
 
@@ -1665,11 +1665,15 @@ users can't hide it); keep it in its own table, append only: the database user t
 on it, never `UPDATE` or `DELETE`, and the new columns are written once with the line, never filled in later.
 
 - **Filters:** `kind` is the part of the platform (`account`, `team`, `settings`, `signin`, `project`, `announcement`,
-  `review`: `ACTION_KIND` in `src/features/admin/audit-words.ts`). `ip` is exact (`192.0.2.14`), or a prefix when it ends
+  `review`, `report`: `ACTION_KIND` in `src/features/admin/audit-words.ts`). `ip` is exact (`192.0.2.14`), or a prefix when it ends
   with `.`, `:` or `*` (`192.0.2.`); without such an ending it matches whole parts only (`192.0.2` matches `192.0.2.14`,
   `192.0.2.1` does not): `ipMatches` in `src/features/admin/audit-detail.ts`. `q` searches the person's name (both
   languages) and email, the action in words, the subject's label, what changed (field, old, new) and the IP, ignoring
   case and Arabic letter forms.
+- **New actions:** the site shows an action it has no words for as "other action (its key)", kind "Other" (22 December
+  2026), so a new one never breaks the page. **Return every line**: don't hide or delete lines the site may not know.
+  Tell the front end about a new action, so it gets its words and its kind. The three report archive actions have the
+  kind `report`.
 - **Where it came from (written by the server on every line, from the request itself, never from the body):**
   - `ip`: the real client address. Behind Cloudflare that is the **`CF-Connecting-IP`** header; trust it (and
     `X-Forwarded-For`) **only when the request comes from Cloudflare's or our own proxy's addresses**, else use the
