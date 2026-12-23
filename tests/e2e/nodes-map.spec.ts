@@ -1,0 +1,357 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+// The Nodes design is one page (Yasser, 23 December 2026: "no pages or dashboard in this design… if I press the projects
+// node it should create a line to new nodes, the projects… if I want to make a new project it shows a small window near
+// the node… all nodes here, when I press one it creates the nodes connected to it").
+test.use({ storageState: { cookies: [], origins: [] } });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("p3.celebrations", "off");
+    for (let id = 1; id < 12; id++) if (!localStorage.getItem(`p3.design.${id}`)) localStorage.setItem(`p3.design.${id}`, "nodes");
+  });
+});
+
+const map = (page: Page) => page.locator(".nd-map");
+/** A node in sight: the open one, what it holds, or one on the way back (not the small dots). */
+const node = (page: Page, key: string) => page.locator(`.nd-node:not([data-role="dot"]) > [data-node="${key}"]`);
+const hub = (page: Page) => page.locator('.nd-node[data-role="hub"] > .nd-circle');
+
+async function signIn(page: Page, name: RegExp) {
+  await page.goto("/login");
+  await page.getByRole("button", { name }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-galaxy-map", "open", { timeout: 30_000 });
+  await arrived(page);
+}
+
+/** The camera is there, and what the open node holds has shot out. */
+async function arrived(page: Page) {
+  await expect(page.locator('.nd-node[data-role="leaf"]:not([data-out])')).toHaveCount(0);
+  // Still for twelve frames, not only between two looks: a busy computer draws few of them.
+  await page.locator(".nd-world").evaluate(
+    (el) =>
+      new Promise<void>((done) => {
+        let last = "", still = 0;
+        const look = () => {
+          const now = (el as HTMLElement).style.transform;
+          still = now === last ? still + 1 : 0;
+          last = now;
+          if (still >= 12) done();
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+}
+const middleOf = async (el: Locator) => {
+  const b = (await el.boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+/** Presses a node where it is, like a person: at home it never stands quite still, and Playwright's click() waits for that. */
+async function press(page: Page, key: string) {
+  await expect(node(page, key)).toBeVisible();
+  await arrived(page);
+  const at = await middleOf(node(page, key));
+  await page.mouse.click(at.x, at.y);
+}
+
+/** The circles in sight: none on another, none cut by the side of the screen. */
+async function apart(page: Page) {
+  const discs = await page
+    .locator('.nd-node:is([data-role="hub"], [data-role="leaf"]) > .nd-circle > .nd-disc')
+    .evaluateAll((all) => all.map((x) => x.getBoundingClientRect()).map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 })));
+  const width = page.viewportSize()!.width;
+  discs.forEach((a, i) => {
+    expect(a.x - a.r).toBeGreaterThanOrEqual(-1);
+    expect(a.x + a.r).toBeLessThanOrEqual(width + 1);
+    discs.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r));
+  });
+  return discs.length;
+}
+
+test("a project grows its tracks, a track its tasks, a task its sub-tasks: all on one page that never reloads", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, /هدى ناصر/);
+  await expect(page).toHaveURL(/\/\?at=home$/);
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  expect(await apart(page)).toBeGreaterThan(8);
+  await page.evaluate(() => ((window as unknown as { same: boolean }).same = true));
+
+  await press(page, "projects");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(node(page, "p1")).toBeVisible();
+  await arrived(page);
+  await apart(page);
+  await press(page, "p1");
+  await expect(page).toHaveURL(/\/projects\/1$/);
+  await expect(node(page, "t2")).toBeVisible();
+  await arrived(page);
+  await apart(page);
+  await press(page, "t2");
+  await expect(page).toHaveURL(/\/projects\/1\?track=2$/);
+  await expect(node(page, "k4")).toBeVisible();
+  await arrived(page);
+  await apart(page);
+  await press(page, "k4");
+  await expect(page).toHaveURL(/\/tasks\/4\?project=1$/);
+
+  // The task's window is beside its node, and its sub-tasks are nodes to tick.
+  const win = page.getByRole("dialog", { name: "ربط لوحة كانبان بالخادم" });
+  await expect(win.getByText("TSK-104").first()).toBeVisible();
+  await win.getByRole("button", { name: "إغلاق" }).click();
+  await expect(win).toBeHidden();
+  const step = page.locator('.nd-node[data-role="leaf"] > .nd-circle[role="checkbox"][aria-checked="false"]').first();
+  await expect(step).toBeVisible();
+  const key = (await step.getAttribute("data-node"))!;
+  await arrived(page);
+  await apart(page);
+  const at = await middleOf(step);
+  await page.mouse.click(at.x, at.y);
+  await expect(node(page, key)).toHaveAttribute("aria-checked", "true");
+  // Pressing the open node brings its window back.
+  const mid = await middleOf(hub(page));
+  await page.mouse.click(mid.x, mid.y);
+  await expect(win).toBeVisible();
+
+  // Back goes one node back, on the same page all along.
+  await page.goBack();
+  await expect(hub(page)).toHaveAttribute("data-node", "t2");
+  await page.goBack();
+  await expect(hub(page)).toHaveAttribute("data-node", "p1");
+  expect(await page.evaluate(() => (window as unknown as { same?: boolean }).same)).toBe(true);
+  // So does a node on the way back, and the path in the top row.
+  await page.getByRole("navigation", { name: "أين أنت" }).getByRole("link", { name: "المشاريع", exact: true }).click();
+  await expect(hub(page)).toHaveAttribute("data-node", "projects");
+  await page.getByRole("link", { name: /^البداية/ }).click();
+  await expect(page).toHaveURL(/\/\?at=home$/);
+});
+
+test("a new project is written in a small window beside its node, and then it is a node", async ({ page, isMobile }) => {
+  test.setTimeout(90_000);
+  await signIn(page, /أحمد كريم/);
+  await press(page, "projects");
+  await press(page, "new-project");
+  const form = page.getByRole("dialog", { name: "مشروع جديد" });
+  await expect(form).toBeVisible();
+  if (!isMobile) {
+    // Beside the node, not on it.
+    await expect(form).toHaveAttribute("data-near", "beside");
+    // (The map moves aside for it.)
+    await expect
+      .poll(async () => {
+        const a = (await form.boundingBox())!, b = (await node(page, "new-project").boundingBox())!;
+        return a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+      })
+      .toBe(true);
+  }
+  await form.getByLabel("اسم المشروع", { exact: true }).fill("مشروع من الخريطة");
+  await form.getByLabel("تاريخ البدء").fill("2026-12-24");
+  await form.getByRole("button", { name: "أنشئ المشروع" }).click();
+  await expect(form).toBeHidden();
+  await expect(page).toHaveURL(/\/projects\/\d+$/);
+  await expect(hub(page)).toContainText("مشروع من الخريطة");
+  // A task written the same way hangs on it.
+  await press(page, "new-task");
+  const task = page.getByRole("dialog", { name: /مهمة جديدة/ });
+  await task.getByLabel(/^العنوان|^عنوان/).first().fill("أول مهمة هنا");
+  await task.getByRole("button", { name: /^أضف|^أنشئ|^احفظ/ }).last().click();
+  await expect(task).toBeHidden();
+  await expect(page.locator('.nd-node[data-role="leaf"] > .nd-circle').filter({ hasText: "أول مهمة هنا" })).toBeVisible();
+});
+
+test("a link to a task opens it on the map, with the nodes it hangs from", async ({ page }) => {
+  await signIn(page, /هدى ناصر/);
+  await page.goto("/tasks/4");
+  await expect(hub(page)).toHaveAttribute("data-node", "k4", { timeout: 20_000 });
+  for (const key of ["me", "projects", "p1", "t2"]) await expect(page.locator(`.nd-node[data-role="past"] > [data-node="${key}"]`)).toBeAttached();
+  await expect(page).toHaveTitle(/ربط لوحة كانبان بالخادم/);
+});
+
+test("the keyboard walks the map: arrows, Enter in, Escape out", async ({ page, isMobile }) => {
+  test.skip(isMobile, "With a keyboard.");
+  await signIn(page, /هدى ناصر/);
+  await node(page, "projects").focus();
+  await page.keyboard.press("Enter");
+  await expect(hub(page)).toHaveAttribute("data-node", "projects");
+  await arrived(page);
+  await hub(page).focus();
+  await page.keyboard.press("ArrowLeft");
+  const at = await page.evaluate(() => document.activeElement?.getAttribute("data-node"));
+  expect(at).toBeTruthy();
+  expect(at).not.toBe("projects");
+  await node(page, "p1").focus();
+  await page.keyboard.press("Enter");
+  await expect(hub(page)).toHaveAttribute("data-node", "p1");
+  await page.keyboard.press("Escape");
+  await expect(hub(page)).toHaveAttribute("data-node", "projects");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/\?at=home$/);
+});
+
+test("a node can be pulled and springs back; the empty space moves the map, and a button brings it back", async ({ page, isMobile }) => {
+  test.skip(isMobile, "With the mouse.");
+  await signIn(page, /أحمد كريم/);
+  const teams = node(page, "teams");
+  const from = await middleOf(teams);
+  const far = async (x: number, y: number) => {
+    const at = await middleOf(teams);
+    return Math.hypot(at.x - x, at.y - y);
+  };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(180, 260, { steps: 12 });
+  await expect.poll(() => far(180, 260)).toBeLessThan(30);
+  await page.mouse.up();
+  await page.mouse.move(20, 500);
+  await expect.poll(() => far(from.x, from.y)).toBeLessThan(24);
+  await expect(page).toHaveURL(/\/\?at=home$/);
+  // The empty space.
+  await page.mouse.move(60, 500);
+  await page.mouse.down();
+  await page.mouse.move(260, 560, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => far(from.x, from.y)).toBeGreaterThan(120);
+  await page.getByRole("button", { name: "أعدها إلى الوسط" }).click();
+  await expect.poll(() => far(from.x, from.y)).toBeLessThan(24);
+});
+
+for (const [who, name, paths] of [
+  ["the monitoring officer", /هدى ناصر/, ["/", "/teams", "/ratings", "/monitoring", "/monitoring/requests", "/requests", "/dashboard", "/performance", "/quick-actions", "/announcements", "/chat", "/projects/1", "/projects/1/files", "/reports", "/bugs", "/?at=manage", "/users", "/admin", "/audit", "/permissions", "/notifications", "/templates"]],
+  ["the CEO", /مريم العبيدي/, ["/", "/inbox", "/dashboard", "/advanced", "/audit", "/projects/1/settings", "/performance/5", "/teams/1"]],
+  ["a developer", /سارة علي/, ["/", "/my-tasks", "/chat/g-1", "/requests", "/performance", "/tasks/4", "/announcements"]],
+] as const) {
+  test(`every address is somewhere on the map: ${who}`, async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await signIn(page, name);
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(map(page), path).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('.nd-node[data-role="past"] > [data-node="me"]'), path).toBeAttached({ timeout: 20_000 });
+      await expect(page.getByRole("heading", { level: 1 }).first(), path).toBeAttached({ timeout: 20_000 });
+      expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]), path).toEqual([0, 0]);
+      // Flat: no glow of the night designs, which is grey smoke on a light page.
+      const smoke = await page.locator(".nodes-panel").evaluate((panel) =>
+        [...panel.querySelectorAll("*")]
+          .filter((el) => {
+            const c = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && c.display !== "none" && (c.backgroundImage.includes("radial-gradient") || c.filter.includes("blur"));
+          })
+          .map((el) => String(el.getAttribute("class"))),
+      );
+      expect(smoke, path).toEqual([]);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("with reduced motion the nodes are simply there", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signIn(page, /هدى ناصر/);
+  await press(page, "projects");
+  await expect(node(page, "p1")).toBeVisible();
+  await expect(page.locator('.nd-node[data-role="leaf"]:not([data-out])')).toHaveCount(0, { timeout: 1500 });
+  await apart(page);
+});
+
+test("ticking a step in a long window never scrolls its title away", async ({ page }) => {
+  await signIn(page, /هدى ناصر/);
+  await page.goto("/tasks/4");
+  const win = page.locator(".nd-win");
+  await expect(win).toBeVisible({ timeout: 20_000 });
+  const step = win.locator(".st-tick").last();
+  await step.scrollIntoViewIfNeeded();
+  await step.click();
+  expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(win.getByRole("button", { name: "إغلاق" })).toBeInViewport();
+});
+
+test("what was written in a form is not thrown away by one key", async ({ page, isMobile }) => {
+  test.skip(isMobile, "With a keyboard.");
+  await signIn(page, /أحمد كريم/);
+  await press(page, "projects");
+  await press(page, "new-project");
+  const form = page.getByRole("dialog", { name: "مشروع جديد" });
+  const name = form.getByLabel("اسم المشروع", { exact: true });
+  await expect(name).toBeFocused();
+  await name.fill("لا أريد أن أفقد هذا");
+  await page.keyboard.press("Escape");
+  await expect(form.getByRole("alert")).toContainText("لم يُحفظ ما كتبته");
+  await form.getByRole("button", { name: "أكمل الكتابة" }).click();
+  await expect(name).toHaveValue("لا أريد أن أفقد هذا");
+  await page.keyboard.press("Escape");
+  await form.getByRole("button", { name: "اتركه" }).click();
+  await expect(form).toBeHidden();
+  // Nothing written: it closes at once.
+  await press(page, "new-project");
+  await expect(form).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(form).toBeHidden();
+});
+
+test("Escape closes only the menu of the top row, and the map behind it stays", async ({ page, isMobile }) => {
+  test.skip(isMobile, "With a keyboard.");
+  await signIn(page, /هدى ناصر/);
+  await page.goto("/projects/1");
+  await expect(hub(page)).toHaveAttribute("data-node", "p1", { timeout: 20_000 });
+  for (const button of [/^الإشعارات/, /^حسابي|^افتح قائمة/]) {
+    await page.getByRole("banner").getByRole("button", { name: button }).first().click();
+    await page.keyboard.press("Escape");
+    await expect(hub(page)).toHaveAttribute("data-node", "p1");
+    await expect(page).toHaveURL(/\/projects\/1$/);
+  }
+});
+
+test("closing what was opened from another part of the map goes back there", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signIn(page, /هدى ناصر/);
+  await page.goto("/teams/1");
+  await expect(hub(page)).toHaveAttribute("data-node", "t1", { timeout: 20_000 });
+  await arrived(page);
+  const person = page.locator('.nd-node[data-role="leaf"] > .nd-circle[href*="/performance/"], .nd-node[data-role="leaf"] > .nd-circle[href*="person="]').first();
+  await expect(person).toBeVisible();
+  const from = page.url();
+  const at = await middleOf(person);
+  await page.mouse.click(at.x, at.y);
+  await expect(page).not.toHaveURL(from);
+  await page.getByRole("navigation", { name: "أين أنت" }).getByRole("link", { name: "رجوع" }).click();
+  await expect(page).toHaveURL(from);
+});
+
+test("on a phone a window can be let down, and the circles behind it can be pressed", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "On a phone.");
+  await signIn(page, /هدى ناصر/);
+  await page.goto("/tasks/4");
+  const win = page.locator(".nd-win");
+  await expect(win).toBeVisible({ timeout: 20_000 });
+  const list = page.locator('.nd-node[data-role="hub"] > ul');
+  await expect(list).toHaveAttribute("inert", "");
+  await page.getByRole("button", { name: /^أنزل النافذة/ }).click();
+  await expect(list).not.toHaveAttribute("inert", "");
+  await arrived(page);
+  await apart(page);
+  const step = page.locator('.nd-node[data-role="leaf"] > .nd-circle[role="checkbox"][aria-checked="false"]').first();
+  const at = await middleOf(step);
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('.nd-node[data-role="leaf"] > .nd-circle[aria-checked="true"]').first()).toBeVisible();
+  await page.getByRole("button", { name: "ارفع النافذة" }).click();
+  await expect(list).toHaveAttribute("inert", "");
+});
+
+test("changing to another design shows the page of the address, and so does going back", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The same on a phone, from the account menu.");
+  test.setTimeout(60_000);
+  await signIn(page, /هدى ناصر/);
+  await press(page, "projects");
+  await press(page, "p1");
+  await expect(page).toHaveURL(/\/projects\/1$/);
+  await page.getByRole("button", { name: "التصميم" }).first().click();
+  await page.locator(".design-card").filter({ hasText: "لوحة" }).first().click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("لوحة التحكم", { timeout: 20_000 });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/projects\/1$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("منصة الحجز الإلكتروني", { timeout: 20_000 });
+});

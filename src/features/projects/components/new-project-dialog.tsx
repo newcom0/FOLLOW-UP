@@ -11,14 +11,30 @@ import { canChangePm, canUseTemplates, mayLeadNewProject } from "../rules";
 import { MemberPicker } from "./member-picker";
 import { ProjectFields } from "./project-fields";
 import { endOf, valuesOf, type ProjectValues } from "./project-values";
-import type { Project } from "../types";
+import type { Project, ProjectTemplate } from "../types";
 
 /**
  * Create a project: its main fields and its members. It starts with the seven base statuses and no phases (the
  * project's settings page adds those), or from a template: its statuses, phases and tasks. After saving, the new
  * project's board opens.
  */
-export function NewProjectDialog({ open, onClose, user, people, onCreated }: { open: boolean; onClose: () => void; user: User; people: User[]; /** Opens it another way than going to its page (the Nodes map). */ onCreated?: (project: Project) => void }) {
+export function NewProjectDialog({
+  open,
+  onClose,
+  user,
+  people,
+  onCreated,
+  from,
+}: {
+  open: boolean;
+  onClose: () => void;
+  user: User;
+  people: User[];
+  /** Opens it another way than going to its page (the Nodes map). */
+  onCreated?: (project: Project) => void;
+  /** The template that is chosen already when it opens. */
+  from?: ProjectTemplate;
+}) {
   const { tr } = useFmt();
   const toast = useToast();
   const router = useRouter();
@@ -26,14 +42,15 @@ export function NewProjectDialog({ open, onClose, user, people, onCreated }: { o
   // A department manager runs what they create; anyone else who may create one (the CEO, the monitoring officer) picks
   // the department manager.
   const pickPm = canChangePm(user) || user.role !== "pm";
-  const fresh = () => valuesOf(undefined, pickPm ? undefined : user.id);
+  const fresh = (): ProjectValues => ({ ...valuesOf(undefined, pickPm ? undefined : user.id), ...(from && { uses_sprints: from.uses_sprints }) });
+  const chosenFirst = from ? String(from.id) : "";
   const [v, setV] = useState<ProjectValues>(fresh);
   const [members, setMembers] = useState<number[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   useShowFirstError(errors);
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [templateId, setTemplateId] = useState("");
+  const [templateId, setTemplateId] = useState(chosenFirst);
   // The templates load only while the window is open (and only for people who may use them).
   const templates = useLoad(() => (open && canUseTemplates(user) ? projectsApi.templates() : Promise.resolve([])), [open]);
   const template = templates.data?.find((x) => String(x.id) === templateId);
@@ -46,7 +63,7 @@ export function NewProjectDialog({ open, onClose, user, people, onCreated }: { o
     if (open) {
       setV(fresh());
       setMembers([]);
-      setTemplateId("");
+      setTemplateId(chosenFirst);
       setErrors({});
       setFormError(undefined);
     }

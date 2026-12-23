@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageSquare } from "lucide-react";
 import { useMemo, useState } from "react";
 import { TaskBugs } from "@/features/bugs";
 import type { Project } from "@/features/projects";
@@ -7,25 +8,34 @@ import { canEditSubtasks, LIMITS, StepForm, stepsClosed, stepsOf, TaskDetails, t
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
+import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
 import { errorText, MapWindow, NearNode, useToast, type MapLevel } from "@/shared/ui";
-import { useLevels } from "../map-context";
+import { orFailed } from "../failed";
+import { useAsked, useLevels, useMap } from "../map-context";
 import { stepNode, taskNode } from "../work";
 
 /**
  * One open task, wherever it hangs (its project's track, or "My tasks"): its sub-tasks are nodes to tick, with a "+" to
  * write the next one, and beside it is the window to read it, move it and comment. Closing the window leaves the node
- * with its steps; pressing the node brings it back. `steps` null: the server keeps no sub-tasks yet.
+ * with its steps; pressing the node brings it back, and its "Comments" node brings it back at the comments
+ * (?part=comments). `steps` null: the server keeps no sub-tasks yet.
  */
 export function TaskPart({ depth, task, project, users, steps, href }: { depth: number; task: Task; project: Project; users: User[]; steps: Subtask[] | null; /** Its address here. */ href: string }) {
+  const { here, go } = useMap();
   const f = useFmt();
   const { tr } = f;
   const user = useUser();
   const toast = useToast();
   const today = todayIso();
   const [flip, setFlip] = useState<Record<number, boolean>>({});
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useAsked<"step">();
   const [shut, setShut] = useState(false);
+  const atComments = here.query.get("part") === "comments";
+  // Pressed again while they are open: the window goes to the comments once more.
+  const [again, setAgain] = useState(1);
+  const comments = useLoad(() => orFailed(tasksApi.comments(task.id), null), [task.id]);
+  const said = comments.data?.data?.filter((c) => !c.deleted).length;
 
   const levels = useMemo<MapLevel[]>(() => {
     const people = new Map(users.map((u) => [u.id, u]));
@@ -45,19 +55,38 @@ export function TaskPart({ depth, task, project, users, steps, href }: { depth: 
       const done = flip[s.id] ?? s.done;
       return stepNode(s, done, people, f, mine ? () => tick(s, !done) : undefined);
     });
-    if (mine && steps && nodes.length < LIMITS.subtasks) nodes.push({ key: "new-step", label: tr("مهمة فرعية", "Sub-task"), weight: 0.15, look: "add", keep: true, press: () => setAdding(true) });
-    return [{ node: { ...taskNode(project, task, people, f, today), href }, nodes, state: "ready", empty: tr("لا مهام فرعية بعد.", "No sub-tasks yet."), again: () => setShut(false) }];
-  }, [users, user, project, task, steps, flip, f, tr, toast, today, href]);
+    const talk = `${href}&part=comments`;
+    nodes.push({
+      key: "comments",
+      label: tr("التعليقات", "Comments"),
+      href: talk,
+      press: () => {
+        setShut(false);
+        if (atComments) setAgain((n) => n + 1);
+        else go(talk);
+      },
+      weight: 0.3,
+      face: said ? String(said) : <MessageSquare />,
+      keep: true,
+      hint: said === undefined ? undefined : said ? String(said) : tr("لا تعليقات بعد", "None yet"),
+    });
+    if (mine && steps && stepsOf(task.id, steps).length < LIMITS.subtasks) nodes.push({ key: "new-step", label: tr("مهمة فرعية", "Sub-task"), weight: 0.15, look: "add", keep: true, press: () => setAdding("step") });
+    const open = () => {
+      setShut(false);
+      if (atComments) go(href);
+    };
+    return [{ node: { ...taskNode(project, task, people, f, today), href }, nodes, state: "ready", empty: tr("لا مهام فرعية بعد.", "No sub-tasks yet."), again: open }];
+  }, [users, user, project, task, steps, flip, f, tr, toast, today, href, said, atComments, go, setAdding]);
   useLevels(depth, levels);
 
   return (
     <>
       <NearNode node="new-step">
-        <StepForm open={adding} onClose={() => setAdding(false)} task={task} project={project} users={users} />
+        <StepForm key={task.id} open={!!adding} onClose={() => setAdding(null)} task={task} project={project} users={users} />
       </NearNode>
-      {!shut && !adding && (
+      {!shut && (
         <MapWindow title={task.title} onClose={() => setShut(true)}>
-          <TaskDetails id={task.id} inWindow bugs={(o) => <TaskBugs {...o} />} />
+          <TaskDetails id={task.id} inWindow comments={atComments ? again : 0} bugs={(o) => <TaskBugs {...o} />} />
         </MapWindow>
       )}
     </>

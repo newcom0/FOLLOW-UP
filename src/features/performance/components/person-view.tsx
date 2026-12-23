@@ -9,7 +9,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, LoadingBlock, PageHead, Pill, PrintButton, ProgressBar, Skeleton, Stat } from "@/shared/ui";
+import { Avatar, Button, Empty, ErrorBox, LoadingBlock, PageHead, PrintButton, ProgressBar, Skeleton, Stat } from "@/shared/ui";
 import { performanceApi } from "../api";
 import { presetPeriods } from "../metrics";
 import { stepPeriod } from "../person-health";
@@ -17,6 +17,7 @@ import { canSeePeoplePerf } from "../rules";
 import type { Period, Review } from "../types";
 import { PeriodPicker } from "./period-picker";
 import { PersonHealth } from "./person-health";
+import { ReviewCard } from "./review-card";
 import { ReviewDialog } from "./review-dialog";
 
 /**
@@ -178,38 +179,7 @@ export function PersonView({ userId, me }: { userId: number; me: User }) {
         </h2>
         {detail.reviews.length === 0 && <Empty title={tr("لا توجد تقييمات", "No reviews")} body={tr("تظهر هنا تقييمات المسؤول المباشر وملاحظاته.", "The manager's reviews and notes show here.")} />}
         {detail.reviews.map((r) => (
-          <article key={r.id} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex flex-wrap items-center gap-2">
-                <b>
-                  {day(r.period.from)} – {day(r.period.to)}
-                </b>
-                {r.state === "final" ? <Pill tone="done">{tr("معتمد", "Final")}</Pill> : <Pill tone="review">{tr("مسودة", "Draft")}</Pill>}
-              </span>
-              <span className="text-muted">
-                {tr(`من ${nameOf(people.get(r.reviewer_id))}`, `by ${nameOf(people.get(r.reviewer_id))}`)} · <b className="num text-text">{r.total}/100</b>
-              </span>
-            </div>
-            <ul className="flex flex-wrap gap-1.5">
-              {r.criteria.map((c) => (
-                <li key={c.id} className="min-w-0 max-w-full">
-                  <Pill tone="new" end={`: ${r.scores[c.id] ?? 0}`}>
-                    {lang === "en" ? c.name_en : c.name}
-                  </Pill>
-                </li>
-              ))}
-            </ul>
-            {r.note && (
-              <p dir="auto" className="whitespace-pre-wrap text-muted">
-                {r.note}
-              </p>
-            )}
-            {r.state === "draft" && r.reviewer_id === me.id && (
-              <Button variant="secondary" pill className="self-start" onClick={() => setWriting({ draft: r })}>
-                {tr("أكمل المسودة", "Continue the draft")}
-              </Button>
-            )}
-          </article>
+          <ReviewCard key={r.id} review={r} reviewer={people.get(r.reviewer_id)} mine={r.reviewer_id === me.id} onContinue={() => setWriting({ draft: r })} />
         ))}
       </section>
 

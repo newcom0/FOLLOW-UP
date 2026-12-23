@@ -1,5 +1,4 @@
 import { Clock, Compass, ScrollText, Users } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
@@ -8,15 +7,16 @@ import { chatApi } from "../../api";
 import { bannerBg } from "../../servers";
 import type { DiscoverableServer } from "../../types";
 import { ServerIcon } from "./server-icon";
+import { useOpenChat } from "../open-chat";
 
 /**
  * "Explore servers", like Discord's discovery inside the company: the servers open to everyone (join at once) and those
  * taking requests (read the rules, then ask). Invite-only servers never show here.
  */
-export function ExploreDialog({ open, onClose, onJoined }: { open: boolean; onClose: () => void; onJoined: () => void }) {
+export function ExploreDialog({ open, onClose, onJoined, className = "max-w-3xl" }: { open: boolean; onClose: () => void; onJoined: () => void; className?: string }) {
   const { tr } = useFmt();
   const toast = useToast();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const load = useLoad(() => (open ? chatApi.discoverServers() : Promise.resolve([])), [open]);
   const [asking, setAsking] = useState<DiscoverableServer | null>(null);
   const [agreed, setAgreed] = useState(false);
@@ -33,7 +33,7 @@ export function ExploreDialog({ open, onClose, onJoined }: { open: boolean; onCl
       if (joined) {
         toast(tr(`دخلت ${s.name}.`, `You joined ${s.name}.`));
         onClose();
-        router.push(`/chat/s-${s.id}`);
+        openChat(`/chat/s-${s.id}`);
       } else {
         toast(tr(`أُرسل طلبك إلى ${s.name}.`, `Your request was sent to ${s.name}.`));
         setAsking(null);
@@ -63,7 +63,7 @@ export function ExploreDialog({ open, onClose, onJoined }: { open: boolean; onCl
       open={open}
       onClose={() => (asking ? setAsking(null) : onClose())}
       title={asking ? tr(`طلب الانضمام إلى ${asking.name}`, `Apply to join ${asking.name}`) : tr("استكشف الخوادم", "Explore servers")}
-      className="max-w-3xl"
+      className={className}
       footer={
         asking ? (
           <>

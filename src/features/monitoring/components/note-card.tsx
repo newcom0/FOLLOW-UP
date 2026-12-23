@@ -11,6 +11,7 @@ import { Avatar, MaybeLink, Pill, PrintButton } from "@/shared/ui";
 import { answerGoesThroughMonitor, canDiscussRequest } from "../rules";
 import type { MonitorNote, ReportFacts } from "../types";
 import { RequestComments } from "./request-comments";
+import { RequestSteps } from "./request-steps";
 import { KIND } from "./note-dialog";
 
 const KIND_ICON = { report: FileText, feedback: MessageSquareHeart, problem: TriangleAlert, request: HandHelping };
@@ -59,8 +60,8 @@ export function CeoTimes({ note }: { note: Pick<MonitorNote, "sent_at" | "ceo_st
   );
 }
 
-/** A report's counted numbers, small, on its card (the monitoring officer's list and the CEO's inbox). */
-function ReportFigures({ facts: f }: { facts: ReportFacts }) {
+/** A report's counted numbers, small, on its card (the monitoring officer's list and the CEO's inbox). `rows`: one under the other, in a window. */
+function ReportFigures({ facts: f, rows }: { facts: ReportFacts; rows?: boolean }) {
   const { tr, num, pct, day } = useFmt();
   const items: { k: string; v: string; bad?: boolean }[] = [
     { k: tr("الفترة", "Period"), v: `${day(f.period.from)} – ${day(f.period.to)}` },
@@ -71,9 +72,9 @@ function ReportFigures({ facts: f }: { facts: ReportFacts }) {
     { k: tr("أخطاء مفتوحة", "Open bugs"), v: num(f.bugs_open) },
   ];
   return (
-    <dl aria-label={tr("أرقام التقرير", "The report's numbers")} className="flex flex-wrap gap-2 text-xs">
+    <dl aria-label={tr("أرقام التقرير", "The report's numbers")} className={rows ? "flex flex-col divide-y divide-line text-sm" : "flex flex-wrap gap-2 text-xs"}>
       {items.map((i) => (
-        <div key={i.k} className="flex gap-1.5 rounded-lg bg-card-2 px-2 py-1">
+        <div key={i.k} className={cn("flex", rows ? "justify-between gap-4 py-1.5" : "gap-1.5 rounded-lg bg-card-2 px-2 py-1")}>
           <dt className="text-muted">{i.k}</dt>
           <dd className={cn("num font-medium", i.bad && "text-danger")}>{i.v}</dd>
         </div>
@@ -94,6 +95,9 @@ export function NoteCard({
   actions,
   open = true,
   onToggle,
+  inWindow,
+  way,
+  children,
 }: {
   note: MonitorNote;
   author?: string;
@@ -104,6 +108,12 @@ export function NoteCard({
   actions?: React.ReactNode;
   open?: boolean;
   onToggle?: () => void;
+  /** In a window that has its title already (the Nodes design): no frame, and the title only on paper. */
+  inWindow?: boolean;
+  /** Where a request is, step by step with the times, instead of in one word (for who follows the requests). */
+  way?: boolean;
+  /** In a window: what is written back (the CEO's answer), before the comments on it. */
+  children?: React.ReactNode;
 }) {
   const { tr, lang, ago, dateTime } = useFmt();
   const roleOf = useRoleName();
@@ -127,20 +137,38 @@ export function NoteCard({
   const showRecipients = !!note.shared_with?.length && (mine || (!!viewer && isCeo(viewer)));
   // When it reached the CEO and when it was opened: for the monitoring officer, the CEO and its writer.
   const showCeoTimes = !!note.sent_at && (mine || opensAll);
+  // What someone wrote back: in a window, a plain line beside it.
+  const quote = cn("text-sm", inWindow ? "border-s-2 ps-3" : "rounded-lg border-s-4 bg-card-2 px-3 py-2");
+  // In a window the state is said only to who follows it: not to the CEO reading it, nor to who it was only sent to, nor
+  // over the answer itself.
+  const sayState = !inWindow || way || (mine && note.triage !== "answered") || (!mine && opensAll && !!viewer && !isCeo(viewer));
+  const comments = open && viewer && canDiscussRequest(viewer, note) && <RequestComments note={note} />;
   return (
-    <article ref={box} className={cn("relative flex flex-col gap-3 rounded-xl border border-line bg-card p-4", onToggle && "hover:border-accent")}>
+    <article ref={box} className={cn("relative flex flex-col", inWindow ? "gap-4" : "gap-3 rounded-xl border border-line bg-card p-4", onToggle && "hover:border-accent")}>
       <header className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <span className={cn("flex size-8 items-center justify-center rounded-lg bg-accent-soft text-accent-ink")}>
-          <Icon size={16} aria-hidden="true" />
-        </span>
-        <Pill tone={KIND_TONE[note.kind]}>{tr(KIND[note.kind].ar, KIND[note.kind].en)}</Pill>
-        {note.tone && <Pill tone={note.tone === "praise" ? "done" : "review"}>{note.tone === "praise" ? tr("ثناء", "Praise") : tr("يحتاج إلى تحسين", "To improve")}</Pill>}
-        <span className="inline-flex items-center gap-1">
-          <AboutIcon size={13} aria-hidden="true" />
-          <MaybeLink href={aboutHref} className={inner}>
-            <span dir="auto">{about}</span>
-          </MaybeLink>
-        </span>
+        {inWindow ? (
+          <span className="inline-flex items-center gap-1.5">
+            <Icon size={14} aria-hidden="true" />
+            {tr(KIND[note.kind].ar, KIND[note.kind].en)}
+            {note.tone && ` · ${note.tone === "praise" ? tr("ثناء", "Praise") : tr("يحتاج إلى تحسين", "To improve")}`}
+          </span>
+        ) : (
+          <>
+            <span className={cn("flex size-8 items-center justify-center rounded-lg bg-accent-soft text-accent-ink")}>
+              <Icon size={16} aria-hidden="true" />
+            </span>
+            <Pill tone={KIND_TONE[note.kind]}>{tr(KIND[note.kind].ar, KIND[note.kind].en)}</Pill>
+            {note.tone && <Pill tone={note.tone === "praise" ? "done" : "review"}>{note.tone === "praise" ? tr("ثناء", "Praise") : tr("يحتاج إلى تحسين", "To improve")}</Pill>}
+          </>
+        )}
+        {!(inWindow && note.about.type === "general") && (
+          <span className="inline-flex items-center gap-1">
+            <AboutIcon size={13} aria-hidden="true" />
+            <MaybeLink href={aboutHref} className={inner}>
+              <span dir="auto">{about}</span>
+            </MaybeLink>
+          </span>
+        )}
         <span className="ms-auto">
           {author && !showWriter && `${author} · `}
           {ago(note.sent_at ?? note.created_at)}
@@ -184,7 +212,7 @@ export function NoteCard({
           )}
         </p>
       )}
-      <h3 dir="auto" className="text-base font-semibold">
+      <h3 dir="auto" className={cn("text-base font-semibold", inWindow && "hidden print:block")}>
         {onToggle ? (
           // The button covers the whole card (click anywhere), and is what keyboards and screen readers use.
           <button type="button" aria-expanded={open} onClick={onToggle} className="text-start after:absolute after:inset-0 after:rounded-xl">
@@ -194,9 +222,9 @@ export function NoteCard({
           note.title
         )}
       </h3>
-      {note.facts && <ReportFigures facts={note.facts} />}
+      {note.facts && <ReportFigures facts={note.facts} rows={inWindow} />}
       {open && (
-        <p dir="auto" className="text-sm leading-relaxed whitespace-pre-line text-muted">
+        <p dir="auto" className={cn("whitespace-pre-line", inWindow ? "text-[15px] leading-relaxed" : "text-sm leading-relaxed text-muted")}>
           {note.body}
         </p>
       )}
@@ -208,7 +236,7 @@ export function NoteCard({
       )}
       {/* The monitoring officer's note to the CEO when she forwarded a request (not for the person who asked). */}
       {note.forward_note && !mine && (
-        <div className="rounded-lg border-s-4 border-line-strong bg-card-2 px-3 py-2 text-sm">
+        <div className={cn(quote, "border-line-strong")}>
           <b className="text-xs font-medium text-muted">{tr("ملاحظة مسؤول المتابعة للمدير التنفيذي", "The monitoring officer's note to the CEO")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
             {note.forward_note}
@@ -216,7 +244,7 @@ export function NoteCard({
         </div>
       )}
       {note.monitor_reply && (
-        <div className="rounded-lg border-s-4 border-accent bg-card-2 px-3 py-2 text-sm">
+        <div className={cn(quote, "border-accent")}>
           <b className="text-xs font-medium text-accent-ink">{tr("رد مسؤول المتابعة", "The monitoring officer's answer")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
             {note.monitor_reply}
@@ -244,7 +272,7 @@ export function NoteCard({
         </p>
       )}
       {note.ceo_reply && (
-        <div className="rounded-lg border-s-4 border-accent bg-card-2 px-3 py-2 text-sm">
+        <div className={cn(quote, "border-accent")}>
           <b className="text-xs font-medium text-accent-ink">{tr("رد المدير التنفيذي", "The CEO's answer")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
             {note.ceo_reply}
@@ -264,29 +292,34 @@ export function NoteCard({
         </p>
       )}
       {note.return_note && (
-        <div className="rounded-lg border-s-4 border-line-strong bg-card-2 px-3 py-2 text-sm">
+        <div className={cn(quote, "border-line-strong")}>
           <b className="text-xs font-medium text-muted">{tr("كلمة مسؤول المتابعة", "A word from the monitoring officer")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
             {note.return_note}
           </p>
         </div>
       )}
-      {open && viewer && canDiscussRequest(viewer, note) && <RequestComments note={note} />}
-      {(state || actions) && (
-        <footer className="relative flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
-          {state ? (
+      {!inWindow && comments}
+      {((state && sayState) || actions) && (
+        <footer className={cn("relative flex border-t border-line pt-3 text-xs", inWindow ? "flex-col gap-3" : "flex-wrap items-center gap-2")}>
+          {!sayState ? null : way ? (
+            <RequestSteps note={note} />
+          ) : state ? (
             <span className="inline-flex flex-wrap items-center gap-1.5">
               <Send size={13} aria-hidden="true" className="text-muted" />
-              <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>
+              {inWindow ? <span className="text-sm font-medium">{tr(state.ar, state.en)}</span> : <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>}
               {showCeoTimes && <CeoTimes note={note} />}
             </span>
           ) : (
             <span className="text-muted">{tr("لم تُرسل بعد", "Not sent yet")}</span>
           )}
           {/* The buttons wrap onto a second line on a narrow phone instead of running off the screen. */}
-          <span className="ms-auto flex flex-wrap justify-end gap-2">{actions}</span>
+          <span className={cn("flex flex-wrap gap-2", !inWindow && "ms-auto justify-end")}>{actions}</span>
         </footer>
       )}
+      {children}
+      {/* In a window what to do with it comes first. */}
+      {inWindow && comments}
     </article>
   );
 }

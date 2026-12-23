@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -7,6 +6,7 @@ import { Button, Dialog, Field, Input, errorText, useToast, PeoplePicker } from 
 import { chatApi } from "../api";
 import { CHAT_LIMITS as L, mayJoinGroup } from "../rules";
 import type { Conversation } from "../types";
+import { useOpenChat } from "./open-chat";
 
 /**
  * Make a group chat (a name and the people in it), or, with `group`, rename one and change its members. The person
@@ -30,7 +30,7 @@ export function GroupDialog({
 }) {
   const { tr } = useFmt();
   const toast = useToast();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const owner = group?.created_by ?? me;
   const [name, setName] = useState("");
   const [picked, setPicked] = useState<number[]>([]);
@@ -69,7 +69,7 @@ export function GroupDialog({
         const c = await chatApi.createGroup({ name, member_ids: picked });
         onCreated?.(c);
         onClose();
-        router.push(`/chat/${c.key}`);
+        openChat(`/chat/${c.key}`);
       }
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);

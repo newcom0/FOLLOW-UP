@@ -1,5 +1,6 @@
 import { MessagesSquare, Send } from "lucide-react";
 import { useId, useState } from "react";
+import { useDraft } from "@/shared/lib/draft";
 import { useFmt } from "@/shared/lib/i18n";
 import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
@@ -20,7 +21,7 @@ export function RequestComments({ note }: { note: MonitorNote }) {
   const [posted, setPosted] = useState<NoteComment[]>([]);
   const listed = note.comments ?? [];
   const comments = posted.length > listed.length ? posted : listed;
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft(`request-comment/${note.id}`, "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 

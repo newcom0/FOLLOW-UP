@@ -1,7 +1,6 @@
 import { arN, W } from "@/shared/lib/count-words";
 import { ArrowLeft, FolderKanban, MessagesSquare, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Role, User } from "@/shared/api/types";
 import { personHref } from "@/shared/lib/access";
@@ -13,6 +12,7 @@ import { chatApi } from "../api";
 import { ChatShared, type SharedKind } from "./chat-shared";
 import { canStartDirect, parseKey } from "../rules";
 import type { Conversation } from "../types";
+import { useOpenChat } from "./open-chat";
 import { useManagedProjects } from "@/shared/lib/managed-projects";
 
 type Tab = "members" | SharedKind;
@@ -46,7 +46,7 @@ export function ChatInfo({
 }) {
   const { tr, lang } = useFmt();
   const managed = useManagedProjects();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const toast = useToast();
   // "Message": opens (or starts) the private chat with a member, from a group's member list.
   const [starting, setStarting] = useState<number>();
@@ -55,7 +55,7 @@ export function ChatInfo({
     try {
       const c = await chatApi.startDirect(u.id);
       onClose();
-      router.push(`/chat/${c.key}`);
+      openChat(`/chat/${c.key}`);
     } catch (e) {
       toast(errorText(e, tr), "danger");
     } finally {

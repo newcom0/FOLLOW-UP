@@ -2,6 +2,7 @@ import { arN, G } from "@/shared/lib/count-words";
 import { useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { Team, User } from "@/shared/api/types";
+import { useDraft } from "@/shared/lib/draft";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { FilePicker, uploadFiles } from "@/features/attachments";
@@ -19,10 +20,24 @@ export const KIND: Record<NoteKind, { ar: string; en: string; hint_ar: string; h
 /** The kinds the monitoring officer writes (requests come from employees, on their own page). */
 const NOTE_KINDS: NoteKind[] = ["report", "feedback", "problem"];
 
+const emptyNote = (kind: NoteKind) => ({
+  kind,
+  about: kind === "feedback" ? "" : "general",
+  title: "",
+  body: "",
+  files: [] as File[],
+  tone: "praise" as "praise" | "improve",
+  subject: "",
+  involved: [] as number[],
+  send: true,
+  shareIds: [] as number[],
+});
+
 /**
  * Write a report (about a team, a person, a project or in general), feedback on anyone, or a problem. She chooses who
  * receives it (the client, 22 November 2026: "they can choose who to send it to, not only the CEO"): the CEO and/or
- * any other people; or nobody yet, to send it later from the list.
+ * any other people; or nobody yet, to send it later from the list. Mounted only to open it (the Nodes map), what was
+ * written and not saved is still there.
  */
 export function NoteDialog({
   open,
@@ -45,16 +60,9 @@ export function NoteDialog({
 }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
-  const [kind, setKind] = useState<NoteKind>(start);
-  const [about, setAbout] = useState("general");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const [tone, setTone] = useState<"praise" | "improve">("praise");
-  const [subject, setSubject] = useState("");
-  const [involved, setInvolved] = useState<number[]>([]);
-  const [send, setSend] = useState(true);
-  const [shareIds, setShareIds] = useState<number[]>([]);
+  const [note, setNote] = useDraft("note", emptyNote(start));
+  const { kind, about, title, body, files, tone, subject, involved, send, shareIds } = note;
+  const write = (some: Partial<typeof note>) => setNote((old) => ({ ...old, ...some }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -64,16 +72,7 @@ export function NoteDialog({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setKind(start);
-      setAbout(start === "feedback" ? "" : "general");
-      setTitle("");
-      setBody("");
-      setTone("praise");
-      setSubject("");
-      setInvolved([]);
-      setSend(true);
-      setShareIds([]);
-      setFiles([]);
+      setNote(emptyNote(start));
       setErrors({});
       setFormError(undefined);
     }
@@ -104,12 +103,13 @@ export function NoteDialog({
     setErrors({});
     setFormError(undefined);
     try {
-      const note = await monitoringApi.create(input);
-      const failed = await uploadFiles({ type: "note", id: note.id }, files);
+      const saved = await monitoringApi.create(input);
+      const failed = await uploadFiles({ type: "note", id: saved.id }, files);
       if (failed.length) toast(tr(`لم يُرفع: ${failed.join("، ")}`, `Not uploaded: ${failed.join(", ")}`), "danger");
       const to = [send ? tr("المدير التنفيذي", "the CEO") : "", shareIds.length ? tr(`${arN(shareIds.length, G.otherPerson)}`, `${shareIds.length} other people`) : ""].filter(Boolean);
       toast(to.length ? tr(`حُفظت وأُرسلت إلى ${to.join(" و")}.`, `Saved and sent to ${to.join(" and ")}.`) : tr("حُفظت. أرسلها متى شئت.", "Saved. Send it whenever you like."));
-      onSaved(note);
+      setNote(emptyNote(start));
+      onSaved(saved);
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
@@ -122,6 +122,7 @@ export function NoteDialog({
   return (
     <Dialog
       open={open}
+      kept
       onClose={onClose}
       title={tr("كتابة جديدة", "Write something")}
       footer={
@@ -153,10 +154,7 @@ export function NoteDialog({
                   name="note-kind"
                   value={k}
                   checked={kind === k}
-                  onChange={() => {
-                    setKind(k);
-                    if (k === "feedback" && !about.startsWith("person:")) setAbout("");
-                  }}
+                  onChange={() => write({ kind: k, ...(k === "feedback" && !about.startsWith("person:") ? { about: "" } : {}) })}
                   className="sr-only"
                 />
                 <b className="font-medium">{tr(KIND[k].ar, KIND[k].en)}</b>
@@ -168,7 +166,7 @@ export function NoteDialog({
 
         {kind === "problem" && (
           <Field label={tr("الموضوع", "What it is about")} hint={tr("اكتب أي موضوع، بكلماتك.", "Any subject, in your own words.")} htmlFor="note-subject" error={errors.subject}>
-            <Input id="note-subject" dir="auto" maxLength={L.subject} value={subject} invalid={!!errors.subject} onChange={(e) => setSubject(e.target.value)} />
+            <Input id="note-subject" dir="auto" maxLength={L.subject} value={subject} invalid={!!errors.subject} onChange={(e) => write({ subject: e.target.value })} />
           </Field>
         )}
         <Field
@@ -176,7 +174,7 @@ export function NoteDialog({
           htmlFor="note-about"
           error={errors.about}
         >
-          <Select id="note-about" value={about} invalid={!!errors.about} onChange={(e) => setAbout(e.target.value)}>
+          <Select id="note-about" value={about} invalid={!!errors.about} onChange={(e) => write({ about: e.target.value })}>
             {kind === "feedback" ? (
               <option value="">{tr("اختر شخصاً…", "Choose a person…")}</option>
             ) : (
@@ -211,7 +209,7 @@ export function NoteDialog({
         </Field>
 
         {kind === "problem" && (
-          <PeoplePicker people={others} value={involved} onChange={setInvolved} error={errors.people_ids} legend={{ ar: "الأشخاص المعنيون", en: "People involved" }} />
+          <PeoplePicker people={others} value={involved} onChange={(ids) => write({ involved: ids })} error={errors.people_ids} legend={{ ar: "الأشخاص المعنيون", en: "People involved" }} />
         )}
 
         {kind === "feedback" && (
@@ -219,7 +217,7 @@ export function NoteDialog({
             <legend className="sr-only">{tr("نوع الملاحظة", "Kind of feedback")}</legend>
             {(["praise", "improve"] as const).map((t) => (
               <label key={t} className={cn("cursor-pointer rounded-full border px-3 py-1.5 text-sm", tone === t ? "border-accent bg-accent-soft font-medium" : "border-line")}>
-                <input type="radio" name="note-tone" value={t} checked={tone === t} onChange={() => setTone(t)} className="sr-only" />
+                <input type="radio" name="note-tone" value={t} checked={tone === t} onChange={() => write({ tone: t })} className="sr-only" />
                 {t === "praise" ? tr("ثناء", "Praise") : tr("يحتاج إلى تحسين", "To improve")}
               </label>
             ))}
@@ -227,23 +225,23 @@ export function NoteDialog({
         )}
 
         <Field label={tr("العنوان", "Title")} htmlFor="note-title" error={errors.title}>
-          <Input id="note-title" maxLength={L.title} value={title} invalid={!!errors.title} onChange={(e) => setTitle(e.target.value)} />
+          <Input id="note-title" maxLength={L.title} value={title} invalid={!!errors.title} onChange={(e) => write({ title: e.target.value })} />
         </Field>
         <Field label={tr("النص", "Text")} htmlFor="note-body" error={errors.body}>
-          <Textarea id="note-body" dir="auto" maxLength={L.body} rows={6} value={body} invalid={!!errors.body} onChange={(e) => setBody(e.target.value)} />
+          <Textarea id="note-body" dir="auto" maxLength={L.body} rows={6} value={body} invalid={!!errors.body} onChange={(e) => write({ body: e.target.value })} />
         </Field>
-        <FilePicker files={files} onChange={setFiles} disabled={busy} />
+        <FilePicker files={files} onChange={(next) => write({ files: next })} disabled={busy} />
         {/* Who receives it: the CEO, and/or anyone else (they find it under "Received" on their requests page). */}
         <fieldset className="flex flex-col gap-2 rounded-xl border border-line p-3">
           <legend className="px-1 text-sm font-medium">{tr("أرسلها إلى", "Send it to")}</legend>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={send} onChange={(e) => setSend(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+            <input type="checkbox" checked={send} onChange={(e) => write({ send: e.target.checked })} className="size-4 accent-[var(--accent)]" />
             {tr("المدير التنفيذي", "The CEO")}
           </label>
           <PeoplePicker
             people={others.filter((p) => p.role !== "ceo")}
             value={shareIds}
-            onChange={setShareIds}
+            onChange={(ids) => write({ shareIds: ids })}
             error={errors.share_ids}
             legend={{ ar: "وأشخاص آخرون (اختياري)", en: "And other people (optional)" }}
           />

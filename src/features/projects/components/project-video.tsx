@@ -39,7 +39,7 @@ function lengthOf(file: File) {
  * work on; one video for a project"). Pressing it opens a window that plays it; who manages the project adds, replaces
  * or removes it there. The length and the type are checked in the browser first, and again by the server.
  */
-export function ProjectVideoMoon({ project, className }: { project: Project; className?: string }) {
+export function ProjectVideoMoon({ project, className, plain }: { project: Project; className?: string; /** An ordinary button instead of the planet. */ plain?: boolean }) {
   const { tr, num } = useFmt();
   const me = useUser();
   const toast = useToast();
@@ -96,13 +96,20 @@ export function ProjectVideoMoon({ project, className }: { project: Project; cla
 
   return (
     <>
-      <button type="button" className={cn("pv-moon", !video && "is-empty", className)} onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <span className="pv-ball" aria-hidden="true">
-          {video ? <Play size={16} fill="currentColor" /> : <Film size={16} />}
-        </span>
-        <span className="pv-name">{video ? tr("فيديو المشروع", "Project video") : tr("أضف فيديو", "Add a video")}</span>
-        {video && <span className="pv-meta num">{secs(video.duration)}</span>}
-      </button>
+      {plain ? (
+        <Button variant="secondary" pill className={className} onClick={() => setOpen(true)} aria-haspopup="dialog">
+          {video ? <Play size={15} aria-hidden="true" /> : <Film size={15} aria-hidden="true" />}
+          {video ? tr("شاهد فيديو المشروع", "Watch the project's video") : tr("أضف فيديو", "Add a video")}
+        </Button>
+      ) : (
+        <button type="button" className={cn("pv-moon", !video && "is-empty", className)} onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <span className="pv-ball" aria-hidden="true">
+            {video ? <Play size={16} fill="currentColor" /> : <Film size={16} />}
+          </span>
+          <span className="pv-name">{video ? tr("فيديو المشروع", "Project video") : tr("أضف فيديو", "Add a video")}</span>
+          {video && <span className="pv-meta num">{secs(video.duration)}</span>}
+        </button>
+      )}
 
       <Dialog open={open} onClose={() => setOpen(false)} title={tr("فيديو المشروع", "Project video")} className="max-w-2xl">
         <div className="flex flex-col gap-4 p-5">

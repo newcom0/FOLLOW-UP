@@ -236,7 +236,9 @@ export function SiteMenu() {
       if (!box.current?.contains(e.target as Node)) close();
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      close();
     };
     document.addEventListener("pointerdown", away, true);
     document.addEventListener("keydown", key);

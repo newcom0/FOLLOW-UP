@@ -13,10 +13,11 @@ import { messageSummary } from "../voice";
  * The person's chats, the newest first. Each whole row opens its chat (click anywhere), with the last message and
  * how many new messages wait in it. In pages of 20 (everywhere in pages, 19 December 2026): `list` comes already
  * searched and filtered by the chat page, so the search looks through every chat, and the pages split what it found.
+ * `onOpen`: the list is in a small window, which opens the pressed chat itself; its page then stays out of the address.
  */
-export function ConversationList({ list, people, me, active }: { list: Conversation[]; people: Map<number, User>; me: number; active?: string }) {
+export function ConversationList({ list, people, me, active, onOpen }: { list: Conversation[]; people: Map<number, User>; me: number; active?: string; onOpen?: (href: string) => void }) {
   const { tr, lang, ago, num } = useFmt();
-  const { items, page, pager, top } = usePaged(list, { label: tr("صفحات المحادثات", "Chat pages"), param: "chats-page", size: 20 });
+  const { items, page, pager, top } = usePaged(list, { label: tr("صفحات المحادثات", "Chat pages"), param: onOpen ? null : "chats-page", size: onOpen ? 10 : 20 });
   // The list scrolls inside its own box, which the hook's "back to the top" (the window) doesn't move: a new page
   // brings the box back to the list's first row here.
   const box = useRef<HTMLUListElement | null>(null);
@@ -45,7 +46,12 @@ export function ConversationList({ list, people, me, active }: { list: Conversat
             <li key={c.key}>
               <Link
                 // Opening a chat keeps the list on its page (the address of the chat would otherwise drop it, back to page 1).
-                href={`/chat/${c.key}${page > 1 ? `?chats-page=${page}` : ""}`}
+                href={`/chat/${c.key}${page > 1 && !onOpen ? `?chats-page=${page}` : ""}`}
+                onClick={(e) => {
+                  if (!onOpen || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  e.preventDefault();
+                  onOpen(`/chat/${c.key}`);
+                }}
                 aria-current={c.key === active ? "page" : undefined}
                 className={cn("flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors hover:bg-card-2", c.key === active && "bg-accent-soft hover:bg-accent-soft")}
               >

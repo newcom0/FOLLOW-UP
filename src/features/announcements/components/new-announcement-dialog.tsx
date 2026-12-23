@@ -5,9 +5,10 @@ import { useFmt } from "@/shared/lib/i18n";
 import { Button, Dialog, Field, Input, Textarea, errorText, useToast } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { ANNOUNCEMENT_LIMITS as L } from "../rules";
+import type { Announcement } from "../types";
 
-/** Post an announcement to the whole company. Everyone gets a notification; the new announcement opens after. */
-export function NewAnnouncementDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Post an announcement to the whole company. Everyone gets a notification; the new announcement opens after (`onCreated`: another way to open it). */
+export function NewAnnouncementDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: (a: Announcement) => void }) {
   const { tr } = useFmt();
   const toast = useToast();
   const router = useRouter();
@@ -40,7 +41,8 @@ export function NewAnnouncementDialog({ open, onClose }: { open: boolean; onClos
       const a = await announcementsApi.create({ title, body, important });
       toast(tr("نُشر الإعلان وأُبلغ الجميع.", "Posted. Everyone has been notified."));
       onClose();
-      router.push(`/announcements/${a.id}`);
+      if (onCreated) onCreated(a);
+      else router.push(`/announcements/${a.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
       else setFormError(errorText(e, tr));

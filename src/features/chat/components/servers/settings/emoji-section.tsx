@@ -186,7 +186,8 @@ function EmojiRow({ emoji, uploader, uploaderName, onChanged }: { emoji: ServerE
             onBlur={save}
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
-              if (e.key === "Escape") {
+              if (e.key === "Escape" && (name !== emoji.name || error)) {
+                e.preventDefault(); // the name only, not the window it is in
                 setName(emoji.name);
                 setError(undefined);
               }

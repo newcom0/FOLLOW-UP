@@ -17,9 +17,10 @@ import { useQueryParam } from "@/shared/lib/query-param";
 /**
  * The accounts: search, a role filter, the ones without a birth date, and "New user". The admin and the CEO open any
  * row to change it; the monitor opens the rows she may stop (every job but the CEO and the system admin, not herself)
- * to remove that person from the platform or bring them back.
+ * to remove that person from the platform or bring them back. `onOpen`: any row goes there instead (the Nodes map, where
+ * an account has a window of its own and "New user" is a node).
  */
-export function UsersList() {
+export function UsersList({ onOpen }: { onOpen?: (user: AdminUser) => void } = {}) {
   const { tr, lang } = useFmt();
   const me = useUser();
   const canEdit = (u: AdminUser) => canChangeAccount(me, u);
@@ -76,10 +77,32 @@ export function UsersList() {
     </>
   );
 
+  // On the map: the name, then what tells two people apart, in a narrow window.
+  const mapRow = (u: AdminUser) => (
+    <>
+      <Avatar user={u} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-medium">{lang === "en" && u.name_en ? u.name_en : u.name}</span>
+        <span className="truncate text-xs text-muted">{[roleName(u, lang), u.team_id && teamName(u.team_id)].filter(Boolean).join(tr("، ", ", "))}</span>
+        <span className="truncate text-xs text-muted">
+          <bdi>{u.email}</bdi>
+        </span>
+      </span>
+      {isLocked(u, now) ? (
+        <span className="text-xs font-medium text-danger">{tr("مقفل", "Locked")}</span>
+      ) : !u.active ? (
+        <span className="text-xs text-muted">{tr("موقوف", "Stopped")}</span>
+      ) : (
+        !u.birth_date && <span className="text-xs text-muted">{tr("بلا تاريخ ميلاد", "No birth date")}</span>
+      )}
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("ابحث بالاسم أو البريد", "Search by name or email")} aria-label={tr("ابحث عن مستخدم", "Search for a user")} className="h-9 w-64" />
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- its window opens to type a name (not on a phone, where the keyboard would cover the list) */}
+        <Input type="search" autoFocus={!!onOpen && typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("ابحث بالاسم أو البريد", "Search by name or email")} aria-label={tr("ابحث عن مستخدم", "Search for a user")} className={onOpen ? "h-9 min-w-40 flex-1" : "h-9 w-64"} />
         <Select aria-label={tr("الدور", "Role")} value={role} onChange={(e) => setRole(e.target.value)} className="h-9 w-auto">
           <option value="">{tr("كل الأدوار", "All roles")}</option>
           {Object.entries(ROLE_WORDS).map(([k, w]) => (
@@ -108,18 +131,20 @@ export function UsersList() {
             <span aria-hidden="true">✕</span>
           </button>
         )}
-        <Button pill className="ms-auto" onClick={() => setEditing({})}>
-          <Plus size={16} aria-hidden="true" />
-          {tr("مستخدم جديد", "New user")}
-        </Button>
+        {!onOpen && (
+          <Button pill className="ms-auto" onClick={() => setEditing({})}>
+            <Plus size={16} aria-hidden="true" />
+            {tr("مستخدم جديد", "New user")}
+          </Button>
+        )}
       </div>
       <ul ref={top} aria-label={tr("المستخدمون", "Users")} className="flex flex-col gap-2">
         {items.map((u) => (
           <li key={u.id}>
-            {canEdit(u) ? (
+            {onOpen || canEdit(u) ? (
               // The whole row opens the user (click anywhere).
-              <button type="button" onClick={() => setEditing({ user: u })} className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3 text-start hover:border-accent">
-                {row(u)}
+              <button type="button" onClick={() => (onOpen ? onOpen(u) : setEditing({ user: u }))} className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3 text-start hover:border-accent">
+                {onOpen ? mapRow(u) : row(u)}
               </button>
             ) : canStopUser(me, u) ? (
               // The monitor: the whole row opens "remove from the platform" (or "bring back" for a stopped account).
@@ -141,6 +166,7 @@ export function UsersList() {
           </li>
         ))}
       </ul>
+      {onOpen && !shown.length && <p className="py-4 text-center text-sm text-muted">{tr("لا حساب يطابق البحث.", "No account matches the search.")}</p>}
       {pager}
       {stopping && <StopUserDialog user={stopping} onClose={() => setStopping(null)} onSaved={load.reload} />}
       {editing && <UserDialog user={editing.user} teams={teams} me={me.id} onClose={() => setEditing(null)} onSaved={load.reload} />}

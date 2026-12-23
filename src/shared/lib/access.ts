@@ -1,6 +1,7 @@
 // The jobs, who may see which project, and the main menu. The menu hides what a job doesn't use, but the server is
 // the judge: it must refuse what a job may not see (the brief: each person sees only their part).
 import type { Role, User } from "../api/types";
+import type { Design } from "./design";
 
 /**
  * THE CEO RULE (the client, 21 November 2026): the CEO may see and do everything any other job can, today and for
@@ -187,6 +188,9 @@ export const inAccountMenu = (item: Pick<NavItem, "inAccountMenu" | "accountMenu
  * and the CEO's own account is changed by the CEO or the system admin only.
  */
 export const hasAdminRights = (user: Pick<User, "role">) => user.role === "admin" || user.role === "monitor";
+
+/** What a page is called: in the Nodes design there is no dashboard, what it says about today is a section of its own. */
+export const navName = (item: Pick<NavItem, "key" | "ar" | "en">, design: Design): { ar: string; en: string } => (design === "nodes" && item.key === "dashboard" ? { ar: "اليوم", en: "Today" } : { ar: item.ar, en: item.en });
 
 /** The menu of a job. The CEO sees every item, also the ones added later (the CEO rule above). */
 export function navFor(role: Role) {

@@ -3,6 +3,7 @@
 import { Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { arCountWords } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { MapEngine, SHEET_W, type Role, type Twig } from "./engine";
@@ -52,33 +53,37 @@ export interface MapLevel {
   again?: () => void;
 }
 
-/** How many nodes stand round one hub at a time; the rest are behind "more". */
-const FULL = { wide: 12, small: 7 };
-const wideQuery = `(min-width: ${SHEET_W}px)`;
-const useWide = () =>
+/** How many nodes stand round one hub at a time, with the ones always there; the rest are behind "more". */
+const FULL = { wide: 13, small: 7 };
+const NODES = { one: "دائرة واحدة", two: "دائرتان", few: "دوائر", many: "دائرة" };
+const WIDE = `(min-width: ${SHEET_W}px)`;
+/** A window stands beside its node: on a computer, and on a phone that lies on its side (engine.ts, sheet()). */
+const BESIDE = `${WIDE}, (max-height: 543px)`;
+const useMedia = (query: string) =>
   useSyncExternalStore(
     (cb) => {
-      const m = window.matchMedia(wideQuery);
+      const m = window.matchMedia(query);
       m.addEventListener("change", cb);
       return () => m.removeEventListener("change", cb);
     },
-    () => window.matchMedia(wideQuery).matches,
+    () => window.matchMedia(query).matches,
     () => true,
   );
 
 /** The nodes of a level that are in sight: a page of them, "more" for the next page, and the ones always there. */
-function inSight(level: MapLevel, openKey: string | undefined, page: number, full: number, open: MapNode | undefined): { nodes: MapNode[]; left: number; pages: number } {
+function inSight(level: MapLevel, openKey: string | undefined, page: number, most: number, open: MapNode | undefined): { nodes: MapNode[]; from: number; to: number; all: number; page: number; pages: number } {
   const all = level.nodes.filter((n) => !n.keep);
   const kept = level.nodes.filter((n) => n.keep);
+  const full = Math.max(3, most - Math.max(1, kept.length));
   // One more than a page is shown too: "more" would take its place.
   const cut = all.length > full + 1;
   const pages = cut ? Math.ceil(all.length / full) : 1;
   const at = openKey ? all.findIndex((n) => n.key === openKey) : -1;
-  const p = at >= 0 ? Math.floor(at / full) : page % pages;
+  const p = at >= 0 && cut ? Math.floor(at / full) : Math.min(page, pages - 1);
   const nodes = cut ? all.slice(p * full, p * full + full) : all;
   // Opened from its address before the list is here, or not one of the list: it still stands on its arm.
   const lost = open && at < 0 && !kept.some((n) => n.key === openKey);
-  return { nodes: [...nodes, ...(lost ? [open] : []), ...kept], left: all.length - nodes.length, pages };
+  return { nodes: [...nodes, ...(lost ? [open] : []), ...kept], from: p * full + 1, to: p * full + nodes.length, all: all.length, page: p, pages };
 }
 
 /**
@@ -92,6 +97,8 @@ function inSight(level: MapLevel, openKey: string | undefined, page: number, ful
 export function NodeMap({
   levels,
   panel,
+  low = false,
+  form = false,
   label,
   onOpen,
   onAgain,
@@ -101,6 +108,10 @@ export function NodeMap({
   levels: MapLevel[];
   /** The window open on the last level (its element carries data-map-window). */
   panel: "side" | "page" | null;
+  /** That window is let down to its title (a phone). */
+  low?: boolean;
+  /** A form is open beside one of the nodes: the map makes room for it. */
+  form?: boolean;
   /** The map's name for screen readers. */
   label: string;
   /** A node with an address was pressed. */
@@ -119,18 +130,18 @@ export function NodeMap({
   const engine = useRef<MapEngine | null>(null);
   const [away, setAway] = useState(false);
   const [pages, setPages] = useState<Record<string, number>>({});
-  const full = useWide() ? FULL.wide : FULL.small;
+  const full = useMedia(WIDE) ? FULL.wide : FULL.small;
+  const beside = useMedia(BESIDE);
 
   // The open path, and what is in sight at each of its nodes.
   const steps = useMemo(() => {
     return levels.map((level, i) => {
       const next = levels[i + 1]?.node;
       const here = levels.slice(0, i + 1).map((l) => l.node.key).join("/");
-      const seen = i === 0 ? { nodes: level.nodes, left: 0, pages: 1 } : inSight(level, next?.key, pages[here] ?? 0, full, next);
-      const more: MapNode[] =
-        seen.pages > 1 && !next
-          ? [{ key: "~more", label: tr("المزيد", "More"), note: tr(`${seen.left} أخرى`, `${seen.left} others`), weight: 0.3, look: "add", face: <span aria-hidden="true">…</span>, press: () => setPages((p) => ({ ...p, [here]: ((p[here] ?? 0) + 1) % seen.pages })) }]
-          : [];
+      // At home all of them are in sight, and an open one that is not in the person's menu (their alerts, a link) too.
+      const seen = i === 0 ? { nodes: !next || level.nodes.some((n) => n.key === next.key) ? level.nodes : [...level.nodes, next], from: 1, to: level.nodes.length, all: level.nodes.length, page: 0, pages: 1 } : inSight(level, next?.key, pages[here] ?? 0, full, next);
+      const turn = (key: string, name: string, by: number, face: string): MapNode => ({ key, label: name, note: tr(`تراها ${seen.from}–${seen.to} من ${seen.all}`, `Showing ${seen.from}–${seen.to} of ${seen.all}`), weight: 0.3, look: "add", face: <span aria-hidden="true">{face}</span>, press: () => setPages((p) => ({ ...p, [here]: seen.page + by })) });
+      const more: MapNode[] = next ? [] : [...(seen.page > 0 ? [turn("~before", tr("السابق", "Previous"), -1, "‹")] : []), ...(seen.page < seen.pages - 1 ? [turn("~more", tr("المزيد", "More"), 1, "…")] : [])];
       // Behind the open node only what is there: nothing to make.
       const nodes = next ? seen.nodes.filter((n) => n.look !== "add" || n.key === next.key) : seen.nodes;
       return { path: here, level, nodes: [...nodes, ...more] };
@@ -168,8 +179,8 @@ export function NodeMap({
   const loading = levels[last]?.state === "loading";
   const plain = steps[last]?.nodes.every((n) => n.face === undefined) ?? false;
   useLayoutEffect(() => {
-    engine.current?.show({ twigs, panel, loading, mirror: lang === "ar", plain });
-  }, [twigs, panel, loading, lang, plain]);
+    engine.current?.show({ twigs, panel, low, form, loading, mirror: lang === "ar", plain });
+  }, [twigs, panel, low, form, loading, lang, plain]);
 
   // The arrow keys go to the nearest node on that side.
   useEffect(() => {
@@ -208,7 +219,7 @@ export function NodeMap({
         role={role}
         root={depth === 0}
         // Only the open node, what it holds and the way back are stops of the Tab key.
-        reach={role === "hub" || role === "leaf" || depth === last - 1}
+        reach={role === "hub" || role === "leaf" || (role === "past" && depth === last - 1)}
         onGrow={(on) => grow(path, on)}
         onPress={() => {
           if (role === "hub") return onAgain();
@@ -225,6 +236,8 @@ export function NodeMap({
     const { level } = s;
     const next = steps[i + 1];
     const role: Role = i === last ? "hub" : "past";
+    // A window from the bottom of a phone covers them: they can't be reached until it is let down.
+    const covered = role === "hub" && !!panel && !low && !beside;
     const empty = role === "hub" && !panel && level.state === "ready" && level.empty && !s.nodes.some((n) => !n.keep);
     return twig(
       s.path,
@@ -232,7 +245,7 @@ export function NodeMap({
       role,
       i,
       <>
-        {role === "hub" && level.state === "loading" && <span className="sr-only">{tr("يُحمَّل…", "Loading…")}</span>}
+        {role === "hub" && level.state === "loading" && !panel && <div className="nd-say nd-wait">{tr("يُحمَّل…", "Loading…")}</div>}
         {(empty || (role === "hub" && level.state === "error")) && (
           <div className="nd-say" role={level.state === "error" ? "alert" : undefined}>
             {level.state === "error" ? tr("تعذّر التحميل.", "It could not be loaded.") : level.empty}
@@ -244,14 +257,22 @@ export function NodeMap({
           </div>
         )}
         {s.nodes.length > 0 && !(role === "hub" && panel === "page") && (
-          <ul aria-label={level.node.label}>{s.nodes.map((n) => (next && n.key === next.level.node.key ? branch(i + 1) : twig(`${s.path}/${n.key}`, n, role === "hub" ? "leaf" : "dot", i + 1)))}</ul>
+          <ul aria-label={level.node.label} inert={covered}>{s.nodes.map((n) => (next && n.key === next.level.node.key ? branch(i + 1) : twig(`${s.path}/${n.key}`, n, role === "hub" ? "leaf" : "dot", i + 1)))}</ul>
         )}
       </>,
     );
   };
 
+  // What a press brought, said once by screen readers (the circles only appear).
+  const now = steps[last];
+  const many = now?.level.nodes.filter((n) => n.look !== "add").length ?? 0;
+  const told = !now ? "" : now.level.state === "loading" ? tr("يُحمَّل…", "Loading…") : now.level.state === "error" ? "" : many ? tr(`${now.level.node.label}: ${arCountWords(many, NODES)}`, `${now.level.node.label}: ${many} ${many === 1 ? "circle" : "circles"}`) : (now.level.empty ?? now.level.node.label);
+
   return (
     <div ref={box} className="nd-map" data-panel={panel ?? undefined}>
+      <p role="status" className="sr-only">
+        {told}
+      </p>
       <canvas ref={canvas} aria-hidden="true" className="nd-arms" />
       <nav aria-label={label}>
         <div ref={world} className="nd-world">
@@ -318,7 +339,7 @@ function Circle({ node, role, root, reach, onGrow, onPress }: { node: MapNode; r
           )}
         </span>
       )}
-      {!!node.badge && role !== "dot" && <span className="nd-badge num">{node.badge > 99 ? "99+" : node.badge}</span>}
+      {!!node.badge && role !== "dot" && <span aria-hidden={!!node.hint || undefined} className="nd-badge num">{node.badge > 99 ? "99+" : node.badge}</span>}
       {node.hint && <span className="sr-only">{node.hint}</span>}
     </>
   );
@@ -327,7 +348,8 @@ function Circle({ node, role, root, reach, onGrow, onPress }: { node: MapNode; r
     "data-node": node.key,
     draggable: false,
     tabIndex: reach ? undefined : -1,
-    onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && onGrow(true),
+    // A real move of the mouse: a circle that arrives under a mouse at rest does not grow over the others.
+    onPointerMove: (e: React.PointerEvent) => e.pointerType === "mouse" && (e.movementX || e.movementY) && onGrow(true),
     onPointerLeave: () => onGrow(false),
     onFocus: (e: React.FocusEvent) => e.currentTarget.matches(":focus-visible") && onGrow(true),
     onBlur: () => onGrow(false),

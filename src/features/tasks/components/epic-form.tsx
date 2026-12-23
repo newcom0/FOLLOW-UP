@@ -34,7 +34,7 @@ export function EpicForm({
   /** How many tracks the project has (a new one takes the next colour). */
   count: number;
 }) {
-  const { tr } = useFmt();
+  const { tr, lang } = useFmt();
   const toast = useToast();
   const [title, setTitle] = useState(epic?.title ?? "");
   const [description, setDescription] = useState(epic?.description ?? "");
@@ -165,7 +165,7 @@ export function EpicForm({
             <option value="">{tr("بلا مسؤول", "No owner")}</option>
             {people.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name}
+                {lang === "en" && u.name_en ? u.name_en : u.name}
               </option>
             ))}
           </Select>

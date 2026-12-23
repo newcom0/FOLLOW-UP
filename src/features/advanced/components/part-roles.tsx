@@ -62,7 +62,7 @@ export function RolesPart(c: Ctx) {
           </span>
         }
       >
-        <div className="flex flex-col gap-4 px-5 py-4">
+        <div className="flex flex-col gap-4 px-(--part-x,1.25rem) py-4">
           <div>
             <p className="mb-2 text-xs font-medium text-muted">{tr("الوظائف الأساسية (ثابتة)", "The base jobs (fixed)")}</p>
             <ul className="flex flex-wrap gap-1.5" aria-label={tr("الوظائف الأساسية", "The base jobs")}>

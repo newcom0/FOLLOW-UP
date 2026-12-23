@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useId, useLayoutEffect } from "react";
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useState } from "react";
 import type { MapLevel } from "@/shared/ui";
-import type { Here } from "./place";
+import { addressOf, type Here } from "./place";
 
 export interface MapState {
   /** What the address says is open (at once on a press, before the browser is there). */
@@ -32,6 +32,19 @@ export function useLevels(depth: number, levels: MapLevel[]) {
   // Before the browser paints, so the old and the new never show together.
   useLayoutEffect(() => put(owner, depth, levels), [put, owner, depth, levels]);
   useLayoutEffect(() => () => put(owner, 0, null), [put, owner]);
+}
+
+/**
+ * Which form is open here ("add", "edit"). It belongs to the address it was opened at: Back, or another node, closes it,
+ * and it does not come back by itself at the next one.
+ */
+export function useAsked<T extends string>(): [T | null, (what: T | null) => void] {
+  const { here } = useMap();
+  const at = addressOf(here.path, here.query);
+  const [asked, setAsked] = useState<{ what: T; at: string } | null>(null);
+  if (asked && asked.at !== at) setAsked(null);
+  const ask = useCallback((what: T | null) => setAsked(what === null ? null : { what, at }), [at]);
+  return [asked && asked.at === at ? asked.what : null, ask];
 }
 
 /** What every branch of the map gets: its own node, already on the map at depth 1. */

@@ -14,7 +14,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, Dialog, ErrorBox, Field, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName } from "@/shared/ui";
+import { Avatar, Button, CopyText, Dialog, ErrorBox, Field, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BugEditDialog } from "../components/bug-edit-dialog";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
@@ -35,7 +35,11 @@ const HISTORY_PAGE = 25;
 
 /** One bug: what happened, where it is in the flow (with the moves this person may make), its files and history. */
 export function BugPage() {
-  const id = Number(useRouteParam("bugs"));
+  return <BugDetails id={Number(useRouteParam("bugs"))} />;
+}
+
+/** The same without the page's own path and title (`inWindow`): the window of the bug's node on the Nodes map says them. */
+export function BugDetails({ id, inWindow }: { id: number; inWindow?: boolean }) {
   const load = useLoad<Loaded>(async () => {
     const bug = await bugsApi.bug(id);
     const [project, people, history, task] = await Promise.all([
@@ -57,7 +61,7 @@ export function BugPage() {
     );
   }
   if (load.state.status === "error") return <ErrorBox error={load.state.error} backHref="/" onRetry={load.reload} />;
-  return <BugView {...load.state.data} />;
+  return <BugView {...load.state.data} inWindow={inWindow} />;
 }
 
 /** One history line in words. */
@@ -90,7 +94,7 @@ function eventText(e: BugEvent, fmt: Fmt, people: Map<number, User>) {
   }
 }
 
-function BugView({ bug, project, task, people, history }: Loaded) {
+function BugView({ bug, project, task, people, history, inWindow }: Loaded & { inWindow?: boolean }) {
   const fmt = useFmt();
   const { tr, lang, day, due, dateTime } = fmt;
   const user = useUser();
@@ -124,41 +128,49 @@ function BugView({ bug, project, task, people, history }: Loaded) {
     }
   };
 
+  const edit = canManageBugs(user, project) && (
+    <Button variant="secondary" onClick={() => setEditing(true)}>
+      <Pencil size={15} aria-hidden="true" />
+      {tr("تعديل", "Edit")}
+    </Button>
+  );
+
   return (
     <div className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         {/* A bug lives inside its project (Yasser, 14 December 2026): Projects / the project / Bugs / the bug. */}
-        <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
-          <Link href="/" className="hover:text-text hover:underline">
-            {tr("المشاريع", "Projects")}
-          </Link>
-          <span aria-hidden="true"> / </span>
-          <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
-            {projectName}
-          </Link>
-          <span aria-hidden="true"> / </span>
-          <Link href={`/projects/${project.id}/bugs`} className="hover:text-text hover:underline">
-            {tr("الأخطاء البرمجية", "Bugs")}
-          </Link>
-          <span aria-hidden="true"> / </span>
-          <span dir="ltr">{bug.code}</span>
-        </nav>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 dir="auto" className="max-w-3xl text-2xl leading-snug font-semibold">
-            {bug.title}
-          </h1>
-          {canManageBugs(user, project) && (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil size={15} aria-hidden="true" />
-              {tr("تعديل", "Edit")}
-            </Button>
-          )}
-        </div>
+        {!inWindow && (
+          <>
+            <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
+              <Link href="/" className="hover:text-text hover:underline">
+                {tr("المشاريع", "Projects")}
+              </Link>
+              <span aria-hidden="true"> / </span>
+              <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
+                {projectName}
+              </Link>
+              <span aria-hidden="true"> / </span>
+              <Link href={`/projects/${project.id}/bugs`} className="hover:text-text hover:underline">
+                {tr("الأخطاء البرمجية", "Bugs")}
+              </Link>
+              <span aria-hidden="true"> / </span>
+              <span dir="ltr">{bug.code}</span>
+            </nav>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h1 dir="auto" className="max-w-3xl text-2xl leading-snug font-semibold">
+                {bug.title}
+              </h1>
+              {edit}
+            </div>
+          </>
+        )}
         <div className="flex flex-wrap items-center gap-2">
+          {inWindow && <CopyText value={bug.code} dir="ltr" className="rtl:flex-row-reverse" />}
           <Pill tone={BUG_STATUS[bug.status].tone}>{tr(BUG_STATUS[bug.status].ar, BUG_STATUS[bug.status].en)}</Pill>
           <Pill tone={SEVERITY[bug.severity].tone}>{tr(`الخطورة: ${SEVERITY[bug.severity].ar}`, `Severity: ${SEVERITY[bug.severity].en}`)}</Pill>
           <PriorityPill priority={bug.priority} />
           {lateBy > 0 && <span className="text-[13px] font-medium text-danger">{due(-lateBy)}</span>}
+          {inWindow && <span className="ms-auto">{edit}</span>}
         </div>
       </div>
 
@@ -176,6 +188,8 @@ function BugView({ bug, project, task, people, history }: Loaded) {
               </Button>
             ),
           )}
+          {/* A phone and a small window have no tooltip to say why the button is off. */}
+          {inWindow && moves.includes("assigned") && !bug.assignee_id && <p className="basis-full text-xs text-muted">{tr("اختر المطور من «تعديل» أولاً.", "Choose the developer in Edit first.")}</p>}
         </section>
       )}
 
@@ -234,12 +248,16 @@ function BugView({ bug, project, task, people, history }: Loaded) {
 
         <aside className="order-first rounded-xl border border-line bg-card p-4 lg:order-none">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-            <dt className="text-muted">{tr("المشروع", "Project")}</dt>
-            <dd>
-              <Link href={`/projects/${project.id}`} className="text-accent hover:underline">
-                {projectName}
-              </Link>
-            </dd>
+            {!inWindow && (
+              <>
+                <dt className="text-muted">{tr("المشروع", "Project")}</dt>
+                <dd>
+                  <Link href={`/projects/${project.id}`} className="text-accent hover:underline">
+                    {projectName}
+                  </Link>
+                </dd>
+              </>
+            )}
             {phase && (
               <>
                 <dt className="text-muted">{tr("المرحلة", "Phase")}</dt>

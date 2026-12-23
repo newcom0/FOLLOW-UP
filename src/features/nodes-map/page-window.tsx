@@ -9,7 +9,7 @@ export function PageWindow({ title, back, size = "page" }: { title: string; /** 
   const { page, go } = useMap();
   const { tr } = useFmt();
   return (
-    <MapWindow title={title} size={size} onClose={() => go(back)}>
+    <MapWindow title={title} size={size} ownTitle onClose={() => go(back)}>
       {page ?? (
         <LoadingBlock className="flex flex-col gap-3 py-2">
           <span className="sr-only">{tr("يُحمَّل…", "Loading…")}</span>

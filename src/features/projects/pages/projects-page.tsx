@@ -13,18 +13,8 @@ import { ProjectCard } from "../components/project-card";
 import { canCreateProject } from "../rules";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { PROJECT_STATE } from "../project-state";
-import type { PressSpot, ProjectState, ProjectSummary } from "../types";
-
-/**
- * Which projects the list shows (?show=): the ones still running, active or paused ones, the ones with late or blocked
- * tasks, or the completed ones. Planned projects have no button of their own (Yasser, 8 December 2026); they show
- * under "All". Completed projects are never in the main list (the client, 30 November 2026: "any completed project,
- * we don't want it to show anywhere, but make a place for them"): they have their own page, ?show=done.
- */
-type Show = "" | ProjectState | "attention";
-const SHOWS: Show[] = ["", "active", "paused", "done", "attention"];
-const fits = (p: ProjectSummary, show: Show) =>
-  show === "done" ? p.state === "done" : p.state !== "done" && (!show || (show === "attention" ? p.tasks_late + p.tasks_blocked > 0 : p.state === show));
+import { fits, PROJECT_SHOWS, type ProjectShow as Show } from "../shows";
+import type { PressSpot } from "../types";
 
 /**
  * The projects this person may see (the server decides which), as cards. Above them, a choice by state and "needs a
@@ -41,7 +31,7 @@ export function ProjectsPage({
   open?: (id: number, from: PressSpot | undefined, close: () => void) => React.ReactNode;
 }) {
   const { tr, num } = useFmt();
-  const [show, setShow] = useQueryParam<Show>("show", "", SHOWS);
+  const [show, setShow] = useQueryParam<Show>("show", "", PROJECT_SHOWS);
   const completedView = show === "done";
   usePageTitle(completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"));
   const user = useUser();

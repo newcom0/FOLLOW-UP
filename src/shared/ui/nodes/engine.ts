@@ -23,6 +23,10 @@ export interface Scene {
   twigs: Twig[];
   /** The window open on the hub: beside it, or a whole page (then only the way back is seen). */
   panel: "side" | "page" | null;
+  /** On a phone: that window is let down to its title. */
+  low: boolean;
+  /** A form stands beside one of the circles: it gets a strip of the screen like a window. */
+  form: boolean;
   loading: boolean;
   /** Arabic: the reading side is the right. */
   mirror: boolean;
@@ -42,8 +46,13 @@ interface Body {
   ends?: number;
 }
 
-/** Narrower than this, a window comes up from the bottom instead of standing beside its node. */
+/** Narrower than this, a window comes up from the bottom instead of standing beside its node (a phone on its side is too low for that). */
 export const SHEET_W = 860;
+const SHEET_H = 480;
+/** What a window that is let down still takes of the bottom. */
+const LOW = 76;
+/** The space between a window and the edge of the map. */
+const RIM = 14;
 /** The room between the edge of the map and the node you came from, and how big the open ones are. */
 const EDGE = 84;
 const PAST = { wide: 32, small: 25 };
@@ -74,6 +83,8 @@ export class MapEngine {
   private swayUntil = 0;
   private loadFrom = 0;
   private key = "";
+  private drawn = "";
+  private quietAt = 0;
   private seen = false;
   private ties = new Map<string, Element>();
   private ink = "#211d1e";
@@ -105,24 +116,44 @@ export class MapEngine {
     this.raf = 0;
   }
 
+  /** The strip that a form beside a node stands in, on the screen; null on a phone, where it is in the middle. */
+  room(): { left: number; right: number } | null {
+    const at = this.box.getBoundingClientRect();
+    if (this.sheet(at.width, at.height)) return null;
+    const w = this.formW(at.width);
+    return this.box.dataset.side === "left" ? { left: at.left + RIM, right: at.left + RIM + w } : { left: at.right - RIM - w, right: at.right - RIM };
+  }
+  private formW = (w: number) => Math.min(512, w * 0.42);
+  private sheet = (w: number, h: number) => w < SHEET_W && h >= SHEET_H;
+
   /** Finds every circle's size and place for what is open now, and where the camera belongs. */
   show(scene: Scene) {
     this.scene = scene;
     const w = this.box.clientWidth;
     const h = this.box.clientHeight;
     if (!w || !h) return;
+    // The same circles again (a list was asked for once more in the background): nothing moves.
+    const same = JSON.stringify([w, h, scene]);
+    if (same === this.drawn) return;
+    this.drawn = same;
     if (w !== this.size.w || h !== this.size.h) {
       this.size = { w, h };
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       this.canvas.width = Math.round(w * dpr);
       this.canvas.height = Math.round(h * dpr);
     }
-    const { twigs, panel, mirror } = scene;
+    const { twigs, panel, low, form, mirror } = scene;
     const chain = twigs.filter((t) => t.role === "hub" || t.role === "past");
     const heldBy = new Map<string, Twig[]>();
     for (const t of twigs) if (t.parent !== null) heldBy.set(t.parent, [...(heldBy.get(t.parent) ?? []), t]);
-    const sheet = w < SHEET_W;
-    const down = sheet && h >= 480;
+    const sheet = this.sheet(w, h);
+    const down = sheet;
+    this.box.toggleAttribute("data-over", sheet && !!panel && !low);
+    // Let down, a phone's window only takes the bottom of the map.
+    const floor = sheet && panel && low ? LOW : 0;
+    const over = sheet && !!panel && !low;
+    // A tablet held upright is laid out like a phone, only larger.
+    const large = sheet ? Math.max(1, w / 540) : 1;
     // The way it grows: from the side of the home ring the first node stands on; on a phone always down.
     const first = chain[1] ? (heldBy.get(chain[0].path) ?? []).filter((t) => t.arm !== "dash").findIndex((t) => t.path === chain[1].path) : 0;
     const many = heldBy.get(chain[0]?.path ?? "")?.length ?? 1;
@@ -133,7 +164,8 @@ export class MapEngine {
     const strip = w >= 1180 ? EDGE + 136 : 62;
     const panelW = !panel || sheet ? 0 : panel === "page" ? w - strip - PAGE_HUB - 44 : between(w * 0.34, 350, 470);
     this.box.style.setProperty("--win-w", `${Math.round(panelW)}px`);
-    const free = w - (panelW ? panelW + 26 : 0);
+    const lane = panel !== "page" && form && !sheet ? Math.max(panelW, this.formW(w)) : panelW;
+    const free = w - (lane ? lane + 26 : 0);
     const gap = down ? 116 : panel === "page" ? 136 : between(free * 0.2, 170, 290);
 
     // Where the open nodes stand: each one further on from the one it came out of.
@@ -149,7 +181,7 @@ export class MapEngine {
     const open = chain[end];
     const leaves = open ? (heldBy.get(open.path) ?? []) : [];
     const home = end === 0;
-    let shape: Shape = shapeFor(leaves.length, sheet ? Math.min(w, 639) : Math.max(700, free), home, scene.plain);
+    let shape: Shape = shapeFor(leaves.length, sheet || (!home && h < SHEET_H) ? Math.min(w, 639) : Math.max(700, free), home, scene.plain);
     let places: Place[] = [];
     this.ring = 0;
     if (home) {
@@ -164,29 +196,30 @@ export class MapEngine {
     } else {
       const topRoom = 40 + gap;
       const field: Field = down
-        ? { x0: -w / 2, x1: w / 2, y0: -shape.hub, y1: Math.max(260, h - topRoom - 10) }
+        ? { x0: -w / large / 2, x1: w / large / 2, y0: -shape.hub, y1: Math.max(260, (h - floor) / large - topRoom - 10) }
         : side > 0
           ? { x0: -106, x1: Math.max(300, free - gap - EDGE - 16), y0: -(h / 2 - 8), y1: h / 2 - 8 }
           : { x0: -Math.max(300, free - gap - EDGE - 16), x1: 106, y0: -(h / 2 - 8), y1: h / 2 - 8 };
-      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: panel === "side" && !sheet }).places;
+      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: (panel === "side" || form) && !sheet }).places;
       const tops = places.map((p) => p.y - p.r - (p.up ? shape.labelH : 0));
       const bottoms = places.map((p) => p.y + p.r + (p.up ? 0 : shape.labelH));
       const top = Math.min(-shape.hub, ...tops), bottom = Math.max(shape.hub, ...bottoms);
       if (down) {
         // The way back on top, the hub, and what it holds under it. A window from the bottom: the hub in what is left.
         const all = topRoom + bottom + 10;
-        const z = panel ? 1 : between(h / all, 0.72, 1);
-        const hubY = panel ? h * (panel === "page" ? 0.06 : 0.13) : topRoom * z;
+        // Never so small that a name can't be read: the last ones are then a pull of the map away.
+        const z = large * (over ? 1 : between((h - floor) / large / all, 0.88, 1));
+        const hubY = over ? h * (panel === "page" ? 0.06 : 0.13) : topRoom * z;
         this.base = { x: hub.x, y: hub.y + (h / 2 - hubY) / z, z };
       } else if (panel === "page" && !sheet) {
         this.base = { x: hub.x + side * (w / 2 - strip), y: hub.y, z: 1 };
       } else {
         const reach = Math.max(shape.hub + 40, ...places.map((p) => side * p.x + Math.max(p.r, shape.labelW / 2)));
         const back = gap + EDGE;
-        const z = Math.min(1, Math.max(0.6, Math.min(free / (back + reach + 12), h / (bottom - top + 16))));
+        const z = Math.min(1, Math.max(0.68, Math.min(free / (back + reach + 12), h / (bottom - top + 16))));
         const mid = top * z < -h / 2 + 6 || bottom * z > h / 2 - 6 ? (top + bottom) / 2 : 0;
         // In the middle of what the window leaves, and never so far that the way back is out of sight.
-        this.base = { x: hub.x + side * ((reach - back) / 2 + (panelW ? (panelW + 26) / 2 / z : 0)), y: hub.y + mid, z };
+        this.base = { x: hub.x + side * ((reach - back) / 2 + (lane ? (lane + 26) / 2 / z : 0)), y: hub.y + mid, z };
       }
     }
 
@@ -195,11 +228,13 @@ export class MapEngine {
     const target = new Map<string, Place>();
     chain.forEach((t, i) => {
       const from = i ? hubs[i - 1] : hubs[0];
-      target.set(t.path, { x: hubs[i].x - from.x, y: hubs[i].y - from.y, r: i < end ? small : panel === "page" && !sheet ? PAGE_HUB : panel && sheet ? 32 : shape.hub, up: false });
+      target.set(t.path, { x: hubs[i].x - from.x, y: hubs[i].y - from.y, r: i < end ? small : panel === "page" && !sheet ? PAGE_HUB : over ? 32 : shape.hub, up: false });
       if (i === end) return leaves.forEach((l, k) => target.set(l.path, places[k]));
       const held = (heldBy.get(t.path) ?? []).filter((x) => x.role === "dot");
       const ring = dots(held.length, small, way);
       held.forEach((x, k) => target.set(x.path, ring[k]));
+      // Its name stands under its dots, or close under it when there are none below.
+      this.el(t.path)?.style.setProperty("--under", ring.some((d) => d.y > 0 && Math.abs(d.x) < 30) ? "34px" : "7px");
     });
     this.box.style.setProperty("--label", `${shape.labelW}px`);
 
@@ -242,8 +277,9 @@ export class MapEngine {
     this.bodies = next;
 
     // Another node, or another window: the camera goes there. New numbers alone leave it where the person put it.
-    const key = `${open?.path}|${panel}|${w}x${h}|${leaves.length}`;
-    if (key !== this.key) {
+    const key = `${open?.path}|${panel}|${low}|${form}|${w}x${h}|${leaves.length}`;
+    const elsewhere = key !== this.key;
+    if (elsewhere) {
       this.user = { x: 0, y: 0, z: 1 };
       this.onAway(false);
       this.key = key;
@@ -253,14 +289,15 @@ export class MapEngine {
     if (!scene.loading) this.loadFrom = 0;
     this.seen = !scene.loading;
     this.wake(1600);
-    this.swayUntil = now + SWAY_MS;
+    // New numbers alone do not start it swaying again.
+    if (elsewhere) this.swayUntil = now + SWAY_MS;
   }
 
   /** Under the mouse or the keyboard's focus a circle grows and says more. */
   grow(path: string, on: boolean) {
     const b = this.bodies.get(path);
     const el = this.el(path);
-    if (!b || !el) return;
+    if (!b || !el || (el.dataset.big === "true" && on)) return;
     b.m.goal = !on ? 1 : b.twig.role === "leaf" ? 1.2 : b.twig.role === "dot" ? 1.9 : 1.08;
     if (on) el.dataset.big = "true";
     else delete el.dataset.big;
@@ -337,6 +374,11 @@ export class MapEngine {
   }
 
   private frame = (now: number) => {
+    // Only swaying: half as many pictures are as smooth, for half of the work.
+    if (now < this.quietAt + 28) {
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     const dt = between((now - this.last) / 1000, 0, 0.05);
     this.last = now;
     this.clock += dt;
@@ -360,9 +402,13 @@ export class MapEngine {
     const wantRing = this.ring ? ringAt(this.clock) : 0;
     this.ringPart += (wantRing - this.ringPart) * (this.ring ? 1 : 0.25);
     this.draw();
+    this.quietAt = sway > 0 && !goes && !this.scene?.loading && now > this.busyUntil && !this.fast(groups) ? now : 0;
     const on = moves || goes || sway > 0 || !!this.scene?.loading || now < this.busyUntil || (!this.ring && this.ringPart > 0.01);
     this.raf = on ? requestAnimationFrame(this.frame) : 0;
   };
+
+  /** Is any circle on its way, or in someone's hand? */
+  private fast = (groups: Map<string | null, Mover[]>) => [...groups.values()].some((l) => l.some((m) => m.wait > 0 || m.held || Math.abs(m.vx) + Math.abs(m.vy) > 14 || Math.abs(m.gv) > 0.05));
 
   /* ── Drawing ── */
 
@@ -396,6 +442,11 @@ export class MapEngine {
         el.style.setProperty("--g", grown.toFixed(3));
         // Its words come once it is nearly there, and then stay.
         if (d >= far * 0.8 && !el.dataset.out) el.dataset.out = "true";
+        // Half a name at the edge of the screen says nothing: the path in the top row has it whole.
+        if (b.twig.role === "past") {
+          const x = (b.x - ex) * z + w / 2, half = 62 * z;
+          el.toggleAttribute("data-cut", !this.sheet(w, h) && (x - half < 0 || x + half > w));
+        }
       } else if (b.ends) {
         loose.moveTo(b.x + b.size, b.y);
         loose.arc(b.x, b.y, b.size, 0, Math.PI * 2);
@@ -429,7 +480,7 @@ export class MapEngine {
   /** From the open node to its window, and from a "+" to its form. */
   private windowArms(g: CanvasRenderingContext2D) {
     const hub = [...this.bodies.values()].find((b) => b.twig.role === "hub");
-    const window = this.scene?.panel ? this.box.querySelector("[data-map-window]") : null;
+    const window = this.scene?.panel && !this.scene.low ? this.box.querySelector("[data-map-window]") : null;
     const ties: [Body, Element][] = [];
     if (hub && window) ties.push([hub, window]);
     for (const [path, el] of this.ties) {
@@ -450,13 +501,33 @@ export class MapEngine {
       const ty = between(b.y, y0 + Math.min(30, (y1 - y0) / 2), y1 - Math.min(30, (y1 - y0) / 2));
       // To the nearest edge: sideways when it stands beside the node, else up or down.
       const px = b.x < x0 ? x0 : b.x > x1 ? x1 : tx;
-      const py = b.x < x0 || b.x > x1 ? ty : b.y < y0 ? y0 : y1;
+      const py = b.x < x0 || b.x > x1 ? this.clear(b, px, ty, y0 + 30, y1 - 30) : b.y < y0 ? y0 : y1;
       const d = Math.hypot(px - b.x, py - b.y);
       if (d <= b.size + 4) continue;
       arm(shape, b.x, b.y, (px - b.x) / d, (py - b.y) / d, armOf(b.size, d + 12, 14, d + 12, 1.35));
     }
     g.fillStyle = this.ink;
     g.fill(shape);
+  }
+
+  /** Where a line from this circle meets the side of a window without running through another circle: nearest to `y`. */
+  private clear(from: Body, x: number, y: number, low: number, high: number): number {
+    const others = [...this.bodies.values()].filter((b) => b !== from && b.twig.role === "leaf");
+    // The first with room beside it; else the one with the most.
+    let best = y, most = -Infinity;
+    for (let step = 0; step < 40; step++)
+      for (const to of step ? [y - step * 14, y + step * 14] : [y]) {
+        if (step && (to < low || to > high)) continue;
+        const [dx, dy] = [x - from.x, to - from.y];
+        const len = Math.hypot(dx, dy) || 1;
+        const room = Math.min(...others.map((b) => {
+          const along = ((b.x - from.x) * dx + (b.y - from.y) * dy) / len;
+          return along < 0 || along > len ? Infinity : Math.abs((b.x - from.x) * dy - (b.y - from.y) * dx) / len - b.size;
+        }));
+        if (room > 12) return to;
+        if (room > most) [best, most] = [to, room];
+      }
+    return best;
   }
 
   /** The first second: dots fall into the big circle, then the ring closes round the home. They fall again while a node loads. */

@@ -22,7 +22,7 @@ const MAX_PDF_BYTES = 50 * 1024 * 1024;
  * Opens a report's PDF in a new tab. The demo keeps files as "data:" links, which browsers refuse to open as a page,
  * so those are turned into a local file link first; the real server's links open as they are.
  */
-function openPdf(url: string) {
+export function openPdf(url: string) {
   if (!url.startsWith("data:")) return window.open(url, "_blank", "noopener");
   const tab = window.open("", "_blank"); // opened now, while the click still counts, or it is blocked as a pop-up
   fetch(url)
@@ -318,8 +318,11 @@ function DeletedRow({ report: r, deleter, onRestored }: { report: ArchivedReport
   );
 }
 
-/** The form that adds a report: its title, the day it is about, and the PDF (chosen, dropped or pasted). */
-function AddReport({ onAdded }: { onAdded: () => void }) {
+/**
+ * The form that adds a report: its title, the day it is about, and the PDF (chosen, dropped or pasted). `inWindow`: in a
+ * window that says its name already, so without the frame and the title.
+ */
+export function AddReport({ onAdded, inWindow }: { onAdded: (report: ArchivedReport) => void; inWindow?: boolean }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
   const today = todayIso();
@@ -360,12 +363,12 @@ function AddReport({ onAdded }: { onAdded: () => void }) {
     setBusy(true);
     setProgress(0);
     try {
-      await reportsApi.addToArchive({ title: title.trim(), report_date: date, file }, setProgress);
+      const added = await reportsApi.addToArchive({ title: title.trim(), report_date: date, file }, setProgress);
       toast(tr("أُضيف التقرير إلى الأرشيف.", "Report added to the archive."));
       setTitle("");
       setDate(today);
       setFile(null);
-      onAdded();
+      onAdded(added);
     } catch (e) {
       if (e instanceof ApiError && e.errors && (e.errors.title || e.errors.report_date || e.errors.file)) setErrors({ title: e.errors.title, report_date: e.errors.report_date, file: e.errors.file });
       else toast(errorText(e, tr), "danger");
@@ -376,16 +379,18 @@ function AddReport({ onAdded }: { onAdded: () => void }) {
 
   return (
     <form
-      aria-labelledby="add-report-title"
-      className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4"
+      aria-labelledby={inWindow ? undefined : "add-report-title"}
+      className={cn("flex flex-col gap-3", !inWindow && "rounded-xl border border-line bg-card p-4")}
       onSubmit={(e) => {
         e.preventDefault();
         send();
       }}
     >
-      <h2 id="add-report-title" className="text-base font-semibold">
-        {tr("أضف تقريراً إلى الأرشيف", "Add a report to the archive")}
-      </h2>
+      {!inWindow && (
+        <h2 id="add-report-title" className="text-base font-semibold">
+          {tr("أضف تقريراً إلى الأرشيف", "Add a report to the archive")}
+        </h2>
+      )}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <Field label={tr("عنوان التقرير", "Report title")} htmlFor="archive-title-input" error={errors.title}>
           <Input id="archive-title-input" dir="auto" maxLength={ARCHIVE_TITLE_MAX} value={title} invalid={!!errors.title} onChange={(e) => setTitle(e.target.value)} placeholder={tr("مثلاً: تقرير المتابعة الشهري", "e.g. Monthly follow-up report")} />

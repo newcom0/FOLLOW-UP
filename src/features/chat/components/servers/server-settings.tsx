@@ -1,9 +1,8 @@
 import { Ban, Check, DoorOpen, Inbox, Pipette, ScrollText, Shield, Smile, Trash2, UserRound, Users, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
-import { useFmt } from "@/shared/lib/i18n";
+import { useFmt, type Tr } from "@/shared/lib/i18n";
 import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
 import { cn } from "@/shared/lib/utils";
 import { Button, ColorPicker, Field, Input, errorText, useToast } from "@/shared/ui";
@@ -20,8 +19,48 @@ import { HexField } from "./settings/hex-field";
 import { MembersSection } from "./settings/members-section";
 import { RequestsSection } from "./settings/requests-section";
 import { RolesSection } from "./settings/roles-section";
+import { useOpenChat } from "../open-chat";
 
-type Section = "profile" | "roles" | "emoji" | "members" | "access" | "requests" | "bans" | "audit" | "delete";
+export type ServerSection = "profile" | "roles" | "emoji" | "members" | "access" | "requests" | "bans" | "audit" | "delete";
+
+/** One part of a server's settings, as it is offered: its name, its sign, and how many wait in it. */
+export interface ServerSetting {
+  key: ServerSection;
+  label: string;
+  icon: React.ReactNode;
+  badge?: number;
+  danger?: boolean;
+}
+
+/** The parts of the server's settings this person may open (the owner and the CEO: all of them). */
+export function serverSettings(server: Server, me: User, tr: Tr): ServerSetting[] {
+  const can = (p: Parameters<typeof serverCan>[1]) => serverCan(server, p);
+  const ALL: (ServerSetting & { show: boolean })[] = [
+    { key: "profile", label: tr("ملف الخادم", "Server profile"), icon: <UserRound size={17} aria-hidden="true" />, show: can("manage_server") },
+    { key: "roles", label: tr("الأدوار", "Roles"), icon: <Shield size={17} aria-hidden="true" />, show: can("manage_roles") },
+    { key: "emoji", label: tr("الرموز التعبيرية", "Emoji"), icon: <Smile size={17} aria-hidden="true" />, show: can("manage_emoji") },
+    { key: "members", label: tr("الأعضاء", "Members"), icon: <Users size={17} aria-hidden="true" />, show: can("manage_roles") || can("kick_members") || can("ban_members") },
+    { key: "access", label: tr("الدخول", "Access"), icon: <DoorOpen size={17} aria-hidden="true" />, show: can("manage_server") },
+    { key: "requests", label: tr("طلبات الانضمام", "Join requests"), icon: <Inbox size={17} aria-hidden="true" />, show: can("invite_members") && (server.access === "apply" || server.requests > 0), badge: server.requests },
+    { key: "bans", label: tr("المحظورون", "Bans"), icon: <Ban size={17} aria-hidden="true" />, show: can("ban_members") },
+    { key: "audit", label: tr("سجل التدقيق", "Audit log"), icon: <ScrollText size={17} aria-hidden="true" />, show: can("manage_server") },
+    { key: "delete", label: tr("احذف الخادم", "Delete server"), icon: <Trash2 size={17} aria-hidden="true" />, show: canManageServer(me, server), danger: true },
+  ];
+  return ALL.filter((s) => s.show);
+}
+
+/** One part of a server's settings, on its own (the map opens each beside its node). `onDone`: the server is deleted. */
+export function ServerSettingsPart({ section, server, me, people, onChanged, onDone }: { section: ServerSection; server: Server; me: User; people: Map<number, User>; onChanged: () => void; onDone: () => void }) {
+  if (section === "profile") return <ProfileSection server={server} onChanged={onChanged} />;
+  if (section === "roles") return <RolesSection server={server} me={me} onChanged={onChanged} />;
+  if (section === "emoji") return <EmojiSection server={server} people={people} onChanged={onChanged} />;
+  if (section === "members") return <MembersSection server={server} me={me} people={people} onChanged={onChanged} />;
+  if (section === "access") return <AccessSection server={server} onChanged={onChanged} />;
+  if (section === "requests") return <RequestsSection server={server} people={people} onChanged={onChanged} />;
+  if (section === "bans") return <BansSection server={server} people={people} onChanged={onChanged} />;
+  if (section === "audit") return <AuditSection server={server} people={people} />;
+  return <DeleteSection server={server} onDone={onDone} onChanged={onChanged} />;
+}
 
 /**
  * A server's settings, over the whole screen like Discord's: the parts on the side, the open part beside them, and a
@@ -46,7 +85,6 @@ export function ServerSettings({
   const { tr } = useFmt();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const can = (p: Parameters<typeof serverCan>[1]) => serverCan(server, p);
 
   useEffect(() => {
     const d = ref.current;
@@ -55,19 +93,8 @@ export function ServerSettings({
     if (!open && d.open) d.close();
   }, [open]);
 
-  const ALL: { key: Section; label: string; icon: React.ReactNode; show: boolean; badge?: number; danger?: boolean }[] = [
-    { key: "profile", label: tr("ملف الخادم", "Server profile"), icon: <UserRound size={17} aria-hidden="true" />, show: can("manage_server") },
-    { key: "roles", label: tr("الأدوار", "Roles"), icon: <Shield size={17} aria-hidden="true" />, show: can("manage_roles") },
-    { key: "emoji", label: tr("الرموز التعبيرية", "Emoji"), icon: <Smile size={17} aria-hidden="true" />, show: can("manage_emoji") },
-    { key: "members", label: tr("الأعضاء", "Members"), icon: <Users size={17} aria-hidden="true" />, show: can("manage_roles") || can("kick_members") || can("ban_members") },
-    { key: "access", label: tr("الدخول", "Access"), icon: <DoorOpen size={17} aria-hidden="true" />, show: can("manage_server") },
-    { key: "requests", label: tr("طلبات الانضمام", "Join requests"), icon: <Inbox size={17} aria-hidden="true" />, show: can("invite_members") && (server.access === "apply" || server.requests > 0), badge: server.requests },
-    { key: "bans", label: tr("المحظورون", "Bans"), icon: <Ban size={17} aria-hidden="true" />, show: can("ban_members") },
-    { key: "audit", label: tr("سجل التدقيق", "Audit log"), icon: <ScrollText size={17} aria-hidden="true" />, show: can("manage_server") },
-    { key: "delete", label: tr("احذف الخادم", "Delete server"), icon: <Trash2 size={17} aria-hidden="true" />, show: canManageServer(me, server), danger: true },
-  ];
-  const SECTIONS = ALL.filter((s) => s.show);
-  const [picked, setSection] = useState<Section>();
+  const SECTIONS = serverSettings(server, me, tr);
+  const [picked, setSection] = useState<ServerSection>();
   // The part picked, or the first this person may open.
   const section = picked && SECTIONS.some((s) => s.key === picked) ? picked : SECTIONS[0]?.key;
 
@@ -112,15 +139,7 @@ export function ServerSettings({
           </nav>
           <div className="relative min-h-0 flex-1 overflow-y-auto bg-card">
             <div className="mx-auto max-w-3xl px-5 py-8 md:px-10 md:py-14">
-              {section === "profile" && <ProfileSection server={server} onChanged={onChanged} />}
-              {section === "roles" && <RolesSection server={server} me={me} onChanged={onChanged} />}
-              {section === "emoji" && <EmojiSection server={server} people={people} onChanged={onChanged} />}
-              {section === "members" && <MembersSection server={server} me={me} people={people} onChanged={onChanged} />}
-              {section === "access" && <AccessSection server={server} onChanged={onChanged} />}
-              {section === "requests" && <RequestsSection server={server} people={people} onChanged={onChanged} />}
-              {section === "bans" && <BansSection server={server} people={people} onChanged={onChanged} />}
-              {section === "audit" && <AuditSection server={server} people={people} />}
-              {section === "delete" && <DeleteSection server={server} onDone={onClose} onChanged={onChanged} />}
+              {section && <ServerSettingsPart section={section} server={server} me={me} people={people} onChanged={onChanged} onDone={onClose} />}
             </div>
             <button
               type="button"
@@ -328,7 +347,7 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
 function DeleteSection({ server, onDone, onChanged }: { server: Server; onDone: () => void; onChanged: () => void }) {
   const { tr } = useFmt();
   const toast = useToast();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const id = useId();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string>();
@@ -341,7 +360,7 @@ function DeleteSection({ server, onDone, onChanged }: { server: Server; onDone: 
       toast(tr(`حُذف ${server.name}.`, `${server.name} is deleted.`));
       onDone();
       onChanged();
-      router.push("/chat");
+      openChat("/chat");
     } catch (e) {
       setError(errorText(e, tr));
     } finally {

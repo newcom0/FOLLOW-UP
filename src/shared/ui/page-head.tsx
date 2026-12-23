@@ -26,7 +26,7 @@ export function PageHead({
   children?: React.ReactNode;
   className?: string;
 }) {
-  const up = "-ms-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-1 text-[13px] text-muted hover:text-text hover:underline print:hidden";
+  const up = "page-up -ms-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-1 text-[13px] text-muted hover:text-text hover:underline print:hidden";
   const arrow = <ArrowRight size={14} aria-hidden="true" className="ltr:rotate-180" />;
   return (
     <div className={cn("page-head", className)}>

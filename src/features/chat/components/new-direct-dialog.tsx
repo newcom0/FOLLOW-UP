@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { matches } from "@/shared/lib/utils";
 import { Avatar, Dialog, errorText, Input } from "@/shared/ui";
 import { chatApi } from "../api";
 import { canStartDirect } from "../rules";
+import { useOpenChat } from "./open-chat";
 
 /** Choosing a colleague for a private chat. If the two already have one, it opens it; otherwise it starts one. */
 export function NewDirectDialog({ open, onClose, people, me }: { open: boolean; onClose: () => void; people: User[]; me: number }) {
   const { tr, lang } = useFmt();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const [q, setQ] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export function NewDirectDialog({ open, onClose, people, me }: { open: boolean; 
       const c = await chatApi.startDirect(u.id);
       onClose();
       setQ("");
-      router.push(`/chat/${c.key}`);
+      openChat(`/chat/${c.key}`);
     } catch (e) {
       setError(errorText(e, tr));
     } finally {

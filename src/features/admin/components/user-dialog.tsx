@@ -2,7 +2,7 @@ import { Cake, Megaphone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { canRemovePicture, profileApi } from "@/features/profile";
 import { ApiError } from "@/shared/api";
-import type { Role, Team } from "@/shared/api/types";
+import type { Role, Team, User } from "@/shared/api/types";
 import { birthDateRange } from "@/shared/lib/birthday";
 import { useFmt } from "@/shared/lib/i18n";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
@@ -20,8 +20,9 @@ import type { AdminUser, UserInput } from "../types";
  * Adding a user, or changing one: name, email, role, title, team, birth date (optional, but suggested: the birthday
  * reminders need it), and the password (required for a new account: none is ever made without one; when changing an
  * account, an optional new one for someone who forgot theirs); stopping or restarting the account; unlocking it.
+ * `formOnly`: without those last ones (the account's window on the Nodes map has them as its own buttons).
  */
-export function UserDialog({ user, teams, me, onClose, onSaved }: { user?: AdminUser; teams: Team[]; me: number; onClose: () => void; onSaved: () => void }) {
+export function UserDialog({ user, teams, me, onClose, onSaved, onCreated, formOnly }: { user?: AdminUser; teams: Team[]; me: number; onClose: () => void; onSaved: () => void; onCreated?: (user: User) => void; formOnly?: boolean }) {
   const { tr, lang, day } = useFmt();
   const range = birthDateRange(today());
   const toast = useToast();
@@ -81,7 +82,7 @@ export function UserDialog({ user, teams, me, onClose, onSaved }: { user?: Admin
       // An empty birth date is sent as null: none (or cleared).
       const input = { ...v, birth_date: v.birth_date || null, ...(password ? { password } : {}) };
       const right = asksAnnounces && announces !== user?.can_post_announcements ? { can_post_announcements: announces } : {};
-      return user ? adminApi.updateUser(user.id, { ...input, ...right }) : adminApi.createUser(input);
+      return user ? adminApi.updateUser(user.id, { ...input, ...right }) : adminApi.createUser(input).then((made) => onCreated?.(made));
     }, user ? (password ? tr("حُفظ المستخدم وكلمة مروره الجديدة.", "User and new password saved.") : tr("حُفظ المستخدم.", "User saved.")) : tr("أُضيف المستخدم.", "User added."));
   };
 
@@ -247,7 +248,7 @@ export function UserDialog({ user, teams, me, onClose, onSaved }: { user?: Admin
           )}
         </div>
       )}
-      {user && (
+      {user && !formOnly && (
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
           {isLocked(user, new Date().toISOString()) && (
             <Button variant="secondary" disabled={busy} onClick={() => run(() => adminApi.updateUser(user.id, { unlock: true }), tr("فُتح الحساب.", "Account unlocked."))}>

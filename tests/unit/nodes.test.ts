@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "@/shared/ui/nodes/layout";
+import { crossings, dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "@/shared/ui/nodes/layout";
 import { armOf, DOTS, dotAt, look, mover, rest, ringAt, step } from "@/shared/ui/nodes/motion";
 
 const box = (p: Place, s: Shape) => {
@@ -87,6 +87,26 @@ describe("what an opened node holds", () => {
           // A page of them stays readable: the camera steps back a little at most.
           expect((made.field.y1 - made.field.y0) / (field.y1 - field.y0)).toBeLessThan(n <= 9 ? 1.3 : 1.75);
         });
+
+  it("on a computer no arm runs through another node's name, up to nine of them (and twelve on a wide one)", () => {
+    for (const [name, way, field, w] of rooms.slice(0, 3))
+      for (let n = 1; n <= (name === "a wide computer" ? 12 : 9); n++) {
+        const s = shapeFor(n, w, false);
+        expect(crossings(fan(weights(n), field, s, way).places, s), `${n} on ${name}`).toBe(0);
+      }
+  });
+
+  it("on a phone no arm runs through a name, up to seven of them", () => {
+    for (const w of [360, 390, 430])
+      for (let n = 1; n <= 7; n++) {
+        const s = shapeFor(n, w, false);
+        const made = fan(weights(n), { x0: -w / 2, x1: w / 2, y0: -46, y1: 540 }, s, "down", { mirror: true });
+        expect(crossings(made.places, s), `${n} on ${w}`).toBe(0);
+        // All of them without scrolling, the first at the reading side (the right in Arabic).
+        expect(made.field.y1).toBe(540);
+        if (n > 1) expect(made.places[0].x).toBeGreaterThan(0);
+      }
+  });
 
   it("stand on the side away from where it came from, the first on top", () => {
     const s = shapeFor(5, 1366, false);

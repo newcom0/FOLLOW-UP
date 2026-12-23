@@ -141,7 +141,7 @@ export function ProjectFields({
           <span className="flex flex-col gap-0.5 text-sm font-medium">
             {tr("مشروع تجريبي", "Trial project")}
             <span className="text-[13px] font-normal text-muted">
-              {tr("تظهر علامة «تجريبي» بجانب اسمه في القائمة وفي صفحته.", "A «Trial» sign shows next to its name in the list and on its page.")}
+              {tr("تظهر علامة «تجريبي» مع اسمه أينما ظهر.", "A «Trial» sign shows with its name wherever it is.")}
             </span>
           </span>
         </label>

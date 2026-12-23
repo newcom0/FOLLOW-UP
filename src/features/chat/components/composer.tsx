@@ -27,6 +27,9 @@ import { GifPicker } from "./gif-picker";
  * explorer) as files of the message, even when the cursor isn't in the box; they can be dropped on it too. The smile
  * button adds emoji, and the GIF button searches GIFs (or picks a GIF file from the computer).
  */
+/** What each person was writing in each chat and hasn't sent, for a window that may be closed meanwhile (`keepDraft`). */
+const drafts = new Map<string, { text: string; mentioned: User[] }>();
+
 /** Temporary ids for messages shown before the server has them (negative, so never a real one). */
 let nextTemp = 0;
 
@@ -39,6 +42,7 @@ export function Composer({
   replyName,
   onCancelReply,
   placeholder,
+  keepDraft = false,
 }: {
   chatKey: ChatKey;
   members: User[];
@@ -49,10 +53,18 @@ export function Composer({
   replyName?: string;
   onCancelReply: () => void;
   placeholder?: string;
+  /** Text not sent yet is here again when the chat is opened again (until the page is reloaded). */
+  keepDraft?: boolean;
 }) {
   const { tr, lang } = useFmt();
-  const [text, setText] = useState("");
-  const [mentioned, setMentioned] = useState<User[]>([]);
+  const draftKey = `${me.id}/${chatKey}`;
+  const [text, setText] = useState(() => (keepDraft && drafts.get(draftKey)?.text) || "");
+  const [mentioned, setMentioned] = useState<User[]>(() => (keepDraft && drafts.get(draftKey)?.mentioned) || []);
+  useEffect(() => {
+    if (!keepDraft) return;
+    if (text.trim()) drafts.set(draftKey, { text, mentioned });
+    else drafts.delete(draftKey);
+  }, [keepDraft, draftKey, text, mentioned]);
   const [attached, setFiles] = useState<File[]>([]);
   const [query, setQuery] = useState<string | null>(null);
   // In a server's channel, ":" and a few letters suggest the server's own emoji, like Discord.
@@ -466,6 +478,7 @@ export function Composer({
                   else send();
                 }
                 if (e.key === "Escape") {
+                  if (emojiList.length || choices.length) e.preventDefault(); // the list only, not the window round it
                   setQuery(null);
                   setEmojiTyped(null);
                 }

@@ -5998,6 +5998,7 @@ a.cb-card:hover {
   background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 .st-tick {
+  position: relative;
   display: flex;
   flex: 1;
   align-items: center;
@@ -6067,12 +6068,18 @@ a.cb-card:hover {
 }
 @media (pointer: coarse) {
   .st-del {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
     opacity: 1;
   }
 }
 .st-add {
   display: flex;
   gap: 0.4rem;
+}
+.st-add > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 .st-add > input {
   flex: 1;

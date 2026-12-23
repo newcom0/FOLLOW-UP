@@ -93,6 +93,8 @@ interface Props {
   onMove: (task: Task, to: string) => void;
   /** The board's filter (a person, late…) narrowed `tasks`: an empty timeline says so instead of "no tasks yet". */
   narrowed?: boolean;
+  /** It fills the window it is in (a column with a height of its own), and only the calendar scrolls. */
+  fill?: boolean;
 }
 
 /**
@@ -111,7 +113,7 @@ interface Props {
  *
  * In Arabic the time runs from right to left, like the text.
  */
-export function Timeline({ project, tasks, allTasks, users, sprints, user, today, reload, onMove, narrowed }: Props) {
+export function Timeline({ project, tasks, allTasks, users, sprints, user, today, reload, onMove, narrowed, fill }: Props) {
   const { tr, lang, day } = useFmt();
   const rtl = lang === "ar";
   const toast = useToast();
@@ -360,6 +362,8 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key !== "Escape") return;
       if (e instanceof PointerEvent && (e.target as HTMLElement).closest("[data-arrow-menu]")) return;
+      // This Escape is for the menu, not for the window the timeline is in.
+      if (e instanceof KeyboardEvent) e.preventDefault();
       setArrow(undefined);
     };
     document.addEventListener("pointerdown", close);
@@ -376,7 +380,9 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   useEffect(() => {
     if (!menu) return;
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menuBox.current?.contains(e.target as Node)) setMenu(false);
+      if (e instanceof KeyboardEvent ? e.key !== "Escape" : menuBox.current?.contains(e.target as Node)) return;
+      if (e instanceof KeyboardEvent) e.preventDefault();
+      setMenu(false);
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
@@ -466,8 +472,15 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     );
   };
 
+  /** Leaves the quick "+ Task" row; the window behind it stays. */
+  const leaveRow = (e: React.KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    setAdding(null);
+  };
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn("flex flex-col gap-3", fill && "min-h-0 flex-1")}>
       {/* ---- the toolbar: search, status, grouping, view settings ---- */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex items-center">
@@ -554,15 +567,15 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
         </div>
       </div>
 
-      <div className="relative">
+      <div className={cn("relative", fill && "flex min-h-0 flex-1 flex-col")}>
         <div
           ref={scroller}
           role="region"
           aria-label={tr("الجدول الزمني للمهام", "Task timeline")}
-          className={cn("relative min-h-[68vh] max-h-[82vh] overflow-auto overscroll-x-contain rounded-xl border border-line bg-card [--tl-list:11rem] sm:[--tl-list:var(--tl-list-w)]", linking && "cursor-crosshair select-none")}
+          className={cn("relative overflow-auto overscroll-x-contain rounded-xl border border-line bg-card [--tl-list:11rem] sm:[--tl-list:var(--tl-list-w)]", fill ? "min-h-0 flex-1" : "min-h-[68vh] max-h-[82vh]", linking && "cursor-crosshair select-none")}
           style={{ "--tl-list-w": `${listW}px` } as React.CSSProperties}
         >
-          <div className="relative pb-12" style={{ width: `calc(var(--tl-list) + ${width}px)` }}>
+          <div className={cn("relative pb-12", fill && "min-h-full")} style={{ width: `calc(var(--tl-list) + ${width}px)` }}>
             {/* ---- the calendar ---- */}
             <div className="sticky top-0 z-30 flex border-b border-line bg-card" style={{ height: headerH }}>
               <div ref={list} className="sticky start-0 z-40 w-(--tl-list) shrink-0 border-e border-line bg-card text-xs font-semibold text-muted">
@@ -644,7 +657,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
             </div>
 
             {/* ---- behind the bars: weekends, week lines, the open sprint, the project's end, today ---- */}
-            <div aria-hidden="true" className="pointer-events-none absolute z-0" style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height: `max(${height}px, calc(68vh - ${headerH}px))` }}>
+            <div aria-hidden="true" className="pointer-events-none absolute z-0" style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height: fill ? `max(${height}px, calc(100% - ${headerH}px))` : `max(${height}px, calc(68vh - ${headerH}px))` }}>
               {weekend.map((c) => (
                 <span key={c.start} className="absolute inset-y-0 bg-chip/45" style={{ insetInlineStart: x(c.start), width: dw }} />
               ))}
@@ -720,7 +733,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                             value={adding.title}
                             disabled={adding.busy}
                             onChange={(e) => setAdding({ ...adding, title: e.target.value })}
-                            onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
+                            onKeyDown={leaveRow}
                             // Leaving the row empty closes it; going to the person's list doesn't.
                             onBlur={(e) => !adding.title.trim() && !e.currentTarget.form?.contains(e.relatedTarget as Node) && setAdding(null)}
                             maxLength={LIMITS.title}
@@ -732,7 +745,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                             value={adding.assignee}
                             disabled={adding.busy}
                             onChange={(e) => setAdding({ ...adding, assignee: e.target.value })}
-                            onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
+                            onKeyDown={leaveRow}
                             aria-label={tr("المسؤول عن المهمة الجديدة", "Who the new task is for")}
                             className="h-9 w-32 shrink-0 px-2 text-[13px]"
                           >
@@ -806,8 +819,9 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                     <span className="hidden shrink-0 text-[11px] text-muted sm:inline" dir="ltr">
                       {t.code}
                     </span>
+                    {/* Outside the name: the name's own first letter says which way it is written, so its end is what is cut. */}
+                    <span className="sr-only sm:hidden">{t.code} </span>
                     <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", categoryOf(tone) === "done" && "text-muted line-through decoration-muted/50")} dir="auto">
-                      <span className="sr-only sm:hidden">{t.code} </span>
                       {t.title}
                     </span>
                     {warn && <AlertTriangle size={13} aria-label={warn === "late" ? tr("متأخرة", "Late") : tr("تبدأ قبل أن تنتهي التي تنتظرها", "Starts before what it waits for ends")} className="shrink-0 text-danger" />}
@@ -1063,8 +1077,8 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
         </div>
       </div>
 
-      {/* ---- what the colours and lines mean ---- */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
+      {/* ---- what the colours and lines mean (in a narrow window the room is for the calendar) ---- */}
+      <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted", fill && "max-lg:hidden")}>
         {STATUS_CATEGORIES.map((c) => (
           <span key={c} className="flex items-center gap-1.5">
             <span aria-hidden="true" className={cn("h-2.5 w-5 rounded-[3px] border border-current/20", TONE_CLASS[CATEGORY[c].tone].pill)} />

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { Input, Select } from "@/shared/ui";
 import { presetPeriods } from "../metrics";
@@ -9,7 +10,9 @@ type Preset = "d30" | "d90" | "year" | "custom";
 export function PeriodPicker({ value, onChange, today }: { value: Period; onChange: (p: Period) => void; today: string }) {
   const { tr } = useFmt();
   const presets = presetPeriods(today);
-  const current = (Object.keys(presets) as (keyof typeof presets)[]).find((k) => presets[k].from === value.from && presets[k].to === value.to) ?? "custom";
+  // "Other period" is chosen before its days are: until then they are still those of a ready-made period.
+  const [own, setOwn] = useState(false);
+  const current = own ? "custom" : ((Object.keys(presets) as (keyof typeof presets)[]).find((k) => presets[k].from === value.from && presets[k].to === value.to) ?? "custom");
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -18,8 +21,8 @@ export function PeriodPicker({ value, onChange, today }: { value: Period; onChan
         value={current}
         onChange={(e) => {
           const k = e.target.value as Preset;
+          setOwn(k === "custom");
           if (k !== "custom") onChange(presets[k]);
-          else onChange({ ...value });
         }}
         className="h-9 w-auto"
       >

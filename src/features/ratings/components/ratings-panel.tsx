@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, errorText, ErrorBox, PersonName, Pill, Skeleton, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, errorText, ErrorBox, PersonName, Pill, Select, Skeleton, usePaged, useToast } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { canChangeRating, editTimeLeft, factorsOf, REASON_TYPES, REASON_WORDS, reasonWords, SCORE_WORDS, scoreStep, summarize, trendOf } from "../rules";
 import type { Rating, ReasonType, Subject } from "../types";
@@ -63,7 +63,21 @@ function Trend({ recent, before, delta }: { recent: number | null; before: numbe
  * of that kind), and the list itself, newest first, with the private ones only for those who may see them. Its writer
  * changes or removes one for 24 hours (the CEO any time). The "Rate" button shows for those who may rate.
  */
-export function RatingsPanel({ target, title, rateLabel, onItems }: { target: RatingTarget; title: string; rateLabel: string; /** Hands the list up each time it loads (the person's page draws them too). */ onItems?: (items: Rating[]) => void }) {
+export function RatingsPanel({
+  target,
+  title,
+  rateLabel,
+  onItems,
+  inWindow,
+}: {
+  target: RatingTarget;
+  title: string;
+  rateLabel: string;
+  /** Hands the list up each time it loads (the person's page draws them too). */
+  onItems?: (items: Rating[]) => void;
+  /** Inside a window of the Nodes map, which has its title: the button, the average and the list, one under the other. */
+  inWindow?: boolean;
+}) {
   const { tr, num } = useFmt();
   const me = useUser();
   const toast = useToast();
@@ -93,6 +107,7 @@ export function RatingsPanel({ target, title, rateLabel, onItems }: { target: Ra
   const people = new Map(users.map((u) => [u.id, u]));
   const now = new Date();
   const s = summarize(items, now);
+  const kinds = REASON_TYPES.filter((t) => s.by_type[t] > 0);
 
   const remove = async () => {
     if (!removing) return;
@@ -112,7 +127,7 @@ export function RatingsPanel({ target, title, rateLabel, onItems }: { target: Ra
   return (
     <section id="ratings" aria-labelledby="ratings-title" className="flex scroll-mt-24 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="ratings-title" className="flex items-center gap-2 text-lg font-semibold">
+        <h2 id="ratings-title" className={cn("flex items-center gap-2 text-lg font-semibold", inWindow && "sr-only")}>
           {title}
           <span className="num rounded-md bg-chip px-1.5 text-xs font-medium text-muted">{num(items.length)}</span>
         </h2>
@@ -124,7 +139,25 @@ export function RatingsPanel({ target, title, rateLabel, onItems }: { target: Ra
         )}
       </div>
 
-      {items.length > 0 && (
+      {items.length > 0 && inWindow && (
+        <div className="flex flex-col gap-2">
+          <AverageBlock average={s.average} count={s.count} />
+          {s.recent.average !== null && s.before.average !== null && (
+            <p className="text-sm text-muted">{tr(`في آخر 90 يوماً ${s.recent.average.toFixed(1)}، وقبلها ${s.before.average.toFixed(1)}.`, `${s.recent.average.toFixed(1)} in the last 90 days, ${s.before.average.toFixed(1)} before.`)}</p>
+          )}
+          {kinds.length > 1 && (
+            <Select aria-label={tr("نوع السبب", "Kind of reason")} value={type} onChange={(e) => setType(e.target.value as ReasonType | "")} className="h-10 w-auto self-start">
+              <option value="">{tr("كل الأسباب", "All reasons")}</option>
+              {kinds.map((t) => (
+                <option key={t} value={t}>
+                  {tr(`${REASON_WORDS[t].ar} (${s.by_type[t]})`, `${REASON_WORDS[t].en} (${s.by_type[t]})`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+      )}
+      {items.length > 0 && !inWindow && (
         <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-[1fr_1fr_1.4fr]">
           <div className="bg-card p-4">
             <AverageBlock average={s.average} count={s.count} />
@@ -135,7 +168,7 @@ export function RatingsPanel({ target, title, rateLabel, onItems }: { target: Ra
           <div className="bg-card p-4">
             <p className="mb-2 text-[13px] text-muted">{tr("حسب نوع السبب", "By kind of reason")}</p>
             <ul aria-label={tr("عدد التقييمات حسب نوع السبب", "Ratings by kind of reason")} className="flex flex-col gap-1">
-              {REASON_TYPES.filter((t) => s.by_type[t] > 0).map((t) => {
+              {kinds.map((t) => {
                 const w = REASON_WORDS[t];
                 const on = type === t;
                 return (
@@ -161,7 +194,7 @@ export function RatingsPanel({ target, title, rateLabel, onItems }: { target: Ra
         </div>
       )}
 
-      {type && (
+      {type && !inWindow && (
         <p className="flex items-center gap-2 text-sm">
           {tr(`تظهر تقييمات «${reasonWords(type).ar}» فقط.`, `Showing "${reasonWords(type).en}" only.`)}
           <button type="button" onClick={() => setType("")} className="font-medium text-accent underline underline-offset-4">
@@ -177,7 +210,7 @@ export function RatingsPanel({ target, title, rateLabel, onItems }: { target: Ra
       ) : (
         <ol ref={top} aria-label={tr("التقييمات، الأحدث أولاً", "Ratings, newest first")} className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
           {shown.map((r) => (
-            <RatingLine key={r.id} rating={r} rater={people.get(r.rater_id)} editor={r.edited_by ? people.get(r.edited_by) : undefined} mine={canChangeRating(me, r, now)} now={now} onEdit={() => setDialog({ editing: r })} onRemove={() => setRemoving(r)} />
+            <RatingLine key={r.id} inWindow={inWindow} rating={r} rater={people.get(r.rater_id)} editor={r.edited_by ? people.get(r.edited_by) : undefined} mine={canChangeRating(me, r, now)} now={now} onEdit={() => setDialog({ editing: r })} onRemove={() => setRemoving(r)} />
           ))}
         </ol>
       )}
@@ -206,7 +239,7 @@ export function RatingsPanel({ target, title, rateLabel, onItems }: { target: Ra
 }
 
 /** One rating: the score, the kind, the reason, who and when, what it is about, and its own buttons. */
-function RatingLine({ rating: r, rater, editor, mine, now, onEdit, onRemove }: { rating: Rating; rater?: User; editor?: User; mine: boolean; now: Date; onEdit: () => void; onRemove: () => void }) {
+function RatingLine({ rating: r, rater, editor, mine, now, onEdit, onRemove, inWindow }: { inWindow?: boolean; rating: Rating; rater?: User; editor?: User; mine: boolean; now: Date; onEdit: () => void; onRemove: () => void }) {
   const { tr, lang, ago, dateTime, day } = useFmt();
   const w = reasonWords(r.reason_type);
   const left = editTimeLeft(r, now);
@@ -230,6 +263,9 @@ function RatingLine({ rating: r, rater, editor, mine, now, onEdit, onRemove }: {
               );
             })}
           </ul>
+        ) : inWindow ? (
+          // On the map red is only for work that is late: the kind is a plain word.
+          <span className="text-[13px] text-muted">{tr(w.ar, w.en)}</span>
         ) : (
           <Pill tone={w.tone}>{tr(w.ar, w.en)}</Pill>
         )}

@@ -47,8 +47,13 @@ test("the owner makes Zainab an admin: the server's settings open for her; Musta
   await page.getByRole("group", { name: "أدوار زينب فاضل" }).getByRole("checkbox", { name: /الخلفية/ }).click();
   await expect(page.getByRole("row", { name: /زينب فاضل/ }).getByText("الخلفية")).toBeVisible();
 
-  // Mustafa runs the server too, but the admins are not his to change: no kick for Zainab, the admin roles locked.
+  // Escape closes the list of roles first, then the settings.
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("group", { name: "أدوار زينب فاضل" })).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  // Mustafa runs the server too, but the admins are not his to change: no kick for Zainab, the admin roles locked.
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await signInAs(page, /مصطفى جواد/);

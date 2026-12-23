@@ -12,3 +12,8 @@ export { StepForm } from "./components/step-form";
 export { epicStats, NO_EPIC, stepsOf, tasksOf } from "./epics";
 export { canAddTasks, canApprove, canCancelTask, canComment, canEditSubtasks, canEditTask, canManageEpics, canManageTasks, canMoveTask, latestFirst, LIMITS, planMove, statusOf, stepsClosed, urgentFirst, type MovePlan } from "./rules";
 export type * from "./types";
+export { EndSprintDialog } from "./components/end-sprint-dialog";
+export { PlanBacklogDialog } from "./components/plan-backlog-dialog";
+export { ProjectTimeline } from "./components/project-timeline";
+export { ProjectTaskList } from "./components/project-task-list";
+export { NewTaskIn } from "./components/new-task-in";

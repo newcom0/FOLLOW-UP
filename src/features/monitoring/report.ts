@@ -23,6 +23,10 @@ export interface ReportSource {
   counted_at: string;
 }
 
+const YEAR_FROM = 2000;
+/** What is wrong with two typed days: one is missing or still being typed (the year 0202), or the start is after the end. */
+export const periodProblem = ({ from, to }: ReportPeriod): "day" | "order" | null => (![from, to].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number(d.slice(0, 4)) >= YEAR_FROM) ? "day" : from > to ? "order" : null);
+
 const inPeriod = (iso: string | undefined, p: ReportPeriod) => !!iso && iso.slice(0, 10) >= p.from && iso.slice(0, 10) <= p.to;
 
 /**

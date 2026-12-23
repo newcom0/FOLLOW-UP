@@ -1,14 +1,14 @@
 import { Hash, Lock, Trash2, Volume2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Button, Dialog, Field, PeoplePicker, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, Field, PeoplePicker, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
 import { channelName, SERVER_LIMITS as S } from "../../rules";
 import type { Channel, ChannelKind, Server } from "../../types";
+import { useOpenChat } from "../open-chat";
 
 /**
  * Make a channel, like Discord's "Create Channel": its kind (text; voice is coming), its name (written the channel way
@@ -20,6 +20,7 @@ export function ChannelDialog({
   onClose,
   server,
   categoryId,
+  pickCategory,
   channel,
   people,
   onSaved,
@@ -29,13 +30,15 @@ export function ChannelDialog({
   server: Server;
   /** Where a new channel goes (null: above the categories). */
   categoryId?: number | null;
+  /** The category is chosen in the form, starting from `categoryId` (for a new channel). */
+  pickCategory?: boolean;
   channel?: Channel;
   people: Map<number, User>;
   onSaved: () => void;
 }) {
   const { tr } = useFmt();
   const toast = useToast();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const id = useId();
   const [kind, setKind] = useState<ChannelKind>("text");
   const [name, setName] = useState("");
@@ -46,6 +49,7 @@ export function ChannelDialog({
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [into, setInto] = useState<number | null>(null);
 
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -59,6 +63,7 @@ export function ChannelDialog({
       setErrors({});
       setFormError(undefined);
       setDeleting(false);
+      setInto(categoryId ?? null);
     }
   }
 
@@ -82,10 +87,10 @@ export function ChannelDialog({
         onSaved();
         onClose();
       } else {
-        const made = await chatApi.createChannel(server.id, { name: clean, kind, category_id: categoryId ?? null, private: priv, member_ids: priv ? picked : [] });
+        const made = await chatApi.createChannel(server.id, { name: clean, kind, category_id: (pickCategory ? into : categoryId) ?? null, private: priv, member_ids: priv ? picked : [] });
         onSaved();
         onClose();
-        router.push(`/chat/${made.key}`);
+        openChat(`/chat/${made.key}`);
       }
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
@@ -103,7 +108,7 @@ export function ChannelDialog({
       toast(tr(`حُذفت القناة #${channel.name}.`, `#${channel.name} is deleted.`));
       onSaved();
       onClose();
-      router.push(`/chat/s-${server.id}`);
+      openChat(`/chat/s-${server.id}`);
     } catch (e) {
       setFormError(errorText(e, tr));
     } finally {
@@ -123,7 +128,7 @@ export function ChannelDialog({
       title={
         <span className="flex flex-col">
           {channel ? tr(`إعدادات #${channel.name}`, `#${channel.name} settings`) : tr("أنشئ قناة", "Create channel")}
-          {!channel && category && <span className="text-xs font-normal text-muted">{tr(`في ${category.name}`, `in ${category.name}`)}</span>}
+          {!channel && !pickCategory && category && <span className="text-xs font-normal text-muted">{tr(`في ${category.name}`, `in ${category.name}`)}</span>}
         </span>
       }
       footer={
@@ -190,6 +195,18 @@ export function ChannelDialog({
               <input id={`${id}-name`} autoFocus dir="auto" maxLength={S.channel} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("قناة-جديدة", "new-channel")} className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint" />
             </div>
           </Field>
+          {pickCategory && !channel && server.categories.length > 0 && (
+            <Field label={tr("الفئة", "Category")} htmlFor={`${id}-category`}>
+              <Select id={`${id}-category`} value={into ?? ""} onChange={(e) => setInto(e.target.value ? Number(e.target.value) : null)}>
+                {server.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+                <option value="">{tr("بلا فئة", "No category")}</option>
+              </Select>
+            </Field>
+          )}
           {channel && (
             <Field label={tr("وصف القناة", "Channel topic")} htmlFor={`${id}-topic`} error={errors.topic} hint={tr("يظهر تحت اسمها، ليعرف الجميع ما مكانها.", "Shows under its name, so everyone knows what it's for.")}>
               <Textarea id={`${id}-topic`} dir="auto" rows={2} maxLength={S.topic} value={topic} onChange={(e) => setTopic(e.target.value)} />

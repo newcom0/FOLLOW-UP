@@ -5,3 +5,8 @@ export { reportsApi, type ReportsApi } from "./api";
 export const DashboardPage = /*#__PURE__*/ byDesign(DashboardPageBoard, () => import("./planets/dashboard-page").then((m) => m.DashboardPage));
 export { ReportsPage } from "./pages/reports-page";
 export type * from "./types";
+export { PeopleReport, ProjectsReport, SprintsReport } from "./components/report-views";
+export { ArchivedReportView } from "./components/archived-report";
+export { AddReport } from "./components/report-archive";
+export { canAddArchivedReport, canSeeReports, daysLeft } from "./rules";
+export { totals } from "./compute";

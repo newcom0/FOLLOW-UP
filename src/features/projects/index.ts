@@ -20,4 +20,11 @@ export { canCloseSprint, currentSprint, isClosed, moveTargets, sprintNumbers, ty
 export { ProjectSettingsPage } from "./pages/project-settings-page";
 export const ProjectsPage = /*#__PURE__*/ byDesign(ProjectsPageBoard, () => import("./planets/projects-page").then((m) => m.ProjectsPage));
 export { TemplatesPage } from "./pages/templates-page";
+export { TemplateDetails } from "./components/template-details";
+export { fits, PROJECT_SHOWS, type ProjectShow } from "./shows";
 export type * from "./types";
+export { ProjectAbout } from "./components/project-about";
+export { MembersDialog } from "./components/members-dialog";
+export { SprintDialog } from "./components/sprint-dialog";
+export { SaveTemplateDialog } from "./components/save-template-dialog";
+export { SETTINGS_PARTS, SettingsPart, type SettingsPartKey } from "./components/settings-part";

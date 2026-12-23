@@ -28,6 +28,7 @@ export function MuteButton({ chat, onChanged }: { chat: Conversation; onChanged:
     };
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      e.preventDefault(); // this menu only, not the window under it
       setOpen(false);
       box.current?.querySelector("button")?.focus();
     };

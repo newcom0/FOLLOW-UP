@@ -63,7 +63,11 @@ export function ServerSidebar({
   useEffect(() => {
     if (!menu) return;
     const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setMenu(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // this menu only, not the window under it
+      setMenu(false);
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => {

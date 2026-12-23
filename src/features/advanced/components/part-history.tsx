@@ -110,7 +110,7 @@ export function HistoryPart({ saved, dirty }: { saved: AdvancedRules; dirty: boo
   return (
     <div className="flex flex-col gap-5">
       <Part title={tr("الملف والافتراضي", "File and defaults")} sub={tr("انسخ كل الإعدادات إلى ملف، أو أرجعها من ملف، أو أعدها كما كانت أول مرة", "Copy every setting to a file, bring them back from one, or return them to how they first were")}>
-        <div ref={filePart} className="flex flex-wrap gap-2 px-5 py-4">
+        <div ref={filePart} className="flex flex-wrap gap-2 px-(--part-x,1.25rem) py-4">
           <Button variant="secondary" onClick={download}>
             <Download size={16} aria-hidden="true" />
             {tr("تنزيل ملف الإعدادات", "Download the settings file")}
@@ -132,7 +132,7 @@ export function HistoryPart({ saved, dirty }: { saved: AdvancedRules; dirty: boo
             {tr("إرجاع الكل إلى الافتراضي", "All back to default")}
           </Button>
         </div>
-        {dirty && <p className="border-t border-line px-5 py-3 text-xs text-muted">{tr("لديك تغييرات غير محفوظة: الملف يُنزَّل بالإعدادات المحفوظة.", "You have unsaved changes: the file holds the saved settings.")}</p>}
+        {dirty && <p className="border-t border-line px-(--part-x,1.25rem) py-3 text-xs text-muted">{tr("لديك تغييرات غير محفوظة: الملف يُنزَّل بالإعدادات المحفوظة.", "You have unsaved changes: the file holds the saved settings.")}</p>}
       </Part>
 
       <Part title={tr("سجل تغييرات الإعدادات", "Settings history")} sub={tr("من غيّر ماذا ومتى، الأحدث أولاً", "Who changed what and when, newest first")} icon={<History size={17} aria-hidden="true" className="text-accent" />}>
@@ -153,7 +153,7 @@ export function HistoryPart({ saved, dirty }: { saved: AdvancedRules; dirty: boo
           <>
             <ol ref={top} aria-label={tr("سجل التغييرات", "Change history")} className="scroll-mt-24 divide-y divide-line">
               {saves.map((x) => (
-                <li key={x.id} className="px-5 py-4">
+                <li key={x.id} className="px-(--part-x,1.25rem) py-4">
                   <p className="flex flex-wrap items-center gap-2 text-sm">
                     <b className="font-semibold">{lang === "en" && x.by.name_en ? x.by.name_en : x.by.name}</b>
                     <time dateTime={x.at} title={dateTime(x.at)} className="text-xs text-muted">
@@ -168,7 +168,7 @@ export function HistoryPart({ saved, dirty }: { saved: AdvancedRules; dirty: boo
               ))}
             </ol>
             {/* The page control shows nothing (not even this frame) when every save fits on one page. */}
-            {h.state.data.length > PAGE_SIZE && <div className="border-t border-line px-5 py-3">{pager}</div>}
+            {h.state.data.length > PAGE_SIZE && <div className="border-t border-line px-(--part-x,1.25rem) py-3">{pager}</div>}
           </>
         )}
       </Part>

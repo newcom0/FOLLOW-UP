@@ -78,7 +78,7 @@ export function AnnouncePart(c: Ctx) {
                 onChange={(e) => setB({ until: e.target.value ? new Date(e.target.value).toISOString() : undefined })}
               />
             </Row>
-            <div className="border-t border-line bg-card-2 px-5 py-4">
+            <div className="border-t border-line bg-card-2 px-(--part-x,1.25rem) py-4">
               <p className="mb-2 text-xs font-medium text-muted">{tr("هكذا يظهر أعلى الصفحات:", "This is how it shows on top of the pages:")}</p>
               <BannerBar banner={b} preview />
             </div>

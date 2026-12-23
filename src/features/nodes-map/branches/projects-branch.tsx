@@ -1,27 +1,39 @@
 "use client";
 
-import { FolderCheck, LayoutTemplate } from "lucide-react";
+import { Bug as BugIcon, CircleAlert, FolderCheck, FolderOpen, LayoutTemplate, UserRound, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
-import { canCreateProject, canUseTemplates, NewProjectDialog, projectsApi, type ProjectSummary } from "@/features/projects";
+import { BUG_SHOWS, bugLateDays, bugsApi, isOpen, showsBug, type Bug, type BugShow } from "@/features/bugs";
+import { canCreateProject, canUseTemplates, fits, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE, projectsApi, TemplateDetails, type ProjectShow, type ProjectSummary, type ProjectTemplate } from "@/features/projects";
 import { tasksApi } from "@/features/tasks";
+import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
+import type { User } from "@/shared/api/types";
+import { arN, enN, W } from "@/shared/lib/count-words";
+import type { Fmt } from "@/shared/lib/format";
 import { today as todayIso } from "@/shared/lib/utils";
-import { NearNode, type MapLevel, type MapNode } from "@/shared/ui";
-import { useLevels, useMap, type BranchProps } from "../map-context";
-import { PageWindow } from "../page-window";
-import { projectNode } from "../work";
+import { MapWindow, NearNode, type MapLevel, type MapNode } from "@/shared/ui";
+import { nameOf, personFace } from "../faces";
+import { orNothing } from "../failed";
+import { useAsked, useLevels, useMap, type BranchProps } from "../map-context";
+import { bugNodes, bugsNote } from "../project-things";
+import { lateBugs } from "../words";
+import { projectHref, projectNode } from "../work";
 import { ProjectPart } from "./project-part";
 
 /** Which project an address is about: /projects/3, or a task or a bug of one (`?project=`). */
 const projectOf = (path: string, query: URLSearchParams) => Number(/^\/projects\/(\d+)/.exec(path)?.[1] ?? query.get("project")) || null;
 
+const TEMPLATES = "/templates";
+const templateHref = (id: number) => `${TEMPLATES}?template=${id}`;
+
 /**
  * The projects on the map: each is a node, and an open one holds its tracks, a track its tasks and a task its steps
- * (project-part.tsx). A new project is made in a small window beside its "+" node.
+ * (project-part.tsx). A new project is made in a small window beside its "+" node, or from a template: they are nodes
+ * too, behind one of their own.
  */
 export function ProjectsBranch({ node }: BranchProps) {
   const { here, go } = useMap();
@@ -33,66 +45,175 @@ export function ProjectsBranch({ node }: BranchProps) {
     const [projects, users] = await Promise.all([projectsApi.projects(), authApi.users()]);
     return { projects, users };
   });
-  const [making, setMaking] = useState(false);
+  const [making, setMaking] = useAsked<"new" | "from-template">();
   const { path, query } = here;
-  const templates = path === "/templates";
+  const templates = path === TEMPLATES || path.startsWith(`${TEMPLATES}/`);
+  const templateId = templates ? Number(/^\/templates\/(\d+)/.exec(path)?.[1] ?? query.get("template")) || null : null;
+  const mayTemplate = canUseTemplates(user);
+  const patterns = useLoad(() => (templates && mayTemplate ? projectsApi.templates() : Promise.resolve(null)), [templates && mayTemplate]);
+  const template = templateId ? patterns.data?.find((t) => t.id === templateId) : undefined;
   const taskId = Number(/^\/tasks\/(\d+)/.exec(path)?.[1]) || null;
-  const projectId = projectOf(path, query);
-  const finished = !projectId && !taskId && !templates && query.get("show") === "done";
+  const bugId = Number(/^\/bugs\/(\d+)/.exec(path)?.[1]) || null;
+  // A task or a bug opened by its own address (a link, a notification): it says which project it hangs in.
+  const said = projectOf(path, query);
+  const lost = said ? null : taskId ? `task-${taskId}` : bugId ? `bug-${bugId}` : null;
+  const finder = useLoad<{ of: string | null; project?: number; error?: unknown }>(async () => {
+    if (!lost) return { of: null };
+    try {
+      return { of: lost, project: (taskId ? await tasksApi.task(taskId) : await bugsApi.bug(bugId!)).project_id };
+    } catch (error) {
+      return { of: lost, error };
+    }
+  }, [lost]);
+  const found = lost && finder.data?.of === lost ? finder.data : null;
+  const sure = said ?? found?.project ?? null;
+  // A link from one task to another: the open project stays on the map while the other one says where it hangs.
+  const [last, setLast] = useState<number | null>(null);
+  const next = sure ?? (lost ? last : null);
+  if (next !== last) setLast(next);
+  const projectId = sure ?? (lost && !found ? last : null);
+  // Every project's bugs together: a link from the reports ("/bugs?show=late").
+  const allBugs = path === "/bugs" && !said;
+  const bugs = useLoad(() => (allBugs ? orNothing(bugsApi.bugs(), []) : Promise.resolve(null)), [allBugs]);
+  const asked = query.get("show") as BugShow | null;
+  const show: BugShow = asked && BUG_SHOWS.includes(asked) ? asked : "open";
+  const byPerson = query.get("by") === "person";
+  const person = query.get("person");
+  // The same links as the project list of the other designs: only the active, the paused, the completed ones…
+  const only = !projectId && !lost && !templates && !allBugs ? (PROJECT_SHOWS.find((s) => s && s === query.get("show")) ?? null) : null;
   const canMake = canCreateProject(user) && may(user, "create_project");
   const today = todayIso();
 
   const levels = useMemo<MapLevel[]>(() => {
     const list = load.data?.projects ?? [];
-    const open = list.filter((p) => p.state !== "done");
-    const done = list.filter((p) => p.state === "done");
-    const nodes: MapNode[] = attentionFirst(open).map((p) => projectNode(p, f, today));
-    const completed: MapNode = { key: "done", label: tr("المكتملة", "Completed"), href: "/?show=done", note: String(done.length), weight: 0.2, face: <FolderCheck />, keep: true };
-    const patterns: MapNode = { key: "templates", label: tr("القوالب", "Templates"), href: "/templates", weight: 0.2, face: <LayoutTemplate />, keep: true };
+    const of = (which: ProjectShow) => attentionFirst(list.filter((p) => fits(p, which))).map((p) => projectNode(p, f, today));
+    const nodes = of("");
+    const done = of("done");
+    const completed: MapNode = { key: "done", label: tr("المكتملة", "Completed"), href: "/?show=done", weight: 0.2, face: done.length ? String(done.length) : <FolderCheck />, keep: true, hint: tr(arN(done.length, W.project), enN(done.length, W.project)) };
+    const shelf: MapNode = { key: "templates", label: tr("القوالب", "Templates"), href: TEMPLATES, weight: 0.2, face: <LayoutTemplate />, keep: true };
     if (done.length) nodes.push(completed);
-    if (canUseTemplates(user)) nodes.push(patterns);
-    if (canMake) nodes.push({ key: "new-project", label: tr("مشروع جديد", "New project"), weight: 0.3, look: "add", keep: true, press: () => setMaking(true) });
+    if (mayTemplate) nodes.push(shelf);
+    if (canMake) nodes.push({ key: "new-project", label: tr("مشروع جديد", "New project"), weight: 0.3, look: "add", keep: true, press: () => setMaking("new") });
     const first: MapLevel = {
-      node: { ...node, href: "/" },
+      node: { ...node, label: node.label || tr("المشاريع", "Projects"), href: "/" },
       nodes,
       state: load.state.status,
       retry: load.reload,
       empty: canMake ? tr("لا مشاريع بعد. ابدأ بمشروع جديد.", "No projects yet. Start with a new one.") : tr("لا مشاريع بعد.", "No projects yet."),
     };
-    if (finished) return [first, { node: completed, nodes: done.map((p) => projectNode(p, f, today)), state: load.state.status, empty: tr("لا مشاريع مكتملة.", "No completed projects.") }];
-    if (templates) return [first, { node: patterns, nodes: [], state: "ready" }];
+    if (only) {
+      const names: Record<string, MapNode> = {
+        done: completed,
+        attention: { key: "attention", label: tr("تحتاج إلى قرار", "Need a decision"), href: "/?show=attention", weight: 0.5, face: <CircleAlert /> },
+      };
+      const node = names[only] ?? { key: only, label: tr(PROJECT_STATE[only as "active"].ar, PROJECT_STATE[only as "active"].en), href: `/?show=${only}`, weight: 0.5, face: <FolderOpen /> };
+      return [first, { node, nodes: of(only), state: load.state.status, retry: load.reload, empty: only === "done" ? tr("لا مشاريع مكتملة.", "No completed projects.") : tr("لا مشاريع هنا الآن.", "No projects here now.") }];
+    }
+    if (templates) {
+      const all = (patterns.data ?? []).map((t) => templateNode(t, f));
+      const shelves: MapLevel[] = [
+        first,
+        {
+          node: shelf,
+          nodes: all,
+          state: mayTemplate ? (patterns.data ? "ready" : patterns.state.status === "error" ? "error" : "loading") : "ready",
+          retry: patterns.reload,
+          empty: mayTemplate
+            ? tr("لا قوالب بعد. افتح مشروعاً، ثم من إعداداته اضغط «احفظ كقالب».", "No templates yet. Open a project, then press “Save as template” in its settings.")
+            : tr("القوالب لمن ينشئ المشاريع.", "Templates are for the people who create projects."),
+        },
+      ];
+      if (templateId && patterns.data) shelves.push({ node: all.find((n) => n.key === `tpl${templateId}`) ?? { key: `tpl${templateId}`, label: tr("قالب", "Template"), weight: 0.4 }, nodes: [], state: "ready", empty: tr("هذا القالب لم يعد موجوداً.", "This template is no longer here.") });
+      return shelves;
+    }
+    if (allBugs) return [first, ...allBugsLevels({ bugs: bugs.data ?? [], projects: list, users: load.data?.users ?? [], show, byPerson, person, state: load.data && bugs.data ? "ready" : bugs.state.status === "error" || load.state.status === "error" ? "error" : "loading", retry: bugs.state.status === "error" ? bugs.reload : load.reload, f, today })];
+    if (lost && !projectId) {
+      const e = found?.error;
+      const gone = e instanceof ApiError && [403, 404].includes(e.status);
+      return [
+        first,
+        {
+          node: { key: lost, label: taskId ? tr("مهمة", "Task") : tr("مشكلة", "Bug"), weight: 0.6 },
+          nodes: [],
+          state: gone ? "ready" : e ? "error" : "loading",
+          retry: finder.reload,
+          empty: taskId ? tr("هذه المهمة غير موجودة، أو ليست ضمن مشاريعك.", "This task doesn't exist, or it is not in your projects.") : tr("هذه المشكلة غير موجودة، أو ليست ضمن مشاريعك.", "This bug doesn't exist, or it is not in your projects."),
+        },
+      ];
+    }
     return [first];
-  }, [load.data, load.state.status, load.reload, node, f, tr, user, canMake, finished, templates, today]);
+  }, [load.data, load.state.status, load.reload, node, f, tr, mayTemplate, canMake, only, templates, templateId, patterns.data, patterns.state.status, patterns.reload, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking]);
   useLevels(1, levels);
 
+  const made = { onClose: () => setMaking(null), user, people: load.data?.users ?? [], onCreated: (p: { id: number }) => go(projectHref(p.id)) };
   return (
     <>
       {canMake && load.data && (
         <NearNode node="new-project">
-          <NewProjectDialog open={making} onClose={() => setMaking(false)} user={user} people={load.data.users} onCreated={(p) => go(`/projects/${p.id}`)} />
+          <NewProjectDialog open={making === "new"} {...made} />
         </NearNode>
       )}
-      {templates && <PageWindow title={tr("القوالب", "Templates")} back="/" />}
-      {projectId ? <ProjectPart key={projectId} id={projectId} summary={load.data?.projects.find((p) => p.id === projectId)} taskId={taskId} /> : taskId && <TaskHome key={taskId} id={taskId} projects={load.data?.projects} />}
+      {template && (
+        <MapWindow key={template.id} title={template.name} onClose={() => go(TEMPLATES)}>
+          <TemplateDetails template={template} user={user} users={load.data?.users ?? []} onStart={canMake && load.data ? () => setMaking("from-template") : undefined} onDeleted={() => go(TEMPLATES)} />
+          {canMake && making === "from-template" && <NewProjectDialog open from={template} {...made} />}
+        </MapWindow>
+      )}
+      {projectId && <ProjectPart key={projectId} id={projectId} summary={load.data?.projects.find((p) => p.id === projectId)} taskId={taskId} finding={!sure} />}
     </>
   );
 }
 
+const templateNode = (t: ProjectTemplate, f: Fmt): MapNode => ({
+  key: `tpl${t.id}`,
+  label: t.name,
+  href: templateHref(t.id),
+  note: t.tasks.length ? f.tr(arN(t.tasks.length, W.task), enN(t.tasks.length, W.task)) : f.tr("بلا مهام", "No tasks"),
+  weight: 0.45,
+  face: <LayoutTemplate />,
+});
+
+/** Every project's bugs together: by project, or by who fixes them, and then that person's own. */
+function allBugsLevels({ bugs, projects, users, show, byPerson, person, state, retry, f, today }: { bugs: Bug[]; projects: ProjectSummary[]; users: User[]; show: BugShow; byPerson: boolean; person: string | null; state: MapLevel["state"]; retry: () => void; f: Fmt; today: string }): MapLevel[] {
+  const { tr } = f;
+  const empty = tr("لا شيء هنا الآن.", "Nothing here now.");
+  const heap = (mine: Bug[]) => {
+    const open = mine.filter(isOpen);
+    return { face: String(mine.length), weight: Math.min(1, 0.4 + mine.length / 10), ...(open.length ? bugsNote(open, f, today) : { hint: String(mine.length) }) };
+  };
+  const inside = (which: BugShow) =>
+    projects
+      .map((p) => ({ p, mine: bugs.filter((b) => b.project_id === p.id && showsBug(which, b, today)) }))
+      .filter((r) => r.mine.length)
+      .sort((a, b) => b.mine.length - a.mine.length)
+      .map(({ p, mine }): MapNode => ({ key: `p${p.id}`, label: nameOf(p, f.lang), href: `${projectHref(p.id)}/bugs${which === "open" ? "" : `?show=${which}`}`, ...heap(mine) }));
+
+  const late = bugs.filter((b) => bugLateDays(b, today) > 0);
+  const overdue: MapNode = { key: "late", label: tr("متأخرة", "Late"), href: "/bugs?show=late", weight: 0.35, face: String(late.length), alert: late.length > 0, keep: true, hint: lateBugs(late.length, f) };
+  const holders: MapNode = { key: "by-person", label: tr("حسب المطور", "By developer"), href: "/bugs?by=person", weight: 0.35, face: <Users />, keep: true };
+  const nodes = inside("open");
+  if (late.length) nodes.push(overdue);
+  if (nodes.length) nodes.push(holders);
+  const all: MapLevel[] = [{ node: { key: "bugs", label: tr("الأخطاء المفتوحة", "Open bugs"), href: "/bugs", weight: 0.6, face: <BugIcon /> }, nodes, state, retry, empty }];
+  if (state !== "ready") return all;
+
+  if (byPerson) {
+    const who = new Map(users.map((u) => [u.id, u]));
+    const open = bugs.filter(isOpen);
+    // 0: the ones nobody was asked to fix yet.
+    const rows = [...new Set(open.map((b) => b.assignee_id ?? 0))].map((id) => ({ id, mine: open.filter((b) => (b.assignee_id ?? 0) === id) })).sort((a, b) => b.mine.length - a.mine.length);
+    const people = rows.map(({ id, mine }): MapNode => {
+      const u = who.get(id);
+      return { key: `u${id}`, label: u ? nameOf(u, f.lang) : tr("بلا مسؤول", "Nobody on it"), href: `/bugs?by=person&person=${id}`, ...heap(mine), face: u ? personFace(u, f.lang) : <UserRound />, photo: !!u };
+    });
+    all.push({ node: holders, nodes: people, state, empty });
+    const one = person === null ? undefined : people.find((n) => n.key === `u${person}`);
+    if (one) all.push({ node: one, nodes: bugNodes(rows.find((r) => `u${r.id}` === one.key)!.mine, who, f, today), state, empty });
+  } else if (show !== "open") {
+    const names = { late: overdue, closed: { key: "closed", label: tr("مغلقة", "Closed"), href: "/bugs?show=closed", weight: 0.3, face: <FolderCheck /> }, all: { key: "all", label: tr("كلها", "All"), href: "/bugs?show=all", weight: 0.4, face: <BugIcon /> } };
+    all.push({ node: names[show], nodes: inside(show), state, empty });
+  }
+  return all;
+}
+
 const attentionFirst = (list: ProjectSummary[]) => [...list].sort((a, b) => Number(b.tasks_late + b.tasks_blocked > 0) - Number(a.tasks_late + a.tasks_blocked > 0) || b.tasks_total - a.tasks_total);
-
-/** A task opened by its own address (a link, a notification): the task first, which says where it hangs. */
-function TaskHome({ id, projects }: { id: number; projects?: ProjectSummary[] }) {
-  const { tr } = useFmt();
-  const load = useLoad(() => tasksApi.task(id), [id]);
-  const project = load.data?.project_id;
-  const waiting = useMemo<MapLevel[]>(
-    () => [{ node: { key: `k${id}`, label: load.data?.title ?? tr("مهمة", "Task"), weight: 0.6 }, nodes: [], state: load.state.status === "error" ? "error" : "loading", retry: load.reload }],
-    [id, load.data?.title, load.state.status, load.reload, tr],
-  );
-  return project ? <ProjectPart key={project} id={project} summary={projects?.find((p) => p.id === project)} taskId={id} /> : <Waiting levels={waiting} />;
-}
-
-function Waiting({ levels }: { levels: MapLevel[] }) {
-  useLevels(2, levels);
-  return null;
-}

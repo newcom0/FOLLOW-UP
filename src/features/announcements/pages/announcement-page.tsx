@@ -9,6 +9,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { useRouteParam } from "@/shared/lib/route-param";
+import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, usePaged, PersonName } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { canManageAnnouncement } from "../rules";
@@ -33,7 +34,8 @@ export function AnnouncementPage() {
   return <AnnouncementView a={a} users={users} />;
 }
 
-function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
+/** `inWindow`: in a window that already says its title (the Nodes map); `onRemoved`: where to go once it is removed. */
+export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a: Announcement; users: User[]; inWindow?: boolean; onRemoved?: () => void }) {
   const { tr, dateTime, num } = useFmt();
   const user = useUser();
   const toast = useToast();
@@ -42,6 +44,7 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
   usePageTitle(a.title);
   const people = new Map(users.map((u) => [u.id, u]));
   const author = people.get(a.author_id);
+  const seenLine = tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`);
 
   // Opening the announcement is "seeing" it (once; the server ignores a second time).
   useEffect(() => {
@@ -49,16 +52,24 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
   }, [a.id, a.seen]);
 
   return (
-    <div className="page-col is-read flex flex-col gap-5">
-      <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
-        <Link href="/announcements" className="hover:text-text hover:underline">
-          {tr("الإعلانات", "Announcements")}
-        </Link>
-      </nav>
+    <div className={cn("flex flex-col gap-5", !inWindow && "page-col is-read")}>
+      {!inWindow && (
+        <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
+          <Link href="/announcements" className="hover:text-text hover:underline">
+            {tr("الإعلانات", "Announcements")}
+          </Link>
+        </nav>
+      )}
 
-      <article className="flex flex-col gap-4 rounded-xl border border-line bg-card p-5">
+      <article className={cn("flex flex-col gap-4", !inWindow && "rounded-xl border border-line bg-card p-5")}>
         <div className="flex flex-col gap-2">
-          {a.important && (
+          {a.important && inWindow && (
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-danger">
+              <Pin size={14} aria-hidden="true" />
+              {tr("إعلان مهم", "Important")}
+            </p>
+          )}
+          {a.important && !inWindow && (
             <span>
               <Pill tone="progress">
                 <Pin size={12} aria-hidden="true" />
@@ -67,9 +78,18 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
             </span>
           )}
           {/* dir="auto": text people write takes its own direction, so Arabic reads right in the English site too. */}
-          <h1 dir="auto" className="text-2xl leading-snug font-semibold">
-            {a.title}
-          </h1>
+          {!inWindow ? (
+            <h1 dir="auto" className="text-2xl leading-snug font-semibold">
+              {a.title}
+            </h1>
+          ) : (
+            // The window's head has room for two lines: a longer title is whole here.
+            a.title.length > 70 && (
+              <p dir="auto" className="leading-snug font-semibold">
+                {a.title}
+              </p>
+            )
+          )}
           <p className="flex items-center gap-2 text-sm text-muted">
             {author && <Avatar user={author} size="sm" />}
             {author ? <PersonName person={author} className="hover:text-text" /> : "-"} · <time dateTime={a.created_at}>{dateTime(a.created_at)}</time>
@@ -83,9 +103,13 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
         {canManageAnnouncement(user, a) && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             {/* Opens the lists of who saw it and who didn't, below. */}
-            <a href="#reads" className="text-sm text-muted hover:text-text hover:underline">
-              {tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}
-            </a>
+            {inWindow ? (
+              <p className="text-sm text-muted">{seenLine}</p>
+            ) : (
+              <a href="#reads" className="text-sm text-muted hover:text-text hover:underline">
+                {seenLine}
+              </a>
+            )}
             <Button variant="secondary" size="sm" onClick={() => setRemoving(true)} className="text-danger">
               <Trash2 size={14} aria-hidden="true" />
               {tr("احذف الإعلان", "Remove")}
@@ -94,7 +118,7 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
         )}
       </article>
 
-      {canManageAnnouncement(user, a) && <Reads id={a.id} people={people} />}
+      {canManageAnnouncement(user, a) && <Reads id={a.id} people={people} inWindow={inWindow} />}
 
       <Dialog
         open={removing}
@@ -111,7 +135,8 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
                 try {
                   await announcementsApi.remove(a.id);
                   toast(tr("حُذف الإعلان.", "Announcement removed."));
-                  router.replace("/announcements");
+                  if (onRemoved) onRemoved();
+                  else router.replace("/announcements");
                 } catch (e) {
                   toast(errorText(e, tr), "danger");
                   setRemoving(false);
@@ -130,7 +155,7 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
 }
 
 /** Who has seen it (with when) and who hasn't yet: the brief asks for both lists. */
-function Reads({ id, people }: { id: number; people: Map<number, User> }) {
+function Reads({ id, people, inWindow }: { id: number; people: Map<number, User>; inWindow: boolean }) {
   const { tr, ago } = useFmt();
   const load = useLoad(() => announcementsApi.reads(id), [id]);
   if (!load.data) return load.state.status === "error" ? <ErrorBox error={load.state.error} onRetry={load.reload} /> : <Skeleton className="h-40 rounded-xl" />;
@@ -138,14 +163,14 @@ function Reads({ id, people }: { id: number; people: Map<number, User> }) {
 
   return (
     <div id="reads" className="grid scroll-mt-24 gap-4 sm:grid-cols-2">
-      <ReadsBox title={tr("شاهدوه", "Seen")} param="seen-page" rows={seen.map((s) => ({ id: s.user_id, note: ago(s.at) }))} people={people} empty={tr("لم يشاهده أحد بعد.", "Nobody yet.")} />
-      <ReadsBox title={tr("لم يشاهدوه بعد", "Not seen yet")} param="unseen-page" rows={not_seen.map((u) => ({ id: u }))} people={people} empty={tr("شاهده الجميع.", "Everyone has seen it.")} />
+      <ReadsBox title={tr("شاهدوه", "Seen")} param={inWindow ? null : "seen-page"} rows={seen.map((s) => ({ id: s.user_id, note: ago(s.at) }))} people={people} empty={tr("لم يشاهده أحد بعد.", "Nobody yet.")} />
+      <ReadsBox title={tr("لم يشاهدوه بعد", "Not seen yet")} param={inWindow ? null : "unseen-page"} rows={not_seen.map((u) => ({ id: u }))} people={people} empty={tr("شاهده الجميع.", "Everyone has seen it.")} />
     </div>
   );
 }
 
-/** One of the two lists, in pages of its own (each with its own address key, as both sit on one page). */
-function ReadsBox({ title, param, rows, people, empty }: { title: string; param: string; rows: { id: number; note?: string }[]; people: Map<number, User>; empty: string }) {
+/** One of the two lists, in pages of its own (each with its own address key, as both sit on one page; none in a window). */
+function ReadsBox({ title, param, rows, people, empty }: { title: string; param: string | null; rows: { id: number; note?: string }[]; people: Map<number, User>; empty: string }) {
   const { tr, lang } = useFmt();
   const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
   const { items, pager, top } = usePaged(rows, { label: tr(`صفحات «${title}»`, `"${title}" pages`), param });

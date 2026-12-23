@@ -83,7 +83,11 @@ function PersonCard({
       const t = e.target as Node;
       if (!box.current?.contains(t) && !from.contains(t)) onClose(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose(true);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // this card only, not the window under it
+      onClose(true);
+    };
     // The list scrolling moves the name away from the card: close it. Not in its first moment: a chat still sliding to
     // its newest message would close it as it opens, so the card goes with the name.
     const openedAt = performance.now();

@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BarChart3,
+  Bell, BarChart3,
   Bug,
   Building2,
   ClipboardList,
@@ -76,6 +76,7 @@ const ICON: Record<string, LucideIcon> = {
   bugs: Bug,
   "quick-actions": Zap,
   announcements: Megaphone,
+  notifications: Bell,
   performance: TrendingUp,
   teams: Users,
   users: UserCog,

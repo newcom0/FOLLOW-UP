@@ -29,7 +29,11 @@ export function MemberJob({ member, label, onChanged }: { member: User; label: s
     const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) close();
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // this menu only, not the window under it
+      close();
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => {

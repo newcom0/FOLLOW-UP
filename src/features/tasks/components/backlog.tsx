@@ -3,6 +3,7 @@ import { useState } from "react";
 import { canManageProject, isClosed, isFinished, type Project, type Sprint } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import { Avatar, Empty, errorText, PriorityPill, Select, StatusPill, usePaged, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { statusOf } from "../rules";
@@ -20,6 +21,7 @@ export function Backlog({
   users,
   user,
   reload,
+  compact,
 }: {
   project: Project;
   sprints: Sprint[];
@@ -27,6 +29,8 @@ export function Backlog({
   users: User[];
   user: User;
   reload: () => void;
+  /** In a small window: a task's name over its choice of sprint, on any screen. */
+  compact?: boolean;
 }) {
   const { tr, lang, day } = useFmt();
   const toast = useToast();
@@ -65,18 +69,18 @@ export function Backlog({
           const status = statusOf(project, t.status);
           const assignee = t.assignee_id ? people.get(t.assignee_id) : undefined;
           return (
-            <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-2 sm:flex-nowrap">
+            <li key={t.id} className={cn("flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-2", !compact && "sm:flex-nowrap")}>
               {/* The whole row opens the task (click anywhere); the sprint picker sits apart. */}
-              <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 hover:bg-chip">
+              <Link href={`/tasks/${t.id}`} className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 hover:bg-chip", compact && "basis-full")}>
                 <span dir="ltr" className="num shrink-0 text-xs text-muted">
                   {t.code}
                 </span>
                 <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-medium">
                   {t.title}
                 </span>
-                {status && <StatusPill status={status} className="max-sm:hidden" />}
+                {status && !compact && <StatusPill status={status} className="max-sm:hidden" />}
                 <PriorityPill priority={t.priority} />
-                {t.due && <span className="shrink-0 text-xs text-muted max-sm:hidden">{day(t.due)}</span>}
+                {t.due && !compact && <span className="shrink-0 text-xs text-muted max-sm:hidden">{day(t.due)}</span>}
                 {assignee && (
                   <span aria-label={lang === "en" && assignee.name_en ? assignee.name_en : assignee.name}>
                     <Avatar user={assignee} size="sm" />
@@ -90,7 +94,7 @@ export function Backlog({
                   value=""
                   disabled={busy === t.id}
                   onChange={(e) => e.target.value && plan(t, Number(e.target.value))}
-                  className="h-9 w-full sm:w-44"
+                  className={cn("h-9 w-full", !compact && "sm:w-44")}
                 >
                   <option value="">{tr("أضف إلى دورة…", "Add to a sprint…")}</option>
                   {open.map((s) => (

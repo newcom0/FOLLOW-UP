@@ -13,8 +13,8 @@ import { ratingsApi } from "../api";
  * The special membership badge (Yasser, 14 December 2026): it shows whether you are a special member, and opens what it
  * is, what members get, and for an employee who isn't one yet, how to earn it, with their own stars so far. Since
  * TSK-1142 (17 December 2026) it is a small disc on the corner of your picture in the top bar, not a circle of its own;
- * its pressable area reaches a little past the disc outward (never over the picture, which opens the account menu), so
- * it is easy to hit with a finger.
+ * its pressable area reaches a little past the disc outward (never over the picture, which opens the account menu). On a
+ * touch screen it is 40 px: mostly under the disc, where nothing else is.
  */
 export function MembershipButton() {
   const me = useUser();
@@ -32,7 +32,7 @@ export function MembershipButton() {
         title={label}
         onClick={() => setOpen(true)}
         className={cn(
-          "relative flex size-6 items-center justify-center rounded-full ring-2 ring-bg transition-transform before:absolute before:-start-2 before:-bottom-2 before:end-0 before:top-0 before:content-[''] hover:scale-110",
+          "relative flex size-6 items-center justify-center rounded-full ring-2 ring-bg transition-transform before:absolute before:-start-2 before:-bottom-2 before:end-0 before:top-0 before:content-[''] pointer-coarse:before:-end-2 pointer-coarse:before:-bottom-4 hover:scale-110",
           member ? "bg-gradient-to-b from-[#fff3cf] to-[#e7bf6a] shadow-[0_1px_3px_rgb(120_80_10/0.35)] dark:from-[#5a4416] dark:to-[#2c210b]" : "bg-chip",
         )}
       >

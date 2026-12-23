@@ -56,7 +56,7 @@ export function SeenMark({ seen, people }: { seen: { seen: number[]; waiting: nu
         type="button"
         onClick={() => setOpen(true)}
         aria-label={tr(`${text}: من رأى الرسالة`, `${text}: who has seen the message`)}
-        className={cn("inline-flex items-center gap-1 self-start rounded-md px-1 py-0.5 text-[11px] font-medium transition-colors hover:bg-chip", all ? "text-accent" : "text-faint hover:text-muted")}
+        className={cn("relative inline-flex items-center gap-1 self-start rounded-md px-1 py-0.5 text-[11px] font-medium transition-colors hover:bg-chip pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-0 pointer-coarse:before:-bottom-3.5", all ? "text-accent" : "text-faint hover:text-muted")}
       >
         {none ? <Check size={14} aria-hidden="true" /> : <CheckCheck size={14} aria-hidden="true" />}
         {text}

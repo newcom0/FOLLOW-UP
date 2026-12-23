@@ -40,8 +40,13 @@ export function DesignChoice({ ready }: { ready: boolean }) {
   const pick = (d: Design) => {
     closeDesigns();
     if (d === chosen) return;
+    const from = chosen;
+    if (d === "dashboard" && home) {
+      // From Nodes only the address: the frame then asks for the page of whatever address it is (app-frame.tsx).
+      if (from === "nodes") window.history.pushState(null, "", home);
+      else router.push(home);
+    }
     setDesign(user.id, d);
-    if (d === "dashboard" && home) router.push(home);
   };
   const card = (key: Design, big = false) => {
     const { ar, en, aboutAr, aboutEn } = DESIGNS[key];

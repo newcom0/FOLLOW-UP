@@ -54,7 +54,11 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
     const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // this card only, not the window under it
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => {
@@ -114,7 +118,7 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
         aria-expanded={open}
         aria-label={tr(`${reaction.emoji} ${num(reaction.user_ids.length)}: ${names}`, `${reaction.emoji} ${reaction.user_ids.length}: ${names}`)}
         className={cn(
-          "flex h-7 touch-manipulation items-center gap-1 rounded-full border px-2 transition-colors select-none [-webkit-touch-callout:none]",
+          "relative flex h-7 touch-manipulation items-center gap-1 rounded-full border px-2 transition-colors select-none [-webkit-touch-callout:none] pointer-coarse:before:absolute pointer-coarse:before:-inset-x-0.5 pointer-coarse:before:-inset-y-1.5",
           mine ? "border-accent/60 bg-accent-soft text-accent-ink" : "border-line bg-card hover:border-accent/60",
           open && "border-accent/60",
         )}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ApiError } from "@/shared/api";
+import { useDraft } from "@/shared/lib/draft";
 import { useFmt } from "@/shared/lib/i18n";
 import { FilePicker, uploadFiles } from "@/features/attachments";
 import { Button, Dialog, Field, Textarea, errorText, useToast } from "@/shared/ui";
@@ -10,27 +11,34 @@ import type { MonitorNote } from "../types";
 /** What she does with a request: send it on to the CEO, answer it herself, or send the CEO's answer to the person who asked. */
 export type RequestMode = "forward" | "answer" | "return";
 
+interface Written {
+  text: string;
+  files: File[];
+}
+const NOTHING: Written = { text: "", files: [] };
+
 /**
  * The monitoring officer handles a request that reached her: send it on to the CEO (with an optional note the CEO
  * sees), or answer it herself (the person who asked sees her answer, and it does not go to the CEO). Once the CEO
  * answered a request she sent on, she sends that answer to the person who asked, with a word of her own if she wants
- * (19 December 2026).
+ * (19 December 2026). `keep`: what she wrote and did not send is there when she opens it again.
  */
-export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNote | null; mode: RequestMode; onClose: () => void; onDone: (n: MonitorNote) => void }) {
+export function RequestDialog({ note, mode, keep, onClose, onDone }: { note: MonitorNote | null; mode: RequestMode; keep?: boolean; onClose: () => void; onDone: (n: MonitorNote) => void }) {
   const { tr } = useFmt();
   const toast = useToast();
-  const [text, setText] = useState("");
+  // What is written, for each request and each button.
+  const key = note ? `${note.id}-${mode}` : "";
+  const [written, setWritten] = useDraft<Record<string, Written>>("request-answers", {});
+  const { text, files } = written[key] ?? NOTHING;
+  const write = (some: Partial<Written>) => setWritten((all) => ({ ...all, [key]: { ...(all[key] ?? NOTHING), ...some } }));
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
-  const [forId, setForId] = useState<string | null>(null);
-  // A new request (or the other button): start empty.
-  const key = note ? `${note.id}-${mode}` : null;
+  const [forId, setForId] = useState("");
+  // A new request (or the other button): no old error, and empty unless it is kept.
   if (key !== forId) {
     setForId(key);
-    setText("");
-    setFiles([]);
     setError(undefined);
+    if (!keep) setWritten({});
   }
 
   const forward = mode === "forward";
@@ -55,6 +63,7 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
             ? tr("أُرسل رد المدير التنفيذي إلى صاحب الطلب.", "The CEO's answer was sent to the person who asked.")
             : tr("أُرسل ردك إلى صاحب الطلب.", "Your answer was sent to the person who asked."),
       );
+      write(NOTHING);
       onDone(saved);
       onClose();
     } catch (e) {
@@ -68,6 +77,7 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
   return (
     <Dialog
       open={!!note}
+      kept={keep}
       onClose={onClose}
       title={
         forward
@@ -124,9 +134,9 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
             htmlFor="request-text"
             error={error}
           >
-            <Textarea id="request-text" dir="auto" rows={4} maxLength={L.reply} value={text} invalid={!!error} onChange={(e) => setText(e.target.value)} />
+            <Textarea id="request-text" dir="auto" rows={4} maxLength={L.reply} value={text} invalid={!!error} onChange={(e) => write({ text: e.target.value })} />
           </Field>
-          {forward && <FilePicker files={files} onChange={setFiles} disabled={busy} />}
+          {forward && <FilePicker files={files} onChange={(next) => write({ files: next })} disabled={busy} />}
         </form>
       )}
     </Dialog>

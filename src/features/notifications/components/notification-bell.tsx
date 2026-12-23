@@ -42,6 +42,7 @@ export function NotificationBell() {
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault(); // this panel only, not what is open under it
         setOpen(false);
         box.current?.querySelector<HTMLButtonElement>("button")?.focus();
       }
@@ -94,7 +95,7 @@ export function NotificationBell() {
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h2 className="font-semibold">{tr("الإشعارات", "Notifications")}</h2>
             {unreadNotes > 0 && (
-              <button type="button" onClick={() => notificationsApi.markAllRead()} className="text-[13px] font-medium text-accent hover:underline">
+              <button type="button" onClick={() => notificationsApi.markAllRead()} className="relative text-[13px] font-medium text-accent hover:underline pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5">
                 {tr("علّم الكل مقروءاً", "Mark all read")}
               </button>
             )}

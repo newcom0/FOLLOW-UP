@@ -6,9 +6,9 @@ import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, Empty, ErrorBox, IconButton, LoadingBlock, Pill, Skeleton, usePaged } from "@/shared/ui";
+import { Empty, ErrorBox, IconButton, LoadingBlock, Pill, Skeleton, usePaged } from "@/shared/ui";
 import { projectsApi } from "../api";
-import { useSave } from "../hooks/use-save";
+import { DeleteTemplateDialog } from "../components/delete-template-dialog";
 import { canRemoveTemplate, canUseTemplates } from "../rules";
 import type { ProjectTemplate } from "../types";
 
@@ -23,7 +23,6 @@ export function TemplatesPage() {
   const allowed = canUseTemplates(user);
   const load = useLoad(() => (allowed ? Promise.all([projectsApi.templates(), authApi.users()]) : Promise.resolve(null)), [allowed]);
   const [removing, setRemoving] = useState<ProjectTemplate | null>(null);
-  const remover = useSave();
   // Before the early return below: a hook must run on every draw. Big cards, 12 a page.
   const { items, pager, top } = usePaged(load.data?.[0] ?? [], { label: tr("صفحات القوالب", "Template pages"), size: 12 });
 
@@ -100,32 +99,7 @@ export function TemplatesPage() {
       )}
       {pager}
 
-      <Dialog
-        open={!!removing}
-        onClose={() => setRemoving(null)}
-        title={tr("حذف القالب", "Remove the template")}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setRemoving(null)}>
-              {tr("إلغاء", "Cancel")}
-            </Button>
-            <Button
-              className="bg-danger hover:bg-danger"
-              disabled={remover.busy}
-              onClick={async () => {
-                if (!removing) return;
-                if (await remover.save(() => projectsApi.deleteTemplate(removing.id), tr("حُذف القالب.", "Template removed."))) setRemoving(null);
-              }}
-            >
-              {tr("احذف", "Remove")}
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm">
-          {tr(`يُحذف «${removing?.name}». المشاريع التي أُنشئت منه لا تتغير.`, `"${removing?.name}" will be removed. Projects made from it don't change.`)}
-        </p>
-      </Dialog>
+      <DeleteTemplateDialog template={removing} onClose={() => setRemoving(null)} />
     </div>
   );
 }

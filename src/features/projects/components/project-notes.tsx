@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, errorText, PersonName, Skeleton, Textarea, usePaged, useToast } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
+import { Avatar, Button, ErrorBox, errorText, PersonName, Skeleton, Textarea, usePaged, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { canAddClosingNotes, canDeleteClosingNote } from "../rules";
 import type { Project } from "../types";
@@ -15,7 +16,7 @@ const MAX = 2000;
  * projects"): everyone who may see the project reads them; the monitoring officer and the CEO write them. Its writer (or
  * the CEO) can take one away.
  */
-export function ProjectNotes({ project, user, people }: { project: Pick<Project, "id" | "state" | "pm_id" | "member_ids">; user: User; people: Map<number, User> }) {
+export function ProjectNotes({ project, user, people, inWindow }: { project: Pick<Project, "id" | "state" | "pm_id" | "member_ids">; user: User; people: Map<number, User>; /** Its title is the window's. */ inWindow?: boolean }) {
   const { tr, dateTime, ago } = useFmt();
   const toast = useToast();
   const load = useLoad(() => projectsApi.notes(project.id), [project.id]);
@@ -53,12 +54,14 @@ export function ProjectNotes({ project, user, people }: { project: Pick<Project,
   };
 
   return (
-    <section aria-labelledby="closing-notes-title" className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
-      <h2 ref={top} id="closing-notes-title" className="flex scroll-mt-24 items-center gap-2 font-semibold">
+    <section aria-labelledby="closing-notes-title" className={cn("flex flex-col gap-3", !inWindow && "rounded-xl border border-line bg-card p-4")}>
+      <h2 ref={top} id="closing-notes-title" className={inWindow ? "sr-only" : "flex scroll-mt-24 items-center gap-2 font-semibold"}>
         <NotebookPen size={17} aria-hidden="true" className="text-(--st-done-ink)" />
         {tr("ملاحظات الإغلاق", "Closing notes")}
       </h2>
-      {!load.data ? (
+      {load.state.status === "error" ? (
+        <ErrorBox error={load.state.error} onRetry={load.reload} />
+      ) : !load.data ? (
         <Skeleton className="h-16" />
       ) : load.data.length === 0 ? (
         <p className="text-sm text-muted">{canAdd ? tr("لا ملاحظات بعد. اكتب أول ملاحظة عن المشروع.", "No notes yet. Write the first note about the project.") : tr("لا ملاحظات بعد.", "No notes yet.")}</p>

@@ -50,7 +50,10 @@ function useDismiss(open: boolean, close: () => void, box: React.RefObject<HTMLE
   }, [open, box]);
 }
 
-const actionBtn = "flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted hover:bg-chip hover:text-text focus-visible:opacity-100";
+const actionBtn = "flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted hover:bg-chip hover:text-text focus-visible:opacity-100 pointer-coarse:h-10 pointer-coarse:min-w-10 pointer-coarse:justify-center";
+const menuItem = "flex items-center gap-2 rounded-lg px-2.5 py-2 pointer-coarse:py-2.5 text-start text-sm";
+/** The small picture is easy to hit with a finger too. */
+const pictureBtn = "relative shrink-0 rounded-full transition-transform hover:scale-105 pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5";
 
 /**
  * One message, as a row like Discord's: the picture and the name on the first message of a run, then only the text
@@ -186,10 +189,10 @@ export function MessageItem({
         // Outside it, the picture opens what they shared, like WhatsApp and Telegram.
         <PersonCardButton
           person={author}
-          className="mb-0.5 shrink-0 rounded-full transition-transform hover:scale-105"
+          className={cn(pictureBtn, "mb-0.5")}
           fallback={
             onShowFrom ? (
-              <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className="shrink-0 rounded-full transition-transform hover:scale-105">
+              <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className={pictureBtn}>
                 <Avatar user={author} size="sm" className="size-7" />
               </button>
             ) : (
@@ -212,6 +215,8 @@ export function MessageItem({
           !post && flash && "rounded-[1.3rem] outline-2 outline-offset-2 outline-accent",
           !post && (mine === (pageDir === "rtl") ? "items-start" : "items-end"),
           post && "post-card gap-2 rounded-2xl rounded-es-md border border-line bg-card px-3.5 pt-3 pb-2 shadow-sm transition-[box-shadow,border-color] duration-700",
+          // The side windows of the Nodes map take the box off cards (nodes.css): a post is a message, and keeps its own.
+          post && "[.nd-win_&]:rounded-2xl! [.nd-win_&]:rounded-es-md! [.nd-win_&]:border! [.nd-win_&]:px-3.5!",
           post && flash && "border-accent shadow-[0_0_0_3px_var(--accent-soft)]",
         )}
       >
@@ -253,7 +258,7 @@ export function MessageItem({
           <button
             type="button"
             onClick={() => onJump?.(m.reply_to!)}
-            className="flex max-w-full items-center gap-1.5 truncate rounded-md border-s-2 border-accent bg-chip px-2 py-1 text-start text-xs text-muted hover:text-text"
+            className="flex max-w-full items-center gap-1.5 truncate rounded-md border-s-2 border-accent bg-chip px-2 py-1 text-start text-xs text-muted hover:text-text pointer-coarse:min-h-10"
           >
             <Reply size={12} aria-hidden="true" className="shrink-0 rtl:-scale-x-100" />
             <span className="truncate">
@@ -435,9 +440,11 @@ export function MessageItem({
               ]
             : // Beside the bubble, towards the middle, when the mouse is on it (like Instagram); on a phone always there.
               // Not "relative": its small menus are placed on the message's row, so they never leave the screen.
-              "flex shrink-0 items-center gap-0.5 self-center transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100",
+              "flex shrink-0 items-center gap-0.5 self-center transition-opacity pointer-coarse:-mx-2 pointer-coarse:gap-0 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100",
+          // In a narrow window of the Nodes map on a computer: only with the mouse on the message, as in the wide chat.
+          "[.nd-win_&]:pointer-fine:opacity-0 [.nd-win_&]:pointer-fine:group-hover:opacity-100 [.nd-win_&]:pointer-fine:group-focus-within:opacity-100",
           // An open menu sits above the next message's bar too (in the narrow chat window it reaches over it).
-          (reacting || menu) && "z-30 md:z-30 md:opacity-100",
+          (reacting || menu) && "z-30 md:z-30 md:opacity-100 [.nd-win_&]:pointer-fine:opacity-100",
         )}
       >
         {!m.deleted && (
@@ -456,7 +463,7 @@ export function MessageItem({
           </button>
         )}
         {reacting && (
-          <div ref={place} style={popupLift} role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute z-20", post ? "end-0" : mine ? "right-3 md:right-5" : "left-12 md:left-14", " flex items-center gap-0.5 rounded-full border border-line bg-pop p-1 shadow-xl", popupSide)}>
+          <div ref={place} style={popupLift} role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute z-20", post ? "end-0" : mine ? "right-3 md:right-5" : "left-12 md:left-14", " flex items-center gap-0.5 rounded-full border border-line bg-pop p-1 shadow-xl pointer-coarse:gap-0", popupSide)}>
             {QUICK_REACTIONS.map((e) => (
               <button
                 key={e}
@@ -464,12 +471,12 @@ export function MessageItem({
                 onClick={() => react(myReaction === e ? null : e)}
                 aria-label={e}
                 aria-pressed={myReaction === e}
-                className={cn("flex size-9 items-center justify-center rounded-full text-xl transition-colors hover:bg-chip", myReaction === e && "bg-accent-soft")}
+                className={cn("flex size-9 items-center justify-center rounded-full text-xl transition-colors hover:bg-chip pointer-coarse:size-10", myReaction === e && "bg-accent-soft")}
               >
                 <Emoji emoji={e} className="size-6 align-baseline" />
               </button>
             ))}
-            <button type="button" onClick={() => setAllEmoji(true)} aria-label={tr("رمز آخر", "Another emoji")} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-chip hover:text-text">
+            <button type="button" onClick={() => setAllEmoji(true)} aria-label={tr("رمز آخر", "Another emoji")} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-chip hover:text-text pointer-coarse:size-10">
               <Plus size={17} aria-hidden="true" />
             </button>
           </div>
@@ -524,7 +531,7 @@ export function MessageItem({
                   );
                   setMenu(false);
                 }}
-                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-chip"
+                className={cn(menuItem, "hover:bg-chip")}
               >
                 <Copy size={15} aria-hidden="true" className="text-muted" />
                 {tr("انسخ النص", "Copy the text")}
@@ -538,7 +545,7 @@ export function MessageItem({
                   setMenu(false);
                   onEdit(m);
                 }}
-                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-chip"
+                className={cn(menuItem, "hover:bg-chip")}
               >
                 <PencilLine size={15} aria-hidden="true" className="text-muted" />
                 {tr("عدّل الرسالة…", "Edit the message…")}
@@ -552,7 +559,7 @@ export function MessageItem({
                   setMenu(false);
                   onPin(m);
                 }}
-                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-chip"
+                className={cn(menuItem, "hover:bg-chip")}
               >
                 {m.pinned ? <PinOff size={15} aria-hidden="true" className="text-muted" /> : <Pin size={15} aria-hidden="true" className="text-muted" />}
                 {m.pinned ? tr("ألغِ التثبيت", "Unpin") : tr("ثبّت الرسالة…", "Pin the message…")}
@@ -565,7 +572,7 @@ export function MessageItem({
                 setMenu(false);
                 onDelete?.(m);
               }}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm text-danger hover:bg-danger/10"
+              className={cn(menuItem, "text-danger hover:bg-danger/10")}
             >
               <Trash2 size={15} aria-hidden="true" />
               {tr("احذف الرسالة…", "Delete the message…")}

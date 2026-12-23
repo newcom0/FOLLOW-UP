@@ -1,5 +1,4 @@
 import { Megaphone, Plus, Users } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -7,6 +6,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { Avatar, Button, Dialog, ErrorBox, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
 import type { Conversation } from "../../types";
+import { useOpenChat } from "../open-chat";
 
 /**
  * "Broadcast channels": the ones this person isn't in yet, to join and read (the busiest first), and a way to make a
@@ -28,7 +28,7 @@ export function BroadcastExploreDialog({
 }) {
   const { tr, lang, num } = useFmt();
   const toast = useToast();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const load = useLoad(() => (open ? chatApi.discoverBroadcasts() : Promise.resolve([])), [open]);
   const [busy, setBusy] = useState<number | null>(null);
   // The channels in pages of 20; inside a window, so the page isn't in the address.
@@ -41,7 +41,7 @@ export function BroadcastExploreDialog({
       onJoined(c);
       toast(tr(`انضممت إلى ${name}.`, `You joined ${name}.`));
       onClose();
-      router.push(`/chat/${c.key}`);
+      openChat(`/chat/${c.key}`);
     } catch (e) {
       toast(errorText(e, tr));
     } finally {

@@ -15,6 +15,11 @@ export async function signInAs(page: Page, name: string | RegExp) {
 export async function toThePage(page: Page) {
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-galaxy-map", "open", { timeout: 20_000 });
+  if ((await html.getAttribute("data-design")) === "nodes") {
+    // One map there, no page under it: its projects are a node. It never stands quite still, so no click() that waits for that.
+    await page.locator('.nd-circle[data-node="projects"]').dispatchEvent("click");
+    return expect(html).not.toHaveAttribute("data-galaxy-map", "open");
+  }
   await page.getByRole("button", { name: /^(العودة إلى الصفحة|Back to the page)$/ }).click();
   await expect(html).not.toHaveAttribute("data-galaxy-map", "open");
 }

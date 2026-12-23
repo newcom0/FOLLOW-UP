@@ -1,7 +1,8 @@
 import { Bug, CornerDownLeft, FolderKanban, LayoutGrid, Megaphone, Search, SquareCheckBig, User as UserIcon, UsersRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { navFor, personHref } from "@/shared/lib/access";
+import { navFor, navName, personHref } from "@/shared/lib/access";
+import { useDesign } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { cn, matches } from "@/shared/lib/utils";
@@ -39,6 +40,7 @@ export function QuickSearch() {
   const user = useUser();
   const managed = useManagedProjects();
   const router = useRouter();
+  const design = useDesign();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
@@ -100,9 +102,10 @@ export function QuickSearch() {
   const name = (h: { title: string; title_en?: string }) => (lang === "en" && h.title_en ? h.title_en : h.title);
   const pages: Row[] = navFor(user.role)
     // The menu pages; the bugs are found inside their projects and tasks, and each bug by its code or title.
-    .filter((n) => n.ready && !n.insideProjects && matches(q, n.ar, n.en))
+    .map((n) => ({ ...n, name: navName(n, design) }))
+    .filter((n) => n.ready && !n.insideProjects && matches(q, n.ar, n.en, n.name.ar, n.name.en))
     .slice(0, q ? 5 : 8)
-    .map((n) => ({ key: `page-${n.key}`, group: "page", title: tr(n.ar, n.en), href: n.href }));
+    .map((n) => ({ key: `page-${n.key}`, group: "page", title: tr(n.name.ar, n.name.en), href: n.href }));
   const found: Row[] = (q.trim().length >= 2 ? hits : []).flatMap((h): Row[] => {
     const href = h.kind === "person" ? personHref(user, { id: h.id, role: h.role, team_id: h.team_id }, managed) : HREF[h.kind] + h.id;
     if (!href) return []; // A person whose work this viewer may not open.
@@ -155,7 +158,7 @@ export function QuickSearch() {
       {open && (
         // A press on the dimmed backdrop closes it, like Escape (the keyboard way).
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/35 px-3 pt-[12vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+        <div className="veil fixed inset-0 z-50 flex items-start justify-center bg-black/35 px-3 pt-[12vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
           <div role="dialog" aria-modal="true" aria-label={tr("بحث سريع", "Quick search")} className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-lg">
             <div className="flex items-center gap-2 border-b border-line px-3">
               <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />

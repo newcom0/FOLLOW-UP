@@ -180,7 +180,11 @@ function RolePicker({ server, member, appoint, label, open, onOpen, onPick }: { 
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && onOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // this list only, not the window under it
+      onOpen(false);
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => {

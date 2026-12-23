@@ -1,5 +1,4 @@
 import { Bell, BellOff, LogOut, Settings2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -8,6 +7,7 @@ import { chatApi } from "../../api";
 import { canManageBroadcast, isMuted, parseKey } from "../../rules";
 import type { Conversation } from "../../types";
 import { BroadcastSettings } from "./broadcast-dialog";
+import { useOpenChat } from "../open-chat";
 
 /**
  * In a broadcast channel, for a member who doesn't post: like a Telegram channel, one wide button where the writing
@@ -81,7 +81,7 @@ export function BroadcastActions({ channel, me, people, onChanged }: { channel: 
 function LeaveBroadcastDialog({ open, onClose, channel, onLeft }: { open: boolean; onClose: () => void; channel: Conversation; onLeft: () => void }) {
   const { tr } = useFmt();
   const toast = useToast();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -93,7 +93,7 @@ function LeaveBroadcastDialog({ open, onClose, channel, onLeft }: { open: boolea
       onClose();
       toast(tr(`غادرت ${channel.title}.`, `You left ${channel.title}.`));
       onLeft();
-      router.push("/chat");
+      openChat("/chat");
     } catch (e) {
       setError(errorText(e, tr));
     } finally {

@@ -6,6 +6,7 @@ import { FilePicker, MAX_COMMENT_FILES, OwnerFiles, uploadFiles } from "@/featur
 import { ApiError } from "@/shared/api";
 import { splitCodes } from "@/shared/lib/codes";
 import type { User } from "@/shared/api/types";
+import { useDraft } from "@/shared/lib/draft";
 import { mentionQuery, splitMentions } from "@/shared/lib/mentions";
 import { editMinutesLeft, withinEditWindow } from "@/shared/lib/edit-window";
 import { cn, matches } from "@/shared/lib/utils";
@@ -32,6 +33,8 @@ async function postComment(taskId: number, text: string, files: File[], mentions
  * Pictures and files (19 December 2026, Yasser: "make it we can put pics in the task comments too"): a comment or a
  * reply may carry up to 10, chosen, dropped on the box or pasted with Ctrl+V. The comment is saved first, then each
  * file is uploaded to it (`POST /comments/:id/attachments`), like a chat message.
+ * What is written and not sent yet stays (shared/lib/draft.ts), also when the window it is in is closed: give it a `key`
+ * per task.
  */
 export function Comments({
   taskId,
@@ -54,12 +57,12 @@ export function Comments({
 }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
-  const [body, setBody] = useState("");
+  const [body, setBody] = useDraft(`comment/${taskId}`, "");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
-  const [mentioned, setMentioned] = useState<User[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
+  const [mentioned, setMentioned] = useDraft<User[]>(`comment-people/${taskId}`, []);
+  const [files, setFiles] = useDraft<File[]>(`comment-files/${taskId}`, []);
   const box = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
@@ -131,6 +134,7 @@ export function Comments({
 
       {canWrite && (
         <form
+          id="comment-form"
           className="relative flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
@@ -141,7 +145,14 @@ export function Comments({
             label={tr("أضف تعليقاً", "Add a comment")}
             htmlFor="comment-body"
             error={error}
-            hint={tr("Ctrl+Enter للإرسال · @ لذكر زميل (يصله إشعار) · Ctrl+V للصق صورة", "Ctrl+Enter to send · @ to mention someone (they're notified) · Ctrl+V to paste a picture")}
+            hint={
+              <>
+                {/* The keys say nothing to a finger. */}
+                <span className="pointer-coarse:hidden">{tr("Ctrl+Enter للإرسال · ", "Ctrl+Enter to send · ")}</span>
+                {tr("@ لذكر زميل (يصله إشعار)", "@ to mention someone (they're notified)")}
+                <span className="pointer-coarse:hidden">{tr(" · Ctrl+V للصق صورة", " · Ctrl+V to paste a picture")}</span>
+              </>
+            }
           >
             <Textarea
               ref={box}
@@ -161,7 +172,11 @@ export function Comments({
                   pick(choices[0]);
                   return;
                 }
-                if (e.key === "Escape") setQuery(null);
+                // Escape closes the list only, not the window the comments are in.
+                if (e.key === "Escape" && choices.length) {
+                  e.preventDefault();
+                  setQuery(null);
+                }
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
                   send();
@@ -214,9 +229,10 @@ function CommentThread({
   const { tr, num } = useFmt();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [replying, setReplying] = useState(false);
-  const [text, setText] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
+  const [text, setText] = useDraft(`reply/${comment.id}`, "");
+  const [files, setFiles] = useDraft<File[]>(`reply-files/${comment.id}`, []);
+  // A reply that was started and not sent is open again, so it is not forgotten.
+  const [replying, setReplying] = useState(canWrite && !comment.deleted && (!!text || files.length > 0));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -291,7 +307,10 @@ function CommentThread({
                   autoFocus
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Escape") setReplying(false);
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      setReplying(false);
+                    }
                     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                       e.preventDefault();
                       send();
@@ -302,7 +321,15 @@ function CommentThread({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <FilePicker files={files} onChange={setFiles} disabled={busy} max={MAX_COMMENT_FILES} />
                 <div className="ms-auto flex gap-2">
-                  <Button variant="ghost" size="sm" onClick={() => setReplying(false)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setText("");
+                      setFiles([]);
+                      setReplying(false);
+                    }}
+                  >
                     {tr("إلغاء", "Cancel")}
                   </Button>
                   <Button type="submit" size="sm" disabled={busy}>
@@ -333,14 +360,16 @@ function CommentItem({ comment: c, people, me, onChanged, small, children }: { c
   const { tr, ago, dateTime, num } = useFmt();
   const toast = useToast();
   const now = useNow();
-  const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [text, setText] = useState(c.body);
+  // What was changed in it and not saved yet; null: nothing.
+  const [draft, setDraft] = useDraft<string | null>(`comment-edit/${c.id}`, null);
+  const text = draft ?? (c.body === FILES_ONLY ? "" : c.body);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const author = people.get(c.author_id);
   const mine = c.author_id === me && !c.deleted && withinEditWindow(c.created_at, now);
   const left = editMinutesLeft(c.created_at, now);
+  const [editing, setEditing] = useState(mine && draft !== null);
   // Mentions are written with the Arabic name (as typed), so both names are looked for.
   const names = (c.mentions ?? []).flatMap((id) => [people.get(id)?.name ?? "", people.get(id)?.name_en ?? ""]);
 
@@ -351,6 +380,7 @@ function CommentItem({ comment: c, people, me, onChanged, small, children }: { c
     try {
       // Mentions it had stay if their names are still in the text.
       await tasksApi.editComment(c.id, text.trim() ? text : FILES_ONLY, (c.mentions ?? []).filter((id) => text.includes(`@${people.get(id)?.name}`)));
+      setDraft(null);
       setEditing(false);
       toast(tr("عُدّل التعليق.", "Comment edited."));
       onChanged();
@@ -410,9 +440,12 @@ function CommentItem({ comment: c, people, me, onChanged, small, children }: { c
                 invalid={!!error}
                 // eslint-disable-next-line jsx-a11y/no-autofocus -- opened by pressing "Edit"
                 autoFocus
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") setEditing(false);
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setEditing(false);
+                  }
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                     e.preventDefault();
                     save();
@@ -421,7 +454,14 @@ function CommentItem({ comment: c, people, me, onChanged, small, children }: { c
               />
             </Field>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setDraft(null);
+                  setEditing(false);
+                }}
+              >
                 {tr("إلغاء", "Cancel")}
               </Button>
               <Button type="submit" size="sm" disabled={busy}>
@@ -450,10 +490,7 @@ function CommentItem({ comment: c, people, me, onChanged, small, children }: { c
               <>
                 <button
                   type="button"
-                  onClick={() => {
-                    setText(c.body === FILES_ONLY ? "" : c.body);
-                    setEditing(true);
-                  }}
+                  onClick={() => setEditing(true)}
                   title={tr(`متاح ${num(left)} دقيقة أخرى`, `For ${left} more minutes`)}
                   className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted hover:bg-chip hover:text-text"
                 >

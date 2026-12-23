@@ -1,4 +1,4 @@
-import { Crown, Lock, Search, Star, Users } from "lucide-react";
+import { Crown, Search, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
@@ -14,9 +14,9 @@ import type { CSSProperties } from "react";
 import { Avatar, Empty, ErrorBox, LoadingBlock, PageHead, Skeleton, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingDialog, type RatingTarget } from "../components/rating-dialog";
-import { ScoreMark } from "../components/score-scale";
-import { canSeeRatingsLog, factorsOf, leaderboard, praiseOf, reasonWords } from "../rules";
-import type { Rating, RankRow, RankWindow, SubjectType } from "../types";
+import { RatingsLog, type RatedSubject as Subject } from "../components/ratings-log";
+import { canSeeRatingsLog, leaderboard, praiseOf } from "../rules";
+import type { RankRow, RankWindow, SubjectType } from "../types";
 
 const WINDOWS: { key: RankWindow; ar: string; en: string }[] = [
   { key: "week", ar: "هذا الأسبوع", en: "This week" },
@@ -27,18 +27,6 @@ const WINDOWS: { key: RankWindow; ar: string; en: string }[] = [
 
 /** Not rated for this many days: "waiting for a rating" in the list to rate. */
 const WAIT_DAYS = 30;
-
-/** A team or a person on this page: the name, the picture (a person), where their row leads, and if I may rate them. */
-interface Subject {
-  id: number;
-  name: string;
-  person?: User;
-  href?: string;
-  canRate: boolean;
-  memberIds: number[];
-  /** A person's team ("none": no team), for the team filter and the groups (TSK-1182). */
-  group?: string;
-}
 
 /**
  * /ratings, for the CEO and the monitoring officer (Yasser, 14 December 2026): two sections, people and teams. Each has
@@ -186,7 +174,7 @@ export function RatingsPage() {
         <RateList subjects={list} lastOf={lastOf} now={now} onRate={openRate} groups={section === "person" && !byTeam && groups.length > 1 ? groups : undefined} resetOn={[section, byTeam]} />
       </div>
 
-      <RatingsLog log={log.filter((r) => r.subject_type === section && inTeam(subjectOf(section, r.subject_id)))} subjectOf={(id) => subjectOf(section, id)} raterOf={(id) => byUser.get(id)} resetOn={[section, byTeam]} />
+      <RatingsLog log={log.filter((r) => r.subject_type === section && inTeam(subjectOf(section, r.subject_id)))} subjectOf={(r) => subjectOf(section, r.subject_id)} raterOf={(id) => byUser.get(id)} resetOn={[section, byTeam]} />
 
       {rating && <RatingDialog target={rating} onClose={() => setRating(null)} onSaved={load.reload} />}
     </div>
@@ -364,91 +352,6 @@ function RateList({ subjects, lastOf, now, onRate, groups, resetOn }: { subjects
             </li>
           ))}
         </ul>
-      )}
-      {pager}
-    </section>
-  );
-}
-
-/** Every rating of this section, newest first, searchable: who rated whom, when, the stars, factors, compliments and reason. */
-function RatingsLog({ log, subjectOf, raterOf, resetOn }: { log: Rating[]; subjectOf: (id: number) => Subject | undefined; raterOf: (id: number) => User | undefined; resetOn: unknown }) {
-  const { tr, lang, ago, dateTime, day } = useFmt();
-  const [q, setQ] = useState("");
-  const name = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
-  const rows = log.filter((r) => matches(q, subjectOf(r.subject_id)?.name, name(raterOf(r.rater_id)), r.reason));
-  // In pages of 15 (it had "Show more" by 15; pages like every other list now), the search on the whole log.
-  const { items: pageRows, pager, top } = usePaged(rows, { label: tr("صفحات سجل التقييمات", "Ratings log pages"), param: "log-page", size: 15, resetOn: [resetOn, q] });
-  return (
-    <section ref={top} aria-labelledby="log-title" className="rt-section flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="log-title" className="text-lg font-semibold">
-            {tr("سجل التقييمات", "Ratings log")}
-          </h2>
-          <p className="text-[13px] text-muted">{tr("كل تقييم محفوظ هنا: من قيّم، ومتى، وماذا قال.", "Every rating is kept here: who rated, when, and what they said.")}</p>
-        </div>
-        <label className="rt-search w-full sm:w-64">
-          <Search size={15} aria-hidden="true" className="shrink-0 text-faint" />
-          <input type="search" dir="auto" aria-label={tr("ابحث في السجل", "Search the log")} placeholder={tr("اسم أو كلمة من السبب…", "A name or a word of the reason…")} value={q} onChange={(e) => setQ(e.target.value)} className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint" />
-        </label>
-      </div>
-      {rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted">{q ? tr("لا شيء يطابق البحث.", "Nothing matches.") : tr("لا تقييمات بعد.", "No ratings yet.")}</p>
-      ) : (
-        <ol aria-label={tr("سجل التقييمات", "Ratings log")} className="rt-rows flex flex-col">
-          {pageRows.map((r) => {
-            const s = subjectOf(r.subject_id);
-            const rater = raterOf(r.rater_id);
-            return (
-              <li key={r.id} className="rt-row flex gap-3 px-2 py-3">
-                {s?.person ? <Avatar user={s.person} size="md" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-chip text-accent-ink"><Users size={15} aria-hidden="true" /></span>}
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                    {s?.href ? (
-                      <Link href={s.href} className="font-semibold hover:underline">
-                        {s.name}
-                      </Link>
-                    ) : (
-                      <b className="font-semibold">{s?.name ?? "-"}</b>
-                    )}
-                    <ScoreMark score={r.score} />
-                    {r.private && (
-                      <span className="inline-flex items-center gap-1 text-xs text-muted">
-                        <Lock size={12} aria-hidden="true" />
-                        {tr("خاص", "Private")}
-                      </span>
-                    )}
-                  </p>
-                  <p className="flex flex-wrap gap-1">
-                    {factorsOf(r).map((f) => (
-                      <span key={f.type} className="inline-flex items-center gap-1 rounded-md bg-chip px-1.5 py-0.5 text-[11px]">
-                        {tr(reasonWords(f.type).ar, reasonWords(f.type).en)}
-                        <b className="tabular-nums">{f.score}★</b>
-                      </span>
-                    ))}
-                    {(r.praise ?? []).map((k) => {
-                      const w = praiseOf(k);
-                      return w ? (
-                        <span key={k} className="inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent-soft/50 px-1.5 py-0.5 text-[11px] text-accent-ink">
-                          <span aria-hidden="true">{w.emoji}</span>
-                          {tr(w.ar, w.en)}
-                        </span>
-                      ) : null;
-                    })}
-                  </p>
-                  <p dir="auto" className="line-clamp-2 text-[13px] text-text/85 select-text">
-                    {r.reason}
-                  </p>
-                  <p className="text-xs text-faint">
-                    {tr(`المقيِّم: ${name(rater)}`, `By ${name(rater)}`)} · <time dateTime={r.created_at} title={dateTime(r.created_at)}>{ago(r.created_at)}</time>
-                    {r.period && <> · {tr(`عن ${day(r.period.from)} – ${day(r.period.to)}`, `For ${day(r.period.from)} – ${day(r.period.to)}`)}</>}
-                    {r.project_name && <> · {lang === "en" && r.project_name_en ? r.project_name_en : r.project_name}</>}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
       )}
       {pager}
     </section>

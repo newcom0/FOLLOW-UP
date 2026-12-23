@@ -69,6 +69,7 @@ export function TaskForm({
   title: startTitle,
   epics,
   epicId,
+  assigneeId,
 }: {
   open: boolean;
   onClose: () => void;
@@ -84,6 +85,8 @@ export function TaskForm({
   epics?: Epic[];
   /** A new task's track, already chosen (added from inside a track). */
   epicId?: number;
+  /** Whose new task it is, already chosen (a task added from "My tasks" is mine). */
+  assigneeId?: number;
 }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
@@ -93,7 +96,7 @@ export function TaskForm({
   // Only open sprints take tasks. A task in an ended sprint stays there (the field is then shown but locked).
   const inClosed = sprints.find((s) => s.id === task?.sprint_id && isClosed(s));
   const sprintChoices = inClosed ? [inClosed] : sprints.filter((s) => !isClosed(s));
-  const begin = () => ({ ...fromTask(task, project, current, epicId), ...(!task && startTitle ? { title: startTitle } : {}) });
+  const begin = () => ({ ...fromTask(task, project, current, epicId), ...(!task && startTitle ? { title: startTitle } : {}), ...(!task && assigneeId ? { assignee_id: String(assigneeId) } : {}) });
   const [v, setV] = useState<Values>(begin);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
@@ -200,7 +203,7 @@ export function TaskForm({
       // The task exists now: its files go up one by one. One that fails doesn't undo the task; the person is told.
       const failed = files.length ? await uploadFiles({ type: "task", id: saved.id }, files) : [];
       toast(task ? tr("حُفظت التعديلات.", "Changes saved.") : tr(`أُضيفت المهمة ${saved.code}.`, `Task ${saved.code} added.`));
-      if (failed.length) toast(tr(`لم يُرفع: ${failed.join("، ")}. أرفقه من صفحة المهمة.`, `Not uploaded: ${failed.join(", ")}. Attach it from the task's page.`), "danger");
+      if (failed.length) toast(tr(`لم يُرفع: ${failed.join("، ")}. أرفقه من المهمة نفسها.`, `Not uploaded: ${failed.join(", ")}. Attach it from the task itself.`), "danger");
       // A server that doesn't keep participants yet gives the task back without them: say so, rather than lose them quietly.
       if (v.helper_ids.length && !saved.helper_ids?.length) {
         toast(tr("لم يحفظ الخادم المشاركين بعد: سيُحفظون حين يدعمهم.", "The server doesn't keep participants yet: they'll be saved once it does."), "info");

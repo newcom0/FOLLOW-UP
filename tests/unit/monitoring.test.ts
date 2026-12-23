@@ -294,6 +294,13 @@ const { makeFmt } = await import("@/shared/lib/format");
 const { today } = await import("@/shared/lib/utils");
 
 describe("the report builder", () => {
+  it("counts only a whole period: two real days, the first not after the last", async () => {
+    const { periodProblem } = await import("@/features/monitoring/report");
+    expect(periodProblem({ from: "2026-11-01", to: "2026-11-30" })).toBeNull();
+    expect(periodProblem({ from: "2026-12-17", to: "2026-11-30" })).toBe("order");
+    expect(periodProblem({ from: "0202-12-17", to: "2026-12-20" })).toBe("day"); // the year still being typed
+    expect(periodProblem({ from: "", to: "2026-12-20" })).toBe("day");
+  });
   const all = () => ({ from: "2000-01-01", to: today() });
 
   it("a team report counts like the performance page: one row per member, the totals add up", async () => {

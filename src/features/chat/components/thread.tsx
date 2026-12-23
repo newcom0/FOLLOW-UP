@@ -69,6 +69,7 @@ export function Thread({
   readOnlyBar,
   posts = false,
   pins,
+  keepDraft,
 }: {
   chatKey: ChatKey;
   people: Map<number, User>;
@@ -92,6 +93,8 @@ export function Thread({
    * with the list, which the chat's header opens too. `onChanged`: the number of pins changed.
    */
   pins?: { can: boolean; open: boolean; setOpen: (open: boolean) => void; onChanged: () => void };
+  /** Text not sent yet stays when the chat is closed and opened again (a window on the Nodes map). */
+  keepDraft?: boolean;
 }) {
   const { tr, lang, day, dateTime } = useFmt();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
@@ -273,9 +276,11 @@ export function Thread({
       if (atBottom.current && !keepPlace.current) el.scrollTop = el.scrollHeight;
     });
     watch.observe(ol);
+    // In a window of the map the room itself shrinks, when a phone's keyboard comes up.
+    if (keepDraft) watch.observe(el);
     return () => watch.disconnect();
     // The list exists once there is a first message.
-  }, [hasList]);
+  }, [hasList, keepDraft]);
 
   // Older messages were added above: keep the one you were reading in the same place.
   useLayoutEffect(() => {
@@ -568,7 +573,7 @@ export function Thread({
           </Link>
         </p>
       ) : (
-        <Composer chatKey={chatKey} members={members} me={me} outbox={outbox} replyTo={replyTo} replyName={replyTo && nameOf(replyTo.author_id)} onCancelReply={() => setReplyTo(undefined)} placeholder={placeholder} />
+        <Composer chatKey={chatKey} members={members} me={me} outbox={outbox} replyTo={replyTo} replyName={replyTo && nameOf(replyTo.author_id)} onCancelReply={() => setReplyTo(undefined)} placeholder={placeholder} keepDraft={keepDraft} />
       ))}
     </div>
   );

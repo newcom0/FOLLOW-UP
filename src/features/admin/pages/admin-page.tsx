@@ -9,13 +9,13 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, ButtonLink, Empty, ErrorBox, errorText, Field, Input, LoadingBlock, Skeleton, Stat, useToast } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, Stat } from "@/shared/ui";
 import { adminApi } from "../api";
 import { AdminOverview } from "../components/admin-overview";
+import { SettingsForm } from "../components/settings-form";
 import { TeamDialog } from "../components/team-dialog";
 import { UsersList } from "../components/users-list";
-import { canAdminister, SETTING_RANGE } from "../rules";
-import type { Settings } from "../types";
+import { canAdminister } from "../rules";
 
 type Tab = "users" | "teams" | "settings";
 const TAB_KEYS = ["users", "teams", "settings"] as const;
@@ -108,31 +108,11 @@ function TeamsTab() {
 
 function SettingsTab() {
   const { tr, num } = useFmt();
-  const toast = useToast();
   const load = useLoad(() => Promise.all([adminApi.settings(), adminApi.health()]));
-  const [draft, setDraft] = useState<Settings | null>(null);
-  const [error, setError] = useState<string>();
 
   if (load.state.status === "loading") return <LoadingBlock><Skeleton className="h-48" /></LoadingBlock>;
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   const [settings, health] = load.state.data;
-  const v = draft ?? settings;
-  const fields: { key: keyof Settings; ar: string; en: string }[] = [
-    { key: "due_soon_days", ar: "التذكير قبل موعد التسليم بـ (أيام)", en: "Due-soon reminder, days before" },
-    { key: "lock_after", ar: "قفل الحساب بعد محاولات دخول خاطئة", en: "Lock an account after wrong passwords" },
-    { key: "lock_minutes", ar: "مدة القفل (دقائق)", en: "Lock time (minutes)" },
-  ];
-  const save = async () => {
-    setError(undefined);
-    try {
-      await adminApi.saveSettings(v);
-      toast(tr("حُفظت الإعدادات.", "Settings saved."));
-      setDraft(null);
-      load.reload();
-    } catch (e) {
-      setError(errorText(e, tr));
-    }
-  };
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
@@ -140,26 +120,7 @@ function SettingsTab() {
         <h2 id="settings-title" className="font-semibold">
           {tr("الإعدادات", "Settings")}
         </h2>
-        {fields.map((f) => (
-          <Field key={f.key} label={`${tr(f.ar, f.en)} (${SETTING_RANGE[f.key][0]}–${SETTING_RANGE[f.key][1]})`} htmlFor={`s-${f.key}`}>
-            <Input
-              id={`s-${f.key}`}
-              type="number"
-              min={SETTING_RANGE[f.key][0]}
-              max={SETTING_RANGE[f.key][1]}
-              value={v[f.key]}
-              onChange={(e) => setDraft({ ...v, [f.key]: Number(e.target.value) })}
-            />
-          </Field>
-        ))}
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        )}
-        <Button onClick={save} disabled={!draft} className="self-start">
-          {tr("احفظ الإعدادات", "Save settings")}
-        </Button>
+        <SettingsForm settings={settings} onSaved={load.reload} />
         <ButtonLink href="/admin/security" variant="ghost" size="sm" className="self-start">
           {tr("الجلسات والحسابات المقفلة", "Sessions and locked accounts")}
         </ButtonLink>

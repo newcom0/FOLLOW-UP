@@ -14,3 +14,8 @@ export { TeamPage } from "./pages/team-page";
 export const TeamsPage = /*#__PURE__*/ byDesign(TeamsPageBoard, () => import("./planets/teams-page").then((m) => m.TeamsPage));
 export const RatingsPage = /*#__PURE__*/ byDesign(RatingsPageBoard, () => import("./planets/ratings-page").then((m) => m.RatingsPage));
 export type * from "./types";
+export { LeaderboardList } from "./components/leaderboard-list";
+export { RatingsLog, type RatedSubject } from "./components/ratings-log";
+export { MemberJob } from "./components/member-job";
+export { ScoreBars } from "./components/score-scale";
+export { canSeeRatingsLog, leaderboard } from "./rules";

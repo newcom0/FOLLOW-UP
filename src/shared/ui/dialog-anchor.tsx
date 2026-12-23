@@ -12,7 +12,9 @@ export interface DialogAnchor {
   el: () => Element | null;
   /** Over the middle of it instead of beside it: a window opened from another window. */
   over?: boolean;
-  /** Told which window belongs to it now, so an arm can be drawn between them. */
+  /** The strip of the screen kept free for it, so it never stands on the node it belongs to; null: beside the node. */
+  room?: () => { left: number; right: number } | null;
+  /** Told which window belongs to it now, so room is made for it and an arm is drawn between them. */
   tie?: (dialog: Element | null) => void;
 }
 

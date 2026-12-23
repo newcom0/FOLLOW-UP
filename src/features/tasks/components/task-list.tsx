@@ -117,11 +117,14 @@ export function TaskList({
 
   useEffect(() => {
     if (!picked.size) return;
+    // On the document, before the window: this Escape clears the ticks and leaves the window the list is in (Nodes) open.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) setPicked(new Set());
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      setPicked(new Set());
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [picked.size]);
 
   const groups = groupTasks(project, tasks, group, byId, nameOf, tr, lang);

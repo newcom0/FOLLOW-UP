@@ -1,17 +1,18 @@
 // The parts made of plain settings: working time, tasks and approvals, features, sign-in and security, code prefixes.
 import { CalendarDays, CalendarOff, Hash, KeyRound, ListChecks, Plus, ShieldCheck, Timer, ToggleRight, Trash2, Wrench } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import { Button, Input, Pill } from "@/shared/ui";
 import { useFmt } from "@/shared/lib/i18n";
 import { APPROVERS, CODE_KINDS, DEFAULT_RULES as D, FEATURES, LIMITS, PRIORITIES, SEVERITIES, SEVERITY_WORDS, WEEK } from "../rules";
 import type { AdvancedRules, Holiday } from "../types";
-import { Chips, type Ctx, FlagRow, Note, NumRow, Part, Row, same, Segmented } from "./controls";
+import { Chips, type Ctx, FlagRow, Note, NumRow, Part, PlainParts, Row, same, Segmented } from "./controls";
 
 /** A small label on parts that are saved now and take effect in a later version. */
 export function Later() {
   const { tr } = useFmt();
+  if (useContext(PlainParts)) return <span className="text-xs text-muted">{tr("يُحفظ الآن، ويُطبَّق لاحقاً", "Saved now, applies later")}</span>;
   return (
     <Pill tone="new" className="mt-0.5">
       {tr("يُحفظ الآن، ويُطبَّق لاحقاً", "Saved now, applies later")}
@@ -22,6 +23,8 @@ export function Later() {
 /** A small label on parts that already change the platform. */
 export function Live() {
   const { tr } = useFmt();
+  // Said only where it is not so.
+  if (useContext(PlainParts)) return null;
   return (
     <Pill tone="done" className="mt-0.5">
       {tr("يسري فور الحفظ", "Applies on save")}

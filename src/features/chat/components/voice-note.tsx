@@ -263,7 +263,7 @@ export function VoiceNote({
         type="button"
         onClick={speed}
         aria-label={tr(`سرعة التشغيل ${rate}×، اضغط للتغيير`, `Playback speed ${rate}×, press to change`)}
-        className="h-6 shrink-0 self-start rounded-full bg-text/8 px-2 text-[11px] font-semibold text-text tabular-nums outline-none hover:bg-text/15 focus-visible:ring-2 focus-visible:ring-accent"
+        className="relative h-6 shrink-0 self-start rounded-full bg-text/8 px-2 pointer-coarse:min-w-10 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2 text-[11px] font-semibold text-text tabular-nums outline-none hover:bg-text/15 focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span dir="ltr">{rate}×</span>
       </button>
@@ -284,6 +284,7 @@ function DownloadMenu({ src, name, size }: { src: string; name: string; size: nu
   const closeOnEscape = (e: React.KeyboardEvent) => {
     if (e.key !== "Escape" || !open) return;
     e.stopPropagation();
+    e.preventDefault(); // this menu only, not the window under it
     setOpen(false);
     button.current?.focus();
   };
@@ -309,7 +310,7 @@ function DownloadMenu({ src, name, size }: { src: string; name: string; size: nu
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className="flex size-6 items-center justify-center rounded-full text-muted outline-none hover:bg-text/10 hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
+        className="relative flex size-6 pointer-coarse:w-10 items-center justify-center rounded-full text-muted outline-none pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2 hover:bg-text/10 hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
       >
         <EllipsisVertical size={15} aria-hidden="true" />
       </button>

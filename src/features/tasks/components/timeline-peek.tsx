@@ -67,7 +67,12 @@ export function TimelinePeek({
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     box.current?.querySelector<HTMLElement>("h2")?.focus();
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const esc = (e: KeyboardEvent) => {
+      // Another window over it, or a menu beside it, takes its own Escape.
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      onClose();
+    };
     document.addEventListener("keydown", esc);
     return () => {
       document.removeEventListener("keydown", esc);
