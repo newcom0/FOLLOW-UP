@@ -8,6 +8,9 @@ import { cn, today } from "@/shared/lib/utils";
 import { Button } from "./button";
 
 const MENU_WIDTH = 256;
+/** What the top bar covers, and the phone's bottom menu (side-rail.tsx: 60px, 12px from the edge; none from 768px). */
+const TOP_BAR = 84;
+const PHONE_MENU = 72;
 
 /**
  * "Export": the same table as an Excel file, a Word file, or a PDF (the browser's print window, "Save as PDF"). The
@@ -40,7 +43,16 @@ export function ExportButton({ table, count }: { table: () => ExportTable; count
     };
   }, [open]);
 
-  // Under the button, their outer sides in line, and never past the screen's edge (on a phone the button may be anywhere).
+  // Below the button, or above it when there is no room left under it (and more room above).
+  const [above, setAbove] = useState(false);
+  const place = (menu: HTMLDivElement | null) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!menu || !r) return;
+    const room = window.innerHeight - (window.innerWidth < 768 ? PHONE_MENU : 0) - r.bottom;
+    setAbove(room < menu.offsetHeight + 8 && r.top - TOP_BAR > room);
+  };
+
+  // At the button, their outer sides in line, and never past the screen's edge (on a phone the button may be anywhere).
   const toggle = () => {
     if (open || !box.current) return setLeft(null);
     const r = box.current.getBoundingClientRect();
@@ -71,7 +83,13 @@ export function ExportButton({ table, count }: { table: () => ExportTable; count
         <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
       </Button>
       {open && (
-        <div role="menu" aria-label={tr("تصدير القائمة", "Export the list")} style={{ left, width: MENU_WIDTH }} className="absolute top-full z-30 mt-1 flex flex-col rounded-xl border border-line bg-card p-1 shadow-xl">
+        <div
+          ref={place}
+          role="menu"
+          aria-label={tr("تصدير القائمة", "Export the list")}
+          style={{ left, width: MENU_WIDTH }}
+          className={cn("absolute z-30 flex flex-col rounded-xl border border-line bg-card p-1 shadow-xl", above ? "bottom-full mb-1" : "top-full mt-1")}
+        >
           {OPTIONS.map((o) => (
             <button key={o.kind} type="button" role="menuitem" onClick={() => run(o.kind)} className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-start hover:bg-chip">
               <o.icon size={18} aria-hidden="true" className="shrink-0 text-muted" />

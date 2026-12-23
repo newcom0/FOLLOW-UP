@@ -132,6 +132,29 @@ test("the archive's list is exported as Excel, Word and PDF, with what the searc
   await expect(open).toBeDisabled();
 });
 
+// 23 December 2026: with the button low on the screen, half of the menu was under the screen's edge.
+test("the export menu is whole on the screen wherever the button is", async ({ page, isMobile }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/reports?tab=archive");
+  const archive = page.getByRole("region", { name: /أرشيف التقارير/ });
+  const open = archive.getByRole("button", { name: "تصدير" });
+  const menu = archive.getByRole("menu", { name: "تصدير القائمة" });
+  await expect(open).toBeEnabled();
+  const { width } = page.viewportSize()!;
+  const bar = isMobile ? 72 : 0; // the phone's bottom menu
+  for (const under of [20, 120, 400]) {
+    // A screen that ends this far under the button.
+    const bottom = await open.evaluate((el) => (window.scrollTo(0, 0), el.getBoundingClientRect().bottom));
+    await page.setViewportSize({ width, height: Math.round(bottom + bar + under) });
+    await open.click();
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const box = (await menu.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height - bar);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  }
+});
+
 test("a report the monitoring officer adds is in the CEO's archive too", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/reports?tab=archive");
