@@ -6,6 +6,7 @@ import { TunnelSky } from "@/shared/ui";
 import { useFmt } from "@/shared/lib/i18n";
 import { useSession, useUser } from "@/shared/lib/session";
 import { today } from "@/shared/lib/utils";
+import { firstName, greeting } from "./greeting";
 
 const KEY = "p3.welcome";
 // Set by the sign-in page: the next signed-in page plays the splash (this tab only).
@@ -22,11 +23,6 @@ export function playWelcomeNext() {
 // The tunnel glides for EXIT_MS, then dives and the splash fades into the page (gone at SHOWN_MS).
 const EXIT_MS = 3200;
 const SHOWN_MS = 4000;
-
-/** "صباح الخير" until noon, then "مساء الخير" (and the same in English). */
-export function greeting(hour: number) {
-  return hour >= 5 && hour < 12 ? { ar: "صباح الخير", en: "Good morning" } : { ar: "مساء الخير", en: "Good evening" };
-}
 
 // Decided once per sign-in (React may run a start-up effect twice in development; the answer must not change).
 const decided = new Map<string, boolean>();
@@ -50,7 +46,6 @@ function opensNow(token: string) {
 }
 
 /** The first name, for a warm hello ("مريم العبيدي" → "مريم"). */
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
  * The welcome splash: right after every sign-in (since 21 December 2026; before, also in every new tab). Since 17 December 2026 it is Yasser's tunnel (shared/ui/galaxy/tunnel.ts): the camera glides

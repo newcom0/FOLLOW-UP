@@ -1,0 +1,654 @@
+// What moves on the Nodes map: where every circle is this moment, the sticky arms between them, and the camera. Plain
+// code without React (node-map.tsx draws the circles as real links and hands them over here), so a frame costs no
+// drawing of the page: it only writes each circle's place and repaints one canvas. Nothing runs once all is still.
+import { dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "./layout";
+import { armOf, DOTS, dotAt, look, mover, rest, ringAt, step, type Eye, type Mover } from "./motion";
+
+/** hub: the open node in the middle. past: an open node behind it. leaf: what the hub holds. dot: what a past one holds. */
+export type Role = "hub" | "past" | "leaf" | "dot";
+
+/** One circle of the map. */
+export interface Twig {
+  /** Its keys from the root on, joined with "/". */
+  path: string;
+  parent: string | null;
+  role: Role;
+  weight: number;
+  /** Its arm: black, grey (finished) or a dashed line (something to add). */
+  arm: "ink" | "soft" | "dash";
+}
+
+/** What is drawn now; parents come before what they hold. */
+export interface Scene {
+  twigs: Twig[];
+  /** The window open on the hub: beside it, or a whole page (then only the way back is seen). */
+  panel: "side" | "page" | null;
+  loading: boolean;
+  /** Arabic: the reading side is the right. */
+  mirror: boolean;
+  /** Circles with nothing in them are small. */
+  plain: boolean;
+}
+
+interface Body {
+  twig: Twig;
+  m: Mover;
+  /** Where it is on the map. */
+  x: number;
+  y: number;
+  /** Its size this moment. */
+  size: number;
+  /** Going back into the one it came out of; gone at this time. */
+  ends?: number;
+}
+
+/** Narrower than this, a window comes up from the bottom instead of standing beside its node. */
+export const SHEET_W = 860;
+/** The room between the edge of the map and the node you came from, and how big the open ones are. */
+const EDGE = 84;
+const PAST = { wide: 32, small: 25 };
+const PAGE_HUB = 38;
+const GONE_MS = 420;
+/** It sways while someone is here, and rests a few seconds after the last move of the mouse. */
+const SWAY_MS = 6000;
+const NEAREST = 1.9;
+const FARTHEST = 0.42;
+
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const between = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
+export class MapEngine {
+  private bodies = new Map<string, Body>();
+  private scene: Scene | null = null;
+  private eye: Eye = { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0 };
+  /** Where the camera belongs, and what the person moved it by. */
+  private base = { x: 0, y: 0, z: 1 };
+  private user = { x: 0, y: 0, z: 1 };
+  private size = { w: 0, h: 0 };
+  private ring = 0;
+  private ringPart = 0;
+  private clock = 0;
+  private raf = 0;
+  private last = 0;
+  private busyUntil = 0;
+  private swayUntil = 0;
+  private loadFrom = 0;
+  private key = "";
+  private seen = false;
+  private ties = new Map<string, Element>();
+  private ink = "#211d1e";
+  private soft = "#cfcece";
+  private inkedAt = 0;
+  private stop = new AbortController();
+  private sized: ResizeObserver;
+
+  constructor(
+    private box: HTMLElement,
+    private world: HTMLElement,
+    private canvas: HTMLCanvasElement,
+    /** The page's element of a circle. */
+    private el: (path: string) => HTMLElement | undefined,
+    /** The person moved the map away from where it belongs, or it is back. */
+    private onAway: (away: boolean) => void,
+  ) {
+    this.sized = new ResizeObserver(() => {
+      if (this.scene && (box.clientWidth !== this.size.w || box.clientHeight !== this.size.h)) this.show(this.scene);
+    });
+    this.sized.observe(box);
+    this.listen();
+  }
+
+  destroy() {
+    this.stop.abort();
+    this.sized.disconnect();
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  /** Finds every circle's size and place for what is open now, and where the camera belongs. */
+  show(scene: Scene) {
+    this.scene = scene;
+    const w = this.box.clientWidth;
+    const h = this.box.clientHeight;
+    if (!w || !h) return;
+    if (w !== this.size.w || h !== this.size.h) {
+      this.size = { w, h };
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+    }
+    const { twigs, panel, mirror } = scene;
+    const chain = twigs.filter((t) => t.role === "hub" || t.role === "past");
+    const heldBy = new Map<string, Twig[]>();
+    for (const t of twigs) if (t.parent !== null) heldBy.set(t.parent, [...(heldBy.get(t.parent) ?? []), t]);
+    const sheet = w < SHEET_W;
+    const down = sheet && h >= 480;
+    // The way it grows: from the side of the home ring the first node stands on; on a phone always down.
+    const first = chain[1] ? (heldBy.get(chain[0].path) ?? []).filter((t) => t.arm !== "dash").findIndex((t) => t.path === chain[1].path) : 0;
+    const many = heldBy.get(chain[0]?.path ?? "")?.length ?? 1;
+    const side = (first < many / 2 ? 1 : -1) * (mirror ? -1 : 1);
+    const way: Way = down ? "down" : side > 0 ? "right" : "left";
+    this.box.dataset.side = side > 0 ? "right" : "left";
+    // The room the window takes. A whole page leaves the way back in sight when there is room for it.
+    const strip = w >= 1180 ? EDGE + 136 : 62;
+    const panelW = !panel || sheet ? 0 : panel === "page" ? w - strip - PAGE_HUB - 44 : between(w * 0.34, 350, 470);
+    this.box.style.setProperty("--win-w", `${Math.round(panelW)}px`);
+    const free = w - (panelW ? panelW + 26 : 0);
+    const gap = down ? 116 : panel === "page" ? 136 : between(free * 0.2, 170, 290);
+
+    // Where the open nodes stand: each one further on from the one it came out of.
+    const hubs = chain.map(() => ({ x: 0, y: 0 }));
+    for (let i = 1; i < chain.length; i++) {
+      const held = (heldBy.get(chain[i - 1].path) ?? []).filter((t) => t.arm !== "dash");
+      const at = held.findIndex((t) => t.path === chain[i].path);
+      const lean = held.length > 1 ? (at / (held.length - 1) - 0.5) * 2 : 0;
+      hubs[i] = down ? { x: hubs[i - 1].x + (mirror ? -1 : 1) * lean * 34, y: hubs[i - 1].y + gap } : { x: hubs[i - 1].x + side * gap, y: hubs[i - 1].y + (panel === "page" ? 0 : lean * 56) };
+    }
+    const end = chain.length - 1;
+    const hub = hubs[end] ?? { x: 0, y: 0 };
+    const open = chain[end];
+    const leaves = open ? (heldBy.get(open.path) ?? []) : [];
+    const home = end === 0;
+    let shape: Shape = shapeFor(leaves.length, sheet ? Math.min(w, 639) : Math.max(700, free), home, scene.plain);
+    let places: Place[] = [];
+    this.ring = 0;
+    if (home) {
+      // On a low window the hub and its nodes are smaller, so all of it is on the screen.
+      const k = shape.ring ? between(Math.min(w, h) / 640, 0.7, 1.12) : 1;
+      if (k !== 1) shape = { ...shape, hub: shape.hub * k, base: Math.max(22, shape.base * k), arm: shape.arm * k };
+      const made = plan(leaves.map((t) => t.weight), { w, h }, shape, mirror);
+      places = made.places;
+      this.ring = made.ring ?? 0;
+      const z = Math.min(1, h / made.h);
+      this.base = { x: 0, y: 0, z };
+    } else {
+      const topRoom = 40 + gap;
+      const field: Field = down
+        ? { x0: -w / 2, x1: w / 2, y0: -shape.hub, y1: Math.max(260, h - topRoom - 10) }
+        : side > 0
+          ? { x0: -106, x1: Math.max(300, free - gap - EDGE - 16), y0: -(h / 2 - 8), y1: h / 2 - 8 }
+          : { x0: -Math.max(300, free - gap - EDGE - 16), x1: 106, y0: -(h / 2 - 8), y1: h / 2 - 8 };
+      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: panel === "side" && !sheet }).places;
+      const tops = places.map((p) => p.y - p.r - (p.up ? shape.labelH : 0));
+      const bottoms = places.map((p) => p.y + p.r + (p.up ? 0 : shape.labelH));
+      const top = Math.min(-shape.hub, ...tops), bottom = Math.max(shape.hub, ...bottoms);
+      if (down) {
+        // The way back on top, the hub, and what it holds under it. A window from the bottom: the hub in what is left.
+        const all = topRoom + bottom + 10;
+        const z = panel ? 1 : between(h / all, 0.72, 1);
+        const hubY = panel ? h * (panel === "page" ? 0.06 : 0.13) : topRoom * z;
+        this.base = { x: hub.x, y: hub.y + (h / 2 - hubY) / z, z };
+      } else if (panel === "page" && !sheet) {
+        this.base = { x: hub.x + side * (w / 2 - strip), y: hub.y, z: 1 };
+      } else {
+        const reach = Math.max(shape.hub + 40, ...places.map((p) => side * p.x + Math.max(p.r, shape.labelW / 2)));
+        const back = gap + EDGE;
+        const z = Math.min(1, Math.max(0.6, Math.min(free / (back + reach + 12), h / (bottom - top + 16))));
+        const mid = top * z < -h / 2 + 6 || bottom * z > h / 2 - 6 ? (top + bottom) / 2 : 0;
+        // In the middle of what the window leaves, and never so far that the way back is out of sight.
+        this.base = { x: hub.x + side * ((reach - back) / 2 + (panelW ? (panelW + 26) / 2 / z : 0)), y: hub.y + mid, z };
+      }
+    }
+
+    // Every circle's place, from the one it came out of.
+    const small = sheet ? PAST.small : PAST.wide;
+    const target = new Map<string, Place>();
+    chain.forEach((t, i) => {
+      const from = i ? hubs[i - 1] : hubs[0];
+      target.set(t.path, { x: hubs[i].x - from.x, y: hubs[i].y - from.y, r: i < end ? small : panel === "page" && !sheet ? PAGE_HUB : panel && sheet ? 32 : shape.hub, up: false });
+      if (i === end) return leaves.forEach((l, k) => target.set(l.path, places[k]));
+      const held = (heldBy.get(t.path) ?? []).filter((x) => x.role === "dot");
+      const ring = dots(held.length, small, way);
+      held.forEach((x, k) => target.set(x.path, ring[k]));
+    });
+    this.box.style.setProperty("--label", `${shape.labelW}px`);
+
+    // The ones already here go to their new place; new ones start inside their hub, one after another.
+    const now = performance.now();
+    const next = new Map<string, Body>();
+    let born = 0;
+    const early = this.bodies.size > 0;
+    for (const twig of twigs) {
+      const at = target.get(twig.path);
+      if (!at) continue;
+      const old = this.bodies.get(twig.path);
+      const el = this.el(twig.path);
+      el?.style.setProperty("--r", `${at.r}px`);
+      if (el) el.dataset.up = String(at.up);
+      if (old) {
+        const m = old.m;
+        // Its size goes from what it is to what it will be.
+        if (m.r !== at.r) m.g = (m.g * m.r) / at.r;
+        Object.assign(m, { hx: at.x, hy: at.y, r: at.r, held: false, goal: old.ends ? 1 : m.goal, wait: old.ends ? 0 : m.wait });
+        if (old.twig.role !== twig.role) m.goal = 1;
+        next.set(twig.path, { ...old, twig, ends: undefined });
+      } else {
+        const wait = twig.role === "leaf" ? (early ? (this.seen ? 0.12 : 0.3) : 0.42) + born++ * 0.03 : 0;
+        const m = mover(at.x, at.y, at.r, wait);
+        // An open node of an address opened directly is there at once; only what the last one holds shoots out.
+        if (twig.role !== "leaf") Object.assign(m, { x: at.x, y: at.y });
+        next.set(twig.path, { twig, m, x: 0, y: 0, size: at.r });
+        if (el) delete el.dataset.out;
+      }
+    }
+    // What is no longer open goes back into the one it came out of.
+    for (const [path, b] of this.bodies) {
+      if (next.has(path) || calm()) continue;
+      const ends = b.ends ?? now + GONE_MS;
+      if (ends <= now) continue;
+      Object.assign(b.m, { hx: 0, hy: 0, goal: 0.2, wait: 0, held: false });
+      next.set(path, { ...b, ends });
+    }
+    this.bodies = next;
+
+    // Another node, or another window: the camera goes there. New numbers alone leave it where the person put it.
+    const key = `${open?.path}|${panel}|${w}x${h}|${leaves.length}`;
+    if (key !== this.key) {
+      this.user = { x: 0, y: 0, z: 1 };
+      this.onAway(false);
+      this.key = key;
+    }
+    if (!early) Object.assign(this.eye, this.base);
+    if (scene.loading && !this.loadFrom) this.loadFrom = this.clock + 0.001;
+    if (!scene.loading) this.loadFrom = 0;
+    this.seen = !scene.loading;
+    this.wake(1600);
+    this.swayUntil = now + SWAY_MS;
+  }
+
+  /** Under the mouse or the keyboard's focus a circle grows and says more. */
+  grow(path: string, on: boolean) {
+    const b = this.bodies.get(path);
+    const el = this.el(path);
+    if (!b || !el) return;
+    b.m.goal = !on ? 1 : b.twig.role === "leaf" ? 1.2 : b.twig.role === "dot" ? 1.9 : 1.08;
+    if (on) el.dataset.big = "true";
+    else delete el.dataset.big;
+    this.wake(500);
+  }
+
+  /** The window or form that belongs to a circle: an arm goes from it to there. */
+  tie(path: string, to: Element | null) {
+    if (to) this.ties.set(path, to);
+    else this.ties.delete(path);
+    this.wake(500);
+  }
+
+  /** Back to where the map belongs. */
+  centre() {
+    this.user = { x: 0, y: 0, z: 1 };
+    this.onAway(false);
+    this.wake(900);
+  }
+
+  /** Nearer or further, from the middle of the screen. */
+  zoom(by: number) {
+    this.zoomAt(by, this.size.w / 2, this.size.h / 2);
+  }
+
+  /** The nearest circle from this one towards a side (the arrow keys). */
+  towards(path: string, dx: number, dy: number): string | null {
+    const from = this.bodies.get(path);
+    if (!from) return null;
+    let best: string | null = null;
+    let least = Infinity;
+    for (const [p, b] of this.bodies) {
+      if (p === path || b.ends || b.twig.role === "dot") continue;
+      const x = b.x - from.x, y = b.y - from.y;
+      const along = x * dx + y * dy;
+      if (along <= 4) continue;
+      const cost = along + Math.abs(x * dy - y * dx) * 2.2;
+      if (cost < least) [least, best] = [cost, p];
+    }
+    return best;
+  }
+
+  /** The page's own colours. Asked again now and then: the page may put its design on just after the map is made. */
+  private inks(now: number) {
+    if (this.inkedAt && now - this.inkedAt < 300) return;
+    this.inkedAt = now;
+    const css = getComputedStyle(this.box);
+    this.ink = css.getPropertyValue("--text").trim() || this.ink;
+    this.soft = css.getPropertyValue("--nd-soft").trim() || this.soft;
+  }
+
+  /* ── Moving ── */
+
+  private aim() {
+    const z = between(this.base.z * this.user.z, FARTHEST, NEAREST);
+    return { x: this.base.x + this.user.x, y: this.base.y + this.user.y, z };
+  }
+
+  private wake(ms: number) {
+    this.busyUntil = Math.max(this.busyUntil, performance.now() + ms);
+    if (calm()) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+      rest([...this.bodies.values()].map((b) => b.m));
+      Object.assign(this.eye, this.aim(), { vx: 0, vy: 0, vz: 0 });
+      this.ringPart = 1;
+      this.clock = 99;
+      this.draw();
+      return;
+    }
+    if (this.raf) return;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  private frame = (now: number) => {
+    const dt = between((now - this.last) / 1000, 0, 0.05);
+    this.last = now;
+    this.clock += dt;
+    const sway = between((this.swayUntil - now) / 1500, 0, 1);
+    const groups = new Map<string | null, Mover[]>();
+    for (const [path, b] of this.bodies) {
+      if (b.ends && b.ends <= now) {
+        this.bodies.delete(path);
+        continue;
+      }
+      const g = groups.get(b.twig.parent);
+      if (g) g.push(b.m);
+      else groups.set(b.twig.parent, [b.m]);
+    }
+    let moves = false;
+    for (const [parent, list] of groups) {
+      step(list, this.clock, dt, parent === null ? 0 : sway);
+      moves ||= list.some((m) => m.wait > 0 || m.held || Math.abs(m.vx) + Math.abs(m.vy) > 1.2 || Math.abs(m.gv) > 0.02);
+    }
+    const goes = look(this.eye, this.aim(), dt);
+    const wantRing = this.ring ? ringAt(this.clock) : 0;
+    this.ringPart += (wantRing - this.ringPart) * (this.ring ? 1 : 0.25);
+    this.draw();
+    const on = moves || goes || sway > 0 || !!this.scene?.loading || now < this.busyUntil || (!this.ring && this.ringPart > 0.01);
+    this.raf = on ? requestAnimationFrame(this.frame) : 0;
+  };
+
+  /* ── Drawing ── */
+
+  private draw() {
+    const g = this.canvas.getContext("2d");
+    const { w, h } = this.size;
+    if (!g || !w) return;
+    this.inks(performance.now());
+    const { x: ex, y: ey, z } = this.eye;
+    this.world.style.transform = `translate(${(-ex * z).toFixed(2)}px, ${(-ey * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    g.setTransform(dpr * z, 0, 0, dpr * z, dpr * (w / 2 - ex * z), dpr * (h / 2 - ey * z));
+
+    const arms = { ink: new Path2D(), soft: new Path2D(), dash: new Path2D() };
+    const loose = new Path2D();
+    for (const b of this.bodies.values()) {
+      const p = b.twig.parent === null ? undefined : this.bodies.get(b.twig.parent);
+      const { m } = b;
+      b.x = (p?.x ?? 0) + m.x;
+      b.y = (p?.y ?? 0) + m.y;
+      const d = Math.hypot(m.x, m.y);
+      const far = Math.hypot(m.hx, m.hy);
+      const born = b.twig.parent === null || b.ends ? 1 : m.wait > 0 ? 0 : Math.min(1, d / Math.max(1, far * 0.55));
+      const grown = m.g * (0.3 + 0.7 * born);
+      b.size = m.r * grown;
+      const el = b.ends ? undefined : this.el(b.twig.path);
+      if (el) {
+        el.style.transform = `translate3d(${m.x.toFixed(2)}px, ${m.y.toFixed(2)}px, 0)`;
+        el.style.setProperty("--g", grown.toFixed(3));
+        // Its words come once it is nearly there, and then stay.
+        if (d >= far * 0.8 && !el.dataset.out) el.dataset.out = "true";
+      } else if (b.ends) {
+        loose.moveTo(b.x + b.size, b.y);
+        loose.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+      }
+      if (!p || m.wait > 0) continue;
+      if (b.twig.arm === "dash" && !b.ends) {
+        const from = p.size + 4, to = d - b.size - 3;
+        if (to <= from) continue;
+        arms.dash.moveTo(p.x + (m.x / d) * from, p.y + (m.y / d) * from);
+        arms.dash.lineTo(p.x + (m.x / d) * to, p.y + (m.y / d) * to);
+        continue;
+      }
+      const thick = b.twig.role === "hub" || b.twig.role === "past" ? 1.25 : m.g;
+      arm(arms[b.twig.arm === "soft" ? "soft" : "ink"], p.x, p.y, m.x / (d || 1), m.y / (d || 1), armOf(p.size, d, b.size, Math.max(far, p.size + b.size + 20), thick));
+    }
+    g.fillStyle = this.soft;
+    g.fill(arms.soft);
+    g.strokeStyle = this.ink;
+    g.lineWidth = 1.6;
+    g.setLineDash([1.5, 6]);
+    g.lineCap = "round";
+    g.stroke(arms.dash);
+    g.setLineDash([]);
+    g.fillStyle = this.ink;
+    g.fill(arms.ink);
+    g.fill(loose);
+    this.windowArms(g);
+    this.intro(g);
+  }
+
+  /** From the open node to its window, and from a "+" to its form. */
+  private windowArms(g: CanvasRenderingContext2D) {
+    const hub = [...this.bodies.values()].find((b) => b.twig.role === "hub");
+    const window = this.scene?.panel ? this.box.querySelector("[data-map-window]") : null;
+    const ties: [Body, Element][] = [];
+    if (hub && window) ties.push([hub, window]);
+    for (const [path, el] of this.ties) {
+      const b = this.bodies.get(path);
+      if (b && el.isConnected) ties.push([b, el]);
+    }
+    if (!ties.length) return;
+    const { w, h } = this.size;
+    const { x: ex, y: ey, z } = this.eye;
+    const at = this.box.getBoundingClientRect();
+    const shape = new Path2D();
+    for (const [b, el] of ties) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      const x0 = (r.left - at.left - w / 2) / z + ex, x1 = (r.right - at.left - w / 2) / z + ex;
+      const y0 = (r.top - at.top - h / 2) / z + ey, y1 = (r.bottom - at.top - h / 2) / z + ey;
+      const tx = between(b.x, x0 + Math.min(26, (x1 - x0) / 2), x1 - Math.min(26, (x1 - x0) / 2));
+      const ty = between(b.y, y0 + Math.min(30, (y1 - y0) / 2), y1 - Math.min(30, (y1 - y0) / 2));
+      // To the nearest edge: sideways when it stands beside the node, else up or down.
+      const px = b.x < x0 ? x0 : b.x > x1 ? x1 : tx;
+      const py = b.x < x0 || b.x > x1 ? ty : b.y < y0 ? y0 : y1;
+      const d = Math.hypot(px - b.x, py - b.y);
+      if (d <= b.size + 4) continue;
+      arm(shape, b.x, b.y, (px - b.x) / d, (py - b.y) / d, armOf(b.size, d + 12, 14, d + 12, 1.35));
+    }
+    g.fillStyle = this.ink;
+    g.fill(shape);
+  }
+
+  /** The first second: dots fall into the big circle, then the ring closes round the home. They fall again while a node loads. */
+  private intro(g: CanvasRenderingContext2D) {
+    const hub = [...this.bodies.values()].find((b) => b.twig.role === "hub");
+    if (!hub || calm()) return this.drawRing(g);
+    const t = this.loadFrom ? (this.clock - this.loadFrom) % 1.3 : this.clock;
+    if (t < 1.4) {
+      g.beginPath();
+      for (const dot of DOTS) {
+        const p = dotAt(dot, t, hub.size);
+        if (!p) continue;
+        g.moveTo(hub.x + p.x + p.r, hub.y + p.y);
+        g.arc(hub.x + p.x, hub.y + p.y, p.r, 0, Math.PI * 2);
+      }
+      g.fill();
+    }
+    this.drawRing(g);
+  }
+
+  private drawRing(g: CanvasRenderingContext2D) {
+    const part = this.ringPart;
+    const r = this.ring || this.ringWas;
+    if (this.ring) this.ringWas = this.ring;
+    if (!r || part <= 0.01) return;
+    g.lineWidth = 2;
+    g.strokeStyle = this.ink;
+    for (const from of [-Math.PI / 2, Math.PI / 2]) {
+      const to = from + Math.PI * part;
+      g.beginPath();
+      g.arc(0, 0, r, from, to);
+      g.stroke();
+      if (part >= 0.995) continue;
+      g.beginPath();
+      g.arc(Math.cos(to) * r, Math.sin(to) * r, 5, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  private ringWas = 0;
+
+  /* ── The hand: move the map, zoom it, pull a node ── */
+
+  private zoomAt(by: number, sx: number, sy: number) {
+    const from = this.aim();
+    const z = between(from.z * by, FARTHEST, NEAREST);
+    // The place under the mouse stays under it.
+    const dx = sx - this.size.w / 2, dy = sy - this.size.h / 2;
+    this.user = { x: from.x + dx / from.z - dx / z - this.base.x, y: from.y + dy / from.z - dy / z - this.base.y, z: z / this.base.z };
+    this.moved();
+  }
+
+  private moved() {
+    this.onAway(Math.hypot(this.user.x, this.user.y) > 60 || Math.abs(this.user.z - 1) > 0.08);
+    this.wake(400);
+  }
+
+  private listen() {
+    const { signal } = this.stop;
+    const { box } = this;
+    const fingers = new Map<number, { x: number; y: number }>();
+    let pan: { id: number; x: number; y: number; moved: boolean } | null = null;
+    let pull: { id: number; path: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null = null;
+    let apart = 0;
+    const inside = (e: Event) => (e.target instanceof Element ? e.target : null);
+    /** The click that ends a drag opens nothing. */
+    const swallow = () => {
+      const no = (c: MouseEvent) => {
+        c.preventDefault();
+        c.stopPropagation();
+      };
+      window.addEventListener("click", no, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener("click", no, { capture: true }), 0);
+    };
+    const toMap = (x: number, y: number) => {
+      const r = box.getBoundingClientRect();
+      return { x: (x - r.left - this.size.w / 2) / this.eye.z + this.eye.x, y: (y - r.top - this.size.h / 2) / this.eye.z + this.eye.y };
+    };
+
+    box.addEventListener("pointerdown", (e) => {
+      const t = inside(e);
+      if (!t || e.button !== 0 || t.closest("[data-map-window], dialog, .nd-say button")) return;
+      const node = t.closest<HTMLElement>(".nd-circle");
+      if (e.pointerType === "mouse" && node) {
+        const path = node.closest<HTMLElement>("[data-path]")?.dataset.path;
+        const b = path && this.bodies.get(path);
+        if (!b || b.twig.role !== "leaf" || calm()) return;
+        const at = toMap(e.clientX, e.clientY);
+        pull = { id: e.pointerId, path, x: e.clientX, y: e.clientY, dx: b.x - at.x, dy: b.y - at.y, moved: false };
+        return;
+      }
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 1) pan = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      if (fingers.size === 2) {
+        const [a, b] = [...fingers.values()];
+        apart = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+    }, { signal });
+
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse" && !pan && !pull && box.contains(inside(e))) {
+        this.swayUntil = performance.now() + SWAY_MS;
+        if (!this.raf && !calm()) this.wake(0);
+      }
+      if (pull && e.pointerId === pull.id) {
+        const b = this.bodies.get(pull.path);
+        const p = b?.twig.parent ? this.bodies.get(b.twig.parent) : undefined;
+        if (!b || !p) return;
+        if (!pull.moved && Math.hypot(e.clientX - pull.x, e.clientY - pull.y) < 8) return;
+        pull.moved = true;
+        const at = toMap(e.clientX, e.clientY);
+        Object.assign(b.m, { held: true, x: at.x + pull.dx - p.x, y: at.y + pull.dy - p.y, vx: 0, vy: 0 });
+        this.el(pull.path)?.setAttribute("data-held", "true");
+        this.wake(300);
+        return;
+      }
+      const was = fingers.get(e.pointerId);
+      if (!was) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size >= 2) {
+        const [a, b] = [...fingers.values()];
+        const now = Math.hypot(a.x - b.x, a.y - b.y);
+        const r = box.getBoundingClientRect();
+        if (apart > 0 && now > 0) this.zoomAt(now / apart, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+        apart = now;
+        if (pan) pan.moved = true;
+        return;
+      }
+      if (!pan || pan.id !== e.pointerId) return;
+      if (!pan.moved && Math.hypot(e.clientX - pan.x, e.clientY - pan.y) < 7) return;
+      if (!pan.moved) {
+        pan.moved = true;
+        box.dataset.moving = "true";
+        window.getSelection()?.removeAllRanges();
+      }
+      const dx = (e.clientX - was.x) / this.eye.z, dy = (e.clientY - was.y) / this.eye.z;
+      this.user = { ...this.user, x: this.user.x - dx, y: this.user.y - dy };
+      // The map is under the hand, not behind it.
+      this.eye.x -= dx;
+      this.eye.y -= dy;
+      this.moved();
+    }, { signal });
+
+    const up = (e: PointerEvent) => {
+      if (pull && e.pointerId === pull.id) {
+        const b = this.bodies.get(pull.path);
+        if (b) b.m.held = false;
+        this.el(pull.path)?.removeAttribute("data-held");
+        if (pull.moved) swallow();
+        pull = null;
+        this.wake(900);
+      }
+      if (!fingers.delete(e.pointerId)) return;
+      if (fingers.size) {
+        // One finger is left of two: the map goes on from there.
+        const [id, at] = [...fingers][0];
+        pan = { id, x: at.x, y: at.y, moved: true };
+        return;
+      }
+      if (pan?.moved && e.type === "pointerup") swallow();
+      pan = null;
+      delete box.dataset.moving;
+    };
+    window.addEventListener("pointerup", up, { signal });
+    window.addEventListener("pointercancel", up, { signal });
+
+    box.addEventListener("wheel", (e) => {
+      if (inside(e)?.closest("[data-map-window], dialog, [role='dialog'], [role='menu'], [role='listbox']") || document.querySelector("dialog[open], [aria-modal='true']")) return;
+      e.preventDefault();
+      const r = box.getBoundingClientRect();
+      this.zoomAt(Math.exp(-between(e.deltaY * (e.deltaMode ? 24 : 1), -160, 160) * (e.ctrlKey ? 0.008 : 0.0014)), e.clientX - r.left, e.clientY - r.top);
+    }, { signal, passive: false });
+
+    box.addEventListener("dblclick", (e) => {
+      if (!inside(e)?.closest(".nd-circle, [data-map-window], button")) this.centre();
+    }, { signal });
+  }
+}
+
+/** Adds one sticky arm to `path`: from (x, y) along (ux, uy), wide at both ends and thin between them. */
+function arm(path: Path2D, x: number, y: number, ux: number, uy: number, a: ReturnType<typeof armOf>) {
+  if (!a) return;
+  const at = (along: number, across: number): [number, number] => [x + ux * along - uy * across, y + uy * along + ux * across];
+  const side = (s: 1 | -1) => [at(a.from, s * a.root), at(a.from + a.rootLen * 0.45, s * a.waist), at(a.from + a.rootLen, s * a.waist), at(a.to - a.tipLen, s * a.waist), at(a.to - a.tipLen * 0.4, s * a.waist), at(a.to + a.tip * 0.24, s * a.tip)];
+  const [p0, c0, p1, p2, c1, p3] = side(1);
+  const [q3, k1, q2, q1, k0, q0] = side(-1);
+  path.moveTo(...p0);
+  path.quadraticCurveTo(...c0, ...p1);
+  path.lineTo(...p2);
+  path.quadraticCurveTo(...c1, ...p3);
+  path.lineTo(...q0);
+  path.quadraticCurveTo(...k0, ...q1);
+  path.lineTo(...q2);
+  path.quadraticCurveTo(...k1, ...q3);
+  path.closePath();
+}

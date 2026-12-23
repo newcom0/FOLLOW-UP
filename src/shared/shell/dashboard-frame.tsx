@@ -20,7 +20,7 @@ import { TopNav } from "./top-nav";
  * the menu's sun), and the pages, which all share one layout that never moves: the menu on the start side (a bar along
  * the bottom on a phone), the search and the account on top, and the page in the rest.
  */
-export function DashboardFrame({ children, search, actions, profile, switches, badge, map, setMap }: FrameProps) {
+export function DashboardFrame({ children, search, actions, profile, switches, badge, map, setMap, invites }: FrameProps) {
   const { tr } = useFmt();
   const user = useUser();
   const live = useSiteLive();
@@ -63,6 +63,7 @@ export function DashboardFrame({ children, search, actions, profile, switches, b
         </div>
         <main id="main" className={cn("flex min-h-0 flex-1 flex-col px-4 pt-3 pb-10 sm:px-7", map && "hidden")}>
           <div key={part} className="page-in flex min-h-0 flex-1 flex-col">
+            {invites}
             {children}
           </div>
         </main>

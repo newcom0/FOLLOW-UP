@@ -2,9 +2,10 @@
 // new (dashboard)"). "dashboard": the side menu and clear pages. "planets": every page beside its own planet, what is
 // inside it round it as small planets. "nodes" (23 December 2026: "I want it separate, like we have planets and
 // dashboard… very dynamic circles in a whitish space, all circles", then dribbble.com/shots/2234864: "make it like this
-// and rename it to Nodes"): black circles that shoot out of a big one on a light page (shared/shell/nodes-frame.tsx,
-// app/nodes.css). The pages, rules and data are the same; only the frame and the way about a dozen
-// pages show their lists differ (each feature's planets/ folder), and the styles in app/planets.css.
+// and rename it to Nodes"): black circles that shoot out of a big one on a light page, and since 23 December 2026 a
+// whole different design: one map with no pages (features/nodes-map, shared/shell/nodes-frame.tsx, app/nodes.css). The
+// rules and data are the same in all three; the dashboard and the planets differ in the frame and in the way about a dozen
+// pages show their lists (each feature's planets/ folder), and the styles in app/planets.css.
 // Saved in this browser for each person, so two people on one computer each keep their own. A person who has not chosen
 // yet is asked once after signing in (shared/shell/design-choice.tsx) and sees the dashboard until then.
 import { type ComponentType, lazy, Suspense, useLayoutEffect, useSyncExternalStore } from "react";
@@ -86,19 +87,16 @@ export function useDesignOnPage(design: Design) {
 }
 
 /**
- * A page with a version for each design. The planets one is downloaded only by people who use it. Nodes
- * draws the dashboard's version, or (`nodes: "planets"`) the planets' one for a page whose things are nodes: the
- * Nodes frame draws them.
+ * A page with a version for each design. The planets one is downloaded only by people who use it. Nodes has no pages: where
+ * one of its nodes opens a whole page in its window, it is the dashboard's version.
  */
 export function byDesign<P extends object>(
   Dashboard: ComponentType<P>,
   planets: () => Promise<ComponentType<NoInfer<P>>>,
-  { nodes = "dashboard" }: { nodes?: "dashboard" | "planets" } = {},
 ): ComponentType<P> {
   const Planets = lazy(async () => ({ default: (await planets()) as ComponentType<object> })) as unknown as ComponentType<P>;
   return function PageByDesign(props: P) {
-    const design = useDesign();
-    return design === "planets" || (design === "nodes" && nodes === "planets") ? (
+    return useDesign() === "planets" ? (
       <Suspense>
         <Planets {...props} />
       </Suspense>

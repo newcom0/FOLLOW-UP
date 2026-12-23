@@ -1,4 +1,4 @@
-// How the nodes move and how their arms look (the Nodes design; node-space.tsx draws them). Plain numbers only, tested
+// How the nodes move and how their arms look (the Nodes design; node-map.tsx draws them). Plain numbers only, tested
 // in tests/unit/nodes.test.ts. The model is Yasser's reference of 23 December 2026 (Dribbble 2234864, "Circles on
 // circles"): one big circle, small ones that shoot out of it on sticky arms, thick when short and thin when stretched.
 
@@ -25,8 +25,8 @@ export const mover = (x: number, y: number, r: number, wait: number): Mover => (
 
 const PULL = 105, DRAG = 11.5, GROW = 240, GROW_DRAG = 17, STEP = 1 / 120;
 
-/** Moves every node by `dt` seconds towards its place, which itself sways a little with the time `t`. */
-export function step(all: Mover[], t: number, dt: number) {
+/** Moves every node by `dt` seconds towards its place, which itself sways a little with the time `t` (`sway` 0: not). */
+export function step(all: Mover[], t: number, dt: number, sway = 1) {
   for (let left = Math.min(dt, 0.05); left > 0; left -= STEP) {
     const s = Math.min(STEP, left);
     all.forEach((m, i) => {
@@ -37,8 +37,8 @@ export function step(all: Mover[], t: number, dt: number) {
       m.gv += ((m.goal - m.g) * GROW - m.gv * GROW_DRAG) * s;
       m.g += m.gv * s;
       if (m.held) return;
-      const turn = 0.022 * Math.sin(t * 0.55 + i * 0.9);
-      const long = 1 + 0.018 * Math.sin(t * 0.8 + i * 1.7);
+      const turn = sway * 0.022 * Math.sin(t * 0.55 + i * 0.9);
+      const long = 1 + sway * 0.018 * Math.sin(t * 0.8 + i * 1.7);
       const gx = (m.hx * Math.cos(turn) - m.hy * Math.sin(turn)) * long;
       const gy = (m.hx * Math.sin(turn) + m.hy * Math.cos(turn)) * long;
       m.vx += ((gx - m.x) * PULL - m.vx * DRAG) * s;
@@ -96,4 +96,32 @@ export function dotAt(dot: (typeof DOTS)[number], t: number, hub: number) {
 export function ringAt(t: number) {
   const x = Math.min(1, Math.max(0, (t - 0.95) / 0.85));
   return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
+}
+
+/** Where the camera looks (the middle of the screen, on the map) and how near it is; and how fast these change. */
+export interface Eye {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+}
+
+const LOOK = 7.5;
+
+/** Moves the camera towards `to`, without going past it; true while it still moves. */
+export function look(eye: Eye, to: { x: number; y: number; z: number }, dt: number): boolean {
+  for (let left = Math.min(dt, 0.05); left > 0; left -= STEP) {
+    const s = Math.min(STEP, left);
+    eye.vx += ((to.x - eye.x) * LOOK * LOOK - 2 * LOOK * eye.vx) * s;
+    eye.vy += ((to.y - eye.y) * LOOK * LOOK - 2 * LOOK * eye.vy) * s;
+    eye.vz += ((to.z - eye.z) * LOOK * LOOK - 2 * LOOK * eye.vz) * s;
+    eye.x += eye.vx * s;
+    eye.y += eye.vy * s;
+    eye.z += eye.vz * s;
+  }
+  const near = Math.abs(to.x - eye.x) + Math.abs(to.y - eye.y) < 0.3 && Math.abs(to.z - eye.z) < 0.001 && Math.abs(eye.vx) + Math.abs(eye.vy) < 2;
+  if (near) Object.assign(eye, to, { vx: 0, vy: 0, vz: 0 });
+  return !near;
 }

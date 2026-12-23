@@ -3,6 +3,89 @@
 /* Dark mode follows the "dark" class on <html> (set by the theme switch), not only the system setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The sizes (sm:, md:, max-sm:…) follow the screen, and inside a window of the Nodes map (.nd-win, app/nodes.css) that
+   window's own width: a form or a page that is narrow there gets its phone layout, on any screen. */
+@custom-variant sm {
+  @media (width >= 40rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 40rem) {
+    @slot;
+  }
+}
+@custom-variant md {
+  @media (width >= 48rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 48rem) {
+    @slot;
+  }
+}
+@custom-variant lg {
+  @media (width >= 64rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 64rem) {
+    @slot;
+  }
+}
+@custom-variant xl {
+  @media (width >= 80rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 80rem) {
+    @slot;
+  }
+}
+@custom-variant 2xl {
+  @media (width >= 96rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 96rem) {
+    @slot;
+  }
+}
+@custom-variant max-lg {
+  @media (width < 64rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width < 64rem) {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width < 48rem) {
+    @slot;
+  }
+}
+@custom-variant max-sm {
+  @media (width < 40rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width < 40rem) {
+    @slot;
+  }
+}
+
 /* The galaxy design (17 December 2026, from Yasser's reference video and scene settings): a deep navy night sky of
    planets in their rings, joined as a tree (shared/ui/galaxy). His colours: violet #690e6f, magenta #a41e8b, a deep
    blue #214ad1, ice blue #7cacc5, mint #c0e8b7, and an ivory light #f6fbee. By day the same sky is ink on a lavender

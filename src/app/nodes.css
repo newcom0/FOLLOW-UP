@@ -38,26 +38,32 @@ html[data-design="nodes"] {
   background: var(--bg);
 }
 
-/* ── The space: the hub in the middle, the nodes round it ── */
-.nd-space {
+/* ── The map: one place, and everything on it (shared/ui/nodes/node-map.tsx draws it, engine.ts moves it) ── */
+html[data-design="nodes"] {
+  --nd-soft: #cfcece;
+}
+html[data-design="nodes"] .galaxy-panel {
+  --menu-w: 0rem;
+  block-size: 100dvh;
+  min-block-size: 0;
+  margin: 0;
+  overflow: clip;
+}
+.nd-map {
   position: relative;
-  inline-size: 100%;
-  min-height: 24rem;
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow: clip;
+  cursor: grab;
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.nd-space.is-home {
-  min-height: calc(100dvh - 5.4rem);
-}
-.nd-space.is-page {
-  min-height: max(27rem, calc(100dvh - 15rem));
-}
-.nd-space.is-band {
-  min-height: 25rem;
-  margin-block-start: 1.5rem;
-}
-/* The list is as big as the space (its nodes are placed by hand, so it would have no size of its own). */
-.nd-space > nav {
-  position: absolute;
-  inset: 0;
+.nd-map[data-moving],
+.nd-map[data-moving] * {
+  cursor: grabbing;
 }
 /* The arms, the first dots and the ring. */
 .nd-arms {
@@ -65,59 +71,35 @@ html[data-design="nodes"] {
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  color: var(--text);
   pointer-events: none;
 }
-.nd-hub {
+/* The camera moves this; the root node stands at its corner, in the middle of the map. */
+.nd-world {
   position: absolute;
   left: 50%;
   top: 50%;
-  z-index: 2;
-  display: flex;
-  width: calc(var(--hub, 60px) * 2);
-  height: calc(var(--hub, 60px) * 2);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  padding: calc(var(--hub, 60px) * 0.2);
-  border-radius: 50%;
-  text-align: center;
-  color: #fff;
-  background: var(--text);
-  transform: translate(-50%, -50%);
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
 }
-.nd-hub svg {
-  inline-size: calc(var(--hub, 60px) * 0.42);
-  block-size: calc(var(--hub, 60px) * 0.42);
-}
-.nd-hub-hello {
-  font-size: clamp(11.5px, calc(var(--hub, 60px) * 0.18), 14px);
-  opacity: 0.8;
-}
-.nd-hub-name {
-  display: -webkit-box;
-  overflow: hidden;
-  max-inline-size: 100%;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: clamp(13px, calc(var(--hub, 60px) * 0.23), 17px);
-  font-weight: 650;
-  line-height: 1.3;
-}
-.nd-hub-hello + .nd-hub-name {
-  font-size: clamp(17px, calc(var(--hub, 60px) * 0.36), 30px);
-}
-/* A node stands at the hub's middle and is moved from there (node-space.tsx): the same in both directions. */
+/* A node stands at the middle of the one it came out of and is moved from there: the same in both directions. */
 .nd-node {
   --g: 0.3;
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: 0;
+  top: 0;
   z-index: 1;
   width: 0;
   height: 0;
-  will-change: transform;
+}
+.nd-node > ul {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+}
+.nd-node[data-role="hub"] {
+  z-index: 2;
 }
 .nd-node[data-big] {
   z-index: 3;
@@ -125,22 +107,25 @@ html[data-design="nodes"] {
 .nd-node[data-held] {
   z-index: 4;
 }
-.nd-node a {
+.nd-circle {
   position: absolute;
   left: calc(var(--r, 28px) * -1);
   top: calc(var(--r, 28px) * -1);
   display: block;
   width: calc(var(--r, 28px) * 2);
   height: calc(var(--r, 28px) * 2);
+  padding: 0;
   border-radius: 50%;
   color: inherit;
+  cursor: pointer;
   outline: none;
-  touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
-  -webkit-tap-highlight-color: transparent;
 }
-.nd-node[data-held] a {
+.nd-circle[aria-disabled="true"] {
+  cursor: default;
+}
+.nd-node[data-held] > .nd-circle {
   cursor: grabbing;
 }
 .nd-disc {
@@ -160,6 +145,26 @@ html[data-design="nodes"] {
   border-radius: 50%;
   content: "";
 }
+/* Something to make: a dashed circle. Finished: grey. A box to tick: empty until it is. */
+.nd-disc[data-look="add"] {
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: none;
+  outline: 2px dashed var(--text);
+  outline-offset: -2px;
+}
+.nd-disc[data-look="done"] {
+  color: var(--text);
+  background: var(--nd-soft);
+}
+.nd-disc[data-look="todo"] {
+  color: var(--text);
+  background: #fff;
+  box-shadow: inset 0 0 0 2.5px var(--text);
+}
+.nd-disc[data-photo] {
+  background: var(--text);
+}
 .nd-face {
   display: grid;
   place-items: center;
@@ -170,6 +175,9 @@ html[data-design="nodes"] {
 .nd-face svg {
   inline-size: calc(var(--r, 28px) * 0.82);
   block-size: calc(var(--r, 28px) * 0.82);
+}
+.nd-disc[data-look="done"] .nd-face svg {
+  stroke-width: 2.4;
 }
 .nd-person {
   display: grid;
@@ -184,6 +192,46 @@ html[data-design="nodes"] {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+}
+/* The open node: what it is, written inside it. */
+.nd-hub {
+  display: flex;
+  max-inline-size: calc(var(--r, 60px) * 1.72);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+.nd-hub .nd-face {
+  font-size: calc(var(--r, 60px) * 0.3);
+}
+.nd-hub .nd-face svg {
+  inline-size: calc(var(--r, 60px) * 0.42);
+  block-size: calc(var(--r, 60px) * 0.42);
+}
+.nd-hub .nd-person {
+  inline-size: calc(var(--r, 60px) * 0.72);
+  block-size: calc(var(--r, 60px) * 0.72);
+  font-size: calc(var(--r, 60px) * 0.32);
+}
+.nd-hub-hello {
+  font-size: clamp(11.5px, calc(var(--r, 60px) * 0.18), 14px);
+  opacity: 0.8;
+}
+.nd-hub-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-inline-size: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(11.5px, calc(var(--r, 60px) * 0.225), 16px);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.is-root .nd-hub-name {
+  font-size: clamp(17px, calc(var(--r, 60px) * 0.36), 30px);
 }
 /* How far it is, just inside its edge. */
 .nd-ring {
@@ -205,10 +253,18 @@ html[data-design="nodes"] {
   stroke: #fff;
   stroke-linecap: round;
 }
+.nd-node[data-role="hub"] > .nd-circle .nd-ring circle {
+  stroke-width: 2.6;
+}
+.nd-node[data-role="dot"] :is(.nd-ring, .nd-face),
+.nd-node[data-role="past"] > .nd-circle .nd-ring {
+  display: none;
+}
 .nd-alert {
   position: absolute;
-  inset-block-start: 2%;
-  inset-inline-end: 2%;
+  /* On the edge of the circle, whatever its size. */
+  inset-block-start: calc(14.6% - 0.55rem);
+  inset-inline-end: calc(14.6% - 0.55rem);
   inline-size: 0.95rem;
   block-size: 0.95rem;
   border: 3px solid var(--bg);
@@ -245,11 +301,11 @@ html[data-design="nodes"] {
   opacity: 0;
   transition: opacity 0.3s ease;
 }
-.nd-node[data-up="true"] .nd-words {
+.nd-node[data-up="true"] > .nd-circle .nd-words {
   top: auto;
   bottom: calc(var(--r, 28px) * (1 + var(--g)) + 4px);
 }
-.nd-node[data-out] .nd-words {
+.nd-node[data-out] > .nd-circle .nd-words {
   opacity: 1;
 }
 .nd-name {
@@ -262,9 +318,6 @@ html[data-design="nodes"] {
   font-weight: 600;
   line-height: 1.32;
   overflow-wrap: anywhere;
-}
-.is-home .nd-name {
-  font-size: 13.5px;
 }
 .nd-note {
   overflow: hidden;
@@ -291,45 +344,221 @@ html[data-design="nodes"] {
 .nd-more [data-bad] b {
   color: var(--danger);
 }
-.nd-space:not(.is-home) .nd-node[data-big] .nd-words {
-  padding: 0.3rem 0.4rem;
+.nd-node[data-role="leaf"][data-big] > .nd-circle .nd-words {
+  z-index: 1;
+  padding: 0.25rem 0.4rem;
   border-radius: 0.9rem;
   background: var(--bg);
 }
-.nd-node[data-big] .nd-more {
+.nd-node[data-big] > .nd-circle .nd-more {
   display: flex;
 }
-/* The page you came from, and the keyboard's place: a white line inside the circle, so it covers no word. */
-.nd-node a[aria-current="page"] .nd-disc {
-  box-shadow: inset 0 0 0 3px var(--text), inset 0 0 0 5px #fff;
+/* The one you came from: its name under its dots. A dot says its name with the mouse on it. */
+.nd-node[data-role="past"] > .nd-circle .nd-words {
+  top: calc(var(--r, 28px) * 2 + 34px);
+  left: calc(var(--r, 28px) - 65px);
+  width: 130px;
 }
-.nd-node a:focus-visible .nd-disc {
+.nd-node[data-role="dot"] > .nd-circle .nd-words {
+  top: 18px;
+  left: calc(var(--r, 6px) - 65px);
+  width: 130px;
+  opacity: 0;
+  pointer-events: none;
+}
+.nd-node[data-role="dot"][data-big] > .nd-circle .nd-words {
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.8rem;
+  background: var(--bg);
+  opacity: 1;
+}
+/* A dot is small, and close to its neighbours: its place to press is its own. */
+.nd-node[data-role="dot"] > .nd-circle .nd-disc::before {
+  inset: -4px;
+}
+.nd-circle:focus-visible > .nd-disc {
   outline: 3px solid var(--text);
   outline-offset: 3px;
 }
-.nd-node a:focus-visible .nd-name {
+.nd-circle:focus-visible .nd-name {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-
-/* ── The frame: home and the row of pages, the round controls ── */
-html[data-design="nodes"] .galaxy-panel {
-  --menu-w: 0rem;
-  margin: 0;
-  overflow-x: clip;
+/* Nothing inside yet, or it could not be loaded. */
+.nd-say {
+  position: absolute;
+  left: -130px;
+  top: calc(var(--hub-r, 64px) + 14px);
+  display: flex;
+  width: 260px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
 }
+.nd-say button {
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--text);
+}
+/* The map was moved: back to where it belongs. */
+.nd-centre {
+  position: absolute;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 12;
+  min-block-size: 2.5rem;
+  padding-inline: 1.1rem;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--text);
+  transform: translateX(-50%);
+}
+.nd-centre:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* ── A window of the map, tied to its node by an arm (shared/ui/nodes/map-window.tsx) ── */
+.nd-win {
+  position: absolute;
+  z-index: 10;
+  inset-block: 0.9rem;
+  display: flex;
+  inline-size: var(--win-w, 26rem);
+  block-size: fit-content;
+  max-block-size: calc(100% - 1.8rem);
+  flex-direction: column;
+  margin-block: auto;
+  overflow: hidden;
+  border: 2px solid var(--text);
+  border-radius: 26px;
+  outline: none;
+  cursor: auto;
+  touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
+  background: #fff;
+  container: nd-win / inline-size;
+  animation: nd-win-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+[data-side="right"] > .nd-win {
+  right: 0.9rem;
+  transform-origin: 0 50%;
+}
+[data-side="left"] > .nd-win {
+  left: 0.9rem;
+  transform-origin: 100% 50%;
+}
+.nd-win[data-map-window="page"],
+.nd-win:has(> .nd-win-body.is-bare) {
+  block-size: auto;
+}
+.nd-win:focus-visible {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--text);
+}
+@keyframes nd-win-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.nd-win-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 0.75rem 0.55rem 0.75rem;
+  padding-inline-start: 1.15rem;
+}
+.nd-win-head h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  flex: 1;
+  min-inline-size: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-align: start;
+}
+.nd-win-x {
+  display: grid;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.nd-win-x:hover {
+  color: var(--text);
+  background: var(--chip);
+}
+.nd-win-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 0.25rem 1.15rem 1.15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nd-win-body.is-bare {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+/* A form opened from a window follows its own width, not the window's. */
+.nd-win dialog {
+  container: nd-win / inline-size;
+}
+/* Boxes inside a window are not boxes in a box: only a line between them. */
+.nd-win[data-map-window="side"] :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card) {
+  padding-inline: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+/* A form beside its node (shared/ui/dialog.tsx sets where). */
+html[data-design="nodes"] dialog[data-near] {
+  inset: auto;
+  left: var(--x);
+  top: var(--y);
+  margin: 0;
+  border: 2px solid var(--text);
+  border-radius: 26px;
+  box-shadow: none;
+}
+html[data-design="nodes"] dialog[data-near="beside"] {
+  inline-size: min(32rem, calc(100vw - 20px));
+}
+html[data-design="nodes"] dialog[data-near="beside"]::backdrop {
+  background: transparent;
+}
+html[data-design="nodes"] dialog[data-near="over"]::backdrop {
+  background: rgb(245 245 245 / 0.72);
+}
+
+/* ── The frame: the way home, where you are, the round controls ── */
 .nd-top {
-  position: sticky;
-  inset-block-start: 0;
+  position: relative;
   z-index: 30;
   display: grid;
+  flex: none;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
   padding: calc(0.7rem + env(safe-area-inset-top)) 1.4rem 0.5rem;
-  background: linear-gradient(var(--bg) 78%, transparent);
 }
-/* The whole home in small: it shrinks into this when a page opens, and grows out of it again. */
 .nd-home {
   display: grid;
   inline-size: 3rem;
@@ -343,12 +572,15 @@ html[data-design="nodes"] .galaxy-panel {
   transform-origin: 12px 12px;
   transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.nd-home[aria-expanded="true"] .nd-mark-arms {
+.nd-home[aria-current="page"] .nd-mark-arms {
   transform: scale(0.35);
 }
 .nd-home:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 2px;
+}
+.nd-row {
+  min-inline-size: 0;
 }
 .nd-today {
   font-size: 15px;
@@ -359,106 +591,95 @@ html[data-design="nodes"] .galaxy-panel {
   align-items: center;
   gap: 0.5rem;
 }
-/* The pages as nodes on one line; the one you are on is the big one. */
-.nd-strip ul {
+/* The open path as nodes on one line; the last is where you are. */
+.nd-path ol {
   display: flex;
-  justify-content: safe center;
+  align-items: center;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.nd-strip li {
-  position: relative;
-  flex: none;
-  min-inline-size: 4.4rem;
-  max-inline-size: 7rem;
-  padding-inline: 0.3rem;
+.nd-path li {
+  display: flex;
+  flex: 0 1 auto;
+  min-inline-size: 3.2rem;
+  align-items: center;
 }
-.nd-strip li::before {
-  position: absolute;
-  inset-block-start: calc(0.3rem + 1.3rem - 1px);
-  inset-inline: 0;
+.nd-path li:not(:first-child)::before {
+  flex: none;
+  inline-size: 1.5rem;
   block-size: 2px;
   background: var(--text);
   content: "";
 }
-.nd-strip li:first-child::before {
-  inset-inline-start: 50%;
-}
-.nd-strip li:last-child::before {
-  inset-inline-end: 50%;
-}
-.nd-tab {
-  position: relative;
+.nd-path a {
   display: flex;
-  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
   align-items: center;
-  gap: 0.25rem;
-  padding-block: 0.3rem;
-  font-size: 11.5px;
-  line-height: 1.6;
+  gap: 0.45rem;
+  padding-inline: 0.45rem;
+  border-radius: 999px;
+  font-size: 13.5px;
   color: var(--muted);
-  outline: none;
 }
-.nd-tab-name {
+.nd-path .nd-path-back {
+  flex: none;
+  min-inline-size: 0;
+}
+.nd-path .nd-path-back + li::before,
+.nd-path .nd-path-back a::before {
+  display: none;
+}
+.nd-path a::before {
+  flex: none;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: var(--text);
+  content: "";
+}
+.nd-path a > span {
   overflow: hidden;
-  max-inline-size: 100%;
+  max-inline-size: 13rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.nd-dot {
-  display: grid;
-  inline-size: 2.6rem;
-  block-size: 2.6rem;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--text);
-  transform: scale(0.74);
-  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+.nd-path a:is(:hover, [aria-current="page"]) {
+  color: var(--text);
 }
-.nd-dot svg {
-  inline-size: 20px;
-  block-size: 20px;
+.nd-path a[aria-current="page"] {
+  font-weight: 650;
+}
+.nd-path a:focus-visible {
+  outline: 3px solid var(--text);
 }
 @media (hover: hover) {
-  .nd-tab:hover {
-    color: var(--text);
-  }
-  .nd-tab:hover .nd-dot {
-    transform: scale(0.94);
-  }
   .nd-home:hover {
     transform: scale(1.1);
   }
 }
-.nd-tab[aria-current="page"] {
-  font-weight: 650;
-  color: var(--text);
-}
-.nd-tab[aria-current="page"] .nd-dot {
-  transform: scale(1.1);
-}
-.nd-tab:focus-visible .nd-dot {
-  outline: 3px solid var(--text);
-  outline-offset: 3px;
-}
-.nd-back {
-  position: fixed;
-  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
-  inset-inline-start: 1.4rem;
-  z-index: 20;
-  display: inline-flex;
-  min-block-size: 2.75rem;
-  align-items: center;
-  gap: 0.5rem;
-  padding-inline: 0.6rem;
-  border-radius: 999px;
+/* Said once, to someone who has not pressed a node yet. */
+.nd-tip {
+  position: absolute;
+  inset-block-end: calc(1.1rem + env(safe-area-inset-bottom));
+  inset-inline: 1rem;
+  z-index: 5;
   font-size: 13.5px;
-  font-weight: 600;
+  text-align: center;
   color: var(--muted);
+  pointer-events: none;
 }
-.nd-back:is(:hover, :focus-visible) {
-  color: var(--text);
+/* The site's invitations (alerts, installing the app): a small card in a corner of the map. */
+.nd-invites {
+  position: absolute;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+  z-index: 11;
+  inline-size: min(24rem, calc(100% - 2rem));
+}
+/* Only at home: anywhere else they would stand on what is being read. */
+html:not([data-galaxy-map="open"]) .nd-invites {
+  display: none;
 }
 
 /* The search is a round button here, like everything beside it. */
@@ -485,88 +706,14 @@ html[data-design="nodes"] .nd-controls button:has(> kbd) > span {
   clip-path: inset(50%);
 }
 
-/* ── The pages ── */
-html[data-design="nodes"] .nodes-panel > main {
-  inline-size: 100%;
+/* ── A whole page of the site, in the wide window of its node ── */
+.nd-win .page-col {
+  max-inline-size: none;
 }
-.nd-page {
-  animation: nd-page-in 0.35s ease backwards;
-}
-@keyframes nd-page-in {
-  from {
-    opacity: 0;
-  }
-}
-/* A page whose things are the circles: its name, its choices, the circles, then its pages, one under the other. */
-html[data-design="nodes"] .nd-page > .sky-page,
-html[data-design="nodes"] .sky-page > div:has(> .sky-dock, > .sky-pager) {
-  display: contents;
-}
-html[data-design="nodes"] .nd-page:has(> .sky-page) {
-  align-items: center;
-  gap: 0.9rem;
-}
-html[data-design="nodes"] .sky-page .sky-only-phone,
-html[data-design="nodes"] .sky-page .sky-dock-rule,
-html[data-design="nodes"] .sky-page .sky-pager-off {
-  display: none;
-}
-html[data-design="nodes"] .sky-page .sky-dock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-}
-html[data-design="nodes"] .sky-page .sky-dock > * {
-  justify-content: center;
-}
-/* The title over its choices on every page, and no path while you are at its start. */
-html[data-design="nodes"] .sky-page div:has(> h1):has(> .sky-dock) {
-  flex-direction: column;
-  gap: 0.9rem;
-}
-html[data-design="nodes"] .sky-page .gx-crumbs:not(:has(button)) {
-  display: none;
-}
-html[data-design="nodes"] .nd-page:has(> .sky-page) .nd-space {
-  order: 1;
-}
-html[data-design="nodes"] .sky-page .sky-pager {
-  order: 2;
-}
-/* The planets' version says its name only to screen readers; here everyone sees it. */
-html[data-design="nodes"] .sky-page :is(h1.md\:sr-only, .md\:sr-only:has(> h1)) {
-  position: static;
-  overflow: visible;
-  inline-size: auto;
-  block-size: auto;
-  margin: 0;
-  clip-path: none;
-  white-space: normal;
-}
-/* The big circle says the page's name, so the title is for screen readers there. */
-html[data-design="nodes"] .nd-page:has(> .nd-space.is-page) .sky-page :is(h1, h1.md\:sr-only) {
-  position: absolute;
-  overflow: hidden;
-  inline-size: 1px;
-  block-size: 1px;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-html[data-design="nodes"] .sky-page > div:has(h1) {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-html[data-design="nodes"] .galaxy-panel main h1:not(.sr-only, .gx-kicker, .cb-pill) {
-  font-size: clamp(1.7rem, 2.6vw, 2.5rem);
+html[data-design="nodes"] .nd-win h1 {
+  font-size: 1.35rem;
   text-shadow: none;
 }
-html[data-design="nodes"] .gx-title {
-  text-shadow: none;
-}
-
 /* Everything on the other pages is rounder and quieter: white on the whitish page, no lines round the boxes. */
 html[data-design="nodes"] :where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
   border-radius: 28px;
@@ -701,7 +848,7 @@ html[data-design="nodes"] .bd-cards > * {
     background: linear-gradient(var(--text), var(--text)) center / calc(100% - 6rem) 3px no-repeat;
   }
 }
-html[data-design="nodes"] .galaxy-panel main h1.gx-kicker {
+html[data-design="nodes"] .nd-win h1.gx-kicker {
   font-size: 13.5px;
   font-weight: 500;
   color: var(--muted);
@@ -845,76 +992,97 @@ html[data-design="nodes"] .save-bar {
   }
 }
 
-/* ── A phone: the pages are a row along the bottom ── */
+/* ── A phone: the path is under the buttons, and a window comes up from the bottom ── */
+@media (max-width: 859px) {
+  .nd-win {
+    inset: auto 0 0;
+    inline-size: auto;
+    max-block-size: 74%;
+    margin: 0;
+    padding-block-end: env(safe-area-inset-bottom);
+    border-width: 2px 0 0;
+    border-radius: 26px 26px 0 0;
+    animation-name: nd-win-up;
+  }
+  [data-side] > .nd-win {
+    right: 0;
+    left: 0;
+  }
+  .nd-win[data-map-window="page"] {
+    block-size: 88%;
+    max-block-size: 88%;
+  }
+  .nd-win:has(> .nd-win-body.is-bare) {
+    block-size: 80%;
+    max-block-size: 80%;
+  }
+  .nd-node[data-role="past"] > .nd-circle .nd-words {
+    top: 50%;
+    left: calc(var(--r, 25px) * 2 + 32px);
+    width: 7rem;
+    align-items: flex-start;
+    text-align: left;
+    transform: translateY(-50%);
+  }
+  [dir="rtl"] .nd-node[data-role="past"] > .nd-circle .nd-words {
+    align-items: flex-end;
+  }
+}
+@keyframes nd-win-up {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
 @media (max-width: 767px) {
   .nd-top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.6rem;
+    gap: 0.2rem 0.6rem;
     padding-inline: 1rem;
   }
   .nd-controls {
     grid-column: 3;
     gap: 0.25rem;
   }
-  .nd-strip {
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
-    z-index: 30;
-    padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
-    border-radius: 1.8rem 1.8rem 0 0;
-    background: #fff;
-    box-shadow: 0 -12px 30px -22px rgb(18 20 26 / 0.45);
+  .nd-row:has(.nd-path) {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
-  .nd-strip ul {
-    justify-content: flex-start;
-    gap: 0;
-  }
-  .nd-strip li {
+  .nd-path li {
     flex: none;
-    inline-size: 4.5rem;
   }
-  html[data-design="nodes"] .nodes-panel > main {
-    padding-block-end: calc(6.4rem + env(safe-area-inset-bottom));
+  .nd-invites {
+    inset-inline: 1rem;
+    inline-size: auto;
   }
-  .nd-space.is-page {
-    min-height: calc(100dvh - 20rem);
-  }
-  html:has(.chat-page[data-open]) .nd-strip {
+  .nodes-panel:has(.nd-invites > *) .nd-tip {
     display: none;
-  }
-  html[data-design="nodes"]:has(.chat-page[data-open]) .nodes-panel > main {
-    padding-block-end: 0.5rem;
-  }
-  html[data-design="nodes"] .save-bar {
-    inset-block-end: calc(5.3rem + env(safe-area-inset-bottom));
-  }
-  /* Room for the way back under the circles. */
-  .nd-space.is-home {
-    min-height: calc(100dvh - 8.6rem);
-  }
-  .nd-back {
-    inset-inline: 0;
-    inline-size: fit-content;
-    margin-inline: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nd-page {
+  .nd-win {
     animation: none;
   }
   .nd-home,
   .nd-home .nd-mark-arms,
   .nd-words,
-  .nd-dot,
   html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) {
     transition: none;
   }
 }
 @media print {
-  .nd-space,
-  .nd-back {
+  .nd-arms,
+  .nd-map > nav,
+  .nd-win-head {
     display: none;
+  }
+  html[data-design="nodes"] .galaxy-panel,
+  .nd-map,
+  .nd-win {
+    position: static;
+    block-size: auto;
+    max-block-size: none;
+    border: 0;
+    overflow: visible;
   }
 }

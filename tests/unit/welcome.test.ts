@@ -1,6 +1,6 @@
 // The welcome splash's words: the greeting by the hour, and the first name.
 import { describe, expect, it } from "vitest";
-import { firstName, greeting } from "@/shared/shell/welcome-splash";
+import { firstName, greeting } from "@/shared/shell/greeting";
 
 describe("the welcome splash", () => {
   it("says good morning until noon, good evening after", () => {

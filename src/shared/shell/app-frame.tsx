@@ -18,7 +18,21 @@ export interface FrameProps {
   switches?: React.ReactNode;
   /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
   badge?: React.ReactNode;
-  /** The galaxy map is open (Nodes: its home, where every page is a node). */
+  /** The galaxy map is open (Nodes: it opens on its home). */
+  map: boolean;
+  setMap: (open: boolean) => void;
+  /** The invitations over the page (alerts, installing the app). */
+  invites?: React.ReactNode;
+  /** The Nodes design's map of the whole site (features/nodes-map). */
+  nodesMap?: (o: NodesMapProps) => React.ReactNode;
+}
+
+export interface NodesMapProps {
+  /** The site's page at this address. */
+  page: React.ReactNode;
+  /** Where the open path is written, in the top row. */
+  row: HTMLElement | null;
+  /** Open on its home now (right after signing in, or after changing to this design). */
   map: boolean;
   setMap: (open: boolean) => void;
 }

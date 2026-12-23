@@ -23,7 +23,7 @@ const HERO_PAGES = new Set(["ratings"]);
  * galaxy, and its named planets are the pages (shared/ui/galaxy/planet-sky.tsx). The page you are on opens beside its
  * planet (under it on a phone), on a veil of the night so it reads easily; the sun opens the whole map.
  */
-export function PlanetsFrame({ children, search, actions, profile, switches, badge, map, setMap }: FrameProps) {
+export function PlanetsFrame({ children, search, actions, profile, switches, badge, map, setMap, invites }: FrameProps) {
   const { tr } = useFmt();
   const user = useUser();
   const live = useSiteLive();
@@ -72,6 +72,7 @@ export function PlanetsFrame({ children, search, actions, profile, switches, bad
         </div>
         <main id="main" className={cn("flex min-h-0 flex-1 flex-col px-3 pt-4 pb-8 sm:px-7", map && "hidden")}>
           <div key={part} className={cn("galaxy-arrive flex min-h-0 flex-1 flex-col", landing && "is-landing")}>
+            {invites}
             {children}
           </div>
         </main>

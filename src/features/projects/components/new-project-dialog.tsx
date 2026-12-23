@@ -11,13 +11,14 @@ import { canChangePm, canUseTemplates, mayLeadNewProject } from "../rules";
 import { MemberPicker } from "./member-picker";
 import { ProjectFields } from "./project-fields";
 import { endOf, valuesOf, type ProjectValues } from "./project-values";
+import type { Project } from "../types";
 
 /**
  * Create a project: its main fields and its members. It starts with the seven base statuses and no phases (the
  * project's settings page adds those), or from a template: its statuses, phases and tasks. After saving, the new
  * project's board opens.
  */
-export function NewProjectDialog({ open, onClose, user, people }: { open: boolean; onClose: () => void; user: User; people: User[] }) {
+export function NewProjectDialog({ open, onClose, user, people, onCreated }: { open: boolean; onClose: () => void; user: User; people: User[]; /** Opens it another way than going to its page (the Nodes map). */ onCreated?: (project: Project) => void }) {
   const { tr } = useFmt();
   const toast = useToast();
   const router = useRouter();
@@ -79,7 +80,8 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
       });
       toast(tr(`أُنشئ المشروع ${project.code}.`, `Project ${project.code} created.`));
       onClose();
-      router.push(`/projects/${project.id}`);
+      if (onCreated) onCreated(project);
+      else router.push(`/projects/${project.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
       else setFormError(errorText(e, tr));

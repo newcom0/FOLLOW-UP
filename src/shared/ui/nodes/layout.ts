@@ -1,4 +1,4 @@
-// Where the nodes stand (the Nodes design; node-space.tsx draws them). Plain numbers in, plain numbers out, so it is
+// Where the nodes stand (the Nodes design; node-map.tsx draws them). Plain numbers in, plain numbers out, so it is
 // tested on its own (tests/unit/nodes.test.ts). Everything is measured from the hub, the big circle in the middle.
 
 /** One node: its circle and the box of words beside it (above it in the upper half, so its arm never crosses them). */
@@ -22,6 +22,17 @@ export interface Shape {
   /** All of it inside one circle. */
   ring: boolean;
 }
+
+/** The room the nodes may stand in, measured from the hub. */
+export interface Field {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/** Which way an opened node grows: away from the one it came out of. A phone grows downwards. */
+export type Way = "right" | "left" | "down";
 
 export interface Plan {
   places: Place[];
@@ -57,8 +68,8 @@ function into(a: Place, b: Place, s: Shape, gap: number): { x: number; y: number
   return x > 0 && y > 0 ? { x, y } : null;
 }
 
-/** Pulls a node inside the space (or the ring) when any corner of it is out; true when it was out. */
-function keepIn(p: Place, s: Shape, w: number, h: number, ring: number | undefined): boolean {
+/** Pulls a node inside its field (or the ring) when any corner of it is out; true when it was out. */
+function keepIn(p: Place, s: Shape, f: Field, ring: number | undefined): boolean {
   if (ring) {
     const x = Math.abs(p.x) + Math.max(p.r, s.labelW * 0.5);
     const y = Math.max(-top(p, s), bottom(p, s));
@@ -69,19 +80,29 @@ function keepIn(p: Place, s: Shape, w: number, h: number, ring: number | undefin
     p.y -= (p.y / d) * over;
     return true;
   }
-  const x = Math.min(w / 2 - 4 - halfW(p, s), Math.max(-w / 2 + 4 + halfW(p, s), p.x));
-  const y = p.y + Math.max(0, -h / 2 + 4 - top(p, s)) - Math.max(0, bottom(p, s) - (h / 2 - 4));
+  const x = Math.min(f.x1 - 4 - halfW(p, s), Math.max(f.x0 + 4 + halfW(p, s), p.x));
+  const y = p.y + Math.max(0, f.y0 + 4 - top(p, s)) - Math.max(0, bottom(p, s) - (f.y1 - 4));
   const out = Math.abs(x - p.x) > 0.5 || Math.abs(y - p.y) > 0.5;
   p.x = x;
   p.y = y;
   return out;
 }
 
-/** One round of making room; true when nothing had to move. */
-function part(all: Place[], s: Shape, w: number, h: number, ring: number | undefined): boolean {
+/** Half the height of the free line from the hub to its window (`lane`). */
+const LANE = 20;
+
+/** One round of making room; true when nothing had to move. `lane`: 1 or -1 keeps the line to that side free. */
+function part(all: Place[], s: Shape, f: Field, ring?: number, lane = 0): boolean {
   let clear = true;
   for (let i = 0; i < all.length; i++) {
     const a = all[i];
+    if (lane && a.x * lane > 0) {
+      const over = Math.min(bottom(a, s) + LANE, LANE - top(a, s));
+      if (over > 0) {
+        if (over > 0.5) clear = false;
+        a.y += a.up ? -over : over;
+      }
+    }
     for (let j = i + 1; j < all.length; j++) {
       const b = all[j];
       const over = into(a, b, s, s.gap);
@@ -121,7 +142,7 @@ function part(all: Place[], s: Shape, w: number, h: number, ring: number | undef
       a.x += (a.x / d) * near;
       a.y += (a.y / d) * near;
     }
-    if (keepIn(a, s, w, h, ring)) clear = false;
+    if (keepIn(a, s, f, ring)) clear = false;
   }
   return clear;
 }
@@ -147,9 +168,63 @@ export function plan(weights: number[], space: { w: number; h: number }, s: Shap
       return { x: Math.cos(turn) * reachX * far * (mirror ? -1 : 1), y, r: Math.round(s.base * (0.86 + 0.3 * Math.min(1, Math.max(0, weight)))), up: y < -2 };
     });
     let clear = false;
-    for (let k = 0; k < 260 && !clear; k++) clear = part(places, s, w, h, ring);
+    for (let k = 0; k < 260 && !clear; k++) clear = part(places, s, { x0: -w / 2, x1: w / 2, y0: -h / 2, y1: h / 2 }, ring);
     best = { places, h, ring };
     if (clear) return best;
   }
   return best!;
+}
+
+/**
+ * The places of what an opened node holds: spread away from where it came from (`way`), the first on top (on a phone,
+ * at the reading side). Too many for the field: it grows, and the camera steps back. `lane`: a window stands on the
+ * far side, so the line to it stays free.
+ */
+export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirror = false, lane = false }: { mirror?: boolean; lane?: boolean } = {}): { places: Place[]; field: Field } {
+  const n = weights.length;
+  const lengths = LENGTHS(n);
+  const down = way === "down";
+  const side = way === "left" ? -1 : 1;
+  const half = n === 1 ? 0 : n <= 3 ? 0.66 : n <= 6 ? 1.05 : 1.5;
+  const turnOf = (i: number) => {
+    if (!lane) return n === 1 ? 0 : -half + (2 * half * i) / (n - 1);
+    // Over the line and under it, by halves.
+    const over = Math.ceil(n / 2);
+    const [at, many] = i < over ? [i, over] : [i - over, n - over];
+    const t = 0.55 + (many === 1 ? 0.25 : ((Math.max(half, 1.1) - 0.55) * at) / (many - 1));
+    return i < over ? -(Math.max(half, 1.1) + 0.55 - t) : t;
+  };
+  let best: { places: Place[]; field: Field } = { places: [], field };
+  if (!n) return best;
+  for (let round = 0; round < 40; round++) {
+    const more = 1 + round * 0.07;
+    const f: Field = down ? { ...field, y1: field.y1 * more } : { x0: side > 0 ? field.x0 : field.x0 * more, x1: side > 0 ? field.x1 * more : field.x1, y0: field.y0 * more, y1: field.y1 * more };
+    const few = s.hub + s.arm + s.base * 2 + 36 + n * 30 + s.labelW * 0.4;
+    const along = Math.min((down ? f.y1 - s.labelH : side > 0 ? f.x1 - s.labelW / 2 : -f.x0 - s.labelW / 2) - s.base * 0.4, down ? few * 1.1 : few);
+    const across = (down ? Math.min(f.x1, -f.x0) - s.labelW / 2 : Math.min(f.y1, -f.y0) - s.base - s.labelH) - 8;
+    const places = weights.map((weight, i): Place => {
+      const turn = turnOf(i);
+      const far = lengths[i % lengths.length] * (1 + Math.sin(i * 1.7) * 0.04);
+      const u = Math.cos(turn) * along * far;
+      const v = Math.sin(turn) * Math.max(across, s.hub + s.arm) * (n <= 3 ? 0.8 : 1) * (far > 0.8 ? 1 : 0.86);
+      const [x, y] = down ? [mirror ? -v : v, Math.max(u, s.hub * 0.4)] : [u * side, v];
+      return { x, y, r: Math.round(s.base * (0.86 + 0.3 * Math.min(1, Math.max(0, weight)))), up: !down && (lane ? y < 0 : y < -s.hub * 0.5) };
+    });
+    let clear = false;
+    for (let k = 0; k < 320 && !clear; k++) clear = part(places, s, f, undefined, lane && !down ? side : 0);
+    best = { places, field: f };
+    if (clear) return best;
+  }
+  return best;
+}
+
+/** What a level holds once it is behind you: small dots close round its hub, off the arm that leads on. */
+export function dots(n: number, hub: number, way: Way): Place[] {
+  const ahead = way === "down" ? Math.PI / 2 : way === "left" ? Math.PI : 0;
+  const open = 1.05;
+  return Array.from({ length: n }, (_, i) => {
+    const turn = ahead + open + ((Math.PI * 2 - open * 2) * (i + 0.5)) / Math.max(1, n);
+    const far = hub + (i % 2 ? 17 : 24);
+    return { x: Math.cos(turn) * far, y: Math.sin(turn) * far, r: 5.5, up: false };
+  });
 }

@@ -1,0 +1,358 @@
+"use client";
+
+import { Check, Plus } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useFmt } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
+import { MapEngine, SHEET_W, type Role, type Twig } from "./engine";
+
+/** One node: a page, a project, a track, a task, a person… */
+export interface MapNode {
+  /** Unlike the others beside it. */
+  key: string;
+  label: string;
+  /** Its address: a press opens it there, on this same map. */
+  href?: string;
+  /** Or what a press does here (tick a step, open a form). */
+  press?: () => void;
+  /** A short line under the name. */
+  note?: string;
+  /** How much it matters beside the others (0–1): the bigger, the more. */
+  weight?: number;
+  /** What its circle holds: an icon, a number, or (`photo`) a person's round picture. */
+  face?: React.ReactNode;
+  photo?: boolean;
+  /** A ring inside its edge, filled this far (0–1). */
+  ring?: number;
+  /** Something in it is late or stopped: a red point on its edge. */
+  alert?: boolean;
+  badge?: number;
+  /** A few numbers, shown under its name with the mouse on it. */
+  more?: { label: string; value: string; bad?: boolean }[];
+  /** add: a dashed circle that makes something new. done: finished, grey. todo: a box to tick, still empty. */
+  look?: "add" | "done" | "todo";
+  /** A box to tick: is it ticked? */
+  checked?: boolean;
+  /** Always in sight, however many others there are (the "+" nodes, a project's own things). */
+  keep?: boolean;
+  /** Extra words for screen readers. */
+  hint?: string;
+}
+
+/** An open node and what it holds. */
+export interface MapLevel {
+  node: MapNode;
+  nodes: MapNode[];
+  state: "loading" | "ready" | "error";
+  /** What to say when it holds nothing. */
+  empty?: string;
+  retry?: () => void;
+  /** Its open node pressed again (its window comes back); without it the press goes one node back. */
+  again?: () => void;
+}
+
+/** How many nodes stand round one hub at a time; the rest are behind "more". */
+const FULL = { wide: 12, small: 7 };
+const wideQuery = `(min-width: ${SHEET_W}px)`;
+const useWide = () =>
+  useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(wideQuery);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(wideQuery).matches,
+    () => true,
+  );
+
+/** The nodes of a level that are in sight: a page of them, "more" for the next page, and the ones always there. */
+function inSight(level: MapLevel, openKey: string | undefined, page: number, full: number, open: MapNode | undefined): { nodes: MapNode[]; left: number; pages: number } {
+  const all = level.nodes.filter((n) => !n.keep);
+  const kept = level.nodes.filter((n) => n.keep);
+  // One more than a page is shown too: "more" would take its place.
+  const cut = all.length > full + 1;
+  const pages = cut ? Math.ceil(all.length / full) : 1;
+  const at = openKey ? all.findIndex((n) => n.key === openKey) : -1;
+  const p = at >= 0 ? Math.floor(at / full) : page % pages;
+  const nodes = cut ? all.slice(p * full, p * full + full) : all;
+  // Opened from its address before the list is here, or not one of the list: it still stands on its arm.
+  const lost = open && at < 0 && !kept.some((n) => n.key === openKey);
+  return { nodes: [...nodes, ...(lost ? [open] : []), ...kept], left: all.length - nodes.length, pages };
+}
+
+/**
+ * The map (the Nodes design; Yasser, 23 December 2026: "no pages or dashboard in this design… if I press the projects
+ * node it should create a line to new nodes, the projects… all nodes here, when I press one it creates the nodes
+ * connected to it"). `levels` is the open path: the first is the person, each next one a node of the one before it. The
+ * last is the big circle in the middle with what it holds round it; the ones behind it stay on the same map, small, with
+ * their other nodes as dots. A press goes on from there, and pressing an earlier one goes back. Every node is a real
+ * link or button in nested lists, so the keyboard and screen readers follow the same tree. engine.ts moves it all.
+ */
+export function NodeMap({
+  levels,
+  panel,
+  label,
+  onOpen,
+  onAgain,
+  onEngine,
+  children,
+}: {
+  levels: MapLevel[];
+  /** The window open on the last level (its element carries data-map-window). */
+  panel: "side" | "page" | null;
+  /** The map's name for screen readers. */
+  label: string;
+  /** A node with an address was pressed. */
+  onOpen: (href: string) => void;
+  /** The open node was pressed again. */
+  onAgain: () => void;
+  onEngine?: (engine: MapEngine | null) => void;
+  /** The windows: they stand on the screen, not on the map. */
+  children?: React.ReactNode;
+}) {
+  const { tr, lang } = useFmt();
+  const box = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const els = useRef(new Map<string, HTMLLIElement>());
+  const engine = useRef<MapEngine | null>(null);
+  const [away, setAway] = useState(false);
+  const [pages, setPages] = useState<Record<string, number>>({});
+  const full = useWide() ? FULL.wide : FULL.small;
+
+  // The open path, and what is in sight at each of its nodes.
+  const steps = useMemo(() => {
+    return levels.map((level, i) => {
+      const next = levels[i + 1]?.node;
+      const here = levels.slice(0, i + 1).map((l) => l.node.key).join("/");
+      const seen = i === 0 ? { nodes: level.nodes, left: 0, pages: 1 } : inSight(level, next?.key, pages[here] ?? 0, full, next);
+      const more: MapNode[] =
+        seen.pages > 1 && !next
+          ? [{ key: "~more", label: tr("المزيد", "More"), note: tr(`${seen.left} أخرى`, `${seen.left} others`), weight: 0.3, look: "add", face: <span aria-hidden="true">…</span>, press: () => setPages((p) => ({ ...p, [here]: ((p[here] ?? 0) + 1) % seen.pages })) }]
+          : [];
+      // Behind the open node only what is there: nothing to make.
+      const nodes = next ? seen.nodes.filter((n) => n.look !== "add" || n.key === next.key) : seen.nodes;
+      return { path: here, level, nodes: [...nodes, ...more] };
+    });
+  }, [levels, pages, full, tr]);
+  const last = steps.length - 1;
+
+  const twigs = useMemo(() => {
+    const all: Twig[] = [];
+    steps.forEach((s, i) => {
+      const parent = i ? steps[i - 1].path : null;
+      const role: Role = i === last ? "hub" : "past";
+      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink" };
+      // The open node keeps its place among the others beside it.
+      const at = all.findIndex((t) => t.path === s.path);
+      if (at >= 0) all[at] = own;
+      else all.push(own);
+      for (const n of s.nodes) all.push({ path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink" });
+    });
+    // A page's window hides what its node holds.
+    return panel === "page" ? all.filter((t) => t.role !== "leaf") : all;
+  }, [steps, last, panel]);
+
+  useLayoutEffect(() => {
+    if (!box.current || !world.current || !canvas.current) return;
+    const made = new MapEngine(box.current, world.current, canvas.current, (p) => els.current.get(p), setAway);
+    engine.current = made;
+    onEngine?.(made);
+    return () => {
+      made.destroy();
+      engine.current = null;
+      onEngine?.(null);
+    };
+  }, [onEngine]);
+  const loading = levels[last]?.state === "loading";
+  const plain = steps[last]?.nodes.every((n) => n.face === undefined) ?? false;
+  useLayoutEffect(() => {
+    engine.current?.show({ twigs, panel, loading, mirror: lang === "ar", plain });
+  }, [twigs, panel, loading, lang, plain]);
+
+  // The arrow keys go to the nearest node on that side.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      const way = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, [number, number]>)[e.key];
+      const from = way && e.target instanceof Element ? e.target.closest<HTMLElement>(".nd-circle")?.closest<HTMLElement>("[data-path]")?.dataset.path : undefined;
+      if (!from) return;
+      const to = engine.current?.towards(from, ...way);
+      const next = to && els.current.get(to)?.querySelector<HTMLElement>(":scope > .nd-circle");
+      if (!next) return;
+      e.preventDefault();
+      next.focus();
+    };
+    el.addEventListener("keydown", onKey);
+    return () => el.removeEventListener("keydown", onKey);
+  }, []);
+
+  const grow = (path: string, on: boolean) => engine.current?.grow(path, on);
+
+  const twig = (path: string, node: MapNode, role: Role, depth: number, inner?: React.ReactNode) => (
+    <li
+      key={node.key}
+      data-path={path}
+      data-role={role}
+      ref={(el) => {
+        if (el) els.current.set(path, el);
+        else els.current.delete(path);
+      }}
+      className="nd-node"
+      aria-hidden={role === "dot" || undefined}
+    >
+      <Circle
+        node={node}
+        role={role}
+        root={depth === 0}
+        // Only the open node, what it holds and the way back are stops of the Tab key.
+        reach={role === "hub" || role === "leaf" || depth === last - 1}
+        onGrow={(on) => grow(path, on)}
+        onPress={() => {
+          if (role === "hub") return onAgain();
+          if (node.press) return node.press();
+          if (node.href) onOpen(node.href);
+        }}
+      />
+      {inner}
+    </li>
+  );
+
+  const branch = (i: number): React.ReactNode => {
+    const s = steps[i];
+    const { level } = s;
+    const next = steps[i + 1];
+    const role: Role = i === last ? "hub" : "past";
+    const empty = role === "hub" && !panel && level.state === "ready" && level.empty && !s.nodes.some((n) => !n.keep);
+    return twig(
+      s.path,
+      level.node,
+      role,
+      i,
+      <>
+        {role === "hub" && level.state === "loading" && <span className="sr-only">{tr("يُحمَّل…", "Loading…")}</span>}
+        {(empty || (role === "hub" && level.state === "error")) && (
+          <div className="nd-say" role={level.state === "error" ? "alert" : undefined}>
+            {level.state === "error" ? tr("تعذّر التحميل.", "It could not be loaded.") : level.empty}
+            {level.state === "error" && level.retry && (
+              <button type="button" onClick={level.retry}>
+                {tr("أعد المحاولة", "Try again")}
+              </button>
+            )}
+          </div>
+        )}
+        {s.nodes.length > 0 && !(role === "hub" && panel === "page") && (
+          <ul aria-label={level.node.label}>{s.nodes.map((n) => (next && n.key === next.level.node.key ? branch(i + 1) : twig(`${s.path}/${n.key}`, n, role === "hub" ? "leaf" : "dot", i + 1)))}</ul>
+        )}
+      </>,
+    );
+  };
+
+  return (
+    <div ref={box} className="nd-map" data-panel={panel ?? undefined}>
+      <canvas ref={canvas} aria-hidden="true" className="nd-arms" />
+      <nav aria-label={label}>
+        <div ref={world} className="nd-world">
+          <ul>{steps.length > 0 && branch(0)}</ul>
+        </div>
+      </nav>
+      {away && (
+        <button type="button" onClick={() => engine.current?.centre()} className="nd-centre">
+          {tr("أعدها إلى الوسط", "Back to the middle")}
+        </button>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function Circle({ node, role, root, reach, onGrow, onPress }: { node: MapNode; role: Role; root: boolean; reach: boolean; onGrow: (on: boolean) => void; onPress: () => void }) {
+  const big = role === "hub";
+  const face = node.look === "add" && node.face === undefined ? <Plus /> : (node.look === "todo" || node.look === "done") && node.checked !== undefined ? node.checked && <Check /> : node.face;
+  const inside = (
+    <>
+      <span className="nd-disc" data-photo={(node.photo && !big) || undefined} data-look={big ? undefined : node.look}>
+        {node.ring !== undefined && (
+          <svg aria-hidden="true" viewBox="0 0 100 100" className="nd-ring">
+            <circle cx="50" cy="50" r="46" />
+            {node.ring > 0 && <circle cx="50" cy="50" r="46" pathLength={100} strokeDasharray={`${Math.min(100, Math.round(node.ring * 100))} 100`} className="is-done" />}
+          </svg>
+        )}
+        {big ? (
+          <span className={cn("nd-hub", root && "is-root")}>
+            {root ? <span className="nd-hub-hello">{node.note}</span> : face !== undefined && face !== false && <span aria-hidden="true" className="nd-face num">{face}</span>}
+            <span dir="auto" className="nd-hub-name">
+              {node.label}
+            </span>
+          </span>
+        ) : (
+          face !== undefined &&
+          face !== false && (
+            <span aria-hidden="true" className="nd-face num">
+              {face}
+            </span>
+          )
+        )}
+        {node.alert && role !== "dot" && <i aria-hidden="true" className="nd-alert" />}
+      </span>
+      {!big && (
+        <span className="nd-words">
+          <span dir="auto" className="nd-name">
+            {node.label}
+          </span>
+          {node.note && role === "leaf" && (
+            <span dir="auto" className="nd-note">
+              {node.note}
+            </span>
+          )}
+          {!!node.more?.length && role === "leaf" && (
+            <span aria-hidden="true" className="nd-more">
+              {node.more.slice(0, 4).map((m) => (
+                <span key={m.label} data-bad={m.bad || undefined}>
+                  {m.label} <b className="num">{m.value}</b>
+                </span>
+              ))}
+            </span>
+          )}
+        </span>
+      )}
+      {!!node.badge && role !== "dot" && <span className="nd-badge num">{node.badge > 99 ? "99+" : node.badge}</span>}
+      {node.hint && <span className="sr-only">{node.hint}</span>}
+    </>
+  );
+  const shared = {
+    className: "nd-circle",
+    "data-node": node.key,
+    draggable: false,
+    tabIndex: reach ? undefined : -1,
+    onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && onGrow(true),
+    onPointerLeave: () => onGrow(false),
+    onFocus: (e: React.FocusEvent) => e.currentTarget.matches(":focus-visible") && onGrow(true),
+    onBlur: () => onGrow(false),
+  };
+  // An open node with an address stays the same link it was, so the keyboard's place is not lost.
+  if (node.href)
+    return (
+      <Link
+        {...shared}
+        href={node.href}
+        prefetch={false}
+        aria-current={big ? "page" : undefined}
+        aria-expanded={big || role === "past"}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          onPress();
+        }}
+      >
+        {inside}
+      </Link>
+    );
+  return (
+    <button {...shared} type="button" role={node.checked !== undefined ? "checkbox" : undefined} aria-checked={node.checked} aria-disabled={!node.press && !big ? true : undefined} onClick={onPress}>
+      {inside}
+    </button>
+  );
+}

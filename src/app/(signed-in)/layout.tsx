@@ -18,6 +18,7 @@ import { CelebrationsSwitch, LiveCelebrations } from "@/features/celebrations";
 import { AlertsInvite, AlertsSwitch, LiveAlerts, NotificationBell } from "@/features/notifications";
 import { ProfileDialog } from "@/features/profile";
 import { projectsApi } from "@/features/projects";
+import { NodesMap } from "@/features/nodes-map";
 import { MembershipButton } from "@/features/ratings";
 import { QuickSearch } from "@/features/search";
 import { registerProjectsLoader } from "@/shared/lib/managed-projects";
@@ -56,9 +57,14 @@ export default function SignedInLayout({ children }: { children: React.ReactNode
               <CelebrationsSwitch />
             </>
           }
+          invites={
+            <>
+              <InstallHint />
+              <AlertsInvite />
+            </>
+          }
+          nodesMap={(o) => <NodesMap {...o} />}
         >
-          <InstallHint />
-          <AlertsInvite />
           <Suspense>{children}</Suspense>
         </AppFrame>
       </RequireAuth>

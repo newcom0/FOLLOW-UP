@@ -100,7 +100,7 @@ test("the button in the top bar shows the three designs again, and changes to on
 
 for (const [who, name, url, title] of [
   ["the dashboard page opens at once", /هدى ناصر/, /\/dashboard$/, "لوحة التحكم"],
-  ["an employee, who has no dashboard page, stays on theirs", /سارة علي/, /:\d+\/$/, "المشاريع"],
+  ["an employee, who has no dashboard page, stays on theirs", /سارة علي/, /^https?:\/\/[^/]+\/$/, "المشاريع"],
 ] as const) {
   test(`pressing "Dashboard" on the planets map closes the map: ${who}`, async ({ page, isMobile }) => {
     test.skip(isMobile, "On a phone the switch is in the account menu.");

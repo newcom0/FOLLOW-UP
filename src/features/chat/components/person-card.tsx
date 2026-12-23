@@ -64,7 +64,7 @@ function PersonCard({
   const special = isSpecial(person);
 
   // Next to what was pressed: below it (above when there is no room), on its reading side, kept inside the window.
-  useLayoutEffect(() => {
+  const put = useCallback(() => {
     const r = from.getBoundingClientRect();
     const h = box.current?.offsetHeight ?? 320;
     const rtl = document.documentElement.dir === "rtl";
@@ -72,8 +72,11 @@ function PersonCard({
     const below = r.bottom + 8 + h <= window.innerHeight;
     const top = below ? r.bottom + 8 : Math.max(8, r.top - 8 - h);
     setPlace({ top, left });
-    box.current?.focus();
   }, [from]);
+  useLayoutEffect(() => {
+    put();
+    box.current?.focus();
+  }, [put]);
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
@@ -81,8 +84,14 @@ function PersonCard({
       if (!box.current?.contains(t) && !from.contains(t)) onClose(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose(true);
-    // The list scrolling moves the name away from the card: close it.
-    const onScroll = (e: Event) => !box.current?.contains(e.target as Node) && onClose(false);
+    // The list scrolling moves the name away from the card: close it. Not in its first moment: a chat still sliding to
+    // its newest message would close it as it opens, so the card goes with the name.
+    const openedAt = performance.now();
+    const onScroll = (e: Event) => {
+      if (box.current?.contains(e.target as Node)) return;
+      if (e.type === "scroll" && performance.now() - openedAt < 700) put();
+      else onClose(false);
+    };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
@@ -93,7 +102,7 @@ function PersonCard({
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onScroll);
     };
-  }, [from, onClose]);
+  }, [from, onClose, put]);
 
   return createPortal(
     <div

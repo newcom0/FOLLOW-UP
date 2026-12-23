@@ -4,6 +4,7 @@ export { emptyBoxProps, Field, Input, Textarea, Select, useShowFirstError } from
 export { OptionalDateField } from "./optional-date";
 export { PasswordInput } from "./password-input";
 export { Dialog } from "./dialog";
+export { DialogAnchorContext, placeBeside, type DialogAnchor } from "./dialog-anchor";
 export { ToastProvider } from "./toast";
 export { useToast } from "./use-toast";
 export { CopyText } from "./copy-text";
@@ -30,7 +31,7 @@ export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
 export { GalaxyBackdrop, GalaxySky, type GalaxyItem } from "./galaxy/galaxy-sky";
 export { pickMoon, useGalaxyMoons, useMoonPick, useMoons, useMoonsHomeless, type GalaxyMoon, type MoonSpot, type GalaxyMoons, type MoonCard, type MoonLook, type MoonTone } from "./galaxy/moons";
-export { NodesMark, NodeSpace, type SpaceNode } from "./nodes";
+export { MapContext, MapWindow, NearNode, NodeMap, NodesMark, type MapApi, type MapEngine, type MapLevel, type MapNode, type MapPanel } from "./nodes";
 export { TunnelSky } from "./galaxy/tunnel-sky";
 export { PageDisc, PageIcon, useGalaxyFlat } from "./galaxy/flat";
 export { PAGE_SIZE, usePaged } from "./use-paged";
