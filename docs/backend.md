@@ -63,6 +63,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 21 December 2026:** a new job `viewer` («موظف», view only); `employee` is now called «مطوّر» (Developer) | a database change (`users.role` enum gets `viewer`); he sees what a `pm` sees, every change but chat answers 403 `VIEW_ONLY` | 2.1 |
 | **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
+| **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
 | **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
@@ -596,6 +597,15 @@ keeps sending them for that, with `deleted_at`). From then on: not in `GET /admi
 accounts, can't sign in, can't be changed or restarted (404), and the email is **free** for a new account (the
 "email is used" check skips deleted accounts). Log `user_deleted` on the person. 403 for anyone else, 404 when it
 doesn't exist or is already deleted.
+
+**A deleted account is nobody's member** (23 December 2026, TSK-1240): leave it out of **every** `member_ids` the server
+sends (projects, project chats, groups, servers and their private channels, broadcast channels and their `admin_ids`),
+out of `GET /servers/:id/members` and `GET /chats/:key/reads`, and out of every `member_count`. **Delete no row**: filter when
+reading (`JOIN users u … AND u.deleted_at IS NULL`), so all the person's data stays in the database. Nobody can mention
+them, and they get no notification. A **private chat** keeps both people, so its history can still be read under their
+name. A group whose manager (`created_by`) was deleted is managed by its next member, as when a manager leaves. The site
+already hides them on its side (`withoutDeleted` in `src/features/chat/rules.ts`), so this can come later; the counts
+in Explore and the group's manager need the server.
 | `GET /teams`, `POST /admin/teams`, `PATCH /admin/teams/:id` | read: signed in; make and change: `admin`, `ceo`, `monitor` | `Team` |
 | `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/health` | `admin` | `Settings` / `DataHealth` |
 | `GET /audit` `?action&actor_id&from&to` | `ceo`, `admin` | `AuditEntry[]` |

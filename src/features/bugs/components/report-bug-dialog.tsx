@@ -177,7 +177,7 @@ export function ReportBugDialog({
                 <Select id="bug-assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
                   <option value="">{tr("لاحقاً", "Later")}</option>
                   {people
-                    .filter((u) => project.member_ids.includes(u.id))
+                    .filter((u) => !u.deleted_at && project.member_ids.includes(u.id))
                     .map((u) => (
                       <option key={u.id} value={u.id}>
                         {nameOf(u)}

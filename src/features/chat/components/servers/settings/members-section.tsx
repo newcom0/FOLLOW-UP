@@ -34,7 +34,7 @@ export function MembersSection({ server, me, people, onChanged }: { server: Serv
   const rows = (load.data ?? [])
     .flatMap((m) => {
       const u = people.get(m.user_id);
-      return u ? [{ m, u }] : [];
+      return u && !u.deleted_at ? [{ m, u }] : [];
     })
     .filter(({ u }) => matches(search, u.name, u.name_en, u.title))
     .sort((a, b) => Number(b.u.id === server.owner_id) - Number(a.u.id === server.owner_id) || nameOf(a.u).localeCompare(nameOf(b.u), lang));
