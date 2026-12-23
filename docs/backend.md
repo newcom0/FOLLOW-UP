@@ -582,33 +582,6 @@ Every change updates the task's `updated_at`.
 | `POST /reviews`, `PATCH /reviews/:id`, `POST /reviews/:id/finalize` | the direct manager (section 13) | `Review` |
 | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` | `admin` (the `monitor`: list, add, and `{ active }` or `{ role }` only, see below) | `AdminUser[]` / `User` (section 14) |
 | `DELETE /admin/users/:id` | whoever may stop the account (`admin`, `ceo`; the `monitor` for the jobs she may stop), never their own | `{ success: true, data: null }` |
-
-**Changing a member's job from a team's page** (21 December 2026, Yasser: the CEO and the monitor open a team, choose a
-member and make them team leader, department manager…, never CEO). The site sends `PATCH /admin/users/:id` with
-`{ "role": "lead" }` and nothing else. The CEO and the admin may already do this. **New for the `monitor`:**
-- She may send `{ role }` alone (with any other field: **403**, as today), and only `pm`, `monitor`, `lead` or
-  `employee`: `ceo` or `admin` → **403** `FORBIDDEN`.
-- Not on the CEO's or a system admin's account (**403**), and not on her own (**409**, as for anyone).
-- The usual guards stay: a PM who still manages unfinished projects keeps the job (**409**); the change goes in the
-  audit log with the old and new job, like any job change.
-- A changed job drops a `custom_role` whose base is another job (as the backend already does).
-
-**Deleting an account** (the monitor, 15 December 2026: "able to delete users"): only a **stopped** account (`active:
-false`; an active one → 422 "Stop the account first"), so a delete is always a second step. Keep the row and set
-`deleted_at`: the person's name must still show on their old tasks, comments, messages and the audit log (`GET /users`
-keeps sending them for that, with `deleted_at`). From then on: not in `GET /admin/users` nor in the counts of stopped
-accounts, can't sign in, can't be changed or restarted (404), and the email is **free** for a new account (the
-"email is used" check skips deleted accounts). Log `user_deleted` on the person. 403 for anyone else, 404 when it
-doesn't exist or is already deleted.
-
-**A deleted account is nobody's member** (23 December 2026, TSK-1240): leave it out of **every** `member_ids` the server
-sends (projects, project chats, groups, servers and their private channels, broadcast channels and their `admin_ids`),
-out of `GET /servers/:id/members` and `GET /chats/:key/reads`, and out of every `member_count`. **Delete no row**: filter when
-reading (`JOIN users u … AND u.deleted_at IS NULL`), so all the person's data stays in the database. Nobody can mention
-them, and they get no notification. A **private chat** keeps both people, so its history can still be read under their
-name. A group whose manager (`created_by`) was deleted is managed by its next member, as when a manager leaves. The site
-already hides them on its side (`withoutDeleted` in `src/features/chat/rules.ts`), so this can come later; the counts
-in Explore and the group's manager need the server.
 | `GET /teams`, `POST /admin/teams`, `PATCH /admin/teams/:id` | read: signed in; make and change: `admin`, `ceo`, `monitor` | `Team` |
 | `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/health` | `admin` | `Settings` / `DataHealth` |
 | `GET /audit` `?action&actor_id&from&to` | `ceo`, `admin` | `AuditEntry[]` |
@@ -647,6 +620,33 @@ in Explore and the group's manager need the server.
 | `POST /chats/direct` `{user_id}` | signed in | `Conversation`: the existing private chat with that person, or a new one |
 | `GET /messages/:id/attachments`, `POST /messages/:id/attachments` | members see; only its writer adds (section 11) | |
 | `GET /notes/:id/attachments`, `POST /notes/:id/attachments` | a monitoring note or a request: who sees the note sees its files; its writer adds, and on a request the monitoring officer or the CEO (section 8, *Files on notes*) | |
+
+**Changing a member's job from a team's page** (21 December 2026, Yasser: the CEO and the monitor open a team, choose a
+member and make them team leader, department manager…, never CEO). The site sends `PATCH /admin/users/:id` with
+`{ "role": "lead" }` and nothing else. The CEO and the admin may already do this. **New for the `monitor`:**
+- She may send `{ role }` alone (with any other field: **403**, as today), and only `pm`, `monitor`, `lead` or
+  `employee`: `ceo` or `admin` → **403** `FORBIDDEN`.
+- Not on the CEO's or a system admin's account (**403**), and not on her own (**409**, as for anyone).
+- The usual guards stay: a PM who still manages unfinished projects keeps the job (**409**); the change goes in the
+  audit log with the old and new job, like any job change.
+- A changed job drops a `custom_role` whose base is another job (as the backend already does).
+
+**Deleting an account** (the monitor, 15 December 2026: "able to delete users"): only a **stopped** account (`active:
+false`; an active one → 422 "Stop the account first"), so a delete is always a second step. Keep the row and set
+`deleted_at`: the person's name must still show on their old tasks, comments, messages and the audit log (`GET /users`
+keeps sending them for that, with `deleted_at`). From then on: not in `GET /admin/users` nor in the counts of stopped
+accounts, can't sign in, can't be changed or restarted (404), and the email is **free** for a new account (the
+"email is used" check skips deleted accounts). Log `user_deleted` on the person. 403 for anyone else, 404 when it
+doesn't exist or is already deleted.
+
+**A deleted account is nobody's member** (23 December 2026, TSK-1240): leave it out of **every** `member_ids` the server
+sends (projects, project chats, groups, servers and their private channels, broadcast channels and their `admin_ids`),
+out of `GET /servers/:id/members` and `GET /chats/:key/reads`, and out of every `member_count`. **Delete no row**: filter when
+reading (`JOIN users u … AND u.deleted_at IS NULL`), so all the person's data stays in the database. Nobody can mention
+them, and they get no notification. A **private chat** keeps both people, so its history can still be read under their
+name. A group whose manager (`created_by`) was deleted is managed by its next member, as when a manager leaves. The site
+already hides them on its side (`withoutDeleted` in `src/features/chat/rules.ts`), so this can come later; the counts
+in Explore and the group's manager need the server.
 
 **Counts:** a task is *late* when it has a `due` day before today and is not in a `done` status
 (`src/features/projects/counts.ts` `lateDays`). `planned_ratio` = days gone / sprint length, between 0 and 1 (`plannedRatio`).
