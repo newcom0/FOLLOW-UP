@@ -12,6 +12,7 @@ import { USE_MOCK } from "@/shared/lib/config";
 import { setLang, useFmt } from "@/shared/lib/i18n";
 import { isSpecialPalette, PALETTES, setPalette, usePalette } from "@/shared/lib/theme";
 import { isSpecial } from "@/shared/lib/special";
+import { useDesign } from "@/shared/lib/design";
 import { DesignSwitch } from "./design-switch";
 import { ThemeDialog } from "./theme-dialog";
 import { cn } from "@/shared/lib/utils";
@@ -112,6 +113,8 @@ export function AccountMenu({
 }) {
   const { tr, lang } = useFmt();
   const paletteKey = usePalette();
+  // The Nodes design has a light page and colours of its own: the themes are for the other two.
+  const themed = useDesign() !== "nodes";
   // A special member's theme stays only while the person is one (it may have been chosen by someone else in this browser).
   useEffect(() => {
     if (isSpecialPalette(paletteKey) && !isSpecial(user)) setPalette("wine");
@@ -271,7 +274,7 @@ export function AccountMenu({
           {/* Quick settings: two small switches, not rows. */}
           <div className="flex flex-col gap-2 px-4 py-3">
             {/* Appearance: a button into the themes (the client, 7 December 2026), showing the one in use. */}
-            <button
+            {themed && <button
               type="button"
               role="menuitem"
               tabIndex={-1}
@@ -293,7 +296,7 @@ export function AccountMenu({
                 </span>
                 <ChevronLeft size={15} aria-hidden="true" className="text-muted ltr:rotate-180" />
               </span>
-            </button>
+            </button>}
             <div className={settingRow}>
               <span id={langId} className="flex items-center gap-2 text-[13px] text-muted">
                 <Languages size={14} aria-hidden="true" />

@@ -3,6 +3,7 @@
 import "@fontsource-variable/readex-pro"; // the font (board D), served from our own files, Arabic and Latin
 import "./styles.css";
 import "./planets.css";
+import "./nodes.css";
 import type { Metadata, Viewport } from "next";
 import { BOOT_SCRIPT } from "@/shared/lib/boot";
 import { BRAND } from "@/shared/lib/brand";

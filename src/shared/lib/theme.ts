@@ -176,6 +176,26 @@ function readTheme(): Theme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
+/**
+ * The night and the person's theme on the page (true), or off it (false): the Nodes design has a light page of its own
+ * (shared/lib/design.tsx). The saved choice stays, so it is back with the other two designs.
+ */
+export function wearNight(on: boolean) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", on);
+  let palette: string | null = null;
+  let tint: string | null = null;
+  try {
+    palette = localStorage.getItem(PALETTE_KEY);
+    tint = localStorage.getItem(TINT_KEY);
+  } catch {}
+  if (on && palette && palette !== "wine" && PALETTES.some((x) => x.key === palette)) root.dataset.theme = palette;
+  else delete root.dataset.theme;
+  if (on && tint && tint !== "own" && TINTS.some((x) => x.key === tint)) root.dataset.tint = tint;
+  else delete root.dataset.tint;
+  listeners.forEach((l) => l());
+}
+
 function readPalette(): Palette {
   const p = document.documentElement.dataset.theme;
   if (p && OLD_PALETTES[p]) return OLD_PALETTES[p];

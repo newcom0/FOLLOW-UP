@@ -50,6 +50,7 @@ export function AnnouncementsPage() {
               label: a.title,
               href: `/announcements/${a.id}`,
               tone: a.important ? 1 : 4,
+              weight: (a.important ? 0.6 : 0.25) + (a.seen ? 0 : 0.4),
               note,
               card: {
                 kicker: tr("إعلان", "Announcement"),

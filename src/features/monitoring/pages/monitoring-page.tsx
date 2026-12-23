@@ -126,8 +126,8 @@ export function MonitoringPage() {
         </Button>
       </div>
 
-      {/* Quick ways to start: the report builder, then one per kind. */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Quick ways to start: the report builder, then one per kind (circles in the Nodes design, app/nodes.css). */}
+      <div className="start-row grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/monitoring/report" className="flex items-center gap-3 rounded-xl border border-accent bg-accent-soft p-4 text-start hover:bg-card">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
             <Calculator size={19} aria-hidden="true" />

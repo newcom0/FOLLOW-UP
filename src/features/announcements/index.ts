@@ -4,5 +4,5 @@ import { AnnouncementsPage as AnnouncementsPageBoard } from "./pages/announcemen
 export { announcementsApi, type AnnouncementsApi } from "./api";
 export { canPostAnnouncements } from "./rules";
 export { AnnouncementPage } from "./pages/announcement-page";
-export const AnnouncementsPage = /*#__PURE__*/ byDesign(AnnouncementsPageBoard, () => import("./planets/announcements-page").then((m) => m.AnnouncementsPage));
+export const AnnouncementsPage = /*#__PURE__*/ byDesign(AnnouncementsPageBoard, () => import("./planets/announcements-page").then((m) => m.AnnouncementsPage), { nodes: "planets" });
 export type * from "./types";

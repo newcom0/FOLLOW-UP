@@ -11,6 +11,6 @@ export { RatingDialog, type RatingTarget } from "./components/rating-dialog";
 export { RatingsPanel } from "./components/ratings-panel";
 export { TeamsToRate } from "./components/teams-to-rate";
 export { TeamPage } from "./pages/team-page";
-export const TeamsPage = /*#__PURE__*/ byDesign(TeamsPageBoard, () => import("./planets/teams-page").then((m) => m.TeamsPage));
+export const TeamsPage = /*#__PURE__*/ byDesign(TeamsPageBoard, () => import("./planets/teams-page").then((m) => m.TeamsPage), { nodes: "planets" });
 export const RatingsPage = /*#__PURE__*/ byDesign(RatingsPageBoard, () => import("./planets/ratings-page").then((m) => m.RatingsPage));
 export type * from "./types";

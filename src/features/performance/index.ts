@@ -5,6 +5,6 @@ export { performanceApi, type PerformanceApi } from "./api";
 export { doneAt, personPerf, presetPeriods } from "./metrics";
 export { PeriodPicker } from "./components/period-picker";
 export { CriteriaPage } from "./pages/criteria-page";
-export const PerformancePage = /*#__PURE__*/ byDesign(PerformancePageBoard, () => import("./planets/performance-page").then((m) => m.PerformancePage));
+export const PerformancePage = /*#__PURE__*/ byDesign(PerformancePageBoard, () => import("./planets/performance-page").then((m) => m.PerformancePage), { nodes: "planets" });
 export { PersonPage } from "./pages/person-page";
 export type * from "./types";

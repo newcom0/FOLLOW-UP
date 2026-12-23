@@ -114,6 +114,7 @@ function MyTasks({ tasks, projects }: { tasks: Task[]; projects: ProjectSummary[
               label: t.title,
               href: `/tasks/${t.id}`,
               tone: GROUP_TONE[g],
+              weight: { late: 1, soon: 0.8, later: 0.45, none: 0.35, done: 0.2 }[g],
               note,
               card: {
                 kicker: t.code,

@@ -16,6 +16,8 @@ export interface GalaxyMoon {
   tone?: number;
   /** A small count beside the name (new messages). */
   badge?: number;
+  /** How much it matters beside the others (0–1): the Nodes design draws it that much bigger. */
+  weight?: number;
   /** The one open now: a ring round it. */
   active?: boolean;
   /** A short line under the name (its state and progress, "2 days late"...). */

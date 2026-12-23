@@ -38,6 +38,8 @@ export function projectMoons(list: ProjectSummary[], people: User[], f: Fmt, tod
       label: name,
       href: `/projects/${p.id}`,
       tone: Math.max(0, states.indexOf(p.state)),
+      // Bigger with its work, and bigger still when something in it is late or stopped.
+      weight: Math.min(1, 0.3 + Math.min(p.tasks_total, 40) / 80 + (p.tasks_late + p.tasks_blocked > 0 ? 0.25 : 0)),
       note,
       card: {
         kicker: p.trial ? `${p.code} · ${f.tr("تجريبي", "Trial")}` : p.code,

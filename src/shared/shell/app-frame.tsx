@@ -18,17 +18,18 @@ export interface FrameProps {
   switches?: React.ReactNode;
   /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
   badge?: React.ReactNode;
-  /** The galaxy map is open (the same map in both designs). */
+  /** The galaxy map is open (Nodes: its home, where every page is a node). */
   map: boolean;
   setMap: (open: boolean) => void;
 }
 
-// Downloaded only by people who chose the planets.
+// Each downloaded only by people who chose it.
 const PlanetsFrame = lazy(() => import("./planets-frame").then((m) => ({ default: m.PlanetsFrame })));
+const NodesFrame = lazy(() => import("./nodes-frame").then((m) => ({ default: m.NodesFrame })));
 
 /**
- * The frame around every signed-in page, in the design the person chose (shared/lib/design.tsx): the dashboard or the
- * planets. Here is what both have: the galaxy map that opens after signing in, the welcome splash (unless the CEO
+ * The frame around every signed-in page, in the design the person chose (shared/lib/design.tsx): the dashboard, the
+ * planets or Nodes. Here is what they have in common: the galaxy map that opens after signing in, the welcome splash (unless the CEO
  * switched it off), a "skip to content" link for keyboards, and the one-time question which design to use.
  * `search` and `actions` (the notifications bell) are for the top, `profile` is the account menu's profile window and
  * `switches` more switches for it. `app/` passes them in, so this shared frame never imports a feature.
@@ -49,16 +50,18 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap">) {
     setAt(path);
     setMapState(false);
   }
-  // So does changing to the dashboard: the map looks the same in both designs, so with it open nothing seemed to happen.
+  // So does changing to the dashboard: the map looks the same as the planets', so with it open nothing seemed to happen.
+  // Changing to Nodes opens on its home: it is what the design is.
   const [drawn, setDrawn] = useState(design);
   if (drawn !== design) {
     setDrawn(design);
-    if (design === "dashboard") setMapState(false);
+    if (design !== "planets") setMapState(design === "nodes");
   }
-  const splash = featureOn(live, "welcome", user.role);
+  // Nodes says hello in its big circle instead of the splash.
+  const splash = featureOn(live, "welcome", user.role) && design !== "nodes";
   const [splashGone, setSplashGone] = useState(false);
   const onSplashGone = useCallback(() => setSplashGone(true), []);
-  const Frame = design === "planets" ? PlanetsFrame : DashboardFrame;
+  const Frame = design === "planets" ? PlanetsFrame : design === "nodes" ? NodesFrame : DashboardFrame;
 
   return (
     <div className="flex min-h-dvh flex-col print:p-0">

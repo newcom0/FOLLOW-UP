@@ -1,8 +1,8 @@
-import { LayoutDashboard, Orbit } from "lucide-react";
+import { LayoutDashboard, Orbit, Waypoints } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { navFor } from "@/shared/lib/access";
-import { setDesign, useDesign, type Design } from "@/shared/lib/design";
+import { DESIGN_KEYS, setDesign, useDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
@@ -23,40 +23,58 @@ export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; 
     aboutEn: "A side menu that stays in place, and clear pages with lists and numbers.",
     icon: LayoutDashboard,
   },
+  // The same word in both languages: Yasser's name for it.
+  nodes: {
+    ar: "Nodes",
+    en: "Nodes",
+    aboutAr: "دائرة كبيرة تخرج منها الصفحات، وكل صفحة تخرج منها محتوياتها.",
+    aboutEn: "The pages shoot out of one big circle, and what is inside a page out of another.",
+    icon: Waypoints,
+  },
 };
 
 /**
- * The button in the top bar that changes to the other design (Yasser, 22 December 2026). It names the design it takes
- * you to. "Dashboard" also opens the dashboard page at once, from the map or any page (Yasser, 22 December 2026);
- * someone without that page (an employee) stays on theirs. On a phone the bar has no room for this button: the account
- * menu's switch, which keeps the page you are on, is there on every screen.
+ * The three designs in the top bar, as round buttons with the one in use filled (Yasser, 22 December 2026; Nodes
+ * since 23 December). "Dashboard" also opens the dashboard page at once, from the map or any page (22 December);
+ * someone without that page (an employee) stays on theirs. Nodes opens on its home. On a phone the bar
+ * has no room for them: the account menu's switch, which keeps the page you are on, is there on every screen.
  */
 export function DesignButton() {
   const { tr } = useFmt();
   const user = useUser();
-  const other: Design = useDesign() === "planets" ? "dashboard" : "planets";
-  const { ar, en, icon: Icon } = DESIGNS[other];
+  const design = useDesign();
   const router = useRouter();
   const live = useSiteLive();
-  const home = other === "dashboard" && !hiddenNavKeys(live, user).includes("dashboard") ? navFor(user.role).find((n) => n.key === "dashboard")?.href : undefined;
+  const home = design !== "dashboard" && !hiddenNavKeys(live, user).includes("dashboard") ? navFor(user.role).find((n) => n.key === "dashboard")?.href : undefined;
   // Downloaded before the press, so it opens at once.
   useEffect(() => {
     if (home) router.prefetch(home);
   }, [home, router]);
   return (
-    <button
-      type="button"
-      onClick={() => {
-        setDesign(user.id, other);
-        if (home) router.push(home);
-      }}
-      title={tr(`غيّر التصميم إلى ${ar}`, `Change the design to ${en}`)}
-      className="hidden h-10 shrink-0 items-center gap-2 rounded-full border border-line px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors hover:border-accent hover:text-accent-ink md:inline-flex"
-    >
-      <Icon size={16} aria-hidden="true" />
-      <span className="sr-only">{tr("غيّر التصميم إلى ", "Change the design to ")}</span>
-      <span className="max-lg:sr-only">{tr(ar, en)}</span>
-    </button>
+    <div role="group" aria-label={tr("التصميم", "Design")} className="design-dots">
+      {DESIGN_KEYS.map((key) => {
+        const { ar, en, icon: Icon } = DESIGNS[key];
+        const on = key === design;
+        const name = on ? tr(`التصميم الآن: ${ar}`, `The design now: ${en}`) : tr(`غيّر التصميم إلى ${ar}`, `Change the design to ${en}`);
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={on}
+            aria-label={name}
+            title={name}
+            onClick={() => {
+              if (on) return;
+              setDesign(user.id, key);
+              if (key === "dashboard" && home) router.push(home);
+            }}
+          >
+            <Icon size={16} aria-hidden="true" />
+            <span aria-hidden="true">{tr(ar, en)}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -69,10 +87,10 @@ export function DesignSwitch() {
     <MenuSwitch
       icon={<Orbit size={14} aria-hidden="true" />}
       label={tr("التصميم", "Design")}
-      options={(["planets", "dashboard"] as const).map((key) => ({
+      options={DESIGN_KEYS.map((key) => ({
         key,
         on: design === key,
-        label: key === "dashboard" ? tr("اللوحة", "Dashboard") : tr(DESIGNS[key].ar, DESIGNS[key].en),
+        label: key === "dashboard" ? tr("اللوحة", "Dashboard")  : tr(DESIGNS[key].ar, DESIGNS[key].en),
         onPick: () => setDesign(user.id, key),
       }))}
     />

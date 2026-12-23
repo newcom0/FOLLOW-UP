@@ -1,5 +1,5 @@
 import { Settings2 } from "lucide-react";
-import { setDesign, useChosenDesign, type Design } from "@/shared/lib/design";
+import { DESIGN_KEYS, setDesign, useChosenDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { Dialog } from "@/shared/ui";
@@ -16,12 +16,12 @@ export function DesignChoice({ ready }: { ready: boolean }) {
   const chosen = useChosenDesign();
   const pick = (d: Design) => setDesign(user.id, d);
   return (
-    <Dialog open={ready && chosen === null} onClose={() => pick("dashboard")} title={tr("كيف تحب أن ترى المنصة؟", "How would you like to see the platform?")} className="max-w-2xl">
+    <Dialog open={ready && chosen === null} onClose={() => pick("dashboard")} title={tr("كيف تحب أن ترى المنصة؟", "How would you like to see the platform?")} className="max-w-4xl">
       <div className="flex flex-col gap-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(["planets", "dashboard"] as const).map((key) => (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {DESIGN_KEYS.map((key) => (
             <button key={key} type="button" onClick={() => pick(key)} className="design-card">
-              {key === "planets" ? <PlanetsPicture /> : <DashboardPicture />}
+              {key === "planets" ? <PlanetsPicture /> : key === "nodes" ? <NodesPicture /> : <DashboardPicture />}
               <span className="flex flex-col gap-1 px-1 pb-1">
                 <span className="font-semibold">{tr(DESIGNS[key].ar, DESIGNS[key].en)}</span>
                 <span className="text-[13px] leading-relaxed text-muted">{tr(DESIGNS[key].aboutAr, DESIGNS[key].aboutEn)}</span>
@@ -61,6 +61,26 @@ function PlanetsPicture() {
         <circle key={tone} cx={x} cy={y} r={r} style={{ fill: `var(--gx-planet-${tone})` }} />
       ))}
       <circle cx="120" cy="66" r="19" className="dp-sun" />
+    </svg>
+  );
+}
+
+/** The big circle and its nodes, in the ring (Nodes' own colours, whatever the theme now). */
+const NODE_ARMS = [46, 34, 48, 30, 45, 38, 47, 33, 44, 36].map((far, i) => {
+  const turn = (i / 10) * Math.PI * 2 - Math.PI / 2.3;
+  return { x: +(120 + Math.cos(turn) * far).toFixed(1), y: +(66 + Math.sin(turn) * far).toFixed(1), r: i % 3 ? 4.2 : 5.4 };
+});
+function NodesPicture() {
+  return (
+    <svg viewBox="0 0 240 132" aria-hidden="true" className="design-picture" style={{ background: "#f5f5f5" }} fill="#211d1e" stroke="#211d1e">
+      <circle cx="120" cy="66" r="60" fill="none" strokeWidth="1.3" />
+      {NODE_ARMS.map((n) => (
+        <g key={`${n.x}-${n.y}`}>
+          <line x1="120" y1="66" x2={n.x} y2={n.y} strokeWidth="1.8" />
+          <circle cx={n.x} cy={n.y} r={n.r} stroke="none" />
+        </g>
+      ))}
+      <circle cx="120" cy="66" r="17" stroke="none" />
     </svg>
   );
 }

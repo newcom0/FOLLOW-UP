@@ -8,7 +8,7 @@ export const THEME_KEY = "p3.theme";
 export const PALETTE_KEY = "p3.palette";
 /** The colour a full look wears (shared/lib/theme.ts TINTS); none = the look's own. */
 export const TINT_KEY = "p3.tint";
-/** Each person's design, after this their id: "planets" or "dashboard" (shared/lib/design.tsx). */
+/** Each person's design, after this their id: "planets", "dashboard" or "nodes" (shared/lib/design.tsx). */
 export const DESIGN_KEY = "p3.design.";
 /** The signed-in person (shared/lib/session.ts). */
 export const SESSION_KEY = "p3.session";
@@ -47,9 +47,14 @@ export const BOOT_SCRIPT = `(function () {
     if (ti && /^(orchid|amber|crimson|sky|sand|sea|pink)$/.test(ti)) d.setAttribute("data-tint", ti);
     var p = location.pathname;
     var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
-    // The planets design (app/planets.css), when this person chose it.
+    // The planets (app/planets.css) or Nodes (app/nodes.css), when this person chose it. Nodes is
+    // a light page with colours of its own.
     if (signedIn) {
-      try { if (localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id) === "planets") d.setAttribute("data-design", "planets"); } catch (e) {}
+      try {
+        var de = localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id);
+        if (de === "planets" || de === "nodes") d.setAttribute("data-design", de);
+        if (de === "nodes") { d.classList.remove("dark"); d.removeAttribute("data-theme"); d.removeAttribute("data-tint"); }
+      } catch (e) {}
     }
     // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same
     // address RequireAuth would send to, only about 1.3 MB sooner).

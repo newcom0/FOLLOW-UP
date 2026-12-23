@@ -16,6 +16,6 @@ export { OverwatchButton } from "./components/overwatch-button";
 export { ProjectVideoMoon } from "./components/project-video";
 export { canCloseSprint, currentSprint, isClosed, moveTargets, sprintNumbers, type SprintNumbers } from "./sprints";
 export { ProjectSettingsPage } from "./pages/project-settings-page";
-export const ProjectsPage = /*#__PURE__*/ byDesign(ProjectsPageBoard, () => import("./planets/projects-page").then((m) => m.ProjectsPage));
+export const ProjectsPage = /*#__PURE__*/ byDesign(ProjectsPageBoard, () => import("./planets/projects-page").then((m) => m.ProjectsPage), { nodes: "planets" });
 export { TemplatesPage } from "./pages/templates-page";
 export type * from "./types";

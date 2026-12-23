@@ -90,6 +90,12 @@ const ICON: Record<string, LucideIcon> = {
   advanced: SlidersHorizontal,
 };
 
+/** The icon of what a page is for, alone (the Nodes design). */
+export function PageIcon({ k }: { k: string }) {
+  const Icon = ICON[k];
+  return Icon ? <Icon aria-hidden="true" strokeWidth={1.75} /> : null;
+}
+
 /** The colour a page's planet wears (the same one in 2D): its look's tone, else its place in the menu. */
 export const toneOf = (key: string, index: number) => (LOOK[key]?.tone ?? index) % 6;
 

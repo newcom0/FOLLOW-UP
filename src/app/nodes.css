@@ -1,0 +1,900 @@
+/* ── Nodes: the third design (Yasser, 23 December 2026: "very very simple, all circles, white-ish background… very
+   dynamic circles in a whitish space", then dribbble.com/shots/2234864 "make it like this… rename it to Nodes") ──────
+   Black circles on a whitish page: one big, and small ones that shoot out of it on sticky arms, in a ring.
+   shared/ui/nodes places, moves and draws them, shared/shell/nodes-frame.tsx is the page's frame. All of it is under
+   html[data-design="nodes"], so the other two designs never see it. It is always light, in the reference's own two
+   colours (#f5f5f5 and #211d1e); red only says "late". Every text pair is at least 4.5:1. */
+html[data-design="nodes"] {
+  color-scheme: light;
+  --bg: #f5f5f5;
+  --card: #ffffff;
+  --card-2: #fafafa;
+  --chip: #e9e8e8;
+  --text: #211d1e;
+  --muted: #595556;
+  --faint: #696566;
+  --line: #e1e0e0;
+  --line-strong: #a5a4a4;
+  --accent: #211d1e;
+  --accent-hover: #3a3536;
+  --accent-soft: #e6e5e5;
+  --accent-ink: #211d1e;
+  --on-accent: #ffffff;
+  --st-progress: #e2e1e1;
+  --st-progress-ink: #211d1e;
+  --shadow: 0 10px 30px -22px rgb(33 29 30 / 0.35);
+  --gx-bg: #f5f5f5;
+  --brand-a: #211d1e;
+  --brand-b: #595556;
+  --brand-c: #a5a4a4;
+  --scene-glow-1: 33 29 30;
+  --scene-glow-2: 165 164 164;
+  --scene-glow-3: 137 136 136;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-2xl: 30px;
+  --radius-3xl: 34px;
+  background: var(--bg);
+}
+
+/* ── The space: the hub in the middle, the nodes round it ── */
+.nd-space {
+  position: relative;
+  inline-size: 100%;
+  min-height: 24rem;
+}
+.nd-space.is-home {
+  min-height: calc(100dvh - 5.4rem);
+}
+.nd-space.is-page {
+  min-height: max(27rem, calc(100dvh - 15rem));
+}
+.nd-space.is-band {
+  min-height: 25rem;
+  margin-block-start: 1.5rem;
+}
+/* The list is as big as the space (its nodes are placed by hand, so it would have no size of its own). */
+.nd-space > nav {
+  position: absolute;
+  inset: 0;
+}
+/* The arms, the first dots and the ring. */
+.nd-arms {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--text);
+  pointer-events: none;
+}
+.nd-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  width: calc(var(--hub, 60px) * 2);
+  height: calc(var(--hub, 60px) * 2);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: calc(var(--hub, 60px) * 0.2);
+  border-radius: 50%;
+  text-align: center;
+  color: #fff;
+  background: var(--text);
+  transform: translate(-50%, -50%);
+}
+.nd-hub svg {
+  inline-size: calc(var(--hub, 60px) * 0.42);
+  block-size: calc(var(--hub, 60px) * 0.42);
+}
+.nd-hub-hello {
+  font-size: clamp(11.5px, calc(var(--hub, 60px) * 0.18), 14px);
+  opacity: 0.8;
+}
+.nd-hub-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-inline-size: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(13px, calc(var(--hub, 60px) * 0.23), 17px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.nd-hub-hello + .nd-hub-name {
+  font-size: clamp(17px, calc(var(--hub, 60px) * 0.36), 30px);
+}
+/* A node stands at the hub's middle and is moved from there (node-space.tsx): the same in both directions. */
+.nd-node {
+  --g: 0.3;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.nd-node[data-big] {
+  z-index: 3;
+}
+.nd-node[data-held] {
+  z-index: 4;
+}
+.nd-node a {
+  position: absolute;
+  left: calc(var(--r, 28px) * -1);
+  top: calc(var(--r, 28px) * -1);
+  display: block;
+  width: calc(var(--r, 28px) * 2);
+  height: calc(var(--r, 28px) * 2);
+  border-radius: 50%;
+  color: inherit;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.nd-node[data-held] a {
+  cursor: grabbing;
+}
+.nd-disc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--text);
+  transform: scale(var(--g));
+}
+/* A finger never misses a small one. */
+.nd-disc::before {
+  position: absolute;
+  inset: min(0px, calc(var(--r, 28px) - 24px));
+  border-radius: 50%;
+  content: "";
+}
+.nd-face {
+  display: grid;
+  place-items: center;
+  font-size: clamp(12px, calc(var(--r, 28px) * 0.46), 18px);
+  font-weight: 650;
+  line-height: 1;
+}
+.nd-face svg {
+  inline-size: calc(var(--r, 28px) * 0.82);
+  block-size: calc(var(--r, 28px) * 0.82);
+}
+.nd-person {
+  display: grid;
+  overflow: hidden;
+  inline-size: calc(var(--r, 28px) * 1.62);
+  block-size: calc(var(--r, 28px) * 1.62);
+  place-items: center;
+  border-radius: 50%;
+  font-size: calc(var(--r, 28px) * 0.7);
+}
+.nd-person img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* How far it is, just inside its edge. */
+.nd-ring {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  rotate: -90deg;
+}
+[dir="rtl"] .nd-ring {
+  scale: 1 -1;
+}
+.nd-ring circle {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 5;
+}
+.nd-ring .is-done {
+  stroke: #fff;
+  stroke-linecap: round;
+}
+.nd-alert {
+  position: absolute;
+  inset-block-start: 2%;
+  inset-inline-end: 2%;
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--danger);
+}
+.nd-badge {
+  position: absolute;
+  top: calc(var(--r, 28px) * -0.15);
+  left: calc(var(--r, 28px) * 1.35);
+  display: grid;
+  min-inline-size: 1.35rem;
+  block-size: 1.35rem;
+  place-items: center;
+  padding-inline: 0.3rem;
+  border: 3px solid var(--bg);
+  border-radius: 999px;
+  box-sizing: content-box;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--danger);
+}
+/* Its words: under it, or over it in the upper half. They come when it has arrived. */
+.nd-words {
+  position: absolute;
+  left: calc(var(--r, 28px) - var(--label, 120px) / 2);
+  top: calc(var(--r, 28px) * (1 + var(--g)) + 5px);
+  display: flex;
+  width: var(--label, 120px);
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.nd-node[data-up="true"] .nd-words {
+  top: auto;
+  bottom: calc(var(--r, 28px) * (1 + var(--g)) + 4px);
+}
+.nd-node[data-out] .nd-words {
+  opacity: 1;
+}
+.nd-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-inline-size: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.is-home .nd-name {
+  font-size: 13.5px;
+}
+.nd-note {
+  overflow: hidden;
+  max-inline-size: 100%;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Its numbers, once the mouse is on it. */
+.nd-more {
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1rem 0.7rem;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.nd-more b {
+  font-size: 13px;
+  color: var(--text);
+}
+.nd-more [data-bad] b {
+  color: var(--danger);
+}
+.nd-space:not(.is-home) .nd-node[data-big] .nd-words {
+  padding: 0.3rem 0.4rem;
+  border-radius: 0.9rem;
+  background: var(--bg);
+}
+.nd-node[data-big] .nd-more {
+  display: flex;
+}
+/* The page you came from, and the keyboard's place: a white line inside the circle, so it covers no word. */
+.nd-node a[aria-current="page"] .nd-disc {
+  box-shadow: inset 0 0 0 3px var(--text), inset 0 0 0 5px #fff;
+}
+.nd-node a:focus-visible .nd-disc {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+.nd-node a:focus-visible .nd-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── The frame: home and the row of pages, the round controls ── */
+html[data-design="nodes"] .galaxy-panel {
+  --menu-w: 0rem;
+  margin: 0;
+  overflow-x: clip;
+}
+.nd-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: calc(0.7rem + env(safe-area-inset-top)) 1.4rem 0.5rem;
+  background: linear-gradient(var(--bg) 78%, transparent);
+}
+/* The whole home in small: it shrinks into this when a page opens, and grows out of it again. */
+.nd-home {
+  display: grid;
+  inline-size: 3rem;
+  block-size: 3rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text);
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.nd-home .nd-mark-arms {
+  transform-origin: 12px 12px;
+  transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.nd-home[aria-expanded="true"] .nd-mark-arms {
+  transform: scale(0.35);
+}
+.nd-home:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.nd-today {
+  font-size: 15px;
+  color: var(--muted);
+}
+.nd-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* The pages as nodes on one line; the one you are on is the big one. */
+.nd-strip ul {
+  display: flex;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nd-strip li {
+  position: relative;
+  flex: none;
+  min-inline-size: 4.4rem;
+  max-inline-size: 7rem;
+  padding-inline: 0.3rem;
+}
+.nd-strip li::before {
+  position: absolute;
+  inset-block-start: calc(0.3rem + 1.3rem - 1px);
+  inset-inline: 0;
+  block-size: 2px;
+  background: var(--text);
+  content: "";
+}
+.nd-strip li:first-child::before {
+  inset-inline-start: 50%;
+}
+.nd-strip li:last-child::before {
+  inset-inline-end: 50%;
+}
+.nd-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding-block: 0.3rem;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  outline: none;
+}
+.nd-tab-name {
+  overflow: hidden;
+  max-inline-size: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-dot {
+  display: grid;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--text);
+  transform: scale(0.74);
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.nd-dot svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+@media (hover: hover) {
+  .nd-tab:hover {
+    color: var(--text);
+  }
+  .nd-tab:hover .nd-dot {
+    transform: scale(0.94);
+  }
+  .nd-home:hover {
+    transform: scale(1.1);
+  }
+}
+.nd-tab[aria-current="page"] {
+  font-weight: 650;
+  color: var(--text);
+}
+.nd-tab[aria-current="page"] .nd-dot {
+  transform: scale(1.1);
+}
+.nd-tab:focus-visible .nd-dot {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+.nd-back {
+  position: fixed;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  inset-inline-start: 1.4rem;
+  z-index: 20;
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.6rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.nd-back:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+
+/* The search is a round button here, like everything beside it. */
+html[data-design="nodes"] .nd-controls button:has(> kbd) {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+html[data-design="nodes"] .nd-controls button:has(> kbd):hover {
+  background: var(--chip);
+}
+html[data-design="nodes"] .nd-controls button:has(> kbd) > kbd {
+  display: none;
+}
+html[data-design="nodes"] .nd-controls button:has(> kbd) > span {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+}
+
+/* ── The pages ── */
+html[data-design="nodes"] .nodes-panel > main {
+  inline-size: 100%;
+}
+.nd-page {
+  animation: nd-page-in 0.35s ease backwards;
+}
+@keyframes nd-page-in {
+  from {
+    opacity: 0;
+  }
+}
+/* A page whose things are the circles: its name, its choices, the circles, then its pages, one under the other. */
+html[data-design="nodes"] .nd-page > .sky-page,
+html[data-design="nodes"] .sky-page > div:has(> .sky-dock, > .sky-pager) {
+  display: contents;
+}
+html[data-design="nodes"] .nd-page:has(> .sky-page) {
+  align-items: center;
+  gap: 0.9rem;
+}
+html[data-design="nodes"] .sky-page .sky-only-phone,
+html[data-design="nodes"] .sky-page .sky-dock-rule,
+html[data-design="nodes"] .sky-page .sky-pager-off {
+  display: none;
+}
+html[data-design="nodes"] .sky-page .sky-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+html[data-design="nodes"] .sky-page .sky-dock > * {
+  justify-content: center;
+}
+/* The title over its choices on every page, and no path while you are at its start. */
+html[data-design="nodes"] .sky-page div:has(> h1):has(> .sky-dock) {
+  flex-direction: column;
+  gap: 0.9rem;
+}
+html[data-design="nodes"] .sky-page .gx-crumbs:not(:has(button)) {
+  display: none;
+}
+html[data-design="nodes"] .nd-page:has(> .sky-page) .nd-space {
+  order: 1;
+}
+html[data-design="nodes"] .sky-page .sky-pager {
+  order: 2;
+}
+/* The planets' version says its name only to screen readers; here everyone sees it. */
+html[data-design="nodes"] .sky-page :is(h1.md\:sr-only, .md\:sr-only:has(> h1)) {
+  position: static;
+  overflow: visible;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  clip-path: none;
+  white-space: normal;
+}
+/* The big circle says the page's name, so the title is for screen readers there. */
+html[data-design="nodes"] .nd-page:has(> .nd-space.is-page) .sky-page :is(h1, h1.md\:sr-only) {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html[data-design="nodes"] .sky-page > div:has(h1) {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+html[data-design="nodes"] .galaxy-panel main h1:not(.sr-only, .gx-kicker, .cb-pill) {
+  font-size: clamp(1.7rem, 2.6vw, 2.5rem);
+  text-shadow: none;
+}
+html[data-design="nodes"] .gx-title {
+  text-shadow: none;
+}
+
+/* Everything on the other pages is rounder and quieter: white on the whitish page, no lines round the boxes. */
+html[data-design="nodes"] :where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
+  border-radius: 28px;
+}
+html[data-design="nodes"] :is(.dash-panel, .choices) {
+  overflow: hidden;
+  border-radius: 28px;
+}
+html[data-design="nodes"] .choices {
+  overflow-x: auto;
+  border-radius: 999px;
+}
+html[data-design="nodes"] .choice {
+  border-radius: 999px;
+}
+html[data-design="nodes"] .choice[aria-pressed="true"] {
+  color: #fff;
+  background: var(--accent);
+}
+html[data-design="nodes"] .choice[aria-pressed="true"] .choice-count {
+  color: inherit;
+}
+/* A number is a node: black, white words, a red point on its edge when it is late or stopped. The ones in a row (the
+   dashboard's, a project's) are on one line. */
+html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) {
+  position: relative;
+  display: flex;
+  overflow: visible;
+  inline-size: 100%;
+  max-inline-size: 9.2rem;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  gap: 0.15rem;
+  padding: 0.9rem;
+  border: 0;
+  border-radius: 50%;
+  text-align: center;
+  color: #fff;
+  background: var(--text);
+  box-shadow: none;
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) > * {
+  max-inline-size: 100%;
+  color: inherit;
+  text-shadow: none;
+}
+html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card).is-bad > * {
+  color: inherit;
+}
+html[data-design="nodes"] .gx-stat :is(a, button)::after {
+  border-radius: 50%;
+}
+/* On (the filter it set is showing): the white line inside the edge, like the page you came from at home. */
+html[data-design="nodes"] :is(.gx-stat.is-on, .bd-card[aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 3px var(--text), inset 0 0 0 5px #fff;
+}
+html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card).is-bad::before {
+  position: absolute;
+  inset: 5% auto auto auto;
+  inset-inline-end: 9%;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--danger);
+  content: "";
+}
+html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card)::after {
+  content: none;
+}
+html[data-design="nodes"] :is(.dash-fact-value, .gx-stat-value, .bd-card-value) {
+  font-size: 1.9rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+html[data-design="nodes"] :is(.dash-fact-label, .gx-stat-label, .bd-card-kicker) {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+html[data-design="nodes"] .gx-stat.is-live:hover .gx-stat-label {
+  color: inherit;
+}
+html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) > :is(.dash-fact-note, .bd-card-note, .gx-stat-value + span) {
+  overflow: hidden;
+  max-block-size: 2.7em;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #cfcece;
+}
+@media (hover: hover) {
+  html[data-design="nodes"] :is(.dash-fact, .gx-stat.is-live, .bd-card):hover {
+    background: var(--text);
+    transform: scale(1.06);
+  }
+}
+html[data-design="nodes"] :is(.dash-fact, .bd-card):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+html[data-design="nodes"] .dash-head ul {
+  gap: 1.5rem;
+}
+html[data-design="nodes"] :is(.dash-fact, .gx-stat) {
+  inline-size: 9.2rem;
+}
+html[data-design="nodes"] :is(.bd-cards, main .grid:has(> .gx-stat)) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+}
+html[data-design="nodes"] .bd-cards > * {
+  inline-size: 9.2rem;
+}
+@media (min-width: 768px) {
+  html[data-design="nodes"] :is(.dash-head ul, .bd-cards, .start-row) {
+    inline-size: fit-content;
+    background: linear-gradient(var(--text), var(--text)) center / calc(100% - 6rem) 3px no-repeat;
+  }
+  html[data-design="nodes"] :is(.bd-cards, .start-row) {
+    margin-inline: auto;
+  }
+}
+@media (min-width: 1200px) {
+  html[data-design="nodes"] main .grid:has(> .gx-stat):not(:has(> :not(.gx-stat))) {
+    inline-size: fit-content;
+    margin-inline: auto;
+    background: linear-gradient(var(--text), var(--text)) center / calc(100% - 6rem) 3px no-repeat;
+  }
+}
+html[data-design="nodes"] .galaxy-panel main h1.gx-kicker {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+html[data-design="nodes"] .dash-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Monitoring's ways to start: nodes on one line. */
+html[data-design="nodes"] .start-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+}
+html[data-design="nodes"] .start-row > * {
+  inline-size: 9.75rem;
+  aspect-ratio: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 0;
+  border-radius: 50%;
+  text-align: center;
+  color: #fff;
+  background: var(--text);
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+html[data-design="nodes"] .start-row :is(span, svg) {
+  color: inherit;
+}
+html[data-design="nodes"] .start-row > * > :first-child {
+  inline-size: auto;
+  block-size: auto;
+  background: none;
+}
+html[data-design="nodes"] .start-row > * > span:not(:first-child) {
+  font-size: 13px;
+  line-height: 1.4;
+}
+@media (hover: hover) {
+  html[data-design="nodes"] .start-row > :hover {
+    transform: scale(1.06);
+  }
+}
+
+/* Ratings: the count, the shields and their pictures are circles too, on plain white. */
+html[data-design="nodes"] :is(.rt-hex, .rt-shield, .rt-shield-in) {
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  clip-path: circle(50%);
+}
+html[data-design="nodes"] .rt-shield-in {
+  margin-block-start: 0;
+}
+html[data-design="nodes"] .rt-shield {
+  filter: none;
+}
+html[data-design="nodes"] .rt-game {
+  border-radius: 34px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* What was changed and not saved: the menu is on top, so it goes from side to side. */
+html[data-design="nodes"] .save-bar {
+  inset-inline: 0;
+}
+
+/* ── The designs' buttons (shared/shell/design-switch.tsx), in all three designs ── */
+.design-dots {
+  display: none;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+@media (min-width: 768px) {
+  .design-dots {
+    display: inline-flex;
+  }
+}
+.design-dots button {
+  display: inline-flex;
+  block-size: 2.25rem;
+  min-inline-size: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.design-dots button > span {
+  display: none;
+}
+.design-dots button:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.design-dots button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.design-dots button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The first sign-in's question on a phone: smaller pictures, so all three designs are on the screen. */
+@media (max-width: 639px) {
+  .design-card .design-picture {
+    block-size: 5.75rem;
+  }
+}
+
+/* ── A phone: the pages are a row along the bottom ── */
+@media (max-width: 767px) {
+  .nd-top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.6rem;
+    padding-inline: 1rem;
+  }
+  .nd-controls {
+    grid-column: 3;
+    gap: 0.25rem;
+  }
+  .nd-strip {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 30;
+    padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom));
+    border-radius: 1.8rem 1.8rem 0 0;
+    background: #fff;
+    box-shadow: 0 -12px 30px -22px rgb(18 20 26 / 0.45);
+  }
+  .nd-strip ul {
+    justify-content: flex-start;
+    gap: 0;
+  }
+  .nd-strip li {
+    flex: none;
+    inline-size: 4.5rem;
+  }
+  html[data-design="nodes"] .nodes-panel > main {
+    padding-block-end: calc(6.4rem + env(safe-area-inset-bottom));
+  }
+  .nd-space.is-page {
+    min-height: calc(100dvh - 20rem);
+  }
+  html:has(.chat-page[data-open]) .nd-strip {
+    display: none;
+  }
+  html[data-design="nodes"]:has(.chat-page[data-open]) .nodes-panel > main {
+    padding-block-end: 0.5rem;
+  }
+  html[data-design="nodes"] .save-bar {
+    inset-block-end: calc(5.3rem + env(safe-area-inset-bottom));
+  }
+  /* Room for the way back under the circles. */
+  .nd-space.is-home {
+    min-height: calc(100dvh - 8.6rem);
+  }
+  .nd-back {
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nd-page {
+    animation: none;
+  }
+  .nd-home,
+  .nd-home .nd-mark-arms,
+  .nd-words,
+  .nd-dot,
+  html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) {
+    transition: none;
+  }
+}
+@media print {
+  .nd-space,
+  .nd-back {
+    display: none;
+  }
+}
