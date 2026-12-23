@@ -69,7 +69,8 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
-| **New, 21 December 2026:** the reports archive (TSK-1178): PDF reports with their date, and deleted reports kept 30 days | `GET`/`POST /reports/archive`, `DELETE /reports/archive/:id`, `GET /reports/archive/deleted`, `POST /reports/archive/:id/restore`, the 30-day clean-up, the `ArchivedReport` shape | 12.1 |
+| **23 December 2026:** the reports archive takes **Excel and Word** reports too | nothing new (the server already takes them): the site now sends `format` = the file's ending, and downloads with `?download=1` | 12.1 |
+| **New, 21 December 2026:** the reports archive (TSK-1178): reports with their date, and deleted reports kept 30 days | `GET`/`POST /reports/archive`, `DELETE /reports/archive/:id`, `GET /reports/archive/deleted`, `POST /reports/archive/:id/restore`, the 30-day clean-up, the `ArchivedReport` shape | 12.1 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
 December 2026); `Task` gets `moved_at`, a new task always gets a `start` day, and the task history gets the
@@ -1544,24 +1545,28 @@ CSV in the browser (no server call). Cells that start with `= + - @` are written
 report's date is `period_to` (else `period_from`, else the day it was added), and with no `url` it uses
 `GET /reports/archive/:id/download`. Please always fill `url` with a signed link, like attachments, so the PDF opens
 in a new tab without the sign-in header. On upload the site sends `title`, `report_date`, `period_from` and
-`period_to` (both the report's date), `format: "pdf"` and `file`.
+`period_to` (both the report's date), `format` (the file's ending: `pdf`, `xlsx`, `xls`, `docx` or `doc`) and `file`.
 
 The task: "a place for the reports: I upload reports as PDF, each with the report's date; a short archive of the
-reports". The reports page has a fourth tab, **Reports archive**: a PDF with its title and the day it is about, listed
-newest first. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
+reports". The reports page has a fourth tab, **Reports archive**: a report with its title and the day it is about, listed
+newest first. **Since 23 December 2026 a report is a PDF, an Excel or a Word file** (the monitoring officer asked for
+the three). A PDF opens in a new tab; an Excel or Word file, which a browser can't show, is downloaded. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
 `src/features/reports/rules.ts` (`canAddArchivedReport`, `canRemoveArchivedReport`, `canRestoreArchivedReport`,
-`DELETED_REPORT_DAYS`, `daysLeft`, `isPdf`, `reportDateProblem`); demo backend in `src/features/reports/mock.ts`. **Not on the server yet: please add.**
+`DELETED_REPORT_DAYS`, `daysLeft`, `REPORT_FORMATS`, `reportFormat`, `reportDateProblem`); demo backend in `src/features/reports/mock.ts`.
 
 `ArchivedReport`: `{ id, title, report_date: "YYYY-MM-DD", file: { name, size, url }, uploaded_by: user id, created_at,
 deleted_at: time | null, deleted_by: user id | null }`.
 `report_date` is the day the report is about, chosen by whoever uploads it (not the upload day). `file.url` opens or
-downloads the PDF, like an attachment's `url` (same storage, same sign-in or signed link, `Content-Disposition` with
-`filename*=UTF-8''…`).
+downloads the file, like an attachment's `url` (same storage, same sign-in or signed link, `Content-Disposition` with
+`filename*=UTF-8''…`). The site adds **`download=1`** to a link that must download (`Content-Disposition: attachment`),
+as the server already understands; without it a PDF opens in the browser (`inline`). The signature must not cover it.
+
+**"Export" on the archive** (Excel, Word, PDF) is made in the browser from the list it already has: no server call.
 
 | Call | Who | What |
 |---|---|---|
 | `GET /reports/archive` | `ceo`, `pm`, `monitor`, `lead` (else **403**) | Every archived report **not deleted**, **newest `report_date` first**, the same day: the last added first. The whole archive for all four jobs (not per project): a report the monitoring officer adds is seen by her and by the CEO (and the PMs and team leaders). |
-| `POST /reports/archive` | the same four jobs (else **403**) | `multipart/form-data`: `title` (text, 1–200 letters after trimming), `report_date` (`YYYY-MM-DD`, a real day, **not after today**), `file` (**PDF only**: `application/pdf` or a `.pdf` name, not empty, **≤ 50 MB**). → **201** `ArchivedReport`. **422** with `errors.title`, `errors.report_date` or `errors.file` (the site shows each under its box). |
+| `POST /reports/archive` | the same four jobs (else **403**) | `multipart/form-data`: `title` (text, 1–200 letters after trimming), `report_date` (`YYYY-MM-DD`, a real day, **not after today**), `file` (**PDF, Excel or Word**, by the name's ending: `.pdf`, `.xlsx`, `.xls`, `.docx`, `.doc`; not the kinds with macros; not empty, **≤ 50 MB**). → **201** `ArchivedReport`. **422** with `errors.title`, `errors.report_date` or `errors.file` (the site shows each under its box). |
 | `DELETE /reports/archive/:id` | whoever uploaded it, or the `ceo` (else **403**) | **Moves it to the deleted reports** (changed 21 December 2026): sets `deleted_at` = now and `deleted_by` = the person; the file stays. → **204**. **404** when it doesn't exist or is already deleted. |
 | `GET /reports/archive/deleted` | the same four jobs (else **403**) | The deleted reports this person may restore: **the ones they uploaded; the CEO: all**. **Last deleted first.** Only those deleted less than 30 days ago. |
 | `POST /reports/archive/:id/restore` | whoever uploaded it, or the `ceo` (else **403**) | Puts a deleted report back: `deleted_at` and `deleted_by` back to `null`. → **200** `ArchivedReport`. **404** when it isn't in the deleted reports (never deleted, or already gone for good). |

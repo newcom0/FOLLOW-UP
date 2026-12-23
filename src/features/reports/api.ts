@@ -3,6 +3,7 @@
 import { http, lazyApi } from "@/shared/api";
 import { API_URL } from "@/shared/lib/config";
 import { fromServerReport, type ServerArchivedReport } from "./archive-shape";
+import { extensionOf } from "./rules";
 import type { ArchiveInput, ArchivedReport, Overview } from "./types";
 
 export interface ReportsApi {
@@ -10,7 +11,7 @@ export interface ReportsApi {
   overview(): Promise<Overview>;
   /** The reports archive, the newest report date first (`GET /reports/archive`). */
   archive(): Promise<ArchivedReport[]>;
-  /** Adds a PDF to the archive (`POST /reports/archive`, multipart: title, report_date, file). */
+  /** Adds a report's file (PDF, Excel or Word) to the archive (`POST /reports/archive`, multipart: title, report_date, file). */
   addToArchive(input: ArchiveInput, onProgress?: (ratio: number) => void): Promise<ArchivedReport>;
   /** Deletes one: it moves to the deleted reports for 30 days. Whoever added it, or the CEO (`DELETE /reports/archive/:id`). */
   removeFromArchive(id: number): Promise<void>;
@@ -35,7 +36,7 @@ export const reportsHttp: ReportsApi = {
     // The server keeps a period: a one-day report is a period of that day.
     form.append("period_from", report_date);
     form.append("period_to", report_date);
-    form.append("format", "pdf");
+    form.append("format", extensionOf(file.name));
     form.append("file", file);
     return one(http.post<ServerArchivedReport>("/reports/archive", form, { onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0) }));
   },

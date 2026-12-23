@@ -19,6 +19,10 @@ describe("an archived report from the server", () => {
     expect(r.file).toEqual({ name: "ملخص.pdf", size: 0, url: `${API}/reports/archive/9/download` });
   });
 
+  it("an Excel report without a file name takes its ending from the server's format", () => {
+    expect(fromServerReport({ id: 10, title: "أرقام", format: "xlsx", author_id: 3, created_at: "2026-12-23T10:00:00Z" }, API).file.name).toBe("أرقام.xlsx");
+  });
+
   it("a record already in the page's shape passes through", () => {
     const page = { id: 1, title: "أ", report_date: "2026-12-10", file: { name: "a.pdf", size: 5, url: "u" }, uploaded_by: 3, created_at: "2026-12-11T08:00:00Z", deleted_at: "2026-12-12T08:00:00Z", deleted_by: 3 };
     expect(fromServerReport(page, API)).toEqual(page);
