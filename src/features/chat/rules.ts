@@ -3,7 +3,7 @@
 import type { Role, User } from "@/shared/api/types";
 import { isCeo, isViewer } from "@/shared/lib/access";
 import { matches } from "@/shared/lib/utils";
-import type { ChatKey, ChatKind, Conversation, MuteFor, PresetRoleColor, RoleColor, ServerAuditAction, ServerPermission } from "./types";
+import type { ChatKey, ChatKind, Conversation, MuteFor, PresetRoleColor, RoleColor, Server, ServerAuditAction, ServerPermission } from "./types";
 
 /**
  * `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker.
@@ -64,6 +64,24 @@ export function canManageGroupChat(user: Pick<User, "id" | "role">, group: { cre
 
 /** Who can be put in a group: any active person except the system admin (they manage accounts, not the work). */
 export const mayJoinGroup =(u: Pick<User, "active" | "role">) => u.active && u.role !== "admin";
+
+/**
+ * A chat without the people whose accounts were deleted (TSK-1240): they are not members any more, so they are not in
+ * its lists, its count, or the names offered after "@". Their old messages keep their name. A private chat keeps both
+ * people: it is named after the other one.
+ */
+export function withoutDeleted(c: Conversation, deleted: ReadonlySet<number>): Conversation {
+  if (c.kind === "direct" || !deleted.size) return c;
+  const here = (id: number) => !deleted.has(id);
+  return { ...c, member_ids: c.member_ids.filter(here), ...(c.admin_ids && { admin_ids: c.admin_ids.filter(here) }) };
+}
+
+/** The same for a server: its members, and the people of its private channels. */
+export function serverWithoutDeleted(s: Server, deleted: ReadonlySet<number>): Server {
+  if (!deleted.size) return s;
+  const here = (id: number) => !deleted.has(id);
+  return { ...s, member_ids: s.member_ids.filter(here), channels: s.channels.map((c) => ({ ...c, member_ids: c.member_ids.filter(here) })) };
+}
 
 /** The kind and id inside a key, or null for a key that isn't one. */
 export function parseKey(key: ChatKey): { kind: ChatKind; id: number } | null {

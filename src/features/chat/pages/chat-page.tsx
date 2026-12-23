@@ -37,7 +37,7 @@ import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
 import { ServerWelcome } from "../components/servers/server-welcome";
 import { canCreateBroadcast, canPostInBroadcast, canUseBroadcasts } from "../rules";
-import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, chatMatches, chatTitle, serverCan, serverOf } from "../rules";
+import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, chatMatches, chatTitle, serverCan, serverOf, serverWithoutDeleted, withoutDeleted } from "../rules";
 import { channelChat } from "../servers";
 import type { Channel, ChatKind, Conversation, Server } from "../types";
 
@@ -84,9 +84,11 @@ export function ChatPage() {
   const [findingBroadcasts, setFindingBroadcasts] = useState(false);
   const broadcasts = canUseBroadcasts(me);
 
-  const list = load.data?.[0];
   const users = load.data?.[1] ?? [];
-  const loadedServers = load.data?.[2];
+  // A deleted account is in no member list any more (TSK-1240); its name stays on its old messages.
+  const deleted = new Set(users.filter((u) => u.deleted_at).map((u) => u.id));
+  const list = load.data?.[0].map((c) => withoutDeleted(c, deleted));
+  const loadedServers = load.data?.[2].map((s) => serverWithoutDeleted(s, deleted));
   // A server made a moment ago shows at once, before the list has loaded again with it.
   const servers = loadedServers && madeServer && !loadedServers.some((x) => x.id === madeServer.id) ? [...loadedServers, madeServer] : loadedServers;
   // In a server: its own page ("s-3") or one of its channels ("c-12").

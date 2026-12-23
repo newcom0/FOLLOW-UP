@@ -165,7 +165,8 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   const width = days * dw;
   const x = (d: string) => dayX(range.from, d, dw);
 
-  const members = users.filter((u) => project.member_ids.includes(u.id) || tasks.some((t) => isOnTask(u.id, t)));
+  // A deleted account keeps its row only while a task here is still theirs (TSK-1240), so no task disappears.
+  const members = users.filter((u) => (!u.deleted_at && project.member_ids.includes(u.id)) || tasks.some((t) => isOnTask(u.id, t)));
   const filtered = timelineFilter(project, shown, q, cats);
   const groups = groupTasks(filtered, groupBy, project, sprints, members);
   const undated = filtered.filter((t) => !bars.get(t.id)).length;
