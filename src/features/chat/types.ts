@@ -33,6 +33,11 @@ export interface Conversation {
   last_message?: Message;
   /** Messages from others since this person last opened the chat. */
   unread: number;
+  /**
+   * How many messages are pinned in it, 0 included (TSK-1241, docs/backend.md section 11g). Missing: this server can't
+   * pin yet, and the site then shows nothing about pins.
+   */
+  pins?: number;
   /** This person muted the chat: no sound, no alert and no push for its messages until `until` (missing = always). */
   muted?: { until?: string };
 }
@@ -58,6 +63,13 @@ export interface Message {
   deleted?: boolean;
   /** When its writer last changed its text (within the hour after sending it, 14 December 2026). */
   edited_at?: string;
+  /** Pinned in its chat: who pinned it, and when (section 11g). Missing when it isn't. */
+  pinned?: { by: number; at: string };
+  /**
+   * Not a message someone wrote but a line the server adds: `author_id` pinned message `message_id`. Its body is empty;
+   * it is never counted as unread, never the chat's last message, and can't be answered, reacted to, pinned or deleted.
+   */
+  notice?: { kind: "pin"; message_id: number };
 }
 
 /** A GIF found by the search (GIPHY on the real server): its small moving preview, and its size for the layout. */
@@ -306,6 +318,8 @@ export interface Channel {
   member_ids: number[];
   /** Messages from others since this person last read it, as in the other chats. */
   unread: number;
+  /** How many messages are pinned in it, as in the other chats (missing: the server can't pin yet). */
+  pins?: number;
   /** The chat key of its messages: "c-12". */
   key: ChatKey;
 }

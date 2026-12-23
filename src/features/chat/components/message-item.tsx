@@ -1,4 +1,4 @@
-import { Ban, Copy, Eye, FileText, MoreHorizontal, Plus, Reply, SmilePlus, PencilLine, Trash2 } from "lucide-react";
+import { Ban, Copy, Eye, FileText, MoreHorizontal, Pin, PinOff, Plus, Reply, SmilePlus, PencilLine, Trash2 } from "lucide-react";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { copyImage } from "@/shared/lib/clipboard";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -69,6 +69,7 @@ export function MessageItem({
   onReact,
   onDelete,
   onEdit,
+  onPin,
   onShowFrom,
   seen,
   grouped,
@@ -99,6 +100,8 @@ export function MessageItem({
   onDelete?: (m: Message) => void;
   /** Change its text: only on my own message, within the hour after sending it. */
   onEdit?: (m: Message) => void;
+  /** Pin it, or unpin a pinned one (missing for whoever may not pin here). */
+  onPin?: (m: Message) => void;
   /** Show the pictures, files and links this person sent in the chat. */
   onShowFrom?: (authorId: number) => void;
   /** A special member's own message: who of the chat has seen it, and who hasn't yet. */
@@ -116,10 +119,11 @@ export function MessageItem({
   const actions = useRef<HTMLDivElement>(null);
   // The bar and the menu open above the message, or below it when the top of the list leaves no room (the first message).
   const [below, setBelow] = useState(false);
-  const roomAbove = () => {
+  // Measured from its real height as it opens (before it is painted): the menu has more rows for some people than others.
+  const place = (popup: HTMLDivElement | null) => {
     const el = actions.current;
     const list = el?.closest(".overflow-y-auto");
-    if (el && list) setBelow(el.getBoundingClientRect().top - list.getBoundingClientRect().top < 64);
+    if (popup && el && list) setBelow(el.getBoundingClientRect().top - list.getBoundingClientRect().top < popup.offsetHeight + 8);
   };
   useDismiss(reacting || menu, () => {
     setReacting(false);
@@ -213,6 +217,12 @@ export function MessageItem({
             </span>
           )}
         </p>
+        {m.pinned && (
+          <p className="flex items-center gap-1 text-[11px] leading-4 text-muted">
+            <Pin size={11} aria-hidden="true" />
+            {tr("مثبّتة", "Pinned")}
+          </p>
+        )}
         {/* The quote of the message this one answers: pressing it shows that message (older ones load first). Only the
             list scrolls, not the page. */}
         {m.reply_to && (
@@ -372,7 +382,8 @@ export function MessageItem({
           "relative flex shrink-0 items-start gap-0.5 self-start",
           "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
           post ? "md:-top-3 md:end-3" : "md:-top-4 md:end-4",
-          (reacting || menu) && "md:opacity-100",
+          // Open: over the next messages' own bars, which are there (unseen) under the mouse.
+          (reacting || menu) && "md:z-20 md:opacity-100",
         )}
       >
         {!m.deleted && (
@@ -380,7 +391,6 @@ export function MessageItem({
             type="button"
             onClick={() => {
               setMenu(false);
-              roomAbove();
               setReacting(!reacting);
             }}
             disabled={!onReact}
@@ -392,7 +402,7 @@ export function MessageItem({
           </button>
         )}
         {reacting && (
-          <div role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute end-0 z-20 flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+          <div ref={place} role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute end-0 z-20 flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
             {QUICK_REACTIONS.map((e) => (
               <button
                 key={e}
@@ -434,7 +444,6 @@ export function MessageItem({
           type="button"
           onClick={() => {
             setReacting(false);
-            roomAbove();
             setMenu(!menu);
           }}
           disabled={!onDelete}
@@ -446,7 +455,7 @@ export function MessageItem({
           <MoreHorizontal size={15} aria-hidden="true" />
         </button>
         {menu && (
-          <div role="menu" aria-label={tr("خيارات الرسالة", "Message options")} className={cn("absolute end-0 z-20 flex w-44 flex-col rounded-xl border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+          <div ref={place} role="menu" aria-label={tr("خيارات الرسالة", "Message options")} className={cn("absolute end-0 z-20 flex w-44 flex-col rounded-xl border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
             {m.body && !m.deleted && (
               <button
                 type="button"
@@ -479,6 +488,20 @@ export function MessageItem({
               >
                 <PencilLine size={15} aria-hidden="true" className="text-muted" />
                 {tr("عدّل الرسالة…", "Edit the message…")}
+              </button>
+            )}
+            {onPin && !m.deleted && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  onPin(m);
+                }}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-chip"
+              >
+                {m.pinned ? <PinOff size={15} aria-hidden="true" className="text-muted" /> : <Pin size={15} aria-hidden="true" className="text-muted" />}
+                {m.pinned ? tr("ألغِ التثبيت", "Unpin") : tr("ثبّت الرسالة…", "Pin the message…")}
               </button>
             )}
             <button
