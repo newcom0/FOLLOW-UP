@@ -11,6 +11,8 @@ test("a member pins a message: a line says so, the pin button lists it, and pres
   const row = messages(page).getByRole("listitem").filter({ hasText: "شكراً هدى. الدورة الحالية" });
   await row.hover();
   await row.getByRole("button", { name: "خيارات الرسالة" }).click();
+  // Near the top of the chat the menu opens below the message, so no row of it is hidden under the header.
+  for (const item of await page.getByRole("menuitem").all()) await item.click({ trial: true });
   await page.getByRole("menuitem", { name: /ثبّت الرسالة/ }).click();
   const ask = page.getByRole("dialog", { name: "تثبيت الرسالة" });
   await expect(ask.getByText("شكراً هدى. الدورة الحالية")).toBeVisible();

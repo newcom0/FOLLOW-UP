@@ -119,10 +119,11 @@ export function MessageItem({
   const actions = useRef<HTMLDivElement>(null);
   // The bar and the menu open above the message, or below it when the top of the list leaves no room (the first message).
   const [below, setBelow] = useState(false);
-  const roomAbove = () => {
+  // Measured from its real height as it opens (before it is painted): the menu has more rows for some people than others.
+  const place = (popup: HTMLDivElement | null) => {
     const el = actions.current;
     const list = el?.closest(".overflow-y-auto");
-    if (el && list) setBelow(el.getBoundingClientRect().top - list.getBoundingClientRect().top < 64);
+    if (popup && el && list) setBelow(el.getBoundingClientRect().top - list.getBoundingClientRect().top < popup.offsetHeight + 8);
   };
   useDismiss(reacting || menu, () => {
     setReacting(false);
@@ -381,7 +382,8 @@ export function MessageItem({
           "relative flex shrink-0 items-start gap-0.5 self-start",
           "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-card md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
           post ? "md:-top-3 md:end-3" : "md:-top-4 md:end-4",
-          (reacting || menu) && "md:opacity-100",
+          // Open: over the next messages' own bars, which are there (unseen) under the mouse.
+          (reacting || menu) && "md:z-20 md:opacity-100",
         )}
       >
         {!m.deleted && (
@@ -389,7 +391,6 @@ export function MessageItem({
             type="button"
             onClick={() => {
               setMenu(false);
-              roomAbove();
               setReacting(!reacting);
             }}
             disabled={!onReact}
@@ -401,7 +402,7 @@ export function MessageItem({
           </button>
         )}
         {reacting && (
-          <div role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute end-0 z-20 flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+          <div ref={place} role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute end-0 z-20 flex items-center gap-0.5 rounded-full border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
             {QUICK_REACTIONS.map((e) => (
               <button
                 key={e}
@@ -443,7 +444,6 @@ export function MessageItem({
           type="button"
           onClick={() => {
             setReacting(false);
-            roomAbove();
             setMenu(!menu);
           }}
           disabled={!onDelete}
@@ -455,7 +455,7 @@ export function MessageItem({
           <MoreHorizontal size={15} aria-hidden="true" />
         </button>
         {menu && (
-          <div role="menu" aria-label={tr("خيارات الرسالة", "Message options")} className={cn("absolute end-0 z-20 flex w-44 flex-col rounded-xl border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
+          <div ref={place} role="menu" aria-label={tr("خيارات الرسالة", "Message options")} className={cn("absolute end-0 z-20 flex w-44 flex-col rounded-xl border border-line bg-card p-1 shadow-xl", below ? "top-full mt-1" : "bottom-full mb-1")}>
             {m.body && !m.deleted && (
               <button
                 type="button"
