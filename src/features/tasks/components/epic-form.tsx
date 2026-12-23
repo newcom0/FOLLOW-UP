@@ -46,8 +46,9 @@ export function EpicForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  // The people who may answer for it: the project's manager and members.
-  const people = users.filter((u) => u.id === project.pm_id || project.member_ids.includes(u.id));
+  // The people who may answer for it: the project's manager and members. Not a deleted account (TSK-1240), unless the
+  // track is still theirs: the box then shows who has it now.
+  const people = users.filter((u) => u.id === epic?.owner_id || (!u.deleted_at && (u.id === project.pm_id || project.member_ids.includes(u.id))));
 
   const save = async () => {
     if (!title.trim()) {
@@ -59,7 +60,7 @@ export function EpicForm({
     setFormError(null);
     try {
       const saved = epic
-        ? await tasksApi.updateEpic(epic.id, { title, description, tone, owner_id: owner ? Number(owner) : null, start: start || null, due: due || null })
+        ? await tasksApi.updateEpic(epic.id, { title, description, tone, ...(owner !== String(epic.owner_id ?? "") ? { owner_id: owner ? Number(owner) : null } : {}), start: start || null, due: due || null })
         : await tasksApi.createEpic(project.id, {
             title,
             description,

@@ -19,6 +19,8 @@ const PRIORITY_TONE = { high: "bad", medium: "warn", low: "info" } as const;
  */
 export function projectMoons(list: ProjectSummary[], people: User[], f: Fmt, today: string): GalaxyMoon[] {
   const states = Object.keys(PROJECT_STATE);
+  // A deleted account is not a member any more (TSK-1240).
+  const deleted = new Set(people.filter((u) => u.deleted_at).map((u) => u.id));
   return list.map((p) => {
     const state = PROJECT_STATE[p.state];
     const ratio = p.tasks_total ? p.tasks_done / p.tasks_total : 0;
@@ -53,7 +55,7 @@ export function projectMoons(list: ProjectSummary[], people: User[], f: Fmt, tod
           { label: f.tr("مكتملة", "Done"), value: `${p.tasks_done}/${p.tasks_total}` },
           { label: f.tr("متأخرة", "Late"), value: String(p.tasks_late), tone: p.tasks_late > 0 ? "bad" : undefined },
           { label: f.tr("متوقفة", "Blocked"), value: String(p.tasks_blocked), tone: p.tasks_blocked > 0 ? "bad" : undefined },
-          { label: f.tr("الأعضاء", "People"), value: String(p.member_ids.length) },
+          { label: f.tr("الأعضاء", "People"), value: String(p.member_ids.filter((id) => !deleted.has(id)).length) },
         ],
         rows: [
           ...(pmName ? [{ label: f.tr("المدير", "Manager"), value: pmName }] : []),

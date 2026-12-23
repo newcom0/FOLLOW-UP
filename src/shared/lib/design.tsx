@@ -13,7 +13,9 @@ import { useSession } from "./session";
 import { wearNight } from "./theme";
 
 export type Design = "dashboard" | "planets" | "nodes";
-export const DESIGN_KEYS: readonly Design[] = ["planets", "dashboard", "nodes"];
+export const DESIGN_KEYS: readonly Design[] = ["nodes", "planets", "dashboard"];
+/** The one we suggest: first in the list, with a mark (Yasser, 23 December 2026). */
+export const RECOMMENDED: Design = "nodes";
 
 const listeners = new Set<() => void>();
 /** What was chosen while the browser refuses to store anything: kept until the page is closed. */

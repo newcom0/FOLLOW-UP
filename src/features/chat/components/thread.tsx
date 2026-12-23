@@ -14,6 +14,9 @@ import type { ChatKey, Message } from "../types";
 import { CHAT_LIMITS, canWriteInDirect, localDay, sameRun, seenBy, startsDay, timeBreak } from "../rules";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
+import { PinNotice } from "./pin-notice";
+import { PinsDialog } from "./pins-dialog";
+import { messageSummary } from "../voice";
 
 /** How many messages a chat opens with. */
 export const PAGE = 30;
@@ -65,6 +68,7 @@ export function Thread({
   placeholder,
   readOnlyBar,
   posts = false,
+  pins,
 }: {
   chatKey: ChatKey;
   people: Map<number, User>;
@@ -83,6 +87,11 @@ export function Thread({
   readOnlyBar?: React.ReactNode;
   /** A broadcast channel: its messages show as posts, like a Telegram channel, with a date above each day's first. */
   posts?: boolean;
+  /**
+   * Pinned messages (docs/backend.md section 11g), when the server has them: whether this person may pin, and the window
+   * with the list, which the chat's header opens too. `onChanged`: the number of pins changed.
+   */
+  pins?: { can: boolean; open: boolean; setOpen: (open: boolean) => void; onChanged: () => void };
 }) {
   const { tr, lang, day, dateTime } = useFmt();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
@@ -91,6 +100,8 @@ export function Thread({
   const special = isSpecial(me);
   const reads = useLoad(() => (special ? chatApi.reads(chatKey) : Promise.resolve(null)), [chatKey, special]);
   usePoll(reads.reload, POLL_MS, special);
+  // A deleted account can't read any more (section 14); in a private chat it is the only reader, so its "seen" stays.
+  const readers = chatKey.startsWith("d-") ? reads.data : reads.data?.filter((r) => !people.get(r.user_id)?.deleted_at);
   const [older, setOlder] = useState<Message[]>([]);
   const [noOlder, setNoOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -128,6 +139,14 @@ export function Thread({
   const [seenLatest, setSeenLatest] = useState(latest);
   if (latest !== seenLatest) {
     setSeenLatest(latest);
+    // With older pages above, a row that falls out of the newest page stays: it would be missing in the middle.
+    const fell = seenLatest && latest?.length && (older.length || noOlder) ? seenLatest.filter((m) => m.id < latest[0].id && !older.some((o) => o.id === m.id)) : [];
+    if (fell.length && fell.length === seenLatest?.length) {
+      // None of the old page is in the new one (a tab hidden for long): what lies between isn't known, so older pages
+      // are asked for again from the new one.
+      setOlder([]);
+      setNoOlder(false);
+    } else if (fell.length) setOlder(merge(older, fell));
     setPatched((now) => Object.fromEntries(Object.entries(now).filter(([, v]) => !v.done)));
   }
   /** The server's copy of a changed message, put everywhere this list keeps one (older pages aren't refreshed). */
@@ -181,6 +200,19 @@ export function Thread({
       setProblem(errorText(e, tr));
     }
   };
+  // Pinning asks first (everyone in the chat sees a line about it); unpinning is quiet and easy to undo, so it doesn't.
+  const [pinning, setPinning] = useState<Message | null>(null);
+  const setPin = async (m: Message, on: boolean) => {
+    setPinning(null);
+    setProblem(undefined);
+    try {
+      put(await (on ? chatApi.pin(m.id) : chatApi.unpin(m.id)));
+      load.reload();
+      pins?.onChanged();
+    } catch (e) {
+      setProblem(errorText(e, tr));
+    }
+  };
   // The server's newest page wins over our own copy of a sent message (it may have its files by then). Both lists keep
   // each message's chat, so another chat opened meanwhile never shows them.
   const here = (m: Message) => m.chat === chatKey;
@@ -190,7 +222,11 @@ export function Thread({
   const loaded = messages !== undefined;
   const hasOlder = !!latest && !noOlder && (older.length > 0 || latest.length >= PAGE);
   const lastId = messages?.at(-1)?.id;
-  const lastMine = messages?.at(-1)?.author_id === me.id;
+  // A line about a pin is not a message: the list stays where the reader is.
+  // The last thing someone wrote: a pin's line after it isn't a new message, and doesn't hide one.
+  const lastWritten = messages?.findLast((m) => !m.notice)?.id;
+  const lastNotice = !!messages?.at(-1)?.notice;
+  const lastMine = messages?.at(-1)?.author_id === me.id && !lastNotice;
   const hasList = !!messages?.length;
 
   const box = useRef<HTMLDivElement>(null);
@@ -216,17 +252,17 @@ export function Thread({
     const fresh = shownFor.current !== chatKey;
     const before = seenLast.current;
     shownFor.current = chatKey;
-    seenLast.current = lastId;
+    seenLast.current = lastWritten;
     if (fresh || atBottom.current || lastMine) {
       const el = box.current;
       if (el) el.scrollTop = el.scrollHeight;
       atBottom.current = true;
       setUnseen(0);
-    } else if (lastId !== before) {
+    } else if (lastWritten !== before) {
       setUnseen((n) => n + 1);
     }
     chatApi.markRead(chatKey).catch(() => {});
-  }, [chatKey, lastId, loaded, lastMine]);
+  }, [chatKey, lastId, lastWritten, loaded, lastMine]);
 
   // Pictures and voice messages get their height a moment later: stay at the bottom if that is where you were.
   useEffect(() => {
@@ -275,15 +311,21 @@ export function Thread({
   const jumpTo = async (id: number) => {
     let have = messages?.some((m) => m.id === id);
     let oldest = messages?.[0]?.id;
-    for (let i = 0; !have && oldest && i < MAX_JUMP_PAGES; i++) {
-      const page = await chatApi.messages(chatKey, { before: oldest, limit: PAGE }).catch(() => [] as Message[]);
+    // Past its place without finding it: it was deleted for me.
+    for (let i = 0; !have && oldest && oldest > id && i < MAX_JUMP_PAGES; i++) {
+      let page: Message[];
+      try {
+        page = await chatApi.messages(chatKey, { before: oldest, limit: PAGE });
+      } catch (e) {
+        return setProblem(errorText(e, tr));
+      }
       if (!page.length) break;
       if (page.length < PAGE) setNoOlder(true);
       setOlder((o) => [...page, ...o]);
       oldest = page[0].id;
       have = page.some((m) => m.id === id);
     }
-    if (!have) return;
+    if (!have) return setProblem(tr("تعذّر الوصول إلى هذه الرسالة.", "Couldn't reach this message."));
     setFlash(id);
     // After the older messages are drawn: scroll only the list, so the page itself never moves.
     requestAnimationFrame(() => {
@@ -348,18 +390,21 @@ export function Thread({
                   <span className="rounded-full bg-card px-3 py-1 text-xs font-medium text-muted shadow-sm ring-1 ring-line">{day(localDay(m.created_at))}</span>
                 </li>
               )}
-              {!posts && timeBreak(messages[i - 1], m) && (
-                // The time in the middle, after a pause in the talk, like Instagram.
+              {!posts && !m.notice && timeBreak(messages[i - 1], m) && (
+                // The time in the middle, after a pause in the talk, like Instagram. A pin's line says its own time.
                 <li className="flex justify-center pt-4 pb-1">
                   <time dateTime={m.created_at} className="text-[11px] font-medium text-faint tabular-nums">
                     {dateTime(m.created_at)}
                   </time>
                 </li>
               )}
+              {m.notice ? (
+              <PinNotice m={m} people={people} onJump={jumpTo} onShowPins={pins && (() => pins.setOpen(true))} />
+              ) : (
               <MessageItem
                 post={posts}
-                grouped={sameRun(messages[i - 1], m)}
-                last={!messages[i + 1] || !sameRun(m, messages[i + 1])}
+                grouped={!messages[i - 1]?.notice && sameRun(messages[i - 1], m) && (posts || !timeBreak(messages[i - 1], m))}
+                last={!messages[i + 1] || !!messages[i + 1].notice || !sameRun(m, messages[i + 1]) || (!posts && timeBreak(m, messages[i + 1]))}
                 names={!chatKey.startsWith("d-")}
                 m={m}
                 replied={m.reply_to ? byId.get(m.reply_to) : undefined}
@@ -370,11 +415,13 @@ export function Thread({
                 onReact={m.id > 0 ? react : undefined}
                 onDelete={m.id > 0 ? setDeleting : undefined}
                 onEdit={ownInHour(m) && m.body && !readOnlyBar ? (x) => setEditing({ m: x, text: x.body }) : undefined}
+                onPin={pins?.can && m.id > 0 ? (x) => (x.pinned ? void setPin(x, false) : setPinning(x)) : undefined}
                 onShowFrom={onShowFrom}
-                seen={reads.data && m.author_id === me.id && m.id > 0 && !m.deleted ? seenBy(reads.data, m.id) : undefined}
+                seen={readers && m.author_id === me.id && m.id > 0 && !m.deleted ? seenBy(readers, m.id) : undefined}
                 onJump={jumpTo}
                 flash={flash === m.id}
               />
+              )}
               </Fragment>
             ))}
           </ol>
@@ -420,6 +467,51 @@ export function Thread({
             : tr("ستختفي الرسالة من محادثتك فقط، وتبقى عند الآخرين.", "The message goes from your chat only; the others still see it.")}
         </p>
       </Dialog>
+      <Dialog
+        open={!!pinning}
+        onClose={() => setPinning(null)}
+        title={tr("تثبيت الرسالة", "Pin the message")}
+        footer={
+          pinning && (
+            <>
+              <Button variant="ghost" onClick={() => setPinning(null)}>
+                {tr("إلغاء", "Cancel")}
+              </Button>
+              <Button onClick={() => setPin(pinning, true)}>{tr("ثبّتها", "Pin it")}</Button>
+            </>
+          )
+        }
+      >
+        {pinning && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm leading-relaxed text-muted">
+              {tr("ستظهر في قائمة الرسائل المثبّتة عند الجميع في هذه المحادثة، ويظهر سطر بأنك ثبّتها.", "It shows in the pinned messages for everyone in this chat, with a line saying you pinned it.")}
+            </p>
+            <blockquote className="rounded-xl border border-line bg-card-2 p-3 text-sm">
+              <b className="font-semibold">{nameOf(pinning.author_id)}</b>
+              <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
+                {messageSummary(pinning, tr)}
+              </p>
+            </blockquote>
+          </div>
+        )}
+      </Dialog>
+      {pins?.open && (
+        <PinsDialog
+          chatKey={chatKey}
+          people={people}
+          canPin={pins.can}
+          onClose={() => pins.setOpen(false)}
+          onJump={(id) => {
+            pins.setOpen(false);
+            void jumpTo(id);
+          }}
+          onUnpinned={(m) => {
+            put(m);
+            pins.onChanged();
+          }}
+        />
+      )}
       {/* Edit my own message: within the hour after sending it. */}
       <Dialog
         open={!!editing}

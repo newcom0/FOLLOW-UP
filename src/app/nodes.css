@@ -776,52 +776,72 @@ html[data-design="nodes"] .save-bar {
 }
 
 /* ── The designs' buttons (shared/shell/design-switch.tsx), in all three designs ── */
-.design-dots {
+.design-open {
   display: none;
-  gap: 0.2rem;
-  padding: 0.2rem;
+  block-size: 2.5rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.75rem;
   border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
   box-shadow: inset 0 0 0 1px var(--line);
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 @media (min-width: 768px) {
-  .design-dots {
+  .design-open {
     display: inline-flex;
   }
 }
-.design-dots button {
-  display: inline-flex;
-  block-size: 2.25rem;
-  min-inline-size: 2.25rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--muted);
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.design-dots button > span {
-  display: none;
-}
-.design-dots button:hover {
+.design-open:hover {
   color: var(--text);
   background: color-mix(in srgb, var(--text) 7%, transparent);
 }
-.design-dots button[aria-pressed="true"] {
-  color: var(--on-accent);
-  background: var(--accent);
-}
-.design-dots button:focus-visible {
+.design-open:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* The first sign-in's question on a phone: smaller pictures, so all three designs are on the screen. */
-@media (max-width: 639px) {
-  .design-card .design-picture {
-    block-size: 5.75rem;
+/* The window that asks which design (shell/design-choice.tsx): Nodes on its own, large; beside it the galaxy, one design
+   with two looks. The one we suggest has a mark, the one in use an edge. */
+.design-choices {
+  display: grid;
+  gap: 1rem;
+}
+.design-pair {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr 1fr;
+}
+.design-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.design-group .design-pair {
+  flex: 1;
+}
+.design-card.is-big {
+  border-width: 2px;
+  border-color: var(--line-strong);
+}
+.design-best {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.design-card[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+@media (min-width: 900px) {
+  .design-choices {
+    grid-template-columns: 1fr 1fr;
   }
 }
 

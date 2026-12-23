@@ -61,7 +61,6 @@ export function TeamsPage() {
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   if (!load.data) return null;
   const [rows, users] = load.data;
-  const people = new Map(users.map((u) => [u.id, u]));
   const recent = rows.reduce((n, r) => n + (r.ratings?.recent.count ?? 0), 0);
   const waitingRows = rows.filter((r) => waiting(r, now));
   const shown = show === "waiting" ? waitingRows : rows;
@@ -125,7 +124,7 @@ export function TeamsPage() {
             <span />
           </li>
           {pageRows.map((row) => {
-            const lead = row.team.lead_id ? people.get(row.team.lead_id) : undefined;
+            const lead = users.find((u) => u.id === row.team.lead_id && !u.deleted_at);
             const members = users.filter((u) => u.active && u.team_id === row.team.id);
             const delta = row.ratings ? trendOf(row.ratings) : null;
             const last = row.ratings?.last;

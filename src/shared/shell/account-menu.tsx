@@ -13,7 +13,7 @@ import { setLang, useFmt } from "@/shared/lib/i18n";
 import { isSpecialPalette, PALETTES, setPalette, usePalette } from "@/shared/lib/theme";
 import { isSpecial } from "@/shared/lib/special";
 import { useDesign } from "@/shared/lib/design";
-import { DesignSwitch } from "./design-switch";
+import { DesignMenuItem } from "./design-switch";
 import { ThemeDialog } from "./theme-dialog";
 import { cn } from "@/shared/lib/utils";
 import { InstallMenuItem } from "@/shared/pwa";
@@ -311,7 +311,13 @@ export function AccountMenu({
                 </Segment>
               </div>
             </div>
-            <DesignSwitch />
+            <DesignMenuItem
+              onOpen={() => {
+                // The window gives the focus back to what had it: the avatar, since the menu is gone.
+                setOpen(false);
+                button.current?.focus();
+              }}
+            />
             {switches}
           </div>
 

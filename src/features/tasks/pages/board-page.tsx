@@ -259,9 +259,9 @@ function Board({
   // The open tasks (not in a done status) next to "All tasks" (the client, 14 December 2026). From the same list as the
   // board, so it follows every change the board shows.
   const openCount = counts.total - counts.done;
-  const members = users.filter((u) => project.member_ids.includes(u.id));
-  const name =
-    lang === "en" && project.name_en ? project.name_en : project.name;
+  // A deleted account is not a member any more (TSK-1240).
+  const members = users.filter((u) => !u.deleted_at && project.member_ids.includes(u.id));
+  const name = lang === "en" && project.name_en ? project.name_en : project.name;
   usePageTitle(name);
   const state = PROJECT_STATE[project.state];
 

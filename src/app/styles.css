@@ -281,7 +281,7 @@ html[data-theme="dune"] .galaxy-canvas {
   opacity: 0.8;
 }
 html[data-theme="dune"] .galaxy-panel {
-  --card: color-mix(in srgb, var(--card) 88%, transparent);
+  --card: color-mix(in srgb, #21160f 88%, transparent);
   --line: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 html[data-theme="dune"] :is(h1, h2) {
@@ -489,6 +489,10 @@ html.dark[data-tint]:is([data-theme="blueprint"], [data-theme="dune"], [data-the
    so glass windows that clear --card for their own boxes (the chat) never make a floating part see-through. */
 html {
   --pop: var(--card);
+}
+/* A window is solid in every look too, whatever its page did to its own cards (planets.css has its own colour for it). */
+:where(dialog) {
+  --card: var(--pop);
 }
 
 @theme inline {

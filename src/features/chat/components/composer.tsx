@@ -162,7 +162,7 @@ export function Composer({
   const micError = rec.problem && micProblemText(rec.problem, tr);
 
   // The people who match what is typed after "@" (not me: nobody mentions themselves).
-  const choices = query === null ? [] : members.filter((u) => u.id !== me.id && matches(query, u.name, u.name_en)).slice(0, 6);
+  const choices = query === null ? [] : members.filter((u) => !u.deleted_at && u.id !== me.id && matches(query, u.name, u.name_en)).slice(0, 6);
 
   const pick = (u: User) => {
     const cursor = box.current!.selectionStart;

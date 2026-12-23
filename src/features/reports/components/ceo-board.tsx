@@ -38,6 +38,8 @@ export function CeoBoard({
 }) {
   const { tr, lang, num, day } = useFmt();
   const people = new Map(users.map((u) => [u.id, u]));
+  // Who works here now: `users` also has the stopped and deleted accounts, for the names on old work.
+  const staff = users.filter((u) => u.active).length;
   const nameOf = (u: Pick<User, "name" | "name_en">) => (lang === "en" && u.name_en ? u.name_en : u.name);
   const hello = greetingFor(new Date().getHours());
   const waiting = inbox.filter((n) => n.ceo_state === "new");
@@ -197,7 +199,7 @@ export function CeoBoard({
       <Teams o={o} />
 
       {/* ── The big quote and the small ones: the latest announcement, and the staff ── */}
-      <News announcements={announcements} people={people} staff={users.length} teams={o.teams.length} ratio={t.ratio} />
+      <News announcements={announcements} people={people} staff={staff} teams={o.teams.length} ratio={t.ratio} />
       <Staff o={o} people={people} />
 
       {/* ── The closing light ── */}
@@ -210,7 +212,7 @@ export function CeoBoard({
           {tr(`المنجز حتى الآن: ${arN(t.tasks.done, W.task)}.`, `Done so far: ${enN(t.tasks.done, W.task)}.`)}
         </h2>
         <p className="max-w-md text-sm text-muted">
-          {tr(`في الشركة ${arN(users.length, W.person)}، وفيها ${arN(o.teams.length, W.team)} و${arN(t.projects.all, W.project)}. أداء كل واحد في صفحة الأداء.`, `${enN(users.length, W.person)}, ${enN(o.teams.length, W.team)} and ${enN(t.projects.all, W.project)}. Each one's work is on the performance page.`)}
+          {tr(`في الشركة ${arN(staff, W.person)}، وفيها ${arN(o.teams.length, W.team)} و${arN(t.projects.all, W.project)}. أداء كل واحد في صفحة الأداء.`, `${enN(staff, W.person)}, ${enN(o.teams.length, W.team)} and ${enN(t.projects.all, W.project)}. Each one's work is on the performance page.`)}
         </p>
         <Link href="/performance" className="cb-btn cb-btn-solid">
           {tr("افتح الأداء", "Open performance")}

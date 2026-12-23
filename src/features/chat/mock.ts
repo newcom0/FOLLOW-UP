@@ -13,7 +13,7 @@ import type { ChatApi } from "./api";
 import { isImage } from "@/features/attachments";
 import { BROADCAST_LIMITS as B, canCreateBroadcast, canManageBroadcast, canUseBroadcasts, keepBroadcastAdmins } from "./rules";
 import { canAppointAdmins, isAdminRole, isServerAdmin, canCreateServer, canManageServer, channelName, customReaction, emojiName, permissionsOf, isRoleColor, SERVER_EMOJI, SERVER_LIMITS as S } from "./rules";
-import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
+import { CHAT_LIMITS as L, isMuted, muteUntil, canCreateGroupChat, canDeleteForEveryone, canManageGroupChat, canPinMessages, chatKey, isOneEmoji, mayJoinGroup, parseKey, canStartDirect, canWriteInDirect, splitLinks } from "./rules";
 import { isServerBanner } from "./servers";
 import type { Channel, ChatKey, ChatRead, Conversation, Message, RoleColor, Server, ServerAccess, ServerAuditAction, ServerBanner, ServerEmoji, ServerPermission, ServerRole, RolePower, Shared } from "./types";
 import { DEMO_GIFS } from "./gifs-demo";
@@ -40,6 +40,29 @@ function visible(key: ChatKey, userId: number) {
   return db.messages.filter((m) => m.chat === key && !hidden.has(m.id));
 }
 
+/** The messages of a chat that count: not the lines the server adds ("Ahmed pinned a message"). */
+const written = (list: Omit<Message, "files">[]) => list.filter((m) => !m.notice);
+
+/** A chat's pinned messages this person sees, the last pinned first (section 11g). */
+const pinnedIn = (key: ChatKey, userId: number) =>
+  visible(key, userId)
+    .filter((m) => m.pinned)
+    .sort((a, b) => b.pinned!.at.localeCompare(a.pinned!.at) || b.id - a.id);
+
+/** A message this person may pin or unpin. */
+function pinnable(user: User, id: number) {
+  requireFeature(user, "chat");
+  const m = messageFor(user, id);
+  if (m.deleted || m.notice) invalid("message", "لا تُثبَّت هذه الرسالة.", "This message can't be pinned.");
+  const { kind, id: chatId } = parseKey(m.chat)!;
+  const channel = kind === "channel" ? getDb().channels.find((c) => c.id === chatId) : undefined;
+  const server = channel && getDb().servers.find((x) => x.id === channel.server_id);
+  const broadcast = kind === "broadcast" ? getDb().broadcasts.find((b) => b.id === chatId) : undefined;
+  const allowed = server ? permissionsIn(user, server).includes("manage_messages") : canPinMessages(user, { kind, created_by: broadcast?.owner_id, admin_ids: broadcast?.admin_ids });
+  if (!allowed) fail(403, "FORBIDDEN", "لا يثبّت الرسائل هنا إلا المشرفون.", "Only admins pin messages here.");
+  return m;
+}
+
 /** A message of a chat this person is in (404 otherwise, like a chat that doesn't exist). */
 function messageFor(user: User, id: number) {
   const m = getDb().messages.find((x) => x.id === id);
@@ -53,7 +76,7 @@ function conversation(key: ChatKey, userId: number): Conversation {
   const members = chatMembers(key)!;
   const messages = visible(key, userId);
   const lastRead = db.chat_reads.find((r) => r.chat === key && r.user_id === userId)?.last_id ?? 0;
-  const last = messages.at(-1);
+  const last = written(messages).at(-1);
   let title = "";
   let title_en: string | undefined;
   let created_by: number | undefined;
@@ -93,7 +116,8 @@ function conversation(key: ChatKey, userId: number): Conversation {
     ...broadcast,
     muted,
     last_message: last && withFiles(last),
-    unread: messages.filter((m) => m.id > lastRead && m.author_id !== userId).length,
+    unread: written(messages).filter((m) => m.id > lastRead && m.author_id !== userId).length,
+    pins: messages.filter((m) => m.pinned).length,
   };
 }
 
@@ -192,7 +216,8 @@ function channelView(c: ReturnType<typeof getDb>["channels"][number], userId: nu
     private: c.private,
     member_ids: c.private ? c.member_ids : [],
     key,
-    unread: visible(key, userId).filter((m) => m.id > lastRead && m.author_id !== userId).length,
+    unread: written(visible(key, userId)).filter((m) => m.id > lastRead && m.author_id !== userId).length,
+    pins: pinnedIn(key, userId).length,
   };
 }
 
@@ -327,7 +352,7 @@ export const chatMock: ChatApi = {
       invalid("reply_to", "الرسالة التي تردّ عليها ليست في هذه المحادثة.", "The message you answer isn't in this chat.");
     }
     // Only members can be mentioned: nobody outside the chat learns what was said in it.
-    const mentions = [...new Set(input.mentions ?? [])].filter((id) => members.includes(id) && id !== user.id);
+    const mentions = [...new Set(input.mentions ?? [])].filter((id) => members.includes(id) && id !== user.id && !db.users.find((u) => u.id === id)?.deleted_at);
     const message = { id: ++db.seq.message, chat: key, author_id: user.id, body, reply_to: input.reply_to, mentions, created_at: nowIso() };
     db.messages.push(message);
     // The writer has read their own message.
@@ -403,7 +428,7 @@ export const chatMock: ChatApi = {
     const user = currentUser();
     requireFeature(user, "chat");
     const m = messageFor(user, messageId);
-    if (m.deleted) invalid("emoji", "لا يُتفاعل مع رسالة محذوفة.", "You can't react to a deleted message.");
+    if (m.deleted || m.notice) invalid("emoji", "لا يُتفاعل مع رسالة محذوفة.", "You can't react to a deleted message.");
     // A server's own emoji (":name:") only in that server's channels, and only while the server has it.
     const custom = emoji === null ? undefined : customReaction(emoji);
     if (custom !== undefined) {
@@ -449,9 +474,9 @@ export const chatMock: ChatApi = {
     if (!ownInHour && !mayInBroadcast && (!(group || channel) || !(mayInChannel || canDeleteForEveryone(user, { kind: "group", created_by: group?.created_by })))) {
       return fail(403, "FORBIDDEN", "لا يحذف الرسالة للجميع إلا مدير المجموعة أو صاحب الخادم أو صاحب قناة البث أو المدير التنفيذي. يمكنك حذفها عندك فقط.", "Only the group's manager, the server's or broadcast channel's owner, or the CEO deletes a message for everyone. You can delete it for yourself.");
     }
-    // It stays in place as "deleted": its text, mentions, reactions and files go.
+    // It stays in place as "deleted": its text, mentions, reactions, files and pin go.
     const db = getDb();
-    Object.assign(m, { body: "", mentions: [], reactions: undefined, deleted: true });
+    Object.assign(m, { body: "", mentions: [], reactions: undefined, pinned: undefined, deleted: true });
     db.attachments = db.attachments.filter((a) => !(a.owner_type === "message" && a.owner_id === m.id));
     commit({ chat: true });
     return wait(withFiles(m));
@@ -482,8 +507,37 @@ export const chatMock: ChatApi = {
     const server = kind === "channel" ? db.servers.find((x) => x.id === db.channels.find((c) => c.id === chatId)?.server_id) : undefined;
     const reads: ChatRead[] = members
       .filter((id) => id !== user.id && (!server || server.member_ids.includes(id) || id === server.owner_id))
+      .filter((id) => kind === "direct" || !db.users.find((u) => u.id === id)?.deleted_at)
       .map((id) => ({ user_id: id, last_id: db.chat_reads.find((x) => x.chat === key && x.user_id === id)?.last_id ?? 0 }));
     return wait(reads);
+  },
+
+  async pins(key) {
+    const user = currentUser();
+    membersFor(user, key);
+    return wait(pinnedIn(key, user.id).map(withFiles));
+  },
+
+  async pin(messageId) {
+    const user = currentUser();
+    const m = pinnable(user, messageId);
+    // Pinned already: nothing changes, and no second line in the chat.
+    if (m.pinned) return wait(withFiles(m));
+    const db = getDb();
+    if (db.messages.filter((x) => x.chat === m.chat && x.pinned).length >= L.pins)
+      invalid("message", `في المحادثة ${L.pins} رسالة مثبّتة، وهو الحد الأقصى. ألغِ تثبيت واحدة أولاً.`, `This chat already has ${L.pins} pinned messages, the most it can have. Unpin one first.`);
+    m.pinned = { by: user.id, at: nowIso() };
+    db.messages.push({ id: ++db.seq.message, chat: m.chat, author_id: user.id, body: "", mentions: [], created_at: nowIso(), notice: { kind: "pin", message_id: m.id } });
+    commit({ chat: true });
+    return wait(withFiles(m));
+  },
+
+  async unpin(messageId) {
+    const user = currentUser();
+    const m = pinnable(user, messageId);
+    m.pinned = undefined;
+    commit({ chat: true });
+    return wait(withFiles(m));
   },
 
   async shared(key, from) {

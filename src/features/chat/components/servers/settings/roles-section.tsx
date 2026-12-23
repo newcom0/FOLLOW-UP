@@ -37,7 +37,7 @@ export function RolesSection({ server, me, onChanged }: { server: Server; me: Us
   const { tr } = useFmt();
   const id = useId();
   const [editing, setEditing] = useState<Editing | null>(null);
-  const count = (roleId: number) => Object.values(server.member_roles).filter((ids) => ids.includes(roleId)).length;
+  const count = (roleId: number) => server.member_ids.filter((u) => server.member_roles[u]?.includes(roleId)).length;
   const appoint = canAppointAdmins(me, server);
   const toast = useToast();
   const [busy, setBusy] = useState(false);

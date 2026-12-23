@@ -1,5 +1,5 @@
 import { arN, enN, W } from "@/shared/lib/count-words";
-import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
+import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Pin, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
@@ -36,7 +36,7 @@ import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
 import { ServerWelcome } from "../components/servers/server-welcome";
 import { canCreateBroadcast, canPostInBroadcast, canUseBroadcasts } from "../rules";
-import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, chatMatches, chatTitle, serverCan, serverOf } from "../rules";
+import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, canPinMessages, chatMatches, chatTitle, serverCan, serverOf, serverWithoutDeleted, withoutDeleted } from "../rules";
 import { channelChat } from "../servers";
 import type { Channel, ChatKind, Conversation, Server } from "../types";
 
@@ -59,6 +59,8 @@ export function ChatPage() {
   const [grouping, setGrouping] = useState(false);
   // The chat's details window: closed, or open on a tab (a person's picture opens it on what they shared).
   const [info, setInfo] = useState<{ tab?: "members" | "media"; from?: number } | null>(null);
+  // The chat whose pinned messages are open (section 11g).
+  const [pinsOf, setPinsOf] = useState<string>();
   // The list's search box and kind filter: with many chats, one is found by its name, a member's name, or its kind.
   const [search, setSearch] = useState("");
   const [only, setOnly] = useState<ChatKind | "all">("all");
@@ -83,9 +85,11 @@ export function ChatPage() {
   const [findingBroadcasts, setFindingBroadcasts] = useState(false);
   const broadcasts = canUseBroadcasts(me);
 
-  const list = load.data?.[0];
   const users = load.data?.[1] ?? [];
-  const loadedServers = load.data?.[2];
+  // A deleted account is in no member list any more (TSK-1240); its name stays on its old messages.
+  const deleted = new Set(users.filter((u) => u.deleted_at).map((u) => u.id));
+  const list = load.data?.[0].map((c) => withoutDeleted(c, deleted));
+  const loadedServers = load.data?.[2].map((s) => serverWithoutDeleted(s, deleted));
   // A server made a moment ago shows at once, before the list has loaded again with it.
   const servers = loadedServers && madeServer && !loadedServers.some((x) => x.id === madeServer.id) ? [...loadedServers, madeServer] : loadedServers;
   // In a server: its own page ("s-3") or one of its channels ("c-12").
@@ -98,6 +102,8 @@ export function ChatPage() {
   // A group made a moment ago shows at once, before the list has loaded again with it.
   const [made, setMade] = useState<Conversation>();
   if (made && list?.some((c) => c.key === made.key)) setMade(undefined); // the list has it now
+  // Left with its pinned messages open (Back): they don't open by themselves the next time.
+  if (pinsOf && pinsOf !== key) setPinsOf(undefined);
   const open = inServer ? (server && channel ? channelChat(server, channel) : undefined) : (list?.find((c) => c.key === key) ?? (list && made?.key === key ? made : undefined));
   // Going back to a server opens the channel last read there.
   useEffect(() => {
@@ -222,13 +228,13 @@ export function ChatPage() {
             className="-my-1 flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
           >
             <ChannelIcon channel={channel} size={20} className="shrink-0 text-faint" />
-            <span dir="auto" className="shrink-0 truncate font-semibold max-sm:min-w-0 max-sm:shrink">
+            <span dir="auto" className="min-w-0 truncate font-semibold">
               {channel.name}
             </span>
             {channel.topic && (
               <>
                 <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line-strong max-sm:hidden" />
-                <span dir="auto" className="min-w-0 truncate text-sm text-muted max-sm:hidden">
+                <span dir="auto" className="min-w-0 shrink-[9999] truncate text-sm text-muted max-sm:hidden">
                   {channel.topic}
                 </span>
               </>
@@ -239,11 +245,11 @@ export function ChatPage() {
           type="button"
           onClick={() => setInfo({})}
           aria-label={tr(`معلومات المحادثة وأعضاؤها: ${title}`, `About this chat and its members: ${title}`)}
-          className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
+          className="@container -my-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
         >
           {open.kind === "broadcast" && (
             // A broadcast channel's own round picture, like Telegram's channel header.
-            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm">
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm max-sm:hidden">
               <Megaphone size={19} className="rtl:-scale-x-100" />
             </span>
           )}
@@ -254,14 +260,17 @@ export function ChatPage() {
               </span>
               {other && <SpecialBadge person={other} />}
             </span>
-            <span className="text-xs text-muted">
+            <span className="truncate text-xs text-muted">
               {/* A private chat: what the other person does. */}
               {open.kind === "direct" && other?.title ? (
                 <span dir="auto">{other.title}</span>
               ) : (
                 <>
-                  {KIND[open.kind]}
-                  {" · "}
+                  {/* A broadcast channel on a phone: its number of subscribers, which says what it is too. */}
+                  <span className={cn(open.kind === "broadcast" && "max-sm:hidden")}>
+                    {KIND[open.kind]}
+                    {" · "}
+                  </span>
                   {/* A broadcast channel counts subscribers, like Telegram. */}
                   {open.kind === "broadcast"
                     ? tr(arN(open.member_ids.length, W.subscriber), enN(open.member_ids.length, W.subscriber))
@@ -270,10 +279,17 @@ export function ChatPage() {
               )}
             </span>
           </span>
-          <span className={cn("max-sm:hidden", open.kind === "broadcast" && "hidden")}>
+          {/* Where this button itself is wide enough, whatever the window's width: the name comes first. */}
+          <span className={cn("hidden", open.kind !== "broadcast" && "@sm:block")}>
             <AvatarStack users={open.member_ids.flatMap((id) => people.get(id) ?? [])} max={4} />
           </span>
         </button>
+        )}
+        {/* Only when the server can pin: it then sends the number, 0 included. */}
+        {open.pins !== undefined && (
+          <IconButton label={open.pins ? tr(`الرسائل المثبّتة: ${num(open.pins)}`, `Pinned messages: ${open.pins}`) : tr("الرسائل المثبّتة", "Pinned messages")} onClick={() => setPinsOf(open.key)} className="bg-transparent">
+            <Pin size={18} aria-hidden="true" />
+          </IconButton>
         )}
         <MuteButton chat={open} onChanged={load.reload} />
         {open.kind === "group" && <GroupActions group={open} people={users} me={me} />}
@@ -310,6 +326,16 @@ export function ChatPage() {
               onShowFrom={(id) => setInfo({ tab: "media", from: id })}
               placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : open.kind === "broadcast" ? tr(`انشر في ${title}`, `Post in ${title}`) : undefined}
               posts={open.kind === "broadcast"}
+              pins={
+                open.pins === undefined
+                  ? undefined
+                  : {
+                      can: server ? serverCan(server, "manage_messages") : canPinMessages(me, open),
+                      open: pinsOf === open.key,
+                      setOpen: (on) => setPinsOf(on ? open.key : undefined),
+                      onChanged: load.reload,
+                    }
+              }
               readOnlyBar={open.kind === "broadcast" && !canPostInBroadcast(me, open) ? <BroadcastReadOnlyBar channel={open} onChanged={load.reload} /> : undefined}
             />
           </ServerEmojiProvider>

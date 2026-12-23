@@ -65,9 +65,10 @@ export function RequestsSection({ server, people, onChanged }: { server: Server;
                   <button type="button" disabled={busy === r.id} onClick={() => void decide(r.id, false, nameOf(u))} aria-label={tr(`ارفض طلب ${nameOf(u)}`, `Deny ${nameOf(u)}`)} className="flex size-9 items-center justify-center rounded-full bg-chip text-muted hover:bg-danger hover:text-white">
                     <X size={18} aria-hidden="true" />
                   </button>
-                  <button type="button" disabled={busy === r.id} onClick={() => void decide(r.id, true, nameOf(u))} aria-label={tr(`اقبل ${nameOf(u)}`, `Accept ${nameOf(u)}`)} className="flex size-9 items-center justify-center rounded-full bg-success text-white hover:bg-success/90">
+                  {/* A deleted account can't come in (section 14): only "deny" is left, which clears the request. */}
+                  {!u.deleted_at && <button type="button" disabled={busy === r.id} onClick={() => void decide(r.id, true, nameOf(u))} aria-label={tr(`اقبل ${nameOf(u)}`, `Accept ${nameOf(u)}`)} className="flex size-9 items-center justify-center rounded-full bg-success text-white hover:bg-success/90">
                     <Check size={18} aria-hidden="true" />
-                  </button>
+                  </button>}
                 </span>
               </li>
             );

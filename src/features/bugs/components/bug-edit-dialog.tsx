@@ -58,7 +58,8 @@ export function BugEditDialog({ open, onClose, bug, project, people }: { open: b
           <Select id="edit-assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
             <option value="">{tr("غير مُسندة", "Unassigned")}</option>
             {people
-              .filter((u) => project.member_ids.includes(u.id))
+              // Not a deleted account (TSK-1240), unless the bug is still theirs: the box then shows who has it now.
+              .filter((u) => project.member_ids.includes(u.id) && (!u.deleted_at || u.id === bug.assignee_id))
               .map((u) => (
                 <option key={u.id} value={u.id}>
                   {lang === "en" && u.name_en ? u.name_en : u.name}

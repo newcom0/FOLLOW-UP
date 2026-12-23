@@ -19,10 +19,27 @@ async function firstSignIn(page: Page, name: RegExp) {
 async function openAccount(page: Page) {
   await page.getByRole("button", { name: /^حسابي/ }).click();
 }
+/** The same window again, from the account menu (every screen), and a design in it. */
+async function changeTo(page: Page, design: RegExp) {
+  await openAccount(page);
+  await page.getByRole("menuitem", { name: /^التصميم/ }).click();
+  await question(page).getByRole("button", { name: design }).click();
+  await expect(question(page)).toBeHidden();
+}
 
 test("the first sign-in asks for the design, says where to change it, and is not asked again", async ({ page }) => {
   await firstSignIn(page, /سارة علي/);
-  await expect(question(page)).toContainText("يمكنك تغييره في أي وقت من الإعدادات");
+  await expect(question(page)).toContainText("يمكنك تغييره في أي وقت");
+  // Nodes is first and marked as the one we suggest; each says what it is.
+  const cards = question(page).locator(".design-card");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.first()).toContainText("Nodes");
+  await expect(cards.first()).toContainText("نوصي به");
+  // Planets and the dashboard are one design, the galaxy, in its two looks.
+  const galaxy = question(page).getByRole("region", { name: "المجرة" });
+  await expect(galaxy.locator(".design-card")).toHaveCount(2);
+  await expect(galaxy.locator(".design-card").first()).toContainText("كل صفحة كوكب");
+  await expect(galaxy.locator(".design-card").nth(1)).toContainText("قائمة ثابتة على الجانب");
   await question(page).getByRole("button", { name: /الكواكب/ }).click();
   await expect(question(page)).toBeHidden();
   await expect(html(page)).toHaveAttribute("data-design", "planets");
@@ -49,22 +66,32 @@ test("the account menu changes the design on every screen, and the page stays op
   await question(page).getByRole("button", { name: /لوحة التحكم/ }).click();
   await page.goto("/teams");
   await expect(page.getByRole("heading", { level: 1, name: "الفرق" })).toBeVisible();
-  await openAccount(page);
-  await page.getByRole("menuitemradio", { name: "الكواكب" }).click();
+  await changeTo(page, /الكواكب/);
   await expect(html(page)).toHaveAttribute("data-design", "planets");
   await expect(page).toHaveURL(/\/teams$/);
   await expect(page.locator(".galaxy-panel[data-stage]")).toBeAttached();
   await expect(page.locator(".galaxy-panel[data-menu]")).toHaveCount(0);
 });
 
-test("the button in the top bar goes to the planets and back", async ({ page, isMobile }) => {
+test("the button in the top bar shows the three designs again, and changes to one", async ({ page, isMobile }) => {
   test.skip(isMobile, "On a phone the switch is in the account menu.");
   await firstSignIn(page, /أحمد كريم/);
   await question(page).getByRole("button", { name: /لوحة التحكم/ }).click();
   await page.goto("/my-tasks");
-  await page.getByRole("button", { name: "غيّر التصميم إلى الكواكب" }).click();
+  const button = page.getByRole("button", { name: /^التصميم:/ });
+  // Closing it changes nothing, and the focus is on the button again.
+  await button.click();
+  await expect(question(page).locator('.design-card[aria-pressed="true"]')).toContainText("لوحة التحكم");
+  await page.keyboard.press("Escape");
+  await expect(question(page)).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(html(page)).not.toHaveAttribute("data-design", "planets");
+  await button.click();
+  await question(page).getByRole("button", { name: /الكواكب/ }).click();
   await expect(html(page)).toHaveAttribute("data-design", "planets");
-  await page.getByRole("button", { name: "غيّر التصميم إلى لوحة التحكم" }).click();
+  await expect(question(page)).toBeHidden();
+  await button.click();
+  await question(page).getByRole("button", { name: /لوحة التحكم/ }).click();
   await expect(html(page)).not.toHaveAttribute("data-design", "planets");
   await expect(page.locator(".galaxy-panel[data-menu]")).toBeAttached();
   // The button is called "Dashboard": it opens that page too.
@@ -82,7 +109,8 @@ for (const [who, name, url, title] of [
     // Right after signing in the whole map is open.
     const back = page.getByRole("button", { name: "العودة إلى الصفحة" });
     await expect(back).toBeVisible();
-    await page.getByRole("button", { name: "غيّر التصميم إلى لوحة التحكم" }).click();
+    await page.getByRole("button", { name: /^التصميم:/ }).click();
+    await question(page).getByRole("button", { name: /لوحة التحكم/ }).click();
     await expect(back).toBeHidden({ timeout: 2000 });
     await expect(page).toHaveURL(url);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
@@ -95,8 +123,7 @@ test("the account menu's switch closes the map too, on a phone as well", async (
   await question(page).getByRole("button", { name: /الكواكب/ }).click();
   const back = page.getByRole("button", { name: "العودة إلى الصفحة" });
   await expect(back).toBeVisible();
-  await openAccount(page);
-  await page.getByRole("menuitemradio", { name: "اللوحة" }).click();
+  await changeTo(page, /لوحة التحكم/);
   await expect(back).toBeHidden();
   await expect(page.locator("main h1").first()).toBeVisible();
 });
@@ -176,8 +203,7 @@ test("the Nodes design: every page is a node, a press opens it, and the site is 
   await page.reload();
   await expect(html(page)).toHaveAttribute("data-design", "nodes");
   await expect(html(page)).not.toHaveClass(/dark/);
-  await openAccount(page);
-  await page.getByRole("menuitemradio", { name: "الكواكب" }).click();
+  await changeTo(page, /الكواكب/);
   await expect(html(page)).toHaveAttribute("data-design", "planets");
   await expect(html(page)).toHaveClass(/dark/);
 });

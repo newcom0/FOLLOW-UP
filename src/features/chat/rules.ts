@@ -3,13 +3,14 @@
 import type { Role, User } from "@/shared/api/types";
 import { isCeo, isViewer } from "@/shared/lib/access";
 import { matches } from "@/shared/lib/utils";
-import type { ChatKey, ChatKind, Conversation, MuteFor, PresetRoleColor, RoleColor, ServerAuditAction, ServerPermission } from "./types";
+import type { ChatKey, ChatKind, Conversation, MuteFor, PresetRoleColor, RoleColor, Server, ServerAuditAction, ServerPermission } from "./types";
 
 /**
  * `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker.
  * `asFile`: a text longer than this is sent as a file, message.txt, like Discord (Ali, 7 December 2026).
+ * `pins`: the most pinned messages in one chat (Discord's number).
  */
-export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2, asFile: 1000 };
+export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2, asFile: 1000, pins: 50 };
 
 /** A text too long for a message (over `asFile` letters), as the file it is sent as. */
 export const longTextFile = (text: string) => new File([text], "message.txt", { type: "text/plain" });
@@ -49,6 +50,16 @@ export function canCreateGroupChat(user: Pick<User, "role">) {
 export const canDeleteForEveryone = (user: Pick<User, "id" | "role">, chat: { kind: ChatKind; created_by?: number }) =>
   (chat.kind === "group" || chat.kind === "channel" || chat.kind === "broadcast") && (isCeo(user) || chat.created_by === user.id);
 
+/**
+ * Who may pin a chat's messages and unpin them (TSK-1241: "pin messages, like Discord"). In a project, team, private or
+ * group chat: any of its members, like Discord's private chats and groups. In a broadcast channel: whoever posts there.
+ * In a server's channel: its server's owner and admins (`manage_messages`; `created_by` is the owner there).
+ */
+export const canPinMessages = (user: Pick<User, "id" | "role">, chat: { kind: ChatKind; created_by?: number; admin_ids?: number[] }) => {
+  if (chat.kind === "broadcast") return canPostInBroadcast(user, chat);
+  return chat.kind !== "channel" || isCeo(user) || chat.created_by === user.id;
+};
+
 /** The reactions offered first under a message; the smile opens all the emoji. */
 export const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -64,6 +75,24 @@ export function canManageGroupChat(user: Pick<User, "id" | "role">, group: { cre
 
 /** Who can be put in a group: any active person except the system admin (they manage accounts, not the work). */
 export const mayJoinGroup =(u: Pick<User, "active" | "role">) => u.active && u.role !== "admin";
+
+/**
+ * A chat without the people whose accounts were deleted (TSK-1240): they are not members any more, so they are not in
+ * its lists, its count, or the names offered after "@". Their old messages keep their name. A private chat keeps both
+ * people: it is named after the other one.
+ */
+export function withoutDeleted(c: Conversation, deleted: ReadonlySet<number>): Conversation {
+  if (c.kind === "direct" || !deleted.size) return c;
+  const here = (id: number) => !deleted.has(id);
+  return { ...c, member_ids: c.member_ids.filter(here), ...(c.admin_ids && { admin_ids: c.admin_ids.filter(here) }) };
+}
+
+/** The same for a server: its members, and the people of its private channels. */
+export function serverWithoutDeleted(s: Server, deleted: ReadonlySet<number>): Server {
+  if (!deleted.size) return s;
+  const here = (id: number) => !deleted.has(id);
+  return { ...s, member_ids: s.member_ids.filter(here), channels: s.channels.map((c) => ({ ...c, member_ids: c.member_ids.filter(here) })) };
+}
 
 /** The kind and id inside a key, or null for a key that isn't one. */
 export function parseKey(key: ChatKey): { kind: ChatKind; id: number } | null {
@@ -174,7 +203,7 @@ export const PERMISSIONS: { key: ServerPermission; ar: string; en: string; body_
   { key: "invite_members", ar: "دعوة الأعضاء", en: "Invite members", body_ar: "إضافة زملاء إلى الخادم، وقبول طلبات الانضمام أو رفضها.", body_en: "Add colleagues to the server, and accept or deny join requests." },
   { key: "kick_members", ar: "طرد الأعضاء", en: "Kick members", body_ar: "إخراج عضو من الخادم. يمكنه العودة إن دُعي أو طلب ذلك.", body_en: "Remove a member from the server. They can come back if invited or accepted." },
   { key: "ban_members", ar: "حظر الأعضاء", en: "Ban members", body_ar: "إخراج عضو ومنعه من العودة، ورفع الحظر.", body_en: "Remove a member and stop them coming back, and lift bans." },
-  { key: "manage_messages", ar: "إدارة الرسائل", en: "Manage messages", body_ar: "حذف رسائل الآخرين للجميع في قنوات الخادم.", body_en: "Delete other people's messages for everyone in the server's channels." },
+  { key: "manage_messages", ar: "إدارة الرسائل", en: "Manage messages", body_ar: "حذف رسائل الآخرين للجميع وتثبيت الرسائل في قنوات الخادم.", body_en: "Delete other people's messages for everyone, and pin messages, in the server's channels." },
 ];
 export const ALL_PERMISSIONS = PERMISSIONS.map((p) => p.key);
 
