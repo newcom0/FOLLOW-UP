@@ -1,4 +1,4 @@
-import { Ban, Copy, Eye, FileText, MoreHorizontal, Plus, Reply, SmilePlus, PencilLine, Trash2 } from "lucide-react";
+import { Ban, Copy, Eye, FileText, MoreHorizontal, Pin, PinOff, Plus, Reply, SmilePlus, PencilLine, Trash2 } from "lucide-react";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { copyImage } from "@/shared/lib/clipboard";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -69,6 +69,7 @@ export function MessageItem({
   onReact,
   onDelete,
   onEdit,
+  onPin,
   onShowFrom,
   seen,
   grouped,
@@ -99,6 +100,8 @@ export function MessageItem({
   onDelete?: (m: Message) => void;
   /** Change its text: only on my own message, within the hour after sending it. */
   onEdit?: (m: Message) => void;
+  /** Pin it, or unpin a pinned one (missing for whoever may not pin here). */
+  onPin?: (m: Message) => void;
   /** Show the pictures, files and links this person sent in the chat. */
   onShowFrom?: (authorId: number) => void;
   /** A special member's own message: who of the chat has seen it, and who hasn't yet. */
@@ -213,6 +216,12 @@ export function MessageItem({
             </span>
           )}
         </p>
+        {m.pinned && (
+          <p className="flex items-center gap-1 text-[11px] leading-4 text-muted">
+            <Pin size={11} aria-hidden="true" />
+            {tr("مثبّتة", "Pinned")}
+          </p>
+        )}
         {/* The quote of the message this one answers: pressing it shows that message (older ones load first). Only the
             list scrolls, not the page. */}
         {m.reply_to && (
@@ -479,6 +488,20 @@ export function MessageItem({
               >
                 <PencilLine size={15} aria-hidden="true" className="text-muted" />
                 {tr("عدّل الرسالة…", "Edit the message…")}
+              </button>
+            )}
+            {onPin && !m.deleted && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  onPin(m);
+                }}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-chip"
+              >
+                {m.pinned ? <PinOff size={15} aria-hidden="true" className="text-muted" /> : <Pin size={15} aria-hidden="true" className="text-muted" />}
+                {m.pinned ? tr("ألغِ التثبيت", "Unpin") : tr("ثبّت الرسالة…", "Pin the message…")}
               </button>
             )}
             <button

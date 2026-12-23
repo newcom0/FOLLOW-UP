@@ -1,5 +1,5 @@
 import { arN, enN, W } from "@/shared/lib/count-words";
-import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
+import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Pin, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
@@ -37,7 +37,7 @@ import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
 import { ServerWelcome } from "../components/servers/server-welcome";
 import { canCreateBroadcast, canPostInBroadcast, canUseBroadcasts } from "../rules";
-import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, chatMatches, chatTitle, serverCan, serverOf, serverWithoutDeleted, withoutDeleted } from "../rules";
+import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, canPinMessages, chatMatches, chatTitle, serverCan, serverOf, serverWithoutDeleted, withoutDeleted } from "../rules";
 import { channelChat } from "../servers";
 import type { Channel, ChatKind, Conversation, Server } from "../types";
 
@@ -60,6 +60,8 @@ export function ChatPage() {
   const [grouping, setGrouping] = useState(false);
   // The chat's details window: closed, or open on a tab (a person's picture opens it on what they shared).
   const [info, setInfo] = useState<{ tab?: "members" | "media"; from?: number } | null>(null);
+  // The chat whose pinned messages are open (section 11g).
+  const [pinsOf, setPinsOf] = useState<string>();
   // The list's search box and kind filter: with many chats, one is found by its name, a member's name, or its kind.
   const [search, setSearch] = useState("");
   const [only, setOnly] = useState<ChatKind | "all">("all");
@@ -345,6 +347,12 @@ export function ChatPage() {
                     </span>
                   </button>
                   )}
+                  {/* Only when the server can pin: it then sends the number, 0 included. */}
+                  {open.pins !== undefined && (
+                    <IconButton label={open.pins ? tr(`الرسائل المثبّتة: ${num(open.pins)}`, `Pinned messages: ${open.pins}`) : tr("الرسائل المثبّتة", "Pinned messages")} onClick={() => setPinsOf(open.key)} className="bg-transparent">
+                      <Pin size={18} aria-hidden="true" />
+                    </IconButton>
+                  )}
                   <MuteButton chat={open} onChanged={load.reload} />
                   {open.kind === "group" && <GroupActions group={open} people={users} me={me} />}
                   {open.kind === "broadcast" && <BroadcastActions channel={open} me={me} people={people} onChanged={load.reload} />}
@@ -380,6 +388,16 @@ export function ChatPage() {
                         onShowFrom={(id) => setInfo({ tab: "media", from: id })}
                         placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : open.kind === "broadcast" ? tr(`انشر في ${title}`, `Post in ${title}`) : undefined}
                         posts={open.kind === "broadcast"}
+                        pins={
+                          open.pins === undefined
+                            ? undefined
+                            : {
+                                can: server ? serverCan(server, "manage_messages") : canPinMessages(me, open),
+                                open: pinsOf === open.key,
+                                setOpen: (on) => setPinsOf(on ? open.key : undefined),
+                                onChanged: load.reload,
+                              }
+                        }
                         readOnlyBar={open.kind === "broadcast" && !canPostInBroadcast(me, open) ? <BroadcastReadOnlyBar channel={open} onChanged={load.reload} /> : undefined}
                       />
                     </ServerEmojiProvider>

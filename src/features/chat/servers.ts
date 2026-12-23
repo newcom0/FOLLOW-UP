@@ -42,7 +42,7 @@ export function bannerInk(key: ServerBanner): string {
 /** A channel as one of the chats, so the message list, the mute button and the details window work for it unchanged. */
 export function channelChat(server: Server, channel: Channel): Conversation {
   const everyone = channel.private ? server.member_ids.filter((id) => id === server.owner_id || channel.member_ids.includes(id)) : server.member_ids;
-  return { key: channel.key, kind: "channel", title: channel.name, member_ids: everyone, created_by: server.owner_id, unread: channel.unread };
+  return { key: channel.key, kind: "channel", title: channel.name, member_ids: everyone, created_by: server.owner_id, unread: channel.unread, pins: channel.pins };
 }
 
 /** The server's picture: the middle square of the picked image, 256 px, as WebP (JPEG where WebP can't be made). */

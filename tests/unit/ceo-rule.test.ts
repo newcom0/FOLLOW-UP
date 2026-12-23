@@ -70,6 +70,7 @@ const CHECKS: Record<string, () => boolean> = {
   canOpenServerSettings: () => chat.canOpenServerSettings({ my_permissions: chat.permissionsOf(ceo, { owner_id: 7, roles: [], member_roles: {} }) }),
   serverCan: () => chat.serverCan({ my_permissions: chat.permissionsOf(ceo, { owner_id: 7, roles: [], member_roles: {} }) }, "manage_server"),
   canDeleteForEveryone: () => chat.canDeleteForEveryone(ceo, { kind: "group", created_by: 7 }),
+  canPinMessages: () => (["project", "team", "direct", "group", "channel", "broadcast"] as const).every((kind) => chat.canPinMessages(ceo, { kind, created_by: 7 })),
   canUseBroadcasts: () => chat.canUseBroadcasts(ceo),
   canCreateBroadcast: () => chat.canCreateBroadcast(ceo),
   canPostInBroadcast: () => chat.canPostInBroadcast(ceo, { created_by: 7, admin_ids: [] }),

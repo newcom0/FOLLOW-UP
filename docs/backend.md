@@ -63,6 +63,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 21 December 2026:** a new job `viewer` («موظف», view only); `employee` is now called «مطوّر» (Developer) | a database change (`users.role` enum gets `viewer`); he sees what a `pm` sees, every change but chat answers 403 `VIEW_ONLY` | 2.1 |
 | **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
+| **New, 23 December 2026:** pinned messages in the chat, like Discord (TSK-1241) | `GET /chats/:key/pins`, `PUT`/`DELETE /messages/:id/pin`, `Message.pinned`, `Message.notice`, and `pins` on `Conversation` and `Channel` (the site shows nothing about pins until `pins` is there) | 11g |
 | **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
 | **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
@@ -188,6 +189,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 11 | `PATCH` | `/chats/:key` | the group's maker, ceo | Rename a group, change its members |
 | 11 | `POST` | `/chats/:key/leave` | its members | Leave a group |
 | 11 | `PATCH` | `/messages/:id` | its writer, within 60 minutes | Edit my message (`edited_at`) |
+| 11g | `GET` | `/chats/:key/pins` | its members | The pinned messages, the last pinned first |
+| 11g | `PUT`, `DELETE` | `/messages/:id/pin` | its members; a channel's admins; a broadcast's owner and admins | Pin a message, unpin it |
 | 11f | `POST` | `/broadcasts` | signed in (not admin) | Make a broadcast channel |
 | 11f | `GET` | `/broadcasts/discover` | signed in (not admin) | Channels I'm not in, most members first |
 | 11f | `POST` | `/broadcasts/:id/join` | signed in (not admin) | Join (all old posts count as read) |
@@ -1142,7 +1145,7 @@ everyone else deletes messages on their end only"):**
 - **For me:** keep `message_hidden: {message_id, user_id}`; `GET /chats/:key/messages`, `GET /chats` (`last_message`,
   `unread`) and `GET /chats/:key/shared` leave out the messages this person hid. The others still see them.
 - **For everyone:** the message stays in its place (replies to it still point somewhere) with `deleted: true`, `body: ""`,
-  `mentions: []`, no `reactions`, and its files removed (delete the attachment rows and the stored files). The site shows
+  `mentions: []`, no `reactions`, no `pinned` (section 11g), and its files removed (delete the attachment rows and the stored files). The site shows
   "this message was deleted". Doing it again answers the same message (no error).
 - The CEO may do it too in a group she is in (the CEO rule: she may do everything any job can). A note in the audit log
   is welcome but not needed by the site.
@@ -1470,6 +1473,47 @@ is open.
 
 **Not built yet:** handing a channel over to another owner (the owner deletes it instead), private channels joined by
 an invite link, a channel's picture, comments under a post, and push for every post (the site counts them as unread).
+
+## 11g. Pinned messages (like Discord, 23 December 2026, TSK-1241)
+
+A message can be pinned in its chat, so an important one is found again: a pin button in the chat's header opens the list,
+and a line in the chat says who pinned it. It works in **every** kind of chat (`p-`, `t-`, `d-`, `g-`, `c-`, `b-`). Shapes:
+`src/features/chat/types.ts`; the rule `canPinMessages` and the limit `CHAT_LIMITS.pins`: `src/features/chat/rules.ts`;
+the demo backend (`pins`, `pin`, `unpin` in `src/features/chat/mock.ts`) is the reference.
+
+| Call | Body | Answer | Who |
+|---|---|---|---|
+| `GET /chats/:key/pins` | | `Message[]`, **the last pinned first**, with `files`, `reactions` and `pinned` like `GET /chats/:key/messages` | the chat's members (404 otherwise) |
+| `PUT /messages/:id/pin` | none | the `Message`, with `pinned` | see below |
+| `DELETE /messages/:id/pin` | none | the `Message`, without `pinned` | see below |
+
+**New fields:**
+- `Message.pinned?: { "by": 4, "at": "2026-12-23T08:00:00Z" }`: who pinned it and when; left out when it isn't pinned.
+  On every call that sends messages.
+- `Conversation.pins` (`GET /chats`) and `Channel.pins` (`GET /servers`): how many messages are pinned there, **always
+  sent, 0 too**. The site shows the pin buttons **only when this number is there**, so nothing breaks before the server
+  has the calls.
+- `Message.notice?: { "kind": "pin", "message_id": 41 }`: only on the line the server adds (next).
+
+**Who pins and unpins** (403 for the others, 404 for a chat they aren't in):
+- A project, team, private or group chat: **any member** (the `viewer` too: it is chat).
+- A server's channel: whoever has `manage_messages` there (its owner, its admins, the `ceo`).
+- A broadcast channel: whoever posts there (its owner, its admins, the `ceo`).
+
+**Rules:**
+- **Pinning adds a line to the chat:** a new row in `messages` with `author_id` = who pinned it, `body: ""`,
+  `mentions: []`, `files: []` and `notice`. The site writes the sentence ("Ahmed pinned a message to this chat"). This
+  line is **not a message**: leave it out of `unread`, of `last_message` and of `/shared`, send **no push** and no
+  notification for it, and refuse to pin it, react to it or answer it (422). Unpinning adds no line.
+- Pinning a pinned message again answers it as it is: no second line, `pinned` unchanged. Unpinning one that isn't pinned
+  answers it too (no error).
+- At most **50** pinned messages in a chat: one more → 422 on `message`. A deleted message can't be pinned (422 on `message`).
+- **Deleting a message for everyone unpins it.** One that a person hid for themself is left out of *their* list and count.
+- Live: send `chat_message {chat}` (section 25) after pinning **and** unpinning, so the others see it at once.
+
+Stored: three nullable columns on `messages` are enough: `pinned_at`, `pinned_by` and `notice_message_id` (the last one
+makes the row a line: `notice_message_id IS NULL` in the `unread` and `last_message` queries), with an index on
+`(chat_key, pinned_at)`.
 
 ## 12. Dashboard and reports
 
