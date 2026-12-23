@@ -99,6 +99,16 @@ describe("the archive on the demo backend", () => {
     expect((await api.archive()).find((r) => r.id === added.id)).toMatchObject({ uploaded_by: 3, title: "تقرير المتابعة" });
   });
 
+  it("adding, deleting and restoring a report each write a line in the audit log", async () => {
+    as(3);
+    const { id } = await api.addToArchive({ title: "تقرير المتابعة", report_date: today(), file: pdf() });
+    await api.removeFromArchive(id);
+    await api.restoreReport(id);
+    const lines = getDb().audit.slice(-3);
+    expect(lines.map((e) => e.action)).toEqual(["report_archived", "report_archive_deleted", "report_archive_restored"]);
+    for (const e of lines) expect(e).toMatchObject({ actor_id: 3, target: { type: "report_archive", id, label: "تقرير المتابعة" } });
+  });
+
   it("only whoever added a report, or the CEO, deletes it; a missing one is 404", async () => {
     // Report 2 was added by the PM (2).
     as(3);

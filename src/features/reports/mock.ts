@@ -1,5 +1,6 @@
 // The demo backend for the dashboard and the reports: the numbers come from ./compute.ts, over the projects the
 // person may see (docs/backend.md, section 12). Only the demo build loads it.
+import { audit } from "@/mock/audit";
 import { getDb } from "@/mock/db";
 import { currentUser, fail, invalid, nowIso, toDataUrl, wait } from "@/mock/helpers";
 import { canSeeProject } from "@/shared/lib/access";
@@ -64,6 +65,7 @@ export const reportsMock: ReportsApi = {
       created_at: nowIso(),
     };
     list.push(report);
+    audit(user.id, "report_archived", { type: "report_archive", id: report.id, label: report.title }, [{ field: "format", to: "pdf" }]);
     return wait(report);
   },
 
@@ -76,6 +78,7 @@ export const reportsMock: ReportsApi = {
     // Not gone yet: it waits 30 days in the deleted reports.
     report.deleted_at = nowIso();
     report.deleted_by = user.id;
+    audit(user.id, "report_archive_deleted", { type: "report_archive", id: report.id, label: report.title });
     return wait(undefined);
   },
 
@@ -94,6 +97,7 @@ export const reportsMock: ReportsApi = {
     if (!canRestoreArchivedReport(user, report)) return fail(403, "FORBIDDEN", "يعيد التقرير من رفعه أو المدير التنفيذي.", "Only whoever added it, or the CEO, restores a report.");
     report.deleted_at = null;
     report.deleted_by = null;
+    audit(user.id, "report_archive_restored", { type: "report_archive", id: report.id, label: report.title });
     return wait(report);
   },
 };

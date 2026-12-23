@@ -14,7 +14,7 @@ import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Empty, ErrorBox, Input, LoadingBlock, MaybeLink, Pill, Select, Skeleton, usePaged } from "@/shared/ui";
 import { adminApi } from "../api";
 import { buildDiff, deviceWords, fieldName, parseUserAgent, valueWords } from "../audit-detail";
-import { ACTION_KIND, ACTION_WORDS, KIND_WORDS, targetHref } from "../audit-words";
+import { ACTION_WORDS, actionWords, KIND_WORDS, kindWords, targetHref } from "../audit-words";
 import { AuditDrawer } from "../components/audit-drawer";
 import { canSeeAudit } from "../rules";
 import type { AuditAction, AuditEntry, AuditFilter, AuditKind } from "../types";
@@ -81,7 +81,7 @@ export function AuditPage() {
     const u = personOf(id);
     return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-";
   };
-  const actionOf = (a: AuditAction) => tr(ACTION_WORDS[a].ar, ACTION_WORDS[a].en);
+  const actionOf = (a: AuditAction) => tr(actionWords(a).ar, actionWords(a).en);
   const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   /** Each changed field as its name and its values: "Job title: Developer → Senior developer", "Criteria: +a 25، −a 30". */
   const changeParts = (e: AuditEntry) =>
@@ -129,7 +129,7 @@ export function AuditPage() {
         tr("رقم الطلب", "Request ID"),
       ],
       ...entries.map((e) => {
-        const k = KIND_WORDS[ACTION_KIND[e.action]];
+        const k = kindWords(e.action);
         return [
           e.at,
           nameOf(e.actor_id),
@@ -234,7 +234,7 @@ export function AuditPage() {
           </p>
           <ol ref={top} aria-label={tr("العمليات", "Actions")} className="flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
             {pageEntries.map((e) => {
-              const k = KIND_WORDS[ACTION_KIND[e.action]];
+              const k = kindWords(e.action);
               const failure = isFailure(e.action);
               const person = personOf(e.actor_id);
               const changes = changesOf(e);

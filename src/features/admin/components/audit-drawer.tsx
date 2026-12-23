@@ -9,7 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { Avatar, ErrorBox, MaybeLink, PersonName, Pill, Skeleton, usePaged } from "@/shared/ui";
 import { adminApi } from "../api";
 import { buildDiff, DEVICE_KIND, detailText, deviceWords, fieldName, parseUserAgent, shortSession, valueWords } from "../audit-detail";
-import { ACTION_KIND, ACTION_WORDS, KIND_WORDS, targetHref } from "../audit-words";
+import { actionWords, kindWords, targetHref } from "../audit-words";
 import type { AuditEntry } from "../types";
 
 /** Full date and time with seconds and the time zone: "Thursday 20 November 2026, 10:30:15 GMT+3". */
@@ -98,7 +98,7 @@ export function AuditDrawer({
 
   const person = (uid?: number) => (uid === undefined ? undefined : users.find((u) => u.id === uid));
   const nameOf = (u?: Pick<User, "name" | "name_en">) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : tr("غير معروف", "Unknown"));
-  const actionOf = (e: AuditEntry) => tr(ACTION_WORDS[e.action].ar, ACTION_WORDS[e.action].en);
+  const actionOf = (e: AuditEntry) => tr(actionWords(e.action).ar, actionWords(e.action).en);
   /** The English words start in lower case ("changed a user"): capital when they start a sentence. */
   const capital = (s: string) => (lang === "en" ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -114,7 +114,7 @@ export function AuditDrawer({
 
   const actor = person(entry?.actor_id);
   const device = parseUserAgent(entry?.user_agent);
-  const kind = entry ? KIND_WORDS[ACTION_KIND[entry.action]] : undefined;
+  const kind = entry ? kindWords(entry.action) : undefined;
   const failed = entry?.action === "login_failed" || entry?.action === "login_locked";
   const minutes = entry?.changes?.find((c) => c.field === "minutes")?.to;
   const result = entry ? signInResult(entry, tr, minutes) : undefined;
