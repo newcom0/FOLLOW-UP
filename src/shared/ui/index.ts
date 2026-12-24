@@ -25,6 +25,7 @@ export { BrandMark } from "./brand-mark";
 export { ColorPicker, HEX_COLOR, hexToHsv, hsvToHex } from "./color-picker";
 export { Greeting, greetingFor } from "./greeting";
 export { PrintButton, printPart } from "./print-button";
+export { ExportButton, ExportChoices } from "./export-button";
 export { TONE_CLASS, PRIORITY, avatarClass } from "./tones";
 export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";
 export { LinkedText } from "./linked-text";

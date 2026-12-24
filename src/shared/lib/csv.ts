@@ -1,5 +1,7 @@
 // Tables as CSV files (opens in Excel), for the reports' "Download" buttons. Pure `toCsv` is tested in Node.
 
+import { saveFile } from "./save-file";
+
 type Cell = string | number | undefined | null;
 
 /**
@@ -22,11 +24,5 @@ export function toCsv(rows: Cell[][]) {
 
 /** Downloads rows as a .csv file. The mark at the start (BOM) tells Excel the text is UTF-8, so Arabic shows right. */
 export function downloadCsv(fileName: string, rows: Cell[][]) {
-  const blob = new Blob(["﻿", toCsv(rows)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+  saveFile(fileName, new Blob(["﻿", toCsv(rows)], { type: "text/csv;charset=utf-8" }));
 }

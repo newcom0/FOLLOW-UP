@@ -355,3 +355,80 @@ test("changing to another design shows the page of the address, and so does goin
   await expect(page).toHaveURL(/\/projects\/1$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("منصة الحجز الإلكتروني", { timeout: 20_000 });
 });
+
+/** Another person, on the same browser: what the first one did is there. */
+async function asSomeoneElse(page: Page, name: RegExp) {
+  await page.evaluate(() => sessionStorage.clear());
+  await page.getByRole("button", { name: /^حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await page.getByRole("button", { name }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-galaxy-map", "open", { timeout: 30_000 });
+}
+
+test("the archive's list is saved from a node beside the reports, and an Excel report is downloaded, not opened", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, /هدى ناصر/);
+  await page.goto("/reports?tab=archive");
+  await press(page, "add-report");
+  const form = page.getByRole("dialog", { name: "أضف تقريراً إلى الأرشيف" });
+  await form.locator('input[type="file"]').setInputFiles({ name: "ميزانية_الشهر.xlsx", mimeType: "", buffer: Buffer.from("a sheet") });
+  await form.getByRole("button", { name: "أضف إلى الأرشيف" }).click();
+  const report = page.getByRole("region", { name: "ميزانية الشهر" }).or(page.getByRole("dialog", { name: "ميزانية الشهر" }));
+  await expect(report.getByText(/^Excel/)).toBeVisible();
+  await expect(report.getByRole("button", { name: "افتح التقرير" })).toHaveCount(0); // a browser can't show a sheet
+  const file = page.waitForEvent("download");
+  await report.getByRole("link", { name: "نزّله" }).click();
+  expect((await file).suggestedFilename()).toBe("ميزانية_الشهر.xlsx");
+
+  await page.goto("/reports?tab=archive");
+  await press(page, "export");
+  const choices = page.getByRole("dialog", { name: "صدّر القائمة" });
+  const list = page.waitForEvent("download");
+  await choices.getByRole("button", { name: /^Word/ }).click();
+  expect((await list).suggestedFilename()).toMatch(/^أرشيف-التقارير-.*\.docx$/);
+  await expect(choices).toHaveCount(0);
+  await expect(map(page)).toBeVisible();
+});
+
+test("a request goes to the CEO from its window on the map, and the CEO's comment back to the person who asked", async ({ page }) => {
+  test.setTimeout(150_000);
+  await signIn(page, /أحمد كريم/);
+  await page.goto("/requests");
+  await press(page, "new-request");
+  const ask = page.getByRole("dialog");
+  await ask.getByLabel("الموضوع").fill("إداري");
+  await ask.getByLabel("العنوان").fill("كراسي جديدة للفريق");
+  await ask.getByLabel("الطلب").fill("خمسة كراسي.");
+  await ask.getByRole("button", { name: "أرسل الطلب" }).click();
+  await expect(page).toHaveURL(/note=\d+/);
+  const id = new URL(page.url()).searchParams.get("note");
+
+  await asSomeoneElse(page, /هدى ناصر/);
+  await page.goto(`/monitoring/requests?note=${id}`);
+  const open = page.locator(".nd-win");
+  await open.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await page.getByRole("dialog", { name: "أرسل الطلب إلى المدير التنفيذي" }).getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await expect(page.getByText("أُرسل الطلب إلى المدير التنفيذي.")).toBeVisible();
+  await expect(open.getByRole("button", { name: "أجب بنفسك" })).toHaveCount(0);
+
+  await asSomeoneElse(page, /مريم العبيدي/);
+  await page.goto(`/inbox?note=${id}`);
+  const thread = open.getByRole("region", { name: /تعليقات المتابعة/ });
+  await thread.getByLabel("اكتب تعليقاً").fill("موافقة على خمسة كراسي.");
+  await thread.getByRole("button", { name: "علّق" }).click();
+  await expect(thread.getByRole("list", { name: "التعليقات" }).getByText("موافقة على خمسة كراسي.")).toBeVisible();
+
+  await asSomeoneElse(page, /هدى ناصر/);
+  await page.goto("/monitoring/requests");
+  await expect(node(page, `n${id}`)).toContainText("أرسل له الرد");
+  await press(page, `n${id}`);
+  await open.getByRole("button", { name: "أرسل الرد إلى صاحب الطلب" }).click();
+  const back = page.getByRole("dialog", { name: "أرسل رد المدير التنفيذي إلى صاحب الطلب" });
+  await expect(back.getByRole("checkbox", { name: /موافقة على خمسة كراسي/ })).toBeChecked();
+  await back.getByRole("button", { name: "أرسل إلى صاحب الطلب" }).click();
+  await expect(page.getByText("أُرسل رد المدير التنفيذي إلى صاحب الطلب.")).toBeVisible();
+
+  await asSomeoneElse(page, /أحمد كريم/);
+  await page.goto(`/requests?note=${id}`);
+  await expect(open.getByText("موافقة على خمسة كراسي.")).toBeVisible();
+});

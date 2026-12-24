@@ -1,4 +1,4 @@
-import { Calculator, ClipboardList, FileText, Forward, MessageSquareHeart, MessageSquareReply, Plus, Send, TriangleAlert, Users, Reply } from "lucide-react";
+import { Calculator, ClipboardList, FileText, MessageSquareHeart, Plus, Send, TriangleAlert, Users } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { adminApi } from "@/features/admin";
@@ -14,6 +14,7 @@ import { Button, Empty, ErrorBox, LoadingBlock, PrintButton, Skeleton, errorText
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { NoteDialog } from "../components/note-dialog";
+import { RequestButtons } from "../components/request-buttons";
 import { RequestDialog, type RequestMode } from "../components/request-dialog";
 import { ShareDialog } from "../components/share-dialog";
 import { canSendToCeo, canShareNote, canTriageRequests, canWriteNotes, canReturnAnswer, canTrackRequests } from "../rules";
@@ -42,12 +43,15 @@ export function MonitoringPage() {
   const [sharing, setSharing] = useState<MonitorNote | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const [sending, setSending] = useState<number | null>(null);
-  const [extra, setExtra] = useState<MonitorNote[]>([]);
+  // What she wrote or sent since the list was loaded. Each save loads the list again, and the new list wins: a kept copy
+  // would hide what the CEO writes meanwhile.
+  const [extra, setExtra] = useState<{ on: unknown; notes: MonitorNote[] }>({ on: undefined, notes: [] });
+  const done = (n: MonitorNote) => setExtra((x) => ({ on: load.data, notes: [...(x.on === load.data ? x.notes.filter((y) => y.id !== n.id) : []), n] }));
 
   // The loaded notes, with the ones written or sent since (newest first).
   const notes = useMemo(() => {
     const byId = new Map((load.data?.[0] ?? []).map((n) => [n.id, n]));
-    for (const n of extra) byId.set(n.id, n);
+    if (extra.on === load.data) for (const n of extra.notes) byId.set(n.id, n);
     return [...byId.values()].sort((a, b) => (b.sent_at ?? b.created_at).localeCompare(a.sent_at ?? a.created_at));
   }, [load.data, extra]);
   // Her own notes, and the requests that reached her (others' requests; hers go straight to the CEO). Worked out before
@@ -78,8 +82,7 @@ export function MonitoringPage() {
   const send = async (note: MonitorNote) => {
     setSending(note.id);
     try {
-      const sent = await monitoringApi.send(note.id);
-      setExtra((x) => [...x.filter((n) => n.id !== sent.id), sent]);
+      done(await monitoringApi.send(note.id));
       toast(tr("أُرسلت إلى المدير التنفيذي.", "Sent to the CEO."));
     } catch (e) {
       toast(errorText(e, tr));
@@ -90,7 +93,6 @@ export function MonitoringPage() {
 
   const pending = requests.filter((n) => n.triage === "pending").length;
   const count = (f: Filter) => (f === "requests" ? pending : pick(f).length);
-  const done = (n: MonitorNote) => setExtra((x) => [...x.filter((y) => y.id !== n.id), n]);
   // The window: the one she opened, else the one her notification asked for (while the answer still waits to be sent).
   const fromLink = returnId ? requests.find((n) => String(n.id) === returnId) : undefined;
   const open = handling ?? (fromLink && canReturnAnswer(user, fromLink) ? { note: fromLink, mode: "return" as const } : null);
@@ -197,28 +199,7 @@ export function MonitoringPage() {
                 writer={peopleById.get(n.author_id)}
                 actions={
                   n.kind === "request" ? (
-                    // The CEO answered a request she sent on: she sends the answer to the person who asked.
-                    canReturnAnswer(user, n) ? (
-                      <Button size="sm" pill onClick={() => setHandling({ note: n, mode: "return" })}>
-                        <Reply size={14} aria-hidden="true" className="rtl:-scale-x-100" />
-                        {n.returned_at ? tr("أرسل الرد الجديد إلى صاحب الطلب", "Send the new answer to the person who asked") : tr("أرسل الرد إلى صاحب الطلب", "Send the answer to the person who asked")}
-                      </Button>
-                    ) : (
-                    // A request waiting for her: send it on to the CEO, or answer it herself.
-                    n.triage === "pending" &&
-                    canTriageRequests(user) && (
-                      <>
-                        <Button size="sm" variant="secondary" pill onClick={() => setHandling({ note: n, mode: "answer" })}>
-                          <MessageSquareReply size={14} aria-hidden="true" />
-                          {tr("أجب بنفسك", "Answer yourself")}
-                        </Button>
-                        <Button size="sm" pill onClick={() => setHandling({ note: n, mode: "forward" })}>
-                          <Forward size={14} aria-hidden="true" className="rtl:-scale-x-100" />
-                          {tr("أرسل إلى المدير التنفيذي", "Send to the CEO")}
-                        </Button>
-                      </>
-                    )
-                    )
+                    <RequestButtons note={n} onPick={(mode) => setHandling({ note: n, mode })} />
                   ) : (
                     <>
                       {canShareNote(user, n) && (
@@ -259,7 +240,7 @@ export function MonitoringPage() {
         open={writing !== null}
         start={writing ?? "report"}
         onClose={() => setWriting(null)}
-        onSaved={(n) => setExtra((x) => [...x, n])}
+        onSaved={done}
         people={people}
         teams={teams}
         projects={projects}

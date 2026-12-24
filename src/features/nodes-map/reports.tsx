@@ -1,6 +1,6 @@
 // The reports as nodes of the map. Plain functions (tests/unit/nodes-map-reports.test.ts).
-import { FileText, Repeat2, UsersRound } from "lucide-react";
-import { daysLeft, type ArchivedReport, type Overview, type ProjectRow } from "@/features/reports";
+import { FileSpreadsheet, FileText, Repeat2, UsersRound } from "lucide-react";
+import { daysLeft, formatLabel, reportFormat, type ArchivedReport, type Overview, type ProjectRow } from "@/features/reports";
 import { arN, enN, G } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
 import type { MapNode } from "@/shared/ui";
@@ -42,10 +42,22 @@ export const yearOf = (r: ArchivedReport) => r.report_date.slice(0, 4);
 export const years = (list: ArchivedReport[]) => [...new Set(list.map(yearOf))].sort().reverse();
 export const newestFirst = (list: ArchivedReport[]) => [...list].sort((a, b) => b.report_date.localeCompare(a.report_date) || b.id - a.id);
 
-export const archivedNode = (r: ArchivedReport, href: string, f: Fmt): MapNode => ({ key: `r${r.id}`, label: r.title, href, note: f.day(r.report_date), weight: 0.5, face: <FileText /> });
+/** Its file's picture: a sheet for Excel, a page for PDF and Word (which one is said beside it). */
+const fileFace = (r: ArchivedReport) => (reportFormat(r.file) === "excel" ? <FileSpreadsheet /> : <FileText />);
+
+export const archivedNode = (r: ArchivedReport, href: string, f: Fmt): MapNode => ({
+  key: `r${r.id}`,
+  label: r.title,
+  href,
+  note: f.day(r.report_date),
+  weight: 0.5,
+  face: fileFace(r),
+  more: [{ label: f.tr("الملف", "File"), value: formatLabel(r.file) }],
+  hint: formatLabel(r.file),
+});
 
 /** One among the deleted: how long it can still be brought back; red in its last week. */
 export function deletedNode(r: ArchivedReport, href: string, f: Fmt, now = new Date()): MapNode {
   const left = daysLeft(r.deleted_at!, now);
-  return { key: `r${r.id}`, label: r.title, href, note: f.tr(`باقٍ ${arN(left, G.day)}`, `${enN(left, G.day)} left`), weight: left <= 7 ? 0.6 : 0.4, face: <FileText />, alert: left <= 7 };
+  return { key: `r${r.id}`, label: r.title, href, note: f.tr(`باقٍ ${arN(left, G.day)}`, `${enN(left, G.day)} left`), weight: left <= 7 ? 0.6 : 0.4, face: fileFace(r), alert: left <= 7 };
 }

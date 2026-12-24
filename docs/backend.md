@@ -69,7 +69,9 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
-| **New, 21 December 2026:** the reports archive (TSK-1178): PDF reports with their date, and deleted reports kept 30 days | `GET`/`POST /reports/archive`, `DELETE /reports/archive/:id`, `GET /reports/archive/deleted`, `POST /reports/archive/:id/restore`, the 30-day clean-up, the `ArchivedReport` shape | 12.1 |
+| **New, 23 December 2026:** the monitoring officer sends on an answer the CEO wrote **only in the comments** | `from_ceo` and `sent_on_at` on a request's `comments`, `comment_ids` on `POST /monitoring/requests/:id/return` (no `ceo_reply` needed then). The site shows nothing new until `from_ceo` is there | 16 |
+| **23 December 2026:** the reports archive takes **Excel and Word** reports too | nothing new (the server already takes them): the site now sends `format` = the file's ending, and downloads with `?download=1` | 12.1 |
+| **New, 21 December 2026:** the reports archive (TSK-1178): reports with their date, and deleted reports kept 30 days | `GET`/`POST /reports/archive`, `DELETE /reports/archive/:id`, `GET /reports/archive/deleted`, `POST /reports/archive/:id/restore`, the 30-day clean-up, the `ArchivedReport` shape | 12.1 |
 
 Also on existing calls: `Project.end` becomes **optional** (no deadline; `end: ""` on PATCH takes it away) (6, 14
 December 2026); `Task` gets `moved_at`, a new task always gets a `start` day, and the task history gets the
@@ -1544,24 +1546,28 @@ CSV in the browser (no server call). Cells that start with `= + - @` are written
 report's date is `period_to` (else `period_from`, else the day it was added), and with no `url` it uses
 `GET /reports/archive/:id/download`. Please always fill `url` with a signed link, like attachments, so the PDF opens
 in a new tab without the sign-in header. On upload the site sends `title`, `report_date`, `period_from` and
-`period_to` (both the report's date), `format: "pdf"` and `file`.
+`period_to` (both the report's date), `format` (the file's ending: `pdf`, `xlsx`, `xls`, `docx` or `doc`) and `file`.
 
 The task: "a place for the reports: I upload reports as PDF, each with the report's date; a short archive of the
-reports". The reports page has a fourth tab, **Reports archive**: a PDF with its title and the day it is about, listed
-newest first. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
+reports". The reports page has a fourth tab, **Reports archive**: a report with its title and the day it is about, listed
+newest first. **Since 23 December 2026 a report is a PDF, an Excel or a Word file** (the monitoring officer asked for
+the three). A PDF opens in a new tab; an Excel or Word file, which a browser can't show, is downloaded. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
 `src/features/reports/rules.ts` (`canAddArchivedReport`, `canRemoveArchivedReport`, `canRestoreArchivedReport`,
-`DELETED_REPORT_DAYS`, `daysLeft`, `isPdf`, `reportDateProblem`); demo backend in `src/features/reports/mock.ts`. **Not on the server yet: please add.**
+`DELETED_REPORT_DAYS`, `daysLeft`, `REPORT_FORMATS`, `reportFormat`, `reportDateProblem`); demo backend in `src/features/reports/mock.ts`.
 
 `ArchivedReport`: `{ id, title, report_date: "YYYY-MM-DD", file: { name, size, url }, uploaded_by: user id, created_at,
 deleted_at: time | null, deleted_by: user id | null }`.
 `report_date` is the day the report is about, chosen by whoever uploads it (not the upload day). `file.url` opens or
-downloads the PDF, like an attachment's `url` (same storage, same sign-in or signed link, `Content-Disposition` with
-`filename*=UTF-8''…`).
+downloads the file, like an attachment's `url` (same storage, same sign-in or signed link, `Content-Disposition` with
+`filename*=UTF-8''…`). The site adds **`download=1`** to a link that must download (`Content-Disposition: attachment`),
+as the server already understands; without it a PDF opens in the browser (`inline`). The signature must not cover it.
+
+**"Export" on the archive** (Excel, Word, PDF) is made in the browser from the list it already has: no server call.
 
 | Call | Who | What |
 |---|---|---|
 | `GET /reports/archive` | `ceo`, `pm`, `monitor`, `lead` (else **403**) | Every archived report **not deleted**, **newest `report_date` first**, the same day: the last added first. The whole archive for all four jobs (not per project): a report the monitoring officer adds is seen by her and by the CEO (and the PMs and team leaders). |
-| `POST /reports/archive` | the same four jobs (else **403**) | `multipart/form-data`: `title` (text, 1–200 letters after trimming), `report_date` (`YYYY-MM-DD`, a real day, **not after today**), `file` (**PDF only**: `application/pdf` or a `.pdf` name, not empty, **≤ 50 MB**). → **201** `ArchivedReport`. **422** with `errors.title`, `errors.report_date` or `errors.file` (the site shows each under its box). |
+| `POST /reports/archive` | the same four jobs (else **403**) | `multipart/form-data`: `title` (text, 1–200 letters after trimming), `report_date` (`YYYY-MM-DD`, a real day, **not after today**), `file` (**PDF, Excel or Word**, by the name's ending: `.pdf`, `.xlsx`, `.xls`, `.docx`, `.doc`; not the kinds with macros; not empty, **≤ 50 MB**). → **201** `ArchivedReport`. **422** with `errors.title`, `errors.report_date` or `errors.file` (the site shows each under its box). |
 | `DELETE /reports/archive/:id` | whoever uploaded it, or the `ceo` (else **403**) | **Moves it to the deleted reports** (changed 21 December 2026): sets `deleted_at` = now and `deleted_by` = the person; the file stays. → **204**. **404** when it doesn't exist or is already deleted. |
 | `GET /reports/archive/deleted` | the same four jobs (else **403**) | The deleted reports this person may restore: **the ones they uploaded; the CEO: all**. **Last deleted first.** Only those deleted less than 30 days ago. |
 | `POST /reports/archive/:id/restore` | whoever uploaded it, or the `ceo` (else **403**) | Puts a deleted report back: `deleted_at` and `deleted_by` back to `null`. → **200** `ArchivedReport`. **404** when it isn't in the deleted reports (never deleted, or already gone for good). |
@@ -1920,7 +1926,7 @@ MonitorNote {
   forward_note? (≤2000), monitor_reply? (≤2000), triaged_by?, triaged_at?,
   returned_at?, returned_by?, returned_reply?, return_note? (≤2000),   // a forwarded request: the CEO's answer sent on (19 December 2026)
   shared_with?: [{ id, label, label_en?, at, seen_at? }],   // reports, feedback, problems sent to people other than the CEO
-  comments?: [{ id, author_id, label, label_en?, body, created_at }],  // requests: monitoring ↔ CEO only (see below)
+  comments?: [{ id, author_id, label, label_en?, body, created_at, from_ceo, sent_on_at? }],  // requests: monitoring ↔ CEO only (see below)
   facts?: ReportFacts                       // reports from the report builder: the numbers counted when it was saved
 }
 
@@ -1948,8 +1954,8 @@ ReportFacts {
 | `POST /monitoring/notes/:id/seen` | a person in `shared_with` | Sets my `seen_at` once (the writer sees who opened it). Not sent to me: **404**. |
 | `POST /monitoring/requests/:id/forward` | `monitor`, `ceo` | Body: `{ note? }` (≤2000, for the CEO's eyes). Only a `triage: "pending"` request (else **409 `BAD_STATE`**). Sets `triage: "forwarded"`, `triaged_by`, `triaged_at`, `forward_note`, then sends it to the CEO like `/send` (`sent_at`, `ceo_state: "new"`, `note_sent` to the CEOs). |
 | `POST /monitoring/requests/:id/answer` | `monitor`, `ceo` | Body: `{ reply }` (required, ≤2000: **422** `reply`). Only a pending request (**409**). Sets `triage: "answered"`, `monitor_reply`, `triaged_by`, `triaged_at`; it is **not** sent to the CEO. Notifies the writer: kind `note_answered`, `data.title`, `data.note` = the reply, `data.note_kind: "request"`. |
-| `POST /monitoring/requests/:id/return` | `monitor`, `ceo` | **New, 19 December 2026.** Body: `{ note? }` (≤2000, her own word to the person who asked: **422** `note`). Sends the CEO's answer to a request she **forwarded** on to the person who asked. Only `triage: "forwarded"` (else **409 `BAD_STATE`**), and only when there is an answer not sent yet: `ceo_reply` set and (`returned_at` empty, or `replied_at` later than `returned_at`), else **409**. Sets `returned_at` = now, `returned_by`, `returned_reply` = the current `ceo_reply`, `return_note`. Notifies the writer: kind `note_answered`, `data.title`, `data.note` = the CEO's answer, `data.note_kind: "request"`. |
-| `POST /monitoring/notes/:id/comments` | `monitor`, `ceo` | Body: `{ body }` (trimmed, 1–2000, 422 on `body`). The monitor's note (15 December 2026): "comments in the requests section, with Dr. Ali". Only on a **request** that has **reached the CEO** (`sent_at` set: forwarded, or sent straight to her); otherwise, and for anyone else, **403**; a note they can't see: 404. Adds `{ id, author_id, label, label_en, body, created_at }` (the name copied) to `comments` and answers the note. Tells the other side with **`note_comment`** `{ title }`: the CEOs, and the monitoring officers with `queue: "monitor"` (not the writer). **Only the monitor and the CEO get `comments`**: leave the field out of the note for everyone else, the person who asked included (like `forward_note`). New notification kind `note_comment` (group "monitoring", may be switched off). |
+| `POST /monitoring/requests/:id/return` | `monitor`, `ceo` | **New, 19 December 2026.** Body: `{ note? }` (≤2000, her own word to the person who asked: **422** `note`). Sends the CEO's answer to a request she **forwarded** on to the person who asked. Only `triage: "forwarded"` (else **409 `BAD_STATE`**), and only when there is an answer not sent yet: `ceo_reply` set and (`returned_at` empty, or `replied_at` later than `returned_at`), else **409**. Sets `returned_at` = now, `returned_by`, `returned_reply` = the current `ceo_reply`, `return_note`. Notifies the writer: kind `note_answered`, `data.title`, `data.note` = the CEO's answer, `data.note_kind: "request"`. **New, 23 December 2026: `comment_ids?: number[]`**, see "An answer in the comments" below. |
+| `POST /monitoring/notes/:id/comments` | `monitor`, `ceo` | Body: `{ body }` (trimmed, 1–2000, 422 on `body`). The monitor's note (15 December 2026): "comments in the requests section, with Dr. Ali". Only on a **request** that has **reached the CEO** (`sent_at` set: forwarded, or sent straight to her); otherwise, and for anyone else, **403**; a note they can't see: 404. Adds `{ id, author_id, label, label_en, body, created_at, from_ceo }` (the name copied) to `comments` and answers the note. Tells the other side with **`note_comment`** `{ title }`: the CEOs, and the monitoring officers with `queue: "monitor"` (not the writer). **Only the monitor and the CEO get `comments`**: leave the field out of the note for everyone else, the person who asked included (like `forward_note`). New notification kind `note_comment` (group "monitoring", may be switched off). |
 | `PATCH /monitoring/notes/:id` | the `monitor` who wrote it | Yasser, 15 December 2026: the monitoring officer changes a request she sent the CEO. Only `kind: "request"` written by her (else **403**). Body: `{ subject, title, body }`, each trimmed and required, the same limits as `POST` (**422** on the field). Not once the CEO has answered it (`ceo_reply`) or marked it done: **409 `BAD_STATE`**. Sets `edited_at` (only when something changed) → the note; the CEO's inbox shows it marked edited. |
 | `DELETE /monitoring/notes/:id` | the `monitor` who wrote it | Deletes her own request (`kind: "request"`, else **403**) at any time, with its files, comments and the CEO's answer; it leaves the CEO's inbox. → **204**. Others: **403**; unknown: **404**. |
 | `GET /ceo/inbox` | `ceo` | Every sent note, newest first. Others: **403**. |
@@ -1979,6 +1985,19 @@ to the person of the request"; before, it went straight to the writer):
   it opens her requests list). If there is no active `monitor`, it goes straight to the writer as before
   (and the server fills `returned_*` itself, with no `return_note`).
 - She sends it on with `POST /monitoring/requests/:id/return` (above), with an optional word of her own.
+- **An answer in the comments** (**new, 23 December 2026**, Yasser: "she can always send the CEO's answers to the one that
+  made the request, even if he only answered in comments"). **Not on the server yet: please add.**
+  - Each of a request's `comments` carries **`from_ceo`**: true when the CEO wrote it, false otherwise (always there: the
+    site offers the CEO's comments only when it is), and **`sent_on_at`**: when she sent it to the person who asked
+    (left out until then).
+  - `POST /monitoring/requests/:id/return` also takes **`comment_ids`** (optional): the CEO's comments to send, any that
+    are on this request with `from_ceo: true` (else **422** `comment_ids`). With them, `ceo_reply` is **not** needed: the
+    request only has to be `triage: "forwarded"`. **409** only when there is neither a reply not sent yet nor
+    `comment_ids`.
+  - It sets `sent_on_at` = now on those comments (one already sent keeps its time), `returned_at` = now, and
+    **`returned_reply`** = the `ceo_reply` when there is one, then **every** comment with `sent_on_at`, the oldest first,
+    with an empty line between them (`sentAnswer` in `rules.ts`). `data.note` of `note_answered` = this `returned_reply`.
+  - The person who asked sees it as any answer (`ceo_reply` = `returned_reply`), never `comments`.
 - **What the writer sees:** on a forwarded request, `ceo_reply` and `replied_at` are **left out** until it was sent on;
   after that they are the answer **as it was sent** (`returned_reply`, `returned_at`), even if the CEO changes the answer
   later (she sends the new one again). `return_note` is sent to the writer; `returned_reply` itself only to the

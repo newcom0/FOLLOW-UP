@@ -1,6 +1,6 @@
 // Following every request (Yasser, 21 December 2026): where a request stands, and its way step by step.
 import { describe, expect, it } from "vitest";
-import { canTrackRequests, requestStage, requestSteps } from "@/features/monitoring/rules";
+import { answerWaits, canReturnAnswer, canTrackRequests, requestStage, requestSteps } from "@/features/monitoring/rules";
 import { activeNavKey, inAccountMenu, navFor, pageOfPath } from "@/shared/lib/access";
 import { ALL_FEATURES_ON, hiddenNavKeys, readOnlyPage, type CustomRole } from "@/shared/lib/site";
 
@@ -18,6 +18,39 @@ describe("where a request stands", () => {
     // Straight to the CEO (no monitoring officer then): done once answered or marked done.
     expect(requestStage({ ...base, ceo_state: "new" })).toBe("with_ceo");
     expect(requestStage({ ...base, ceo_reply: "تم" })).toBe("done");
+  });
+});
+
+describe("an answer only in the comments (23 December 2026)", () => {
+  const says = (id: number, from_ceo?: boolean, sent_on_at?: string) => ({ id, author_id: from_ceo ? 1 : 3, label: "", body: "نعم", created_at: `2026-12-21T0${id}:00:00.000Z`, from_ceo, sent_on_at });
+  const her = { role: "monitor" as const };
+  const at = "2026-12-21T09:00:00.000Z";
+
+  it("waits for her to send it, then the request is done; a comment left out can still be sent", () => {
+    const answered = { ...base, triage: "forwarded" as const, ceo_state: "seen" as const, comments: [says(1, false), says(2, true), says(3, true)] };
+    expect([requestStage(answered), canReturnAnswer(her, answered), answerWaits(answered)]).toEqual(["to_send", true, true]);
+    expect(requestSteps(answered).find((s) => s.key === "ceo_answered")).toMatchObject({ done: true, at: "2026-12-21T02:00:00.000Z" });
+    const sent = { ...answered, returned_at: at, comments: [says(1, false), says(2, true), says(3, true, at)] };
+    expect([requestStage(sent), canReturnAnswer(her, sent), answerWaits(sent)]).toEqual(["done", true, false]);
+    const all = { ...sent, comments: [says(1, false), says(3, true, at)] };
+    expect([requestStage(all), canReturnAnswer(her, all)]).toEqual(["done", false]);
+    // Marked done by the CEO with only a comment: it still waits for her.
+    expect(requestStage({ ...answered, ceo_state: "done" })).toBe("to_send");
+  });
+
+  it("nobody but her (and the CEO) sends it, and only on a request she forwarded", () => {
+    const answered = { ...base, triage: "forwarded" as const, comments: [says(2, true)] };
+    expect(canReturnAnswer({ role: "pm" }, answered)).toBe(false);
+    expect(canReturnAnswer({ role: "ceo" }, answered)).toBe(true);
+    expect(canReturnAnswer(her, { ...answered, triage: undefined })).toBe(false);
+  });
+
+  it("only her own comments, or a server that doesn't mark the CEO's: as before", () => {
+    for (const comments of [[says(1, false)], [says(1), says(2)]]) {
+      const n = { ...base, triage: "forwarded" as const, ceo_state: "seen" as const, comments };
+      expect([requestStage(n), canReturnAnswer(her, n)]).toEqual(["with_ceo", false]);
+      expect(requestSteps(n).find((s) => s.key === "ceo_answered")!.done).toBe(false);
+    }
   });
 });
 

@@ -7,7 +7,7 @@ import { canSeeProject } from "@/shared/lib/access";
 import { today } from "@/shared/lib/utils";
 import type { ReportsApi } from "./api";
 import { overview } from "./compute";
-import { ARCHIVE_TITLE_MAX, canAddArchivedReport, canRemoveArchivedReport, canRestoreArchivedReport, canSeeReports, isPdf, purgeAt, reportDateProblem } from "./rules";
+import { ARCHIVE_TITLE_MAX, canAddArchivedReport, canRemoveArchivedReport, canRestoreArchivedReport, canSeeReports, extensionOf, purgeAt, reportDateProblem, reportFormat, reportMime } from "./rules";
 import type { ArchivedReport } from "./types";
 
 /** The demo's largest PDF (it keeps files in the browser's storage); the real server takes up to 50 MB. */
@@ -51,7 +51,7 @@ export const reportsMock: ReportsApi = {
     if (name.length > ARCHIVE_TITLE_MAX) return invalid("title", `العنوان أطول من ${ARCHIVE_TITLE_MAX} حرف.`, `The title is longer than ${ARCHIVE_TITLE_MAX} letters.`);
     const p = reportDateProblem(report_date, today());
     if (p) return invalid("report_date", p === "future" ? "تاريخ التقرير بعد اليوم." : "اختر تاريخ التقرير.", p === "future" ? "The report's date is after today." : "Choose the report's date.");
-    if (!isPdf(file)) return invalid("file", "التقارير بصيغة PDF فقط.", "Reports are PDF files only.");
+    if (!reportFormat(file)) return invalid("file", "التقارير بصيغة PDF أو Excel أو Word.", "Reports are PDF, Excel or Word files.");
     if (!file.size) return invalid("file", "الملف فارغ.", "The file is empty.");
     if (file.size > DEMO_MAX_BYTES) return invalid("file", "في النسخة التجريبية: 1 م.ب على الأكثر.", "In the demo: at most 1 MB.");
     const db = getDb();
@@ -60,12 +60,12 @@ export const reportsMock: ReportsApi = {
       id: Math.max(0, ...list.map((r) => r.id)) + 1,
       title: name,
       report_date,
-      file: { name: file.name, size: file.size, url: await toDataUrl(file, "application/pdf") },
+      file: { name: file.name, size: file.size, url: await toDataUrl(file, reportMime(file.name)) },
       uploaded_by: user.id,
       created_at: nowIso(),
     };
     list.push(report);
-    audit(user.id, "report_archived", { type: "report_archive", id: report.id, label: report.title }, [{ field: "format", to: "pdf" }]);
+    audit(user.id, "report_archived", { type: "report_archive", id: report.id, label: report.title }, [{ field: "format", to: extensionOf(file.name) }]);
     commit();
     return wait(report);
   },

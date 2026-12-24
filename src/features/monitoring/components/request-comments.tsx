@@ -1,4 +1,4 @@
-import { MessagesSquare, Send } from "lucide-react";
+import { Check, MessagesSquare, Send } from "lucide-react";
 import { useId, useState } from "react";
 import { useDraft } from "@/shared/lib/draft";
 import { useFmt } from "@/shared/lib/i18n";
@@ -11,7 +11,8 @@ import type { MonitorNote, NoteComment } from "../types";
 
 /**
  * The comments on a request between the monitoring officer and the CEO (the monitor, 15 December 2026: "comments in
- * the requests section, with Dr. Ali"). Shown only to them (canDiscussRequest); the person who asked doesn't see it.
+ * the requests section, with Dr. Ali"). Shown only to them (canDiscussRequest); the person who asked gets only what she
+ * sends on of the CEO's comments (23 December 2026), so the CEO is told that before writing.
  */
 export function RequestComments({ note }: { note: MonitorNote }) {
   const { tr, lang, ago } = useFmt();
@@ -46,8 +47,8 @@ export function RequestComments({ note }: { note: MonitorNote }) {
       <h4 id={`${id}-h`} className="flex items-center gap-1.5 text-xs font-medium text-muted">
         <MessagesSquare size={14} aria-hidden="true" />
         {tr(`تعليقات المتابعة والمدير التنفيذي (${comments.length})`, `Monitoring and CEO comments (${comments.length})`)}
-        <span className="font-normal text-faint">· {tr("لا يراها صاحب الطلب", "the person who asked doesn't see them")}</span>
       </h4>
+      <p className="-mt-1 text-xs text-faint">{tr("لا يرى صاحب الطلب منها إلا ما يرسله إليه مسؤول المتابعة من كلام المدير التنفيذي", "the person who asked sees only what the monitoring officer sends on of the CEO's words")}</p>
       {comments.length > 0 && (
         <ol aria-label={tr("التعليقات", "Comments")} className="flex flex-col gap-2">
           {comments.map((c) => {
@@ -57,6 +58,12 @@ export function RequestComments({ note }: { note: MonitorNote }) {
                 <span className="flex items-center gap-2 text-xs text-muted">
                   <b className="font-medium text-text">{lang === "en" && c.label_en ? c.label_en : c.label}</b>
                   <span>{ago(c.created_at)}</span>
+                  {c.sent_on_at && (
+                    <span className="ms-auto inline-flex items-center gap-1 text-success">
+                      <Check size={12} aria-hidden="true" />
+                      {tr("أُرسل إلى صاحب الطلب", "Sent to the person who asked")}
+                    </span>
+                  )}
                 </span>
                 <p dir="auto" className="whitespace-pre-line">
                   {c.body}

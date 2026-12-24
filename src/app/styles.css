@@ -1696,6 +1696,63 @@ html[data-hold] body > * {
   }
 }
 
+/* ── A table on a sheet of its own (shared/lib/print-table.ts, "Export" → PDF): never on the screen; while it prints, the
+   page itself is taken away, so no empty pages follow it. Always dark on white, and the first row on every page. ── */
+.print-sheet {
+  display: none;
+}
+@page sheet {
+  size: A4 landscape;
+  margin: 12mm;
+}
+@media print {
+  body.printing-sheet {
+    background: #fff !important;
+  }
+  body.printing-sheet > :not(.print-sheet) {
+    display: none !important;
+  }
+  body.printing-sheet > .print-sheet {
+    display: block;
+    page: sheet;
+    color: #1a0e14;
+    font-size: 9.5pt;
+  }
+  .print-sheet h1 {
+    font-size: 17pt;
+    font-weight: 700;
+    color: #7c0e44;
+  }
+  .print-sheet p {
+    margin: 2pt 0 10pt;
+    color: #6b5560;
+  }
+  .print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .print-sheet th,
+  .print-sheet td {
+    padding: 4pt 5pt;
+    border: 0.5pt solid #d8cfc8;
+    text-align: start;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+  .print-sheet[dir="rtl"] td {
+    text-align: right; /* an English name keeps its own direction, on the column's side */
+  }
+  .print-sheet th {
+    white-space: nowrap; /* a column is never narrower than its name */
+    background: #7c0e44;
+    color: #fff;
+    print-color-adjust: exact;
+  }
+  .print-sheet tr {
+    break-inside: avoid;
+  }
+}
+
 /* ── Celebrations (features/celebrations): a team's good work or big achievement, and birthdays ──────────────────── */
 /* The page goes dark wine behind the card; the confetti canvas and the balloons sit between the two. */
 .cel-dialog {

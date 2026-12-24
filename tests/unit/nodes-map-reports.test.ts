@@ -42,7 +42,8 @@ describe("the archive", () => {
     const list = [report(1, "2025-03-01"), report(2, "2026-12-01"), report(3, "2026-12-01")];
     expect(newestFirst(list).map((r) => r.id)).toEqual([3, 2, 1]);
     expect(years(list)).toEqual(["2026", "2025"]);
-    expect(archivedNode(list[1], "/x", en)).toMatchObject({ key: "r2", label: "R2", href: "/x", note: en.day("2026-12-01") });
+    expect(archivedNode(list[1], "/x", en)).toMatchObject({ key: "r2", label: "R2", href: "/x", note: en.day("2026-12-01"), hint: "PDF" });
+    expect(archivedNode({ ...list[1], file: { ...list[1].file, name: "budget.xlsx" } }, "/x", en).hint).toBe("Excel");
   });
 
   it("a deleted one says how long it can come back, red in its last week", () => {

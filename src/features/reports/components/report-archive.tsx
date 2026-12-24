@@ -1,4 +1,4 @@
-import { ArrowRight, Download, FileText, RotateCcw, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowRight, Download, FileSpreadsheet, FileText, RotateCcw, Search, Trash2, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { sizeText } from "@/features/attachments";
 import { ApiError } from "@/shared/api";
@@ -10,13 +10,54 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches, today as todayIso } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, Field, Input, LoadingBlock, Select, Skeleton, errorText, useToast, usePaged } from "@/shared/ui";
+import { Button, Empty, ErrorBox, Field, ExportButton, Input, LoadingBlock, Select, Skeleton, errorText, useToast, usePaged } from "@/shared/ui";
 import { reportsApi } from "../api";
-import { ARCHIVE_TITLE_MAX, DELETED_REPORT_DAYS, canAddArchivedReport, canRemoveArchivedReport, daysLeft, isPdf, reportDateProblem } from "../rules";
+import { archiveTable } from "../archive-table";
+import { ARCHIVE_TITLE_MAX, DELETED_REPORT_DAYS, REPORT_ACCEPT, canAddArchivedReport, canRemoveArchivedReport, daysLeft, downloadHref, formatLabel, opensInBrowser, reportDateProblem, reportFormat } from "../rules";
 import type { ArchivedReport } from "../types";
 
-/** The largest PDF the real server takes (the same as any attached file). */
-const MAX_PDF_BYTES = 50 * 1024 * 1024;
+/** The largest report file the real server takes (the same as any attached file). */
+const MAX_REPORT_BYTES = 50 * 1024 * 1024;
+
+/** Each kind of file has its own colour and picture (its name is written too, so the colour is never the only sign). */
+const FORMAT_TONE = {
+  pdf: "border-danger/25 bg-danger-soft text-danger",
+  excel: "border-(--st-done-ink)/25 bg-(--st-done) text-(--st-done-ink)",
+  word: "border-(--st-testing-ink)/25 bg-(--st-testing) text-(--st-testing-ink)",
+} as const;
+
+/** A report's picture in the lists: a sheet for Excel, a page for the others. */
+function ReportIcon({ file, faded }: { file: ArchivedReport["file"]; faded?: boolean }) {
+  const format = reportFormat(file);
+  const Icon = format === "excel" ? FileSpreadsheet : FileText;
+  return (
+    <span aria-hidden="true" className={cn("grid size-10 shrink-0 place-items-center rounded-lg border", faded || !format ? "border-line bg-card-2 text-muted" : FORMAT_TONE[format])}>
+      <Icon size={18} />
+    </span>
+  );
+}
+
+/**
+ * A report's title, whose link covers the whole row: a PDF opens in a new tab; an Excel or Word file, which a browser
+ * can't show, is downloaded.
+ */
+function ReportLink({ report: r, className }: { report: ArchivedReport; className?: string }) {
+  const opens = opensInBrowser(r.file);
+  return (
+    <a
+      href={opens ? r.file.url : downloadHref(r.file.url)}
+      {...(opens ? { target: "_blank", rel: "noopener noreferrer" } : { download: r.file.name })}
+      onClick={(e) => {
+        if (!opens) return; // the link itself downloads it
+        e.preventDefault();
+        openPdf(r.file.url);
+      }}
+      className={cn("truncate font-medium after:absolute after:inset-0 hover:underline", className)}
+    >
+      <span dir="auto">{r.title}</span>
+    </a>
+  );
+}
 
 /**
  * Opens a report's PDF in a new tab. The demo keeps files as "data:" links, which browsers refuse to open as a page,
@@ -34,10 +75,10 @@ export function openPdf(url: string) {
 
 /**
  * The reports archive (TSK-1178, 21 December 2026: "a place for the reports: I upload reports as PDF, each with the
- * report's date; a short archive of the reports"). The people who see the reports add a PDF with its title and the
- * day it is about; the list is newest first, by month, with a search and a year. Whoever added a report, or the CEO,
- * may delete it: it then waits 30 days in the deleted reports, where they can restore it (21 December 2026: "a place
- * for deleted reports, for 30 days").
+ * report's date; a short archive of the reports"). The people who see the reports add a PDF, Excel or Word file with
+ * its title and the day it is about; the list is newest first, by month, with a search and a year, and is exported as
+ * Excel, Word or PDF (23 December 2026). Whoever added a report, or the CEO, may delete it: it then waits 30 days in
+ * the deleted reports, where they can restore it (21 December 2026: "a place for deleted reports, for 30 days").
  */
 export function ReportArchive({ people }: { people: Map<number, User> }) {
   const [view, setView] = useQueryParam<"list" | "deleted">("archive-view", "list", VIEWS);
@@ -50,7 +91,8 @@ const VIEWS = ["list", "deleted"] as const;
 
 /** The archive itself: the add form, then the reports by month, with a search, a year and a way to the deleted ones. */
 function ArchiveList({ people, deleted, onChanged, onOpenDeleted }: { people: Map<number, User>; deleted: number; onChanged: () => void; onOpenDeleted: () => void }) {
-  const { tr, lang, num } = useFmt();
+  const fmt = useFmt();
+  const { tr, lang, num } = fmt;
   const user = useUser();
   const load = useLoad(() => reportsApi.archive(), []);
   const [q, setQ] = useState("");
@@ -91,6 +133,8 @@ function ArchiveList({ people, deleted, onChanged, onOpenDeleted }: { people: Ma
                   </option>
                 ))}
               </Select>
+              {/* What the search and the year show, on every page, not only this one. */}
+              <ExportButton table={() => archiveTable(shown, people, fmt)} count={shown.length} />
               </>
             )}
           </div>
@@ -133,7 +177,7 @@ function ArchiveList({ people, deleted, onChanged, onOpenDeleted }: { people: Ma
   );
 }
 
-/** One report: the whole row opens its PDF; download and (for whoever may) remove sit at its end. */
+/** One report: the whole row opens or downloads its file; download and (for whoever may) remove sit at its end. */
 function ArchiveRow({ report: r, uploader, canRemove, onRemoved }: { report: ArchivedReport; uploader?: User; canRemove: boolean; onRemoved: () => void }) {
   const { tr, lang, day } = useFmt();
   const toast = useToast();
@@ -157,28 +201,17 @@ function ArchiveRow({ report: r, uploader, canRemove, onRemoved }: { report: Arc
 
   return (
     <div className="relative flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0 hover:bg-card-2">
-      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-danger/25 bg-danger-soft text-danger">
-        <FileText size={18} />
-      </span>
+      <ReportIcon file={r.file} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <a
-          href={r.file.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => {
-            e.preventDefault();
-            openPdf(r.file.url);
-          }}
-          className="truncate font-medium after:absolute after:inset-0 hover:underline"
-        >
-          <span dir="auto">{r.title}</span>
-        </a>
+        <ReportLink report={r} />
         <p className="flex flex-wrap gap-x-3 text-xs text-muted">
           <span>
             {tr("تاريخ التقرير:", "Report date:")} <b className="font-semibold text-text">{day(r.report_date)}</b>
           </span>
           <span>{tr(`رفعه ${who}`, `Added by ${who}`)}</span>
-          <span dir="ltr">PDF · {sizeText(r.file.size, lang)}</span>
+          <span>
+            <bdi>{formatLabel(r.file)}</bdi> · <bdi>{sizeText(r.file.size, lang)}</bdi>
+          </span>
         </p>
       </div>
       <div className="relative z-10 flex shrink-0 items-center gap-1">
@@ -194,7 +227,7 @@ function ArchiveRow({ report: r, uploader, canRemove, onRemoved }: { report: Arc
           </span>
         ) : (
           <>
-            <a href={r.file.url} download={r.file.name} aria-label={tr(`نزّل ${r.title}`, `Download ${r.title}`)} title={tr("نزّل", "Download")} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-chip hover:text-text">
+            <a href={downloadHref(r.file.url)} download={r.file.name} aria-label={tr(`نزّل ${r.title}`, `Download ${r.title}`)} title={tr("نزّل", "Download")} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-chip hover:text-text">
               <Download size={15} aria-hidden="true" />
             </a>
             {canRemove && (
@@ -259,7 +292,7 @@ function DeletedReports({ people, load, onBack }: { people: Map<number, User>; l
   );
 }
 
-/** One deleted report: the whole row opens its PDF; the days left and "restore" sit at its end. */
+/** One deleted report: the whole row opens or downloads its file; the days left and "restore" sit at its end. */
 function DeletedRow({ report: r, deleter, onRestored }: { report: ArchivedReport; deleter?: User; onRestored: () => void }) {
   const { tr, lang, day } = useFmt();
   const toast = useToast();
@@ -282,22 +315,9 @@ function DeletedRow({ report: r, deleter, onRestored }: { report: ArchivedReport
 
   return (
     <div className="relative flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0 hover:bg-card-2">
-      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-card-2 text-muted">
-        <FileText size={18} />
-      </span>
+      <ReportIcon file={r.file} faded />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <a
-          href={r.file.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => {
-            e.preventDefault();
-            openPdf(r.file.url);
-          }}
-          className="truncate font-medium text-muted after:absolute after:inset-0 hover:underline"
-        >
-          <span dir="auto">{r.title}</span>
-        </a>
+        <ReportLink report={r} className="text-muted" />
         <p className="flex flex-wrap gap-x-3 text-xs text-muted">
           <span>
             {tr("تاريخ التقرير:", "Report date:")} {day(r.report_date)}
@@ -319,8 +339,8 @@ function DeletedRow({ report: r, deleter, onRestored }: { report: ArchivedReport
 }
 
 /**
- * The form that adds a report: its title, the day it is about, and the PDF (chosen, dropped or pasted). `inWindow`: in a
- * window that says its name already, so without the frame and the title.
+ * The form that adds a report: its title, the day it is about, and its PDF, Excel or Word file (chosen, dropped or
+ * pasted). `inWindow`: in a window that says its name already, so without the frame and the title.
  */
 export function AddReport({ onAdded, inWindow }: { onAdded: (report: ArchivedReport) => void; inWindow?: boolean }) {
   const { tr, lang } = useFmt();
@@ -336,18 +356,18 @@ export function AddReport({ onAdded, inWindow }: { onAdded: (report: ArchivedRep
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
-  /** Takes the first file of a choice, drop or paste: a PDF under the limit, else says why. */
+  /** Takes the first file of a choice, drop or paste: a PDF, Excel or Word file under the limit, else says why. */
   const take = (list: FileList | File[] | null) => {
     const f = Array.from(list ?? [])[0];
     if (input.current) input.current.value = "";
     if (!f) return;
-    if (!isPdf(f)) return setErrors((e) => ({ ...e, file: tr(`«${f.name}» ليس PDF: التقارير بصيغة PDF فقط.`, `'${f.name}' isn't a PDF: reports are PDF files only.`) }));
+    if (!reportFormat(f)) return setErrors((e) => ({ ...e, file: tr(`«${f.name}»: التقارير بصيغة PDF أو Excel أو Word فقط.`, `'${f.name}': reports are PDF, Excel or Word files only.`) }));
     if (!f.size) return setErrors((e) => ({ ...e, file: tr(`«${f.name}» فارغ.`, `'${f.name}' is empty.`) }));
-    if (f.size > MAX_PDF_BYTES) return setErrors((e) => ({ ...e, file: tr(`«${f.name}» أكبر من ${sizeText(MAX_PDF_BYTES, lang)}.`, `'${f.name}' is over ${sizeText(MAX_PDF_BYTES, lang)}.`) }));
+    if (f.size > MAX_REPORT_BYTES) return setErrors((e) => ({ ...e, file: tr(`«${f.name}» أكبر من ${sizeText(MAX_REPORT_BYTES, lang)}.`, `'${f.name}' is over ${sizeText(MAX_REPORT_BYTES, lang)}.`) }));
     setErrors((e) => ({ ...e, file: undefined }));
     setFile(f);
     // The title starts as the file's name, when none was written.
-    if (!title.trim()) setTitle(f.name.replace(/\.pdf$/i, "").replace(/[-_]+/g, " ").slice(0, ARCHIVE_TITLE_MAX));
+    if (!title.trim()) setTitle(f.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").slice(0, ARCHIVE_TITLE_MAX));
   };
 
   usePasteFiles(box, (files) => take(files), !busy);
@@ -357,7 +377,7 @@ export function AddReport({ onAdded, inWindow }: { onAdded: (report: ArchivedRep
     if (!title.trim()) next.title = tr("اكتب عنوان التقرير.", "Write the report's title.");
     const p = reportDateProblem(date, today);
     if (p) next.report_date = p === "future" ? tr("تاريخ التقرير بعد اليوم.", "The report's date is after today.") : tr("اختر تاريخ التقرير.", "Choose the report's date.");
-    if (!file) next.file = tr("اختر ملف PDF.", "Choose a PDF file.");
+    if (!file) next.file = tr("اختر ملف التقرير.", "Choose the report's file.");
     setErrors(next);
     if (Object.keys(next).length || !file) return;
     setBusy(true);
@@ -415,10 +435,15 @@ export function AddReport({ onAdded, inWindow }: { onAdded: (report: ArchivedRep
         }}
         className={cn("flex flex-wrap items-center gap-3 rounded-lg border border-dashed px-3 py-3", over ? "border-accent bg-accent/5" : errors.file ? "border-danger" : "border-line-strong")}
       >
-        <input ref={input} type="file" accept="application/pdf,.pdf" className="sr-only" id="archive-file" aria-label={tr("ملف التقرير (PDF)", "The report's file (PDF)")} onChange={(e) => take(e.target.files)} disabled={busy} />
+        <input ref={input} type="file" accept={REPORT_ACCEPT} className="sr-only" id="archive-file" aria-label={tr("ملف التقرير (PDF أو Excel أو Word)", "The report's file (PDF, Excel or Word)")} onChange={(e) => take(e.target.files)} disabled={busy} />
         {file ? (
           <span className="flex min-w-0 items-center gap-2 text-sm">
-            <FileText size={16} aria-hidden="true" className="shrink-0 text-danger" />
+            {/* On the map (in a window) red is only for what is late. */}
+            {reportFormat(file) === "excel" ? (
+              <FileSpreadsheet size={16} aria-hidden="true" className="shrink-0 text-(--st-done-ink)" />
+            ) : (
+              <FileText size={16} aria-hidden="true" className={cn("shrink-0", reportFormat(file) === "word" ? "text-(--st-testing-ink)" : inWindow ? "text-muted" : "text-danger")} />
+            )}
             <span className="truncate font-medium" dir="auto">
               {file.name}
             </span>
@@ -433,9 +458,9 @@ export function AddReport({ onAdded, inWindow }: { onAdded: (report: ArchivedRep
           <>
             <Button type="button" variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={busy}>
               <Upload size={14} aria-hidden="true" />
-              {tr("اختر ملف PDF", "Choose a PDF")}
+              {tr("اختر ملفاً", "Choose a file")}
             </Button>
-            <span className="text-xs text-muted">{tr("أو اسحبه إلى هنا أو الصقه (Ctrl+V). PDF فقط، حتى 50 م.ب.", "or drop it here or paste it (Ctrl+V). PDF only, up to 50 MB.")}</span>
+            <span className="text-xs text-muted">{tr("أو اسحبه إلى هنا أو الصقه (Ctrl+V). PDF أو Excel أو Word، حتى 50 م.ب.", "or drop it here or paste it (Ctrl+V). PDF, Excel or Word, up to 50 MB.")}</span>
           </>
         )}
       </div>

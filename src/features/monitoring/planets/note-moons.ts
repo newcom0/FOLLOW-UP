@@ -1,5 +1,6 @@
 import type { GalaxyMoon, MoonTone } from "@/shared/ui";
 import { KIND } from "../components/note-dialog";
+import { ceoComments } from "../rules";
 import type { MonitorNote } from "../types";
 
 type Fmt = { tr: (ar: string, en: string) => string; ago: (iso: string) => string };
@@ -20,7 +21,8 @@ export function noteMoons(notes: MonitorNote[], base: string | ((n: MonitorNote)
   return notes.slice(0, 30).map((n) => {
     const kind = KIND[n.kind];
     const fresh = opts.unread?.(n) ?? n.ceo_state === "new";
-    const state: { text: string; tone: MoonTone } | null = n.ceo_reply
+    // An answer only in the comments is an answer too.
+    const state: { text: string; tone: MoonTone } | null = n.ceo_reply || ceoComments(n).length
       ? { text: f.tr("وصل الرد", "Answered"), tone: "ok" }
       : n.triage === "pending"
         ? { text: f.tr("عند المتابعة", "With monitoring"), tone: "warn" }

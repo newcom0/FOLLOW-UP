@@ -2,9 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./helpers";
 
 // A deleted employee is no longer shown as a member in the chat or in projects (TSK-1240); their data stays.
-/** Zainab's account was stopped and deleted; the server still lists her id, as it does today. */
-const deleteZainab = (page: Page) =>
-  page.evaluate(() => {
+/**
+ * Zainab's account was stopped and deleted; the server still lists her id, as it does today. Done from a page where the
+ * site isn't running: a page still busy with signing in could save its own copy of the data over this one.
+ */
+async function deleteZainab(page: Page) {
+  await page.goto("/offline.html");
+  await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem("p3.mock.db")!);
     const zainab = saved.db.users.find((u: { id: number }) => u.id === 7);
     Object.assign(zainab, { active: false, deleted_at: "2026-12-20T08:00:00Z" });
@@ -12,6 +16,7 @@ const deleteZainab = (page: Page) =>
     saved.db.groups[0].member_ids.push(7);
     localStorage.setItem("p3.mock.db", JSON.stringify(saved));
   });
+}
 
 test("a deleted employee leaves the chat's member lists and counts", async ({ page, isMobile }) => {
   await signInAs(page, /أحمد كريم/);

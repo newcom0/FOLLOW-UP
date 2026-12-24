@@ -8,7 +8,7 @@ import { useRoleName } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
 import { NoteFiles } from "@/features/attachments";
 import { Avatar, MaybeLink, Pill, PrintButton } from "@/shared/ui";
-import { answerGoesThroughMonitor, canDiscussRequest } from "../rules";
+import { answerGoesThroughMonitor, canDiscussRequest, ceoComments, replyWaits } from "../rules";
 import type { MonitorNote, ReportFacts } from "../types";
 import { RequestComments } from "./request-comments";
 import { RequestSteps } from "./request-steps";
@@ -280,13 +280,16 @@ export function NoteCard({
         </div>
       )}
       {/* A request she sent on: the CEO's answer comes back to her, and she sends it to the person who asked (19 December
-          2026). She and the CEO see whether it went; the person who asked sees her word with it. */}
-      {note.ceo_reply && answerGoesThroughMonitor(note) && opensAll && (
+          2026). She and the CEO see whether it went; the person who asked sees her word with it. An answer only in the
+          comments goes the same way (23 December 2026). */}
+      {(note.ceo_reply || note.returned_at || ceoComments(note).length > 0) && answerGoesThroughMonitor(note) && opensAll && (
         <p className="flex items-center gap-1.5 text-xs text-muted">
           <Reply size={13} aria-hidden="true" className="rtl:-scale-x-100" />
           {!note.returned_at
-            ? tr("لم يُرسل الرد إلى صاحب الطلب بعد", "The answer was not sent to the person who asked yet")
-            : (note.replied_at ?? "") > note.returned_at
+            ? note.ceo_reply
+              ? tr("لم يُرسل الرد إلى صاحب الطلب بعد", "The answer was not sent to the person who asked yet")
+              : tr("ردّ المدير التنفيذي في التعليقات، ولم يصل ردّه إلى صاحب الطلب بعد", "The CEO answered in the comments; the person who asked hasn't got it yet")
+            : replyWaits(note)
               ? tr("تغيّر الرد بعد إرساله، ولم يُرسل الجديد إلى صاحب الطلب بعد", "The answer changed after it was sent; the new one was not sent yet")
               : tr(`أُرسل إلى صاحب الطلب ${dateTime(note.returned_at)}`, `Sent to the person who asked ${dateTime(note.returned_at)}`)}
         </p>

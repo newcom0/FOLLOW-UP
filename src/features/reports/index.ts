@@ -8,5 +8,6 @@ export type * from "./types";
 export { PeopleReport, ProjectsReport, SprintsReport } from "./components/report-views";
 export { ArchivedReportView } from "./components/archived-report";
 export { AddReport } from "./components/report-archive";
-export { canAddArchivedReport, canSeeReports, daysLeft } from "./rules";
+export { archiveTable } from "./archive-table";
+export { canAddArchivedReport, canSeeReports, daysLeft, formatLabel, reportFormat } from "./rules";
 export { totals } from "./compute";

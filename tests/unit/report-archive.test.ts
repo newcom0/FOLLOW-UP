@@ -1,7 +1,9 @@
 // The reports archive (TSK-1178): its rules, and the demo backend as different people (the rules the real server keeps).
 import { beforeEach, describe, expect, it } from "vitest";
-import { DELETED_REPORT_DAYS, canAddArchivedReport, canRemoveArchivedReport, canRestoreArchivedReport, daysLeft, isPdf, purgeAt, reportDateProblem } from "@/features/reports/rules";
+import { DELETED_REPORT_DAYS, canAddArchivedReport, canRemoveArchivedReport, canRestoreArchivedReport, daysLeft, downloadHref, formatLabel, opensInBrowser, purgeAt, REPORT_ACCEPT, reportDateProblem, reportFormat } from "@/features/reports/rules";
+import { archiveTable } from "@/features/reports/archive-table";
 import { ApiError } from "@/shared/api/errors";
+import { makeFmt } from "@/shared/lib/format";
 import { today } from "@/shared/lib/utils";
 
 // The demo backend reads the session from localStorage: a small in-memory one for Node.
@@ -43,10 +45,20 @@ describe("the archive's rules", () => {
     expect(canRemoveArchivedReport({ id: 1, role: "ceo" }, { uploaded_by: 3 })).toBe(true);
   });
 
-  it("PDF only, and a real date that isn't after today", () => {
-    expect(isPdf({ name: "a.PDF" })).toBe(true);
-    expect(isPdf({ name: "a.bin", type: "application/pdf" })).toBe(true);
-    expect(isPdf({ name: "a.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })).toBe(false);
+  it("PDF, Excel and Word, by the name's ending; not the ones with macros, nor anything else", () => {
+    expect(["a.PDF", "a.xlsx", "a.XLS", "تقرير.docx", "a.b.doc"].map((name) => reportFormat({ name }))).toEqual(["pdf", "excel", "excel", "word", "word"]);
+    expect(["a.xlsm", "a.docm", "a.csv", "a.exe", "pdf", "a."].map((name) => reportFormat({ name }))).toEqual([null, null, null, null, null, null]);
+    expect(REPORT_ACCEPT).toBe(".pdf,.xlsx,.xls,.docx,.doc");
+    expect(["a.pdf", "a.xlsx", "a.doc", "a.csv", "a"].map((name) => formatLabel({ name }))).toEqual(["PDF", "Excel", "Word", "CSV", "-"]);
+  });
+
+  it("a PDF opens in the browser; Excel and Word are downloaded, with the server's download=1", () => {
+    expect(["a.pdf", "a.xlsx", "a.docx"].map((name) => opensInBrowser({ name }))).toEqual([true, false, false]);
+    expect(downloadHref("https://api.example.test/api/v1/reports/archive/7/download?expires=1&uid=3&signature=ab")).toBe("https://api.example.test/api/v1/reports/archive/7/download?expires=1&uid=3&signature=ab&download=1");
+    expect(downloadHref("data:application/pdf;base64,AA==")).toBe("data:application/pdf;base64,AA==");
+  });
+
+  it("a real date that isn't after today", () => {
     expect(reportDateProblem("", "2026-12-21")).toBe("missing");
     expect(reportDateProblem("21/12/2026", "2026-12-21")).toBe("invalid");
     expect(reportDateProblem("2026-12-22", "2026-12-21")).toBe("future");
@@ -87,8 +99,34 @@ describe("the archive on the demo backend", () => {
     const field = async (p: Promise<unknown>) => Object.keys((await fails(p))?.errors ?? {});
     expect(await field(api.addToArchive({ title: " ", report_date: today(), file: pdf() }))).toEqual(["title"]);
     expect(await field(api.addToArchive({ title: "x", report_date: "2999-01-01", file: pdf() }))).toEqual(["report_date"]);
-    expect(await field(api.addToArchive({ title: "x", report_date: today(), file: new File(["x"], "a.docx", { type: "application/msword" }) }))).toEqual(["file"]);
+    expect(await field(api.addToArchive({ title: "x", report_date: today(), file: new File(["x"], "a.txt", { type: "text/plain" }) }))).toEqual(["file"]);
     expect(await field(api.addToArchive({ title: "x", report_date: today(), file: pdf("فارغ.pdf", "") }))).toEqual(["file"]);
+  });
+
+  it("an Excel or Word report is kept with its own type, and the audit log says which", async () => {
+    as(3);
+    const sheet = await api.addToArchive({ title: "أرقام الشهر", report_date: today(), file: new File(["x"], "أرقام.xlsx") });
+    expect(sheet.file.url.startsWith("data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,")).toBe(true);
+    expect(getDb().audit.at(-1)).toMatchObject({ action: "report_archived", changes: [{ field: "format", to: "xlsx" }] });
+    const doc = await api.addToArchive({ title: "نص الشهر", report_date: today(), file: new File(["x"], "نص.DOC") });
+    expect(doc.file.url.startsWith("data:application/msword;base64,")).toBe(true);
+    expect(getDb().audit.at(-1)).toMatchObject({ changes: [{ field: "format", to: "doc" }] });
+  });
+
+  it("the list as a table to export: one row a report, days as days, names in the page's language", async () => {
+    as(3);
+    const list = await api.archive();
+    const people = new Map(getDb().users.map((u) => [u.id, u]));
+    const now = new Date("2026-12-23T09:00:00Z");
+    const ar = archiveTable(list, people, makeFmt("ar"), now);
+    expect(ar).toMatchObject({ title: "أرشيف التقارير", lang: "ar" });
+    expect(ar.note).toMatch(/^3 تقارير، صُدّرت 23 كانون الأول/);
+    expect(ar.rows).toHaveLength(3);
+    for (const r of ar.rows) expect(r).toHaveLength(ar.columns.length);
+    expect(ar.rows[0]).toEqual(["ملخص الأسبوع", { day: list[0].report_date }, "هدى ناصر", { day: list[0].created_at.slice(0, 10) }, "PDF", expect.stringMatching(/بايت|ك\.ب/), "ملخص-الأسبوع.pdf"]);
+    const en = archiveTable(list.slice(0, 1), people, makeFmt("en"), now);
+    expect(en.note).toMatch(/^1 report, exported 23 December/);
+    expect(en.rows[0][2]).toBe(getDb().users.find((u) => u.id === 3)!.name_en);
   });
 
   it("a report the monitoring officer adds is in the archive for her and for the CEO", async () => {

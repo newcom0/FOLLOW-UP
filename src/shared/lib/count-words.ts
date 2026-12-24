@@ -27,6 +27,7 @@ export const W = {
   rating: pair("تقييم واحد", "تقييمان", "تقييمات", "تقييماً", ["rating", "ratings"]),
   notification: pair("إشعار واحد", "إشعاران", "إشعارات", "إشعاراً", ["notification", "notifications"]),
   attempt: pair("محاولة واحدة", "محاولتان", "محاولات", "محاولة", ["attempt", "attempts"]),
+  report: pair("تقرير واحد", "تقريران", "تقارير", "تقريراً", ["report", "reports"]),
   line: pair("سطر واحد", "سطران", "أسطر", "سطراً", ["line", "lines"]),
 } as const;
 

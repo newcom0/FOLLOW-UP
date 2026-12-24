@@ -1,16 +1,16 @@
 "use client";
 
-import { Archive, BarChart3, FolderKanban, Repeat2, Search, Trash2, UsersRound } from "lucide-react";
+import { Archive, BarChart3, Download, FolderKanban, Repeat2, Search, Trash2, UsersRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
 import { useBugsOn } from "@/features/bugs";
 import { projectsApi } from "@/features/projects";
-import { AddReport, ArchivedReportView, canAddArchivedReport, canSeeReports, PeopleReport, ProjectsReport, reportsApi, SprintsReport } from "@/features/reports";
+import { AddReport, ArchivedReportView, archiveTable, canAddArchivedReport, canSeeReports, PeopleReport, ProjectsReport, reportsApi, SprintsReport } from "@/features/reports";
 import { canSeeTeam, personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { Dialog, MapWindow, NearNode, PageIcon, type MapLevel, type MapNode } from "@/shared/ui";
+import { Dialog, ExportChoices, MapWindow, NearNode, PageIcon, type MapLevel, type MapNode } from "@/shared/ui";
 import { FindDialog, FIND_FROM } from "../find-dialog";
 import { orFailed } from "../failed";
 import { useAsked, useLevels, useMap, type BranchProps } from "../map-context";
@@ -36,7 +36,7 @@ export function ReportsBranch({ node }: BranchProps) {
       projects: { key: "projects", label: tr("تقرير المشاريع", "Projects"), href: reportTab("projects"), note: tr("الإنجاز والخطة", "Done and planned"), weight: 0.9, face: <FolderKanban /> },
       people: { key: "people", label: tr("تقرير الموظفين", "People"), href: reportTab("people"), note: tr("كل شخص وفريق", "Each person and team"), weight: 0.75, face: <UsersRound /> },
       sprints: { key: "sprints", label: tr("تقرير الدورات", "Sprints"), href: reportTab("sprints"), note: tr("سرعة العمل", "How fast the work is"), weight: 0.6, face: <Repeat2 /> },
-      archive: { key: "archive", label: tr("أرشيف التقارير", "Reports archive"), href: reportTab("archive"), note: tr("ملفات PDF محفوظة", "Saved PDF files"), weight: 0.6, face: <Archive /> },
+      archive: { key: "archive", label: tr("أرشيف التقارير", "Reports archive"), href: reportTab("archive"), note: tr("ملفات محفوظة", "Saved files"), weight: 0.6, face: <Archive /> },
     }),
     [tr],
   );
@@ -116,7 +116,10 @@ function Counted({ tab, node }: BranchProps & { tab: Exclude<Tab, "archive"> }) 
   );
 }
 
-/** The PDFs people keep here: each is a node, by year when they are many, with the deleted ones behind a node of their own. */
+/**
+ * The files people keep here (PDF, Excel, Word): each is a node, by year when they are many, with the deleted ones behind
+ * a node of their own. "Export" saves the list: all of it, or the open year's.
+ */
 function ArchivePart({ node }: BranchProps) {
   const { here, go } = useMap();
   const f = useFmt();
@@ -127,7 +130,7 @@ function ArchivePart({ node }: BranchProps) {
     return { list: newestFirst(list), deleted: deleted.data, noDeleted: deleted.failed, people: new Map(users.map((u) => [u.id, u])) };
   });
   const data = load.data;
-  const [asked, setAsked] = useAsked<"add" | "find">();
+  const [asked, setAsked] = useAsked<"add" | "find" | "export">();
   const inBin = here.query.get("archive-view") === "deleted";
   const id = Number(here.query.get("report")) || null;
   const open = id ? (inBin ? data?.deleted : data?.list)?.find((r) => r.id === id) : undefined;
@@ -145,12 +148,15 @@ function ArchivePart({ node }: BranchProps) {
       return { key: `y${y}`, label: tr(`سنة ${y}`, y), href: reportTab("archive", `&year=${y}`), weight: 0.55, face: String(n), hint: howMany(n, f) };
     };
     const nodes: MapNode[] = many ? years(list).map(yearNode) : list.map(file);
+    const save: MapNode = { key: "export", label: tr("صدّر القائمة", "Export the list"), note: "Excel, Word, PDF", weight: 0.2, face: <Download />, keep: true, press: () => setAsked("export") };
+    const ofYear = year ? list.filter((r) => yearOf(r) === year) : [];
     if (data?.deleted.length || data?.noDeleted || inBin) nodes.push(bin);
     if (list.length >= FIND_FROM) nodes.push({ key: "find", label: tr("ابحث", "Search"), weight: 0.2, face: <Search />, keep: true, press: () => setAsked("find") });
-    if (canAddArchivedReport(user)) nodes.push({ key: "add-report", label: tr("أضف تقريراً", "Add a report"), note: tr("ملف PDF", "A PDF file"), weight: 0.35, look: "add", keep: true, press: () => setAsked("add") });
+    if (list.length && !year) nodes.push(save);
+    if (canAddArchivedReport(user)) nodes.push({ key: "add-report", label: tr("أضف تقريراً", "Add a report"), note: "PDF, Excel, Word", weight: 0.35, look: "add", keep: true, press: () => setAsked("add") });
     const path: MapLevel[] = [{ node, nodes, state, retry: load.reload, empty: canAddArchivedReport(user) ? tr("الأرشيف فارغ. أضف أول تقرير.", "The archive is empty. Add the first report.") : tr("الأرشيف فارغ.", "The archive is empty.") }];
     if (inBin) path.push({ node: bin, nodes: (data?.deleted ?? []).map((r) => deletedNode(r, `${back}&report=${r.id}`, f)), state: data?.noDeleted ? "error" : state, retry: load.reload, empty: tr("لا تقارير محذوفة. ما تحذفه يبقى هنا 30 يوماً.", "No deleted reports. What you delete stays here for 30 days.") });
-    if (year) path.push({ node: yearNode(year), nodes: list.filter((r) => yearOf(r) === year).map(file), state, empty: tr("لا تقارير من هذه السنة.", "No reports of this year.") });
+    if (year) path.push({ node: yearNode(year), nodes: [...ofYear.map(file), ...(ofYear.length ? [save] : [])], state, empty: tr("لا تقارير من هذه السنة.", "No reports of this year.") });
     if (open) path.push({ node: { ...(inBin ? deletedNode(open, "", f) : archivedNode(open, "", f)), href: `${back}&report=${open.id}` }, nodes: [], state: "ready" });
     return path;
   }, [node, data, user, many, inBin, year, open, back, load.state.status, load.reload, setAsked, f, tr]);
@@ -178,6 +184,15 @@ function ArchivePart({ node }: BranchProps) {
             }}
           />
         </Dialog>
+      </NearNode>
+      <NearNode node="export">
+        {asked === "export" && data && (
+          <Dialog open onClose={() => setAsked(null)} title={year ? tr(`صدّر تقارير سنة ${year}`, `Export the reports of ${year}`) : tr("صدّر القائمة", "Export the list")}>
+            <div className="-mx-2.5 flex flex-col">
+              <ExportChoices table={() => archiveTable(year ? data.list.filter((r) => yearOf(r) === year) : data.list, data.people, f)} onPick={() => setAsked(null)} />
+            </div>
+          </Dialog>
+        )}
       </NearNode>
       <NearNode node="find">
         {asked === "find" && data && (

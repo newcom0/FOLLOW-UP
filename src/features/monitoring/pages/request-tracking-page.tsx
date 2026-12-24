@@ -1,5 +1,4 @@
 import { Check, Search } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
 import { useFmt } from "@/shared/lib/i18n";
@@ -12,6 +11,8 @@ import { cn, matches } from "@/shared/lib/utils";
 import { Avatar, ButtonLink, Choices, Dialog, Empty, ErrorBox, Input, LoadingBlock, PageHead, Skeleton, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
+import { hasRequestButtons, RequestButtons } from "../components/request-buttons";
+import { RequestDialog, type RequestMode } from "../components/request-dialog";
 import { canTrackRequests, REQUEST_STAGES, requestStage, requestSteps, type RequestStage, type RequestStep } from "../rules";
 import type { MonitorNote } from "../types";
 
@@ -29,8 +30,9 @@ const STAGE_TONE: Record<RequestStage, string> = {
 /**
  * Following every request (Yasser, 21 December 2026: "the monitor does not have a page to see who sent a request and
  * what is happening with that request"). One row a request: who sent it, what about, when, where it stands, and its way
- * step by step. The whole row opens it: the steps with their times, and the request itself. Acting on a request stays on
- * the monitoring page (its link is in the window).
+ * step by step. The whole row opens it: the steps with their times, and the request itself. She acts on it here too, on
+ * its row or in its window (23 December 2026: "the monitor should be able to send it to the CEO; the button is on
+ * another page").
  */
 export function RequestTrackingPage() {
   const { tr, num, ago, lang } = useFmt();
@@ -42,6 +44,12 @@ export function RequestTrackingPage() {
   const [filter, setFilter] = useQueryParam<Filter>("stage", "all", FILTERS);
   const [q, setQ] = useQueryParam<string>("q", "");
   const [opened, setOpened] = useState<number | null>(null);
+  // Sending it to the CEO, answering it, or sending the CEO's answer on. The list is loaded again after each (useLoad).
+  const [handling, setHandling] = useState<{ note: MonitorNote; mode: RequestMode } | null>(null);
+  const handle = (note: MonitorNote, mode: RequestMode) => {
+    setOpened(null); // one window at a time
+    setHandling({ note, mode });
+  };
 
   const people = useMemo(() => new Map((load.data?.[1] ?? []).map((p) => [p.id, p])), [load.data]);
   const nameOf = (id: number) => {
@@ -118,30 +126,37 @@ export function RequestTrackingPage() {
             const waitsSince = stage === "with_ceo" ? (n.sent_at ?? n.created_at) : undefined;
             const label = REQUEST_STAGES.find((s) => s.key === stage)!;
             return (
-              <li key={n.id}>
-                {/* The whole row opens the request (click anywhere). */}
-                <button type="button" onClick={() => setOpened(n.id)} className="flex w-full flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-start transition-colors hover:border-accent sm:p-4">
-                  <span className="flex w-full flex-wrap items-center gap-3">
-                    {sender && <Avatar user={sender} size="sm" />}
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm">
-                        <b className="font-semibold">{nameOf(n.author_id)}</b>
-                        {sender && <span className="text-muted"> · {roleOf(sender)}</span>}
-                      </span>
-                      <span dir="auto" className="line-clamp-2 font-medium">
+              <li key={n.id} className="relative flex w-full flex-col gap-3 rounded-xl border border-line bg-card p-3.5 transition-colors hover:border-accent sm:p-4">
+                <div className="flex w-full flex-wrap items-center gap-3">
+                  {sender && <Avatar user={sender} size="sm" />}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm">
+                      <b className="font-semibold">{nameOf(n.author_id)}</b>
+                      {sender && <span className="text-muted"> · {roleOf(sender)}</span>}
+                    </span>
+                    {/* The button covers the whole row (click anywhere); the row's other buttons sit above it. */}
+                    <button type="button" onClick={() => setOpened(n.id)} className="self-start text-start font-medium after:absolute after:inset-0 after:rounded-xl">
+                      <span dir="auto" className="line-clamp-2">
                         {n.title}
                       </span>
-                    </span>
-                    <span className="flex flex-col items-end gap-1">
-                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", STAGE_TONE[stage])}>{tr(label.ar, label.en)}</span>
-                      {/* Waiting for the CEO: since when it is there; otherwise when it was written. */}
-                      <time dateTime={waitsSince ?? n.created_at} className="text-xs text-faint">
-                        {waitsSince ? tr(`وصله ${ago(waitsSince)}`, `Reached the CEO ${ago(waitsSince)}`) : ago(n.created_at)}
-                      </time>
-                    </span>
+                    </button>
                   </span>
+                  <span className="flex flex-col items-end gap-1">
+                    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", STAGE_TONE[stage])}>{tr(label.ar, label.en)}</span>
+                    {/* Waiting for the CEO: since when it is there; otherwise when it was written. */}
+                    <time dateTime={waitsSince ?? n.created_at} className="text-xs text-faint">
+                      {waitsSince ? tr(`وصله ${ago(waitsSince)}`, `Reached the CEO ${ago(waitsSince)}`) : ago(n.created_at)}
+                    </time>
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                   <Steps steps={requestSteps(n)} compact />
-                </button>
+                  {hasRequestButtons(user, n) && (
+                    <div className="relative z-10 ms-auto flex flex-wrap justify-end gap-2">
+                      <RequestButtons note={n} onPick={(mode) => handle(n, mode)} />
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}
@@ -150,23 +165,20 @@ export function RequestTrackingPage() {
       {pager}
 
       <Dialog open={!!open} onClose={() => setOpened(null)} title={open?.title ?? ""} className="max-w-2xl">
-        {open && <Opened note={open} writer={people.get(open.author_id)} nameOf={nameOf} />}
+        {open && <Opened note={open} writer={people.get(open.author_id)} nameOf={nameOf} onPick={(mode) => handle(open, mode)} />}
       </Dialog>
+      <RequestDialog note={handling?.note ?? null} mode={handling?.mode ?? "forward"} onClose={() => setHandling(null)} onDone={load.reload} />
     </div>
   );
 }
 
-/** The window: the way step by step with times, the request itself, and a link to act on it. */
-function Opened({ note, writer, nameOf }: { note: MonitorNote; writer?: Parameters<typeof NoteCard>[0]["writer"]; nameOf: (id: number) => string }) {
-  const { tr } = useFmt();
+/** The window: the way step by step with times, and the request itself with what she may do now. */
+function Opened({ note, writer, nameOf, onPick }: { note: MonitorNote; writer?: Parameters<typeof NoteCard>[0]["writer"]; nameOf: (id: number) => string; onPick: (mode: RequestMode) => void }) {
   const viewer = useSession()?.user;
   return (
     <div className="flex flex-col gap-4">
       <Steps steps={requestSteps(note)} />
-      <NoteCard note={note} author={note.author_id !== viewer?.id ? nameOf(note.author_id) : undefined} writer={writer} />
-      <Link href="/monitoring?show=requests" className="self-start text-sm font-medium text-accent-ink underline decoration-accent/40 underline-offset-2 hover:decoration-accent">
-        {tr("تصرّف فيه من «الطلبات الواردة»", "Act on it from incoming requests")}
-      </Link>
+      <NoteCard note={note} author={note.author_id !== viewer?.id ? nameOf(note.author_id) : undefined} writer={writer} actions={<RequestButtons note={note} onPick={onPick} />} />
     </div>
   );
 }
@@ -180,7 +192,7 @@ function Steps({ steps, compact }: { steps: RequestStep[]; compact?: boolean }) 
   const next = steps.findIndex((s) => !s.done);
   if (compact) {
     return (
-      <ol aria-label={tr("مراحل الطلب", "The request's steps")} className="flex w-full flex-wrap items-center gap-x-1 gap-y-1.5 text-xs">
+      <ol aria-label={tr("مراحل الطلب", "The request's steps")} className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-xs">
         {steps.map((s, i) => (
           <li key={s.key} className="flex items-center gap-1">
             {i > 0 && <span aria-hidden="true" className={cn("h-px w-4 sm:w-6", s.done ? "bg-(--st-done-ink)/50" : "bg-line-strong")} />}

@@ -17,8 +17,11 @@ export interface MonitoringApi {
   forwardRequest(id: number, note?: string): Promise<MonitorNote>;
   /** The monitoring officer answers a waiting request herself; it does not go to the CEO. */
   answerRequest(id: number, reply: string): Promise<MonitorNote>;
-  /** She sends the CEO's answer to a request she forwarded on to the person who asked, with her own words if she wants. */
-  returnAnswer(id: number, note?: string): Promise<MonitorNote>;
+  /**
+   * She sends the CEO's answer to a request she forwarded on to the person who asked, with her own words if she wants:
+   * the reply, and the CEO's comments she chose (`commentIds`).
+   */
+  returnAnswer(id: number, note?: string, commentIds?: number[]): Promise<MonitorNote>;
   /** Send a note also to more people (its writer, or the CEO). */
   share(id: number, userIds: number[]): Promise<MonitorNote>;
   /** The notes the monitoring officer sent to me (newest first). */
@@ -45,7 +48,7 @@ export const monitoringHttp: MonitoringApi = {
   answer: (id, answer) => data(http.post<MonitorNote>(`/ceo/inbox/${id}/answer`, answer)),
   forwardRequest: (id, note) => data(http.post<MonitorNote>(`/monitoring/requests/${id}/forward`, { note })),
   answerRequest: (id, reply) => data(http.post<MonitorNote>(`/monitoring/requests/${id}/answer`, { reply })),
-  returnAnswer: (id, note) => data(http.post<MonitorNote>(`/monitoring/requests/${id}/return`, { note })),
+  returnAnswer: (id, note, commentIds) => data(http.post<MonitorNote>(`/monitoring/requests/${id}/return`, { note, ...(commentIds?.length ? { comment_ids: commentIds } : {}) })),
   share: (id, userIds) => data(http.post<MonitorNote>(`/monitoring/notes/${id}/share`, { user_ids: userIds })),
   received: () => data(http.get<MonitorNote[]>("/monitoring/received")),
   markSeen: (id) => data(http.post<MonitorNote>(`/monitoring/notes/${id}/seen`, {})),

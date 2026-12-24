@@ -1,4 +1,4 @@
-import { Forward, MessageSquareReply, Reply, Send, Users } from "lucide-react";
+import { Send, Users } from "lucide-react";
 import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -7,6 +7,7 @@ import { Button, errorText, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { canReturnAnswer, canSendToCeo, canShareNote, canTriageRequests } from "../rules";
 import type { MonitorNote } from "../types";
+import { RequestButtons } from "./request-buttons";
 import { RequestDialog, type RequestMode } from "./request-dialog";
 import { ShareDialog } from "./share-dialog";
 
@@ -29,24 +30,7 @@ export function NoteActions({ note, people, start, onClosed }: { note: MonitorNo
     const waiting = note.triage === "pending" && canTriageRequests(user);
     return (
       <>
-        {back && (
-          <Button onClick={() => setMode("return")}>
-            <Reply size={15} aria-hidden="true" className="rtl:-scale-x-100" />
-            {note.returned_at ? tr("أرسل الرد الجديد إلى صاحبه", "Send the new answer to them") : tr("أرسل الرد إلى صاحب الطلب", "Send the answer to who asked")}
-          </Button>
-        )}
-        {waiting && (
-          <>
-            <Button onClick={() => setMode("answer")}>
-              <MessageSquareReply size={15} aria-hidden="true" />
-              {tr("أجب بنفسك", "Answer yourself")}
-            </Button>
-            <Button variant="secondary" onClick={() => setMode("forward")}>
-              <Forward size={15} aria-hidden="true" className="rtl:-scale-x-100" />
-              {tr("أرسله إلى المدير التنفيذي", "Send to the CEO")}
-            </Button>
-          </>
-        )}
+        <RequestButtons note={note} big onPick={setMode} />
         <RequestDialog
           // Once it is sent there is nothing more to send: the window goes with the button.
           note={mode && (mode === "return" ? back : waiting) ? note : null}

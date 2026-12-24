@@ -8,13 +8,13 @@ import { useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Button, errorText, useToast } from "@/shared/ui";
 import { reportsApi } from "../api";
-import { canRemoveArchivedReport, canRestoreArchivedReport, daysLeft, DELETED_REPORT_DAYS } from "../rules";
+import { canRemoveArchivedReport, canRestoreArchivedReport, daysLeft, DELETED_REPORT_DAYS, downloadHref, formatLabel, opensInBrowser } from "../rules";
 import type { ArchivedReport } from "../types";
 import { openPdf } from "./report-archive";
 
 /**
  * One report of the archive in its window (the Nodes design): when it is about, who added it, and what may be done with
- * it: read, download, delete; or, when it is among the deleted ones, bring it back. `onMoved`: it left where it was.
+ * it: read (a PDF; a browser can't show Excel or Word), download, delete; or, when it is among the deleted ones, bring it back. `onMoved`: it left where it was.
  */
 export function ArchivedReportView({ report: r, people, onMoved }: { report: ArchivedReport; people: Map<number, User>; onMoved: () => void }) {
   const { tr, lang, day } = useFmt();
@@ -23,6 +23,7 @@ export function ArchivedReportView({ report: r, people, onMoved }: { report: Arc
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const deleted = !!r.deleted_at;
+  const opens = opensInBrowser(r.file);
   const left = deleted ? daysLeft(r.deleted_at!) : 0;
   const nameOf = (id?: number | null) => {
     const u = id ? people.get(id) : undefined;
@@ -44,7 +45,7 @@ export function ArchivedReportView({ report: r, people, onMoved }: { report: Arc
   const facts = [
     { k: tr("تاريخ التقرير", "Report date"), v: day(r.report_date) },
     { k: tr("أضافه", "Added by"), v: nameOf(r.uploaded_by) },
-    { k: tr("الملف", "File"), v: `PDF، ${sizeText(r.file.size, lang)}` },
+    { k: tr("الملف", "File"), v: `${formatLabel(r.file)}، ${sizeText(r.file.size, lang)}` },
     ...(deleted ? [{ k: tr("حُذف", "Deleted"), v: `${day(r.deleted_at!.slice(0, 10))}، ${nameOf(r.deleted_by ?? r.uploaded_by)}` }] : []),
   ];
   return (
@@ -61,11 +62,17 @@ export function ArchivedReportView({ report: r, people, onMoved }: { report: Arc
         <p className={cn("text-sm", left <= 7 ? "font-medium text-danger" : "text-muted")}>{tr(`يُحذف نهائياً بعد ${arN(left, G.day)}.`, `Deleted for good in ${enN(left, G.day)}.`)}</p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => openPdf(r.file.url)}>
-          <FileText size={15} aria-hidden="true" />
-          {tr("افتح التقرير", "Open the report")}
-        </Button>
-        <a href={r.file.url} download={r.file.name} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium hover:bg-chip">
+        {opens && (
+          <Button onClick={() => openPdf(r.file.url)}>
+            <FileText size={15} aria-hidden="true" />
+            {tr("افتح التقرير", "Open the report")}
+          </Button>
+        )}
+        <a
+          href={downloadHref(r.file.url)}
+          download={r.file.name}
+          className={cn("inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium", opens ? "border border-line hover:bg-chip" : "bg-accent text-on-accent hover:bg-accent-hover")}
+        >
           <Download size={15} aria-hidden="true" />
           {tr("نزّله", "Download")}
         </a>
