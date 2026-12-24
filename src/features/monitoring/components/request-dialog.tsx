@@ -4,7 +4,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { FilePicker, uploadFiles } from "@/features/attachments";
 import { Button, Dialog, Field, Textarea, errorText, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
-import { NOTE_LIMITS as L } from "../rules";
+import { NOTE_LIMITS as L, replyWaits, unsentCeoComments } from "../rules";
 import type { MonitorNote } from "../types";
 
 /** What she does with a request: send it on to the CEO, answer it herself, or send the CEO's answer to the person who asked. */
@@ -14,16 +14,21 @@ export type RequestMode = "forward" | "answer" | "return";
  * The monitoring officer handles a request that reached her: send it on to the CEO (with an optional note the CEO
  * sees), or answer it herself (the person who asked sees her answer, and it does not go to the CEO). Once the CEO
  * answered a request she sent on, she sends that answer to the person who asked, with a word of her own if she wants
- * (19 December 2026).
+ * (19 December 2026). An answer the CEO wrote only in the comments goes the same way: she chooses which of the CEO's
+ * comments to send (23 December 2026).
  */
 export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNote | null; mode: RequestMode; onClose: () => void; onDone: (n: MonitorNote) => void }) {
-  const { tr } = useFmt();
+  const { tr, ago } = useFmt();
   const toast = useToast();
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [forId, setForId] = useState<string | null>(null);
+  // The CEO's comments that can go with the answer, or be the answer when there is no reply to send.
+  const comments = note ? unsentCeoComments(note) : [];
+  const hasReply = !!note && replyWaits(note);
+  const [picked, setPicked] = useState<number[]>([]);
   // A new request (or the other button): start empty.
   const key = note ? `${note.id}-${mode}` : null;
   if (key !== forId) {
@@ -31,6 +36,8 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
     setText("");
     setFiles([]);
     setError(undefined);
+    // No reply: the CEO's last comment is most likely the answer. The others she ticks herself: some may be for her only.
+    setPicked(!hasReply && comments.length ? [comments[comments.length - 1].id] : []);
   }
 
   const forward = mode === "forward";
@@ -38,12 +45,13 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
   const go = async () => {
     if (!note) return;
     if (mode === "answer" && !text.trim()) return setError(tr("اكتب ردك.", "Write your answer."));
+    if (back && !hasReply && !picked.length) return setError(tr("اختر تعليقاً واحداً على الأقل.", "Choose at least one comment."));
     setBusy(true);
     try {
       const saved = forward
         ? await monitoringApi.forwardRequest(note.id, text.trim() || undefined)
         : back
-          ? await monitoringApi.returnAnswer(note.id, text.trim() || undefined)
+          ? await monitoringApi.returnAnswer(note.id, text.trim() || undefined, picked)
           : await monitoringApi.answerRequest(note.id, text.trim());
       // Her files go with it to the CEO (the person who asked doesn't see them, like her note).
       const failed = forward ? await uploadFiles({ type: "note", id: note.id }, files) : [];
@@ -58,7 +66,7 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
       onDone(saved);
       onClose();
     } catch (e) {
-      if (e instanceof ApiError && e.errors) setError(e.errors.reply ?? e.errors.note);
+      if (e instanceof ApiError && e.errors) setError(e.errors.reply ?? e.errors.note ?? e.errors.comment_ids);
       else toast(errorText(e, tr));
     } finally {
       setBusy(false);
@@ -104,13 +112,39 @@ export function RequestDialog({ note, mode, onClose, onDone }: { note: MonitorNo
               {note.body}
             </p>
           </div>
-          {back && (
+          {back && hasReply && (
             <div className="rounded-lg border-s-4 border-accent bg-card-2 px-3 py-2 text-sm">
               <b className="text-xs font-medium text-accent-ink">{tr("رد المدير التنفيذي", "The CEO's answer")}</b>
               <p dir="auto" className="mt-1 whitespace-pre-line">
                 {note.ceo_reply}
               </p>
             </div>
+          )}
+          {back && comments.length > 0 && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1.5 text-sm font-medium">
+                {hasReply ? tr("أرسل معه من تعليقات المدير التنفيذي (اختياري)", "Send with it from the CEO's comments (optional)") : tr("اختر من تعليقات المدير التنفيذي ما يصل إلى صاحب الطلب", "Choose which of the CEO's comments the person who asked gets")}
+              </legend>
+              {comments.map((c) => (
+                <label key={c.id} className="grid cursor-pointer grid-cols-[auto_1fr] items-start gap-x-3 gap-y-0.5 rounded-lg border border-line px-3 py-2 text-sm hover:border-accent has-checked:border-accent has-checked:bg-accent-soft/50">
+                  <input
+                    type="checkbox"
+                    checked={picked.includes(c.id)}
+                    onChange={(e) => {
+                      setPicked(e.target.checked ? [...picked, c.id] : picked.filter((id) => id !== c.id));
+                      setError(undefined);
+                    }}
+                    className="mt-0.5 size-4 shrink-0 accent-(--accent)"
+                  />
+                  <span dir="auto" className="justify-self-start whitespace-pre-line">
+                    {c.body}
+                  </span>
+                  <time dateTime={c.created_at} className="col-start-2 text-xs text-muted">
+                    {ago(c.created_at)}
+                  </time>
+                </label>
+              ))}
+            </fieldset>
           )}
           <Field
             label={forward ? tr("ملاحظة للمدير التنفيذي (اختيارية)", "A note for the CEO (optional)") : back ? tr("كلمة منك معه (اختيارية)", "A word from you with it (optional)") : tr("ردك", "Your answer")}

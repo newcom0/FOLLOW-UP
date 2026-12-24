@@ -31,8 +31,8 @@ export const canUseCeoInbox = (user: Pick<User, "role">) => isCeo(user);
 
 /**
  * Comment on a request (15 December 2026): the monitoring officer and the CEO talk it over on the request itself, once
- * it has reached the CEO (forwarded, or sent straight to her). Only they see the comments; the person who asked doesn't
- * (they get the answer, as before).
+ * it has reached the CEO (forwarded, or sent straight to her). Only they see the comments; the person who asked gets the
+ * answer, and the CEO's comments she chooses to send with it.
  */
 export const canDiscussRequest = (user: Pick<User, "role">, note: Pick<MonitorNote, "kind" | "sent_at">) =>
   note.kind === "request" && !!note.sent_at && (isCeo(user) || user.role === "monitor");
@@ -40,12 +40,32 @@ export const canDiscussRequest = (user: Pick<User, "role">, note: Pick<MonitorNo
 /** A request she forwarded: the CEO's answer comes back to her first, and she sends it on (19 December 2026). */
 export const answerGoesThroughMonitor = (note: Pick<MonitorNote, "kind" | "triage">) => note.kind === "request" && note.triage === "forwarded";
 
+/** The CEO's reply hasn't been sent on yet, or changed since it was. */
+export const replyWaits = (note: Pick<MonitorNote, "ceo_reply" | "replied_at" | "returned_at">) => !!note.ceo_reply && (!note.returned_at || (note.replied_at ?? "") > note.returned_at);
+
+/** What the CEO wrote in a request's comments, the oldest first (none from a server that doesn't mark them). */
+export const ceoComments = (note: Pick<MonitorNote, "comments">) => (note.comments ?? []).filter((c) => c.from_ceo);
+/** The CEO's comments the person who asked hasn't got. */
+export const unsentCeoComments = (note: Pick<MonitorNote, "comments">) => ceoComments(note).filter((c) => !c.sent_on_at);
+
+type Answerable = Pick<MonitorNote, "kind" | "triage" | "ceo_reply" | "replied_at" | "returned_at" | "comments">;
+
 /**
  * The monitoring officer sends the CEO's answer on to the person who asked: once the CEO answered a request she
- * forwarded, and again when the CEO changed the answer after she sent it.
+ * forwarded, and again when the CEO changed the answer after she sent it. An answer the CEO wrote only in the comments
+ * counts too (Yasser, 23 December 2026), and she may send any other comment of the CEO's at any time.
  */
-export const canReturnAnswer = (user: Pick<User, "role">, note: Pick<MonitorNote, "kind" | "triage" | "ceo_reply" | "replied_at" | "returned_at">) =>
-  canTriageRequests(user) && answerGoesThroughMonitor(note) && !!note.ceo_reply && (!note.returned_at || (note.replied_at ?? "") > note.returned_at);
+export const canReturnAnswer = (user: Pick<User, "role">, note: Answerable) => canTriageRequests(user) && answerGoesThroughMonitor(note) && (replyWaits(note) || unsentCeoComments(note).length > 0);
+
+/**
+ * An answer waits for her to send it: the CEO's reply, or, while nothing was sent yet, a comment of the CEO's. After
+ * that a new comment doesn't bring the request back: she and the CEO may go on talking.
+ */
+export const answerWaits = (note: Answerable) => answerGoesThroughMonitor(note) && (replyWaits(note) || (!note.returned_at && unsentCeoComments(note).length > 0));
+
+/** The answer as the person who asked reads it: the CEO's reply, then the comments sent on, the oldest first. */
+export const sentAnswer = (note: Pick<MonitorNote, "ceo_reply" | "comments">) =>
+  [note.ceo_reply, ...ceoComments(note).filter((c) => c.sent_on_at).map((c) => c.body)].filter(Boolean).join("\n\n");
 
 /**
  * The monitoring officer changes or deletes a request she sent the CEO (Yasser, 15 December 2026). She changes it until
@@ -66,19 +86,18 @@ export const canTrackRequests = (user: Pick<User, "role">) => canTriageRequests(
 
 /**
  * Where a request stands, in one word: "waiting" (with the monitoring officer), "with_ceo" (sent to the CEO, no answer
- * yet), "to_send" (the CEO answered a request she forwarded; she has not sent the answer on), "done" (answered: by her,
- * or the CEO's answer reached the person who asked).
+ * yet), "to_send" (the CEO answered a request she forwarded, in a reply or in the comments; she has not sent the answer
+ * on), "done" (answered: by her, or the CEO's answer reached the person who asked).
  */
 export type RequestStage = "waiting" | "with_ceo" | "to_send" | "done";
 
-type Tracked = Pick<MonitorNote, "kind" | "triage" | "ceo_reply" | "replied_at" | "returned_at" | "ceo_state">;
+type Tracked = Answerable & Pick<MonitorNote, "ceo_state">;
 
 export function requestStage(note: Tracked): RequestStage {
   if (note.triage === "pending") return "waiting";
   if (note.triage === "answered") return "done";
-  if (!note.ceo_reply) return note.ceo_state === "done" ? "done" : "with_ceo";
-  if (note.triage === "forwarded" && (!note.returned_at || (note.replied_at ?? "") > note.returned_at)) return "to_send";
-  return "done";
+  if (answerWaits(note)) return "to_send";
+  return note.ceo_reply || note.returned_at || note.ceo_state === "done" ? "done" : "with_ceo";
 }
 
 export const REQUEST_STAGES: { key: RequestStage; ar: string; en: string }[] = [
@@ -111,9 +130,11 @@ export function requestSteps(note: Tracked & Pick<MonitorNote, "created_at" | "s
   const viaMonitor = note.triage === "pending" || note.triage === "forwarded";
   if (viaMonitor) steps.push({ key: "forwarded", ar: "أُرسل إلى المدير التنفيذي", en: "Sent to the CEO", at: note.triage === "forwarded" ? (note.sent_at ?? note.triaged_at) : undefined, done: note.triage === "forwarded" });
   const atCeo = note.triage !== "pending";
-  const seen = atCeo && (!!note.ceo_seen_at || !!note.ceo_reply || (!!note.ceo_state && note.ceo_state !== "new"));
+  // The CEO's answer: the reply, or the first comment when there is no reply.
+  const answered = atCeo && (note.ceo_reply ? { at: note.replied_at } : ceoComments(note).length ? { at: ceoComments(note)[0].created_at } : null);
+  const seen = atCeo && (!!note.ceo_seen_at || !!answered || (!!note.ceo_state && note.ceo_state !== "new"));
   steps.push({ key: "ceo_seen", ar: "قرأه المدير التنفيذي", en: "The CEO read it", at: note.ceo_seen_at, done: seen });
-  steps.push({ key: "ceo_answered", ar: "ردّ المدير التنفيذي", en: "The CEO answered", at: note.replied_at, done: atCeo && !!note.ceo_reply });
+  steps.push({ key: "ceo_answered", ar: "ردّ المدير التنفيذي", en: "The CEO answered", at: answered ? answered.at : undefined, done: !!answered });
   if (viaMonitor) steps.push({ key: "returned", ar: "وصل الرد إلى صاحبه", en: "The answer reached them", at: note.returned_at, done: !!note.returned_at });
   return steps;
 }

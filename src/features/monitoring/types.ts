@@ -70,14 +70,15 @@ export interface MonitorNote {
   return_note?: string;
   /**
    * Requests only: the comments between the monitoring officer and the CEO (the monitor, 15 December 2026: "comments in
-   * the requests section, with Dr. Ali"). Only they two see them, not the person who asked (like `forward_note`).
+   * the requests section, with Dr. Ali"). Only they two see them, not the person who asked (like `forward_note`), who
+   * gets only what she sends on of the CEO's (in `returned_reply`).
    */
   comments?: NoteComment[];
   /** Anyone else she chose to send the note to (besides the CEO), with when each one opened it. */
   shared_with?: { id: number; label: string; label_en?: string; at: string; seen_at?: string }[];
 }
 
-/** One comment on a request. */
+/** One comment on a request. The monitoring officer may send the CEO's comments on to the person who asked. */
 export interface NoteComment {
   id: number;
   author_id: number;
@@ -86,6 +87,14 @@ export interface NoteComment {
   label_en?: string;
   body: string;
   created_at: string;
+  /**
+   * The CEO wrote it (Yasser, 23 December 2026: she can send on the CEO's answer "even if he only answered in
+   * comments"). An older server leaves it out, and doesn't take the comments' ids either: then only the CEO's reply is
+   * sent on, as before.
+   */
+  from_ceo?: boolean;
+  /** When she sent this comment on to the person who asked. */
+  sent_on_at?: string;
 }
 
 /** A period of days, both ends included ("YYYY-MM-DD"). */

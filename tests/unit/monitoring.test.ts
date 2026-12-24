@@ -111,6 +111,54 @@ describe("requests to the CEO go through the monitoring officer", () => {
     expect((await api.notes()).find((n) => n.id === r.id)!.ceo_reply).toBe("موافقة، ابتداءً من الشهر القادم.");
   });
 
+  it("an answer the CEO wrote only in the comments: she sends the ones she chooses, and more later (23 December 2026)", async () => {
+    as(5);
+    const r = await ask();
+    as(3);
+    await api.forwardRequest(r.id);
+    await api.comment(r.id, "الكلفة معقولة.");
+    as(1);
+    await api.comment(r.id, "من هو مديره؟");
+    const answered = await api.comment(r.id, "موافقة، من الشهر القادم.");
+    const [hers, question, yes] = answered.comments!;
+    expect(answered.comments!.map((c) => c.from_ceo)).toEqual([false, true, true]);
+
+    as(3);
+    // Something of the CEO's must be chosen; her own comment, or one of another request, isn't the CEO's answer.
+    expect((await fails(api.returnAnswer(r.id)))?.status).toBe(409);
+    expect((await fails(api.returnAnswer(r.id, undefined, [hers.id])))?.errors?.comment_ids).toBeTruthy();
+    expect((await fails(api.returnAnswer(r.id, undefined, [yes.id, 99999])))?.status).toBe(422);
+    expect((await api.notes()).find((n) => n.id === r.id)!.returned_at).toBeUndefined();
+
+    const back = await api.returnAnswer(r.id, "مبروك.", [yes.id]);
+    expect(back).toMatchObject({ returned_by: 3, returned_reply: "موافقة، من الشهر القادم.", return_note: "مبروك." });
+    expect(back.comments!.map((c) => !!c.sent_on_at)).toEqual([false, false, true]);
+    expect(getDb().notifications.at(-1)).toMatchObject({ user_id: 5, kind: "note_answered", actor_id: 3, data: { note: "موافقة، من الشهر القادم.", note_kind: "request" } });
+    // The person who asked reads it as the CEO's answer; the comments themselves stay hidden.
+    as(5);
+    const mine = (await api.notes()).find((n) => n.id === r.id)!;
+    expect(mine).toMatchObject({ ceo_reply: "موافقة، من الشهر القادم.", return_note: "مبروك." });
+    expect(mine.comments).toBeUndefined();
+    expect((await fails(api.returnAnswer(r.id, undefined, [question.id])))?.status).toBe(403);
+
+    // The CEO replies too: the reply goes first, and what was sent before stays with it.
+    as(1);
+    getDb().monitor_notes.find((n) => n.id === r.id)!.returned_at = "2026-12-01T08:00:00.000Z";
+    await api.answer(r.id, { state: "done", reply: "تم الاعتماد." });
+    as(3);
+    expect((await api.returnAnswer(r.id)).returned_reply).toBe("تم الاعتماد.\n\nموافقة، من الشهر القادم.");
+    // Nothing new: only another comment can go.
+    expect((await fails(api.returnAnswer(r.id)))?.status).toBe(409);
+    expect((await api.returnAnswer(r.id, undefined, [question.id])).returned_reply).toBe("تم الاعتماد.\n\nمن هو مديره؟\n\nموافقة، من الشهر القادم.");
+  });
+
+  it("a request still with her has no comments of the CEO's to send", async () => {
+    as(5);
+    const r = await ask();
+    as(3);
+    expect((await fails(api.returnAnswer(r.id, undefined, [1])))?.status).toBe(409);
+  });
+
   it("with no monitoring officer left, the CEO's answer to a forwarded request goes straight to the person", async () => {
     as(5);
     const r = await ask();

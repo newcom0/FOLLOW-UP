@@ -6,7 +6,7 @@ import { notify } from "@/mock/notify";
 import { requireFeature } from "@/mock/site";
 import { today } from "@/shared/lib/utils";
 import type { MonitoringApi } from "./api";
-import { canDeleteRequest, canDiscussRequest, canEditRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L, answerGoesThroughMonitor, canReturnAnswer } from "./rules";
+import { canDeleteRequest, canDiscussRequest, canEditRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L, answerGoesThroughMonitor, ceoComments, replyWaits, sentAnswer } from "./rules";
 import { countReport } from "./report";
 import type { MonitorNote, NoteAbout, ReportPeriod } from "./types";
 
@@ -211,19 +211,24 @@ export const monitoringMock: MonitoringApi = {
     return wait(view(note));
   },
 
-  async returnAnswer(id, raw) {
+  async returnAnswer(id, raw, commentIds) {
     const user = currentUser();
     if (!canTriageRequests(user)) return fail(403, "FORBIDDEN", "يرسل الرد مسؤول المتابعة.", "The monitoring officer sends the answer on.");
     const note = find(id);
     if (!answerGoesThroughMonitor(note)) return fail(409, "BAD_STATE", "هذا الطلب لم يمر بك إلى المدير التنفيذي.", "This request did not go through you to the CEO.");
-    if (!canReturnAnswer(user, note)) return fail(409, "BAD_STATE", "لا رد جديداً من المدير التنفيذي لإرساله.", "There is no new answer from the CEO to send.");
+    // The CEO's comments she chose to send, with the reply or instead of it (23 December 2026).
+    const ids = [...new Set(commentIds ?? [])];
+    const chosen = ceoComments(note).filter((c) => ids.includes(c.id));
+    if (chosen.length !== ids.length) invalid("comment_ids", "اختر من تعليقات المدير التنفيذي على هذا الطلب.", "Choose from the CEO's comments on this request.");
+    if (!replyWaits(note) && !chosen.length) return fail(409, "BAD_STATE", "لا رد جديداً من المدير التنفيذي لإرساله.", "There is no new answer from the CEO to send.");
     const text = raw?.trim();
     if (text && text.length > L.reply) invalid("note", "الملاحظة أطول من المسموح.", "The note is too long.");
     note.returned_at = nowIso();
     note.returned_by = user.id;
-    note.returned_reply = note.ceo_reply;
+    for (const c of chosen) c.sent_on_at ??= note.returned_at;
+    note.returned_reply = sentAnswer(note);
     note.return_note = text || undefined;
-    notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: note.ceo_reply, note_kind: "request" } });
+    notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: note.returned_reply, note_kind: "request" } });
     commit();
     return wait(view(note));
   },
@@ -303,7 +308,7 @@ export const monitoringMock: MonitoringApi = {
     if (body.length > L.reply) invalid("body", "التعليق أطول من المسموح.", "The comment is too long.");
     const db = getDb();
     const id_ = Math.max(0, ...db.monitor_notes.flatMap((n) => n.comments ?? []).map((c) => c.id)) + 1;
-    (note.comments ??= []).push({ id: id_, author_id: user.id, label: user.name, label_en: user.name_en, body, created_at: nowIso() });
+    (note.comments ??= []).push({ id: id_, author_id: user.id, label: user.name, label_en: user.name_en, body, created_at: nowIso(), from_ceo: user.role === "ceo" });
     // The other side hears it: the CEO (her inbox), and the monitoring officers (their requests).
     const others = (ids: number[]) => ids.filter((x) => x !== user.id);
     notify(others(ceos()), "note_comment", { actor_id: user.id, data: { title: note.title } });
@@ -340,7 +345,7 @@ export const monitoringMock: MonitoringApi = {
         if (back.length) notify(back, "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: "request", queue: "monitor", note_id: note.id } });
         else {
           // No monitoring officer any more: it goes straight to the person who asked, as before.
-          Object.assign(note, { returned_at: note.replied_at, returned_by: user.id, returned_reply: reply, return_note: undefined });
+          Object.assign(note, { returned_at: note.replied_at, returned_by: user.id, returned_reply: sentAnswer(note), return_note: undefined });
           notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: "request" } });
         }
       } else notify([note.author_id], "note_answered", { actor_id: user.id, data: { title: note.title, note: reply, note_kind: note.kind } });
