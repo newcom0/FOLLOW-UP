@@ -13,6 +13,8 @@ export interface ServerArchivedReport {
   period_to?: string | null;
   file?: { name: string; size: number; url: string };
   file_name?: string | null;
+  /** The file's extension ("pdf", "xlsx"…). */
+  format?: string | null;
   size_bytes?: number | null;
   url?: string | null;
   uploaded_by?: number;
@@ -30,7 +32,7 @@ export function fromServerReport(r: ServerArchivedReport, apiUrl: string): Archi
     // The day the report is about: its own date, else the end of its period, else the day it was added.
     report_date: (r.report_date ?? r.period_to ?? r.period_from ?? r.created_at).slice(0, 10),
     file: r.file ?? {
-      name: r.file_name || `${r.title}.pdf`,
+      name: r.file_name || `${r.title}.${r.format || "pdf"}`,
       size: r.size_bytes ?? 0,
       url: r.url || `${apiUrl}/reports/archive/${r.id}/download`,
     },
