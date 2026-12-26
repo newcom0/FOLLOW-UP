@@ -127,7 +127,9 @@ void main () {
   }
   float clear = smoothstep(0.0, edge, near);
   // Under words there is at most the light grey, and only the share "under" lets through.
-  float v = min(smoothInk(uv) * mix(under, 1.0, clear), mix(0.5, 20.0, smoothstep(0.45, 1.0, clear)));
+  // (Where little is let through, thinning is enough, and its edge is round; the limit alone would cut it straight.)
+  float most = under < 0.1 ? 20.0 : mix(0.5, 20.0, smoothstep(0.45, 1.0, clear));
+  float v = min(smoothInk(uv) * mix(under, 1.0, clear * clear), most);
   vec3 c = mix(paper, soft, over(0.16, v));
   c = mix(c, mix(soft, dark, 0.45), over(0.55, v));
   c = mix(c, dark, over(1.1, v));
