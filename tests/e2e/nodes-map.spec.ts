@@ -432,3 +432,41 @@ test("a request goes to the CEO from its window on the map, and the CEO's commen
   await page.goto(`/requests?note=${id}`);
   await expect(open.getByText("موافقة على خمسة كراسي.")).toBeVisible();
 });
+
+// The speed of the map (TSK-1219): it wrote every circle's place and size in every picture, also behind a window that
+// someone was reading, and asked where the window stands in between: 33 pictures a second on a weak laptop.
+test("while a window is read and scrolled the map does no work, and it moves again under the mouse", async ({ page, isMobile }) => {
+  await signIn(page, /أحمد كريم/);
+  await page.goto("/tasks/1");
+  const body = page.locator(".nd-win .nd-win-body");
+  await expect(body).toBeVisible();
+  await arrived(page);
+  await page.waitForTimeout(1800);
+  // Counts what the map writes on its circles and how often it asks where its window stands.
+  await page.evaluate(() => {
+    const seen = ((window as never as { seen: { writes: number; asked: number } }).seen = { writes: 0, asked: 0 });
+    new MutationObserver((all) => (seen.writes += all.filter((m) => (m.target as Element).matches(".nd-node, .nd-disc, .nd-words, .nd-world")).length)).observe(document.querySelector(".nd-map")!, { attributes: true, attributeFilter: ["style"], subtree: true });
+    const ask = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.matches("[data-map-window]")) seen.asked++;
+      return ask.call(this);
+    };
+  });
+  const seen = () => page.evaluate(() => ({ ...(window as never as { seen: { writes: number; asked: number } }).seen }));
+  await body.evaluate((el) => el.scrollTo({ top: 200 }));
+  if (!isMobile) {
+    const at = await middleOf(body);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.move(at.x + 20, at.y + 20, { steps: 5 });
+    await page.mouse.wheel(0, 200);
+  }
+  await page.waitForTimeout(700);
+  expect(await seen()).toEqual({ writes: 0, asked: 0 });
+  if (isMobile) return;
+  // Beside the window: on its other side of the screen.
+  const win = (await page.locator(".nd-win").boundingBox())!;
+  const free = win.x > page.viewportSize()!.width / 2 ? 40 : page.viewportSize()!.width - 60;
+  await page.mouse.move(free, 400);
+  await page.mouse.move(free + 20, 420, { steps: 5 });
+  await expect.poll(async () => (await seen()).writes).toBeGreaterThan(10);
+});

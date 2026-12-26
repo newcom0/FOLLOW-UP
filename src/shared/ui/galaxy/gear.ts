@@ -163,7 +163,7 @@ export function buildGear(gear: GearKind, size: number, keep: Keep): Gear {
   const group = new THREE.Group();
   const mats: Gear["mats"] = [];
   const mat = (dim = false, opts: THREE.MeshBasicMaterialParameters = {}) => {
-    const m = keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...opts }));
+    const m = keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, ...opts }));
     mats.push({ mat: m, dim });
     return m;
   };

@@ -98,9 +98,14 @@ html[data-design="nodes"] .galaxy-panel {
   height: 0;
   transform-origin: 0 0;
 }
+/* How big a circle is this moment (engine.ts): only for its disc and its words, never for all that is in them. */
+@property --g {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 /* A node stands at the middle of the one it came out of and is moved from there: the same in both directions. */
 .nd-node {
-  --g: 0.3;
   position: absolute;
   left: 0;
   top: 0;
@@ -152,6 +157,7 @@ html[data-design="nodes"] .galaxy-panel {
   border-radius: 50%;
   color: #fff;
   background: var(--text);
+  --g: 0.3;
   transform: scale(var(--g));
 }
 /* A finger never misses a small one. */
@@ -315,7 +321,9 @@ html[data-design="nodes"] .galaxy-panel {
 .nd-words {
   position: absolute;
   left: calc(var(--r, 28px) - var(--label, 120px) / 2);
-  top: calc(var(--r, 28px) * (1 + var(--g)) + 5px);
+  top: calc(var(--r, 28px) * 2 + 5px);
+  /* It keeps its distance while the circle grows: moved, not laid out again. */
+  transform: translateY(calc(var(--r, 28px) * (var(--g) - 1)));
   display: flex;
   width: var(--label, 120px);
   flex-direction: column;
@@ -328,7 +336,8 @@ html[data-design="nodes"] .galaxy-panel {
 }
 .nd-node[data-up="true"] > .nd-circle .nd-words {
   top: auto;
-  bottom: calc(var(--r, 28px) * (1 + var(--g)) + 4px);
+  bottom: calc(var(--r, 28px) * 2 + 4px);
+  transform: translateY(calc(var(--r, 28px) * (1 - var(--g))));
 }
 .nd-node[data-out] > .nd-circle .nd-words {
   opacity: 1;
@@ -364,6 +373,7 @@ html[data-design="nodes"] .galaxy-panel {
 }
 /* Over its circle the numbers go under it: the name stays where it is, and the highest one is not pushed off the map. */
 .nd-node[data-up="true"] > .nd-circle .nd-more {
+  --g: inherit;
   position: absolute;
   inset-inline: 0;
   top: calc(100% + var(--r, 28px) * 2 * (1 + var(--g)) + 8px);
@@ -392,6 +402,7 @@ html[data-design="nodes"] .galaxy-panel {
 /* The one you came from: its name under its dots. A dot says its name with the mouse on it. */
 .nd-node[data-role="past"] > .nd-circle .nd-words {
   top: calc(var(--r, 28px) * 2 + var(--under, 34px));
+  transform: none;
   left: calc(var(--r, 28px) - 65px);
   width: 130px;
 }
@@ -401,6 +412,7 @@ html[data-design="nodes"] .galaxy-panel {
 .nd-node[data-role="dot"] > .nd-circle .nd-words {
   top: 18px;
   left: calc(var(--r, 6px) - 65px);
+  transform: none;
   width: 130px;
   opacity: 0;
   pointer-events: none;

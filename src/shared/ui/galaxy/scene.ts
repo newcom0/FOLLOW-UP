@@ -14,6 +14,7 @@ import { HOLE_FS, HOLE_VS, holeUniforms } from "./black-hole";
 import type { MoonLook } from "./moons";
 import { type Level, LEVELS } from "./pace";
 import { buildGear, LOOK, type Gear } from "./gear";
+import { warmUp } from "./warm-up";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -618,6 +619,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
             transparent: true,
             depthWrite: false,
             side: THREE.DoubleSide,
+            forceSinglePass: true,
           }),
         );
         const ringMesh = new THREE.Mesh(keep(new THREE.RingGeometry(inner, outer, 160, 1)), ring);
@@ -670,6 +672,18 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
   });
 
   let colors: SkyColors | null = null;
+  // Nothing is drawn before the graphics card has the programs ready (warm-up.ts). A still picture asked for before
+  // that is drawn then: nobody asks again.
+  let ready = false;
+  let owed = false;
+  let coolDown: (() => void) | null = null;
+  /** What the first picture needs: the scene, and the glow's own programs, on a plate that is never drawn. */
+  const firstPicture = (): [THREE.Object3D, THREE.Camera][] => {
+    if (colors?.light || level.bloom === "none") return [[scene, camera]];
+    const glow = new THREE.Group();
+    for (const m of [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) glow.add(new THREE.Mesh(plane, m));
+    return [[scene, camera], [glow, camera]];
+  };
   let flat = false;
   let level: Level = LEVELS[0];
   let start = -1;
@@ -1035,6 +1049,14 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
     busy: () => !!flight || !!pending || turnS.held || turnS.back || Math.abs(turnS.vy) + Math.abs(turnS.vp) > 0.0005 || Math.abs(turnS.zoomTo - turnS.zoom) > 0.002,
     frame(nowMs, still = false) {
       if (!colors) return;
+      if (!ready) {
+        owed ||= still;
+        coolDown ??= warmUp(renderer, firstPicture, () => {
+          ready = true;
+          if (owed) sky.frame(performance.now(), true);
+        });
+        return;
+      }
       if (start < 0) start = nowMs;
       if (pending) {
         flight = { from: camAt(nowMs), to: pending, t0: nowMs, dur: 1100 };
@@ -1201,6 +1223,7 @@ export function createSky(canvas: HTMLCanvasElement, opts: { stars: number; maxD
       if (!on) planets.forEach((p) => p.tilt.children.forEach((c) => (c.visible = true)));
     },
     destroy() {
+      coolDown?.();
       dropMoons();
       disposables.forEach((d) => d.dispose());
       composer.dispose();

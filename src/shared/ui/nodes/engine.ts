@@ -42,6 +42,8 @@ interface Body {
   y: number;
   /** Its size this moment. */
   size: number;
+  /** What the page was last told: its place (its element) and its growth (its disc, and its words beside that). */
+  told?: { el: HTMLElement; disc: HTMLElement | null; at: string; g: string };
   /** Going back into the one it came out of; gone at this time. */
   ends?: number;
 }
@@ -87,6 +89,8 @@ export class MapEngine {
   private quietAt = 0;
   private seen = false;
   private ties = new Map<string, Element>();
+  /** Where the windows and forms stand on the screen in this frame. */
+  private rects = new Map<Element, DOMRect>();
   private ink = "#211d1e";
   private soft = "#cfcece";
   private inkedAt = 0;
@@ -289,8 +293,8 @@ export class MapEngine {
     if (!scene.loading) this.loadFrom = 0;
     this.seen = !scene.loading;
     this.wake(1600);
-    // New numbers alone do not start it swaying again.
-    if (elsewhere) this.swayUntil = now + SWAY_MS;
+    // New numbers alone do not start it swaying again. Behind a window or a form it rests: people read and write there.
+    if (elsewhere) this.swayUntil = panel || form ? 0 : now + SWAY_MS;
   }
 
   /** Under the mouse or the keyboard's focus a circle grows and says more. */
@@ -417,6 +421,9 @@ export class MapEngine {
     const { w, h } = this.size;
     if (!g || !w) return;
     this.inks(performance.now());
+    // First everything that is read from the page, then what is written: a read after a write makes the browser work
+    // out the whole page's styles in the middle of the frame (60 ms of it on a weak laptop).
+    this.lookUp();
     const { x: ex, y: ey, z } = this.eye;
     this.world.style.transform = `translate(${(-ex * z).toFixed(2)}px, ${(-ey * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -438,8 +445,17 @@ export class MapEngine {
       b.size = m.r * grown;
       const el = b.ends ? undefined : this.el(b.twig.path);
       if (el) {
-        el.style.transform = `translate3d(${m.x.toFixed(2)}px, ${m.y.toFixed(2)}px, 0)`;
-        el.style.setProperty("--g", grown.toFixed(3));
+        // Only what changed: its size is still nearly always, and writing it again costs as much as a new one.
+        const at = `translate3d(${m.x.toFixed(1)}px, ${m.y.toFixed(1)}px, 0)`;
+        const size = grown.toFixed(3);
+        const disc = discOf(el);
+        const told = b.told?.el === el ? b.told : undefined;
+        if (told?.at !== at) el.style.transform = at;
+        if (told?.g !== size || told.disc !== disc) {
+          disc?.style.setProperty("--g", size);
+          wordsOf(disc)?.style.setProperty("--g", size);
+        }
+        b.told = { el, disc, at, g: size };
         // Its words come once it is nearly there, and then stay.
         if (d >= far * 0.8 && !el.dataset.out) el.dataset.out = "true";
         // Half a name at the edge of the screen says nothing: the path in the top row has it whole.
@@ -477,24 +493,33 @@ export class MapEngine {
     this.intro(g);
   }
 
+  /** The window that is open on the hub, and where it, the forms and the map stand now. */
+  private window: Element | null = null;
+  private lookUp() {
+    this.rects.clear();
+    this.window = this.scene?.panel && !this.scene.low ? ([...this.box.children].find((el) => el.hasAttribute("data-map-window")) ?? null) : null;
+    const all = [...this.ties.values()].filter((el) => el.isConnected);
+    if (this.window) all.push(this.window);
+    if (all.length) for (const el of [this.box, ...all]) this.rects.set(el, el.getBoundingClientRect());
+  }
+
   /** From the open node to its window, and from a "+" to its form. */
   private windowArms(g: CanvasRenderingContext2D) {
+    const at = this.rects.get(this.box);
+    if (!at) return;
     const hub = [...this.bodies.values()].find((b) => b.twig.role === "hub");
-    const window = this.scene?.panel && !this.scene.low ? this.box.querySelector("[data-map-window]") : null;
     const ties: [Body, Element][] = [];
-    if (hub && window) ties.push([hub, window]);
+    if (hub && this.window) ties.push([hub, this.window]);
     for (const [path, el] of this.ties) {
       const b = this.bodies.get(path);
-      if (b && el.isConnected) ties.push([b, el]);
+      if (b) ties.push([b, el]);
     }
-    if (!ties.length) return;
     const { w, h } = this.size;
     const { x: ex, y: ey, z } = this.eye;
-    const at = this.box.getBoundingClientRect();
     const shape = new Path2D();
     for (const [b, el] of ties) {
-      const r = el.getBoundingClientRect();
-      if (!r.width) continue;
+      const r = this.rects.get(el);
+      if (!r?.width) continue;
       const x0 = (r.left - at.left - w / 2) / z + ex, x1 = (r.right - at.left - w / 2) / z + ex;
       const y0 = (r.top - at.top - h / 2) / z + ey, y1 = (r.bottom - at.top - h / 2) / z + ey;
       const tx = between(b.x, x0 + Math.min(26, (x1 - x0) / 2), x1 - Math.min(26, (x1 - x0) / 2));
@@ -627,7 +652,7 @@ export class MapEngine {
     }, { signal });
 
     window.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "mouse" && !pan && !pull && box.contains(inside(e))) {
+      if (e.pointerType === "mouse" && !pan && !pull && box.contains(inside(e)) && !inside(e)?.closest("[data-map-window], dialog")) {
         this.swayUntil = performance.now() + SWAY_MS;
         if (!this.raf && !calm()) this.wake(0);
       }
@@ -705,6 +730,15 @@ export class MapEngine {
     }, { signal });
   }
 }
+
+// A circle's two parts that grow (node-map.tsx: the item, its link, then the disc and the words). They are told one by
+// one: told to the item, its size would go down to every icon and word in it, and the browser works all of them out.
+const child = (el: Element | null | undefined) => (el?.firstElementChild ?? null) as HTMLElement | null;
+const discOf = (item: HTMLElement) => child(child(item));
+const wordsOf = (disc: HTMLElement | null) => {
+  const next = disc?.nextElementSibling as HTMLElement | null | undefined;
+  return next?.classList.contains("nd-words") ? next : null;
+};
 
 /** Adds one sticky arm to `path`: from (x, y) along (ux, uy), wide at both ends and thin between them. */
 function arm(path: Path2D, x: number, y: number, ux: number, uy: number, a: ReturnType<typeof armOf>) {

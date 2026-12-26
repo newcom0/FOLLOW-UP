@@ -5,6 +5,7 @@
 // No pictures: everything is drawn in the shader. With "reduce motion" one still frame is drawn.
 
 import * as THREE from "three";
+import { warmUp } from "./warm-up";
 
 /**
  * The black hole's drawing, for a full-screen quad. On the sign-in page it draws the whole sky behind it too; in the
@@ -195,8 +196,19 @@ export function createBlackHole(canvas: HTMLCanvasElement, opts: { maxDpr: numbe
   const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: HOLE_VS, fragmentShader: HOLE_FS, depthTest: false, depthWrite: false });
   scene.add(new THREE.Mesh(geo, mat));
   const start = performance.now();
-  return {
+  // Its long program is prepared while the page is free (warm-up.ts); a frame asked for before that is drawn then.
+  let ready = false;
+  let owed = false;
+  const coolDown = warmUp(renderer, () => [[scene, camera]], () => {
+    ready = true;
+    if (owed) hole.frame(performance.now());
+  });
+  const hole: BlackHole = {
     frame(now) {
+      if (!ready) {
+        owed = true;
+        return;
+      }
       uniforms.uTime.value = (now - start) / 1000 + 20;
       uniforms.uSpin.value = uniforms.uTime.value * 0.5;
       renderer.render(scene, camera);
@@ -218,10 +230,12 @@ export function createBlackHole(canvas: HTMLCanvasElement, opts: { maxDpr: numbe
       uniforms.uCool.value.set(...c.cool);
     },
     destroy() {
+      coolDown();
       geo.dispose();
       mat.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
   };
+  return hole;
 }

@@ -12,6 +12,7 @@ import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { warmUp } from "./warm-up";
 
 const Lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -268,7 +269,11 @@ export function createTunnel(canvas: HTMLCanvasElement, opts: { light: boolean }
     POINTER.activity += ((POINTER.active && idle < 3 ? 1 : 0) - POINTER.activity) * 0.06;
   };
 
-  const appearStart = performance.now();
+  // It appears when the graphics card has its programs ready; until then the page is free (warm-up.ts).
+  let appearStart = -1;
+  const coolDown = warmUp(renderer, () => [[scene, camera]], () => {
+    appearStart = performance.now();
+  });
   let t0 = performance.now() / 1000;
   let rollPhase = 0;
   let scrollSmooth = 0;
@@ -276,6 +281,7 @@ export function createTunnel(canvas: HTMLCanvasElement, opts: { light: boolean }
 
   return {
     frame(nowMs, fly) {
+      if (appearStart < 0) return;
       // His scroll, double-damped: here the splash's own progress down the tube.
       scrollSmooth = Lerp(scrollSmooth, clamp(fly, 0, 1), 0.1);
       scrollCurrent = Lerp(scrollCurrent, scrollSmooth, 0.06);
@@ -320,6 +326,7 @@ export function createTunnel(canvas: HTMLCanvasElement, opts: { light: boolean }
       atmoMat.uniforms.uRes.value.set(w * dpr, h * dpr);
     },
     destroy() {
+      coolDown();
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onOut);
       tunnelGeo.dispose();
