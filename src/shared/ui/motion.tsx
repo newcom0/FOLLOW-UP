@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/shared/lib/utils";
-import { BrandMark } from "./brand-mark";
+import { NodesMark } from "./nodes/nodes-mark";
 
 /**
  * A block that arrives out of focus and settles into place when it scrolls into view (the "settle" motion; styles in
@@ -49,7 +49,7 @@ export function Reveal({
   );
 }
 
-/** The loading ring: the logo inside a turning ring of the brand colours. */
+/** The loading ring: the Nodes mark inside a turning ring. */
 export function LoadingRing({ className }: { className?: string }) {
   return (
     <span aria-hidden="true" className={cn("relative inline-flex size-14 items-center justify-center", className)}>
@@ -57,7 +57,7 @@ export function LoadingRing({ className }: { className?: string }) {
         <circle cx="28" cy="28" r="25" fill="none" stroke="var(--chip)" strokeWidth="3" />
         <circle cx="28" cy="28" r="25" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeDasharray="40 117" />
       </svg>
-      <BrandMark className="size-7" />
+      <NodesMark size={32} />
     </span>
   );
 }

@@ -11,19 +11,15 @@ export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora"];
 export const DESIGN_KEY = "p3.design.";
 /** The signed-in person (shared/lib/session.ts). */
 export const SESSION_KEY = "p3.session";
-/** Set for this browser tab once the sign-in page's intro ring has played (features/auth/pages/login-page.tsx). */
-export const INTRO_KEY = "p3.intro";
 
 /**
  * Runs in <head> before anything is drawn: sets <html lang dir>, the design and the look from the saved choices.
  *
  * The sign-in page is already in the first HTML (in Arabic, for someone who is not signed in), so it shows before any
- * script has loaded. Two more things are decided here for it, before the first paint:
+ * script has loaded. One more thing is decided here for it, before the first paint:
  * - `data-hold`: that first HTML would be wrong for this visit (English is chosen, or the person is already signed in
  *   and is about to be sent on), so it stays hidden until the app has drawn the right thing (app/providers.tsx lifts
  *   it). Those visits see what they saw before: an empty page for a moment, never the wrong one.
- * - `intro-play`: the intro ring plays on this visit (once per tab, never with "reduce motion" or in a background
- *   tab). It starts with the first paint, in CSS, while the scripts are still on their way.
  */
 export const BOOT_SCRIPT = `(function () {
   try {
@@ -32,30 +28,22 @@ export const BOOT_SCRIPT = `(function () {
     var d = document.documentElement;
     d.lang = l;
     d.dir = l === "ar" ? "rtl" : "ltr";
-    // Signed out: the sign-in page's night.
-    d.classList.add("dark");
     var p = location.pathname;
     var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
-    // Signed in: the map or the dashboard, in the person's look (app/nodes.css).
+    // The look chosen on this computer (app/nodes.css), on the sign-in page too.
+    var lo = localStorage.getItem("${LOOK_KEY}");
+    if (lo && /^(night|navy|wine|forest|onyx|aurora)$/.test(lo)) d.setAttribute("data-look", lo);
+    if (/^(${DARK_LOOKS.join("|")})$/.test(lo || "")) d.classList.add("dark");
+    // The map or the dashboard, as the signed-in person chose. The HTML says "nodes", which is the sign-in page's too.
     if (signedIn) {
       try {
-        var de = localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id);
-        d.setAttribute("data-design", de === "dashboard" ? de : "nodes");
-        var lo = localStorage.getItem("${LOOK_KEY}");
-        if (lo && /^(night|navy|wine|forest|onyx|aurora)$/.test(lo)) d.setAttribute("data-look", lo);
-        if (!/^(${DARK_LOOKS.join("|")})$/.test(lo || "")) d.classList.remove("dark");
+        if (localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id) === "dashboard") d.setAttribute("data-design", "dashboard");
       } catch (e) {}
     }
     // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same
     // address RequireAuth would send to, only about 1.3 MB sooner).
     if (!signedIn && p !== "/login" && p !== "/login/" && p !== "/offline.html") { location.replace("/login?next=" + encodeURIComponent(p)); return; }
-    if (p === "/login" || p === "/login/") {
-      if (l === "en" || signedIn) d.setAttribute("data-hold", "");
-      else if (!sessionStorage.getItem("${INTRO_KEY}") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && document.visibilityState === "visible") {
-        sessionStorage.setItem("${INTRO_KEY}", "1");
-        d.classList.add("intro-play");
-      }
-    }
+    if ((p === "/login" || p === "/login/") && (l === "en" || signedIn)) d.setAttribute("data-hold", "");
   } catch (e) {}
 })();`;
 

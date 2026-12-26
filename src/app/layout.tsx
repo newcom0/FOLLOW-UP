@@ -4,6 +4,7 @@ import "@fontsource-variable/readex-pro"; // the font (board D), served from our
 import "./styles.css";
 import "./nodes.css";
 import "./nodes-dashboard.css";
+import "./front-door.css";
 import type { Metadata, Viewport } from "next";
 import { BOOT_SCRIPT } from "@/shared/lib/boot";
 import { BRAND } from "@/shared/lib/brand";
@@ -33,15 +34,15 @@ export const metadata: Metadata = {
 // (env(safe-area-inset-*) in app/styles.css and the top bar).
 export const viewport: Viewport = {
   viewportFit: "cover",
-  // The sign-in page's night; the signed-in pages put their look's paper here (shared/lib/look.ts).
-  themeColor: "#05081a",
+  // Black on white's paper; another look puts its own here (shared/lib/look.ts).
+  themeColor: "#f5f5f5",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // Arabic and right to left by default. The script switches to the saved language and look before the first paint,
     // so it changes <html> before React starts: suppressHydrationWarning tells React that is expected.
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-design="nodes" suppressHydrationWarning>
       <head>
         <title>{BRAND.ar}</title>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />

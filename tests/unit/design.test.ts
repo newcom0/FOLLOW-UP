@@ -41,8 +41,8 @@ describe("the design each person chose", () => {
     };
     setDesign(73, "dashboard");
     start(74);
-    // Not chosen yet: the map, the one we suggest.
-    expect(attrs["data-design"]).toBe("nodes");
+    // Not chosen yet: the map, the one we suggest, which the page's HTML already says.
+    expect(attrs["data-design"]).toBeUndefined();
     start(73);
     expect(attrs["data-design"]).toBe("dashboard");
     expect(classes.has("dark")).toBe(false);
@@ -55,8 +55,10 @@ describe("the design each person chose", () => {
       new Function(BOOT_SCRIPT)();
       expect(attrs["data-look"]).toBe(look);
       expect(classes.has("dark")).toBe(dark);
+      // The next page load starts from the HTML as it was sent.
+      classes.clear();
+      delete attrs["data-look"];
     }
-    delete attrs["data-look"];
     // One from before: black on white.
     localStorage.setItem("p3.look", "neon");
     new Function(BOOT_SCRIPT)();

@@ -86,7 +86,6 @@ describe("the start-up script in <head> (src/app/layout.tsx)", () => {
     expect(() => new Function(BOOT_SCRIPT)).not.toThrow();
     const html = BOOT_SCRIPT;
     expect(html).toContain(`localStorage.getItem("${LOCALE_KEY}")`);
-    expect(html).toContain('d.classList.add("dark")');
     expect(html).toContain(`localStorage.getItem("${LOOK_KEY}")`);
     expect(html).toContain(`localStorage.getItem("${DESIGN_KEY}"`);
   });

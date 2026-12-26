@@ -1,4 +1,4 @@
-// The signed-in site's colours: one ink on one paper (26 December 2026). Black on white is the site's own; the others
+// The site's colours: one ink on one paper (26 December 2026). Black on white is the site's own; the others
 // change the two colours and nothing else, so every page is drawn the same way in each. Saved in this browser. On <html>:
 // data-look (none for the first), and the class "dark" for a dark paper. The tokens are in app/nodes.css.
 import { useSyncExternalStore } from "react";
@@ -42,16 +42,15 @@ function savedLook(): Look {
   }
 }
 
-/** Puts the person's look on the page. `signedIn` false: the sign-in page, which is always the night of its own. */
-export function wearLook(signedIn: boolean) {
+/** Puts the chosen look on the page: the signed-in site and the sign-in page both wear it. */
+export function wearLook() {
   const root = document.documentElement;
   const look = savedLook();
-  root.classList.toggle("dark", !signedIn || DARK_LOOKS.includes(look));
-  if (signedIn && look !== "ink") root.dataset.look = look;
+  root.classList.toggle("dark", DARK_LOOKS.includes(look));
+  if (look !== "ink") root.dataset.look = look;
   else delete root.dataset.look;
   // The colour a phone puts round the page.
-  const paper = signedIn ? LOOKS.find((l) => l.key === look)!.paper : "#05081a";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", paper);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", LOOKS.find((l) => l.key === look)!.paper);
 }
 
 export function setLook(look: Look) {
@@ -61,7 +60,7 @@ export function setLook(look: Look) {
   } catch {
     // Storage turned off: it holds until the page is closed.
   }
-  wearLook(true);
+  wearLook();
   listeners.forEach((l) => l());
 }
 

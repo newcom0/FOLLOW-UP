@@ -1,0 +1,418 @@
+/* ── The sign-in page (features/auth, 26 December 2026) ─────────────────────────────────────────────────────────────
+   Big words in the middle of the paper, one round bar to sign in with, the demo's people as circles on a line, and the
+   ink moving behind (features/auth/ink). It wears the look chosen on this computer (app/nodes.css): one ink, one paper. */
+.door {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+  overflow: clip;
+}
+.door-ink {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.door-ink canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.door-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem 2rem;
+  animation: door-in 0.6s cubic-bezier(0.2, 0, 0, 1) both;
+}
+.door-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.door-tools > :first-child {
+  color: var(--text);
+}
+.door-install {
+  block-size: 2.5rem;
+  padding-inline: 1.1rem;
+  border: 2px solid var(--text);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+.door-install:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.door-middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inline-size: min(100% - 2rem, 56rem);
+  margin: auto;
+  text-align: center;
+}
+.door h1 {
+  font-size: clamp(3rem, 1.6rem + 4.4vw, 5.25rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+[dir="ltr"] .door h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.door-line {
+  margin-block-start: 0.75rem;
+  max-inline-size: 38rem;
+  font-size: 1.125rem;
+  line-height: 1.7;
+  text-wrap: balance;
+  color: var(--muted);
+}
+
+/* Each word comes up from a little below, one after the other. */
+.door-word {
+  display: inline-block;
+  animation: door-word 0.7s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+@keyframes door-word {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+@keyframes door-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+
+.door-form {
+  inline-size: min(100%, 46rem);
+  margin-block-start: 2.25rem;
+  animation: door-in 0.6s 0.45s cubic-bezier(0.2, 0, 0, 1) both;
+}
+.door-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: stretch;
+  padding: 0.5rem;
+  border: 2px solid var(--text);
+  border-radius: 999px;
+  background: var(--card);
+  text-align: start;
+}
+.door-field {
+  position: relative;
+  border-radius: 999px;
+  transition: background-color 0.15s;
+}
+.door-field + .door-field::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.7rem;
+  inset-inline-start: 0;
+  inline-size: 2px;
+  background: var(--line);
+}
+.door-field label {
+  position: absolute;
+  inset-block-start: 1.125rem;
+  inset-inline-start: 1.5rem;
+  line-height: 1.5rem;
+  color: var(--muted);
+  cursor: text;
+  transform-origin: 0 0;
+  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+[dir="rtl"] .door-field label {
+  transform-origin: 100% 0;
+}
+.door-field input:is(:focus, :not(:placeholder-shown)) + label {
+  transform: translateY(-0.75rem) scale(0.8);
+}
+.door-field input:autofill + label {
+  transform: translateY(-0.75rem) scale(0.8);
+}
+.door-field input {
+  inline-size: 100%;
+  block-size: 3.75rem;
+  padding: 1.6rem 1.5rem 0.35rem;
+  border-radius: inherit;
+  background: transparent;
+  font-size: 1rem;
+  color: var(--text);
+  outline: none;
+}
+/* An email is written from left to right, but it stands under its label. */
+[dir="rtl"] .door-field input {
+  text-align: right;
+}
+.door-field:focus-within {
+  background: var(--chip);
+}
+.door-field:focus-within::before,
+.door-field:focus-within + .door-field::before {
+  opacity: 0;
+}
+.door-field input:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+/* A saved account that the browser fills in keeps the page's colours, not the browser's blue. */
+.door-field input:autofill {
+  -webkit-text-fill-color: var(--text);
+  transition: background-color 99999s;
+}
+.door-wrong {
+  position: absolute;
+  inset-block-start: calc(100% + 0.9rem);
+  inset-inline: 1.5rem;
+  font-size: 0.875rem;
+  color: var(--danger);
+}
+.door-field:has(.door-wrong) label {
+  color: var(--danger);
+}
+.door-go {
+  min-inline-size: 8.5rem;
+  margin-inline-start: 0.5rem;
+  padding-inline: 1.75rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+  transition: background-color 0.15s;
+}
+.door-go:hover {
+  background: var(--accent-hover);
+}
+.door-go:disabled {
+  opacity: 0.7;
+}
+.door-alert {
+  margin-block-start: 0.9rem;
+  color: var(--danger);
+}
+
+/* The demo's people: circles tied by one line, like the map's. */
+.door-demo {
+  inline-size: 100%;
+  margin-block-start: 3rem;
+  animation: door-in 0.6s 0.6s cubic-bezier(0.2, 0, 0, 1) both;
+}
+.door-demo h2 {
+  text-wrap: balance;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.door-demo ul {
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-block-start: 1rem;
+}
+.door-demo li {
+  position: relative;
+  min-block-size: 7.5rem;
+}
+.door-demo li + li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 1.6875rem;
+  inset-inline-start: -50%;
+  inline-size: 100%;
+  z-index: -1;
+  block-size: 2px;
+  background: var(--text);
+}
+.door-demo button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 100%;
+  border-radius: 1.5rem;
+}
+.door-demo button > [role="img"],
+.door-empty {
+  border: 2px solid var(--text);
+  background: var(--card);
+  color: var(--text);
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1),
+    background-color 0.15s,
+    color 0.15s;
+}
+.door-empty {
+  position: relative;
+  display: block;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  margin-inline: auto;
+  border-radius: 50%;
+}
+.door-name {
+  margin-block-start: 0.6rem;
+  max-inline-size: 100%;
+  line-height: 1.35;
+  text-wrap: balance;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.door-job {
+  max-inline-size: 7rem;
+  line-height: 1.35;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .door-demo button:not(:disabled):hover > [role="img"] {
+    transform: scale(1.14);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+.door-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  min-block-size: 4rem;
+  padding-inline: 1.5rem;
+}
+.door-foot button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+}
+.door-foot button:hover {
+  border-color: var(--text);
+}
+
+@media (max-width: 767px) {
+  .door-top {
+    gap: 0.25rem;
+    padding: 1rem;
+  }
+  .door-tools {
+    gap: 0.1rem;
+  }
+  .door-tools > :first-child {
+    padding-inline: 0.7rem;
+  }
+
+  .door-middle {
+    margin-block: clamp(1.5rem, 9vh, 5rem) auto;
+  }
+  .door-line {
+    font-size: 1rem;
+  }
+  .door-form {
+    margin-block-start: 1.75rem;
+  }
+  .door-bar {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+    padding: 0.4rem;
+    border-radius: 2.1rem;
+  }
+  .door-field {
+    border-radius: 1.7rem;
+  }
+  .door-field + .door-field::before {
+    inset-block: 0 auto;
+    inset-inline: 1.5rem;
+    inline-size: auto;
+    block-size: 2px;
+  }
+  .door-wrong {
+    position: static;
+    padding: 0 1.5rem 0.75rem;
+  }
+  .door-go {
+    block-size: 3.5rem;
+    margin: 0.35rem 0 0;
+  }
+  /* Down the page: the line on the start side, each person beside it. */
+  .door-demo {
+    margin-block-start: 2.5rem;
+  }
+  .door-demo ul {
+    grid-template-columns: 1fr;
+    /* Only as wide as the names: the ink has the other side to itself. */
+    inline-size: fit-content;
+    min-inline-size: 13rem;
+    text-align: start;
+  }
+  .door-demo li {
+    min-block-size: 4.5rem;
+  }
+  .door-demo li + li::before {
+    inset-block-start: -2.75rem;
+    inset-inline-start: calc(1.75rem - 1px);
+    inline-size: 2px;
+    block-size: 4.5rem;
+  }
+  .door-demo button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    justify-items: start;
+    column-gap: 0.9rem;
+  }
+  .door-demo button > [role="img"] {
+    grid-row: span 2;
+  }
+  .door-job {
+    max-inline-size: none;
+  }
+  .door-name {
+    margin: 0.35rem 0 0;
+    font-size: 1rem;
+  }
+  .door-empty {
+    margin: 0;
+  }
+}
+
+/* Phones: the button is its picture (a screen reader still reads its name). */
+@media (max-width: 479px) {
+  .door-install {
+    gap: 0;
+    inline-size: 2.5rem;
+    padding: 0;
+    font-size: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .door-top {
+    padding-inline: 0.75rem;
+  }
+  .door-tools > :first-child {
+    padding-inline: 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door :is(.door-top, .door-word, .door-form, .door-demo) {
+    animation: none;
+  }
+}
+@media print {
+  .door-ink {
+    display: none;
+  }
+}

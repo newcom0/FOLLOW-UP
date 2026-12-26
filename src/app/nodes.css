@@ -1,9 +1,9 @@
-/* ── Nodes: the look of the signed-in site (Yasser, 23 December 2026: "very very simple, all circles, white-ish
+/* ── Nodes: the look of the site (Yasser, 23 December 2026: "very very simple, all circles, white-ish
    background", then dribbble.com/shots/2234864 "make it like this… rename it to Nodes") ──────────────────────────
    Circles of one ink on one paper, tied by thick lines, flat: no blur, no glow, no shadow; red only says "late".
    The site has two forms of it, chosen by each person (shared/lib/design.tsx): the map, one place with no pages
    (shared/ui/nodes places, moves and draws the circles), and the dashboard, a menu and full pages
-   (app/nodes-dashboard.css). <html data-design> is on every signed-in page.
+   (app/nodes-dashboard.css). <html data-design> is on every page; the sign-in page (app/front-door.css) has "nodes".
    A look (shared/lib/look.ts, <html data-look>) is only the ink and the paper: everything else is mixed from the two,
    in the same shares, so every text pair stays at least 4.5:1 in each. */
 /* The two that the map's canvas draws with (engine.ts): as colours, so it reads what they come to. */

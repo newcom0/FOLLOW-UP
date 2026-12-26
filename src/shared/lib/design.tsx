@@ -74,11 +74,8 @@ export function useDesignOnPage(design: Design) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-design", design);
-    // The signed-in site wears the person's look; the sign-in page is the night.
-    wearLook(true);
-    return () => {
-      root.removeAttribute("data-design");
-      wearLook(false);
-    };
+    wearLook();
+    // Signed out: the sign-in page has the Nodes look without a menu, whichever the person uses.
+    return () => root.setAttribute("data-design", RECOMMENDED);
   }, [design]);
 }
