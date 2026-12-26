@@ -78,6 +78,19 @@ test("files go with a new task (chosen, or dropped anywhere on the card) and wit
   await expect(files.getByRole("link", { name: /ملاحظات-إضافية\.txt/ })).toBeVisible();
 });
 
+test("closing the file chooser without choosing keeps the card open, with what was written", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  await page.getByRole("button", { name: "مهمة جديدة" }).click();
+  const form = page.getByRole("dialog", { name: "مهمة جديدة" });
+  await form.getByLabel("العنوان").fill("مهمة بملفات");
+  // What the browser says when the system's window is cancelled (that window itself can't be automated).
+  await form.getByLabel("أرفق ملفاً").evaluate((input) => input.dispatchEvent(new Event("cancel", { bubbles: true })));
+  await expect(form.getByLabel("العنوان")).toHaveValue("مهمة بملفات");
+  await form.getByLabel("العنوان").press("Escape");
+  await expect(form).toHaveCount(0);
+});
+
 // A 1×1 PNG, for the comment picture test.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
 

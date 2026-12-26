@@ -7,6 +7,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { copyOnKey, CopyPictureButton, PasteButton } from "@/shared/ui";
 import { attachmentsApi } from "../api";
 import { ACCEPT, fileProblem, isImage, isTextFile, MAX_FILE_BYTES, sizeText } from "../rules";
+import { FileLink } from "./file-link";
 import { ImageViewer } from "./image-viewer";
 import { TextViewer } from "./text-viewer";
 import type { Attachment, AttachmentOwner } from "../types";
@@ -171,7 +172,7 @@ export function NoteFiles({ noteId }: { noteId: number }) {
 
 /**
  * The files of a note, a request or a task comment: pictures as small previews that open the viewer (and can be
- * copied), other files as links that download. `given`: the files the server already sent with it (a comment's
+ * copied), PDFs as links that open in a window, other files as links that download. `given`: the files the server already sent with it (a comment's
  * `attachments`), so it isn't asked again. `bare`: no "Attachments (n)" line above them (under a comment).
  */
 export function OwnerFiles({ owner, given, bare }: { owner: AttachmentOwner; given?: Attachment[]; bare?: boolean }) {
@@ -218,9 +219,8 @@ export function OwnerFiles({ owner, given, bare }: { owner: AttachmentOwner; giv
         <ul className="flex flex-wrap gap-2">
           {others.map((a) => (
             <li key={a.id}>
-              <a
-                href={a.url}
-                download={a.name}
+              <FileLink
+                file={a}
                 target="_blank"
                 rel="noreferrer"
                 onClick={(e) => {
@@ -236,7 +236,7 @@ export function OwnerFiles({ owner, given, bare }: { owner: AttachmentOwner; giv
                   {a.name}
                 </span>
                 <span className="shrink-0 text-xs text-muted">{sizeText(a.size, lang)}</span>
-              </a>
+              </FileLink>
             </li>
           ))}
         </ul>

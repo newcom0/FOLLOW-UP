@@ -70,6 +70,10 @@ export function SiteMenu() {
           held.removeAttribute("role");
           delete held.dataset.hrefRole;
         }
+        if (held.dataset.hrefTab) {
+          held.removeAttribute("tabindex");
+          delete held.dataset.hrefTab;
+        }
       }
       held = null;
     };
@@ -80,6 +84,11 @@ export function SiteMenu() {
       if (!a || a === held) return;
       giveBack();
       held = a;
+      // It must stay a place the keyboard can be: a window closed over it gives it the focus back while the mouse is on it.
+      if (!a.hasAttribute("tabindex")) {
+        a.tabIndex = 0;
+        a.dataset.hrefTab = "1";
+      }
       a.dataset.href = a.getAttribute("href")!;
       a.removeAttribute("href");
       // Without its address an <a> is no longer a link to screen readers: it stays one while the mouse is on it.

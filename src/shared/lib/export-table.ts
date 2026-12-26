@@ -1,6 +1,6 @@
 // A table as an Excel sheet or a Word document, made in the browser with no library: both are zips of XML files
-// (./zip.ts). Right to left when the page is Arabic. The PDF is the browser's own print window (./print-table.ts). Pure
-// functions, tested in tests/unit/export-table.test.ts.
+// (./zip.ts). Right to left when the page is Arabic. The PDF is drawn in ./table-pdf.ts. Pure functions, tested in
+// tests/unit/export-table.test.ts.
 import type { Lang } from "./format";
 import { zip } from "./zip";
 

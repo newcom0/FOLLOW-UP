@@ -66,6 +66,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 23 December 2026:** pinned messages in the chat, like Discord (TSK-1241) | `GET /chats/:key/pins`, `PUT`/`DELETE /messages/:id/pin`, `Message.pinned`, `Message.notice`, and `pins` on `Conversation` and `Channel` (the site shows nothing about pins until `pins` is there) | 11g |
 | **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
 | **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
+| **24 December 2026:** PDF files open inside the site, with a Download button | nothing new: the CORS header that pictures already have, on every file address | 8 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
@@ -934,6 +935,13 @@ middleware already does it for addresses on the API itself. **Please check that 
 place a picture is served from**: signed links, a storage bucket or a CDN host (for example R2), profile pictures,
 banners, server pictures and emoji. Without it, the copy button says "couldn't copy" (nothing else breaks).
 
+**PDF files open inside the site (24 December 2026, Yasser: "make me a preview for PDF and I can click a button for
+download").** A PDF in a task, a project, a bug, a request, a comment, the chat or the reports archive opens in a window
+of the site with a Download button. The browser reads it with `fetch(url)`, like a picture that is copied, so nothing new
+is needed: the same `Access-Control-Allow-Origin` header on every file address, signed links too, and
+`Content-Disposition: attachment` as before (the site shows the bytes it read, never the address). A file that isn't a real
+PDF is not shown, only downloaded. A link whose `expires` has passed says "couldn't open it, refresh the page".
+
 ## 9. Announcements
 
 Shapes: `src/features/announcements/types.ts`. Rules: `src/features/announcements/rules.ts`. The demo backend
@@ -1544,14 +1552,15 @@ CSV in the browser (no server call). Cells that start with `= + - @` are written
 **The live server (checked 21 December 2026):** the routes are there, and a report comes back as `period_from`/`period_to`,
 `file_name`, `size_bytes`, `url` and `author_id`. The site reads that shape too (`reports/archive-shape.ts`): the
 report's date is `period_to` (else `period_from`, else the day it was added), and with no `url` it uses
-`GET /reports/archive/:id/download`. Please always fill `url` with a signed link, like attachments, so the PDF opens
-in a new tab without the sign-in header. On upload the site sends `title`, `report_date`, `period_from` and
+`GET /reports/archive/:id/download`. Please always fill `url` with a signed link, like attachments, so the site can read
+the file without the sign-in header. On upload the site sends `title`, `report_date`, `period_from` and
 `period_to` (both the report's date), `format` (the file's ending: `pdf`, `xlsx`, `xls`, `docx` or `doc`) and `file`.
 
 The task: "a place for the reports: I upload reports as PDF, each with the report's date; a short archive of the
 reports". The reports page has a fourth tab, **Reports archive**: a report with its title and the day it is about, listed
 newest first. **Since 23 December 2026 a report is a PDF, an Excel or a Word file** (the monitoring officer asked for
-the three). A PDF opens in a new tab; an Excel or Word file, which a browser can't show, is downloaded. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
+the three). A PDF opens in a window of the site (section 8, *PDF files*); an Excel or Word file, which a browser can't
+show, is downloaded. Shapes: `ArchivedReport` and `ArchiveInput` in `src/features/reports/types.ts`; rules in
 `src/features/reports/rules.ts` (`canAddArchivedReport`, `canRemoveArchivedReport`, `canRestoreArchivedReport`,
 `DELETED_REPORT_DAYS`, `daysLeft`, `REPORT_FORMATS`, `reportFormat`, `reportDateProblem`); demo backend in `src/features/reports/mock.ts`.
 
@@ -1986,7 +1995,7 @@ to the person of the request"; before, it went straight to the writer):
   (and the server fills `returned_*` itself, with no `return_note`).
 - She sends it on with `POST /monitoring/requests/:id/return` (above), with an optional word of her own.
 - **An answer in the comments** (**new, 23 December 2026**, Yasser: "she can always send the CEO's answers to the one that
-  made the request, even if he only answered in comments"). **Not on the server yet: please add.**
+  made the request, even if he only answered in comments"). On the server since 24 December 2026.
   - Each of a request's `comments` carries **`from_ceo`**: true when the CEO wrote it, false otherwise (always there: the
     site offers the CEO's comments only when it is), and **`sent_on_at`**: when she sent it to the person who asked
     (left out until then).

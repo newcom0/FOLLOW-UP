@@ -9,6 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { usePasteFiles } from "@/shared/lib/paste-files";
 import { Button, copyOnKey, CopyPictureButton, Dialog, errorText, IconButton, PasteButton, Skeleton, usePaged, useToast } from "@/shared/ui";
 import { attachmentsApi } from "../api";
+import { FileLink } from "./file-link";
 import { ImageViewer } from "./image-viewer";
 import { TextViewer } from "./text-viewer";
 import { ACCEPT, fileProblem, isImage, isTextFile, MAX_FILE_BYTES, sizeText } from "../rules";
@@ -86,10 +87,10 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
             return (
               <li key={a.id} className="flex items-center gap-2 rounded-lg border border-line bg-card-2 pe-1.5">
                 {/* The whole row opens the file (click anywhere): a picture in the viewer, a text file in the reading
-                    window (with copy and download), anything else downloads. The remove button sits apart. */}
-                <a
-                  href={a.url}
-                  download={a.name}
+                    window, a PDF in its own (both with a download button), anything else downloads. The remove button
+                    sits apart. */}
+                <FileLink
+                  file={a}
                   onKeyDown={isImage(a.mime) ? copyOnKey(a.url) : undefined}
                   onClick={(e) => {
                     // Ctrl, Shift or the middle button keep the browser's own way (a new tab, a download).
@@ -121,7 +122,7 @@ export function AttachmentsPanel({ owner, canAdd, canManage }: { owner: Attachme
                       {sizeText(a.size, lang)} · {by ? (lang === "en" && by.name_en ? by.name_en : by.name) : "-"}
                     </span>
                   </span>
-                </a>
+                </FileLink>
                 {/* A picture can be copied straight from its row (the viewer has the same button). */}
                 {isImage(a.mime) && <CopyPictureButton url={a.url} name={a.name} className="size-9 border-0 bg-transparent shadow-none" />}
                 {(canManage || a.uploaded_by === user.id) && (

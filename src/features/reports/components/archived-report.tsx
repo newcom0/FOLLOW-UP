@@ -1,6 +1,6 @@
 import { Download, FileText, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { sizeText } from "@/features/attachments";
+import { FileLink, sizeText } from "@/features/attachments";
 import type { User } from "@/shared/api/types";
 import { arN, enN, G } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
@@ -10,7 +10,6 @@ import { Button, errorText, useToast } from "@/shared/ui";
 import { reportsApi } from "../api";
 import { canRemoveArchivedReport, canRestoreArchivedReport, daysLeft, DELETED_REPORT_DAYS, downloadHref, formatLabel, opensInBrowser } from "../rules";
 import type { ArchivedReport } from "../types";
-import { openPdf } from "./report-archive";
 
 /**
  * One report of the archive in its window (the Nodes design): when it is about, who added it, and what may be done with
@@ -63,10 +62,10 @@ export function ArchivedReportView({ report: r, people, onMoved }: { report: Arc
       )}
       <div className="flex flex-wrap gap-2">
         {opens && (
-          <Button onClick={() => openPdf(r.file.url)}>
+          <FileLink file={{ ...r.file, mime: "application/pdf" }} url={downloadHref(r.file.url)} heading={r.title} className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover">
             <FileText size={15} aria-hidden="true" />
             {tr("افتح التقرير", "Open the report")}
-          </Button>
+          </FileLink>
         )}
         <a
           href={downloadHref(r.file.url)}

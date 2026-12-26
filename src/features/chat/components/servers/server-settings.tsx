@@ -103,6 +103,7 @@ export function ServerSettings({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return; // a window on top of it, or a file chooser closed without choosing
         e.preventDefault();
         onClose();
       }}

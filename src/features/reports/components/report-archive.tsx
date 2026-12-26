@@ -1,6 +1,6 @@
 import { ArrowRight, Download, FileSpreadsheet, FileText, RotateCcw, Search, Trash2, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { sizeText } from "@/features/attachments";
+import { FileLink, sizeText } from "@/features/attachments";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { G, arN, enN } from "@/shared/lib/count-words";
@@ -13,7 +13,7 @@ import { cn, matches, today as todayIso } from "@/shared/lib/utils";
 import { Button, Empty, ErrorBox, Field, ExportButton, Input, LoadingBlock, Select, Skeleton, errorText, useToast, usePaged } from "@/shared/ui";
 import { reportsApi } from "../api";
 import { archiveTable } from "../archive-table";
-import { ARCHIVE_TITLE_MAX, DELETED_REPORT_DAYS, REPORT_ACCEPT, canAddArchivedReport, canRemoveArchivedReport, daysLeft, downloadHref, formatLabel, opensInBrowser, reportDateProblem, reportFormat } from "../rules";
+import { ARCHIVE_TITLE_MAX, DELETED_REPORT_DAYS, REPORT_ACCEPT, canAddArchivedReport, canRemoveArchivedReport, daysLeft, downloadHref, formatLabel, opensInBrowser, reportDateProblem, reportFormat, reportMime } from "../rules";
 import type { ArchivedReport } from "../types";
 
 /** The largest report file the real server takes (the same as any attached file). */
@@ -38,39 +38,16 @@ function ReportIcon({ file, faded }: { file: ArchivedReport["file"]; faded?: boo
 }
 
 /**
- * A report's title, whose link covers the whole row: a PDF opens in a new tab; an Excel or Word file, which a browser
- * can't show, is downloaded.
+ * A report's title, whose link covers the whole row: a PDF opens in a window of the site (24 December 2026); an Excel or
+ * Word file, which a browser can't show, is downloaded.
  */
 function ReportLink({ report: r, className }: { report: ArchivedReport; className?: string }) {
-  const opens = opensInBrowser(r.file);
+  const mime = opensInBrowser(r.file) ? "application/pdf" : reportMime(r.file.name);
   return (
-    <a
-      href={opens ? r.file.url : downloadHref(r.file.url)}
-      {...(opens ? { target: "_blank", rel: "noopener noreferrer" } : { download: r.file.name })}
-      onClick={(e) => {
-        if (!opens) return; // the link itself downloads it
-        e.preventDefault();
-        openPdf(r.file.url);
-      }}
-      className={cn("truncate font-medium after:absolute after:inset-0 hover:underline", className)}
-    >
+    <FileLink file={{ ...r.file, mime }} url={downloadHref(r.file.url)} heading={r.title} className={cn("truncate font-medium after:absolute after:inset-0 hover:underline", className)}>
       <span dir="auto">{r.title}</span>
-    </a>
+    </FileLink>
   );
-}
-
-/**
- * Opens a report's PDF in a new tab. The demo keeps files as "data:" links, which browsers refuse to open as a page,
- * so those are turned into a local file link first; the real server's links open as they are.
- */
-export function openPdf(url: string) {
-  if (!url.startsWith("data:")) return window.open(url, "_blank", "noopener");
-  const tab = window.open("", "_blank"); // opened now, while the click still counts, or it is blocked as a pop-up
-  fetch(url)
-    .then((r) => r.blob())
-    .then((blob) => {
-      if (tab) tab.location.href = URL.createObjectURL(blob);
-    });
 }
 
 /**

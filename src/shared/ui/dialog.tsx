@@ -106,8 +106,10 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      // Escape: let React decide (it sets open=false), so the state and the window never disagree.
+      // Escape: let React decide (it sets open=false), so the state and the window never disagree. Only this window's
+      // own: a window opened from inside it (a PDF, a picture) and a file chooser closed without choosing say "cancel" too.
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         leave();
       }}

@@ -1696,7 +1696,7 @@ html[data-hold] body > * {
   }
 }
 
-/* ── A table on a sheet of its own (shared/lib/print-table.ts, "Export" → PDF): never on the screen; while it prints, the
+/* ── A table on a sheet of its own (shared/lib/print-table.ts, "Export" → PDF → "Print"): never on the screen; while it prints, the
    page itself is taken away, so no empty pages follow it. Always dark on white, and the first row on every page. ── */
 .print-sheet {
   display: none;

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { downloadFrom } from "./helpers";
 
 // The Nodes design is one page (Yasser, 23 December 2026: "no pages or dashboard in this design… if I press the projects
 // node it should create a line to new nodes, the projects… if I want to make a new project it shows a small window near
@@ -375,7 +376,7 @@ test("the archive's list is saved from a node beside the reports, and an Excel r
   await form.getByRole("button", { name: "أضف إلى الأرشيف" }).click();
   const report = page.getByRole("region", { name: "ميزانية الشهر" }).or(page.getByRole("dialog", { name: "ميزانية الشهر" }));
   await expect(report.getByText(/^Excel/)).toBeVisible();
-  await expect(report.getByRole("button", { name: "افتح التقرير" })).toHaveCount(0); // a browser can't show a sheet
+  await expect(report.getByRole("link", { name: "افتح التقرير" })).toHaveCount(0); // a browser can't show a sheet
   const file = page.waitForEvent("download");
   await report.getByRole("link", { name: "نزّله" }).click();
   expect((await file).suggestedFilename()).toBe("ميزانية_الشهر.xlsx");
@@ -387,6 +388,34 @@ test("the archive's list is saved from a node beside the reports, and an Excel r
   await choices.getByRole("button", { name: /^Word/ }).click();
   expect((await list).suggestedFilename()).toMatch(/^أرشيف-التقارير-.*\.docx$/);
   await expect(choices).toHaveCount(0);
+  await expect(map(page)).toBeVisible();
+});
+
+test("a PDF report opens over its own window, and the exported list shows its pages first", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, /هدى ناصر/);
+  await page.goto("/reports?tab=archive&report=1");
+  const open = page.getByRole("dialog", { name: "تقرير المتابعة الشهري" }).getByRole("link", { name: "افتح التقرير" });
+  await open.click();
+  // Its own window has the same name, and is under it.
+  const shown = page.locator("dialog[open]");
+  await expect(shown).toHaveAccessibleName("تقرير المتابعة الشهري");
+  await expect(shown).not.toHaveCSS("border-top-left-radius", "0px"); // a window of its own, not a box inside the other
+  await expect(shown.locator('iframe[src^="blob:"]').or(shown.getByText("هذا المتصفح لا يعرض ملفات PDF"))).toBeVisible();
+  expect((await downloadFrom(page, shown)).name).toBe("تقرير-المتابعة-الشهري.pdf");
+  await page.keyboard.press("Escape"); // the PDF only: the report's window stays, and the keyboard is back on its button
+  await expect(shown).toHaveCount(0);
+  await expect(open).toBeFocused();
+
+  await page.goto("/reports?tab=archive");
+  await press(page, "export");
+  await page.getByRole("dialog", { name: "صدّر القائمة" }).getByRole("button", { name: /^PDF/ }).click();
+  const list = page.getByRole("dialog", { name: "أرشيف التقارير" });
+  await expect(list.getByRole("img", { name: "الصفحة 1 من 1" })).toBeVisible();
+  await expect(list.getByRole("button", { name: "اطبع" })).toBeEnabled();
+  expect((await downloadFrom(page, list)).name).toMatch(/^أرشيف-التقارير-.*\.pdf$/);
+  await list.getByRole("button", { name: "إغلاق" }).click();
+  await expect(list).toHaveCount(0);
   await expect(map(page)).toBeVisible();
 });
 

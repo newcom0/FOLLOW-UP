@@ -2,7 +2,7 @@ import { Ban, Copy, Eye, FileText, MoreHorizontal, Pin, PinOff, Plus, Reply, Smi
 import { stableUrl } from "@/shared/lib/stable-url";
 import { copyImage } from "@/shared/lib/clipboard";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ImageViewer, isImage } from "@/features/attachments";
+import { FileLink, ImageViewer, isImage } from "@/features/attachments";
 import { CodeLink } from "@/features/search";
 import { splitCodes } from "@/shared/lib/codes";
 import type { User } from "@/shared/api/types";
@@ -377,14 +377,14 @@ export function MessageItem({
           <ul className="flex flex-wrap gap-2">
             {files.map((f) => (
               <li key={f.id}>
-                <a href={stableUrl(f.url)} download={readableName(f.name)} className="flex items-center gap-2 rounded-lg border border-line bg-card p-1.5 pe-3 text-xs hover:border-accent">
+                <FileLink file={f} url={stableUrl(f.url)} name={readableName(f.name)} className="flex items-center gap-2 rounded-lg border border-line bg-card p-1.5 pe-3 text-xs hover:border-accent">
                   <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-md bg-chip text-muted">
                     <FileText size={16} />
                   </span>
                   <span dir="auto" className="max-w-40 truncate">
                     {readableName(f.name)}
                   </span>
-                </a>
+                </FileLink>
               </li>
             ))}
           </ul>

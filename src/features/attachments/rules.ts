@@ -30,6 +30,9 @@ export const isTextFile = (name: string, mime = "") => TEXT_EXTENSIONS.includes(
 /** The most of a text file shown in the reading window; the rest is in the download. */
 export const READ_LETTERS = 100_000;
 
+/** A PDF opens in a window of the site; by its type, or its name when the type wasn't kept. */
+export const isPdf = (file: { name: string; mime: string }) => file.mime === "application/pdf" || extensionOf(file.name) === "pdf";
+
 /** Why a file can't be attached, or null if it can. The words are made by the caller in the right language. */
 export function fileProblem(file: { name: string; size: number }, maxBytes = MAX_FILE_BYTES): "type" | "size" | "empty" | null {
   if (!ALLOWED_EXTENSIONS.includes(extensionOf(file.name))) return "type";

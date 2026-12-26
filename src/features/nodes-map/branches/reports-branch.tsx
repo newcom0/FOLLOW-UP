@@ -10,7 +10,7 @@ import { canSeeTeam, personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { Dialog, ExportChoices, MapWindow, NearNode, PageIcon, type MapLevel, type MapNode } from "@/shared/ui";
+import { Dialog, ExportChoices, MapWindow, NearNode, PageIcon, TablePdfWindow, type MapLevel, type MapNode, type TablePdf } from "@/shared/ui";
 import { FindDialog, FIND_FROM } from "../find-dialog";
 import { orFailed } from "../failed";
 import { useAsked, useLevels, useMap, type BranchProps } from "../map-context";
@@ -131,6 +131,7 @@ function ArchivePart({ node }: BranchProps) {
   });
   const data = load.data;
   const [asked, setAsked] = useAsked<"add" | "find" | "export">();
+  const [pdf, setPdf] = useState<TablePdf | null>(null);
   const inBin = here.query.get("archive-view") === "deleted";
   const id = Number(here.query.get("report")) || null;
   const open = id ? (inBin ? data?.deleted : data?.list)?.find((r) => r.id === id) : undefined;
@@ -189,11 +190,18 @@ function ArchivePart({ node }: BranchProps) {
         {asked === "export" && data && (
           <Dialog open onClose={() => setAsked(null)} title={year ? tr(`صدّر تقارير سنة ${year}`, `Export the reports of ${year}`) : tr("صدّر القائمة", "Export the list")}>
             <div className="-mx-2.5 flex flex-col">
-              <ExportChoices table={() => archiveTable(year ? data.list.filter((r) => yearOf(r) === year) : data.list, data.people, f)} onPick={() => setAsked(null)} />
+              <ExportChoices
+                table={() => archiveTable(year ? data.list.filter((r) => yearOf(r) === year) : data.list, data.people, f)}
+                onPick={(shown) => {
+                  setAsked(null);
+                  setPdf(shown);
+                }}
+              />
             </div>
           </Dialog>
         )}
       </NearNode>
+      {pdf && <TablePdfWindow pdf={pdf} onClose={() => setPdf(null)} />}
       <NearNode node="find">
         {asked === "find" && data && (
           <FindDialog
