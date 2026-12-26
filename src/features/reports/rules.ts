@@ -65,7 +65,7 @@ export const reportMime = (name: string) => FORMAT_OF_EXTENSION.get(extensionOf(
 /** The accept list for the file picker: ".pdf,.xlsx,.xls,.docx,.doc". */
 export const REPORT_ACCEPT = [...FORMAT_OF_EXTENSION.keys()].map((ext) => `.${ext}`).join(",");
 
-/** A browser shows a PDF in a tab; an Excel or Word file it can only download. */
+/** A browser can show a PDF (it opens in a window of the site); an Excel or Word file it can only download. */
 export const opensInBrowser = (file: { name: string }) => !["excel", "word"].includes(reportFormat(file) ?? "");
 
 /**

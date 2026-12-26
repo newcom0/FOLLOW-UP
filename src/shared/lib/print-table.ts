@@ -1,8 +1,8 @@
 import { cellText, type ExportTable } from "./export-table";
 
 /**
- * A table as a PDF: the browser's print window, where "Save as PDF" keeps it (the browser draws Arabic letters rightly,
- * and no library is needed). The whole table is put on a sheet of its own that only the paper shows (`.print-sheet` in
+ * A table on paper: the browser's print window (its "Save as PDF" makes a PDF whose words can be selected, which the
+ * downloaded one, ./table-pdf.ts, can't). The whole table is put on a sheet of its own that only the paper shows (`.print-sheet` in
  * styles.css), so every row is there, not only the list's page on the screen, and the first row is on every page.
  * `fileName` is the name the window offers for the PDF.
  */

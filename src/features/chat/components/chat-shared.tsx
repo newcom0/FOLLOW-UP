@@ -1,6 +1,6 @@
 import { ExternalLink, FileText } from "lucide-react";
 import { useState } from "react";
-import { ImageViewer, sizeText } from "@/features/attachments";
+import { FileLink, ImageViewer, sizeText } from "@/features/attachments";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { stableUrl } from "@/shared/lib/stable-url";
@@ -14,7 +14,7 @@ export type SharedKind = keyof Shared;
 
 /**
  * What was shared in a chat, like WhatsApp's and Telegram's "media, files and links": the pictures (a grid that opens
- * in the viewer), the other files (to download), or the links (to open), newest first, from everyone or from one person.
+ * in the viewer), the other files (a PDF opens in a window, the rest download), or the links (to open), newest first, from everyone or from one person.
  */
 export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; kind: SharedKind; from?: number; people: Map<number, User> }) {
   const { tr, lang, dateTime, ago } = useFmt();
@@ -94,8 +94,8 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
       <ul ref={top} aria-label={tr("الملفات", "Files")} className="flex scroll-mt-24 flex-col overflow-hidden rounded-xl border border-line">
         {(items as Shared["files"]).map((x) => (
           <li key={x.file.id} className="border-b border-line last:border-b-0">
-            {/* The whole row downloads the file. */}
-            <a href={stableUrl(x.file.url)} download={readableName(x.file.name)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2">
+            {/* The whole row opens or downloads the file. */}
+            <FileLink file={x.file} url={stableUrl(x.file.url)} name={readableName(x.file.name)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2">
               <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-chip text-muted">
                 <FileText size={17} />
               </span>
@@ -107,7 +107,7 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
                   {sizeText(x.file.size, lang)} · {nameOf(x.author_id)} · {ago(x.created_at)}
                 </span>
               </span>
-            </a>
+            </FileLink>
           </li>
         ))}
       </ul>

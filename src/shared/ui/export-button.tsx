@@ -1,11 +1,13 @@
-import { ChevronDown, Download, FileSpreadsheet, FileText, Printer } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, FileText, FileType2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DOCX_MIME, exportFileName, toDocx, toXlsx, XLSX_MIME, type ExportTable } from "@/shared/lib/export-table";
 import { useFmt } from "@/shared/lib/i18n";
 import { printTable } from "@/shared/lib/print-table";
 import { saveFile } from "@/shared/lib/save-file";
+import { tablePdf } from "@/shared/lib/table-pdf";
 import { cn, today } from "@/shared/lib/utils";
 import { Button } from "./button";
+import { PdfWindow } from "./pdf-window";
 
 const MENU_WIDTH = 256;
 /** What the top bar covers, and the phone's bottom menu (side-rail.tsx: 60px, 12px from the edge; none from 768px). */
@@ -13,9 +15,9 @@ const TOP_BAR = 84;
 const PHONE_MENU = 72;
 
 /**
- * "Export": the same table as an Excel file, a Word file, or a PDF (the browser's print window, "Save as PDF"). The
- * files are made here in the browser; `table` is called only when one is chosen. `count`: how many rows it has (none:
- * nothing to export).
+ * "Export": the same table as an Excel file, a Word file, or a PDF, which shows its pages first, with a button to
+ * download it and one to print it. The files are made here in the browser; `table` is called only when one is chosen.
+ * `count`: how many rows it has (none: nothing to export).
  */
 export function ExportButton({ table, count }: { table: () => ExportTable; count: number }) {
   const { tr } = useFmt();
@@ -23,6 +25,8 @@ export function ExportButton({ table, count }: { table: () => ExportTable; count
   const [left, setLeft] = useState<number | null>(null);
   const open = left !== null;
   const box = useRef<HTMLDivElement>(null);
+  /** The table whose PDF is shown, and the file's name without its ending. */
+  const [pdf, setPdf] = useState<{ table: ExportTable; name: string } | null>(null);
 
   // A press outside or Escape closes the menu (the focus goes back to the button).
   useEffect(() => {
@@ -66,13 +70,16 @@ export function ExportButton({ table, count }: { table: () => ExportTable; count
     const name = exportFileName(t.title, today());
     if (kind === "xlsx") saveFile(`${name}.xlsx`, new Blob([toXlsx(t)], { type: XLSX_MIME }));
     else if (kind === "docx") saveFile(`${name}.docx`, new Blob([toDocx(t)], { type: DOCX_MIME }));
-    else printTable(t, name);
+    else {
+      box.current?.querySelector("button")?.focus(); // the menu is gone: the window gives the focus back to its button
+      setPdf({ table: t, name });
+    }
   };
 
   const OPTIONS = [
     { kind: "xlsx" as const, icon: FileSpreadsheet, label: "Excel", hint: tr("جدول، للفرز والحساب", "A sheet, to sort and count") },
     { kind: "docx" as const, icon: FileText, label: "Word", hint: tr("مستند، للتعديل والكتابة", "A document, to edit") },
-    { kind: "pdf" as const, icon: Printer, label: "PDF", hint: tr("من نافذة الطباعة: «حفظ بصيغة PDF»", "From the print window: \"Save as PDF\"") },
+    { kind: "pdf" as const, icon: FileType2, label: "PDF", hint: tr("تراه أولاً، ثم تنزّله أو تطبعه", "See it first, then download or print") },
   ];
 
   return (
@@ -101,6 +108,7 @@ export function ExportButton({ table, count }: { table: () => ExportTable; count
           ))}
         </div>
       )}
+      {pdf && <PdfWindow title={pdf.table.title} fileName={`${pdf.name}.pdf`} load={(signal) => tablePdf(pdf.table, signal)} onPrint={() => printTable(pdf.table, pdf.name)} onClose={() => setPdf(null)} />}
     </div>
   );
 }
