@@ -86,11 +86,9 @@
   }
 }
 
-/* The galaxy design (17 December 2026, from Yasser's reference video and scene settings): a deep navy night sky of
-   planets in their rings, joined as a tree (shared/ui/galaxy). His colours: violet #690e6f, magenta #a41e8b, a deep
-   blue #214ad1, ice blue #7cacc5, mint #c0e8b7, and an ivory light #f6fbee. By day the same sky is ink on a lavender
-   paper. Violet is the one strong colour for actions; the task-status colours stay as they were, so a status never
-   looks like a button. Every text pair here is at least 4.5:1 (WCAG AA). */
+/* The sign-in page's night and the first colours of every token (17 December 2026). The signed-in site takes its own
+   from the look the person chose, one ink on one paper (app/nodes.css); what stays from here is the colour of each task
+   status and of late. Every text pair is at least 4.5:1 (WCAG AA). */
 :root {
   --bg: #f4f3fa;            /* page: lavender paper */
   --card: #ffffff;
@@ -157,25 +155,12 @@
   --desk-3: #070919;
   --desk-shadow: 6 6 24;
 
-  /* The galaxy sky (shared/ui/galaxy): its night, the ring dust's ramp (core → mid → rim), the twinkle, the two corner
-     glows, the motes, and the planets' colours. By day the sky is drawn as ink on --gx-bg. */
+  /* The black hole of the sign-in page (features/auth/sky): its night and its dust. */
   --gx-bg: #f4f3fa;
   --gx-core: #2b1e04;
   --gx-mid: #5a3366;
-  --gx-rim: #8c5c96;
   --gx-twinkle: #5068a8;
   --gx-flame-a: #7cacc5;
-  --gx-flame-b: #c0e8b7;
-  --gx-mote: #f6fbee;
-  /* Formal colours (Yasser, 19 December 2026: "put colours on the planets, formal"; before that "less colourful"): six
-     clear hues that each planet can be told by, all deep and quiet like a company's own palette, none bright:
-     navy, burgundy, emerald, bronze, petrol and slate violet. */
-  --gx-planet-1: #2f4f8f;
-  --gx-planet-2: #8a2f45;
-  --gx-planet-3: #2f7358;
-  --gx-planet-4: #a8843f;
-  --gx-planet-5: #2d6f80;
-  --gx-planet-6: #5d4f8a;
 }
 
 .dark {
@@ -225,337 +210,6 @@
   color-scheme: dark;
 }
 
-/* The other themes (the client, 7 December 2026: "two more themes that suit a task manager, every one with light and
-   dark", and a fourth from colorhunt.co/palette/1c0770261cc13a9afff1ff5e). Chosen in the account menu's "Appearance"
-   (shared/shell/theme-dialog.tsx); <html data-theme> holds the choice. Each one swaps only the surfaces, the lines, the
-   brand and the accent: the status colours, red and green stay, so a status reads the same in every theme. Each night
-   block sets every token its day block sets (it wins by being more specific). Text pairs are at least 4.5:1. */
-
-/* Graphite and amber: neutral, with amber for what needs attention. */
-[data-theme="amber"] {
-  --bg: #f7f7f5; --card: #ffffff; --card-2: #f8f8f6; --chip: #f1eadb;
-  --text: #1f1f23; --muted: #5a5a63; --faint: #6b6b74; --line: #e5e4e0; --line-strong: #c9a36a;
-  --brand-a: #9a4d00; --brand-b: #c47a1d; --brand-c: #e2b46a; --brand-d: #f4e6cc;
-  --accent: #9a4d00; --accent-hover: #7d3e00; --accent-soft: #f6e7cf; --accent-ink: #7d3e00; --on-accent: #ffffff;
-  --st-progress: #f6e7cf; --st-progress-ink: #7d3e00; --av-1: #f6e7cf; --av-1-ink: #7d3e00;
-  --scene-top: #0d0d10; --scene-mid: #17161a; --scene-low: #2a2218;
-  --scene-glow: 255 210 138; --scene-glow-2: 245 180 84; --scene-glow-3: 154 77 0;
-  --ridge-far: #221d17; --ridge-near: #0d0c0e; --hero-tint: #ffe2b0; --hero-soft: #e4dccd; --hero-btn-ink: #2a1a00;
-  --banner-1: #3a2508; --banner-2: #9a4d00; --banner-3: #c47a1d;
-  --desk-1: #3d3a35; --desk-2: #24221f; --desk-3: #151413; --desk-shadow: 20 18 14;
-}
-.dark[data-theme="amber"] {
-  --bg: #121214; --card: #1b1b1f; --card-2: #161619; --chip: #26262b;
-  --text: #f2f2f3; --muted: #b3b3bb; --faint: #9d9da6; --line: #2c2c31; --line-strong: #8a6a3c;
-  --brand-a: #ffcf7a; --brand-b: #e0a24a; --brand-c: #a8732c; --brand-d: #3a2f1f;
-  --accent: #f5b454; --accent-hover: #ffd28a; --accent-soft: #3a2a12; --accent-ink: #ffd28a; --on-accent: #2a1a00;
-  --st-progress: #3a2a12; --st-progress-ink: #ffd28a; --av-1: #3a2a12; --av-1-ink: #ffd28a;
-}
-
-/* Crimson (19 December 2026, night only like the whole galaxy site): a wine-black night with a crimson glow. */
-.dark[data-theme="crimson"] {
-  --bg: #10060a; --card: #1b0b11; --card-2: #15080d; --chip: #2b1219;
-  --text: #f9ecee; --muted: #cbadb3; --faint: #b0939a; --line: #2e141b; --line-strong: #8f3446;
-  --brand-a: #f2596d; --brand-b: #ff9b8a; --brand-c: #a3203a; --brand-d: #2f1018;
-  --accent: #f2596d; --accent-hover: #ff8494; --accent-soft: #3d1119; --accent-ink: #ffb3bd; --on-accent: #2a0309;
-  --st-progress: #3a1620; --st-progress-ink: #f8c3cb; --av-1: #3a1620; --av-1-ink: #f8c3cb;
-  --scene-top: #0c0306; --scene-mid: #1e0710; --scene-low: #3a0d1a;
-  --scene-glow: 242 89 109; --scene-glow-2: 255 155 138; --scene-glow-3: 163 32 58;
-  --ridge-far: #26080f; --ridge-near: #0c0306; --hero-tint: #ffd0c7; --hero-soft: #2b1219; --hero-btn-ink: #2a0309;
-  --banner-1: #1c060c; --banner-2: #5c1526; --banner-3: #f2596d;
-  --desk-1: #3a1620; --desk-2: #210b12; --desk-3: #0e0407; --desk-shadow: 12 3 6;
-}
-/* ── The full looks (Yasser, 19 December 2026: "those three keep them as primary, and the others I want whole
-   different themes and view… make me like 4 different ones"). Each one changes more than the colours: the corners of
-   every box and button (Tailwind's radius scale), the surfaces of the page beside its planet, the type, and a backdrop
-   of its own laid between the sky (the canvas, z-index -10) and the page. The backdrops are drawn once by the browser
-   (gradients, no images); the one that moves (the abyss's motes) moves by transform only, and stands still with
-   "reduce motion". The sky reads its colours from the same tokens ([data-theme] below). */
-
-/* Blueprint: an engineer's sheet. A grid of fine lines with a heavier line every fifth, sharp corners, outlines
-   instead of shadows, and wide-spaced small capitals. The stars are dimmed so the grid leads. */
-.dark[data-theme="blueprint"] {
-  --glow-rgb: 143 211 255; --glow-2-rgb: 79 143 216;
-  --bg: #071a33; --card: #0a2142; --card-2: #081d3a; --chip: #11305a;
-  --text: #e6f1ff; --muted: #a3bddc; --faint: #8ba6c8; --line: #1d4675; --line-strong: #5fa8e8;
-  --brand-a: #8fd3ff; --brand-b: #4f8fd8; --brand-c: #2c5f9e; --brand-d: #0d2848;
-  --accent: #8fd3ff; --accent-hover: #bfe6ff; --accent-soft: #123a66; --accent-ink: #c6e9ff; --on-accent: #04223f;
-  --st-progress: #123a66; --st-progress-ink: #c6e9ff; --av-1: #123a66; --av-1-ink: #c6e9ff;
-  --scene-top: #04122a; --scene-mid: #0a2246; --scene-low: #123566;
-  --scene-glow: 143 211 255; --scene-glow-2: 191 230 255; --scene-glow-3: 79 143 216;
-  --ridge-far: #0c284e; --ridge-near: #04122a; --hero-tint: #d7efff; --hero-soft: #11305a; --hero-btn-ink: #04223f;
-  --banner-1: #061733; --banner-2: #164a85; --banner-3: #8fd3ff;
-  --desk-1: #164a85; --desk-2: #0c2a52; --desk-3: #051530; --desk-shadow: 3 12 28;
-  --shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
-  --radius-xs: 1px; --radius-sm: 2px; --radius-md: 2px; --radius-lg: 3px; --radius-xl: 4px; --radius-2xl: 5px;
-  --radius-3xl: 6px; --radius-4xl: 8px;
-}
-html[data-theme="blueprint"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -5;
-  pointer-events: none;
-  background:
-    linear-gradient(rgb(var(--glow-rgb) / 0.13) 1px, transparent 1px) 0 0 / 120px 120px,
-    linear-gradient(90deg, rgb(var(--glow-rgb) / 0.13) 1px, transparent 1px) 0 0 / 120px 120px,
-    linear-gradient(rgb(var(--glow-rgb) / 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, rgb(var(--glow-rgb) / 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
-    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(2 10 24 / 0.7));
-}
-html[data-theme="blueprint"] .galaxy-canvas {
-  opacity: 0.55;
-}
-html[data-theme="blueprint"] .galaxy-panel {
-  --card: color-mix(in srgb, var(--bg) 78%, transparent);
-  --line: color-mix(in srgb, var(--accent) 24%, transparent);
-}
-html[data-theme="blueprint"] :is(h1, h2) {
-  letter-spacing: 0.01em;
-}
-html[data-theme="blueprint"][lang="en"] :is(h1, h2) {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-html[data-theme="blueprint"] .shadow-xl,
-html[data-theme="blueprint"] .shadow-lg {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 12px 30px -18px rgb(0 0 0 / 0.8);
-}
-
-/* Dune: a desert night. Golden sand and warm clay, two dunes on the horizon under a low warm glow, a fine grain over
-   everything, wide soft corners, and solid warm surfaces instead of glass. */
-.dark[data-theme="dune"] {
-  --glow-rgb: 240 185 121; --glow-2-rgb: 217 130 91;
-  --bg: #140d0a; --card: #21160f; --card-2: #1a110c; --chip: #2f2017;
-  --text: #f6ebdd; --muted: #d0bba3; --faint: #b49f88; --line: #35261c; --line-strong: #8a6a48;
-  --brand-a: #f0b979; --brand-b: #d9825b; --brand-c: #8f5538; --brand-d: #2a1a12;
-  --accent: #f0b979; --accent-hover: #f8d3a6; --accent-soft: #3d2816; --accent-ink: #f8d3a6; --on-accent: #2b1806;
-  --st-progress: #3d2816; --st-progress-ink: #f8d3a6; --av-1: #3d2816; --av-1-ink: #f8d3a6;
-  --scene-top: #0e0806; --scene-mid: #24150e; --scene-low: #4a2b1a;
-  --scene-glow: 240 185 121; --scene-glow-2: 217 130 91; --scene-glow-3: 143 85 56;
-  --ridge-far: #3a2216; --ridge-near: #0e0806; --hero-tint: #fbe3c4; --hero-soft: #2f2017; --hero-btn-ink: #2b1806;
-  --banner-1: #1c110b; --banner-2: #6b3d25; --banner-3: #f0b979;
-  --desk-1: #4a2f1f; --desk-2: #2a1a12; --desk-3: #120b08; --desk-shadow: 14 8 5;
-  --radius-xs: 4px; --radius-sm: 8px; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 18px; --radius-2xl: 24px;
-  --radius-3xl: 30px; --radius-4xl: 36px;
-}
-html[data-theme="dune"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -5;
-  pointer-events: none;
-  background:
-    radial-gradient(70% 34% at 22% 104%, #4a2b1a 0 60%, transparent 61%),
-    radial-gradient(80% 30% at 82% 108%, #352015 0 62%, transparent 63%),
-    radial-gradient(90% 40% at 50% 100%, rgb(var(--glow-rgb) / 0.22), transparent 70%),
-    linear-gradient(transparent 55%, rgb(var(--glow-2-rgb) / 0.08));
-}
-html[data-theme="dune"] body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -4;
-  pointer-events: none;
-  opacity: 0.12;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .8 0 0 0 0 .6 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-html[data-theme="dune"] .galaxy-canvas {
-  opacity: 0.8;
-}
-html[data-theme="dune"] .galaxy-panel {
-  --card: color-mix(in srgb, #21160f 88%, transparent);
-  --line: color-mix(in srgb, var(--accent) 14%, transparent);
-}
-html[data-theme="dune"] :is(h1, h2) {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-/* Abyss: the deep sea. Dark blue-green, slanted shafts of light from the surface, motes drifting up, round corners,
-   and a living cyan glow on what is chosen. */
-.dark[data-theme="abyss"] {
-  --glow-rgb: 63 240 208; --glow-2-rgb: 43 183 224;
-  --bg: #02111a; --card: #06202b; --card-2: #041923; --chip: #0b2f3b;
-  --text: #e2fbff; --muted: #9ccbd3; --faint: #82b2bb; --line: #0f3542; --line-strong: #1f8a9a;
-  --brand-a: #3ff0d0; --brand-b: #2bb7e0; --brand-c: #136a8a; --brand-d: #062635;
-  --accent: #3ff0d0; --accent-hover: #8ef7e4; --accent-soft: #0b3b3a; --accent-ink: #8ef7e4; --on-accent: #013229;
-  --st-progress: #0b3b3a; --st-progress-ink: #8ef7e4; --av-1: #0b3b3a; --av-1-ink: #8ef7e4;
-  --scene-top: #010b12; --scene-mid: #052230; --scene-low: #0a3a4a;
-  --scene-glow: 63 240 208; --scene-glow-2: 43 183 224; --scene-glow-3: 19 106 138;
-  --ridge-far: #062a38; --ridge-near: #010b12; --hero-tint: #c9fff3; --hero-soft: #0b2f3b; --hero-btn-ink: #013229;
-  --banner-1: #031822; --banner-2: #0d4a5c; --banner-3: #3ff0d0;
-  --desk-1: #0d4a5c; --desk-2: #072a36; --desk-3: #021018; --desk-shadow: 1 8 12;
-  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 9px; --radius-lg: 12px; --radius-xl: 16px; --radius-2xl: 22px;
-  --radius-3xl: 28px; --radius-4xl: 34px;
-}
-html[data-theme="abyss"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -5;
-  pointer-events: none;
-  background:
-    linear-gradient(104deg, transparent 18%, rgb(var(--glow-rgb) / 0.07) 24%, transparent 31%),
-    linear-gradient(98deg, transparent 44%, rgb(var(--glow-2-rgb) / 0.08) 50%, transparent 57%),
-    linear-gradient(108deg, transparent 66%, rgb(var(--glow-rgb) / 0.05) 71%, transparent 77%),
-    radial-gradient(90% 50% at 50% -10%, rgb(var(--glow-2-rgb) / 0.22), transparent 70%),
-    linear-gradient(transparent 60%, rgb(1 6 10 / 0.6));
-}
-html[data-theme="abyss"] body::after {
-  content: "";
-  position: fixed;
-  /* One tile taller than the screen: rising by exactly one tile loops with no jump, and the layer stays small. */
-  inset: 0 0 -230px;
-  z-index: -4;
-  pointer-events: none;
-  background:
-    radial-gradient(circle, rgb(var(--glow-rgb) / 0.5) 0 1.2px, transparent 2px) 0 0 / 190px 230px,
-    radial-gradient(circle, rgb(var(--glow-2-rgb) / 0.45) 0 1px, transparent 1.8px) 95px 115px / 190px 230px;
-  animation: abyss-rise 11s linear infinite;
-  will-change: transform;
-}
-@keyframes abyss-rise {
-  to {
-    transform: translateY(-230px);
-  }
-}
-html[data-theme="abyss"] .galaxy-canvas {
-  opacity: 0.7;
-}
-html[data-theme="abyss"] .galaxy-panel {
-  --card: color-mix(in srgb, var(--bg) 55%, transparent);
-  --line: color-mix(in srgb, var(--accent) 13%, transparent);
-}
-html[data-theme="abyss"] .bg-accent {
-  box-shadow: 0 0 22px -6px rgb(var(--glow-rgb) / 0.7);
-}
-
-/* Neon: a city night. A magenta sun setting behind a cyan grid that runs to the horizon, glowing buttons and
-   headings, and tight corners. */
-.dark[data-theme="neon"] {
-  --glow-rgb: 255 79 176; --glow-2-rgb: 67 230 255;
-  --bg: #0b0416; --card: #160a26; --card-2: #12071f; --chip: #241038;
-  --text: #fbeaff; --muted: #cdb0df; --faint: #b195c4; --line: #2e1548; --line-strong: #a93fd6;
-  --brand-a: #ff4fb0; --brand-b: #43e6ff; --brand-c: #8a3ffc; --brand-d: #1d0b33;
-  --accent: #ff4fb0; --accent-hover: #ff8ccb; --accent-soft: #3d0f33; --accent-ink: #ffb3dc; --on-accent: #2a0019;
-  --st-progress: #3d0f33; --st-progress-ink: #ffb3dc; --av-1: #3d0f33; --av-1-ink: #ffb3dc;
-  --scene-top: #07020f; --scene-mid: #1a0830; --scene-low: #3a0f4a;
-  --scene-glow: 255 79 176; --scene-glow-2: 67 230 255; --scene-glow-3: 138 63 252;
-  --ridge-far: #2a0c3d; --ridge-near: #07020f; --hero-tint: #ffd1ec; --hero-soft: #241038; --hero-btn-ink: #2a0019;
-  --banner-1: #12051f; --banner-2: #5a1a7a; --banner-3: #ff4fb0;
-  --desk-1: #3a1260; --desk-2: #1d0b33; --desk-3: #0a0313; --desk-shadow: 10 2 18;
-  --radius-xs: 2px; --radius-sm: 3px; --radius-md: 4px; --radius-lg: 6px; --radius-xl: 8px; --radius-2xl: 10px;
-  --radius-3xl: 14px; --radius-4xl: 18px;
-}
-html[data-theme="neon"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -5;
-  pointer-events: none;
-  background:
-    radial-gradient(22vmax 22vmax at 50% 64%, rgb(var(--glow-rgb) / 0.38), rgb(var(--glow-rgb) / 0.12) 45%, transparent 70%),
-    linear-gradient(transparent 63.6%, rgb(var(--glow-rgb) / 0.6) 63.8%, transparent 64.4%),
-    linear-gradient(transparent 64%, rgb(26 6 46 / 0.85));
-}
-html[data-theme="neon"] body::after {
-  content: "";
-  position: fixed;
-  inset-inline: -50%;
-  bottom: 0;
-  block-size: 36%;
-  z-index: -4;
-  pointer-events: none;
-  background:
-    linear-gradient(rgb(var(--glow-2-rgb) / 0.35) 1.5px, transparent 1.5px) 0 0 / 100% 48px,
-    linear-gradient(90deg, rgb(var(--glow-2-rgb) / 0.35) 1.5px, transparent 1.5px) 0 0 / 64px 100%;
-  transform: perspective(380px) rotateX(62deg);
-  transform-origin: 50% 0;
-  -webkit-mask-image: linear-gradient(transparent, #000 30%);
-  mask-image: linear-gradient(transparent, #000 30%);
-}
-html[data-theme="neon"] .galaxy-canvas {
-  opacity: 0.75;
-}
-html[data-theme="neon"] .galaxy-panel {
-  --card: color-mix(in srgb, var(--bg) 70%, transparent);
-  --line: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-html[data-theme="neon"] .bg-accent {
-  box-shadow: 0 0 0 1px rgb(var(--glow-rgb) / 0.6), 0 0 24px -4px rgb(var(--glow-rgb) / 0.75);
-}
-html[data-theme="neon"] h1 {
-  text-shadow: 0 0 18px rgb(var(--glow-rgb) / 0.45);
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme="abyss"] body::after {
-    animation: none;
-  }
-}
-
-/* ── A full look in any of our colours (Yasser, 21 December 2026: "I should be able to choose the full looks, then pick
-   a colour of ours, not just one"). <html data-tint> holds the colour (shared/lib/theme.ts TINTS); the look keeps its
-   surfaces, corners, type and backdrop, and takes the colour for its accent, brand, glows and sky. Plain values only
-   for what the sky reads (it reads colours as rgb), mixes for the rest. */
-html[data-tint="orchid"] { --tint: #d98be8; --tint-2: #c27ee0; --tint-3: #7cacc5; --tint-hi: #ecb8f4; --on-tint: #1a0524; --tint-rgb: 217 139 232; --tint-2-rgb: 194 126 224; --tint-3-rgb: 124 172 197; }
-html[data-tint="amber"] { --tint: #f5b454; --tint-2: #e0a24a; --tint-3: #a8732c; --tint-hi: #ffd28a; --on-tint: #2a1a00; --tint-rgb: 245 180 84; --tint-2-rgb: 224 162 74; --tint-3-rgb: 168 115 44; }
-html[data-tint="crimson"] { --tint: #f2596d; --tint-2: #ff9b8a; --tint-3: #a3203a; --tint-hi: #ffb3bd; --on-tint: #2a0309; --tint-rgb: 242 89 109; --tint-2-rgb: 255 155 138; --tint-3-rgb: 163 32 58; }
-html[data-tint="sky"] { --tint: #8fd3ff; --tint-2: #4f8fd8; --tint-3: #2c5f9e; --tint-hi: #c6e9ff; --on-tint: #04223f; --tint-rgb: 143 211 255; --tint-2-rgb: 79 143 216; --tint-3-rgb: 44 95 158; }
-html[data-tint="sand"] { --tint: #f0b979; --tint-2: #d9825b; --tint-3: #8f5538; --tint-hi: #f8d3a6; --on-tint: #2b1806; --tint-rgb: 240 185 121; --tint-2-rgb: 217 130 91; --tint-3-rgb: 143 85 56; }
-html[data-tint="sea"] { --tint: #3ff0d0; --tint-2: #2bb7e0; --tint-3: #136a8a; --tint-hi: #8ef7e4; --on-tint: #013229; --tint-rgb: 63 240 208; --tint-2-rgb: 43 183 224; --tint-3-rgb: 19 106 138; }
-html[data-tint="pink"] { --tint: #ff4fb0; --tint-2: #43e6ff; --tint-3: #8a3ffc; --tint-hi: #ffb3dc; --on-tint: #2a0019; --tint-rgb: 255 79 176; --tint-2-rgb: 67 230 255; --tint-3-rgb: 138 63 252; }
-html.dark[data-tint]:is([data-theme="blueprint"], [data-theme="dune"], [data-theme="abyss"], [data-theme="neon"]) {
-  --accent: var(--tint); --accent-hover: var(--tint-hi); --accent-ink: var(--tint-hi); --on-accent: var(--on-tint);
-  --accent-soft: color-mix(in srgb, var(--tint) 20%, var(--bg));
-  --brand-a: var(--tint); --brand-b: var(--tint-2); --brand-c: var(--tint-3);
-  --line-strong: color-mix(in srgb, var(--tint) 55%, var(--bg));
-  --st-progress: var(--accent-soft); --st-progress-ink: var(--tint-hi); --av-1: var(--accent-soft); --av-1-ink: var(--tint-hi);
-  --scene-glow: var(--tint-rgb); --scene-glow-2: var(--tint-2-rgb); --scene-glow-3: var(--tint-3-rgb);
-  --glow-rgb: var(--tint-rgb); --glow-2-rgb: var(--tint-2-rgb);
-  --hero-tint: var(--tint-hi); --hero-btn-ink: var(--on-tint); --banner-2: var(--tint-3); --banner-3: var(--tint);
-}
-
-/* The two themes of special members (shared/lib/special.ts): onyx and gold, and aurora. */
-[data-theme="onyx"] {
-  --bg: #f7f6f3; --card: #ffffff; --card-2: #faf9f6; --chip: #ece7da;
-  --text: #17150f; --muted: #57524a; --faint: #6b655b; --line: #e6e1d6; --line-strong: #b9a77a;
-  --brand-a: #1c1a15; --brand-b: #8a6d24; --brand-c: #d4b45f; --brand-d: #efe1b5;
-  --accent: #7a5c12; --accent-hover: #5f470c; --accent-soft: #f1e7c9; --accent-ink: #5f470c; --on-accent: #ffffff;
-  --st-progress: #f1e7c9; --st-progress-ink: #5f470c; --av-1: #f1e7c9; --av-1-ink: #5f470c;
-  --scene-top: #0a0907; --scene-mid: #16130d; --scene-low: #2a2214;
-  --scene-glow: 230 195 106; --scene-glow-2: 255 236 179; --scene-glow-3: 122 92 18;
-  --ridge-far: #1d1810; --ridge-near: #0a0907; --hero-tint: #f3e2ae; --hero-soft: #ece7da; --hero-btn-ink: #1d1810;
-  --banner-1: #14110b; --banner-2: #3a2f18; --banner-3: #c9a24a;
-  --desk-1: #2e271a; --desk-2: #1c1810; --desk-3: #0d0b07; --desk-shadow: 10 9 7;
-}
-.dark[data-theme="onyx"] {
-  --bg: #0b0a08; --card: #15130f; --card-2: #100e0b; --chip: #221e17;
-  --text: #f4efe2; --muted: #c2b9a5; --faint: #a89f8b; --line: #2a251c; --line-strong: #8a7442;
-  --brand-a: #e3bd5e; --brand-b: #f2d78f; --brand-c: #9a7a2e; --brand-d: #2b2417;
-  --accent: #e3bd5e; --accent-hover: #f2d78f; --accent-soft: #3a2f17; --accent-ink: #f2d78f; --on-accent: #1f1600;
-  --st-progress: #2b251a; --st-progress-ink: #ecdcae; --av-1: #2b251a; --av-1-ink: #ecdcae;
-}
-[data-theme="aurora"] {
-  --bg: #f4f7fc; --card: #ffffff; --card-2: #f5f8fd; --chip: #dce6fa;
-  --text: #0f1a2e; --muted: #4a5770; --faint: #5b6882; --line: #dfe5f1; --line-strong: #8ea6d6;
-  --brand-a: #1d4fb3; --brand-b: #2f86c8; --brand-c: #7fd8c4; --brand-d: #d3f3ea;
-  --accent: #1d4fb3; --accent-hover: #173f8f; --accent-soft: #dce6fa; --accent-ink: #173f8f; --on-accent: #ffffff;
-  --st-progress: #dce6fa; --st-progress-ink: #173f8f; --av-1: #dce6fa; --av-1-ink: #173f8f;
-  --scene-top: #050a16; --scene-mid: #0c1830; --scene-low: #12304a;
-  --scene-glow: 95 227 200; --scene-glow-2: 127 167 255; --scene-glow-3: 29 79 179;
-  --ridge-far: #0e1f36; --ridge-near: #050a16; --hero-tint: #c9f6ea; --hero-soft: #dde6f6; --hero-btn-ink: #0b1a30;
-  --banner-1: #0b1f3d; --banner-2: #1d4fb3; --banner-3: #2bb59a;
-  --desk-1: #1d3556; --desk-2: #12223b; --desk-3: #081221; --desk-shadow: 5 10 22;
-}
-.dark[data-theme="aurora"] {
-  --bg: #070d1a; --card: #0f1729; --card-2: #0b1222; --chip: #18233b;
-  --text: #e8f1ff; --muted: #aebbd3; --faint: #95a3bd; --line: #1c2943; --line-strong: #2f86c8;
-  --brand-a: #5fe3c8; --brand-b: #7fa7ff; --brand-c: #2f6fb0; --brand-d: #15284a;
-  --accent: #5fe3c8; --accent-hover: #93efdc; --accent-soft: #10332f; --accent-ink: #93efdc; --on-accent: #04302a;
-  --st-progress: #16294a; --st-progress-ink: #b9cdf5; --av-1: #16294a; --av-1-ink: #b9cdf5;
-}
-
 /* The fallback while Readex Pro loads: Arial with Readex Pro's width, height and spacing (the numbers next/font uses,
    from Next.js's font table: x-width 483/1000 against Arial's 913/2048, ascent 1000, descent 250). So when the real
    font swaps in, text keeps its size and nothing on the page moves (Lighthouse: no layout shift on a slow phone). */
@@ -573,7 +227,7 @@ html.dark[data-tint]:is([data-theme="blueprint"], [data-theme="dune"], [data-the
 html {
   --pop: var(--card);
 }
-/* A window is solid in every look too, whatever its page did to its own cards (planets.css has its own colour for it). */
+/* A window is solid too, whatever its page did to its own cards. */
 :where(dialog) {
   --card: var(--pop);
 }
@@ -607,30 +261,13 @@ html {
   background: var(--bg);
   color: var(--text);
 }
-/* The body is see-through, so the galaxy sky (a fixed canvas under the page, shared/ui/galaxy) shows between the
-   cards; the page's colour behind it is the html's. */
+/* The page's colour is the html's, behind a see-through body. */
 body {
   background: transparent;
   color: var(--text);
 }
 
 /* The other themes draw the same sky in their own colours. */
-[data-theme] {
-  --gx-bg: var(--bg);
-  --gx-core: var(--brand-d);
-  --gx-mid: var(--brand-b);
-  --gx-rim: var(--brand-c);
-  --gx-twinkle: var(--accent);
-  --gx-flame-a: var(--brand-c);
-  --gx-flame-b: var(--brand-d);
-  --gx-mote: var(--hero-tint);
-  --gx-planet-1: var(--brand-a);
-  --gx-planet-2: var(--brand-b);
-  --gx-planet-3: var(--brand-c);
-  --gx-planet-4: var(--accent);
-  --gx-planet-5: var(--banner-2);
-  --gx-planet-6: var(--banner-3);
-}
 
 body {
   font-family: var(--font-sans);
@@ -718,7 +355,6 @@ td {
    One language for the whole site: things arrive slightly out of focus and settle precisely into place.
    Every animation here stops under "prefers-reduced-motion" (the rule above, and the .reveal rule below). */
 
-/* A page settling in after a move (the signed-in frame wraps each page in it). */
 /* Fade and slide only: the graphics card does those for free. (A blur here had to be repainted every frame: it lagged.) */
 @keyframes settle {
   from {
@@ -781,7 +417,7 @@ td {
 
 /* ── The front door (the sign-in page): always the wine night, whatever the theme. ── */
 .front-door {
-  /* Always the galaxy's night, whatever the theme (the .dark colours of the default palette). */
+  /* Always this night, whatever the look (the .dark colours above). */
   --bg: #05081a;
   --card: #0c0f27;
   --card-2: #090c20;
@@ -842,53 +478,6 @@ html[data-hold] body > * {
   initial-value: 0;
   inherits: false;
 }
-.intro-count {
-  counter-reset: intro-n var(--intro-n);
-  animation: intro-count 1.05s 0.1s cubic-bezier(0.215, 0.61, 0.355, 1) both;
-}
-.intro-count::after {
-  content: counter(intro-n);
-}
-.intro-count[data-js]::after {
-  content: none;
-}
-@keyframes intro-count {
-  to {
-    --intro-n: 100;
-  }
-}
-.intro-ring {
-  animation: ring-fold 0.55s 1.15s cubic-bezier(0.7, 0, 0.3, 1) forwards;
-}
-@keyframes ring-fold {
-  to {
-    transform: translate(var(--to-x, 0), var(--to-y, 0)) scale(0.28);
-    opacity: 0.2;
-  }
-}
-.intro-arc {
-  stroke-dasharray: 302;
-  stroke-dashoffset: 302;
-  animation: ring-fill 1.05s 0.1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-@keyframes ring-fill {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.logo-land {
-  animation: logo-land 0.5s 1.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-@keyframes logo-land {
-  from {
-    transform: scale(0.6);
-    box-shadow: 0 0 0 0 rgb(194 126 224 / 0.7);
-  }
-  to {
-    transform: scale(1);
-    box-shadow: 0 0 0 10px rgb(194 126 224 / 0);
-  }
-}
 
 /* The tilting glass window of the hero (front-door/flow-window.tsx sets --rx and --ry from the pointer). */
 .glass {
@@ -898,121 +487,11 @@ html[data-hold] body > * {
      the tint below. No live blur (a blur over moving light would be redrawn every frame: it lagged). */
   background: linear-gradient(145deg, rgb(26 20 64 / 0.94), rgb(10 12 32 / 0.92));
   border: 1px solid rgb(231 226 255 / 0.16);
-  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.6);
   --frost-tint: linear-gradient(145deg, rgb(26 20 64 / 0.6), rgb(10 12 32 / 0.7));
-}
-.glass > .frost::after {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
-}
-
-/* ── The threads of light (shared/ui/light-threads.tsx) ── */
-/* Frosted glass without a live blur: a small blurred picture of the threads behind the element (painted once), under
-   a tint. It sits above the element's own background and under its content (the element is "relative isolate"). */
-.frost {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-}
-.frost > canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.frost::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--frost-tint, rgb(12 15 39 / 0.68));
-}
-.frost[data-frost="soft"]::after {
-  background: var(--frost-tint, rgb(23 13 18 / 0.16));
-}
-/* On phones and tablets the small blurred picture was stretched into big blocky smears (the client, 22 November 2026:
-   "remove the blur, make it normal like the rest of the page"): there each card and section keeps the page's own
-   background, and the threads stay sharp. */
-@media (max-width: 1023px), (pointer: coarse) {
-  .frost {
-    display: none;
-  }
-}
-/* The curtains: blocks of the page's colour with a soft top edge (220px, FADE in light-threads.tsx). The script slides
-   them down to uncover the threads as they drop. Off until the script turns them on (never with "reduce motion"). */
-.threads-curtain,
-.frost > i {
-  display: none;
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  pointer-events: none;
-  will-change: transform;
-  background: linear-gradient(
-    to bottom,
-    transparent 0,
-    color-mix(in srgb, var(--bg) 16%, transparent) 55px,
-    color-mix(in srgb, var(--bg) 55%, transparent) 120px,
-    color-mix(in srgb, var(--bg) 88%, transparent) 175px,
-    var(--bg) 220px
-  );
-}
-.threads-curtain {
-  height: calc(160vh + 220px);
-  transform: translate3d(0, -220px, 0);
-}
-.frost > i {
-  height: calc(100% + 220px);
-  transform: translate3d(0, -220px, 0);
-}
-/* Light travelling along a connector, in the reading direction (right to left in Arabic). */
-@keyframes pulse-sweep {
-  from {
-    background-position: 130% 0;
-  }
-  to {
-    background-position: -30% 0;
-  }
-}
-.pulse {
-  background: linear-gradient(90deg, transparent, #e7e2ff, transparent) no-repeat;
-  background-size: 40% 100%;
-  animation: pulse-sweep 1.2s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-[dir="ltr"] .pulse {
-  animation-direction: reverse;
 }
 
 /* The plate that opens out of the logo mid-page and folds back into it as you scroll past. */
-@supports (animation-timeline: view()) {
-  .plate {
-    animation: plate-open linear both;
-    animation-timeline: view();
-    animation-range: entry 0% exit 100%;
-  }
-}
-@keyframes plate-open {
-  /* Only size and fade: the graphics card does those cheaply while scrolling (corner rounding would repaint). */
-  0% {
-    transform: scale(0.1);
-    opacity: 0;
-  }
-  28%,
-  72% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0.1);
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .plate {
-    animation: none !important;
-  }
   .glass {
     transform: none;
   }
@@ -1021,66 +500,9 @@ html[data-hold] body > * {
   }
 }
 
-/* ── The role pages' banners (features/reports/components). Always dark, whatever the theme. ── */
-
-/* Words that arrive one after the other (the label, the headline, the numbers, the button). */
-.hero-in {
-  animation: settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.hero-in:nth-child(1) {
-  animation-delay: 0.1s;
-}
-.hero-in:nth-child(2) {
-  animation-delay: 0.25s;
-}
-.hero-in:nth-child(3) {
-  animation-delay: 0.4s;
-}
-.hero-in:nth-child(4) {
-  animation-delay: 0.55s;
-}
-
 /* The department manager's task calendar: a day off (the weekend) is hatched (pm-plan.tsx). */
 .day-off {
   background-image: repeating-linear-gradient(135deg, transparent 0 7px, var(--line) 7px 8px);
-}
-
-/* The team leader's slide: wine and rose glows on the night colour, and a glass sphere that clears when the page opens
-   to show the small spheres inside (lead-sphere.tsx). */
-.sphere-slide {
-  color: #fff;
-  background:
-    radial-gradient(42% 75% at 0% 60%, rgb(105 14 111 / 0.8) 0%, transparent 70%),
-    radial-gradient(36% 60% at 100% 100%, rgb(194 126 224 / 0.5) 0%, transparent 72%),
-    radial-gradient(30% 42% at 60% 0%, rgb(170 94 122 / 0.28) 0%, transparent 70%),
-    #05081a;
-}
-.sphere-cover,
-.sphere-bubble {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.sphere-cover {
-  animation: sphere-open 1.1s 0.5s ease forwards;
-}
-@keyframes sphere-open {
-  to {
-    opacity: 0;
-    transform: scale(1.05);
-  }
-}
-.sphere-bubble {
-  animation: bubble-in 0.8s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-@keyframes bubble-in {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-}
-/* The shares at the sides arrive once the sphere has cleared. */
-.sphere-late {
-  animation: settle 0.7s 1.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* A picture opening in the viewer (image-viewer.tsx). */
@@ -1125,527 +547,6 @@ html[data-hold] body > * {
   }
 }
 
-/* The department manager's slide (pm-orbit.tsx): the orbits draw themselves, the ring fills, the planets arrive and
-   then turn slowly round the centre. */
-.orbit-path {
-  animation: orbit-draw 1.2s ease both;
-}
-@keyframes orbit-draw {
-  from {
-    stroke-dashoffset: 1000;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.orbit-sun {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bubble-in 0.9s 0.2s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-.orbit-ring {
-  animation: orbit-fill 1.4s 0.5s cubic-bezier(0.3, 0.8, 0.3, 1) both;
-}
-@keyframes orbit-fill {
-  from {
-    stroke-dashoffset: var(--ring-from);
-  }
-  to {
-    stroke-dashoffset: var(--ring-to);
-  }
-}
-.orbit-turn {
-  transform-box: view-box;
-  transform-origin: 160px 160px;
-  animation: orbit-spin linear infinite;
-}
-@keyframes orbit-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.orbit-planet {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bubble-in 0.8s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-.orbit-late {
-  animation: settle 0.7s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-/* Still under "reduce motion" (the general rule would make the endless turn flicker). */
-@media (prefers-reduced-motion: reduce) {
-  .orbit-turn {
-    animation: none;
-  }
-}
-
-/* The monitoring officer's banner: wine to mauve (monitor-summary.tsx draws the waves). */
-.wave-banner {
-  background: linear-gradient(115deg, var(--banner-1) 0%, var(--banner-2) 48%, var(--banner-3) 100%);
-}
-
-/* The CEO's banner: a wine night sky, a rose glow on the horizon, small stars (ceo-hero.tsx draws the ridge). */
-.night-hero {
-  color: #fff;
-  background:
-    radial-gradient(55% 80% at 74% 100%, rgb(var(--scene-glow) / 0.42) 0%, rgb(var(--scene-glow-2) / 0.3) 22%, rgb(var(--scene-glow-3) / 0.3) 48%, transparent 72%),
-    linear-gradient(180deg, var(--scene-top) 0%, var(--scene-mid) 42%, var(--scene-low) 100%);
-}
-.night-stars {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  /* One small tile of stars, repeated; they thin out toward the horizon. */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='230'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='18' cy='26' r='1' opacity='.9'/%3E%3Ccircle cx='74' cy='112' r='.7' opacity='.6'/%3E%3Ccircle cx='121' cy='44' r='1.2' opacity='.8'/%3E%3Ccircle cx='163' cy='171' r='.7' opacity='.5'/%3E%3Ccircle cx='205' cy='78' r='.9' opacity='.75'/%3E%3Ccircle cx='246' cy='18' r='.7' opacity='.55'/%3E%3Ccircle cx='289' cy='139' r='1.1' opacity='.85'/%3E%3Ccircle cx='322' cy='61' r='.7' opacity='.5'/%3E%3Ccircle cx='48' cy='196' r='.8' opacity='.6'/%3E%3Ccircle cx='138' cy='214' r='.6' opacity='.45'/%3E%3Ccircle cx='226' cy='203' r='.9' opacity='.7'/%3E%3Ccircle cx='96' cy='70' r='.6' opacity='.5'/%3E%3Ccircle cx='268' cy='96' r='.6' opacity='.45'/%3E%3Ccircle cx='310' cy='188' r='.7' opacity='.55'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: linear-gradient(to bottom, #000 25%, transparent 76%);
-}
-.night-stars-far {
-  background-position: 170px 115px;
-  background-size: 255px 172px;
-  animation: twinkle 4.5s ease-in-out infinite alternate;
-}
-@keyframes twinkle {
-  from {
-    opacity: 0.25;
-  }
-  to {
-    opacity: 0.8;
-  }
-}
-
-/* The welcome splash (shared/shell/welcome-splash.tsx): Yasser's tunnel, with the greeting rising out of its throat
-   and a thin ring round it counting the moment; then the camera dives and it all fades into the page. Clicks pass
-   through it; with "reduce motion" it is not shown. About 4 s in all. Always night (the tunnel's own colours). */
-.welcome {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  contain: paint;
-  pointer-events: none;
-  background: #0a0524;
-  color: #eafcff;
-  animation:
-    welcome-in 0.35s ease both,
-    welcome-out 0.75s 3.25s cubic-bezier(0.7, 0, 0.3, 1) forwards;
-}
-.welcome.is-leaving {
-  animation: welcome-out 0.55s cubic-bezier(0.7, 0, 0.3, 1) forwards;
-}
-.welcome-tunnel {
-  position: absolute;
-  inset: 0;
-}
-@keyframes welcome-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes welcome-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-.welcome-card {
-  position: relative;
-  width: min(86vw, 40rem);
-  aspect-ratio: 1;
-  justify-content: center;
-  isolation: isolate;
-}
-/* A soft shadow of night behind the words, so they read over the bright rings. */
-.welcome-card::before {
-  content: "";
-  position: absolute;
-  inset: 30% 4%;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(10 5 36 / 0.78), rgb(10 5 36 / 0.45) 60%, transparent);
-  animation: welcome-in 1s 0.3s ease both;
-}
-/* The words rise out of the tunnel's throat: from small, far and blurred to sharp, then rush past at the dive. */
-.welcome-kicker,
-.welcome-hello,
-.welcome-birthday {
-  position: relative;
-  animation:
-    welcome-rise 1.1s var(--d, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) both,
-    welcome-rush 0.7s 3.1s cubic-bezier(0.6, 0, 0.9, 0.4) forwards;
-}
-.welcome-kicker {
-  --d: 0.85s;
-  color: rgb(143 230 255 / 0.8);
-  text-shadow: 0 0 12px rgb(43 240 255 / 0.5);
-}
-[dir="ltr"] .welcome-kicker {
-  letter-spacing: clamp(0.08em, 1vw, 0.22em);
-  text-transform: uppercase;
-}
-.welcome-hello {
-  --d: 0.4s;
-  line-height: 1.15;
-  text-shadow:
-    0 0 24px rgb(43 240 255 / 0.55),
-    0 0 70px rgb(122 60 255 / 0.5);
-}
-.welcome-name {
-  background: linear-gradient(100deg, #8fe6ff 0%, #2bf0ff 35%, #b89bff 70%, #7a3cff 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;
-  filter: drop-shadow(0 0 18px rgb(43 240 255 / 0.45));
-  animation: welcome-shine 2.4s 0.8s ease-in-out both;
-}
-.welcome-birthday {
-  --d: 1.1s;
-  color: #e7e2ff;
-  background: rgb(122 60 255 / 0.18);
-  box-shadow: inset 0 0 0 1px rgb(143 230 255 / 0.25);
-}
-@keyframes welcome-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.35);
-    filter: blur(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-}
-@keyframes welcome-rush {
-  to {
-    opacity: 0;
-    transform: scale(1.9);
-    filter: blur(8px);
-  }
-}
-@keyframes welcome-shine {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
-/* The ring: a faint track, and a bright arc running round it once while the tunnel glides. */
-.welcome-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  rotate: -90deg;
-  overflow: visible;
-  animation:
-    welcome-ring-in 1.2s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both,
-    welcome-rush 0.7s 3.1s cubic-bezier(0.6, 0, 0.9, 0.4) forwards;
-}
-.welcome-ring circle {
-  fill: none;
-  vector-effect: non-scaling-stroke;
-}
-.welcome-ring-track {
-  stroke: rgb(143 230 255 / 0.14);
-  stroke-width: 1;
-}
-.welcome-ring-run {
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 302;
-  stroke-dashoffset: 302;
-  filter: drop-shadow(0 0 6px rgb(43 240 255 / 0.8));
-  animation: welcome-ring-run 2.8s 0.3s cubic-bezier(0.45, 0, 0.2, 1) forwards;
-}
-[dir="rtl"] .welcome-ring {
-  scale: -1 1;
-}
-@keyframes welcome-ring-in {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-}
-@keyframes welcome-ring-run {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .welcome {
-    display: none;
-  }
-}
-
-/* ── The monitoring officer's character (features/reports/components/monitor-character.tsx) ──
-   She stands behind the profile card in the wine banner. She is a stack of same-size layers, and only whole layers
-   move (transform and opacity), so the graphics card moves them and nothing is redrawn while she is idle.
-   Idle: she breathes, tilts her head, blinks, swipes the tablet, her ponytail sways; her eyes (and a little her head)
-   follow the mouse (--look-x/-y, set by the component). The mouse over her adds "is-waving": one wave (2.2 s): the arm
-   lifts at the shoulder, waves at the elbow, the hand follows at the wrist. "Reduce motion": she is still.
-   The turning points are in % of her box: her waist, her neck, the ponytail's tie, her eyes, the shoulder, the elbow,
-   the wrist. */
-.mc {
-  aspect-ratio: 156 / 172;
-  /* Only her own shape takes the mouse (for the wave), never the empty corners of the drawing. */
-  pointer-events: none;
-}
-/* The drawing faces the page from the right; in Arabic she stands on the left, so she is mirrored. */
-[dir="rtl"] .mc {
-  transform: scaleX(-1);
-}
-.mc-stack,
-.mc-layer {
-  position: absolute;
-  inset: 0;
-  /* The waving hand may reach a little past the drawing's edge. */
-  overflow: visible;
-  width: 100%;
-  height: 100%;
-}
-.mc-hit {
-  pointer-events: visiblePainted;
-}
-.mc-breathe {
-  transform-origin: 50% 100%;
-  animation: mc-breathe 4.2s ease-in-out infinite;
-}
-.mc-head {
-  transform-origin: 50% 57%;
-  animation: mc-tilt 8s ease-in-out infinite;
-}
-.mc-pony {
-  transform-origin: 68.6% 13.4%;
-  animation: mc-sway 3.4s ease-in-out infinite alternate;
-}
-.mc-eyes {
-  transform-origin: 50% 40.7%;
-  animation: mc-blink 5.6s infinite;
-}
-.mc-swipe {
-  animation: mc-swipe 7s 2s ease-in-out infinite;
-}
-/* Looking at the mouse: the irises move inside the whites (in the drawing's units), the head turns a touch. */
-.mc-look {
-  transform: translate(calc(var(--look-x, 0) * 2.6px), calc(var(--look-y, 0) * 2.2px));
-  transition: transform 0.16s ease-out;
-}
-.mc-gaze {
-  transform-origin: 50% 57%;
-  transform: translate(calc(var(--look-x, 0) * 0.9%), calc(var(--look-y, 0) * 0.6%)) rotate(calc(var(--look-x, 0) * 3deg));
-  transition: transform 0.4s ease-out;
-}
-.mc-happy-face,
-.mc-wave-arm {
-  opacity: 0;
-}
-/* The waving arm's three joints: the shoulder, the elbow, the wrist. */
-.mc-wave-arm {
-  transform-origin: 22.4% 77.3%;
-}
-.mc-forearm {
-  transform-origin: 9.6% 89.5%;
-}
-.mc-hand {
-  transform-origin: 7.1% 71.5%;
-}
-@keyframes mc-breathe {
-  50% {
-    transform: translateY(-0.5%) scale(1.01, 1.016);
-  }
-}
-@keyframes mc-tilt {
-  0%,
-  100% {
-    transform: rotate(-1.5deg);
-  }
-  50% {
-    transform: rotate(1.5deg);
-  }
-}
-@keyframes mc-sway {
-  from {
-    transform: rotate(-3deg);
-  }
-  to {
-    transform: rotate(4deg);
-  }
-}
-/* A blink, and later a quick double blink. */
-@keyframes mc-blink {
-  0%,
-  40%,
-  44%,
-  86%,
-  90%,
-  94%,
-  100% {
-    transform: scaleY(1);
-  }
-  42%,
-  88%,
-  92% {
-    transform: scaleY(0.1);
-  }
-}
-/* The finger slides along the tablet (which is tipped by 6 degrees) and comes back. */
-@keyframes mc-swipe {
-  0%,
-  56%,
-  78%,
-  100% {
-    transform: translate(0, 0);
-  }
-  61% {
-    transform: translate(-0.6%, 0.6%);
-  }
-  69% {
-    transform: translate(5.8%, -0.6%);
-  }
-}
-/* The wave: the arm lifts from the shoulder, the forearm waves at the elbow while the hand follows a beat later at
-   the wrist, then the arm comes down; her eyes smile and her mouth opens. */
-.mc.is-waving .mc-wave-arm {
-  animation: mc-raise 2.2s ease-in-out both;
-}
-.mc.is-waving .mc-hand {
-  animation: mc-wrist 2.2s ease-in-out both;
-}
-.mc.is-waving .mc-swipe {
-  animation: mc-hide 2.2s ease both;
-}
-/* The faces swap quickly, so the two are never seen half on top of each other for long. */
-.mc.is-waving .mc-happy-face {
-  animation: mc-face-show 2.2s linear both;
-}
-.mc.is-waving .mc-idle-face {
-  animation: mc-face-hide 2.2s linear both;
-}
-.mc.is-waving .mc-forearm {
-  animation: mc-wave 2.2s ease-in-out both;
-}
-/* The whole arm: it swings up from beside her (pointing down) to the raised wave, and back down at the end. */
-@keyframes mc-raise {
-  0% {
-    opacity: 0;
-    transform: rotate(-38deg);
-  }
-  8% {
-    opacity: 1;
-  }
-  20%,
-  80% {
-    transform: rotate(0deg);
-  }
-  92% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(-38deg);
-  }
-}
-/* The hand at the wrist: still while the arm comes up, then flapping a little behind the forearm. */
-@keyframes mc-wrist {
-  0%,
-  22% {
-    transform: rotate(0deg);
-  }
-  30% {
-    transform: rotate(-14deg);
-  }
-  42% {
-    transform: rotate(16deg);
-  }
-  54% {
-    transform: rotate(-16deg);
-  }
-  66% {
-    transform: rotate(14deg);
-  }
-  76% {
-    transform: rotate(-6deg);
-  }
-  84%,
-  100% {
-    transform: rotate(0deg);
-  }
-}
-@keyframes mc-hide {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  10%,
-  88% {
-    opacity: 0;
-  }
-}
-@keyframes mc-face-show {
-  0%,
-  6%,
-  92%,
-  100% {
-    opacity: 0;
-  }
-  9%,
-  89% {
-    opacity: 1;
-  }
-}
-@keyframes mc-face-hide {
-  0%,
-  6%,
-  92%,
-  100% {
-    opacity: 1;
-  }
-  9%,
-  89% {
-    opacity: 0;
-  }
-}
-/* The forearm at the elbow: folded while the arm rises, then three waves, folding again as it goes down. */
-@keyframes mc-wave {
-  0% {
-    transform: rotate(80deg);
-  }
-  20% {
-    transform: rotate(-6deg);
-  }
-  32% {
-    transform: rotate(14deg);
-  }
-  44% {
-    transform: rotate(-12deg);
-  }
-  56% {
-    transform: rotate(14deg);
-  }
-  68% {
-    transform: rotate(-10deg);
-  }
-  80% {
-    transform: rotate(3deg);
-  }
-  94% {
-    transform: rotate(70deg);
-  }
-  100% {
-    transform: rotate(80deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mc,
-  .mc * {
-    animation: none !important;
-  }
-}
 
 /* ── A side panel (the audit log's detail drawer): it slides in from the end side, a short way. ── */
 @keyframes drawer-in {
@@ -1744,7 +645,7 @@ html[data-hold] body > * {
   }
   .print-sheet th {
     white-space: nowrap; /* a column is never narrower than its name */
-    background: #7c0e44;
+    background: #211d1e;
     color: #fff;
     print-color-adjust: exact;
   }
@@ -1785,7 +686,7 @@ html[data-hold] body > * {
   text-align: center;
   background: radial-gradient(120% 75% at 50% 0%, #2a1446 0%, #26111c 55%, #05081a 100%);
   border: 1px solid rgb(231 226 255 / 0.12);
-  box-shadow: 0 30px 80px -10px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
   animation: cel-pop 0.7s cubic-bezier(0.2, 1.3, 0.35, 1) both;
 }
 .cel-card-big { border-color: rgb(231 191 106 / 0.3); }
@@ -1844,10 +745,6 @@ html[data-hold] body > * {
 .brand-anim .bm-orbit {
   transform-origin: 32px 32px;
 }
-.brand-link:hover .brand-anim .bm-orbit,
-.brand-link:focus-visible .brand-anim .bm-orbit {
-  animation: bm-turn 1.1s cubic-bezier(0.45, 0, 0.2, 1);
-}
 @keyframes bm-rise {
   from { transform: scale(0.4); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -1855,10 +752,6 @@ html[data-hold] body > * {
 @keyframes bm-draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
-}
-@keyframes bm-turn {
-  from { transform: rotate(-22deg); }
-  to { transform: rotate(338deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .brand-anim .bm-planet,
@@ -1902,7 +795,7 @@ form.file-drop[data-dropping] {
   border-radius: 9999px;
   border: 3px solid #fff;
   background: transparent;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.3);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4);
 }
 .hue-bar::-moz-range-thumb {
   width: 12px;
@@ -1910,182 +803,23 @@ form.file-drop[data-dropping] {
   border-radius: 9999px;
   border: 3px solid #fff;
   background: transparent;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.3);
-}
-
-/* ── The galaxy frame (shared/shell/app-frame.tsx, shared/ui/galaxy) ──────────────────────────────────────────────
-   The planets are the pages: each one's link sits over its planet (placed every frame), as a round hit area the size
-   of the planet with its name under it. The name shows for the planet in focus and the ones linked to it, for the one
-   under the pointer, and for every planet on the whole map. */
-/* Turning the galaxy with the mouse (galaxy-sky.tsx): a hand on the map, a closed hand while turning. */
-html[data-galaxy-map="open"] body {
-  cursor: grab;
-}
-html.gx-turning,
-html.gx-turning * {
-  cursor: grabbing !important;
-  user-select: none !important;
-}
-.galaxy-planet {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(var(--r, 16px) * 2);
-  height: calc(var(--r, 16px) * 2);
-  border-radius: 9999px;
-  pointer-events: auto;
-  will-change: transform;
-  outline-offset: 4px;
-}
-.galaxy-planet[data-show="false"] {
-  visibility: hidden;
-}
-.galaxy-planet:focus-visible {
-  outline: 2px solid var(--accent);
-}
-.galaxy-name {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  transform: translate(-50%, -3px);
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--text);
-  opacity: 0;
-  text-shadow: 0 1px 2px var(--bg), 0 0 12px var(--bg), 0 0 18px var(--bg);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  pointer-events: none;
-}
-.galaxy-name.is-named {
-  opacity: 0.86;
-  transform: translate(-50%, 0);
-}
-.galaxy-planet:hover .galaxy-name,
-.galaxy-planet:focus-visible .galaxy-name,
-.galaxy-planet[data-here="true"] .galaxy-name {
-  opacity: 1;
-}
-/* The planet you are on: its name a little larger, with a thin rule under it, like a label on a star chart. */
-.galaxy-planet[data-here="true"] .galaxy-name {
-  font-size: 14px;
-  font-weight: 600;
-  padding-bottom: 3px;
-  background: linear-gradient(90deg, transparent, var(--brand-c), transparent) no-repeat bottom / 100% 1px;
-}
-.galaxy-planet[data-sun="true"] .galaxy-name {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--brand-a);
-}
-
-/* ── The pages' frame (shared/shell/app-frame.tsx, side-menu.tsx; 22 December 2026) ──────────────────────────────
-   Every page has the same places: the menu on the start side, the search and the account on top, the page in the rest.
-   Behind it a still night (.page-night): nothing moves and nothing is drawn while a person works. */
-:where(html:not([data-design="planets"])) .galaxy-panel {
-  --menu-w: 15.5rem;
-  margin-inline-start: var(--menu-w);
-}
-.galaxy-panel[data-menu="small"] {
-  --menu-w: 4.75rem;
-}
-.galaxy-panel[data-menu="none"] {
-  --menu-w: 0rem;
-}
-/* On the map only the planets take presses. */
-.galaxy-panel[data-menu="none"] > main {
-  pointer-events: none;
-}
-@media (max-width: 767px) {
-  .galaxy-panel[data-menu] {
-    --menu-w: 0rem;
-  }
-  /* Room for the bar along the bottom. */
-  :where(html:not([data-design="planets"])) .galaxy-panel > main {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-  }
-}
-@media print {
-  .galaxy-panel[data-menu] {
-    margin: 0;
-  }
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4);
 }
 
 /* What was changed and not saved yet: along the bottom, beside the menu and never over it (above a phone's bar). It
    sits straight in <body>, so the menu's width is read from the frame. */
 .save-bar {
   position: fixed;
-  inset-inline: 15.5rem 0;
+  inset-inline: 0;
   inset-block-end: 0;
   z-index: 40;
   padding: 0.75rem 1.75rem calc(0.75rem + env(safe-area-inset-bottom));
-  border-block-start: 1px solid var(--line);
+  border-block-start: 2px solid var(--accent);
   background: var(--card);
-  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.08);
-}
-html:has(.galaxy-panel[data-menu="small"]) .save-bar {
-  inset-inline-start: 4.75rem;
-}
-html:has(.galaxy-panel[data-menu="none"]) .save-bar {
-  display: none;
-}
-@media (max-width: 767px) {
-  .save-bar,
-  html:has(.galaxy-panel[data-menu="small"]) .save-bar {
-    inset-inline: 0;
-    inset-block-end: calc(3.7rem + env(safe-area-inset-bottom));
-    padding: 0.75rem 1rem;
-  }
-}
-
-/* The night behind the pages: a few faint stars and a light from the top corner, drawn once. */
-.page-night {
-  position: fixed;
-  inset: 0;
-  z-index: -11;
-  pointer-events: none;
-  background:
-    radial-gradient(60rem 26rem at 78% -12rem, color-mix(in srgb, var(--brand-b) 13%, transparent), transparent 70%),
-    radial-gradient(1px 1px at 12% 22%, color-mix(in srgb, var(--text) 42%, transparent), transparent 100%),
-    radial-gradient(1px 1px at 31% 64%, color-mix(in srgb, var(--text) 30%, transparent), transparent 100%),
-    radial-gradient(1.4px 1.4px at 47% 12%, color-mix(in srgb, var(--text) 38%, transparent), transparent 100%),
-    radial-gradient(1px 1px at 58% 83%, color-mix(in srgb, var(--text) 30%, transparent), transparent 100%),
-    radial-gradient(1.3px 1.3px at 73% 41%, color-mix(in srgb, var(--text) 34%, transparent), transparent 100%),
-    radial-gradient(1px 1px at 88% 71%, color-mix(in srgb, var(--text) 38%, transparent), transparent 100%);
-}
-[dir="rtl"] .page-night {
-  transform: scaleX(-1);
-}
-/* A phone redraws what is behind the page while it scrolls: there the night is one plain colour. */
-@media (max-width: 767px) {
-  .page-night {
-    background: none;
-  }
-}
-/* The sky of the map fades in and out over it. */
-:where(html:not([data-design="planets"])) .galaxy-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  pointer-events: none;
-  contain: paint;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.45s ease, visibility 0s 0.45s;
-}
-html:where(:not([data-design="planets"]))[data-galaxy-map="open"] .galaxy-canvas {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 0.45s ease;
-}
-.galaxy-links {
-  contain: paint;
 }
 
 /* A page comes in: once, quick, and only when you move to another part of the site. */
-:where(html:not([data-design="planets"])) .page-in {
+.page-in {
   animation: page-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 @keyframes page-in {
@@ -2095,11 +829,8 @@ html:where(:not([data-design="planets"]))[data-galaxy-map="open"] .galaxy-canvas
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-design="planets"])) .page-in {
+  .page-in {
     animation: none;
-  }
-  :where(html:not([data-design="planets"])) .galaxy-canvas {
-    transition: none;
   }
 }
 
@@ -2178,420 +909,64 @@ html:where(:not([data-design="planets"]))[data-galaxy-map="open"] .galaxy-canvas
   }
 }
 
-/* The dashboard's first panel (features/reports/components/dash-header.tsx). */
+/* The dashboard's first part (features/reports/components/dash-header.tsx): the greeting, and the numbers as nodes. */
 .dash-panel {
-  display: grid;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--card);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
 }
 .dash-hello {
   display: flex;
   align-items: center;
   gap: 1.1rem;
-  padding: 1.1rem 1.25rem;
-}
-.dash-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  background: var(--line);
-  border-top: 1px solid var(--line);
-  border-end-start-radius: 13px;
-  border-end-end-radius: 13px;
-}
-.dash-facts > li {
-  display: flex;
-  background: var(--card);
-}
-:where(html:not([data-design="planets"])) .dash-fact {
-  display: flex;
-  inline-size: 100%;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 1rem 1.25rem;
-  transition: background-color 0.15s ease;
-}
-:where(html:not([data-design="planets"])) .dash-fact:hover {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
-}
-:where(html:not([data-design="planets"])) .dash-fact:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-:where(html:not([data-design="planets"])) .dash-fact-label {
-  font-size: 13px;
-  color: var(--muted);
-}
-:where(html:not([data-design="planets"])) .dash-fact-value {
-  font-size: 1.85rem;
-  font-weight: 600;
-  line-height: 1.15;
-}
-.dash-fact.is-bad .dash-fact-value {
-  color: var(--danger);
-}
-:where(html:not([data-design="planets"])) .dash-fact-note {
-  font-size: 12px;
-  color: var(--faint);
-}
-@media (min-width: 900px) {
-  .dash-facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1500px) {
-  .dash-panel {
-    grid-template-columns: minmax(21rem, 0.7fr) 2fr;
-  }
-  .dash-facts {
-    border-top: 0;
-    border-inline-start: 1px solid var(--line);
-    border-end-start-radius: 0;
-    border-start-end-radius: 13px;
-  }
-  :where(html:not([data-design="planets"])) .dash-fact {
-    justify-content: center;
-  }
 }
 
-/* A page's planet as a small ball with its icon (shared/ui/galaxy/flat.tsx PageDisc): the same colour as on the map. */
-.gx-disc {
-  --disc: var(--gx-planet-1);
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: 9999px;
-  color: #fff;
-  background: radial-gradient(circle at 34% 26%, color-mix(in oklab, var(--disc) 62%, #fff) 0, var(--disc) 42%, color-mix(in oklab, var(--disc) 62%, #05060f) 100%);
-}
-.gx-disc[data-tone="1"] { --disc: var(--gx-planet-2); }
-.gx-disc[data-tone="2"] { --disc: var(--gx-planet-3); }
-.gx-disc[data-tone="3"] { --disc: var(--gx-planet-4); }
-.gx-disc[data-tone="4"] { --disc: var(--gx-planet-5); }
-.gx-disc[data-tone="5"] { --disc: var(--gx-planet-6); }
-.gx-disc svg {
-  inline-size: 1rem;
-  block-size: 1rem;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
-}
-.gx-disc[data-sun] {
-  color: #17123a;
-  background: radial-gradient(circle at 36% 30%, #fff 0, #dfe9f7 45%, #a9c0de 100%);
-}
-.gx-disc[data-sun] svg {
-  filter: none;
-}
-.gx-disc.is-plain {
-  color: var(--muted);
-  background: var(--chip);
-}
-.gx-disc.is-plain svg {
-  filter: none;
-}
-/* 2D: the same flat circles as on the map. */
-html[data-gx-flat] .gx-disc:not([data-sun], .is-plain) {
-  background: var(--disc);
-}
-
-/* The side menu (a computer). */
-.side-menu {
-  position: fixed;
-  inset-block: 0;
-  inset-inline-start: 0;
-  z-index: 20;
-  display: none;
-  inline-size: 15.5rem;
-  flex-direction: column;
-  padding: 0.75rem 0.75rem 0.6rem;
-  background: color-mix(in srgb, var(--card) 88%, var(--bg));
-  border-inline-end: 1px solid var(--line);
-}
-@media (min-width: 768px) {
-  .side-menu {
-    display: flex;
-  }
-}
-.side-map,
-.side-link,
-.side-fold {
-  display: flex;
-  inline-size: 100%;
-  align-items: center;
-  gap: 0.75rem;
-  border-radius: 12px;
-  text-align: start;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.side-map {
-  padding: 0.4rem 0.45rem;
-}
-.side-map .gx-disc {
-  inline-size: 2.35rem;
-  block-size: 2.35rem;
-  margin-inline-start: -0.17rem;
-}
-.side-map .side-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.35;
-}
-.side-map b {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--text);
-}
-.side-map .side-text > span {
-  font-size: 12px;
-  color: var(--muted);
-}
-.side-nav {
-  position: relative;
-  flex: 1;
-  min-block-size: 0;
-  margin-block: 0.35rem;
-  overflow: hidden auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
-.side-group {
-  position: relative;
-}
-/* The orbit: one thin line through the planets, down from the sun. */
-.side-group::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: calc(0.45rem + 1rem - 0.5px);
-  inline-size: 1px;
-  background: var(--line);
-}
-.side-label {
-  padding: 0.7rem 0.25rem 0.3rem;
-  padding-inline-start: 3.2rem;
-  font-size: 12px;
-  color: var(--faint);
-}
-.side-link {
-  position: relative;
-  min-block-size: 2.65rem;
-  padding: 0.3rem 0.45rem;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.side-link .gx-disc {
-  inline-size: 2rem;
-  opacity: 0.82;
-  transition: opacity 0.15s ease, box-shadow 0.15s ease;
-}
-.side-link:hover,
-.side-map:hover,
-.side-fold:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-}
-.side-link:hover .gx-disc {
-  opacity: 1;
-}
-.side-link[aria-current="page"] {
-  font-weight: 650;
-  color: var(--text);
-  background: var(--accent-soft);
-}
-.side-link[aria-current="page"] .gx-disc {
-  opacity: 1;
-  box-shadow: 0 0 0 2px var(--accent-soft), 0 0 0 3.5px var(--accent);
-}
-.side-menu :is(a, button):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.side-fold {
-  min-block-size: 2.4rem;
-  padding-inline: 0.95rem;
-  gap: 1.2rem;
-  font-size: 13px;
-  color: var(--faint);
-}
-/* Narrow: the planets alone; the names stay for screen readers and in the tip on hover. */
-.side-menu.is-small {
-  inline-size: 4.75rem;
-}
-.side-menu.is-small .side-text {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.side-menu.is-small :is(.side-map, .side-link, .side-fold) {
-  justify-content: center;
-  padding-inline: 0;
-}
-.side-menu.is-small .side-map .gx-disc {
-  margin: 0;
-}
-.side-menu.is-small .side-group::before {
-  inset-inline-start: 50%;
-}
-.side-menu.is-small .side-label {
-  block-size: 1.1rem;
-  padding: 0;
-  overflow: hidden;
-  color: transparent;
-}
-
-/* The phone's bar. */
 /* An open chat needs the whole screen: its message box is where the bar would be. */
-html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .phone-bar {
-  display: none;
-}
-html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-panel > main {
+html:has(.chat-page[data-open]) .site-panel > main {
   padding-bottom: 0.75rem;
 }
-.phone-bar {
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 25;
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom));
-  background: var(--card);
-  border-top: 1px solid var(--line);
-}
-@media (min-width: 768px) {
-  .phone-bar {
-    display: none;
-  }
-}
-.phone-tab {
-  display: flex;
-  min-inline-size: 0;
-  min-block-size: 3.1rem;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.phone-tab > span:last-child {
-  max-inline-size: 100%;
-}
-.phone-tab .gx-disc {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-}
-.phone-tab:is([aria-current="page"], [data-here]) {
-  font-weight: 650;
-  color: var(--text);
-}
-.phone-tab:is([aria-current="page"], [data-here]) .gx-disc {
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--accent);
-}
 
-/* The top controls float on the night: a lit orb for "where you are" (it opens the map), and the round controls. */
-.galaxy-orb {
-  color: var(--brand-a);
-  background:
-    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.5) 0%, transparent 38%),
-    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--brand-c) 70%, var(--bg)) 0%, color-mix(in srgb, var(--brand-b) 45%, var(--bg)) 75%, var(--bg) 100%);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--brand-c) 35%, transparent),
-    0 0 22px -4px color-mix(in srgb, var(--brand-b) 70%, transparent);
-  transition: box-shadow 0.25s ease, transform 0.25s ease;
-}
-.galaxy-where:hover .galaxy-orb,
-.galaxy-where:focus-visible .galaxy-orb {
-  transform: scale(1.06);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--brand-c) 60%, transparent),
-    0 0 30px -2px color-mix(in srgb, var(--brand-b) 90%, transparent);
-}
-:where(html:not([data-design="planets"])) .galaxy-where {
-  background: color-mix(in srgb, var(--card) 72%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 35%, transparent);
-}
-.galaxy-back {
-  white-space: nowrap;
-  height: 44px;
-  padding-inline: 22px;
-  border-radius: 9999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-  background: color-mix(in srgb, var(--card) 80%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--brand-c) 45%, transparent),
-    0 0 30px -6px color-mix(in srgb, var(--brand-b) 80%, transparent);
-}
 
 /* Glass over the night: a see-through card with a thin lit edge on top, and no live blur (the sky moves under it). */
 .galaxy-glass {
   background: linear-gradient(180deg, color-mix(in srgb, var(--card) 82%, transparent), color-mix(in srgb, var(--card-2) 90%, transparent));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.07),
-    inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent),
-    0 24px 60px -30px rgb(0 0 0 / 0.8);
-}
-/* Words lit like the planets' rings: ice blue into orchid. */
-.galaxy-ink {
-  background: linear-gradient(90deg, var(--brand-c), var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+    inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
 }
 
 /* ── The chat page (features/chat/pages/chat-page.tsx) ── */
 /* The chat fills the screen under the top controls, its message box on screen, and
    the page itself never scrolls (TSK-1138), whatever shows above the chat (the alerts offer, a notice): the frame is
    one screen tall and the chat takes what is left of it. */
-:where(html:not([data-design="planets"])) .galaxy-panel:has(.chat-page) {
+.site-panel:has(.chat-page) {
   height: 100dvh;
 }
-:where(html:not([data-design="planets"])) .galaxy-panel .chat-page {
+.site-panel .chat-page {
   flex: 1 1 0;
   height: auto;
   min-height: 22rem;
 }
 @media (min-width: 768px) {
-  :where(html:not([data-design="planets"])) .galaxy-panel:has(.chat-page) > main {
+  .site-panel:has(.chat-page) > main {
     padding-bottom: 1.25rem;
   }
 }
 
-@keyframes chat-twinkle {
-  to {
-    transform: scale(0.78) rotate(18deg);
-    opacity: 0.75;
-  }
-}
-
-/* ── Inside a planet (17 December 2026, Yasser: "the design of the inside, make it suit our new vision; I don't need
-   the old look, keep the features") ─────────────────────────────────────────────────────────────────────────────
-   Instruments, not dashboards: every boxed card inside a page is a sharp glass panel with lit corner marks; the
-   number boxes are readouts floating on the night; tabs are words with a lit orbit under the chosen one; the board's
-   columns are lanes lit by their status. Only looks: the same parts, the same presses. */
-.galaxy-panel {
-  --hud: color-mix(in srgb, var(--brand-c) 60%, transparent);
-  --hud-faint: color-mix(in srgb, var(--brand-c) 16%, transparent);
+/* ── What is inside a page ── */
+.site-panel {
+  --hud: color-mix(in srgb, var(--text) 40%, transparent);
+  --hud-faint: color-mix(in srgb, var(--text) 14%, transparent);
 }
 /* The cards: solid, one quiet edge. :where() keeps this from beating any card's own classes. */
-:where(html:not([data-design="planets"])) :where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
+:where(.site-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
   border-radius: 14px;
 }
 
 /* A readout (shared/ui Stat): its name in small spaced letters, a light big number, a hairline over it lit at its
    start. Pressed (its filter on): the line lights all the way. Something wrong: the number glows red. */
-:where(html:not([data-design="planets"])) .gx-stat {
+.gx-stat {
   position: relative;
   overflow: hidden;
   padding: 0.95rem 1.1rem;
@@ -2600,10 +975,10 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
   background: var(--card);
   transition: border-color 0.15s ease;
 }
-:where(html:not([data-design="planets"])) .gx-stat:is(.is-live:hover, .is-on) {
+.gx-stat:is(.is-live:hover, .is-on) {
   border-color: var(--accent);
 }
-:where(html:not([data-design="planets"])) .gx-stat-label {
+.gx-stat-label {
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
@@ -2611,13 +986,10 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
 .gx-stat.is-live:hover .gx-stat-label {
   color: var(--text);
 }
-:where(html:not([data-design="planets"])) .gx-stat-value {
+.gx-stat-value {
   font-size: 1.85rem;
   line-height: 1.15;
   font-weight: 600;
-}
-.gx-stat.is-bad .gx-stat-value {
-  text-shadow: 0 0 18px color-mix(in srgb, var(--danger) 55%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .gx-stat::before {
@@ -2636,7 +1008,6 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
   stroke: url(#gx-orbit-ink);
   stroke-width: 3.5;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--brand-c) 70%, transparent));
   transition: stroke-dasharray 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .gx-orbit-plan {
@@ -2654,13 +1025,12 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
   }
 }
 
-/* A page's big title: lit faintly, like the planets' names. */
+/* A page's big title: large and close. */
 .gx-title {
   font-size: clamp(1.6rem, 2.6vw, 2.4rem);
   line-height: 1.15;
   font-weight: 650;
   letter-spacing: -0.015em;
-  text-shadow: 0 0 32px color-mix(in srgb, var(--brand-c) 28%, transparent);
 }
 .gx-kicker {
   font-size: 12px;
@@ -2741,8 +1111,7 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
   bottom: -1px;
   block-size: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--brand-c), var(--accent));
-  box-shadow: 0 0 10px var(--brand-c);
+  background: var(--accent);
   transform: scaleX(0);
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -2760,7 +1129,7 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
 }
 
 /* A page's tools in one capsule (instead of loose buttons). */
-:where(html:not([data-design="planets"])) .gx-tools {
+.gx-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2775,7 +1144,7 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
 /* The board's columns: lanes lit from the top by their status's colour. */
 .gx-lane {
   border-radius: 8px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--lane) 10%, transparent), transparent 220px);
+  background: transparent;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--lane) 70%, transparent);
 }
 .gx-lane-name {
@@ -2791,11 +1160,9 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
   block-size: 8px;
   border-radius: 9999px;
   background: var(--lane);
-  box-shadow: 0 0 10px var(--lane);
 }
 /* A task on the board: a small glass slip with a hairline in its column's colour along its start. */
 .gx-task {
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--text) 5%, transparent), transparent 80%);
   box-shadow: inset 2px 0 0 var(--lane, var(--hud-faint));
   transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
 }
@@ -2805,13 +1172,11 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
 .gx-task:hover {
   transform: translateY(-1px);
   box-shadow:
-    inset 2px 0 0 var(--lane, var(--hud)),
-    0 10px 26px -14px color-mix(in srgb, var(--brand-b) 80%, transparent);
+    inset 2px 0 0 var(--lane, var(--hud));
 }
 [dir="rtl"] .gx-task:hover {
   box-shadow:
-    inset -2px 0 0 var(--lane, var(--hud)),
-    0 10px 26px -14px color-mix(in srgb, var(--brand-b) 80%, transparent);
+    inset -2px 0 0 var(--lane, var(--hud));
 }
 @media (prefers-reduced-motion: reduce) {
   .gx-task,
@@ -2820,91 +1185,19 @@ html:where(:not([data-design="planets"])):has(.chat-page[data-open]) .galaxy-pan
     transform: none;
   }
 }
-/* Every page's own title inside a planet reads like the project's: large and faintly lit. */
-:where(html:not([data-design="planets"])) .galaxy-panel main h1:not(.sr-only) {
+/* Every page's own title reads like the project's. */
+.site-panel main h1:not(.sr-only) {
   font-size: clamp(1.5rem, 2vw, 2rem);
   line-height: 1.4;
   font-weight: 650;
   letter-spacing: -0.015em;
-  text-shadow: 0 0 32px color-mix(in srgb, var(--brand-c) 28%, transparent);
 }
 /* Ratings (features/ratings/pages/ratings-page.tsx), calm: sections with a lit hairline instead of boxes, the podium as
-   lit pictures on a small orbit, rows divided by hairlines. */
+   nodes on one line, rows divided by hairlines. */
 .rt-section,
 .gx-section {
-  position: relative;
   padding-block-start: 1.1rem;
-  border-top: 1px solid var(--line);
-}
-.rt-section::before,
-.gx-section::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: -1px;
-  inline-size: 3.5rem;
-  block-size: 1px;
-  background: linear-gradient(90deg, var(--brand-c), transparent);
-  box-shadow: 0 0 8px var(--brand-c);
-}
-[dir="rtl"] .rt-section::before,
-[dir="rtl"] .gx-section::before {
-  background: linear-gradient(-90deg, var(--brand-c), transparent);
-}
-.rt-podium {
-  position: relative;
-  padding-block-start: 0.5rem;
-}
-/* The small orbit the three stand on. */
-.rt-podium::before {
-  content: "";
-  position: absolute;
-  inset-inline: 8%;
-  bottom: 0.4rem;
-  block-size: 3.2rem;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--brand-c) 30%, transparent);
-  border-top-color: transparent;
-  pointer-events: none;
-}
-.rt-face {
-  position: relative;
-  display: inline-flex;
-  border-radius: 999px;
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent),
-    0 0 0 5px color-mix(in srgb, var(--brand-c) 35%, transparent);
-  transition: box-shadow 0.3s ease, transform 0.3s ease;
-}
-.rt-place.is-first .rt-face {
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent),
-    0 0 0 5px color-mix(in srgb, var(--accent) 70%, transparent),
-    0 0 30px 4px color-mix(in srgb, var(--accent) 40%, transparent);
-}
-a.rt-place:is(:hover, :focus-visible) .rt-face {
-  transform: translateY(-3px);
-}
-.rt-place-no {
-  position: absolute;
-  inset-inline-end: -0.35rem;
-  bottom: -0.2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 1.4rem;
-  block-size: 1.4rem;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
-}
-.rt-place.is-first .rt-place-no {
-  color: var(--on-accent);
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
+  border-top: 2px solid var(--line);
 }
 .rt-rows > li + li > .rt-row,
 .gx-rows > li + li > .gx-row,
@@ -2951,7 +1244,7 @@ a.gx-row:focus-visible,
 .group:hover .rt-rate,
 .rt-rate:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  box-shadow: inset 0 0 0 1px var(--accent), 0 0 14px -4px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 /* The period is a radio group: the chosen one lit like a tab. */
 .gx-tab[aria-checked="true"] {
@@ -2962,7 +1255,6 @@ a.gx-row:focus-visible,
   transform: scaleX(1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .rt-face,
   .rt-row,
   .rt-rate {
     transition: none;
@@ -2973,23 +1265,6 @@ a.gx-row:focus-visible,
 .dash-waiting {
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
 }
-/* The CEO's quick management: the folder cards as glass instruments of the galaxy, not dark slabs. */
-.dark .galaxy-panel .desk-folder {
-  background: linear-gradient(165deg, color-mix(in srgb, var(--text) 9%, transparent), color-mix(in srgb, var(--bg) 55%, transparent));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent),
-    0 24px 50px -28px rgb(0 0 0 / 0.7);
-  color: var(--text);
-}
-.galaxy-panel .desk-drop {
-  border: 0;
-  border-radius: 0;
-  border-top: 1px solid var(--line);
-  background: transparent;
-  box-shadow: none;
-}
-
 /* ── A person's performance (features/performance/components/person-health.tsx), after a health app (Whoop) ───────
    One big number on a pale badge in the night, its line round the edge; two pale papers beside it. The paper is the
    night's ink colour and its ink the card's colour, so every theme turns it by itself. */
@@ -3328,7 +1603,7 @@ a.gx-row:focus-visible,
   padding: 0.85rem 1rem;
   text-align: start;
   border-radius: 1rem;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--text) 7%, transparent), color-mix(in srgb, var(--text) 2%, transparent));
+  background: var(--card);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
     inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
@@ -3337,14 +1612,11 @@ a.gx-row:focus-visible,
 .bd-card:hover {
   transform: translateY(-2px);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
-    0 14px 30px -20px var(--accent);
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .bd-card[aria-pressed="true"] {
   box-shadow:
-    inset 0 0 0 1.5px var(--accent),
-    0 0 26px -10px var(--accent);
+    inset 0 0 0 1.5px var(--accent);
 }
 .bd-card-kicker {
   display: inline-flex;
@@ -3368,7 +1640,7 @@ a.gx-row:focus-visible,
   color: var(--danger);
 }
 .bd-card.is-bad {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--danger) 14%, transparent), color-mix(in srgb, var(--danger) 3%, transparent));
+  background: var(--card);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--danger) 25%, transparent),
     inset 0 0 0 1px color-mix(in srgb, var(--danger) 22%, transparent);
@@ -3408,7 +1680,7 @@ a.gx-row:focus-visible,
 .bc-search:focus-within,
 .bc-add:focus-within,
 .bc-add.is-typing {
-  box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 22px -10px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .bc-search input,
 .bc-add input {
@@ -3537,7 +1809,6 @@ a.gx-row:focus-visible,
   block-size: 0.55rem;
   border-radius: 999px;
   background: var(--lane);
-  box-shadow: 0 0 10px var(--lane);
 }
 .tl-count {
   min-inline-size: 1.4rem;
@@ -3570,10 +1841,7 @@ a.gx-row:focus-visible,
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 .tl-row.is-late {
-  background: linear-gradient(to left, transparent, color-mix(in srgb, var(--danger) 7%, transparent));
-}
-[dir="rtl"] .tl-row.is-late {
-  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--danger) 7%, transparent));
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
 }
 .tl-row.is-finished .tl-title {
   color: var(--muted);
@@ -3587,7 +1855,6 @@ a.gx-row:focus-visible,
 }
 .tl-prio.is-high {
   background: var(--danger);
-  box-shadow: 0 0 8px var(--danger);
 }
 .tl-prio.is-medium {
   background: var(--st-review-ink);
@@ -3755,8 +2022,6 @@ a.gx-row:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .galaxy-canvas,
-  .galaxy-links,
   .bd-card,
   .bc-chip,
   .tl-row {
@@ -3768,24 +2033,6 @@ a.gx-row:focus-visible,
 }
 
 /* The floating controls on a scrolled page (shared/shell/top-nav.tsx): a soft band of night fades in behind them. */
-.galaxy-top::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -1.25rem;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 94%, transparent) 55%, transparent);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-.galaxy-top[data-scrolled]::before {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .galaxy-top::before {
-    transition: none;
-  }
-}
 
 /* Ratings: the "Rate now" list stays in view beside the ranking on a wide screen. Written here, after .rt-section,
    because that rule's position: relative (for its lit top line) would beat Tailwind's lg:sticky and leave only the
@@ -3857,6 +2104,8 @@ a.gx-row:focus-visible,
 .tl-who select {
   position: absolute;
   inset: -0.5rem;
+  /* Its words are wider than it: cut, or they catch the presses meant for the task's name above it. */
+  overflow: clip;
   opacity: 0;
   cursor: pointer;
   font-size: 14px;
@@ -3919,9 +2168,7 @@ a.gx-row:focus-visible,
   border-radius: 1.25rem;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
-    0 18px 40px -18px rgb(0 0 0 / 0.6),
-    0 0 30px -14px var(--accent);
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .tl-bulk[aria-busy="true"] {
   opacity: 0.7;
@@ -3976,96 +2223,6 @@ a.gx-row:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .tl-tick,
   .tl-chip.is-edit {
-    transition: none;
-  }
-}
-
-/* The map's 2D / 3D switch (app-frame.tsx), in the same glass as "Back to the page". */
-.galaxy-dim {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--card) 80%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--brand-c) 45%, transparent),
-    0 0 30px -6px color-mix(in srgb, var(--brand-b) 80%, transparent);
-}
-.galaxy-dim button {
-  min-inline-size: 48px;
-  height: 38px;
-  border-radius: 9999px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  transition: background 0.2s ease, color 0.2s ease;
-}
-.galaxy-dim button:hover {
-  color: var(--text);
-}
-.galaxy-dim button[aria-pressed="true"] {
-  color: var(--bg);
-  background: var(--text);
-}
-
-/* 2D (flat.tsx): no planets drawn; each page is a flat circle of its planet's colour with the icon of what it is for.
-   The circle fills the button that already follows the planet, so places, names, hover and keys stay the same. */
-.galaxy-planet {
-  --disc: var(--gx-planet-1);
-}
-.galaxy-planet[data-tone="1"] { --disc: var(--gx-planet-2); }
-.galaxy-planet[data-tone="2"] { --disc: var(--gx-planet-3); }
-.galaxy-planet[data-tone="3"] { --disc: var(--gx-planet-4); }
-.galaxy-planet[data-tone="4"] { --disc: var(--gx-planet-5); }
-.galaxy-planet[data-tone="5"] { --disc: var(--gx-planet-6); }
-.galaxy-flat {
-  display: none;
-}
-html[data-gx-flat] .galaxy-flat {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 9999px;
-  color: #fff;
-  background: var(--disc);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
-    0 0 0 4px color-mix(in srgb, var(--disc) 22%, transparent),
-    0 10px 24px -12px rgb(0 0 0 / 0.55);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-html[data-gx-flat] .galaxy-flat svg {
-  /* One icon size on every circle, a little smaller only on the small ones (a page waiting at the side). */
-  inline-size: clamp(12px, calc(var(--r, 16px) * 0.9), 22px);
-  block-size: clamp(12px, calc(var(--r, 16px) * 0.9), 22px);
-}
-/* The company (the sun) in the middle: the ink colour, so it reads as the centre and not one more page. */
-html[data-gx-flat] .galaxy-planet[data-sun] .galaxy-flat {
-  color: var(--bg);
-  background: var(--text);
-  box-shadow:
-    0 0 0 5px color-mix(in srgb, var(--text) 14%, transparent),
-    0 10px 24px -12px rgb(0 0 0 / 0.55);
-}
-html[data-gx-flat] .galaxy-planet:is(:hover, :focus-visible) .galaxy-flat {
-  transform: scale(1.08);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #fff 30%, transparent),
-    0 0 0 6px color-mix(in srgb, var(--disc) 35%, transparent),
-    0 12px 28px -12px rgb(0 0 0 / 0.6);
-}
-/* The page you are on: a ring of the accent round its circle. */
-html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
-    0 0 0 3px var(--bg),
-    0 0 0 5px var(--accent);
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-gx-flat] .galaxy-flat,
-  .galaxy-dim button {
     transition: none;
   }
 }
@@ -4230,12 +2387,10 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   border-radius: 9999px;
   font-size: 15px;
   font-weight: 700;
-  color: #fff;
-  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--accent) 35%, #fff), var(--accent) 48%, color-mix(in srgb, var(--accent) 45%, #000) 100%);
+  color: var(--on-accent);
+  background: var(--accent);
   box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent),
-    0 0 46px -4px color-mix(in srgb, var(--accent) 70%, transparent);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+    0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .ob-orb-chips {
   margin: 0;
@@ -4271,7 +2426,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   padding: 0.4rem 0.75rem;
   border-radius: 0.8rem;
   text-align: start;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 80%, transparent), color-mix(in srgb, var(--card-2) 88%, transparent));
+  background: var(--card);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.05),
     inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, transparent);
@@ -4281,16 +2436,14 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 60%, transparent);
 }
 .ob-card.is-lit {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--lane) 16%, var(--card)), color-mix(in srgb, var(--lane) 6%, var(--card-2)));
+  background: var(--card);
   box-shadow:
-    inset 0 0 0 1.5px var(--lane),
-    0 0 28px -8px var(--lane);
+    inset 0 0 0 1.5px var(--lane);
 }
 .ob-card.is-over {
   transform: scale(1.04);
   box-shadow:
-    inset 0 0 0 2px var(--accent),
-    0 0 30px -6px var(--accent);
+    inset 0 0 0 2px var(--accent);
 }
 .ob-card-top {
   display: flex;
@@ -4370,8 +2523,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
 .ob-dot.is-high {
   background: var(--danger);
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--bg) 80%, transparent),
-    0 0 10px var(--danger);
+    0 0 0 3px color-mix(in srgb, var(--bg) 80%, transparent);
 }
 .ob-dot.is-medium {
   background: var(--st-review-ink);
@@ -4447,11 +2599,9 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   gap: 0.85rem;
   padding: 1.1rem;
   border-radius: 1.25rem;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 86%, transparent), color-mix(in srgb, var(--card-2) 92%, transparent));
+  background: var(--card);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent),
-    0 24px 60px -30px rgb(0 0 0 / 0.7);
+    inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
   animation: ob-panel 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) both;
 }
 @keyframes ob-panel {
@@ -4536,7 +2686,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   column-gap: 1rem;
   padding: 0.9rem 1rem;
   border-radius: 1rem;
-  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--lane) 16%, transparent), transparent 60%), color-mix(in srgb, var(--bg) 55%, transparent);
+  background: var(--chip);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 28%, transparent);
 }
 .ob-big.is-bad {
@@ -4812,9 +2962,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   }
 }
 
-/* ── A project opened in the projects' galaxy (features/tasks/components/project-orbit-stage.tsx) ───────────────
-   Pressing a project's moon dives into it, like pressing a planet: the sky grows round the moon and fades back, and
-   the project's orbit comes out of that point. Closing it comes back out. */
+/* ── A project's track, opened (features/tasks/components/epic-stage.tsx): the way back, the track and its tasks. ── */
 .pos {
   display: flex;
   flex-direction: column;
@@ -4831,34 +2979,6 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
     opacity: 1;
     transform: none;
   }
-}
-.pos-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.9rem 1.5rem;
-}
-.pos-name {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-}
-.pos-name h1 {
-  font-size: clamp(1.35rem, 1.1rem + 1vw, 1.9rem);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  outline: none;
-}
-.pos-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 12px;
-  color: var(--muted);
 }
 .pos-back {
   display: inline-flex;
@@ -4881,42 +3001,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   color: var(--text);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
-.pos-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-.pos-seg {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
-}
-.pos-seg button {
-  min-height: 2.15rem;
-  padding-inline: 0.85rem;
-  border-radius: 9999px;
-  font-size: 13px;
-  color: var(--muted);
-  transition:
-    color 0.2s,
-    background-color 0.2s;
-}
-.pos-seg button:hover {
-  color: var(--text);
-}
-.pos-seg button.is-on {
-  font-weight: 600;
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 10%, transparent);
-}
 @media (prefers-reduced-motion: reduce) {
-  .galaxy-canvas > canvas,
-  .galaxy-links > nav {
-    transition: none;
-  }
   .pos {
     animation: none;
   }
@@ -4927,7 +3012,7 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
 .chat-mine {
   color: var(--on-accent);
   background-color: var(--accent);
-  background-image: linear-gradient(to bottom, color-mix(in srgb, var(--brand-b) 70%, var(--accent)), var(--accent) 60%, color-mix(in srgb, var(--brand-a) 55%, var(--accent)));
+  background: var(--accent);
   background-attachment: fixed;
 }
 .chat-mine :where(a, b, span, button) {
@@ -4937,252 +3022,136 @@ html[data-gx-flat] .galaxy-planet[data-here] .galaxy-flat {
   text-decoration-color: currentColor;
 }
 
-/* ── The CEO's dashboard (features/reports/components/ceo-board.tsx), from a fintech landing page (Yasser, 19 December
-   2026): near-black glass, thin light edges, one violet glow per part, white and dark pill buttons. In the theme's own
-   colours, so every theme keeps it. No live blur: the glows are gradients drawn once. ── */
+/* ── The CEO's dashboard (features/reports/components/ceo-board.tsx): big words, nodes on a line, plain edges ── */
 .cb-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  border-radius: 9999px;
-  padding: 0.3rem 0.75rem;
-  font-size: 0.75rem;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--accent-ink);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--muted);
+}
+.cb-pill::before {
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
 }
 .cb-display {
   font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.2rem);
-  line-height: 1.15;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  font-weight: 600;
 }
 .cb-title {
   max-width: 34rem;
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
-  line-height: 1.25;
-  font-weight: 500;
+  font-size: clamp(1.4rem, 1.1rem + 1.1vw, 2rem);
+  line-height: 1.3;
+  font-weight: 600;
 }
 .cb-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 2.5rem;
-  border-radius: 0.6rem;
-  padding: 0 1.1rem;
+  border-radius: 999px;
+  padding: 0 1.2rem;
   font-size: 0.875rem;
   font-weight: 600;
-  transition: background-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  transition: background-color 0.15s ease;
 }
 .cb-btn-solid {
-  color: var(--bg);
-  background: linear-gradient(to bottom, var(--text), color-mix(in srgb, var(--text) 82%, var(--bg)));
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.4) inset, 0 6px 20px -8px color-mix(in srgb, var(--text) 40%, transparent);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .cb-btn-solid:hover {
-  transform: translateY(-1px);
+  background: var(--accent-hover);
 }
 .cb-btn-ghost {
   color: var(--text);
-  background: color-mix(in srgb, var(--card) 70%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+  box-shadow: inset 0 0 0 2px var(--line);
 }
 .cb-btn-ghost:hover {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .cb-count {
-  border-radius: 9999px;
+  border-radius: 999px;
   padding: 0 0.45rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.25rem;
   color: var(--on-accent);
   background: var(--accent);
 }
-
-/* The orb: a core of light and rings turning slowly. */
 .cb-orb {
   position: relative;
-  display: flex;
+  display: grid;
   width: min(17rem, 70vw);
   aspect-ratio: 1;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background:
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 46%),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--brand-b) 22%, transparent) 0%, transparent 70%);
-}
-.cb-orb::before {
-  content: "";
-  position: absolute;
-  inset: -18%;
-  z-index: -1;
-  border-radius: 9999px;
-  /* Specks of light round the orb, like the reference's. */
-  background-image:
-    radial-gradient(1.5px 1.5px at 12% 30%, color-mix(in srgb, var(--brand-a) 80%, transparent), transparent),
-    radial-gradient(1px 1px at 82% 22%, color-mix(in srgb, var(--text) 70%, transparent), transparent),
-    radial-gradient(1.5px 1.5px at 90% 64%, color-mix(in srgb, var(--accent) 80%, transparent), transparent),
-    radial-gradient(1px 1px at 20% 80%, color-mix(in srgb, var(--text) 60%, transparent), transparent),
-    radial-gradient(1px 1px at 50% 6%, color-mix(in srgb, var(--brand-c) 70%, transparent), transparent),
-    radial-gradient(1.5px 1.5px at 66% 92%, color-mix(in srgb, var(--brand-a) 70%, transparent), transparent),
-    radial-gradient(1px 1px at 4% 55%, color-mix(in srgb, var(--accent) 70%, transparent), transparent),
-    radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%);
+  place-items: center;
 }
 .cb-orb svg {
-  color: var(--text);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 70%, transparent));
-}
-.cb-rings {
-  transform-origin: 50px 50px;
-  animation: cb-turn 38s steps(760) infinite;
-}
-.cb-rings-back {
-  animation-duration: 60s;
-  animation-direction: reverse;
-}
-@keyframes cb-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* The soft band of light under the hero (the reference's wave). */
-.cb-wave {
   position: absolute;
-  inset-inline: 0;
-  top: -4.5rem;
-  z-index: -1;
-  height: 7rem;
-  pointer-events: none;
-  background:
-    radial-gradient(40% 60% at 25% 60%, color-mix(in srgb, var(--brand-c) 22%, transparent), transparent 70%),
-    radial-gradient(45% 55% at 60% 40%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(35% 50% at 85% 65%, color-mix(in srgb, var(--brand-a) 18%, transparent), transparent 70%);
+  inset: 0;
+  rotate: -90deg;
 }
-
-/* Glass: a dark card, a thin light edge, a violet glow from the top. */
-.cb-card {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 1rem;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 88%, transparent), color-mix(in srgb, var(--bg) 82%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
-  transition: box-shadow 0.2s, transform 0.2s;
+.cb-orb circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
 }
-.cb-card::before {
-  content: "";
-  position: absolute;
-  inset-inline: 15%;
-  top: -40%;
-  z-index: -1;
-  height: 80%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
-  pointer-events: none;
+.cb-orb circle + circle {
+  stroke: var(--accent);
 }
-a.cb-card:hover {
-  transform: translateY(-2px);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
-}
-.cb-icon {
+.cb-orb-core {
   display: flex;
-  width: 2.75rem;
-  height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.8rem;
-  color: var(--accent-ink);
-  background: color-mix(in srgb, var(--accent) 16%, var(--card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 26px -4px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-.cb-icon-alert {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 14%, var(--card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 40%, transparent), 0 0 26px -4px color-mix(in srgb, var(--danger) 55%, transparent);
-}
-
-/* The framed chart: a violet edge that glows. */
-.cb-frame {
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
-    0 0 0 5px color-mix(in srgb, var(--accent) 10%, transparent),
-    0 18px 60px -20px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-/* The steps: a card with its icon on the top edge and a big faint number. */
-.cb-step-card {
-  position: relative;
-  display: flex;
-  height: 100%;
+  inline-size: 84%;
+  aspect-ratio: 1;
   flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
-  overflow: visible;
-  border-radius: 1rem;
-  padding: 2.4rem 1.25rem 3.5rem;
-  text-align: center;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 7%, var(--card)), color-mix(in srgb, var(--card) 60%, transparent) 75%, transparent);
-  transition: transform 0.2s;
-}
-.cb-step-card:hover {
-  transform: translateY(-2px);
-}
-.cb-step-icon {
-  position: absolute;
-  top: -1.25rem;
-  display: flex;
-  width: 2.5rem;
-  height: 2.5rem;
-  align-items: center;
   justify-content: center;
-  border-radius: 9999px;
+  border-radius: 50%;
   color: var(--on-accent);
   background: var(--accent);
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent), 0 8px 24px -6px color-mix(in srgb, var(--accent) 70%, transparent);
 }
-.cb-step-num {
-  position: absolute;
-  bottom: 0.5rem;
-  font-size: 2.6rem;
-  font-weight: 300;
-  line-height: 1;
-  color: color-mix(in srgb, var(--text) 12%, transparent);
+.cb-card {
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 26px;
+  background: var(--card);
+  transition: border-color 0.15s ease;
 }
-
-/* The questions that open. */
+a.cb-card:hover {
+  border-color: var(--accent);
+}
+.cb-frame {
+  border: 2px solid var(--accent);
+  border-radius: 26px;
+}
 .cb-faq {
-  border-radius: 0.9rem;
-  background: color-mix(in srgb, var(--card) 80%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 11%, transparent);
+  border: 2px solid var(--line);
+  border-radius: 26px;
 }
 .cb-faq[open] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 10px 40px -18px color-mix(in srgb, var(--accent) 50%, transparent);
+  border-color: var(--accent);
 }
-
 /* The two-way switch and the raised plan. */
 .cb-seg {
   display: inline-flex;
   gap: 0.25rem;
-  border-radius: 0.7rem;
-  padding: 0.25rem;
-  background: color-mix(in srgb, var(--card) 85%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem;
 }
 .cb-seg button {
   min-height: 2.25rem;
-  border-radius: 0.5rem;
+  border-radius: 999px;
   padding: 0 1rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .cb-seg button[aria-pressed="true"] {
-  color: var(--accent-ink);
-  background: color-mix(in srgb, var(--accent) 20%, var(--card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 @media (min-width: 768px) {
   .cb-plan-raised {
@@ -5190,51 +3159,17 @@ a.cb-card:hover {
   }
 }
 .cb-plan-raised {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 20px 60px -24px color-mix(in srgb, var(--accent) 60%, transparent);
+  border-color: var(--accent);
 }
 .cb-portrait {
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 30%, var(--card)), var(--card) 75%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--chip);
 }
-
-/* The closing light, rising from the bottom of its card. */
 .cb-close {
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--card) 55%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
-}
-.cb-burst {
-  position: absolute;
-  inset-inline: 0;
-  bottom: -55%;
-  z-index: -1;
-  height: 100%;
-  pointer-events: none;
-  background:
-    radial-gradient(30% 40% at 50% 50%, color-mix(in srgb, var(--text) 40%, transparent), transparent 70%),
-    radial-gradient(55% 60% at 50% 50%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 72%);
-}
-.cb-close::before {
-  content: "";
-  position: absolute;
-  inset-inline: 30%;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(to right, transparent, var(--accent), transparent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cb-rings {
-    animation: none;
-  }
-  .cb-card,
-  .cb-step-card,
-  .cb-btn {
-    transition: none;
-  }
+  border-radius: 34px;
+  background: var(--chip);
 }
 /* The CEO's page name is its small badge, not the big lit title. */
-.galaxy-panel main h1.cb-pill {
+.site-panel main h1.cb-pill {
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.4;
@@ -5249,9 +3184,9 @@ a.cb-card:hover {
 
 /* ── The project's tracks (محاور, the epics; features/tasks/components/epic-sky.tsx, epic-stage.tsx) ──────────────
    Track → task → sub-task (Yasser, 19 December 2026). The project (or the entered track) is the orb in the middle; its
-   tracks (or its tasks) are planets round it on a dotted orbit, each with a ring of how much is done; a task's sub-tasks
-   are its moons, lit when ticked. Pointing at a planet shows its card. On a phone the planets line up as rows with their
-   card showing; from 1024 px they sit on the orbit; from 1280 px a track's panel stands beside it. */
+   tracks (or its tasks) are circles round it on a dotted line, each with a ring of how much is done; a task's sub-tasks
+   are small circles of its own, filled when ticked. Pointing at a circle shows its card. On a phone the circles line up
+   as rows with their card showing; from 1024 px they stand round the orb; from 1280 px a track's panel stands beside it. */
 .ep {
   display: flex;
   flex-direction: column;
@@ -5304,12 +3239,10 @@ a.cb-card:hover {
   border-radius: 9999px;
   font-size: 18px;
   font-weight: 700;
-  color: #fff;
-  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--ep, var(--accent)) 35%, #fff), var(--ep, var(--accent)) 50%, color-mix(in srgb, var(--ep, var(--accent)) 40%, #000) 100%);
+  color: var(--on-accent);
+  background: var(--accent);
   box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--ep, var(--accent)) 12%, transparent),
-    0 0 50px -4px color-mix(in srgb, var(--ep, var(--accent)) 70%, transparent);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+    0 0 0 6px color-mix(in srgb, var(--ep, var(--accent)) 12%, transparent);
 }
 .ep-core.is-epic .ep-core-ball {
   inline-size: 96px;
@@ -5341,7 +3274,6 @@ a.cb-card:hover {
   fill: none;
   stroke-width: 3;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ep, var(--accent)) 60%, transparent));
 }
 
 /* The planets. On a phone: rows (ball, name and numbers), the card under each. */
@@ -5362,7 +3294,7 @@ a.cb-card:hover {
   display: flex;
   flex-direction: column;
   border-radius: 1rem;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 82%, transparent), color-mix(in srgb, var(--card-2) 90%, transparent));
+  background: var(--card);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
   animation: ep-pop 0.5s cubic-bezier(0.3, 0.8, 0.3, 1.2) both;
   animation-delay: calc(150ms + var(--i) * 60ms);
@@ -5401,29 +3333,26 @@ a.cb-card:hover {
   inline-size: var(--sz);
   aspect-ratio: 1;
   border-radius: 9999px;
-  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--ep) 32%, #fff), var(--ep) 52%, color-mix(in srgb, var(--ep) 38%, #000) 100%);
+  background: var(--accent);
   box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--ep) 12%, transparent),
-    0 0 34px -8px var(--ep);
+    0 0 0 4px color-mix(in srgb, var(--ep) 12%, transparent);
   transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1.3), box-shadow 0.25s ease;
 }
 .ep-planet:hover .ep-ball > i,
 .ep-planet:focus-visible .ep-ball > i {
   transform: scale(1.08);
   box-shadow:
-    0 0 0 5px color-mix(in srgb, var(--ep) 20%, transparent),
-    0 0 46px -6px var(--ep);
+    0 0 0 5px color-mix(in srgb, var(--ep) 20%, transparent);
 }
 .ep-body.is-loose .ep-ball > i {
-  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--muted) 30%, var(--card)), var(--card-2) 70%);
+  background: var(--card);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 50%, transparent);
   outline: 1.5px dashed color-mix(in srgb, var(--muted) 55%, transparent);
   outline-offset: 4px;
 }
 .ep-body.is-task .ep-ball > i.is-high {
   box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--danger) 18%, transparent),
-    0 0 30px -8px var(--danger);
+    0 0 0 4px color-mix(in srgb, var(--danger) 18%, transparent);
 }
 .ep-body.is-lit .ep-ball > i {
   outline: 2px solid var(--accent);
@@ -5443,7 +3372,6 @@ a.cb-card:hover {
 }
 .ep-moon.is-on {
   background: var(--ep);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--ep) 80%, transparent);
 }
 .ep-name {
   overflow: hidden;
@@ -5525,7 +3453,6 @@ a.cb-card:hover {
   block-size: 100%;
   border-radius: inherit;
   background: var(--ep);
-  box-shadow: 0 0 8px var(--ep);
 }
 .ep-card-stats {
   display: grid;
@@ -5641,7 +3568,6 @@ a.cb-card:hover {
   block-size: 10px;
   border-radius: 9999px;
   background: var(--ep);
-  box-shadow: 0 0 10px var(--ep);
 }
 .ep-crumb-here > b {
   font-size: 15px;
@@ -5699,7 +3625,7 @@ a.cb-card:hover {
   align-self: flex-start;
 }
 
-/* The status view's track chooser (project-orbit-stage.tsx): one row of chips, sliding sideways on a phone. */
+/* The status view's track chooser (track-chips.tsx): one row of chips, sliding sideways on a phone. */
 .pos-tracks {
   display: flex;
   gap: 8px;
@@ -5731,7 +3657,6 @@ a.cb-card:hover {
   block-size: 10px;
   border-radius: 50%;
   background: var(--ep);
-  box-shadow: 0 0 8px var(--ep);
 }
 .pos-track b {
   min-inline-size: 22px;
@@ -5860,7 +3785,6 @@ a.cb-card:hover {
   block-size: 14px;
   border-radius: 9999px;
   background: var(--ep);
-  box-shadow: 0 0 8px var(--ep);
 }
 .ep-swatch.is-on {
   background: color-mix(in srgb, var(--ep) 14%, transparent);
@@ -5933,12 +3857,9 @@ a.cb-card:hover {
     padding: 0.9rem 1rem;
     border-radius: 1rem;
     text-align: start;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--card) 94%, transparent), color-mix(in srgb, var(--card-2) 97%, transparent));
+    background: var(--card);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.06),
-      inset 0 0 0 1px color-mix(in srgb, var(--ep) 40%, var(--line-strong)),
-      0 24px 50px -20px rgb(0 0 0 / 0.8),
-      0 0 40px -20px var(--ep);
+      inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px color-mix(in srgb, var(--ep) 40%, var(--line-strong));
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -6218,9 +4139,7 @@ a.cb-card:hover {
     background: var(--pop);
     color: var(--text);
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
-      0 18px 44px -14px rgb(0 0 0 / 0.75),
-      0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+      inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
     scrollbar-width: thin;
   }
   select option {
@@ -6282,99 +4201,29 @@ a.cb-card:hover {
   font-size: 0.75rem;
   line-height: 1.6;
 }
-/* On a page (the map closed) the looks' backdrops step back, so text and tables read clearly over them. */
-html[data-galaxy-map="closed"]:is([data-theme="blueprint"], [data-theme="neon"], [data-theme="dune"], [data-theme="abyss"]) body::before,
-html[data-galaxy-map="closed"]:is([data-theme="neon"], [data-theme="abyss"]) body::after {
-  opacity: 0.4;
-}
-/* 2D (data-gx-flat): the round balls of a project, its tracks and tasks, the chat's servers and the small sun at the
-   edge are flat filled circles too, like the map's (Yasser, 21 December 2026: "in 2D… some bugs and mistakes in each
-   planet or page"): no light spot, no glow, one thin ring. */
-html[data-gx-flat] .ob-orb-core {
-  background: var(--accent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
-    0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent);
-}
-html[data-gx-flat] .ep-core-ball {
-  background: var(--ep, var(--accent));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
-    0 0 0 6px color-mix(in srgb, var(--ep, var(--accent)) 18%, transparent);
-}
-html[data-gx-flat] .ep-ball > i {
-  background: var(--ep);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
-    0 0 0 4px color-mix(in srgb, var(--ep) 18%, transparent);
-}
-html[data-gx-flat] :is(.ep-planet:hover, .ep-planet:focus-visible) .ep-ball > i {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #fff 30%, transparent),
-    0 0 0 6px color-mix(in srgb, var(--ep) 32%, transparent);
-}
-html[data-gx-flat] .ep-body.is-loose .ep-ball > i {
-  background: var(--card-2);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 50%, transparent);
-}
-html[data-gx-flat] .ep-body.is-task .ep-ball > i.is-high {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent),
-    0 0 0 4px color-mix(in srgb, var(--danger) 30%, transparent);
-}
-/* 2D: a name sits on a soft patch of the night, so no link runs through its words (Yasser, 21 December 2026: "the
-   lines are not centred": the line to a lower circle crossed the name under the page's circle). */
-html[data-gx-flat] .galaxy-name {
-  padding: 1px 7px;
-  border-radius: 8px;
-  background-color: color-mix(in srgb, var(--bg) 82%, transparent);
-}
-html[data-gx-flat] .galaxy-planet[data-here="true"] .galaxy-name {
-  padding-bottom: 4px;
-  background-color: color-mix(in srgb, var(--bg) 82%, transparent);
-}
-
-/* ── Ratings: the ranking as a game leaderboard (features/ratings/pages/ratings-page.tsx), after the Dribbble shot
-   "Rating UI Design – THE GAME" (Yasser, 21 December 2026). Our colours: the first in our accent, the second bronze,
-   the third sage; a dotted dark card that tilts in once; shield frames on crowned steps; soft raised rows. ───────── */
+/* ── Ratings: the ranking (features/ratings/pages/ratings-page.tsx) ── the first three as nodes on one line, the first
+   the biggest; the rest as rows. ── */
 .rt-game {
-  --rt-1: var(--accent);
-  --rt-2: #c98a5a;
-  --rt-3: #7fb08a;
   position: relative;
   padding: 1.25rem;
-  border-radius: 1.75rem;
-  background:
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 0) 0 0 / 18px 18px,
-    linear-gradient(170deg, color-mix(in srgb, var(--card) 92%, var(--text)), var(--card-2));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent),
-    0 30px 60px -30px rgb(0 0 0 / 0.7);
-  animation: rt-tilt 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transform-origin: 50% 0;
-}
-@keyframes rt-tilt {
-  from {
-    opacity: 0;
-    transform: perspective(1400px) rotateX(16deg) rotateZ(-3deg) translateY(28px) scale(0.97);
-  }
+  border: 2px solid var(--line);
+  border-radius: 34px;
 }
 @media (min-width: 640px) {
   .rt-game {
     padding: 1.5rem 1.75rem;
   }
 }
-/* The count of who was rated, in a hexagon badge. */
+/* The count of who was rated. */
 .rt-hex {
   display: grid;
   place-items: center;
   inline-size: 2.75rem;
-  block-size: 3rem;
+  block-size: 2.75rem;
   flex-shrink: 0;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--rt-1) 70%, #fff 10%), color-mix(in srgb, var(--rt-1) 35%, var(--card)));
-  font-weight: 800;
+  border-radius: 50%;
+  background: var(--accent);
+  font-weight: 700;
   font-size: 15px;
   color: var(--on-accent);
 }
@@ -6406,116 +4255,81 @@ html[data-gx-flat] .galaxy-planet[data-here="true"] .galaxy-name {
   font-weight: 600;
   background: var(--accent);
 }
-/* The podium. */
-.rt-spot {
-  --c: var(--rt-1);
+/* The first three: a picture in a thick ring, and under it the place, a node on the line. */
+.rt-stage {
+  position: relative;
 }
-.rt-spot[data-place="2"] {
-  --c: var(--rt-2);
-}
-.rt-spot[data-place="3"] {
-  --c: var(--rt-3);
+.rt-stage::before {
+  position: absolute;
+  inset-block-end: calc(1.5rem - 1.5px);
+  inset-inline: 16.6%;
+  block-size: 3px;
+  background: var(--accent);
+  content: "";
 }
 .rt-spot-link {
-  border-radius: 1rem;
+  border-radius: 26px;
   outline-offset: 4px;
 }
-/* A shield (a pentagon) in the place's colour, the picture inside. */
 .rt-shield {
   display: grid;
   place-items: center;
   inline-size: 4.25rem;
   block-size: 4.25rem;
-  clip-path: polygon(50% 0, 100% 36%, 84% 100%, 16% 100%, 0 36%);
-  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 90%, #fff 15%), color-mix(in srgb, var(--c) 55%, #000 25%));
-  transition: transform 0.3s ease;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
 .rt-spot[data-place="1"] .rt-shield {
-  inline-size: 5.25rem;
-  block-size: 5.25rem;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 55%, transparent));
+  inline-size: 6.25rem;
+  block-size: 6.25rem;
 }
 .rt-shield-in {
   display: grid;
   place-items: center;
-  inline-size: 84%;
-  block-size: 84%;
-  margin-block-start: 6%;
-  clip-path: polygon(50% 0, 100% 36%, 84% 100%, 16% 100%, 0 36%);
-  background: color-mix(in srgb, var(--c) 30%, var(--card));
+  overflow: hidden;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--chip);
   color: var(--text);
 }
-.rt-shield-in > * {
+.rt-shield-in > .av,
+.rt-shield-in > :not(svg) {
   inline-size: 100% !important;
   block-size: 100% !important;
-  border-radius: 0 !important;
 }
 .rt-spot-link:is(:hover, :focus-visible) .rt-shield {
-  transform: translateY(-4px);
+  transform: scale(1.05);
 }
-/* The step under each: a crown and the place, the first the highest. */
 .rt-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  align-self: stretch;
-  margin-block-start: 0.75rem;
-  block-size: 4.25rem;
-  border-radius: 0.9rem 0.9rem 0.4rem 0.4rem;
-  color: color-mix(in srgb, var(--c) 75%, var(--text));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 32%, var(--card)), color-mix(in srgb, var(--c) 10%, var(--card-2)));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--c) 50%, transparent),
-    0 14px 24px -16px color-mix(in srgb, var(--c) 70%, transparent);
-}
-.rt-spot[data-place="1"] .rt-step {
-  block-size: 5.5rem;
-}
-.rt-step-no {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.2rem;
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--text);
-}
-.rt-step-no small {
-  font-size: 11px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  margin-block-start: 1rem;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 1.25rem;
   font-weight: 700;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--c) 70%, var(--text));
 }
-/* The rest: soft raised rows, rising in one after another. */
+/* The rest, a row each. */
 .rt-tile {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   min-block-size: 3.25rem;
   padding: 0.5rem 0.9rem;
-  border-radius: 1rem;
+  border-radius: 999px;
   font-size: 14px;
-  background: color-mix(in srgb, var(--text) 5%, var(--card));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 7%, transparent),
-    0 8px 18px -14px rgb(0 0 0 / 0.7);
-  transition: transform 0.2s ease, background-color 0.2s ease;
-}
-.rt-list > li {
-  animation: rt-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(0.35s + min(var(--i, 0), 12) * 0.05s);
-}
-@keyframes rt-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
+  background: var(--chip);
 }
 .rt-tile.is-link:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--text) 9%, var(--card));
-  transform: translateY(-1px);
+  background: var(--accent-soft);
 }
 .rt-tile-no {
   inline-size: 1.75rem;
@@ -6529,17 +4343,13 @@ html[data-gx-flat] .galaxy-planet[data-here="true"] .galaxy-name {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
   font-size: 13px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--rt-3) 16%, transparent);
 }
 .rt-pill > svg {
-  color: var(--rt-3);
+  color: var(--star);
   fill: currentColor;
 }
-/* My own place: bigger, lighter, floating at the bottom of the card. */
+/* My own place: it stays at the bottom of the card, in ink. */
 .rt-me-li {
   position: sticky;
   bottom: 1rem;
@@ -6547,106 +4357,36 @@ html[data-gx-flat] .galaxy-planet[data-here="true"] .galaxy-name {
   margin-block-start: 0.5rem;
 }
 .rt-tile.is-me {
-  min-block-size: 3.75rem;
-  font-size: 15px;
-  background: color-mix(in srgb, var(--accent) 18%, var(--card));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
-    0 18px 36px -16px rgb(0 0 0 / 0.8);
+  min-block-size: 3.5rem;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.rt-tile.is-me :is(.rt-tile-no, .text-muted, .rt-pill > svg) {
+  color: inherit;
 }
 @media (max-width: 639px) {
   .rt-shield {
-    inline-size: 3.5rem;
-    block-size: 3.5rem;
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
   }
   .rt-spot[data-place="1"] .rt-shield {
-    inline-size: 4.25rem;
-    block-size: 4.25rem;
-  }
-  .rt-tile {
-    gap: 0.55rem;
-    padding-inline: 0.6rem;
+    inline-size: 5rem;
+    block-size: 5rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rt-game,
-  .rt-list > li {
-    animation: none;
-  }
-  .rt-shield,
-  .rt-tile {
+  .rt-shield {
     transition: none;
   }
 }
 
-/* ── The project's short video (features/projects/components/project-video.tsx): a small planet beside the project in
-   its sky, a play mark on a lit ball; empty (for who may add one) it is a dim outline. ───────────────────────────── */
-.pv-moon {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  min-inline-size: 5.5rem;
-  padding: 0.25rem;
-  border-radius: 1rem;
-  color: var(--text);
-}
-.pv-ball {
-  display: grid;
-  place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border-radius: 999px;
-  color: var(--on-accent);
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 60%, #fff), var(--accent) 55%, color-mix(in srgb, var(--accent) 60%, #000));
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 14%, transparent), 0 0 22px -2px color-mix(in srgb, var(--accent) 70%, transparent);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-.pv-moon.is-empty .pv-ball {
-  color: var(--muted);
-  background: color-mix(in srgb, var(--text) 5%, var(--card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent);
-  border: 1px dashed color-mix(in srgb, var(--text) 30%, transparent);
-}
-.pv-moon:is(:hover, :focus-visible) .pv-ball {
-  transform: scale(1.08);
-}
-.pv-name {
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.pv-meta {
-  font-size: 11px;
-  color: var(--muted);
-}
+/* ── The project's short video (features/projects/components/project-video.tsx) ── */
 .pv-player {
   inline-size: 100%;
   max-block-size: 60dvh;
   border-radius: 0.9rem;
   background: #000;
 }
-/* In the project's sky: up beside the project, inside the ring of tracks. */
-.ep-sky > .ep-video {
-  position: absolute;
-  inset-inline-start: calc(50% + 6.5rem);
-  top: calc(50% - 8.5rem);
-  z-index: 3;
-}
-@media (max-width: 767px) {
-  .ep-sky > .ep-video {
-    position: static;
-    align-self: center;
-    margin-block-end: 0.75rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pv-ball {
-    transition: none;
-  }
-}
-
 /* ── The site's own right-click menu (shared/shell/site-menu.tsx): a small dark glass card at the pointer. ───────── */
 a[data-href] {
   cursor: pointer;
@@ -6662,9 +4402,7 @@ a[data-href] {
   border-radius: 0.9rem;
   background: color-mix(in srgb, var(--card) 96%, transparent);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent),
-    0 22px 50px -18px rgb(0 0 0 / 0.75);
+    0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent);
   visibility: hidden;
 }
 .sm-menu.is-placed {
@@ -6717,34 +4455,6 @@ a[data-href] {
   }
 }
 
-/* The look's colour chips in "Appearance" (shared/shell/theme-dialog.tsx). */
-.tint-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-block-size: 2.25rem;
-  padding-inline: 0.5rem 0.75rem;
-  border-radius: 999px;
-  font-size: 12.5px;
-  color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: box-shadow 0.15s ease, color 0.15s ease;
-}
-.tint-chip:hover:not([aria-disabled]) {
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.tint-chip.is-on {
-  color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.tint-dot {
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 0 10px -3px currentColor;
-}
-
 /* ── The site's own dropdown list (shared/ui/select-menu.tsx), in place of every browser's: the same card as the
    right-click menu. It is a popover (the top layer), so the browser's popover defaults are undone first. ─────────── */
 .sel-menu,
@@ -6766,10 +4476,7 @@ a[data-href] {
   background: var(--pop);
   color: var(--text);
   box-shadow:
-    0 0 0 1px var(--line),
-    inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
-    0 18px 44px -14px rgb(0 0 0 / 0.75),
-    0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+    0 0 0 1px var(--line), inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
   scrollbar-width: thin;
   animation: sel-in 0.12s ease-out both;
 }
@@ -6826,48 +4533,4 @@ a[data-href] {
   .sel-menu {
     animation: none;
   }
-}
-
-/* The question at the first sign-in: which design (shared/shell/design-choice.tsx). */
-.design-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.6rem;
-  text-align: start;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.design-card:focus-visible {
-  border-color: var(--accent);
-}
-/* Only with a mouse: on a phone the last tap would leave one card looking chosen. */
-@media (hover: hover) {
-  .design-card:hover {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 7%, transparent);
-  }
-}
-.design-picture {
-  display: block;
-  inline-size: 100%;
-  border-radius: 11px;
-  background: var(--bg);
-}
-.design-picture .dp-line {
-  fill: none;
-  stroke: var(--line-strong);
-  opacity: 0.55;
-}
-.design-picture .dp-sun,
-.design-picture .dp-on {
-  fill: var(--accent);
-}
-.design-picture .dp-card {
-  fill: var(--chip);
-}
-.design-picture .dp-ink {
-  fill: var(--muted);
-  opacity: 0.45;
 }

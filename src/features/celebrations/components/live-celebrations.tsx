@@ -108,7 +108,7 @@ export function LiveCelebrations() {
         close: tr("حسناً", "Got it"),
       };
     },
-    [tr, lang, day],
+    [tr, lang, day, me.role],
   );
 
   /** Day `n` (1–7) of a new person's first week: a welcome, then one small step a day, then "your first week is done". */
@@ -201,8 +201,8 @@ export function LiveCelebrations() {
         eyebrow: tr("عضوية مميّزة", "Special membership"),
         title: tr(`أنت عضو مميّز يا ${firstName(name)}!`, `You're a special member, ${firstName(name)}!`),
         body: tr(
-          `قيّمك زملاؤك بـ ${SPECIAL_MEMBER.stars} نجوم أو أكثر. لك الآن شارة بجانب اسمك، وبانر خاص يراه من يفتح ملفك، وترى من قرأ رسائلك ومن لم يقرأها، وسمتان جديدتان في المظهر.`,
-          `Your colleagues rate you ${SPECIAL_MEMBER.stars} stars or more. You now have a badge next to your name, a banner of your own on your profile card, who has seen your messages, and two new themes in Appearance.`,
+          `قيّمك زملاؤك بـ ${SPECIAL_MEMBER.stars} نجوم أو أكثر. لك الآن شارة بجانب اسمك، وبانر خاص يراه من يفتح ملفك، وترى من قرأ رسائلك ومن لم يقرأها، ولونان جديدان في المظهر.`,
+          `Your colleagues rate you ${SPECIAL_MEMBER.stars} stars or more. You now have a badge next to your name, a banner of your own on your profile card, who has seen your messages, and two new looks in Appearance.`,
         ),
         close: tr("رائع، شكراً!", "Awesome, thanks!"),
       });

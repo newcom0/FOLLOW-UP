@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** Signs in with a demo account's one-tap button (the demo build only) and waits for the projects page. */
+/** Signs in with a demo account's one-tap button (the demo build only) and opens the projects page. */
 export async function signInAs(page: Page, name: string | RegExp) {
   await page.goto("/login");
   await page.getByRole("button", { name }).click();
@@ -10,39 +10,40 @@ export async function signInAs(page: Page, name: string | RegExp) {
 }
 
 /**
- * Every sign-in opens on the galaxy map, the page it lands on waiting under it (Yasser, 21 December 2026: "always when
- * sign in make it show the main page"). As a person would, this presses "back to the page" and waits for the map to close.
+ * Every sign-in opens on the person's first page (Yasser, 21 December 2026: "always when sign in make it show the main
+ * page"): the numbers for whoever has them, the map's home in the Nodes map. From there this opens the projects, as a
+ * person would.
  */
 export async function toThePage(page: Page) {
   const html = page.locator("html");
-  await expect(html).toHaveAttribute("data-galaxy-map", "open", { timeout: 20_000 });
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 20_000 });
+  await expect(html).toHaveAttribute("data-design", /nodes|dashboard/);
   if ((await html.getAttribute("data-design")) === "nodes") {
-    // One map there, no page under it: its projects are a node. It never stands quite still, so no click() that waits for that.
+    // It never stands quite still, so no click() that waits for that.
     await page.locator('.nd-circle[data-node="projects"]').dispatchEvent("click");
-    return expect(html).not.toHaveAttribute("data-galaxy-map", "open");
+    return expect(page).toHaveURL(/localhost:\d+\/$/);
   }
-  await page.getByRole("button", { name: /^(العودة إلى الصفحة|Back to the page)$/ }).click();
-  await expect(html).not.toHaveAttribute("data-galaxy-map", "open");
+  // Whoever has no numbers is on the projects already (the admin has no menu item for them).
+  const title = page.locator("main h1").first();
+  await expect(title).toBeVisible({ timeout: 20_000 });
+  if (/^(المشاريع|Projects)$/.test((await title.textContent())!.trim())) return;
+  await (await menuLink(page, (await html.getAttribute("lang")) === "en" ? "Projects" : "المشاريع")).click();
 }
 
 /**
  * A page's link in the main menu: the side menu on a computer, the bar along the bottom on a phone. A page the phone's
- * bar has no room for is on the galaxy map, which its last button ("all pages") opens.
+ * bar has no room for is in the window that its last button ("all pages") opens.
  */
 export async function menuLink(page: Page, name: string) {
-  const link = page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name, exact: true });
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).filter({ visible: true }).first()).toBeVisible();
-  if (!(await link.isVisible())) {
-    await page.getByRole("button", { name: "كل الصفحات" }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-galaxy-map", "open");
-    // The map is drawn and its camera flies in before its planets can be pressed.
-    await expect(link).toBeVisible({ timeout: 20_000 });
-    await page.waitForTimeout(1300);
-  }
-  return link;
+  const menu = page.getByRole("navigation", { name: /^(القائمة الرئيسية|Main menu)$/ });
+  await expect(menu).toBeVisible({ timeout: 20_000 });
+  const link = menu.getByRole("link", { name, exact: true });
+  if (await link.isVisible()) return link;
+  await menu.getByRole("button", { name: /^(كل الصفحات|All pages)$/ }).click();
+  return page.getByRole("dialog", { name: /^(كل الصفحات|All pages)$/ }).getByRole("link", { name, exact: true });
 }
 
-/** Waits until the page has landed: its parts fly in when it opens (the galaxy design), so measure after that. */
+/** Waits until the page has landed: its parts come in when it opens, so measure after that. */
 export async function settled(page: Page) {
   await page.waitForFunction(() =>
     document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),

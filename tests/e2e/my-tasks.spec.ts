@@ -13,11 +13,11 @@ test("My tasks opens with the summary: the numbers, the projects, the statuses a
 
   // The five tiles. A second line shows only when there is something real to say (nothing is in review).
   await expect(tiles(page)).toHaveCount(5);
-  await expect(tiles(page).filter({ hasText: "مهام مفتوحة" })).toHaveText(/^2\s*مهام مفتوحة\s*من أصل 2$/);
-  await expect(tiles(page).filter({ hasText: "موعدها اليوم" })).toHaveText(/^0\s*موعدها اليوم\s*خلال 7 أيام: 1$/);
-  await expect(tiles(page).filter({ hasText: "متأخرة" })).toHaveText(/^1\s*متأخرة\s*أقدمها متأخرة يومين$/);
-  await expect(tiles(page).filter({ hasText: "قيد المراجعة" })).toHaveText(/^0\s*قيد المراجعة$/);
-  await expect(tiles(page).filter({ hasText: "مكتملة" })).toHaveText(/^0\s*مكتملة\s*0% من مهامي$/);
+  await expect(tiles(page).filter({ hasText: "مهام مفتوحة" })).toHaveText(/^مهام مفتوحة\s*2\s*من أصل 2$/);
+  await expect(tiles(page).filter({ hasText: "موعدها اليوم" })).toHaveText(/^موعدها اليوم\s*0\s*خلال 7 أيام: 1$/);
+  await expect(tiles(page).filter({ hasText: "متأخرة" })).toHaveText(/^متأخرة\s*1\s*أقدمها متأخرة يومين$/);
+  await expect(tiles(page).filter({ hasText: "قيد المراجعة" })).toHaveText(/^قيد المراجعة\s*0$/);
+  await expect(tiles(page).filter({ hasText: "مكتملة" })).toHaveText(/^مكتملة\s*0\s*0% من مهامي$/);
 
   // One pill per project with open tasks, with the count.
   const projects = page.getByRole("region", { name: "مهامي حسب المشروع" });
@@ -74,9 +74,9 @@ test("the summary speaks English, left to right, and fits the screen", async ({ 
   await page.goto("/my-tasks");
 
   await expect(tiles(page, "My summary")).toHaveCount(5);
-  await expect(tiles(page, "My summary").filter({ hasText: "Open tasks" })).toHaveText(/^2\s*Open tasks\s*of 2 tasks$/);
-  await expect(tiles(page, "My summary").filter({ hasText: "Due today" })).toHaveText(/^0\s*Due today\s*1 in the next 7 days$/);
-  await expect(tiles(page, "My summary").filter({ hasText: "Oldest" })).toHaveText(/^1\s*Late\s*Oldest: 2 days late$/);
+  await expect(tiles(page, "My summary").filter({ hasText: "Open tasks" })).toHaveText(/^Open tasks\s*2\s*of 2 tasks$/);
+  await expect(tiles(page, "My summary").filter({ hasText: "Due today" })).toHaveText(/^Due today\s*0\s*1 in the next 7 days$/);
+  await expect(tiles(page, "My summary").filter({ hasText: "Oldest" })).toHaveText(/^Late\s*1\s*Oldest: 2 days late$/);
   await expect(page.getByRole("region", { name: "My tasks by project" }).getByRole("link", { name: /Online booking platform.*open tasks:\s*2/ })).toBeVisible();
   await expect(page.getByRole("img", { name: "My tasks by status: New 1, In progress 1" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Done: 0 of 2 tasks (0%)" })).toBeVisible();

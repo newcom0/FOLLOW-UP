@@ -4,7 +4,6 @@ import {
   Eye,
   MessagesSquare,
   OctagonPause,
-  Orbit,
   Paperclip,
   Plus,
   Settings,
@@ -17,6 +16,7 @@ import {
   countTasks,
   EndProjectButton,
   OverwatchButton,
+  ProjectVideoButton,
   currentSprint,
   isClosed,
   PROJECT_STATE,
@@ -67,6 +67,7 @@ import { SprintBoard } from "../components/sprint-board";
 import { TaskForm } from "../components/task-form";
 import { inTrack, TrackChips, trackOfChip } from "../components/track-chips";
 import { Timeline } from "../components/timeline";
+import { TracksView } from "../components/tracks-view";
 import { useMoveTask } from "../hooks/use-move-task";
 import { canAddTasks } from "../rules";
 import type { Epic, Task } from "../types";
@@ -125,22 +126,22 @@ export function BoardPage({
   );
 }
 
-type View = "orbit" | "sprint" | "backlog" | "all" | "list" | "timeline";
-const VIEWS: View[] = ["orbit", "sprint", "backlog", "all", "list", "timeline"];
+type View = "tracks" | "orbit" | "sprint" | "backlog" | "all" | "list" | "timeline";
+const VIEWS: View[] = ["tracks", "orbit", "sprint", "backlog", "all", "list", "timeline"];
 
 /**
- * The view a person last picked, on this device: a project opens on it next time (the orbit until they pick another).
+ * The view a person last picked, on this device: a project opens on it next time (its tracks until they pick another).
  * "board" is the project's own board (the sprint board in a project with sprints, else all the tasks).
  */
 const LAST_VIEW = "p3.project-view";
-type LastView = "orbit" | "board" | "list" | "timeline";
+type LastView = "tracks" | "orbit" | "board" | "list" | "timeline";
 const viewListeners = new Set<() => void>();
 function readLastView(): LastView {
   try {
     const v = localStorage.getItem(LAST_VIEW);
-    return v === "board" || v === "list" || v === "timeline" ? v : "orbit";
+    return v === "orbit" || v === "board" || v === "list" || v === "timeline" ? v : "tracks";
   } catch {
-    return "orbit";
+    return "tracks";
   }
 }
 function useLastView(): [LastView, (v: View) => void] {
@@ -150,10 +151,10 @@ function useLastView(): [LastView, (v: View) => void] {
       return () => viewListeners.delete(cb);
     },
     readLastView,
-    () => "orbit" as const,
+    () => "tracks" as const,
   );
   const remember = (v: View) => {
-    const keep: LastView = v === "orbit" || v === "list" || v === "timeline" ? v : "board";
+    const keep: LastView = v === "tracks" || v === "orbit" || v === "list" || v === "timeline" ? v : "board";
     try {
       localStorage.setItem(LAST_VIEW, keep);
     } catch {
@@ -232,17 +233,18 @@ function Board({
     ? sprintNumbers(project, sprint, tasks)
     : undefined;
   // The view is kept in the address (?view=timeline), so a link can open the timeline directly.
-  // A project opens on its orbit (Yasser, 19 December 2026: "this as the new window of task management"), or on the
-  // view this person last picked.
+  // A project opens on its tracks (Yasser, 19 December 2026: "when I press a project I see the epics… if you enter the
+  // epic you will see the task and sub tasks"), or on the view this person last picked.
   const [lastView, rememberView] = useLastView();
   const [view, setView] = useQueryParam<View>(
     "view",
     lastView === "board" ? (project.uses_sprints ? "sprint" : "all") : lastView,
     VIEWS,
   );
-  const views: { key: View; ar: string; en: string }[] = project.uses_sprints
+  const all: { key: View; ar: string; en: string }[] = project.uses_sprints
     ? [
-        { key: "orbit", ar: "المدار", en: "Orbit" },
+        { key: "tracks", ar: "المحاور", en: "Tracks" },
+        { key: "orbit", ar: "الدوائر", en: "Circles" },
         { key: "sprint", ar: "لوحة الدورة", en: "Sprint board" },
         { key: "backlog", ar: "قائمة الانتظار", en: "Backlog" },
         { key: "all", ar: "كل المهام", en: "All tasks" },
@@ -250,12 +252,26 @@ function Board({
         { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
       ]
     : [
-        { key: "orbit", ar: "المدار", en: "Orbit" },
+        { key: "tracks", ar: "المحاور", en: "Tracks" },
+        { key: "orbit", ar: "الدوائر", en: "Circles" },
         { key: "all", ar: "لوحة المهام", en: "Task board" },
         { key: "list", ar: "قائمة", en: "List" },
         { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
       ];
+  // A server that doesn't keep tracks yet has no such view.
+  const views = epics ? all : all.filter((v) => v.key !== "tracks");
   const tab = views.some((v) => v.key === view) ? view : views[0].key;
+  // The task the circles open on, when it comes from its track.
+  const [start, setStart] = useState<Task>();
+  // The new-task window, with what was already said about the task.
+  const [inEpic, setInEpic] = useState<number>();
+  const add = (title = "", epicId = trackOfChip(track)) => {
+    setNewTitle(title);
+    setInEpic(epicId);
+    setAdding(true);
+  };
+  // What narrows the tasks (search, people, phases, tracks) is for the views that list all of them.
+  const narrows = tab !== "tracks" && tab !== "backlog";
   // The open tasks (not in a done status) next to "All tasks" (the client, 14 December 2026). From the same list as the
   // board, so it follows every change the board shows.
   const openCount = counts.total - counts.done;
@@ -270,18 +286,6 @@ function Board({
       {/* The project's header: its name large on the night, and its progress as an orbit beside it. */}
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-col gap-2">
-          {/* Back to the project's orbit view: its tracks, tasks and sub-tasks (Yasser, 19 December 2026). */}
-          <ButtonLink
-            href={`/?project=${project.id}`}
-            variant="secondary"
-            pill
-            size="sm"
-            className="mb-2 self-start"
-           
-          >
-            <Orbit size={15} aria-hidden="true" />
-            {tr("العرض المداري للمشروع", "The project's orbit view")}
-          </ButtonLink>
           <nav
             aria-label={tr("مسار الصفحة", "Breadcrumb")}
             className="gx-kicker"
@@ -488,6 +492,7 @@ function Board({
                     : undefined
                 }
                 onClick={() => {
+                  setStart(undefined);
                   setView(v.key);
                   rememberView(v.key);
                 }}
@@ -510,7 +515,7 @@ function Board({
               </button>
             ))}
           </div>
-          {project.phases.length > 0 && tab !== "backlog" && (
+          {project.phases.length > 0 && narrows && (
             <Select
               aria-label={tr("عرض مرحلة", "Show a phase")}
               value={phase}
@@ -538,6 +543,7 @@ function Board({
                 : undefined
             }
           />
+          <ProjectVideoButton key={project.video?.url ?? ""} project={project} />
           <OverwatchButton project={project} user={user} onDone={reload} />
           {/* The project's chat: its members, the CEO and M&E are in it (not the system admin). */}
           {user.role !== "admin" && featureOn(live, "chat", user.role) && (
@@ -585,10 +591,7 @@ function Board({
           {canAddTasks(user, project) && (
             <Button
               pill
-              onClick={() => {
-                setNewTitle("");
-                setAdding(true);
-              }}
+              onClick={() => add()}
             >
               <Plus size={16} aria-hidden="true" />
               {tr("مهمة جديدة", "New task")}
@@ -597,8 +600,8 @@ function Board({
         </div>
       </div>
 
-      {tab !== "backlog" && epics && <TrackChips epics={epics} tasks={tasks} value={track} onChange={setTrack} />}
-      {tab !== "backlog" && (
+      {narrows && epics && <TrackChips epics={epics} tasks={tasks} value={track} onChange={setTrack} />}
+      {narrows && (
         <BoardCommand
           q={q}
           onQ={setQ}
@@ -609,19 +612,14 @@ function Board({
           density={density}
           onDensity={setDensity}
           onAdd={
-            canAddTasks(user, project)
-              ? (title) => {
-                  setNewTitle(title);
-                  setAdding(true);
-                }
-              : undefined
+            canAddTasks(user, project) ? (title) => add(title) : undefined
           }
           shown={shown.length}
           total={tasks.length}
         />
       )}
 
-      {tab !== "backlog" && (
+      {narrows && (
         <FilterBar
           filter={filter}
           project={project}
@@ -638,8 +636,30 @@ function Board({
         aria-labelledby={`view-${tab}`}
         data-density={density}
       >
+        {tab === "tracks" && epics && (
+          <TracksView
+            project={project}
+            tasks={tasks}
+            users={users}
+            sprints={sprints}
+            epics={epics}
+            user={user}
+            today={today}
+            track={track}
+            onTrack={setTrack}
+            onAdd={(epicId) => add("", epicId)}
+            onMove={move}
+            onShowStatus={(t) => {
+              setStart(t);
+              setView("orbit");
+            }}
+            reload={reload}
+          />
+        )}
         {tab === "orbit" && (
           <TaskOrbit
+            key={start?.id ?? 0}
+            start={start}
             project={project}
             tasks={shown}
             allTasks={tasks}
@@ -649,12 +669,7 @@ function Board({
             group={group}
             onMove={move}
             onAdd={
-              canAddTasks(user, project)
-                ? (title) => {
-                    setNewTitle(title);
-                    setAdding(true);
-                  }
-                : undefined
+              canAddTasks(user, project) ? (title) => add(title) : undefined
             }
           />
         )}
@@ -736,7 +751,7 @@ function Board({
         sprints={sprints}
         title={newTitle}
         epics={epics ?? undefined}
-        epicId={trackOfChip(track)}
+        epicId={inEpic}
       />
     </div>
   );

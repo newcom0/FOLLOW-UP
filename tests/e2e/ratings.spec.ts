@@ -7,7 +7,7 @@ async function switchTo(page: Page, name: RegExp) {
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name }).click();
   await toThePage(page);
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached(); // (the planets: hidden while a page is open)
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached();
 }
 
 /** Fills the rating window: the factors (each with its stars), the reason, and private or not. */
@@ -58,7 +58,6 @@ test("the monitoring officer rates a team for another reason; the leader is told
 });
 
 test("the monitoring officer rates Sara from the performance page; Sara reads it on her page, not the private one", async ({ page }) => {
-  // The table with its Rate buttons is the phone's: on a computer the people are planets, rated from the Ratings page.
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
   await page.goto("/performance");

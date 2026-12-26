@@ -67,7 +67,7 @@ test("the monitoring officer sees who sent each request and where it is now", as
   await expect(sara).toHaveCount(0);
 
   // The whole row opens it: the steps with their times, and the request.
-  await ahmed.click({ position: { x: 5, y: 5 } });
+  await ahmed.click({ position: { x: 5, y: 30 } });
   const dialog = page.getByRole("dialog", { name: "شراء شاشة إضافية" });
   const steps = dialog.getByRole("list", { name: "مراحل الطلب" });
   await expect(steps.getByText("أُرسل إلى المدير التنفيذي")).toBeVisible();

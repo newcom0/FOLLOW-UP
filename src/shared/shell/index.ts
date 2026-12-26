@@ -1,4 +1,4 @@
-// The app's frame: the top bar, the account menu, the logo, and the CEO's banner.
+// The app's frame: the map or the dashboard, the account menu, the logo, and the CEO's banner.
 export { AppFrame, type NodesMapProps } from "./app-frame";
 export { AfterDesignChoice } from "./design-choice";
 export { MenuSwitch, type ProfileSlot } from "./account-menu";

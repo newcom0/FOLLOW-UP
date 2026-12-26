@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Camera, Object3D } from "three";
-import { warmUp } from "@/shared/ui/galaxy/warm-up";
+import { warmUp } from "@/features/auth/sky/warm-up";
 
 const scene = {} as Object3D;
 const camera = {} as Camera;

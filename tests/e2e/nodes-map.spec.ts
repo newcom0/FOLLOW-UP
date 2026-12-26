@@ -20,7 +20,7 @@ const hub = (page: Page) => page.locator('.nd-node[data-role="hub"] > .nd-circle
 async function signIn(page: Page, name: RegExp) {
   await page.goto("/login");
   await page.getByRole("button", { name }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-galaxy-map", "open", { timeout: 30_000 });
+  await expect(page.locator(".nd-map")).toBeVisible({ timeout: 30_000 });
   await arrived(page);
 }
 
@@ -341,7 +341,7 @@ test("on a phone a window can be let down, and the circles behind it can be pres
   await expect(list).toHaveAttribute("inert", "");
 });
 
-test("changing to another design shows the page of the address, and so does going back", async ({ page, isMobile }) => {
+test("changing to the dashboard shows the page of the address, and so does going back", async ({ page, isMobile }) => {
   test.skip(isMobile, "The same on a phone, from the account menu.");
   test.setTimeout(60_000);
   await signIn(page, /هدى ناصر/);
@@ -349,12 +349,13 @@ test("changing to another design shows the page of the address, and so does goin
   await press(page, "p1");
   await expect(page).toHaveURL(/\/projects\/1$/);
   await page.getByRole("button", { name: "التصميم" }).first().click();
-  await page.locator(".design-card").filter({ hasText: "لوحة" }).first().click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("لوحة التحكم", { timeout: 20_000 });
-  await page.goBack();
-  await expect(page).toHaveURL(/\/projects\/1$/);
+  await page.locator(".design-card").filter({ hasText: "لوحة تحكم" }).click();
+  // The same place, as a page.
   await expect(page.getByRole("heading", { level: 1 })).toContainText("منصة الحجز الإلكتروني", { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/projects\/1$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/localhost:\d+\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("المشاريع", { timeout: 20_000 });
 });
 
 /** Another person, on the same browser: what the first one did is there. */
@@ -363,7 +364,7 @@ async function asSomeoneElse(page: Page, name: RegExp) {
   await page.getByRole("button", { name: /^حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-galaxy-map", "open", { timeout: 30_000 });
+  await expect(page.locator(".nd-map")).toBeVisible({ timeout: 30_000 });
 }
 
 test("the archive's list is saved from a node beside the reports, and an Excel report is downloaded, not opened", async ({ page }) => {

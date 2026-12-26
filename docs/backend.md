@@ -2709,7 +2709,7 @@ API, the word you know from Jira) is one big area of a project's work. A task be
 (`src/features/tasks/mock.ts` is the reference); against a server without these endpoints it falls back to the old
 view (status groups, sub-task counts only), so nothing breaks before you add them.
 
-**Track** `Epic`: `{id, project_id, code ("TRK-n"), title, description, tone (0–5, its planet colour), owner_id?,
+**Track** `Epic`: `{id, project_id, code ("TRK-n"), title, description, tone (0–5, its circle's colour), owner_id?,
 start?, due?, created_by, created_at, updated_at}`.
 **Sub-task** `Subtask`: `{id, task_id, title, done, assignee_id?, position, created_by, created_at, done_by?, done_at?}`.
 **Task**: new optional `epic_id` (on `GET`, `POST /projects/:id/tasks`, and `PATCH /tasks/:id`, where `null` takes the
@@ -2751,7 +2751,7 @@ Rules (422 on the field named, like the other forms):
 ## 29. The project's short video (21 December 2026)
 
 Yasser: "a place for short videos in the project… a small planet… upload videos up to 60 seconds… one video for a
-project". Each project has at most **one** short video that shows the work. The front end shows it as a small planet
+project". Each project has at most **one** short video that shows the work. The front end shows it as a small circle
 beside the project in its sky (`features/projects/components/project-video.tsx`).
 
 **On the project.** `GET /projects/:id` (and the list, if cheap) carries `video`, or `null` when there is none:

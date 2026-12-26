@@ -65,8 +65,10 @@ export function AnnouncementsPage() {
                     <span className="flex flex-wrap items-center gap-2">
                       {a.important && (
                         <Pill tone="progress">
-                          <Pin size={12} aria-hidden="true" />
-                          {tr("مهم", "Important")}
+                          <span className="flex items-center gap-1">
+                            <Pin size={12} aria-hidden="true" />
+                            {tr("مهم", "Important")}
+                          </span>
                         </Pill>
                       )}
                       {!a.seen && <Pill tone="blocked">{tr("جديد", "New")}</Pill>}

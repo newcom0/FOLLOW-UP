@@ -4,9 +4,7 @@ import { signInAs } from "./helpers";
 // The client, 29 November 2026: "I want to press anything I see and it takes me where it needs."
 // Project 1 has 10 tasks: 2 late (TSK-097, TSK-109), 1 blocked (TSK-097); Sara has TSK-118 and TSK-109.
 
-test("a project card's '2 late' opens that project's late tasks, and the filter can be dropped", async ({ page, isMobile }) => {
-  // The project cards are the phone's: on a computer the projects are planets (task-orbit.spec.ts).
-  test.skip(!isMobile, "on a computer the projects are planets");
+test("a project card's '2 late' opens that project's late tasks, and the filter can be dropped", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.getByRole("link", { name: "2 متأخرة", exact: true }).first().click();
   await expect(page).toHaveURL(/\/projects\/1\?show=late$/);
@@ -33,7 +31,7 @@ test("on the board, the counts, the late tile and the team's faces each show the
   await page.getByRole("button", { name: /^متوقفة/ }).click(); // again: everything
   await expect(board.getByRole("link", { name: /TSK-109/ })).toBeVisible();
 
-  // The red banner became the "late" tile in the galaxy design (its line under the title says to start there).
+  // The "late" tile (the line under the title says to start there).
   await expect(page.getByText("ابدأ بالمتأخرة: 2 مهام فاتها موعدها.")).toBeVisible();
   await page.getByRole("button", { name: /^متأخرة 2/ }).click();
   await expect(page).toHaveURL(/show=late/);

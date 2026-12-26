@@ -27,6 +27,8 @@ export interface MapApi {
   room: () => { left: number; right: number } | null;
   /** Makes room for a form and draws an arm from that node to it. */
   tie: (key: string | undefined, to: Element | null) => void;
+  /** A window further along the path is open: the ones of the nodes before it wait unseen until it closes. */
+  behind?: boolean;
 }
 
 export const MapContext = createContext<MapApi | null>(null);
@@ -99,6 +101,7 @@ export function MapWindow({
   };
   const anchor = useMemo<DialogAnchor>(() => ({ el: () => box.current, over: true }), []);
 
+  if (map?.behind) return null;
   return (
     <section ref={box} role="dialog" aria-modal="false" aria-labelledby={id} tabIndex={-1} data-map-window={size} data-low={low || undefined} className={cn("nd-win", className)}>
       <header

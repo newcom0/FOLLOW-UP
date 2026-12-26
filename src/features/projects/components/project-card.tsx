@@ -5,14 +5,14 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn, daysBetween, today } from "@/shared/lib/utils";
 import { Avatar, Pill, PersonName, PriorityPill, ProgressBar } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
-import type { PressSpot, ProjectSummary } from "../types";
+import type { ProjectSummary } from "../types";
 import { TrialMark } from "./trial-mark";
 
 /**
  * One project in the list. The whole card opens the project (its name is the link, stretched over the card: click
  * anywhere); "2 late" and "1 blocked" open those tasks, and the manager's name opens their page, each above the cover.
  */
-export function ProjectCard({ project, pm, onOpen }: { project: ProjectSummary; pm?: User; /** Opens it on the page (its orbit) instead of going to it. */ onOpen?: (at: PressSpot) => void }) {
+export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: User }) {
   const { tr, lang, pct, day, num } = useFmt();
   const ratio = project.tasks_total ? project.tasks_done / project.tasks_total : 0;
   const state = PROJECT_STATE[project.state];
@@ -35,12 +35,6 @@ export function ProjectCard({ project, pm, onOpen }: { project: ProjectSummary; 
           <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base leading-snug font-semibold group-hover:text-accent-ink">
             <Link
               href={`/projects/${project.id}`}
-              onClick={(e) => {
-                if (!onOpen || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                const box = e.currentTarget.closest(".group")?.getBoundingClientRect();
-                onOpen(box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: e.clientX, y: e.clientY });
-              }}
               className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
             >
               {/* Screen readers hear the code with the name, as the card shows them. */}

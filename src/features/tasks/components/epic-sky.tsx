@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ProjectVideoMoon, type Project } from "@/features/projects";
+import type { Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
@@ -90,9 +90,6 @@ export function EpicSky({
             ))}
           </svg>
         )}
-
-        {/* The project's short video: a small planet beside the project (Yasser, 21 December 2026). */}
-        <ProjectVideoMoon project={project} className="ep-video" />
 
         {/* The project in the middle. */}
         <div className="ep-core" role="img" aria-label={tr(`${name}: أُنجز ${pct(all.ratio)}`, `${name}: ${pct(all.ratio)} done`)}>

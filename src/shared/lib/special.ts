@@ -2,7 +2,7 @@
 // more takes the membership"): an employee whose colleagues rate them 4 stars or more gets it;
 // everyone above an employee (team leader, department manager, monitoring officer, CEO, admin) has it already. Members
 // get a badge emoji next to their name in the chat, a profile banner of their own, who has seen their messages, and two
-// more themes. The server decides it and sends `special_member` with every person (docs/backend.md section 21.1).
+// more looks. The server decides it and sends `special_member` with every person (docs/backend.md section 21.1).
 import type { User } from "@/shared/api/types";
 
 /** The stars an employee needs (the average of their visible ratings), from at least this many ratings. */

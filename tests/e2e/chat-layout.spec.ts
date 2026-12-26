@@ -25,6 +25,6 @@ test("the chat fills the screen and the page never scrolls, even with a long lis
     return { bottom: b.bottom, top: b.top, inner: innerHeight, scrolls: scroller.scrollHeight > scroller.clientHeight };
   });
   expect(box.top).toBeGreaterThan(0);
-  expect(box.bottom).toBeLessThanOrEqual(box.inner);
+  expect(Math.round(box.bottom)).toBeLessThanOrEqual(box.inner); // (heights come with small fractions of a pixel)
   expect(box.scrolls).toBe(true);
 });

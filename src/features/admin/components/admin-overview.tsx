@@ -1,12 +1,11 @@
 import { History, Lock, Network, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { StatusTone } from "@/shared/api/types";
 import { roleName } from "@/shared/lib/site";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, ButtonLink, ErrorBox, LoadingBlock, MaybeLink, Pill, Skeleton, TONE_CLASS } from "@/shared/ui";
+import { Avatar, Button, ButtonLink, ErrorBox, LoadingBlock, MaybeLink, Pill, Skeleton } from "@/shared/ui";
 import { adminApi } from "../api";
 import { actionWords, kindWords, targetHref } from "../audit-words";
 import { isLocked } from "../rules";
@@ -71,13 +70,12 @@ export function AdminOverview({ me }: { me: number }) {
       tr("لا جديد هذا الأسبوع", "Nothing new this week")
     );
 
-  const stats: { key: string; href: string; label: string; icon: LucideIcon; tone: StatusTone; value: number; note: React.ReactNode; trend: number[]; trendLabel: string }[] = [
+  const stats: { key: string; href: string; label: string; icon: LucideIcon; value: number; note: React.ReactNode; trend: number[]; trendLabel: string }[] = [
     {
       key: "accounts",
       href: "/admin?tab=users",
       label: tr("الحسابات", "Accounts"),
       icon: Users,
-      tone: "todo",
       value: o.accounts.total,
       note: addedNote(o.accounts.added),
       trend: o.accounts.trend,
@@ -89,7 +87,6 @@ export function AdminOverview({ me }: { me: number }) {
       href: "/admin/security",
       label: tr("حسابات نشطة", "Active accounts"),
       icon: UserCheck,
-      tone: "done",
       value: o.active.total,
       note: tr(`موقوفة ${num(o.active.stopped)} · مقفلة ${num(o.active.locked)}`, `${o.active.stopped} stopped · ${o.active.locked} locked`),
       trend: o.active.trend,
@@ -101,7 +98,6 @@ export function AdminOverview({ me }: { me: number }) {
       href: "/admin/structure",
       label: tr("الفرق", "Teams"),
       icon: Network,
-      tone: "testing",
       value: o.teams.total,
       note: addedNote(o.teams.added),
       trend: o.teams.trend,
@@ -112,7 +108,6 @@ export function AdminOverview({ me }: { me: number }) {
       href: "/audit",
       label: tr("عمليات هذا الأسبوع", "Actions this week"),
       icon: History,
-      tone: "review",
       value: o.lines.week,
       // A percent only when last week had actions to compare with.
       note:
@@ -151,16 +146,16 @@ export function AdminOverview({ me }: { me: number }) {
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map((s) => (
             // The whole card opens its tab or page (the label is the link, stretched over the card).
-            <li key={s.key} className={cn("relative flex flex-col gap-1 rounded-2xl p-4 transition-transform hover:-translate-y-0.5", TONE_CLASS[s.tone].pill)}>
+            <li key={s.key} className="relative flex flex-col gap-1 rounded-[26px] border-2 border-line bg-card p-4 transition-colors hover:border-accent">
               <span className="flex items-center justify-between gap-2 text-[13px] font-medium">
-                <Link href={s.href} className="after:absolute after:inset-0 after:rounded-2xl hover:underline">
+                <Link href={s.href} className="after:absolute after:inset-0 after:rounded-[26px]">
                   {s.label}
                 </Link>
                 <s.icon size={18} aria-hidden="true" className="shrink-0" />
               </span>
               <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="text-3xl leading-tight font-semibold text-text">{num(s.value)}</span>
-                <span className="text-xs">{s.note}</span>
+                <span className="text-xs text-muted">{s.note}</span>
               </span>
               {/* At the bottom of the card, also when a neighbour's longer note makes the row taller. */}
               <div className="mt-auto pt-3">

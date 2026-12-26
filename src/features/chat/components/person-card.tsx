@@ -132,7 +132,7 @@ function PersonCard({
             )}
           </div>
           {special && (
-            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#e6c36a] to-[#b08a2e] px-2 py-0.5 text-[11px] font-bold text-[#2a1d00]">
+            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent">
               <Emoji emoji="💎" className="size-3" />
               {tr("عضو مميّز", "Special member")}
             </span>

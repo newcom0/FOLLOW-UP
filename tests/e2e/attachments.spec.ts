@@ -124,7 +124,7 @@ test("a comment can carry a picture: posted with no text, shown under the commen
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /أحمد كريم/ }).click();
   await toThePage(page);
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached(); // (the planets: hidden while a page is open)
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached();
   await page.goto("/projects/1");
   await page.getByRole("link", { name: /TSK-109/ }).click();
   await expect(page.getByRole("button", { name: "اعرض الصورة لقطة-الشاشة.png" })).toBeVisible();

@@ -19,11 +19,8 @@ test("the CEO sees every project; an employee only their own", async ({ page }) 
 
 test("a project's board: every status is a column, blocked tasks show why, late tasks are flagged", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
-  // Pressing a project opens its orbit on the projects page; "Full task system" opens its board.
   await page.getByRole("link", { name: /منصة الحجز الإلكتروني/ }).first().click();
-  await expect(page).toHaveURL(/\/\?project=1$/);
-  await page.getByRole("link", { name: "نظام المهام الكامل" }).click();
-  await expect(page).toHaveURL(/\/projects\/1\?view=sprint$/);
+  await expect(page).toHaveURL(/\/projects\/1$/);
 
   for (const name of ["جديدة", "قيد الانتظار", "قيد التنفيذ", "قيد المراجعة", "قيد الاختبار", "مكتملة", "متوقفة"]) {
     await expect(page.getByRole("region", { name: `عمود ${name}` })).toBeVisible();

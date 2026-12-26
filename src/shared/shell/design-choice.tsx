@@ -1,90 +1,65 @@
 import { Check, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId } from "react";
-import { navFor } from "@/shared/lib/access";
-import { RECOMMENDED, setDesign, useChosenDesign, type Design } from "@/shared/lib/design";
+import { useEffect } from "react";
+import { DESIGN_KEYS, RECOMMENDED, setDesign, useChosenDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
-import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
-import { cn } from "@/shared/lib/utils";
 import { Dialog } from "@/shared/ui";
 import { closeDesigns, DESIGNS, useDesignsAsked } from "./design-switch";
 
-/** The two looks of the galaxy design. */
-const GALAXY: Design[] = ["planets", "dashboard"];
-
 /**
- * Which design to use, each drawn small with what it is: Nodes, the one we suggest, and beside it the galaxy's two looks. It opens by itself the first time
- * someone signs in, once, with a note saying where to change it later (Yasser, 22 December 2026), after the welcome
- * splash (`ready`); and whenever they press "Design" in the top bar or the account menu (23 December). Closing the first
- * one without choosing keeps the dashboard, and it is not asked again.
+ * Which design to use, each drawn small with what it is: the map, the one we suggest, and the dashboard. It opens by
+ * itself the first time someone signs in, once, with a note saying where to change it later (Yasser, 22 December 2026),
+ * after the welcome (`ready`); and whenever they press "Design" in the top bar or the account menu (23 December).
+ * Closing the first one without choosing keeps the one we suggest, and it is not asked again.
  */
-export function DesignChoice({ ready }: { ready: boolean }) {
+export function DesignChoice({ ready, home }: { ready: boolean; /** The dashboard's first page for this person. */ home: string }) {
   const { tr } = useFmt();
   const user = useUser();
   const router = useRouter();
-  const live = useSiteLive();
   const chosen = useChosenDesign();
   const asked = useDesignsAsked();
-  const galaxy = useId();
   const first = chosen === null;
   const open = ready && (first || asked);
-  // Changing to "Dashboard" also opens the dashboard page (22 December); someone without that page stays on theirs.
-  const home = !first && !hiddenNavKeys(live, user).includes("dashboard") ? navFor(user.role).find((n) => n.key === "dashboard")?.href : undefined;
   // Downloaded before the press, so it opens at once.
   useEffect(() => {
-    if (open && home) router.prefetch(home);
+    if (open) router.prefetch(home);
   }, [open, home, router]);
   // Signed out with it open: the next person doesn't find it open.
   useEffect(() => closeDesigns, []);
   const pick = (d: Design) => {
     closeDesigns();
     if (d === chosen) return;
-    const from = chosen;
-    if (d === "dashboard" && home) {
-      // From Nodes only the address: the frame then asks for the page of whatever address it is (app-frame.tsx).
-      if (from === "nodes") window.history.pushState(null, "", home);
-      else router.push(home);
-    }
+    // Changing to the dashboard from the map's home opens its first page (22 December); from anywhere else, the same
+    // place. Only the address changes here: the frame asks for its page (app-frame.tsx).
+    if (d === "dashboard" && location.pathname === "/" && !new URLSearchParams(location.search).has("show")) window.history.pushState(null, "", home);
     setDesign(user.id, d);
   };
-  const card = (key: Design, big = false) => {
-    const { ar, en, aboutAr, aboutEn } = DESIGNS[key];
-    return (
-      <button key={key} type="button" aria-pressed={first ? undefined : key === chosen} onClick={() => pick(key)} className={cn("design-card", big && "is-big")}>
-        {key === "planets" ? <PlanetsPicture /> : key === "nodes" ? <NodesPicture /> : <DashboardPicture />}
-        <span className="flex min-w-0 flex-col gap-1 px-1 pb-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn("font-semibold", big && "text-lg")}>{tr(ar, en)}</span>
-            {key === RECOMMENDED && <span className="design-best">{tr("نوصي به", "Recommended")}</span>}
-            {key === chosen && (
-              <span className="ms-auto flex items-center gap-1 text-xs text-muted">
-                <Check size={14} aria-hidden="true" />
-                {tr("تستعمله الآن", "In use")}
-              </span>
-            )}
-          </span>
-          <span className={cn("leading-relaxed text-muted", big ? "text-sm" : "text-[13px]")}>{tr(aboutAr, aboutEn)}</span>
-        </span>
-      </button>
-    );
-  };
   return (
-    <Dialog open={open} onClose={() => (first ? pick("dashboard") : closeDesigns())} title={tr("كيف تحب أن ترى المنصة؟", "How would you like to see the platform?")} className="max-w-5xl">
+    <Dialog open={open} onClose={() => (first ? pick(RECOMMENDED) : closeDesigns())} title={tr("كيف تحب أن ترى المنصة؟", "How would you like to see the platform?")} className="max-w-4xl">
       <div className="flex flex-col gap-4">
         <div className="design-choices">
-          {card(RECOMMENDED, true)}
-          {/* The galaxy: one design with two looks (Yasser, 23 December 2026: "the planets and the dashboard in one
-              category… Nodes is a whole different design"). */}
-          <section aria-labelledby={galaxy} className="design-group">
-            <div className="px-1">
-              <h3 id={galaxy} className="text-lg font-semibold">
-                {tr("المجرة", "Galaxy")}
-              </h3>
-              <p className="text-sm leading-relaxed text-muted">{tr("تصميم داكن بصفحات كاملة، وله شكلان:", "A dark design with full pages, in two looks:")}</p>
-            </div>
-            <div className="design-pair">{GALAXY.map((key) => card(key))}</div>
-          </section>
+          {DESIGN_KEYS.map((key) => {
+            const { ar, en, aboutAr, aboutEn } = DESIGNS[key];
+            return (
+              <button key={key} type="button" aria-pressed={first ? undefined : key === chosen} onClick={() => pick(key)} className="design-card">
+                {key === "nodes" ? <MapPicture /> : <DashboardPicture />}
+                <span className="flex min-w-0 flex-col gap-1 px-1 pb-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-lg font-semibold">{tr(ar, en)}</span>
+                    {key === RECOMMENDED && <span className="design-best">{tr("نوصي به", "Recommended")}</span>}
+                    {key === chosen && (
+                      <span className="ms-auto flex items-center gap-1 text-xs text-muted">
+                        <Check size={14} aria-hidden="true" />
+                        {tr("تستعمله الآن", "In use")}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-sm leading-relaxed text-muted">{tr(aboutAr, aboutEn)}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
         {first && (
           <p className="flex items-start gap-2.5 text-[13px] leading-relaxed text-muted">
@@ -102,32 +77,10 @@ export function AfterDesignChoice({ children }: { children: React.ReactNode }) {
   return useChosenDesign() === null ? null : children;
 }
 
-/** A page beside its planet, small planets round it. */
-function PlanetsPicture() {
-  return (
-    <svg viewBox="0 0 240 132" aria-hidden="true" className="design-picture">
-      <g className="dp-line">
-        <ellipse cx="120" cy="66" rx="92" ry="42" />
-        <path d="M120 66 38 48M120 66 78 103M120 66 172 101M120 66 205 50M120 66 122 24" />
-      </g>
-      {[
-        [38, 48, 9, 1],
-        [78, 103, 11, 2],
-        [172, 101, 8, 3],
-        [205, 50, 11, 4],
-        [122, 24, 7, 5],
-      ].map(([x, y, r, tone]) => (
-        <circle key={tone} cx={x} cy={y} r={r} style={{ fill: `var(--gx-planet-${tone})` }} />
-      ))}
-      <circle cx="120" cy="66" r="19" className="dp-sun" />
-    </svg>
-  );
-}
-
-/** The big circle, one of its nodes with nodes of its own, and the small window beside one (Nodes' own colours). */
+/** The big circle, one of its nodes with nodes of its own, and the small window beside one. */
 const NODE_ARMS: [number, number, number][] = [[30, 40, 5.4], [26, 74, 4.4], [47, 104, 5.4], [80, 116, 4.4], [55, 21, 4.4], [86, 17, 5]];
 const NODE_GROWN: [number, number, number][] = [[121, 28, 4.6], [149, 21, 5.4], [172, 43, 6.2], [124, 86, 5], [148, 96, 4.4]];
-function NodesPicture() {
+function MapPicture() {
   const arms = (x: number, y: number, to: [number, number, number][]) =>
     to.map(([a, b, r]) => (
       <g key={`${a}-${b}`}>
@@ -136,14 +89,14 @@ function NodesPicture() {
       </g>
     ));
   return (
-    <svg viewBox="0 0 240 132" aria-hidden="true" className="design-picture" style={{ background: "#f5f5f5" }} fill="#211d1e" stroke="#211d1e">
+    <svg viewBox="0 0 240 132" aria-hidden="true" className="design-picture" fill="currentColor" stroke="currentColor">
       {arms(66, 66, NODE_ARMS)}
       <line x1="66" y1="66" x2="142" y2="60" strokeWidth="2.4" />
       {arms(142, 60, NODE_GROWN)}
       <circle cx="66" cy="66" r="16" stroke="none" />
       <circle cx="142" cy="60" r="11" stroke="none" />
       <line x1="172" y1="43" x2="188" y2="47" strokeWidth="1.7" />
-      <rect x="186" y="26" width="46" height="60" rx="6" fill="#ffffff" strokeWidth="1.3" />
+      <rect x="186" y="26" width="46" height="60" rx="6" className="dp-sheet" strokeWidth="1.3" />
       <rect x="192" y="33" width="24" height="4" rx="2" stroke="none" />
       {[43, 50, 57].map((y) => (
         <rect key={y} x="192" y={y} width={y === 57 ? 20 : 34} height="3" rx="1.5" stroke="none" opacity="0.28" />
@@ -153,29 +106,29 @@ function NodesPicture() {
   );
 }
 
-/** The menu at the side, numbers on top and a list under them. */
+/** The menu's nodes on one line, the open one tied to its page: a sheet with numbers in circles and a list. */
 function DashboardPicture() {
   return (
-    <svg viewBox="0 0 240 132" aria-hidden="true" className="design-picture rtl:-scale-x-100">
-      <rect x="10" y="10" width="44" height="112" rx="7" className="dp-card" />
-      {[24, 42, 60, 78].map((y, i) => (
+    <svg viewBox="0 0 240 132" aria-hidden="true" className="design-picture rtl:-scale-x-100" fill="currentColor" stroke="currentColor">
+      <line x1="22" y1="16" x2="22" y2="112" strokeWidth="1.7" />
+      {[16, 36, 80, 96, 112].map((y) => (
         <g key={y}>
-          <circle cx="21" cy={y} r="4" className={i === 1 ? "dp-on" : "dp-ink"} />
-          <rect x="29" y={y - 2} width="18" height="4" rx="2" className={i === 1 ? "dp-on" : "dp-ink"} />
+          <circle cx="22" cy={y} r={y === 16 ? 7 : 5} stroke="none" />
+          {y > 16 && <rect x="31" y={y - 2} width={y % 3 ? 17 : 22} height="4" rx="2" stroke="none" opacity="0.28" />}
         </g>
       ))}
-      {[64, 120, 176].map((x) => (
-        <g key={x}>
-          <rect x={x} y="10" width="50" height="34" rx="7" className="dp-card" />
-          <rect x={x + 8} y="19" width="20" height="8" rx="3" className="dp-on" />
-          <rect x={x + 8} y="32" width="30" height="4" rx="2" className="dp-ink" />
-        </g>
+      <rect x="14" y="50" width="38" height="16" rx="8" stroke="none" />
+      <line x1="50" y1="58" x2="66" y2="58" strokeWidth="1.7" />
+      <rect x="66" y="12" width="164" height="108" rx="10" className="dp-sheet" strokeWidth="1.3" />
+      <line x1="92" y1="41" x2="204" y2="41" strokeWidth="1.7" />
+      {[92, 129, 167, 204].map((x) => (
+        <circle key={x} cx={x} cy="41" r="12" stroke="none" />
       ))}
-      <rect x="64" y="52" width="162" height="70" rx="7" className="dp-card" />
-      {[66, 82, 98].map((y, i) => (
-        <g key={y}>
-          <rect x="76" y={y} width={[70, 54, 62][i]} height="5" rx="2.5" className="dp-ink" />
-          <rect x="182" y={y} width="32" height="5" rx="2.5" className={i === 0 ? "dp-on" : "dp-ink"} />
+      {[70, 84, 98].map((y, i) => (
+        <g key={y} stroke="none">
+          <circle cx="82" cy={y + 2} r="3" />
+          <rect x="91" y={y} width={[74, 58, 66][i]} height="4" rx="2" opacity="0.28" />
+          <rect x="192" y={y} width="24" height="4" rx="2" opacity={i ? 0.28 : 1} />
         </g>
       ))}
     </svg>

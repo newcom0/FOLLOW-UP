@@ -349,7 +349,7 @@ export class MapEngine {
     if (this.inkedAt && now - this.inkedAt < 300) return;
     this.inkedAt = now;
     const css = getComputedStyle(this.box);
-    this.ink = css.getPropertyValue("--text").trim() || this.ink;
+    this.ink = css.getPropertyValue("--nd-ink").trim() || this.ink;
     this.soft = css.getPropertyValue("--nd-soft").trim() || this.soft;
   }
 

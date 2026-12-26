@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, Bug, Check, CircleCheck, CircleDot, Clock, Eye, FolderKanban, Inbox, Minus, Plus, Sparkles, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bug, Check, CircleCheck, CircleDot, Clock, Eye, FolderKanban, Inbox, Minus, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { Announcement } from "@/features/announcements";
@@ -14,12 +14,10 @@ import type { Overview } from "../types";
 
 /**
  * The CEO's dashboard (Yasser, 19 December 2026: a fintech landing page from Dribbble, "as the CEO's new dashboard,
- * made to suit our site"). The reference's parts, each holding the company's own numbers:
- * the hero with its glowing orb (the overall progress) and its row of names (the teams); four glass cards (the
- * numbers that matter today); a heading with ticks beside a framed chart (the projects against their plan, the
- * sprints); four steps (where the work is); the questions that open (the projects that need a decision); three plans
- * with the middle one raised (the teams); the big quote (the latest announcement) and the small ones (the staff);
- * and the closing light. Nothing here is invented: a part with no data says so.
+ * made to suit our site"; since 26 December it is drawn as nodes). Top to bottom: the greeting with the overall
+ * progress as one big node, and the teams; four nodes on a line (the numbers that matter today); the projects against
+ * their plan beside the framed chart; four nodes in order (where the work is); the projects that need a decision; the
+ * teams; the latest announcement; the staff. Nothing here is invented: a part with no data says so.
  */
 export function CeoBoard({
   viewer,
@@ -47,13 +45,12 @@ export function CeoBoard({
   const flow = workFlow(o);
 
   return (
-    <div className="cb flex flex-col gap-24 pb-10">
+    <div className="cb flex flex-col gap-20 pb-10">
       {/* ── The hero ── */}
       <section aria-labelledby="dashboard-title" className="cb-hero relative isolate flex flex-col gap-10">
         <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex flex-col items-start gap-5">
             <h1 id="dashboard-title" className="cb-pill">
-              <Sparkles size={13} aria-hidden="true" />
               {tr("لوحة التحكم · المدير التنفيذي", "Dashboard · CEO")}
             </h1>
             <p className="cb-display">
@@ -89,7 +86,6 @@ export function CeoBoard({
         {/* The reference's "trusted by" row: the teams that carry the work, each opening its page. */}
         {o.teams.length > 0 && (
           <div className="relative flex flex-col items-center gap-4">
-            <span aria-hidden="true" className="cb-wave" />
             <p className="text-xs text-muted">{tr("الفرق التي تعمل معك", "The teams working with you")}</p>
             <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
               {o.teams.map((team) => (
@@ -108,7 +104,7 @@ export function CeoBoard({
       {/* ── Four glass cards: what matters today ── */}
       <section aria-labelledby="cb-today" className="flex flex-col gap-10">
         <Opener id="cb-today" pill={tr("اليوم", "Today")} title={tr("أهم ما في الشركة الآن", "What matters in the company now")} line={tr("أربعة أرقام، وكل واحد يفتح ما وراءه.", "Four numbers, each opening what is behind it.")} />
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="bd-cards">
           <Feature
             href="/?show=active"
             Icon={FolderKanban}
@@ -147,7 +143,6 @@ export function CeoBoard({
       <section aria-labelledby="cb-plan" className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="flex flex-col items-start gap-5">
           <span className="cb-pill">
-            <Sparkles size={13} aria-hidden="true" />
             {tr("المشاريع", "Projects")}
           </span>
           <h2 id="cb-plan" className="cb-title text-start">
@@ -168,24 +163,20 @@ export function CeoBoard({
       {/* ── Four steps: where the work is ── */}
       <section aria-labelledby="cb-flow" className="flex flex-col gap-12">
         <Opener id="cb-flow" pill={tr("سير العمل", "The flow")} title={tr("أين العمل الآن", "Where the work is now")} line={tr("مهام كل الموظفين، من فتحها إلى إنجازها.", "Everyone's tasks, from open to done.")} />
-        <ol className="grid gap-x-4 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
+        <ol className="bd-cards cb-steps">
           {[
             { Icon: CircleDot, value: flow.open, title: tr("مفتوحة", "Open"), note: tr(`منها متأخرة ${num(flow.late)}`, `${flow.late} of them late`) },
             { Icon: Eye, value: flow.review, title: tr("قيد المراجعة", "In review"), note: tr("تنتظر من يراجعها.", "Waiting for a reviewer.") },
             { Icon: AlertTriangle, value: flow.blocked, title: tr("متوقفة", "Blocked"), note: tr("تحتاج من يزيل ما يوقفها.", "Need what stops them removed.") },
             { Icon: CircleCheck, value: flow.done, title: tr("منجزة", "Done"), note: tr("أُنجزت في المشاريع التي تراها.", "Done in the projects you see.") },
           ].map((s, i) => (
-            <li key={i} className={cn("cb-step", i % 2 === 1 && "xl:mt-8")}>
-              <Link href="/reports?tab=people" className="cb-step-card">
-                <span aria-hidden="true" className="cb-step-icon">
-                  <s.Icon size={17} />
+            <li key={i}>
+              <Link href="/reports?tab=people" className="bd-card">
+                <span className="bd-card-kicker">
+                  <s.Icon size={13} aria-hidden="true" /> {s.title}
                 </span>
-                <span className="text-3xl font-semibold tabular-nums">{num(s.value)}</span>
-                <span className="font-semibold">{s.title}</span>
-                <span className="text-xs leading-relaxed text-muted">{s.note}</span>
-                <span aria-hidden="true" className="cb-step-num">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
+                <span className="bd-card-value num">{num(s.value)}</span>
+                <span className="bd-card-note">{s.note}</span>
               </Link>
             </li>
           ))}
@@ -205,7 +196,6 @@ export function CeoBoard({
       {/* ── The closing light ── */}
       <section aria-labelledby="cb-close" className="cb-close relative isolate flex flex-col items-center gap-5 overflow-hidden px-6 pt-14 pb-24 text-center">
         <span className="cb-pill">
-          <Sparkles size={13} aria-hidden="true" />
           {tr("حتى اليوم", "So far")}
         </span>
         <h2 id="cb-close" className="cb-title">
@@ -217,7 +207,6 @@ export function CeoBoard({
         <Link href="/performance" className="cb-btn cb-btn-solid">
           {tr("افتح الأداء", "Open performance")}
         </Link>
-        <span aria-hidden="true" className="cb-burst" />
       </section>
 
       <p className="text-xs text-faint">
@@ -237,7 +226,6 @@ function Opener({ id, pill, title, line }: { id: string; pill: string; title: st
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <span className="cb-pill">
-        <Sparkles size={13} aria-hidden="true" />
         {pill}
       </span>
       <h2 id={id} className="cb-title">
@@ -248,61 +236,33 @@ function Opener({ id, pill, title, line }: { id: string; pill: string; title: st
   );
 }
 
-/**
- * The glowing orb: rings of light turning slowly round a core, the overall progress in its middle and as an arc
- * round it. Drawn in SVG and CSS (no picture); the rings stand still with "reduce motion".
- */
+/** The overall progress as one big node: the number in it, the share done as the line round it. */
 function Orb({ value, label }: { value: number; label: string }) {
   const { pct } = useFmt();
-  const r = 46;
-  const around = 2 * Math.PI * r;
   return (
     <div role="img" aria-label={`${label}: ${pct(value)}`} className="cb-orb mx-auto">
-      <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
-        <defs>
-          <linearGradient id="cb-ring" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--brand-a)" />
-            <stop offset="55%" stopColor="var(--accent)" />
-            <stop offset="100%" stopColor="var(--brand-c)" />
-          </linearGradient>
-        </defs>
-        <g className="cb-rings">
-          {[0, 36, 72, 108, 144].map((a, i) => (
-            <ellipse key={a} cx="50" cy="50" rx="36" ry={12 + i * 5} transform={`rotate(${a} 50 50)`} fill="none" stroke="url(#cb-ring)" strokeWidth={i % 2 ? 0.5 : 0.9} opacity={0.35 + i * 0.1} />
-          ))}
-        </g>
-        <g className="cb-rings cb-rings-back">
-          {[18, 90, 162].map((a) => (
-            <ellipse key={a} cx="50" cy="50" rx="40" ry="20" transform={`rotate(${a} 50 50)`} fill="none" stroke="url(#cb-ring)" strokeWidth="0.4" opacity="0.4" />
-          ))}
-        </g>
-        <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1.2" />
-        <circle cx="50" cy="50" r={r} fill="none" stroke="url(#cb-ring)" strokeWidth="1.6" strokeLinecap="round" strokeDasharray={`${around * Math.min(1, value)} ${around}`} transform="rotate(-90 50 50)" />
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="48" />
+        <circle cx="50" cy="50" r="48" pathLength="1" strokeDasharray={`${Math.min(1, value)} 1`} />
       </svg>
-      <span className="relative flex flex-col items-center">
-        <span className="text-4xl font-semibold tabular-nums">{pct(value)}</span>
-        <span className="text-xs text-muted">{label}</span>
+      <span className="cb-orb-core">
+        <span className="text-5xl font-semibold tabular-nums">{pct(value)}</span>
+        <span className="text-sm">{label}</span>
       </span>
     </div>
   );
 }
 
-/** One glass card: a glowing icon, the number, what it is, and the way in. The whole card opens it. */
+/** One number that matters today, as a node; pressing it opens what is behind it. */
 function Feature({ href, Icon, value, title, note, alert }: { href: string; Icon: typeof Bug; value: string; title: string; note: string; alert?: boolean }) {
-  const { tr } = useFmt();
   return (
     <li>
-      <Link href={href} className="cb-card group flex h-full flex-col items-center gap-3 px-5 pt-7 pb-5 text-center">
-        <span aria-hidden="true" className={cn("cb-icon", alert && "cb-icon-alert")}>
-          <Icon size={18} />
+      <Link href={href} className={cn("bd-card", alert && "is-bad")}>
+        <span className="bd-card-kicker">
+          <Icon size={13} aria-hidden="true" /> {title}
         </span>
-        <span className={cn("text-3xl font-semibold tabular-nums", alert && "text-danger")}>{value}</span>
-        <span className="font-semibold">{title}</span>
-        <span className="text-xs leading-relaxed text-muted">{note}</span>
-        <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-xs font-medium text-text/80 group-hover:text-text">
-          {tr("افتح", "Open")}
-          <ArrowLeft size={13} aria-hidden="true" className="transition-transform group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5" />
-        </span>
+        <span className="bd-card-value num">{value}</span>
+        <span className="bd-card-note">{note}</span>
       </Link>
     </li>
   );

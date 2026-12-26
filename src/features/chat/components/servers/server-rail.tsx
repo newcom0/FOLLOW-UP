@@ -108,7 +108,7 @@ export function ServerRail({
             onClick={onAdd}
             aria-label={tr("أضف خادماً", "Add a Server")}
             {...tipProps(tr("أضف خادماً", "Add a Server"))}
-            className="flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-white"
+            className="flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-on-accent"
           >
             <Plus size={22} aria-hidden="true" />
           </button>
@@ -121,7 +121,7 @@ export function ServerRail({
             onClick={onNewBroadcast}
             aria-label={tr("قناة بث جديدة", "New broadcast channel")}
             {...tipProps(tr("قناة بث جديدة", "New broadcast channel"))}
-            className="relative flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-white"
+            className="relative flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-on-accent"
           >
             <Megaphone size={21} aria-hidden="true" />
             <Plus size={11} strokeWidth={3} aria-hidden="true" className="absolute end-2.5 top-2.5" />
@@ -134,7 +134,7 @@ export function ServerRail({
           onClick={onExplore}
           aria-label={tr("استكشف الخوادم", "Explore servers")}
           {...tipProps(tr("استكشف الخوادم", "Explore servers"))}
-          className="flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-white"
+          className="flex size-12 items-center justify-center rounded-3xl bg-card text-success transition-[border-radius,background-color,color] duration-200 hover:rounded-2xl hover:bg-success hover:text-on-accent"
         >
           <Compass size={22} aria-hidden="true" />
         </button>

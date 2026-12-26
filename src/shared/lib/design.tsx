@@ -1,21 +1,19 @@
-// The three designs of the signed-in site (Yasser, 22 December 2026: "I want a button to use the old one (planets) or this
-// new (dashboard)"). "dashboard": the side menu and clear pages. "planets": every page beside its own planet, what is
-// inside it round it as small planets. "nodes" (23 December 2026: "I want it separate, like we have planets and
-// dashboard… very dynamic circles in a whitish space, all circles", then dribbble.com/shots/2234864: "make it like this
-// and rename it to Nodes"): black circles that shoot out of a big one on a light page, and since 23 December 2026 a
-// whole different design: one map with no pages (features/nodes-map, shared/shell/nodes-frame.tsx, app/nodes.css). The
-// rules and data are the same in all three; the dashboard and the planets differ in the frame and in the way about a dozen
-// pages show their lists (each feature's planets/ folder), and the styles in app/planets.css.
+// The two forms of the signed-in site, both in the Nodes look (white, black, circles). "nodes": one map with no pages
+// (features/nodes-map, shared/shell/nodes-frame.tsx). "dashboard" (26 December 2026: "delete these designs… the node will
+// have a separate design we can choose and it's a dashboard"): a menu at the side and full pages, each page a white sheet
+// tied to its node in the menu (shared/shell/dashboard-frame.tsx). The rules, the data and the colours are the same; the
+// styles are in app/nodes.css (both) and app/nodes-dashboard.css. The galaxy's two looks (planets, the dark dashboard)
+// were deleted that day; they are kept on the branch design/galaxy-saved.
 // Saved in this browser for each person, so two people on one computer each keep their own. A person who has not chosen
-// yet is asked once after signing in (shared/shell/design-choice.tsx) and sees the dashboard until then.
-import { type ComponentType, lazy, Suspense, useLayoutEffect, useSyncExternalStore } from "react";
+// yet is asked once after signing in (shared/shell/design-choice.tsx) and sees the map until then.
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { DESIGN_KEY } from "./boot";
 import { useSession } from "./session";
-import { wearNight } from "./theme";
+import { wearLook } from "./look";
 
-export type Design = "dashboard" | "planets" | "nodes";
-export const DESIGN_KEYS: readonly Design[] = ["nodes", "planets", "dashboard"];
-/** The one we suggest: first in the list, with a mark (Yasser, 23 December 2026). */
+export type Design = "nodes" | "dashboard";
+export const DESIGN_KEYS: readonly Design[] = ["nodes", "dashboard"];
+/** The one we suggest: first in the list, with a mark (Yasser, 23 December 2026), and the one drawn until they choose. */
 export const RECOMMENDED: Design = "nodes";
 
 const listeners = new Set<() => void>();
@@ -66,42 +64,21 @@ export function useChosenDesign(): Design | null {
   );
 }
 
-/** The design to draw: the person's choice, else the dashboard. */
+/** The design to draw: the person's choice, else the one we suggest. */
 export function useDesign(): Design {
-  return useChosenDesign() ?? "dashboard";
+  return useChosenDesign() ?? RECOMMENDED;
 }
 
 /** Keeps <html data-design> on the design being drawn (the start-up script sets it first, shared/lib/boot.ts). */
 export function useDesignOnPage(design: Design) {
   useLayoutEffect(() => {
     const root = document.documentElement;
-    if (design === "dashboard") root.removeAttribute("data-design");
-    else root.setAttribute("data-design", design);
-    // Nodes is a light page with colours of its own; the other two are the night and the person's theme.
-    wearNight(design !== "nodes");
+    root.setAttribute("data-design", design);
+    // The signed-in site wears the person's look; the sign-in page is the night.
+    wearLook(true);
     return () => {
       root.removeAttribute("data-design");
-      wearNight(true);
+      wearLook(false);
     };
   }, [design]);
-}
-
-/**
- * A page with a version for each design. The planets one is downloaded only by people who use it. Nodes has no pages: where
- * one of its nodes opens a whole page in its window, it is the dashboard's version.
- */
-export function byDesign<P extends object>(
-  Dashboard: ComponentType<P>,
-  planets: () => Promise<ComponentType<NoInfer<P>>>,
-): ComponentType<P> {
-  const Planets = lazy(async () => ({ default: (await planets()) as ComponentType<object> })) as unknown as ComponentType<P>;
-  return function PageByDesign(props: P) {
-    return useDesign() === "planets" ? (
-      <Suspense>
-        <Planets {...props} />
-      </Suspense>
-    ) : (
-      <Dashboard {...props} />
-    );
-  };
 }

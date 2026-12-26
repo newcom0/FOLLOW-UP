@@ -1,5 +1,5 @@
-// The tracks (محاور, the epics) of a project: what each one holds, how far along it is, and where its planets and
-// moons sit on the galaxy (components/epic-sky.tsx, epic-stage.tsx). Plain functions, so they can be tested without a
+// The tracks (محاور, the epics) of a project: what each one holds, how far along it is, and where its circles
+// stand in the view (components/epic-sky.tsx, epic-stage.tsx). Plain functions, so they can be tested without a
 // browser.
 import type { Epic, Subtask, Task } from "./types";
 
@@ -7,7 +7,7 @@ import type { Epic, Subtask, Task } from "./types";
 export const EPIC_PAGE = 8;
 export const EPIC_TASK_PAGE = 8;
 
-/** The key of the tasks in no track (their own dim planet). */
+/** The key of the tasks in no track (their own dim circle). */
 export const NO_EPIC = 0;
 
 export interface EpicStats {
@@ -76,17 +76,14 @@ export function ringSpots(n: number, rx: number, ry: number, startDeg = -90): Sp
   });
 }
 
-/** A planet's size in px from how many tasks it holds: from `min` (none) up to `max` (12 or more). */
+/** A circle's size in px from how many tasks it holds: from `min` (none) up to `max` (12 or more). */
 export function planetSize(tasks: number, min = 58, max = 92) {
   return Math.round(min + (max - min) * Math.min(1, tasks / 12));
 }
 
-/**
- * A track's colour: six fixed hues, clearly apart in every theme (the themes' own planet colours are close to each
- * other in some of them, so tracks could not be told apart). Blue, rose, green, gold, violet, sky.
- */
-export const EPIC_COLORS = ["#6f9bff", "#f26d9b", "#46d39a", "#f4c152", "#a98bff", "#4fcfee"] as const;
-export const epicColor = (tone: number) => EPIC_COLORS[((tone % 6) + 6) % 6];
+/** A track's shade: six steps of the look's one ink, from full to light, all at least 3:1 on the page. */
+export const EPIC_SHADES = [100, 86, 76, 68, 61, 55] as const;
+export const epicColor = (tone: number) => `color-mix(in srgb, var(--accent) ${EPIC_SHADES[((tone % 6) + 6) % 6]}%, var(--card))`;
 
 /** The SVG arc that draws a share (0–1) of a circle of radius `r` round (`c`, `c`), from the top, clockwise. */
 export function ratioArc(c: number, r: number, ratio: number): string {

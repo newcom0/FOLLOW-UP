@@ -108,7 +108,7 @@ test("a picture one person sets is what everyone else sees: the dashboard, the b
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
   await toThePage(page);
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached(); // (the planets: hidden while a page is open)
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached();
   await page.goto("/dashboard");
   const staff = page.getByRole("region", { name: "ملخص الموظفين" });
   await expect(staff.getByRole("listitem").filter({ hasText: "سارة علي" }).locator("img")).toHaveAttribute("src", /^data:image\//);

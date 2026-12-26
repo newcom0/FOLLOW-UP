@@ -19,10 +19,9 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "any",
-    // The galaxy's night while the app opens and on the window's top bar, so nothing changes colour once the page is
-    // there (the site is always night since 19 December 2026; theme-color in app/layout.tsx is the same).
-    background_color: "#05081a",
-    theme_color: "#05081a",
+    // The site's own paper while the app opens; once it is there, the colour of the person's look (shared/lib/look.ts).
+    background_color: "#f5f5f5",
+    theme_color: "#f5f5f5",
     categories: ["business", "productivity"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

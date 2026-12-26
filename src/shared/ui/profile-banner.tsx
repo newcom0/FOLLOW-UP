@@ -21,7 +21,7 @@ export function ProfileBanner({ person, className, copyable }: { person: Pick<Us
   const band = (
     <div
       aria-hidden="true"
-      className={cn("relative overflow-hidden", !special && "bg-gradient-to-l from-accent-soft to-chip", className)}
+      className={cn("relative overflow-hidden", !special && "bg-accent-soft", className)}
       style={banner && !picture ? { background: bannerCss(banner) } : undefined}
     >
       {/* A plain <img>: the picture is already small (960×320) and may be a "data:" link in the demo. */}

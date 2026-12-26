@@ -11,6 +11,9 @@ export const MANAGE_KEYS = ["admin", "audit", "users", "advanced", "permissions"
 /** What the monitoring officer works with is together too. */
 export const MONITOR_KEYS = ["monitoring", "request-tracking", "quick-actions"];
 
+/** In an address: the site's own page at it is open in the wide window (whole.tsx). */
+export const WHOLE = "full";
+
 export interface Here {
   path: string;
   query: URLSearchParams;

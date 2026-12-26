@@ -160,7 +160,7 @@ test("two tabs, two people: Ahmed's message appears in Sara's open chat without 
   await sara.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await sara.getByRole("button", { name: /سارة علي/ }).click();
   await toThePage(sara);
-  await expect(sara.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached(); // (the planets: hidden while a page is open)
+  await expect(sara.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached();
   await ahmed.goto("/chat/p-1");
   await expect(ahmed.getByRole("button", { name: /حسابي: أحمد كريم/ })).toBeVisible();
   await sara.goto("/chat/p-1");
@@ -585,7 +585,7 @@ test("who reacted: the mouse resting on an emoji, or a long press on a phone, sh
   await expect(chip).toHaveAttribute("aria-pressed", "true"); // still mine
 
   // Away: it closes.
-  if (isMobile) await page.getByRole("heading", { level: 1 }).first().click({ force: true });
+  if (isMobile) await page.getByLabel("اكتب رسالة").click();
   else await page.mouse.move(5, 5);
   await expect(who).toBeHidden();
 });

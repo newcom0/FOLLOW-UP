@@ -3,7 +3,7 @@
 import { Bug as BugIcon, CircleAlert, FolderCheck, FolderOpen, LayoutTemplate, UserRound, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
-import { BUG_SHOWS, bugLateDays, bugsApi, isOpen, showsBug, type Bug, type BugShow } from "@/features/bugs";
+import { BUG_SHOWS, bugLateDays, bugsApi, isOpen, showsBug, useBugsOn, type Bug, type BugShow } from "@/features/bugs";
 import { canCreateProject, canUseTemplates, fits, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE, projectsApi, TemplateDetails, type ProjectShow, type ProjectSummary, type ProjectTemplate } from "@/features/projects";
 import { tasksApi } from "@/features/tasks";
 import { ApiError } from "@/shared/api";
@@ -41,6 +41,7 @@ export function ProjectsBranch({ node }: BranchProps) {
   const { tr } = f;
   const user = useUser();
   const may = useMay();
+  const bugsOn = useBugsOn(user);
   const load = useLoad(async () => {
     const [projects, users] = await Promise.all([projectsApi.projects(), authApi.users()]);
     return { projects, users };
@@ -92,6 +93,8 @@ export function ProjectsBranch({ node }: BranchProps) {
     const completed: MapNode = { key: "done", label: tr("المكتملة", "Completed"), href: "/?show=done", weight: 0.2, face: done.length ? String(done.length) : <FolderCheck />, keep: true, hint: tr(arN(done.length, W.project), enN(done.length, W.project)) };
     const shelf: MapNode = { key: "templates", label: tr("القوالب", "Templates"), href: TEMPLATES, weight: 0.2, face: <LayoutTemplate />, keep: true };
     if (done.length) nodes.push(completed);
+    // The bugs of every project together; a project's own are on the project.
+    if (bugsOn) nodes.push({ key: "bugs", label: tr("كل الأخطاء", "All bugs"), href: "/bugs", note: tr("في كل المشاريع", "In every project"), weight: 0.3, face: <BugIcon />, keep: true });
     if (mayTemplate) nodes.push(shelf);
     if (canMake) nodes.push({ key: "new-project", label: tr("مشروع جديد", "New project"), weight: 0.3, look: "add", keep: true, press: () => setMaking("new") });
     const first: MapLevel = {
@@ -142,7 +145,7 @@ export function ProjectsBranch({ node }: BranchProps) {
       ];
     }
     return [first];
-  }, [load.data, load.state.status, load.reload, node, f, tr, mayTemplate, canMake, only, templates, templateId, patterns.data, patterns.state.status, patterns.reload, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking]);
+  }, [load.data, load.state.status, load.reload, node, f, tr, mayTemplate, canMake, bugsOn, only, templates, templateId, patterns.data, patterns.state.status, patterns.reload, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking]);
   useLevels(1, levels);
 
   const made = { onClose: () => setMaking(null), user, people: load.data?.users ?? [], onCreated: (p: { id: number }) => go(projectHref(p.id)) };

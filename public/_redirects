@@ -6,20 +6,29 @@
 
 # A real page that would otherwise look like an id.
 /performance/criteria         /performance/criteria             200
+/performance/criteria.txt     /performance/criteria.txt         200
 /performance/criteria/*       /performance/criteria/:splat      200
 
-# Everything under an id (/projects/5/settings, /projects/5/__next._tree.txt…), then the id's own page.
+# Everything under an id (/projects/5/settings, /projects/5/__next._tree.txt…), then the page's data file (/projects/5.txt: a link pressed
+# before it was fetched ahead asks for it; without its rule the browser loads the whole site again), then the id's own page.
 /projects/:id/*               /projects/_/:splat                200
+/projects/:id.txt             /projects/_.txt                   200
 /projects/:id                 /projects/_                       200
 /tasks/:id/*                  /tasks/_/:splat                   200
+/tasks/:id.txt                /tasks/_.txt                      200
 /tasks/:id                    /tasks/_                          200
 /bugs/:id/*                   /bugs/_/:splat                    200
+/bugs/:id.txt                 /bugs/_.txt                       200
 /bugs/:id                     /bugs/_                           200
 /announcements/:id/*          /announcements/_/:splat           200
+/announcements/:id.txt        /announcements/_.txt              200
 /announcements/:id            /announcements/_                  200
 /performance/:id/*            /performance/_/:splat             200
+/performance/:id.txt          /performance/_.txt                200
 /performance/:id              /performance/_                    200
 /teams/:id/*                  /teams/_/:splat                   200
+/teams/:id.txt                /teams/_.txt                      200
 /teams/:id                    /teams/_                          200
 /chat/:key/*                  /chat/_/:splat                    200
+/chat/:key.txt                /chat/_.txt                       200
 /chat/:key                    /chat/_                           200

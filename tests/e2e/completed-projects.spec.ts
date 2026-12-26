@@ -19,10 +19,7 @@ test("a completed project isn't in the list; it has its own green page", async (
   await expect(page.getByText("مكتمل", { exact: true }).first()).toBeVisible();
 
   await done.click();
-  // It opens round its planet in the projects' galaxy, marked done; its full page has the closing file.
-  const orbit = page.getByRole("region", { name: "بوابة الموظفين" });
-  await expect(orbit.getByText("مكتمل", { exact: true })).toBeVisible();
-  await orbit.getByRole("link", { name: "نظام المهام الكامل" }).click();
+  await expect(page).toHaveURL(/\/projects\/4/);
   await expect(page.getByRole("status").getByText("مشروع مكتمل")).toBeVisible();
   await expect(page.getByRole("heading", { name: "ملاحظات الإغلاق" })).toBeVisible();
   await expect(page.getByText("سُلّم المشروع قبل موعده بأسبوع", { exact: false })).toBeVisible();

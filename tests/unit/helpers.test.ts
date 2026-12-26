@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { safeNext } from "@/features/auth/safe-next";
-import { BOOT_SCRIPT, LOCALE_KEY, PALETTE_KEY, THEME_KEY } from "@/shared/lib/boot";
+import { BOOT_SCRIPT, DESIGN_KEY, LOCALE_KEY, LOOK_KEY } from "@/shared/lib/boot";
 import { cleanApiUrl } from "@/shared/lib/config";
 import { arDays, makeFmt } from "@/shared/lib/format";
 import { daysBetween, matches, today } from "@/shared/lib/utils";
@@ -83,12 +83,11 @@ describe("dates and search", () => {
 
 describe("the start-up script in <head> (src/app/layout.tsx)", () => {
   it("reads the same language and theme keys as the app, and is valid JavaScript", () => {
-    // Always night since 19 December 2026 (the galaxy): the saved day/night choice is no longer read.
     expect(() => new Function(BOOT_SCRIPT)).not.toThrow();
     const html = BOOT_SCRIPT;
     expect(html).toContain(`localStorage.getItem("${LOCALE_KEY}")`);
-    expect(html).not.toContain(`localStorage.getItem("${THEME_KEY}")`);
     expect(html).toContain('d.classList.add("dark")');
-    expect(html).toContain(`localStorage.getItem("${PALETTE_KEY}")`);
+    expect(html).toContain(`localStorage.getItem("${LOOK_KEY}")`);
+    expect(html).toContain(`localStorage.getItem("${DESIGN_KEY}"`);
   });
 });

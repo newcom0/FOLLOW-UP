@@ -22,7 +22,7 @@ export function SwipeAway({ onSwipe, label, children, className }: { onSwipe: ()
     el.style.transition = still ? "none" : "transform 180ms ease, opacity 180ms ease";
     el.style.transform = dx ? `translateX(${dx}px)` : "";
     el.style.opacity = dx ? String(Math.max(0.35, 1 - Math.abs(dx) / el.offsetWidth)) : "";
-    // What is under the row shows only while it moves: a see-through row (the galaxy design's glass) would show it always.
+    // What is under the row shows only while it moves: a see-through row would show it always.
     const under = el.previousElementSibling as HTMLElement | null;
     if (under) under.style.opacity = dx ? "1" : "0";
   };

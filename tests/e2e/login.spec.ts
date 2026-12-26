@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { signInAs, toThePage } from "./helpers";
+import { signInAs } from "./helpers";
 
-test("a page that needs sign-in sends you to the login page, and back after signing in", async ({ page }) => {
+test("a page that needs sign-in sends you to the login page; signing in opens the main page, and that page is one step back", async ({ page }) => {
   await page.goto("/projects/1");
   await expect(page).toHaveURL(/\/login\?next=%2Fprojects%2F1/);
   await page.getByLabel("البريد الإلكتروني").fill("pm@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
-  await toThePage(page);
+  // Every sign-in opens on the main page (21 December 2026).
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goBack();
   await expect(page).toHaveURL(/\/projects\/1$/);
   await expect(page.getByRole("heading", { level: 1, name: /منصة الحجز الإلكتروني/ })).toBeVisible();
 });

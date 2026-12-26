@@ -1,51 +1,63 @@
-/* ── Nodes: the third design (Yasser, 23 December 2026: "very very simple, all circles, white-ish background… very
-   dynamic circles in a whitish space", then dribbble.com/shots/2234864 "make it like this… rename it to Nodes") ──────
-   Black circles on a whitish page: one big, and small ones that shoot out of it on sticky arms, in a ring.
-   shared/ui/nodes places, moves and draws them, shared/shell/nodes-frame.tsx is the page's frame. All of it is under
-   html[data-design="nodes"], so the other two designs never see it. It is always light, in the reference's own two
-   colours (#f5f5f5 and #211d1e); red only says "late". Every text pair is at least 4.5:1. */
-html[data-design="nodes"] {
+/* ── Nodes: the look of the signed-in site (Yasser, 23 December 2026: "very very simple, all circles, white-ish
+   background", then dribbble.com/shots/2234864 "make it like this… rename it to Nodes") ──────────────────────────
+   Circles of one ink on one paper, tied by thick lines, flat: no blur, no glow, no shadow; red only says "late".
+   The site has two forms of it, chosen by each person (shared/lib/design.tsx): the map, one place with no pages
+   (shared/ui/nodes places, moves and draws the circles), and the dashboard, a menu and full pages
+   (app/nodes-dashboard.css). <html data-design> is on every signed-in page.
+   A look (shared/lib/look.ts, <html data-look>) is only the ink and the paper: everything else is mixed from the two,
+   in the same shares, so every text pair stays at least 4.5:1 in each. */
+/* The two that the map's canvas draws with (engine.ts): as colours, so it reads what they come to. */
+@property --nd-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #211d1e;
+}
+@property --nd-soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #cfcece;
+}
+html[data-design] {
   color-scheme: light;
+  --ink: #211d1e;
   --bg: #f5f5f5;
   --card: #ffffff;
-  --card-2: #fafafa;
-  --chip: #e9e8e8;
-  --text: #211d1e;
-  --muted: #595556;
-  --faint: #696566;
-  --line: #e1e0e0;
-  --line-strong: #a5a4a4;
-  --accent: #211d1e;
-  --accent-hover: #3a3536;
-  --accent-soft: #e6e5e5;
-  --accent-ink: #211d1e;
+  --card-2: color-mix(in srgb, var(--bg) 50%, var(--card));
+  --text: var(--ink);
+  --accent: var(--ink);
   --on-accent: #ffffff;
-  --success: #211d1e;
-  --success-soft: #e6e5e5;
+  --muted: color-mix(in srgb, var(--text) 74%, var(--bg));
+  --faint: color-mix(in srgb, var(--text) 67%, var(--bg));
+  --chip: color-mix(in srgb, var(--text) 6%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 10%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--text) 38%, var(--bg));
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, var(--bg));
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  --accent-ink: var(--accent);
+  --success: var(--text);
+  --success-soft: var(--accent-soft);
   /* How far a task is, from light (not started) to dark (done); red is only for what is stuck. */
-  --st-new: #efeeee;      --st-new-ink: #6c6869;
-  --st-todo: #e9e8e8;     --st-todo-ink: #5c5859;
-  --st-progress: #dddcdc; --st-progress-ink: #4a4647;
-  --st-review: #d3d2d2;   --st-review-ink: #3a3637;
-  --st-testing: #c9c8c8;  --st-testing-ink: #2e2a2b;
-  --st-done: #bdbcbc;     --st-done-ink: #211d1e;
-  --st-cancelled: #efeeee; --st-cancelled-ink: #6c6869;
-  --av-1: #e6e5e5; --av-1-ink: #211d1e;
-  --av-2: #dad9d9; --av-2-ink: #211d1e;
-  --av-3: #cecdcd; --av-3-ink: #211d1e;
-  --av-4: #c2c1c1; --av-4-ink: #211d1e;
-  --av-5: #efeeee; --av-5-ink: #211d1e;
-  --star: #211d1e;
-  /* Flat (Yasser, 23 December 2026: "bad using for colors, and this messy black, take care of it"): the night designs'
-     glows, soft shadows and runs of colour are only grey smoke on a light page. Black, white, and red for late. */
+  --st-new: color-mix(in srgb, var(--text) 3%, var(--bg));        --st-new-ink: color-mix(in srgb, var(--text) 68%, var(--bg));
+  --st-todo: color-mix(in srgb, var(--text) 6%, var(--bg));       --st-todo-ink: color-mix(in srgb, var(--text) 73%, var(--bg));
+  --st-progress: color-mix(in srgb, var(--text) 11%, var(--bg));  --st-progress-ink: color-mix(in srgb, var(--text) 82%, var(--bg));
+  --st-review: color-mix(in srgb, var(--text) 16%, var(--bg));    --st-review-ink: color-mix(in srgb, var(--text) 90%, var(--bg));
+  --st-testing: color-mix(in srgb, var(--text) 21%, var(--bg));   --st-testing-ink: color-mix(in srgb, var(--text) 95%, var(--bg));
+  --st-done: color-mix(in srgb, var(--text) 26%, var(--bg));      --st-done-ink: var(--text);
+  --st-cancelled: var(--st-new);                                  --st-cancelled-ink: var(--st-new-ink);
+  --av-1: color-mix(in srgb, var(--text) 7%, var(--bg));  --av-1-ink: var(--text);
+  --av-2: color-mix(in srgb, var(--text) 13%, var(--bg)); --av-2-ink: var(--text);
+  --av-3: color-mix(in srgb, var(--text) 18%, var(--bg)); --av-3-ink: var(--text);
+  --av-4: color-mix(in srgb, var(--text) 24%, var(--bg)); --av-4-ink: var(--text);
+  --av-5: color-mix(in srgb, var(--text) 3%, var(--bg));  --av-5-ink: var(--text);
+  --star: var(--accent);
+  /* On a circle, what is quieter than its words. */
+  --on-accent-soft: color-mix(in srgb, var(--on-accent) 80%, var(--accent));
+  --nd-ink: var(--accent);
+  --nd-soft: color-mix(in srgb, var(--text) 18%, var(--bg));
   --shadow: none;
-  --gx-bg: #f5f5f5;
-  --brand-a: #211d1e;
-  --brand-b: #595556;
-  --brand-c: #a5a4a4;
-  --scene-glow-1: 33 29 30;
-  --scene-glow-2: 165 164 164;
-  --scene-glow-3: 137 136 136;
+  --brand-a: var(--accent);
+  --brand-b: var(--muted);
+  --brand-c: var(--line-strong);
   --radius-md: 12px;
   --radius-lg: 18px;
   --radius-xl: 26px;
@@ -53,13 +65,45 @@ html[data-design="nodes"] {
   --radius-3xl: 34px;
   background: var(--bg);
 }
+html[data-look="navy"] {
+  --ink: #14284b;
+  --bg: #f3f5f8;
+}
+html[data-look="wine"] {
+  --ink: #571527;
+  --bg: #f8f4f5;
+}
+html[data-look="forest"] {
+  --ink: #143c2b;
+  --bg: #f3f6f4;
+}
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"]) {
+  color-scheme: dark;
+  --ink: #f3f2f2;
+  --bg: #171415;
+  --on-accent: #171415;
+  --card: color-mix(in srgb, var(--text) 5%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 17%, var(--bg));
+  --danger: #ff9a90;
+  --danger-soft: #47201d;
+  --st-blocked: #47201d;
+  --st-blocked-ink: #ffb0a8;
+}
+html[data-look="onyx"] {
+  --bg: #12100c;
+  --text: #f4efe2;
+  --accent: #e3bd5e;
+  --on-accent: #1a1303;
+}
+html[data-look="aurora"] {
+  --bg: #081220;
+  --text: #e8f3f6;
+  --accent: #6fe3c6;
+  --on-accent: #04221c;
+}
 
 /* ── The map: one place, and everything on it (shared/ui/nodes/node-map.tsx draws it, engine.ts moves it) ── */
-html[data-design="nodes"] {
-  --nd-soft: #cfcece;
-}
-html[data-design="nodes"] .galaxy-panel {
-  --menu-w: 0rem;
+.nodes-panel {
   block-size: 100dvh;
   min-block-size: 0;
   margin: 0;
@@ -155,8 +199,8 @@ html[data-design="nodes"] .galaxy-panel {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
-  background: var(--text);
+  color: var(--on-accent);
+  background: var(--accent);
   --g: 0.3;
   transform: scale(var(--g));
 }
@@ -181,11 +225,11 @@ html[data-design="nodes"] .galaxy-panel {
 }
 .nd-disc[data-look="todo"] {
   color: var(--text);
-  background: #fff;
+  background: var(--card);
   box-shadow: inset 0 0 0 2.5px var(--text);
 }
 .nd-disc[data-photo] {
-  background: var(--text);
+  background: var(--accent);
 }
 .nd-face {
   display: grid;
@@ -273,11 +317,11 @@ html[data-design="nodes"] .galaxy-panel {
 }
 .nd-ring circle {
   fill: none;
-  stroke: rgb(255 255 255 / 0.22);
+  stroke: color-mix(in srgb, var(--on-accent) 22%, transparent);
   stroke-width: 5;
 }
 .nd-ring .is-done {
-  stroke: #fff;
+  stroke: var(--on-accent);
   stroke-linecap: round;
 }
 .nd-node[data-role="hub"] > .nd-circle .nd-ring circle {
@@ -351,7 +395,7 @@ html[data-design="nodes"] .galaxy-panel {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.32;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .nd-note {
   overflow: hidden;
@@ -459,8 +503,8 @@ html[data-design="nodes"] .galaxy-panel {
   padding-inline: 1rem;
   border-radius: 999px;
   font-weight: 600;
-  color: #fff;
-  background: var(--text);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 /* While it loads dots fall into the circle: the word is for screen readers, and for who asked for no movement. */
 .nd-wait {
@@ -477,8 +521,8 @@ html[data-design="nodes"] .galaxy-panel {
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  color: #fff;
-  background: var(--text);
+  color: var(--on-accent);
+  background: var(--accent);
   transform: translateX(-50%);
 }
 .nd-centre:focus-visible {
@@ -506,7 +550,7 @@ html[data-design="nodes"] .galaxy-panel {
   touch-action: auto;
   -webkit-user-select: auto;
   user-select: auto;
-  background: #fff;
+  background: var(--card);
   container: nd-win / inline-size;
   animation: nd-win-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
@@ -584,6 +628,21 @@ html[data-design="nodes"] .galaxy-panel {
   padding: 0;
   overflow: hidden;
 }
+/* The chats fill the wide window: only their own parts scroll. */
+.nd-whole {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  flex-direction: column;
+  padding: 0 0.6rem 0.6rem;
+}
+.nd-whole > .chat-page {
+  flex: 1;
+  min-block-size: 0;
+}
+.nd-whole > .chat-page > .border {
+  border-radius: 18px;
+}
 /* A form opened from a window follows its own width, not the window's. */
 .nd-win dialog {
   container: nd-win / inline-size;
@@ -599,7 +658,7 @@ html[data-design="nodes"] .galaxy-panel {
 }
 
 /* A form beside its node (shared/ui/dialog.tsx sets where). */
-html[data-design="nodes"] dialog[data-near] {
+html[data-design] dialog[data-near] {
   inset: auto;
   left: var(--x);
   top: var(--y);
@@ -608,28 +667,33 @@ html[data-design="nodes"] dialog[data-near] {
   border-radius: 26px;
   box-shadow: none;
 }
-html[data-design="nodes"] dialog[data-near="beside"] {
+html[data-design] dialog[data-near="beside"] {
   inline-size: min(var(--w, 32rem), calc(100vw - 20px));
 }
 .nd-map dialog {
   cursor: default;
 }
 /* What is behind a window is quiet under a light veil, never under a dark one: grey smoke on a light page. */
-html[data-design="nodes"] dialog::backdrop {
-  background: rgb(245 245 245 / 0.78);
+html[data-design] dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
 }
-html[data-design="nodes"] dialog[data-near="beside"]::backdrop {
-  background: rgb(245 245 245 / 0.45);
+html[data-design] dialog[data-near="beside"]::backdrop {
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
 }
 /* A count of what is new is not something late. */
-html[data-design="nodes"] .num.bg-danger {
-  background: var(--text);
+html[data-design] .num.bg-danger {
+  color: var(--on-accent);
+  background: var(--accent);
 }
-html[data-design="nodes"] .veil {
-  background: rgb(245 245 245 / 0.86);
+/* The red of the dark looks is light: its words are dark. */
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"]) .bg-danger:not(.num) {
+  color: #2b0c09;
+}
+html[data-design] .veil {
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: none;
 }
-html[data-design="nodes"] :is(dialog, .account-card, [role="menu"], [role="listbox"]) {
+html[data-design] :is(dialog, .account-card, [role="menu"], [role="listbox"]) {
   box-shadow: none;
 }
 
@@ -694,7 +758,7 @@ html[data-design="nodes"] :is(dialog, .account-card, [role="menu"], [role="listb
   flex: none;
   inline-size: 1.5rem;
   block-size: 2px;
-  background: var(--text);
+  background: var(--accent);
   content: "";
 }
 .nd-path a {
@@ -730,7 +794,7 @@ html[data-design="nodes"] :is(dialog, .account-card, [role="menu"], [role="listb
   inline-size: 0.6rem;
   block-size: 0.6rem;
   border-radius: 50%;
-  background: var(--text);
+  background: var(--accent);
   content: "";
 }
 .nd-path a > span {
@@ -778,12 +842,12 @@ html[data-design="nodes"] :is(dialog, .account-card, [role="menu"], [role="listb
   inline-size: min(24rem, calc(100% - 2rem));
 }
 /* Only at home: anywhere else they would stand on what is being read. */
-html:not([data-galaxy-map="open"]) .nd-invites {
+.nodes-panel:not([data-home]) .nd-invites {
   display: none;
 }
 
 /* The search is a round button here, like everything beside it. */
-html[data-design="nodes"] .nd-controls button:has(> kbd) {
+html[data-design] .nd-controls button:has(> kbd) {
   inline-size: 2.6rem;
   block-size: 2.6rem;
   justify-content: center;
@@ -792,13 +856,13 @@ html[data-design="nodes"] .nd-controls button:has(> kbd) {
   border-radius: 50%;
   background: transparent;
 }
-html[data-design="nodes"] .nd-controls button:has(> kbd):hover {
+html[data-design] .nd-controls button:has(> kbd):hover {
   background: var(--chip);
 }
-html[data-design="nodes"] .nd-controls button:has(> kbd) > kbd {
+html[data-design] .nd-controls button:has(> kbd) > kbd {
   display: none;
 }
-html[data-design="nodes"] .nd-controls button:has(> kbd) > span {
+html[data-design] .nd-controls button:has(> kbd) > span {
   position: absolute;
   overflow: hidden;
   inline-size: 1px;
@@ -810,15 +874,12 @@ html[data-design="nodes"] .nd-controls button:has(> kbd) > span {
 .nd-win .page-col {
   max-inline-size: none;
 }
-html[data-design="nodes"] .nd-win h1 {
+html[data-design] .nd-win h1 {
   font-size: 1.35rem;
   text-shadow: none;
 }
-html[data-design="nodes"] .chat-mine {
-  background: var(--text);
-}
 /* The window already says what the page is: its own title is only read out. */
-html[data-design="nodes"] .nd-win[data-map-window="page"] h1 {
+html[data-design] .nd-win[data-map-window="page"] h1 {
   position: absolute;
   overflow: hidden;
   inline-size: 1px;
@@ -829,34 +890,30 @@ html[data-design="nodes"] .nd-win[data-map-window="page"] h1 {
   white-space: nowrap;
 }
 /* And the top row says where it is, with the way back. */
-html[data-design="nodes"] .nd-win :is(.page-up, nav[aria-label="Breadcrumb"], nav[aria-label="مسار الصفحة"]) {
+html[data-design] .nd-win :is(.page-up, nav[aria-label="Breadcrumb"], nav[aria-label="مسار الصفحة"]) {
   display: none;
 }
 /* Everything on the other pages is rounder and quieter: white on the whitish page, no lines round the boxes. */
-html[data-design="nodes"] :where(.galaxy-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
+html[data-design] :where(.site-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
   border-radius: 28px;
 }
-html[data-design="nodes"] :is(.dash-panel, .choices) {
-  overflow: hidden;
-  border-radius: 28px;
-}
-html[data-design="nodes"] .choices {
+html[data-design] .choices {
   overflow-x: auto;
   border-radius: 999px;
 }
-html[data-design="nodes"] .choice {
+html[data-design] .choice {
   border-radius: 999px;
 }
-html[data-design="nodes"] .choice[aria-pressed="true"] {
-  color: #fff;
+html[data-design] .choice[aria-pressed="true"] {
+  color: var(--on-accent);
   background: var(--accent);
 }
-html[data-design="nodes"] .choice[aria-pressed="true"] .choice-count {
+html[data-design] .choice[aria-pressed="true"] .choice-count {
   color: inherit;
 }
 /* A number is a node: black, white words, a red point on its edge when it is late or stopped. The ones in a row (the
    dashboard's, a project's) are on one line. */
-html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) {
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card) {
   position: relative;
   display: flex;
   overflow: visible;
@@ -872,27 +929,27 @@ html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) {
   border: 0;
   border-radius: 50%;
   text-align: center;
-  color: #fff;
-  background: var(--text);
+  color: var(--on-accent);
+  background: var(--accent);
   box-shadow: none;
   transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
-html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) > * {
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card) > * {
   max-inline-size: 100%;
   color: inherit;
   text-shadow: none;
 }
-html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card).is-bad > * {
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card).is-bad > * {
   color: inherit;
 }
-html[data-design="nodes"] .gx-stat :is(a, button)::after {
+html[data-design] .gx-stat :is(a, button)::after {
   border-radius: 50%;
 }
 /* On (the filter it set is showing): the white line inside the edge, like the page you came from at home. */
-html[data-design="nodes"] :is(.gx-stat.is-on, .bd-card[aria-pressed="true"]) {
-  box-shadow: inset 0 0 0 3px var(--text), inset 0 0 0 5px #fff;
+html[data-design] :is(.gx-stat.is-on, .bd-card[aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 3px var(--text), inset 0 0 0 5px var(--on-accent);
 }
-html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card).is-bad::before {
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card).is-bad::before {
   position: absolute;
   inset: 5% auto auto auto;
   inset-inline-end: 9%;
@@ -903,88 +960,80 @@ html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card).is-bad::before {
   background: var(--danger);
   content: "";
 }
-html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card)::after {
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card)::after {
   content: none;
 }
-html[data-design="nodes"] :is(.dash-fact-value, .gx-stat-value, .bd-card-value) {
+html[data-design] :is(.dash-fact-value, .gx-stat-value, .bd-card-value) {
   font-size: 1.9rem;
   font-weight: 650;
   line-height: 1.1;
 }
-html[data-design="nodes"] :is(.dash-fact-label, .gx-stat-label, .bd-card-kicker) {
+html[data-design] :is(.dash-fact-label, .gx-stat-label, .bd-card-kicker) {
   font-size: 12.5px;
   line-height: 1.35;
 }
-html[data-design="nodes"] .gx-stat.is-live:hover .gx-stat-label {
+html[data-design] .gx-stat.is-live:hover .gx-stat-label {
   color: inherit;
 }
-html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) > :is(.dash-fact-note, .bd-card-note, .gx-stat-value + span) {
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card) > :is(.dash-fact-note, .bd-card-note, .gx-stat-value + span) {
   overflow: hidden;
   max-block-size: 2.7em;
   font-size: 11px;
   line-height: 1.35;
-  color: #cfcece;
+  color: var(--on-accent-soft);
 }
 @media (hover: hover) {
-  html[data-design="nodes"] :is(.dash-fact, .gx-stat.is-live, .bd-card):hover {
-    background: var(--text);
+  html[data-design] :is(.dash-fact, .gx-stat.is-live, .bd-card):hover {
+    background: var(--accent);
     transform: scale(1.06);
   }
 }
-html[data-design="nodes"] :is(.dash-fact, .bd-card):focus-visible {
+html[data-design] :is(.dash-fact, .bd-card):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
-html[data-design="nodes"] .dash-head ul {
-  gap: 1.5rem;
-}
-html[data-design="nodes"] :is(.dash-fact, .gx-stat) {
+html[data-design] :is(.dash-fact, .gx-stat) {
   inline-size: 9.2rem;
 }
-html[data-design="nodes"] :is(.bd-cards, main .grid:has(> .gx-stat)) {
+html[data-design] :is(.bd-cards, .dash-facts, main .grid:has(> .gx-stat)) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 1.5rem;
 }
-html[data-design="nodes"] .bd-cards > * {
+html[data-design] :is(.bd-cards, .dash-facts) > * {
   inline-size: 9.2rem;
 }
 @media (min-width: 768px) {
-  html[data-design="nodes"] :is(.dash-head ul, .bd-cards, .start-row) {
+  html[data-design] :is(.dash-facts, .bd-cards, .start-row) {
     inline-size: fit-content;
-    background: linear-gradient(var(--text), var(--text)) center / calc(100% - 6rem) 3px no-repeat;
+    background: linear-gradient(var(--accent), var(--accent)) center / calc(100% - 6rem) 3px no-repeat;
   }
-  html[data-design="nodes"] :is(.bd-cards, .start-row) {
+  html[data-design] :is(.dash-facts, .bd-cards, .start-row) {
     margin-inline: auto;
   }
 }
 @media (min-width: 1200px) {
-  html[data-design="nodes"] main .grid:has(> .gx-stat):not(:has(> :not(.gx-stat))) {
+  html[data-design] main .grid:has(> .gx-stat):not(:has(> :not(.gx-stat))) {
     inline-size: fit-content;
     margin-inline: auto;
-    background: linear-gradient(var(--text), var(--text)) center / calc(100% - 6rem) 3px no-repeat;
+    background: linear-gradient(var(--accent), var(--accent)) center / calc(100% - 6rem) 3px no-repeat;
   }
 }
-html[data-design="nodes"] .nd-win h1.gx-kicker {
+html[data-design] .nd-win h1.gx-kicker {
   font-size: 13.5px;
   font-weight: 500;
   color: var(--muted);
 }
-html[data-design="nodes"] .dash-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
 
 /* Monitoring's ways to start: nodes on one line. */
-html[data-design="nodes"] .start-row {
+html[data-design] .start-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 1.5rem;
 }
-html[data-design="nodes"] .start-row > * {
+html[data-design] .start-row > * {
   inline-size: 9.75rem;
   aspect-ratio: 1;
   flex-direction: column;
@@ -994,53 +1043,29 @@ html[data-design="nodes"] .start-row > * {
   border: 0;
   border-radius: 50%;
   text-align: center;
-  color: #fff;
-  background: var(--text);
+  color: var(--on-accent);
+  background: var(--accent);
   transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
-html[data-design="nodes"] .start-row :is(span, svg) {
+html[data-design] .start-row :is(span, svg) {
   color: inherit;
 }
-html[data-design="nodes"] .start-row > * > :first-child {
+html[data-design] .start-row > * > :first-child {
   inline-size: auto;
   block-size: auto;
   background: none;
 }
-html[data-design="nodes"] .start-row > * > span:not(:first-child) {
+html[data-design] .start-row > * > span:not(:first-child) {
   font-size: 13px;
   line-height: 1.4;
 }
 @media (hover: hover) {
-  html[data-design="nodes"] .start-row > :hover {
+  html[data-design] .start-row > :hover {
     transform: scale(1.06);
   }
 }
 
-/* Ratings: the count, the shields and their pictures are circles too, on plain white. */
-html[data-design="nodes"] :is(.rt-hex, .rt-shield, .rt-shield-in) {
-  block-size: auto;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  clip-path: circle(50%);
-}
-html[data-design="nodes"] .rt-shield-in {
-  margin-block-start: 0;
-}
-html[data-design="nodes"] .rt-shield {
-  filter: none;
-}
-html[data-design="nodes"] .rt-game {
-  border-radius: 34px;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-/* What was changed and not saved: the menu is on top, so it goes from side to side. */
-html[data-design="nodes"] .save-bar {
-  inset-inline: 0;
-}
-
-/* ── The designs' buttons (shared/shell/design-switch.tsx), in all three designs ── */
+/* ── The designs' buttons (shared/shell/design-switch.tsx), in both designs ── */
 .design-open {
   display: none;
   block-size: 2.5rem;
@@ -1067,31 +1092,45 @@ html[data-design="nodes"] .save-bar {
   outline-offset: 2px;
 }
 
-/* The window that asks which design (shell/design-choice.tsx): Nodes on its own, large; beside it the galaxy, one design
-   with two looks. The one we suggest has a mark, the one in use an edge. */
+/* The window that asks which design (shell/design-choice.tsx): the two side by side, each drawn small. The one we
+   suggest has a mark, the one in use an edge. */
 .design-choices {
   display: grid;
   gap: 1rem;
 }
-.design-pair {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: 1fr 1fr;
+@media (min-width: 720px) {
+  .design-choices {
+    grid-template-columns: 1fr 1fr;
+  }
 }
-.design-group {
+.design-card {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-  padding: 0.85rem;
-  border: 1px solid var(--line);
+  padding: 0.75rem 0.75rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: 26px;
+  text-align: start;
+  transition: border-color 0.15s ease;
+}
+.design-card[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+@media (hover: hover) {
+  .design-card:hover {
+    border-color: var(--accent);
+  }
+}
+.design-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
   border-radius: 18px;
+  color: var(--accent);
+  background: var(--bg);
 }
-.design-group .design-pair {
-  flex: 1;
-}
-.design-card.is-big {
-  border-width: 2px;
-  border-color: var(--line-strong);
+.dp-sheet {
+  fill: var(--card);
 }
 .design-best {
   padding: 0.1rem 0.55rem;
@@ -1101,13 +1140,47 @@ html[data-design="nodes"] .save-bar {
   color: var(--on-accent);
   background: var(--accent);
 }
-.design-card[aria-pressed="true"] {
-  border-color: var(--accent);
+
+/* The looks (shell/look-dialog.tsx): each a few nodes in its own ink and paper. */
+.look-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.9rem 0.75rem;
 }
-@media (min-width: 900px) {
-  .design-choices {
-    grid-template-columns: 1fr 1fr;
-  }
+.look-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 13.5px;
+  text-align: center;
+}
+.look-pick > svg {
+  inline-size: 5.25rem;
+  block-size: 5.25rem;
+  border-radius: 50%;
+  outline: 1px solid var(--line-strong);
+}
+.look-pick[aria-checked="true"] > svg {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.look-pick[aria-checked="true"] {
+  font-weight: 650;
+}
+.look-pick[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--muted);
+}
+.look-pick > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.look-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 12px;
 }
 
 /* ── A phone: the path is under the buttons, and a window comes up from the bottom ── */
@@ -1211,8 +1284,13 @@ html[data-design="nodes"] .save-bar {
     display: none;
   }
 }
-/* On a phone the invitation stands under the map, which gets shorter for it: no circle is behind it. */
+/* On a phone the tip and the invitation stand under the map, which gets shorter for them: no circle is behind them. */
 @media (max-width: 859px) {
+  .nd-tip {
+    position: static;
+    flex: none;
+    margin: 0 auto 0.6rem;
+  }
   .nd-invites {
     position: static;
     flex: none;
@@ -1231,7 +1309,7 @@ html[data-design="nodes"] .save-bar {
   .nd-home,
   .nd-home .nd-mark-arms,
   .nd-words,
-  html[data-design="nodes"] :is(.dash-fact, .gx-stat, .bd-card) {
+  html[data-design] :is(.dash-fact, .gx-stat, .bd-card) {
     transition: none;
   }
 }
@@ -1251,7 +1329,7 @@ html[data-design="nodes"] .save-bar {
   .nd-win-head {
     display: none;
   }
-  html[data-design="nodes"] .galaxy-panel,
+  .nodes-panel,
   .nd-map,
   .nd-win {
     position: static;

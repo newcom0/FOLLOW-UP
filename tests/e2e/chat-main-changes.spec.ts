@@ -1,13 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./helpers";
 
-// Pinned messages (TSK-1241) and deleted accounts (TSK-1240) in the Planets and Nodes designs. Planets has a chat page of
-// its own, so a change made only in the other one would be missing there. The dashboard has chat-pins.spec.ts and
+// Pinned messages (TSK-1241) and deleted accounts (TSK-1240) on the Nodes map. The dashboard has chat-pins.spec.ts and
 // deleted-members.spec.ts.
 const messages = (page: Page) => page.getByRole("list", { name: "الرسائل", exact: true });
 const pinsWindow = (page: Page) => page.getByRole("dialog", { name: "الرسائل المثبّتة" });
 
-for (const design of ["planets", "nodes"] as const) {
+for (const design of ["nodes"] as const) {
   test.describe(`the ${design} design`, () => {
     test.beforeEach(async ({ page }) => {
       await page.addInitScript((d) => {
@@ -22,7 +21,7 @@ for (const design of ["planets", "nodes"] as const) {
       const row = messages(page).getByRole("listitem").filter({ hasText: "شكراً هدى. الدورة الحالية" });
       await row.hover();
       await row.getByRole("button", { name: "خيارات الرسالة" }).click();
-      // The whole menu is inside the list of messages, also where the list is short (a phone in the planets design).
+      // The whole menu is inside the list of messages, also where the list is short (a phone).
       const inside = () =>
         page.getByRole("menu", { name: "خيارات الرسالة" }).evaluate((menu) => {
           const list = menu.closest(".overflow-y-auto")!.getBoundingClientRect();

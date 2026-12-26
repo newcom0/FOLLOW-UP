@@ -1,36 +1,29 @@
-import { ChevronLeft, LayoutDashboard, Orbit, Waypoints } from "lucide-react";
+import { ChevronLeft, LayoutDashboard, type LucideIcon, Waypoints } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 
 /** Each design's name, and in two short sentences what it looks like and who it suits (design-choice.tsx). */
-export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; aboutEn: string; icon: typeof Orbit }> = {
-  // The same word in both languages: Yasser's name for it.
+export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; aboutEn: string; icon: LucideIcon }> = {
+  // "Nodes" is the same word in both languages: Yasser's name for it.
   nodes: {
-    ar: "Nodes",
-    en: "Nodes",
+    ar: "خريطة Nodes",
+    en: "Nodes map",
     aboutAr: "صفحة بيضاء واحدة وكل ما فيها دوائر موصولة: اضغط دائرة فتخرج منها محتوياتها. الأبسط والأسهل من أول يوم.",
     aboutEn: "One white page, and everything on it is a circle. Press a circle and what is inside it grows out. The simplest from day one.",
     icon: Waypoints,
   },
-  planets: {
-    ar: "الكواكب",
-    en: "Planets",
-    aboutAr: "كل صفحة كوكب، وما فيها كواكب صغيرة حوله. لمن يحب الألوان والحركة.",
-    aboutEn: "Every page is a planet, with what is inside it as small planets around it. For people who like colour and movement.",
-    icon: Orbit,
-  },
   dashboard: {
-    ar: "لوحة التحكم",
-    en: "Dashboard",
-    aboutAr: "قائمة ثابتة على الجانب، وصفحات بالقوائم والأرقام. الأقرب إلى البرامج التي تعرفها.",
-    aboutEn: "A menu that stays at the side, and pages with lists and numbers. The closest to the programs you know.",
+    ar: "لوحة تحكم Nodes",
+    en: "Nodes dashboard",
+    aboutAr: "الألوان والدوائر نفسها، مع قائمة ثابتة على الجانب وصفحات كاملة بالقوائم والأرقام. الأقرب إلى البرامج التي تعرفها.",
+    aboutEn: "The same colours and circles, with a menu that stays at the side and full pages of lists and numbers. The closest to the programs you know.",
     icon: LayoutDashboard,
   },
 };
 
-// The window with the three designs, opened from the top bar or the account menu. It is drawn once, by the frame that all
-// designs share (app-frame.tsx), so it is kept here and not in the button.
+// The window with the two designs, opened from the top bar or the account menu. It is drawn once, by the frame that both
+// share (app-frame.tsx), so it is kept here and not in the button.
 let asked = false;
 const listeners = new Set<() => void>();
 function ask(open: boolean) {

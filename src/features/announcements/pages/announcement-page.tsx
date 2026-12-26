@@ -72,8 +72,10 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
           {a.important && !inWindow && (
             <span>
               <Pill tone="progress">
-                <Pin size={12} aria-hidden="true" />
-                {tr("مهم", "Important")}
+                <span className="flex items-center gap-1">
+                  <Pin size={12} aria-hidden="true" />
+                  {tr("مهم", "Important")}
+                </span>
               </Pill>
             </span>
           )}

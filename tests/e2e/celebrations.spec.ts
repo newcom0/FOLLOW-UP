@@ -119,7 +119,7 @@ test("a new account made by the monitor gets a welcome card, once a day, in its 
   const question = page.getByRole("dialog", { name: "كيف تحب أن ترى المنصة؟" });
   await expect(question).toBeVisible({ timeout: 20_000 });
   await expect(card).toHaveCount(0);
-  await question.getByRole("button", { name: /لوحة التحكم/ }).click();
+  await question.getByRole("button", { name: /لوحة تحكم/ }).click();
   await expect(card).toBeVisible({ timeout: 10_000 });
   await expect(card.getByText("أسبوعك الأول · اليوم 1 من 7")).toBeVisible();
   await expect(card.getByRole("link", { name: "ابدأ من مهامي" })).toHaveAttribute("href", "/my-tasks");

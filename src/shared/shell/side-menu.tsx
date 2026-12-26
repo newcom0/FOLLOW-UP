@@ -1,11 +1,11 @@
 import { MoreHorizontal, PanelRightClose, PanelRightOpen } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { NavItem } from "@/shared/lib/access";
 import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { PageDisc } from "@/shared/ui";
+import { Dialog, NodesMark, PageNode } from "@/shared/ui";
 
 // The menu's three parts, in the order people need them: the daily work, how it is going, and the office's own pages.
 // A page not named here (a new one) joins the last part.
@@ -14,8 +14,12 @@ const GROUPS: { key: string; ar: string; en: string; pages: string[] }[] = [
   { key: "people", ar: "الأداء والفرق", en: "People and results", pages: ["performance", "teams", "ratings", "reports", "monitoring", "request-tracking"] },
   { key: "office", ar: "الإدارة", en: "Office", pages: [] },
 ];
+function inGroups(items: NavItem[]) {
+  const named = new Set(GROUPS.flatMap((g) => g.pages));
+  return GROUPS.map((g) => ({ ...g, items: items.filter((i) => (g.pages.length ? g.pages.includes(i.key) : !named.has(i.key))) })).filter((g) => g.items.length);
+}
 
-// Wide (names) or narrow (planets only): the person's choice, kept on this device; a small laptop starts narrow.
+// Wide (names) or narrow (circles only): the person's choice, kept on this device; a small laptop starts narrow.
 const KEY = "p3.menu";
 const listeners = new Set<() => void>();
 function subscribe(cb: () => void) {
@@ -51,38 +55,43 @@ export function useSmallMenu(): [boolean, (small: boolean) => void] {
   ];
 }
 
+interface MenuProps {
+  items: NavItem[];
+  active: string | undefined;
+  /** The page the mark at the top opens: the person's first page. */
+  home: string;
+}
+
 /**
- * The menu beside every page on a computer (Yasser, 22 December 2026: the pages were confusing: nothing stayed in its
- * place and there was no menu). It is the galaxy map as a column: the company's sun on top opens the map, and under it
- * the same planets, in the same colours, on one orbit line. It never moves and never hides, whatever the page.
+ * The menu beside every page on a computer: the site's pages as nodes on one line, down from the mark. The page that is
+ * open is the big one, with its name inside it, and its arm holds the page's sheet (app/nodes-dashboard.css). It never
+ * moves and never hides, whatever the page.
  */
-export function SideMenu({ items, active, onMap, small, onSmall }: { items: NavItem[]; active: string | undefined; onMap: () => void; small: boolean; onSmall: (small: boolean) => void }) {
+export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { small: boolean; onSmall: (small: boolean) => void }) {
   const { tr } = useFmt();
-  const named = new Set(GROUPS.flatMap((g) => g.pages));
-  const groups = GROUPS.map((g) => ({ ...g, items: items.filter((i) => (g.pages.length ? g.pages.includes(i.key) : !named.has(i.key))) })).filter((g) => g.items.length);
   const Toggle = small ? PanelRightOpen : PanelRightClose;
-  const mapName = tr("خريطة المجرة", "Galaxy map");
   return (
-    <div className={cn("side-menu print:hidden", small && "is-small")}>
-      <button type="button" onClick={onMap} title={mapName} className="side-map">
-        <PageDisc k="sun" />
-        <span className="side-text">
-          <b dir="auto">{tr(BRAND.ar, BRAND.en)}</b>
-          <span>{mapName}</span>
-        </span>
-      </button>
-      <nav aria-label={tr("القائمة الرئيسية", "Main menu")} className="side-nav">
-        {groups.map((g) => (
-          <div key={g.key} role="group" aria-label={tr(g.ar, g.en)} className="side-group">
-            <p aria-hidden="true" className="side-label">
+    <div className={cn("nb-menu print:hidden", small && "is-small")}>
+      <Link href={home} className="nb-brand" title={small ? tr(BRAND.ar, BRAND.en) : undefined}>
+        <NodesMark size={44} />
+        <b dir="auto" className="nb-text">
+          {tr(BRAND.ar, BRAND.en)}
+        </b>
+      </Link>
+      <nav aria-label={tr("القائمة الرئيسية", "Main menu")} className="nb-nav">
+        {inGroups(items).map((g) => (
+          <div key={g.key} role="group" aria-label={tr(g.ar, g.en)} className="nb-group">
+            <p aria-hidden="true" className="nb-label">
               {tr(g.ar, g.en)}
             </p>
             <ul>
               {g.items.map((i) => (
                 <li key={i.key}>
-                  <Link href={i.href} aria-current={i.key === active ? "page" : undefined} title={small ? tr(i.ar, i.en) : undefined} className="side-link">
-                    <PageDisc k={i.key} />
-                    <span className="side-text">{tr(i.ar, i.en)}</span>
+                  <Link href={i.href} aria-current={i.key === active ? "page" : undefined} title={small ? tr(i.ar, i.en) : undefined} className="nb-link">
+                    <span className="nb-node">
+                      <PageNode k={i.key} />
+                      <span className="nb-text">{tr(i.ar, i.en)}</span>
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -90,9 +99,9 @@ export function SideMenu({ items, active, onMap, small, onSmall }: { items: NavI
           </div>
         ))}
       </nav>
-      <button type="button" onClick={() => onSmall(!small)} aria-expanded={!small} className="side-fold" title={small ? tr("وسّع القائمة", "Widen the menu") : undefined}>
+      <button type="button" onClick={() => onSmall(!small)} aria-expanded={!small} className="nb-fold" title={small ? tr("وسّع القائمة", "Widen the menu") : undefined}>
         <Toggle size={17} aria-hidden="true" className="ltr:-scale-x-100" />
-        <span className="side-text">{small ? tr("وسّع القائمة", "Widen the menu") : tr("صغّر القائمة", "Narrow the menu")}</span>
+        <span className="nb-text">{small ? tr("وسّع القائمة", "Widen the menu") : tr("صغّر القائمة", "Narrow the menu")}</span>
       </button>
     </div>
   );
@@ -101,25 +110,47 @@ export function SideMenu({ items, active, onMap, small, onSmall }: { items: NavI
 // What a phone's bar shows first, in this order: what people open many times a day.
 const PHONE_FIRST = ["dashboard", "my-tasks", "projects", "chat", "announcements", "performance", "reports", "requests", "admin", "audit"];
 
-/** The menu on a phone: the four pages this job opens most, and the map for the rest, along the bottom of the screen. */
-export function PhoneBar({ items, active, onMap }: { items: NavItem[]; active: string | undefined; onMap: () => void }) {
+/** The menu on a phone: the four pages this job opens most on one line along the bottom, and a window with all of them. */
+export function PhoneBar({ items, active }: Omit<MenuProps, "home">) {
   const { tr } = useFmt();
+  const [all, setAll] = useState(false);
   const first = PHONE_FIRST.flatMap((k) => items.find((i) => i.key === k) ?? []).slice(0, 4);
   const elsewhere = !!active && !first.some((i) => i.key === active);
   return (
-    <nav aria-label={tr("القائمة الرئيسية", "Main menu")} className="phone-bar print:hidden">
-      {first.map((i) => (
-        <Link key={i.key} href={i.href} aria-current={i.key === active ? "page" : undefined} className="phone-tab">
-          <PageDisc k={i.key} />
-          <span className="truncate">{tr(i.ar, i.en)}</span>
-        </Link>
-      ))}
-      <button type="button" onClick={onMap} data-here={elsewhere || undefined} className="phone-tab" title={tr("خريطة المجرة", "Galaxy map")}>
-        <span aria-hidden="true" className="gx-disc is-plain">
-          <MoreHorizontal strokeWidth={2} />
-        </span>
-        <span className="truncate">{tr("كل الصفحات", "All pages")}</span>
-      </button>
-    </nav>
+    <>
+      <nav aria-label={tr("القائمة الرئيسية", "Main menu")} className="nb-bar print:hidden">
+        {first.map((i) => (
+          <Link key={i.key} href={i.href} aria-current={i.key === active ? "page" : undefined} className="nb-tab">
+            <PageNode k={i.key} />
+            <span className="truncate">{tr(i.ar, i.en)}</span>
+          </Link>
+        ))}
+        <button type="button" aria-haspopup="dialog" onClick={() => setAll(true)} data-here={elsewhere || undefined} className="nb-tab">
+          <span aria-hidden="true" className="page-node is-hollow">
+            <MoreHorizontal strokeWidth={2} />
+          </span>
+          <span className="truncate">{tr("كل الصفحات", "All pages")}</span>
+        </button>
+      </nav>
+      <Dialog open={all} onClose={() => setAll(false)} title={tr("كل الصفحات", "All pages")}>
+        <nav aria-label={tr("كل الصفحات", "All pages")} className="flex flex-col gap-5">
+          {inGroups(items).map((g) => (
+            <section key={g.key} className="flex flex-col gap-3">
+              <h3 className="text-[13px] text-muted">{tr(g.ar, g.en)}</h3>
+              <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
+                {g.items.map((i) => (
+                  <li key={i.key}>
+                    <Link href={i.href} aria-current={i.key === active ? "page" : undefined} onClick={() => setAll(false)} className="nb-tab">
+                      <PageNode k={i.key} />
+                      <span>{tr(i.ar, i.en)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </nav>
+      </Dialog>
+    </>
   );
 }

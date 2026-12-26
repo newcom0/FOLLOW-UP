@@ -1,22 +1,21 @@
 // Keys used in the browser storage, and the tiny script the root layout (src/app/layout.tsx) puts in <head>. It reads
-// the same keys before the page paints, so the right language, direction and day/night mode show at once (no flash of
-// the wrong theme). The script is built from the keys below, so the two can never disagree.
+// the same keys before the page paints, so the right language, direction and colours show at once (no flash of
+// the wrong ones). The script is built from the keys below, so the two can never disagree.
 
 export const LOCALE_KEY = "p3.locale";
-export const THEME_KEY = "p3.theme";
-/** The chosen theme (its colours); none = the first, wine (shared/lib/theme.ts). */
-export const PALETTE_KEY = "p3.palette";
-/** The colour a full look wears (shared/lib/theme.ts TINTS); none = the look's own. */
-export const TINT_KEY = "p3.tint";
-/** Each person's design, after this their id: "planets", "dashboard" or "nodes" (shared/lib/design.tsx). */
+/** The chosen look (shared/lib/look.ts); none = black on white. */
+export const LOOK_KEY = "p3.look";
+/** The looks on a dark paper. */
+export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora"];
+/** Each person's design, after this their id: "nodes" or "dashboard" (shared/lib/design.tsx). */
 export const DESIGN_KEY = "p3.design.";
 /** The signed-in person (shared/lib/session.ts). */
 export const SESSION_KEY = "p3.session";
-/** Set for this browser tab once the sign-in page's intro ring has played (features/auth front-door.tsx). */
+/** Set for this browser tab once the sign-in page's intro ring has played (features/auth/pages/login-page.tsx). */
 export const INTRO_KEY = "p3.intro";
 
 /**
- * Runs in <head> before anything is drawn: sets <html lang dir> and the dark class from the saved choices.
+ * Runs in <head> before anything is drawn: sets <html lang dir>, the design and the look from the saved choices.
  *
  * The sign-in page is already in the first HTML (in Arabic, for someone who is not signed in), so it shows before any
  * script has loaded. Two more things are decided here for it, before the first paint:
@@ -33,27 +32,18 @@ export const BOOT_SCRIPT = `(function () {
     var d = document.documentElement;
     d.lang = l;
     d.dir = l === "ar" ? "rtl" : "ltr";
-    // Always night (Yasser, 19 December 2026: "remove the light themes or make them suitable… now it's bad"): the site
-    // is a galaxy, and a day sky fought it everywhere. An old saved "light" (THEME_KEY) is simply not read any more.
+    // Signed out: the sign-in page's night.
     d.classList.add("dark");
-    var th = localStorage.getItem("${PALETTE_KEY}");
-    // Old keys open as the theme that took their place: "amethyst" became "onyx" (14 December 2026); teal, olive and
-    // sapphire became the full looks blueprint, dune and abyss (19 December 2026).
-    var moved = { amethyst: "onyx", teal: "blueprint", olive: "dune", sapphire: "abyss" };
-    if (th && moved[th]) { th = moved[th]; localStorage.setItem("${PALETTE_KEY}", th); }
-    if (th === "amber" || th === "crimson" || th === "blueprint" || th === "dune" || th === "abyss" || th === "neon" || th === "onyx" || th === "aurora") d.setAttribute("data-theme", th);
-    // A full look's chosen colour (styles.css html[data-tint]); the other themes ignore it.
-    var ti = localStorage.getItem("${TINT_KEY}");
-    if (ti && /^(orchid|amber|crimson|sky|sand|sea|pink)$/.test(ti)) d.setAttribute("data-tint", ti);
     var p = location.pathname;
     var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
-    // The planets (app/planets.css) or Nodes (app/nodes.css), when this person chose it. Nodes is
-    // a light page with colours of its own.
+    // Signed in: the map or the dashboard, in the person's look (app/nodes.css).
     if (signedIn) {
       try {
         var de = localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id);
-        if (de === "planets" || de === "nodes") d.setAttribute("data-design", de);
-        if (de === "nodes") { d.classList.remove("dark"); d.removeAttribute("data-theme"); d.removeAttribute("data-tint"); }
+        d.setAttribute("data-design", de === "dashboard" ? de : "nodes");
+        var lo = localStorage.getItem("${LOOK_KEY}");
+        if (lo && /^(night|navy|wine|forest|onyx|aurora)$/.test(lo)) d.setAttribute("data-look", lo);
+        if (!/^(${DARK_LOOKS.join("|")})$/.test(lo || "")) d.classList.remove("dark");
       } catch (e) {}
     }
     // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same

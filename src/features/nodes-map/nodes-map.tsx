@@ -5,17 +5,21 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { isBirthday } from "@/shared/lib/birthday";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
+import { today } from "@/shared/lib/utils";
 import { MapContext, NodeMap, type MapApi, type MapEngine, type MapLevel, type MapPanel } from "@/shared/ui";
 import { firstName, greeting, type NodesMapProps } from "@/shared/shell";
 import type { News } from "./home-news";
 import { hashPart, useHashPart } from "./hash";
 import { MapStateContext, type MapState } from "./map-context";
-import { addressOf, HOME_HREF, hereOf, sectionOf } from "./place";
-import { Branch, isPart, useOtherSection, useSections } from "./sections";
+import { addressOf, HOME_HREF, hereOf, sectionOf, WHOLE } from "./place";
+import { Branch, isPart, useMyPages, useOtherSection, useSections } from "./sections";
+import { wholeOf, withWholes } from "./whole";
 
+const WholeWindow = lazy(() => import("./whole-window").then((m) => ({ default: m.WholeWindow })));
 const HomeNews = lazy(() => import("./home-news").then((m) => ({ default: m.HomeNews })));
 
 const TIP = "p3.nodes-tip";
@@ -34,7 +38,8 @@ const tipSeen = () => {
  * this address: only a node whose tool is a whole page shows it, so nothing else is loaded behind the map.
  */
 export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
-  const { tr, lang } = useFmt();
+  const f = useFmt();
+  const { tr, lang } = f;
   const user = useUser();
   const router = useRouter();
   const pathname = usePathname();
@@ -43,12 +48,21 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
   useHashPart(real);
 
   const shown = map ? HOME_HREF : real;
-  const here = useMemo(() => hereOf(shown), [shown]);
+  const pages = useMyPages();
+  const keys = useMemo(() => pages.map((p) => p.key), [pages]);
+  // One of the site's pages in the wide window (whole.tsx): behind it the map is as if it were not open, so what is
+  // typed or chosen in the page, which it keeps in the address, moves nothing on the map.
+  const found = useMemo(() => wholeOf(hereOf(shown), user, keys), [shown, user, keys]);
+  const whole = found?.whole ?? null;
+  const at = found?.here ?? shown;
+  const here = useMemo(() => hereOf(at), [at]);
 
   const [tip, setTip] = useState(() => !tipSeen());
   // Where a node of another section was opened from (a chat from its project, a note from "Today"): closing it goes back there.
   const came = useRef(new Map<string, string>());
   const closing = useRef(false);
+  // The last change of the address went back (something was closed, or Back was pressed).
+  const left = useRef(false);
   const go = useCallback(
     (href: string) => {
       const url = new URL(href, location.href);
@@ -56,6 +70,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
       hashPart(url);
       const from = addressOf(location.pathname, new URLSearchParams(location.search));
       const back = closing.current ? came.current.get(from) : undefined;
+      left.current = closing.current;
       const to = back ?? addressOf(url.pathname, url.searchParams);
       setMap(false);
       if (to === from) return;
@@ -69,12 +84,33 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
     },
     [router, setMap],
   );
-  /** Closing something: `close` says where to, unless it was opened from somewhere else. */
-  const leave = useCallback((close: () => void) => {
-    closing.current = true;
-    close();
-    closing.current = false;
+  // Something opened from a page in the wide window (a task from its board): closing it goes back to that page.
+  const last = useRef(real);
+  useEffect(() => {
+    const onBack = () => void (left.current = true);
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
   }, []);
+  useEffect(() => {
+    const from = last.current;
+    last.current = real;
+    const back = left.current;
+    left.current = false;
+    if (back || from === real || hereOf(from).query.get(WHOLE) !== "1" || hereOf(real).query.get(WHOLE) === "1") return;
+    came.current.set(real, from);
+  }, [real]);
+  /** Closing something: `close` says where to, unless it was opened from somewhere else. */
+  const leave = useCallback(
+    (close: () => void) => {
+      const back = came.current.get(addressOf(location.pathname, new URLSearchParams(location.search)));
+      closing.current = true;
+      // Opened from a page in the wide window: straight back to it, also where closing only hides the window.
+      if (back && hereOf(back).query.get(WHOLE) === "1") go(back);
+      else close();
+      closing.current = false;
+    },
+    [go],
+  );
   // Right after signing in, or after changing to this design, the map opens on its home, whatever the address was.
   useEffect(() => {
     if (!map) return;
@@ -125,10 +161,10 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
     // Its number is for the home: open, what is new in it is there to see.
     return at ? { ...at, badge: undefined, hint: undefined } : other;
   }, [sections, section, other]);
-  const levels = useMemo(() => {
+  const open = useMemo(() => {
     const hello = greeting(new Date().getHours());
     const me: MapLevel = {
-      node: { key: "me", label: firstName(lang === "en" && user.name_en ? user.name_en : user.name), note: tr(hello.ar, hello.en), href: HOME_HREF },
+      node: { key: "me", label: firstName(lang === "en" && user.name_en ? user.name_en : user.name), note: isBirthday(user, today()) ? tr("عيد ميلاد سعيد", "Happy birthday") : tr(hello.ar, hello.en), href: HOME_HREF },
       nodes: sections,
       state: "ready",
     };
@@ -140,7 +176,8 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
     if (all[1]?.node.key !== node.key) return [me, { node, nodes: [], state: "loading" as const }];
     return all;
   }, [sections, node, parts, tr, lang, user]);
-  const last = levels[levels.length - 1];
+  const levels = useMemo(() => withWholes(open, whole, user, keys, f), [open, whole, user, keys, f]);
+  const top = levels[levels.length - 1];
   const above = levels.length > 1 ? levels[levels.length - 2].node.href : undefined;
 
   const [panel, setPanel] = useState<MapPanel | null>(null);
@@ -166,6 +203,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
     }),
     [pathsOf, leave],
   );
+  const behind = useMemo<MapApi>(() => ({ ...api, setPanel: () => {}, behind: true }), [api]);
 
   // Escape closes the window, then goes back one node. In a line that something is written in it only leaves the line.
   const byKey = useRef(false);
@@ -190,7 +228,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
     if (document.activeElement === document.body) pathsOf()?.focus({ preventScroll: true });
   }, [levels, panel, pathsOf]);
 
-  usePageTitle(node ? last.node.label : tr("الرئيسية", "Home"));
+  usePageTitle(node ? top.node.label : tr("الرئيسية", "Home"));
   const state = useMemo<MapState>(() => ({ here, go, page, put }), [here, go, page, put]);
 
   return (
@@ -199,7 +237,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
         {row && createPortal(<Path levels={levels} onGo={go} onBack={(href) => leave(() => go(href))} />, row)}
         <main id="main" className="contents">
           {/* What is open, for screen readers; a page of the site in a window has a title of its own. */}
-          {!panel?.ownTitle && <h1 className="sr-only">{node ? last.node.label : tr("الرئيسية", "Home")}</h1>}
+          {!panel?.ownTitle && <h1 className="sr-only">{node ? top.node.label : tr("الرئيسية", "Home")}</h1>}
           <NodeMap
             levels={levels}
             panel={panel?.size ?? null}
@@ -207,12 +245,19 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
             form={!!form}
             label={node ? tr("الخريطة", "The map") : tr("القائمة الرئيسية", "Main menu")}
             onOpen={press}
-            onAgain={() => (last.again ? last.again() : above && leave(() => go(above)))}
+            onAgain={() => (top.again ? top.again() : above && leave(() => go(above)))}
             onEngine={keepEngine}
           >
             {section && node && (
+              <MapContext value={whole ? behind : api}>
+                <Suspense>
+                  <Branch key={section} section={section} node={node} />
+                </Suspense>
+              </MapContext>
+            )}
+            {whole && (
               <Suspense>
-                <Branch key={section} section={section} node={node} />
+                <WholeWindow key={whole.key} whole={whole} back={at} />
               </Suspense>
             )}
             {!node && (
@@ -220,8 +265,8 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
                 <HomeNews onNews={setNews} />
               </Suspense>
             )}
-            {!node && tip && <p className="nd-tip">{tr("اضغط أي دائرة لترى ما بداخلها، واسحب الفراغ لتحريك الخريطة.", "Press any circle to see what is inside it. Drag the empty space to move the map.")}</p>}
           </NodeMap>
+          {!node && tip && <p className="nd-tip">{tr("اضغط أي دائرة لترى ما بداخلها، واسحب الفراغ لتحريك الخريطة.", "Press any circle to see what is inside it. Drag the empty space to move the map.")}</p>}
         </main>
       </MapContext>
     </MapStateContext>

@@ -1,0 +1,474 @@
+/* ── The Nodes dashboard (Yasser, 26 December 2026: "the node will have a separate design we can choose and it's a
+   dashboard"; shared/shell/dashboard-frame.tsx, side-menu.tsx, top-nav.tsx) ───────────────────────────────────────
+   The site's pages are nodes on one line at the side. The open one is a big node with its name in it, and an arm ties
+   it to its page: a white sheet with a thick edge, like a window of the map. The colours are the map's (nodes.css). */
+html[data-design="dashboard"] {
+  --menu-w: 15.75rem;
+  /* Where the line runs: the middle of the circles, from the menu's edge. */
+  --menu-x: 2.6rem;
+}
+html[data-design="dashboard"]:has(.nb-menu.is-small) {
+  --menu-w: 5.2rem;
+}
+.page-node {
+  display: grid;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.page-node svg {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+}
+.page-node.is-hollow {
+  color: var(--accent);
+  background: var(--card);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* ── The menu ── */
+.nb-menu {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 25;
+  display: none;
+  inline-size: var(--menu-w);
+  flex-direction: column;
+}
+@media (min-width: 768px) {
+  .nb-menu {
+    display: flex;
+  }
+}
+/* The line starts at the mark and goes down behind the circles to the last one. */
+.nb-brand {
+  position: relative;
+  display: flex;
+  block-size: 4.75rem;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline-start: calc(var(--menu-x) - 22px);
+}
+.nb-brand > svg {
+  flex: none;
+}
+.nb-brand > b {
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.nb-brand::after,
+.nb-group::before {
+  position: absolute;
+  inset-inline-start: calc(var(--menu-x) - 1.5px);
+  inline-size: 3px;
+  background: var(--accent);
+  content: "";
+}
+.nb-brand::after {
+  inset-block: calc(50% + 21px) 0;
+}
+.nb-nav {
+  position: relative;
+  /* Wider than the menu by the joint on the sheet's edge. */
+  margin-inline-end: -0.6rem;
+  flex: 0 1 auto;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.nb-group {
+  position: relative;
+}
+.nb-group::before {
+  inset-block: 0;
+}
+.nb-group:last-child::before {
+  inset-block-end: 1.4rem;
+}
+.nb-label {
+  padding-block: 0.9rem 0.35rem;
+  padding-inline-start: calc(var(--menu-x) + 1.9rem);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--faint);
+}
+.nb-group:first-child .nb-label {
+  padding-block-start: 0.2rem;
+}
+.nb-link {
+  position: relative;
+  display: flex;
+  block-size: 2.8rem;
+  align-items: center;
+  padding-inline-start: calc(var(--menu-x) - 1.125rem);
+  margin-inline-end: 0.6rem;
+  font-size: 14px;
+  color: var(--muted);
+  pointer-events: auto;
+  outline: none;
+}
+.nb-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.7rem;
+  border-radius: 999px;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.nb-node > .nb-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-node > .page-node {
+  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+@media (hover: hover) {
+  .nb-link:hover {
+    color: var(--text);
+  }
+  .nb-link:not([aria-current]):hover .page-node {
+    transform: scale(1.14);
+  }
+}
+.nb-link:focus-visible .nb-node {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+/* The open page: its circle grew round its name, and its arm holds the sheet. */
+.nb-link[aria-current="page"] {
+  font-weight: 650;
+  color: var(--on-accent);
+}
+.nb-link[aria-current="page"] .nb-node {
+  block-size: 2.65rem;
+  padding-inline-end: 1.1rem;
+  background: var(--accent);
+}
+.nb-link[aria-current="page"]::before {
+  position: absolute;
+  inset-block-start: calc(50% - 2px);
+  inset-inline: var(--menu-x) -1px;
+  block-size: 4px;
+  background: var(--accent);
+  content: "";
+}
+.nb-link[aria-current="page"]::after {
+  position: absolute;
+  inset-block-start: calc(50% - 0.45rem);
+  inset-inline-end: -0.48rem;
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+}
+.nb-fold {
+  display: flex;
+  min-block-size: 2.5rem;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: auto 0.75rem;
+  padding-inline-start: calc(var(--menu-x) - 9px);
+  font-size: 13px;
+  color: var(--muted);
+}
+.nb-fold:hover {
+  color: var(--text);
+}
+.nb-fold:focus-visible,
+.nb-brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 14px;
+}
+/* Narrow: the circles alone; the names stay for screen readers and in the tip on hover. */
+.nb-menu.is-small .nb-text {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nb-menu.is-small .nb-node {
+  gap: 0;
+  padding: 0;
+}
+.nb-menu.is-small .nb-link[aria-current="page"] {
+  padding-inline-start: calc(var(--menu-x) - 1.325rem);
+}
+.nb-menu.is-small .nb-link[aria-current="page"] .nb-node {
+  inline-size: 2.65rem;
+  justify-content: center;
+}
+.nb-menu.is-small .nb-label {
+  block-size: 0.9rem;
+  padding: 0;
+  font-size: 0;
+}
+/* A low screen: the same menu, closer together. */
+@media (max-height: 760px) {
+  .nb-link {
+    block-size: 2.5rem;
+  }
+  .nb-label {
+    padding-block: 0.5rem 0.15rem;
+  }
+  .nb-group:last-child::before {
+    inset-block-end: 1.25rem;
+  }
+}
+
+/* ── The top of a page ── */
+.nb-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 24;
+  display: flex;
+  min-block-size: 4.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: 0.25rem 1.5rem;
+  background: var(--bg);
+}
+.nb-find {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+}
+.nb-find > button {
+  border-radius: 999px;
+}
+
+/* ── The sheet ── */
+.nb-panel {
+  margin-inline-start: var(--menu-w);
+}
+.nb-sheet {
+  margin: 0 1.25rem 1.25rem 0;
+  padding: clamp(1.25rem, 2.2vw, 2.25rem);
+  border: 3px solid var(--accent);
+  border-radius: 34px;
+  background: var(--card);
+}
+[dir="rtl"] .nb-sheet {
+  margin: 0 0 1.25rem 1.25rem;
+}
+/* A chat fills the sheet, and only its own parts scroll. */
+.nb-panel:has(.chat-page) .nb-sheet {
+  overflow: hidden;
+  padding: 0;
+}
+.nb-panel:has(.chat-page) .page-in > :not(.chat-page) {
+  /* As wide as what the margins leave (they are 100% wide on the other pages, and ran off a phone's edge here). */
+  inline-size: auto;
+  max-inline-size: none;
+  margin: 1rem 1rem 0;
+}
+.nb-panel .chat-page > .border {
+  border: 0;
+  border-radius: 0;
+}
+
+/* ── A phone: the sheet takes the screen, and the line of circles is along the bottom ── */
+.nb-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 25;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0.55rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom));
+  border-block-start: 3px solid var(--accent);
+  background: var(--bg);
+}
+.nb-bar::before {
+  position: absolute;
+  inset-block-start: calc(0.55rem + 1.125rem - 1.5px);
+  inset-inline: 10%;
+  block-size: 3px;
+  background: var(--accent);
+  content: "";
+}
+.nb-tab {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--muted);
+}
+.nb-tab > span:last-child {
+  max-inline-size: 100%;
+}
+.nb-tab:is([aria-current="page"], [data-here]) {
+  font-weight: 650;
+  color: var(--text);
+}
+.nb-tab:is([aria-current="page"], [data-here]) .page-node {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.nb-tab:focus-visible {
+  outline: none;
+}
+.nb-tab:focus-visible .page-node {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+dialog .nb-tab {
+  font-size: 13px;
+}
+@media (min-width: 768px) {
+  .nb-bar,
+  .nb-mark {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .nb-panel {
+    margin-inline-start: 0;
+  }
+  .nb-top {
+    min-block-size: 4rem;
+    padding-inline: 1rem;
+  }
+  .nb-find {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  .nb-sheet,
+  [dir="rtl"] .nb-sheet {
+    margin: 0;
+    padding: 1.35rem 1rem calc(6.75rem + env(safe-area-inset-bottom));
+    border-width: 3px 0 0;
+    border-radius: 28px 28px 0 0;
+  }
+  /* An open chat needs the whole screen: its message box is where the bar would be. */
+  html:has(.chat-page[data-open]) .nb-bar {
+    display: none;
+  }
+}
+
+/* ── Inside the sheet ── */
+/* What is not saved yet stands on the sheet's foot, beside the menu. */
+html[data-design="dashboard"] .save-bar {
+  inset-inline-start: var(--menu-w);
+}
+@media (max-width: 767px) {
+  html[data-design="dashboard"] .save-bar {
+    inset-inline-start: 0;
+    inset-block-end: calc(4.6rem + env(safe-area-inset-bottom));
+    padding: 0.75rem 1rem;
+  }
+}
+
+/* The welcome after signing in (shell/welcome-splash.tsx): one node grows, says hello, and closes. */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  pointer-events: none;
+  animation: welcome-out 0.35s ease 2.05s forwards;
+}
+.welcome-node {
+  position: relative;
+  display: flex;
+  inline-size: min(21rem, 78vw);
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  border-radius: 50%;
+  font-size: 13.5px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent);
+  animation: welcome-grow 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.welcome-hello {
+  display: flex;
+  flex-direction: column;
+  font-size: 1.15rem;
+}
+.welcome-hello b {
+  font-size: 2.1rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.welcome-node > svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.welcome-node circle {
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: welcome-line 1.9s linear backwards;
+}
+.welcome.is-leaving {
+  animation: welcome-out 0.35s ease forwards;
+}
+@keyframes welcome-grow {
+  from {
+    transform: scale(0.05);
+  }
+}
+@keyframes welcome-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes welcome-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-node > .page-node {
+    transition: none;
+  }
+}
+@media print {
+  .nb-panel {
+    margin: 0;
+  }
+  .nb-sheet,
+  [dir="rtl"] .nb-sheet {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}

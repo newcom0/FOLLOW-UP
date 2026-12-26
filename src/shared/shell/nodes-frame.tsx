@@ -1,11 +1,12 @@
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { NodesMark } from "@/shared/ui";
 import { AccountMenu } from "./account-menu";
 import type { FrameProps } from "./app-frame";
 import { DesignButton } from "./design-switch";
+import { HistoryButtons } from "./history-buttons";
 import { SiteNotices } from "./site-notices";
 
 /** The address of the Nodes design's home: only the person and the site's sections. */
@@ -23,13 +24,9 @@ export function NodesFrame({ children, search, actions, profile, switches, badge
   const path = usePathname();
   const home = useSearchParams().get("at") === "home";
   const [row, setRow] = useState<HTMLElement | null>(null);
-  // The rest of the site reads this too: "open" is the design's home.
-  useEffect(() => {
-    document.documentElement.dataset.galaxyMap = home ? "open" : "closed";
-  }, [home]);
 
   return (
-    <div className="galaxy-panel nodes-panel relative flex flex-col">
+    <div data-home={home || undefined} className="site-panel nodes-panel relative flex flex-col">
       <header className="nd-top print:hidden">
         {/* A plain link for the keyboard and a new tab; the map takes the press (nodes-map.tsx). */}
         <a href={NODES_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} className="nd-home" title={tr("البداية", "Home")}>
@@ -38,6 +35,7 @@ export function NodesFrame({ children, search, actions, profile, switches, badge
         </a>
         <div ref={setRow} className="nd-row" />
         <div className="nd-controls">
+          <HistoryButtons className="hidden md:flex" />
           {search}
           <DesignButton />
           {actions}

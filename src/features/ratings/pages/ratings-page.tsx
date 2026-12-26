@@ -1,4 +1,4 @@
-import { Crown, Search, Star, Users } from "lucide-react";
+import { Search, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
@@ -181,12 +181,6 @@ export function RatingsPage() {
   );
 }
 
-const PLACE_WORDS: Record<number, { ar: string; en: string }> = {
-  1: { ar: "الأول", en: "st" },
-  2: { ar: "الثاني", en: "nd" },
-  3: { ar: "الثالث", en: "rd" },
-};
-
 /**
  * The ranking as a game's leaderboard card (Yasser, 21 December 2026, after the Dribbble shot "Rating UI Design – THE
  * GAME"): the first three on a podium in shield frames, each with its own colour (first in the middle, highest), the
@@ -194,7 +188,7 @@ const PLACE_WORDS: Record<number, { ar: string; en: string }> = {
  * opens the team or the person.
  */
 function Board({ ranks, subjectOf, meId }: { ranks: RankRow[]; subjectOf: (id: number) => Subject | undefined; meId: number | null }) {
-  const { tr, num, lang } = useFmt();
+  const { tr, num } = useFmt();
   const top = ranks.slice(0, 3);
   // On the podium the first stands in the middle: second, first, third.
   const podium = [top[1], top[0], top[2]].map((r, i) => (r ? { r, place: [2, 1, 3][i] } : null)).filter(Boolean) as { r: RankRow; place: number }[];
@@ -236,7 +230,6 @@ function Board({ ranks, subjectOf, meId }: { ranks: RankRow[]; subjectOf: (id: n
           const s = subjectOf(r.subject_id)!;
           const Box = s.href ? Link : "div";
           const to = s.href ? { href: s.href } : {};
-          const w = PLACE_WORDS[place];
           return (
             <li key={r.subject_id} data-place={place} className={cn("rt-spot min-w-0", place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3")} aria-label={tr(`المركز ${num(place)}: ${s.name}`, `Place ${place}: ${s.name}`)}>
               <Box {...(to as { href: string })} className="rt-spot-link flex flex-col items-center text-center">
@@ -247,19 +240,8 @@ function Board({ ranks, subjectOf, meId }: { ranks: RankRow[]; subjectOf: (id: n
                 <span className="text-xs text-muted tabular-nums">
                   ★ {avg(r.average)} · {count(r.count)}
                 </span>
-                <span className="rt-step" aria-hidden="true">
-                  <Crown size={14} />
-                  {lang === "en" ? (
-                    <span className="rt-step-no">
-                      {place}
-                      <small>{w.en}</small>
-                    </span>
-                  ) : (
-                    <span className="rt-step-no">
-                      {num(place)}
-                      <small>{w.ar}</small>
-                    </span>
-                  )}
+                <span className="rt-step num" aria-hidden="true">
+                  {num(place)}
                 </span>
               </Box>
             </li>

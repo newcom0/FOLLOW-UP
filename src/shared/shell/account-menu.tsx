@@ -10,11 +10,10 @@ import type { User } from "@/shared/api/types";
 import { signOut as endSession } from "@/shared/lib/session";
 import { USE_MOCK } from "@/shared/lib/config";
 import { setLang, useFmt } from "@/shared/lib/i18n";
-import { isSpecialPalette, PALETTES, setPalette, usePalette } from "@/shared/lib/theme";
+import { isSpecialLook, LOOKS, setLook, useLook } from "@/shared/lib/look";
 import { isSpecial } from "@/shared/lib/special";
-import { useDesign } from "@/shared/lib/design";
 import { DesignMenuItem } from "./design-switch";
-import { ThemeDialog } from "./theme-dialog";
+import { LookDialog } from "./look-dialog";
 import { cn } from "@/shared/lib/utils";
 import { InstallMenuItem } from "@/shared/pwa";
 
@@ -95,7 +94,7 @@ export function MenuSwitch({ icon, label, options }: { icon: React.ReactNode; la
 
 /**
  * The avatar at the end of the top bar opens the account card: who is signed in (the camera on the picture changes it),
- * day/night and the language as two small switches, the profile and "my performance", and signing out. A menu
+ * the look and the language as two small switches, the profile and "my performance", and signing out. A menu
  * (role="menu"): the arrows move between its items, Escape closes it and gives the focus back to the avatar.
  */
 export function AccountMenu({
@@ -112,15 +111,13 @@ export function AccountMenu({
   badge?: React.ReactNode;
 }) {
   const { tr, lang } = useFmt();
-  const paletteKey = usePalette();
-  // The Nodes design has a light page and colours of its own: the themes are for the other two.
-  const themed = useDesign() !== "nodes";
-  // A special member's theme stays only while the person is one (it may have been chosen by someone else in this browser).
+  const lookKey = useLook();
+  // A special member's look stays only while the person is one (someone else may have chosen it in this browser).
   useEffect(() => {
-    if (isSpecialPalette(paletteKey) && !isSpecial(user)) setPalette("wine");
-  }, [paletteKey, user]);
-  const palette = PALETTES.find((p) => p.key === paletteKey) ?? PALETTES[0];
-  const [themesOpen, setThemesOpen] = useState(false);
+    if (isSpecialLook(lookKey) && !isSpecial(user)) setLook("ink");
+  }, [lookKey, user]);
+  const look = LOOKS.find((l) => l.key === lookKey) ?? LOOKS[0];
+  const [looksOpen, setLooksOpen] = useState(false);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [profileStart, setProfileStart] = useState<"view" | "pick" | null>(null);
@@ -183,9 +180,9 @@ export function AccountMenu({
     setProfileStart(start);
   };
 
-  /** The themes window closed: the focus goes back to the avatar button. */
-  const closeThemes = () => {
-    setThemesOpen(false);
+  /** The looks window closed: the focus goes back to the avatar button. */
+  const closeLooks = () => {
+    setLooksOpen(false);
     button.current?.focus();
   };
 
@@ -275,15 +272,15 @@ export function AccountMenu({
 
           {/* Quick settings: two small switches, not rows. */}
           <div className="flex flex-col gap-2 px-4 py-3">
-            {/* Appearance: a button into the themes (the client, 7 December 2026), showing the one in use. */}
-            {themed && <button
+            {/* Appearance: a button into the looks (the client, 7 December 2026), showing the one in use. */}
+            <button
               type="button"
               role="menuitem"
               tabIndex={-1}
               aria-haspopup="dialog"
               onClick={() => {
                 setOpen(false);
-                setThemesOpen(true);
+                setLooksOpen(true);
               }}
               className="-mx-1.5 flex items-center gap-2 rounded-xl px-1.5 py-1.5 text-[13px] transition-colors hover:bg-chip/60 focus-visible:bg-chip/60"
             >
@@ -292,13 +289,13 @@ export function AccountMenu({
                 {tr("المظهر", "Appearance")}
               </span>
               <span className="ms-auto flex items-center gap-1.5 font-medium">
-                {lang === "en" ? palette.en : palette.ar}
+                {tr(look.ar, look.en)}
                 <span aria-hidden="true" className="flex overflow-hidden rounded-full ring-1 ring-line">
-                  <span className="size-3" style={{ background: palette.dark.accent }} />
+                  <span className="size-3" style={{ background: look.ink }} />
                 </span>
                 <ChevronLeft size={15} aria-hidden="true" className="text-muted ltr:rotate-180" />
               </span>
-            </button>}
+            </button>
             <div className={settingRow}>
               <span id={langId} className="flex items-center gap-2 text-[13px] text-muted">
                 <Languages size={14} aria-hidden="true" />
@@ -383,7 +380,7 @@ export function AccountMenu({
         </div>
       )}
       {profileStart && profile && <SlotHost slot={profile} start={profileStart} onClose={closeProfile} />}
-      <ThemeDialog open={themesOpen} onClose={closeThemes} />
+      <LookDialog open={looksOpen} onClose={closeLooks} />
     </div>
   );
 }

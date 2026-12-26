@@ -2,8 +2,8 @@
 // writes the page's frame: language, direction, the title, the font and styles, and the start-up script.
 import "@fontsource-variable/readex-pro"; // the font (board D), served from our own files, Arabic and Latin
 import "./styles.css";
-import "./planets.css";
 import "./nodes.css";
+import "./nodes-dashboard.css";
 import type { Metadata, Viewport } from "next";
 import { BOOT_SCRIPT } from "@/shared/lib/boot";
 import { BRAND } from "@/shared/lib/brand";
@@ -33,13 +33,13 @@ export const metadata: Metadata = {
 // (env(safe-area-inset-*) in app/styles.css and the top bar).
 export const viewport: Viewport = {
   viewportFit: "cover",
-  // The galaxy's night, whatever the device's setting: the site is always night (19 December 2026).
+  // The sign-in page's night; the signed-in pages put their look's paper here (shared/lib/look.ts).
   themeColor: "#05081a",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // Arabic and right to left by default. The script switches to the saved language and theme before the first paint,
+    // Arabic and right to left by default. The script switches to the saved language and look before the first paint,
     // so it changes <html> before React starts: suppressHydrationWarning tells React that is expected.
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>

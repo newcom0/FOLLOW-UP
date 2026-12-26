@@ -2,7 +2,8 @@
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { earnedSpecial, earnsSpecial, isPictureBadge, isSpecial, SCORPIONS, SPECIAL_BADGES } from "@/shared/lib/special";
-import { isSpecialPalette, PALETTES } from "@/shared/lib/theme";
+import { DARK_LOOKS } from "@/shared/lib/boot";
+import { isSpecialLook, LOOKS } from "@/shared/lib/look";
 
 const store = new Map<string, string>();
 globalThis.localStorage = {
@@ -44,14 +45,14 @@ describe("the rule", () => {
     expect(earnedSpecial({ role: "lead", special_member: true })).toBe(false);
   });
 
-  it("two more themes, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
-    expect(PALETTES.filter((p) => p.special).map((p) => p.key)).toEqual(["onyx", "aurora"]);
-    // Seven for everyone (three primary and four full looks, 19 December 2026), two for members.
-    expect(PALETTES).toHaveLength(9);
-    expect(PALETTES.filter((p) => p.group === "primary").map((p) => p.key)).toEqual(["wine", "amber", "crimson"]);
-    expect(PALETTES.filter((p) => p.group === "look").every((p) => p.look)).toBe(true);
-    expect(isSpecialPalette("dune")).toBe(false);
-    expect(isSpecialPalette("aurora")).toBe(true);
+  it("two more looks, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
+    expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["onyx", "aurora"]);
+    // Five for everyone, black on white first, and two for members (26 December 2026).
+    expect(LOOKS.filter((l) => !l.special).map((l) => l.key)).toEqual(["ink", "night", "navy", "wine", "forest"]);
+    expect(isSpecialLook("wine")).toBe(false);
+    expect(isSpecialLook("aurora")).toBe(true);
+    // The start-up script and the list agree on which have a dark paper.
+    expect(LOOKS.filter((l) => parseInt(l.paper.slice(1, 3), 16) < 128).map((l) => l.key)).toEqual(DARK_LOOKS);
     expect(SPECIAL_BADGES[0]).toBe("💎");
     // The membership box says "picked from sixteen" (ratings/components/membership-button.tsx): change it with the list.
     expect(SPECIAL_BADGES).toHaveLength(16);

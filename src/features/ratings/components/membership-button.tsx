@@ -33,7 +33,7 @@ export function MembershipButton() {
         onClick={() => setOpen(true)}
         className={cn(
           "relative flex size-6 items-center justify-center rounded-full ring-2 ring-bg transition-transform before:absolute before:-start-2 before:-bottom-2 before:end-0 before:top-0 before:content-[''] pointer-coarse:before:-end-2 pointer-coarse:before:-bottom-4 hover:scale-110",
-          member ? "bg-gradient-to-b from-[#fff3cf] to-[#e7bf6a] shadow-[0_1px_3px_rgb(120_80_10/0.35)] dark:from-[#5a4416] dark:to-[#2c210b]" : "bg-chip",
+          member ? "bg-card" : "bg-chip",
         )}
       >
         <BadgeIcon badge={member ? badgeOf(me) : "💎"} className={cn("size-3.5", !member && "opacity-45 grayscale")} />
@@ -53,7 +53,7 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
     { Icon: Star, ar: "شارة بجانب اسمك في المحادثات، تختارها من بين ست عشرة شارة.", en: "A badge next to your name in the chat, picked from sixteen." },
     { Icon: ImageIcon, ar: "بانر خاص على بطاقتك، يراه من يضغط على اسمك أو صورتك.", en: "A banner of your own on your card, seen by whoever presses your name or picture." },
     { Icon: Eye, ar: "ترى من قرأ رسائلك ومن لم يقرأها بعد.", en: "See who has read your messages and who hasn't yet." },
-    { Icon: Palette, ar: "سمتان جديدتان في المظهر: «أسود وذهب» و«شفق قطبي».", en: "Two more themes in Appearance: Onyx & gold, and Aurora." },
+    { Icon: Palette, ar: "لونان جديدان في المظهر: «أسود وذهب» و«شفق قطبي».", en: "Two more looks in Appearance: Onyx & gold, and Aurora." },
     { Icon: Bell, ar: "احتفال خاص بك عند حصولك على العضوية.", en: "A celebration of your own when you earn it." },
   ];
 
@@ -61,13 +61,13 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onClose={onClose} title={tr("العضوية المميّزة", "Special membership")}>
       <div className="flex flex-col gap-5">
         {/* Where you stand. */}
-        <div className={cn("flex items-center gap-4 rounded-2xl p-4", member ? "bg-gradient-to-l from-[#4c2a9e] to-[#7a55c9] text-white" : "border border-dashed border-line-strong bg-card-2")}>
-          <span className={cn("flex size-14 shrink-0 items-center justify-center rounded-full", member ? "bg-white/15 ring-2 ring-[#e7bf6a]" : "bg-chip")}>
+        <div className={cn("flex items-center gap-4 rounded-2xl p-4", member ? "bg-accent text-on-accent" : "border border-dashed border-line-strong bg-card-2")}>
+          <span className={cn("flex size-14 shrink-0 items-center justify-center rounded-full", member ? "bg-card" : "bg-chip")}>
             <BadgeIcon badge={member ? badgeOf(me) : "💎"} className={cn("size-8", !member && "opacity-45 grayscale")} />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-lg font-semibold">{member ? tr("أنت عضو مميّز", "You are a special member") : tr("لست عضواً مميّزاً بعد", "You're not a special member yet")}</p>
-            <p className={cn("text-sm", member ? "text-white/85" : "text-muted")}>
+            <p className={cn("text-sm", member ? "text-[var(--on-accent-soft)]" : "text-muted")}>
               {member
                 ? employee
                   ? tr(`لأن زملاءك قيّموك بـ ${SPECIAL_MEMBER.stars} نجوم أو أكثر. أحسنت!`, `Because your colleagues rate you ${SPECIAL_MEMBER.stars} stars or more. Well done!`)
@@ -146,7 +146,7 @@ function HowToEarn({ userId }: { userId: number }) {
             aria-valuenow={average ?? 0}
             className="h-2 overflow-hidden rounded-full bg-line"
           >
-            <div className="h-full rounded-full bg-gradient-to-l from-[#e7bf6a] to-[#7a55c9]" style={{ width: `${Math.min(100, ((average ?? 0) / SPECIAL_MEMBER.stars) * 100)}%` }} />
+            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, ((average ?? 0) / SPECIAL_MEMBER.stars) * 100)}%` }} />
           </div>
           <p className="text-xs text-muted">
             {average !== null && average >= SPECIAL_MEMBER.stars && more > 0

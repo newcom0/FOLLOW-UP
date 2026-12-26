@@ -37,7 +37,7 @@ export interface Project {
   trial?: boolean;
   /** Overwatch is on for the person asking: they hear of every new and finished task here (section 7.1). */
   watching?: boolean;
-  /** The project's one short video (up to a minute), shown as a small planet in its sky; null or missing: none yet. */
+  /** The project's one short video (up to a minute), opened from the project's page; null or missing: none yet. */
   video?: ProjectVideo | null;
 }
 
@@ -203,10 +203,4 @@ export interface ProjectNote {
   /** 1–2000 letters, trimmed. */
   body: string;
   created_at: string;
-}
-
-/** Where a pressed card was on the screen (CSS px): what opens grows out of it. */
-export interface PressSpot {
-  x: number;
-  y: number;
 }

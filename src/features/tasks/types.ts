@@ -189,7 +189,7 @@ export interface Epic {
   code: string;
   title: string;
   description: string;
-  /** Its colour on the galaxy: 0–5, one of the six planet colours. */
+  /** Its circle's colour: 0–5, one of the six. */
   tone: number;
   /** The person who answers for it. */
   owner_id?: number;

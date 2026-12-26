@@ -41,7 +41,7 @@ export function SaveBar({ label, resetLabel, saveLabel, busy, onReset, onSave }:
         <button type="button" onClick={onReset} className="rounded-lg px-3 py-1.5 text-sm hover:underline">
           {resetLabel}
         </button>
-        <button type="button" onClick={onSave} disabled={busy} className="h-9 rounded-xl bg-success px-4 text-sm font-semibold text-white hover:bg-success/90 disabled:opacity-60">
+        <button type="button" onClick={onSave} disabled={busy} className="h-9 rounded-xl bg-success px-4 text-sm font-semibold text-on-accent hover:bg-success/90 disabled:opacity-60">
           {saveLabel}
         </button>
       </div>

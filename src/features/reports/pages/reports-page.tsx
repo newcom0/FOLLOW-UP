@@ -50,7 +50,6 @@ export function ReportsPage() {
   useEffect(() => {
     document.getElementById(`report-${tab}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tab]);
-  // No small planets round the Reports' planet (Yasser, 19 December 2026: "don't need those here"): the tabs say it.
 
   const o = load.data?.[0];
   const people = new Map((load.data?.[1] ?? []).map((u) => [u.id, u]));
@@ -168,7 +167,7 @@ export function ReportsPage() {
                         <Link href={`/projects/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
                           <span dir="auto">{projectName(p)}</span>
                         </Link>
-                        <span dir="ltr" className="ms-2 text-xs text-faint">
+                        <span dir="ltr" className="mx-2 text-xs text-faint">
                           {p.code}
                         </span>
                       </td>

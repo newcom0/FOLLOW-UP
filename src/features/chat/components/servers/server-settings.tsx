@@ -307,7 +307,7 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
           <div className="h-24" style={{ background: bannerBg(banner) }} />
           <div className="-mt-9 px-4 pb-4">
             <div className="w-fit rounded-[1.1rem] border-4 border-card-2">
-              <ServerIcon server={{ ...server, name: name || server.name, banner }} className="size-16 rounded-xl text-base" />
+              <ServerIcon server={{ ...server, name: name || server.name }} className="size-16 rounded-xl text-base" />
             </div>
             <p dir="auto" className="mt-2 truncate font-semibold">
               {name || server.name}
@@ -334,7 +334,7 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
             >
               {tr("تراجع", "Reset")}
             </button>
-            <Button onClick={save} disabled={busy} className="bg-success text-white hover:bg-success/90">
+            <Button onClick={save} disabled={busy} className="bg-success text-on-accent hover:bg-success/90">
               {tr("احفظ التغييرات", "Save changes")}
             </Button>
           </div>

@@ -160,12 +160,12 @@ export function holeUniforms() {
   };
 }
 
-export type Rgb3 = [number, number, number];
+export type Rgb = [number, number, number];
 export interface HoleColors {
-  bg: Rgb3;
-  hot: Rgb3;
-  warm: Rgb3;
-  cool: Rgb3;
+  bg: Rgb;
+  hot: Rgb;
+  warm: Rgb;
+  cool: Rgb;
 }
 export interface HolePlace {
   /** The hole's centre and radius in CSS pixels from the top left of the canvas. */

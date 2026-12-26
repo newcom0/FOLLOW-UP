@@ -3,21 +3,10 @@ import type { ProjectSummary } from "@/features/projects";
 import { arDays } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Skeleton, TONE_CLASS } from "@/shared/ui";
+import { Skeleton } from "@/shared/ui";
 import { byTone, myNumbers, openByProject, WEEK_DAYS } from "../my-summary";
 import type { Task } from "../types";
 import { HalfGauge, StatusRing } from "./my-charts";
-
-// The five tiles: in one row on a computer, 3 + 2 on a tablet, 1 + 2 + 2 on a phone. SPANS is each tile's width.
-const TILES = "grid grid-cols-2 gap-3 sm:grid-cols-6 lg:grid-cols-5";
-const SPANS = ["col-span-2 lg:col-span-1", "sm:col-span-2 lg:col-span-1", "sm:col-span-2 lg:col-span-1", "sm:col-span-3 lg:col-span-1", "sm:col-span-3 lg:col-span-1"];
-
-/** How a tile looks. The two coloured ones lean a little and straighten under the pointer (not with "reduce motion"). */
-const TILE = {
-  plain: "border-line bg-card",
-  accent: "border-transparent bg-accent text-on-accent motion-safe:hover:rotate-0 motion-safe:ltr:-rotate-2 motion-safe:rtl:rotate-2",
-  done: cn("border-transparent motion-safe:hover:rotate-0 motion-safe:ltr:rotate-2 motion-safe:rtl:-rotate-2", TONE_CLASS.done.pill),
-};
 
 // The three cards: side by side on a computer (the gauge's card the narrowest, the ring's the widest for its legend),
 // the pills over the two charts on a tablet, one under the other on a phone. "minmax(0, …)" and "min-w-0" keep a long
@@ -27,7 +16,7 @@ const CARD = "flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-card
 
 /**
  * The summary at the top of "My tasks" (adapted from a dashboard design the team leader chose, in our own colours): a
- * row of number tiles, my open tasks per project as pills, all my tasks by status family as a ring, and the share that
+ * row of numbers, each a node on one line, my open tasks per project as pills, all my tasks by status family as a ring, and the share that
  * is done as a half gauge. Every number is counted from the same tasks as the list under it (../my-summary.ts).
  */
 /** Where a tile takes you in the list under the summary. */
@@ -51,18 +40,16 @@ export function MySummary({ tasks, projects, today, onShow }: { tasks: Task[]; p
         <h2 id="my-numbers-title" className="sr-only">
           {tr("ملخص مهامي", "My summary")}
         </h2>
-        <ul className={TILES}>
-          <Tile onClick={onShow && (() => onShow("top"))} look="accent" className={SPANS[0]} value={num(n.open)} label={tr("مهام مفتوحة", "Open tasks")} note={tr(`من أصل ${num(n.total)}`, `of ${n.total} tasks`)} />
+        <ul className="bd-cards">
+          <Tile onClick={onShow && (() => onShow("top"))} value={num(n.open)} label={tr("مهام مفتوحة", "Open tasks")} note={tr(`من أصل ${num(n.total)}`, `of ${n.total} tasks`)} />
           <Tile
             onClick={onShow && (() => onShow("soon"))}
-            className={SPANS[1]}
             value={num(n.dueToday)}
             label={tr("موعدها اليوم", "Due today")}
             note={n.dueWeek > 0 ? tr(`خلال ${arDays(WEEK_DAYS)}: ${num(n.dueWeek)}`, `${n.dueWeek} in the next ${WEEK_DAYS} days`) : undefined}
           />
           <Tile
             onClick={onShow && (() => onShow("late"))}
-            className={SPANS[2]}
             value={num(n.late)}
             label={tr("متأخرة", "Late")}
             danger={n.late > 0}
@@ -70,12 +57,11 @@ export function MySummary({ tasks, projects, today, onShow }: { tasks: Task[]; p
           />
           <Tile
             onClick={onShow && (() => onShow("top"))}
-            className={SPANS[3]}
             value={num(n.inReview)}
             label={tr("قيد المراجعة", "In review")}
             note={n.awaitingApproval > 0 ? tr(`بانتظار الاعتماد: ${num(n.awaitingApproval)}`, `${n.awaitingApproval} waiting for approval`) : undefined}
           />
-          <Tile onClick={onShow && (() => onShow("done"))} look="done" className={SPANS[4]} value={num(n.done)} label={tr("مكتملة", "Done")} note={tr(`${pct(n.ratio)} من مهامي`, `${pct(n.ratio)} of my tasks`)} />
+          <Tile onClick={onShow && (() => onShow("done"))} value={num(n.done)} label={tr("مكتملة", "Done")} note={tr(`${pct(n.ratio)} من مهامي`, `${pct(n.ratio)} of my tasks`)} />
         </ul>
       </section>
 
@@ -160,13 +146,13 @@ export function MySummary({ tasks, projects, today, onShow }: { tasks: Task[]; p
   );
 }
 
-/** The summary's place while the tasks load: the same tiles and the row of cards, as grey blocks. */
+/** The summary's place while the tasks load: the same nodes and the row of cards, as grey shapes. */
 export function MySummarySkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <div className={TILES}>
-        {SPANS.map((span, i) => (
-          <Skeleton key={i} className={cn("h-26 rounded-2xl", span)} />
+      <div className="bd-cards">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="aspect-square max-w-[9.2rem] rounded-full" />
         ))}
       </div>
       <div className={CARDS}>
@@ -178,40 +164,30 @@ export function MySummarySkeleton() {
   );
 }
 
-/** One number of the summary: the number, its name, and a second line only when there is something real to say. */
+/** One number of the summary, as a node: its name, the number, and a second line only when there is something real to say. */
 function Tile({
   value,
   label,
   note,
-  look = "plain",
   danger,
   onClick,
-  className,
 }: {
-  /** A press on the tile: show that part of the list. */
+  /** A press on the node: show that part of the list. */
   onClick?: () => void;
   value: string;
   label: string;
   note?: string;
-  look?: keyof typeof TILE;
-  /** The number and the note in red: something needs attention. */
+  /** Something needs attention: a red point on its edge. */
   danger?: boolean;
-  className?: string;
 }) {
+  const Box = onClick ? "button" : "span";
   return (
-    <li className={cn("relative flex min-h-26 flex-col gap-2.5 rounded-2xl border px-4 py-3.5 transition-transform duration-300", onClick && "hover:-translate-y-0.5", TILE[look], className)}>
-      <span className={cn("text-3xl leading-none font-semibold", danger && "text-danger")}>{value}</span>
-      <span className="flex flex-col gap-0.5">
-        {onClick ? (
-          // The label is the tile's one button, stretched over the whole tile.
-          <button type="button" onClick={onClick} className={cn("text-start text-[13px] font-medium after:absolute after:inset-0 after:rounded-2xl", look === "plain" && "text-muted")}>
-            {label}
-          </button>
-        ) : (
-          <span className={cn("text-[13px] font-medium", look === "plain" && "text-muted")}>{label}</span>
-        )}
-        {note && <span className={cn("text-xs", look === "plain" && (danger ? "text-danger" : "text-muted"))}>{note}</span>}
-      </span>
+    <li>
+      <Box {...(onClick ? { type: "button" as const, onClick } : {})} className={cn("bd-card", danger && "is-bad")}>
+        <span className="bd-card-kicker">{label}</span>
+        <span className="bd-card-value num">{value}</span>
+        {note && <span className="bd-card-note">{note}</span>}
+      </Box>
     </li>
   );
 }

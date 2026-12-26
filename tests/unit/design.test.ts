@@ -22,11 +22,16 @@ describe("the design each person chose", () => {
 
   it("is null until they choose, and is kept for that person only", () => {
     expect(chosenDesign(71)).toBeNull();
-    setDesign(71, "planets");
-    expect(chosenDesign(71)).toBe("planets");
+    setDesign(71, "nodes");
+    expect(chosenDesign(71)).toBe("nodes");
     expect(chosenDesign(72)).toBeNull();
     setDesign(71, "dashboard");
     expect(chosenDesign(71)).toBe("dashboard");
+  });
+
+  it("is asked for again when it was one of the two that were deleted", () => {
+    localStorage.setItem("p3.design.76", "planets");
+    expect(chosenDesign(76)).toBeNull();
   });
 
   it("is on the page before the first paint, for the signed-in person's own choice", () => {
@@ -34,26 +39,28 @@ describe("the design each person chose", () => {
       localStorage.setItem("p3.session", JSON.stringify({ token: "t", user: { id } }));
       new Function(BOOT_SCRIPT)();
     };
-    setDesign(73, "planets");
+    setDesign(73, "dashboard");
     start(74);
-    expect(attrs["data-design"]).toBeUndefined();
+    // Not chosen yet: the map, the one we suggest.
+    expect(attrs["data-design"]).toBe("nodes");
     start(73);
-    expect(attrs["data-design"]).toBe("planets");
-    expect(classes.has("dark")).toBe(true);
+    expect(attrs["data-design"]).toBe("dashboard");
+    expect(classes.has("dark")).toBe(false);
   });
 
-  it("Nodes is light from the start, whatever theme they had, and the theme is kept for the others", () => {
-    setDesign(75, "nodes");
-    expect(chosenDesign(75)).toBe("nodes");
+  it("wears the look they chose from the first paint, dark only when its paper is", () => {
     localStorage.setItem("p3.session", JSON.stringify({ token: "t", user: { id: 75 } }));
-    localStorage.setItem("p3.palette", "neon");
+    for (const [look, dark] of [["wine", false], ["night", true], ["aurora", true]] as const) {
+      localStorage.setItem("p3.look", look);
+      new Function(BOOT_SCRIPT)();
+      expect(attrs["data-look"]).toBe(look);
+      expect(classes.has("dark")).toBe(dark);
+    }
+    delete attrs["data-look"];
+    // One from before: black on white.
+    localStorage.setItem("p3.look", "neon");
     new Function(BOOT_SCRIPT)();
-    expect(attrs["data-design"]).toBe("nodes");
-    expect(attrs["data-theme"]).toBeUndefined();
+    expect(attrs["data-look"]).toBeUndefined();
     expect(classes.has("dark")).toBe(false);
-    setDesign(75, "planets");
-    new Function(BOOT_SCRIPT)();
-    expect(attrs["data-theme"]).toBe("neon");
-    expect(classes.has("dark")).toBe(true);
   });
 });

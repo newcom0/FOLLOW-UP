@@ -9,11 +9,12 @@ import { setSession, useSession } from "@/shared/lib/session";
 import { useReleaseHold } from "@/shared/lib/started";
 import { Logo, playWelcomeNext } from "@/shared/shell";
 import { BRAND } from "@/shared/lib/brand";
-import { Avatar, Button, Field, GalaxyBackdrop, Input, errorText } from "@/shared/ui";
+import { Avatar, Button, Field, Input, errorText } from "@/shared/ui";
 import { InstallButton } from "@/shared/pwa";
 import { authApi } from "../api";
 import { openMapFirst } from "@/shared/lib/map-first";
 import { safeNext } from "../safe-next";
+import { FrontSky } from "../sky/front-sky";
 
 interface Demo {
   accounts: User[];
@@ -58,8 +59,8 @@ export function LoginPage() {
   useEffect(() => {
     if (!session) return;
     const to = nextPage();
-    // Every sign-in opens on the galaxy map, to choose a planet (Yasser, 21 December 2026: "always when sign in make it
-    // show the main page"); the page it lands on (the dashboard for the CEO, or ?next=) waits under the map.
+    // Every sign-in opens on the main page (Yasser, 21 December 2026: "always when sign in make it show the main page"):
+    // the map's home, or the dashboard's first page. The page that ?next= asked for is one step Back.
     openMapFirst();
     playWelcomeNext();
     router.replace(to);
@@ -100,10 +101,10 @@ export function LoginPage() {
   if (session && !busy) return null;
 
   return (
-    // The front door (the galaxy design, 17 December 2026): a big black hole on the end side (above on a phone), and on
-    // the start side the sign-in card and the demo accounts. The sky is decoration only (shared/ui/galaxy).
+    // The front door (17 December 2026): a big black hole on the end side (above on a phone), and on
+    // the start side the sign-in card and the demo accounts. The sky is decoration only (../sky).
     <main className="front-door relative min-h-dvh overflow-clip">
-      <GalaxyBackdrop />
+      <FrontSky />
       <div className="relative z-10">
 
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-6 sm:px-8">

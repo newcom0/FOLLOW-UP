@@ -27,9 +27,7 @@ test("a task given to Sara reaches her bell; a click opens the task and it is re
   await expect(page.getByRole("button", { name: before > 1 ? new RegExp(`الإشعارات: ${before - 1} غير مقروءة`) : "الإشعارات" })).toBeVisible();
 });
 
-test("My tasks lists Sara's tasks, the late ones first, and each row opens its task", async ({ page, isMobile }) => {
-  // On a computer they are the planets round My tasks (my-tasks.spec.ts).
-  test.skip(!isMobile, "on a computer My tasks are planets (my-tasks.spec.ts)");
+test("My tasks lists Sara's tasks, the late ones first, and each row opens its task", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await (await menuLink(page, "مهامي")).click();
   await expect(page).toHaveURL(/\/my-tasks$/);

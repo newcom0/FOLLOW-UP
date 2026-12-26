@@ -14,22 +14,12 @@ import { canCreateProject } from "../rules";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { PROJECT_STATE } from "../project-state";
 import { fits, PROJECT_SHOWS, type ProjectShow as Show } from "../shows";
-import type { PressSpot } from "../types";
 
 /**
  * The projects this person may see (the server decides which), as cards. Above them, a choice by state and "needs a
  * decision" (late or blocked tasks), kept in the address so the dashboard's numbers open the list already chosen.
  */
-export function ProjectsPage({
-  open,
-}: {
-  /**
-   * A project pressed opens here instead of going to its page (Yasser, 19 December
-   * 2026: "don't open it up, make it like I pressed on a planet, but open this orb and tasks"): the tasks feature's
-   * orbit, given through app/. `from` is where its card was on the screen, for the zoom.
-   */
-  open?: (id: number, from: PressSpot | undefined, close: () => void) => React.ReactNode;
-}) {
+export function ProjectsPage() {
   const { tr, num } = useFmt();
   const [show, setShow] = useQueryParam<Show>("show", "", PROJECT_SHOWS);
   const completedView = show === "done";
@@ -39,21 +29,6 @@ export function ProjectsPage({
   const may = useMay();
   const projects = useLoad(() => Promise.all([projectsApi.projects(), authApi.users()]));
   const [creating, setCreating] = useState(false);
-  // The project open on the page (?project=3), so Back closes it and a link or a refresh opens it again.
-  const [openParam, setOpenParam] = useQueryParam<string>("project", "");
-  const openId = open ? Number(openParam) || 0 : 0;
-  const [from, setFrom] = useState<PressSpot>();
-  const pick = (id: number, at?: PressSpot) => {
-    setFrom(at);
-    setOpenParam(String(id));
-  };
-  // Closing a project leaves its track too (?track= belongs to the open project), in one history step.
-  const close = () => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("project");
-    url.searchParams.delete("track");
-    if (url.href !== window.location.href) window.history.pushState(null, "", url);
-  };
   const all = projects.data?.[0] ?? [];
   const shown = all.filter((p) => fits(p, show));
   // Big cards: 12 a page (four rows of three on a wide screen). The counts above stay the whole list's.
@@ -68,14 +43,6 @@ export function ProjectsPage({
     .map((c) => ({ ...c, n: all.filter((p) => fits(p, c.key)).length }))
     .filter((c) => !c.key || c.n > 0 || show === c.key)
     .map(({ n, ...c }) => ({ ...c, count: num(n) }));
-
-  // A project is open: its orbit is the page (the galaxy behind it has zoomed into its moon).
-  if (open && openId)
-    return (
-      <div className="page-col flex flex-col">
-        {open(openId, from, close)}
-      </div>
-    );
 
   return (
     <div className="page-col flex flex-col gap-5">
@@ -131,7 +98,7 @@ export function ProjectsPage({
           <ul ref={top} className="grid scroll-mt-24 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {items.map((p) => (
               <li key={p.id} className="flex">
-                <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} onOpen={open ? (at) => pick(p.id, at) : undefined} />
+                <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} />
               </li>
             ))}
           </ul>

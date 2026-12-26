@@ -1,10 +1,9 @@
-// After signing in, the site opens on the galaxy map, so the person chooses a planet (Yasser, 19 December 2026: "when I
-// sign in it should be the main page so I can choose a planet"). The sign-in page asks for it; the frame opens the map
-// once, on its first drawing. Since 21 December 2026 every sign-in does, ?next= too ("always when sign in make it
-// show the main page"): the page it lands on waits under the map.
+// After signing in, the site opens on the main page (Yasser, 21 December 2026: "always when sign in make it show the main
+// page"): the map's home, or the dashboard's first page. The sign-in page asks for it here, and the frame
+// (shared/shell/app-frame.tsx) opens it once.
 const KEY = "p3.map-first";
 
-/** Asks the next frame to open on the galaxy map (this tab only). */
+/** Asks the next frame to open on the main page (this tab only). */
 export function openMapFirst() {
   try {
     sessionStorage.setItem(KEY, "1");

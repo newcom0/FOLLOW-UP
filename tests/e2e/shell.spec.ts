@@ -9,49 +9,44 @@ test("every menu item is a working link (pages not built yet would be greyed out
   await expect(page.getByRole("heading", { level: 1, name: "سجل العمليات" })).toBeVisible();
 });
 
-test("Appearance: the site is always night; a theme is chosen in its window and stays after a reload", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
+test("Appearance: black on white at first; a look is chosen in its window and stays after a reload", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
+  const html = page.locator("html");
+  await expect(html).not.toHaveClass(/dark/);
   await page.getByRole("button", { name: /حسابي/ }).click();
-  // The menu shows the theme in use; the button opens the themes.
-  await page.getByRole("menuitem", { name: /^المظهر.*المجرّة/ }).click();
-  const themes = page.getByRole("dialog", { name: "المظهر" });
-  await expect(themes.getByRole("radio", { name: /^المجرّة/ })).toHaveAttribute("aria-checked", "true");
-  // No day mode any more (19 December 2026): the galaxy is a night sky. Crimson is one of the two new themes.
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(themes.getByRole("radio", { name: "نهاري", exact: true })).toHaveCount(0);
-  // (Among the primary themes: "قرمزي" is also one of the full looks' colours below.)
-  await themes.getByRole("radiogroup", { name: "الأساسية" }).getByRole("radio", { name: /^قرمزي/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "crimson");
-  await themes.getByRole("radio", { name: /^كثبان/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dune");
-  await expect(themes.getByRole("radio", { name: /^كثبان/ })).toHaveAttribute("aria-checked", "true");
-  // A full look wears any of our colours (21 December 2026): first the look, then its colour.
-  const colours = themes.getByRole("radiogroup", { name: "لون المظهر" });
-  await colours.getByRole("radio", { name: "سماوي" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-tint", "sky");
-  await expect(colours.getByRole("radio", { name: "سماوي" })).toHaveAttribute("aria-checked", "true");
-  // There is no third "fully dark" mode any more.
-  await expect(themes.getByRole("radio", { name: "داكن", exact: true })).toHaveCount(0);
+  // The menu shows the look in use; the button opens them all.
+  await page.getByRole("menuitem", { name: /^المظهر.*أسود على أبيض/ }).click();
+  const looks = page.getByRole("dialog", { name: "المظهر" });
+  await expect(looks.getByRole("radio", { name: "أسود على أبيض" })).toHaveAttribute("aria-checked", "true");
+  await looks.getByRole("radio", { name: "نبيذي" }).click();
+  await expect(html).toHaveAttribute("data-look", "wine");
+  await expect(html).not.toHaveClass(/dark/);
+  await looks.getByRole("radio", { name: "أبيض على أسود" }).click();
+  await expect(html).toHaveAttribute("data-look", "night");
+  await expect(html).toHaveClass(/dark/);
+  await expect(looks.getByRole("radio", { name: "أبيض على أسود" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
-  await expect(themes).toBeHidden();
+  await expect(looks).toBeHidden();
 
   await page.reload();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dune");
-  await expect(page.locator("html")).toHaveAttribute("data-tint", "sky");
-  // Back to the first theme: no data-theme at all.
+  await expect(html).toHaveClass(/dark/);
+  await expect(html).toHaveAttribute("data-look", "night");
+  // Back to the first one: no data-look at all.
   await page.getByRole("button", { name: /حسابي/ }).click();
-  await page.getByRole("menuitem", { name: /^المظهر.*كثبان/ }).click();
-  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^المجرّة/ }).click();
-  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+  await page.getByRole("menuitem", { name: /^المظهر.*أبيض على أسود/ }).click();
+  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: "أسود على أبيض" }).click();
+  await expect(html).not.toHaveAttribute("data-look", /.+/);
+  await expect(html).not.toHaveClass(/dark/);
 });
 
-test("someone who had chosen the old fully dark mode gets night mode", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("p3.theme", "black"));
+test("someone who had chosen a theme of the deleted designs gets black on white", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("p3.theme", "black");
+    localStorage.setItem("p3.palette", "neon");
+  });
   await signInAs(page, /أحمد كريم/);
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator("html")).not.toHaveClass(/black/);
+  await expect(page.locator("html")).not.toHaveClass(/dark|black/);
+  await expect(page.locator("html")).not.toHaveAttribute("data-look", /.+/);
 });
 
 test("English turns the page left-to-right, and back", async ({ page }) => {
@@ -98,26 +93,33 @@ test("each page keeps its own tab title after a full load", async ({ page }) => 
 });
 
 // 22 December 2026 (Yasser: the pages were confusing): the menu stays beside every page, the page you are on marked in it.
-test("the menu beside the page marks the page you are on, and its sun opens the galaxy map", async ({ page, isMobile }) => {
+test("the menu beside the page marks the page you are on, and its mark opens the first page", async ({ page, isMobile }) => {
   await signInAs(page, /أحمد كريم/);
   const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   await expect(nav.getByRole("link", { name: "المشاريع", exact: true })).toHaveAttribute("aria-current", "page");
   await (await menuLink(page, "المحادثات")).click();
   await expect(nav.getByRole("link", { name: "المحادثات", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "المشاريع", exact: true })).not.toHaveAttribute("aria-current", "page");
-  if (isMobile) await page.getByRole("button", { name: "كل الصفحات" }).click();
-  else await page.locator(".side-map").click();
-  await expect(page.locator("html")).toHaveAttribute("data-galaxy-map", "open");
+  if (isMobile) {
+    // The bar has room for four: the others are in the window of its last button, which a press on one closes.
+    await nav.getByRole("button", { name: "كل الصفحات" }).click();
+    const all = page.getByRole("dialog", { name: "كل الصفحات" });
+    await all.getByRole("link", { name: "الفرق", exact: true }).click();
+    await expect(all).toBeHidden();
+    return expect(page).toHaveURL(/\/teams$/);
+  }
+  await page.locator(".nb-brand").click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-test("the side menu narrows to its planets and stays so after a reload", async ({ page, isMobile }) => {
+test("the side menu narrows to its nodes and stays so after a reload", async ({ page, isMobile }) => {
   test.skip(isMobile, "the phone has the bar along the bottom");
   await signInAs(page, /أحمد كريم/);
   await page.getByRole("button", { name: "صغّر القائمة" }).click();
   await expect(page.getByRole("button", { name: "وسّع القائمة" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "وسّع القائمة" })).toBeVisible();
-  // Each planet still says its page.
+  // Each node still says its page.
   await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "المحادثات", exact: true }).click();
   await expect(page).toHaveURL(/\/chat/);
 });

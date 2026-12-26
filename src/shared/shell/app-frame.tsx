@@ -1,12 +1,12 @@
 import { usePathname, useRouter } from "next/navigation";
 import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { navFor } from "@/shared/lib/access";
 import { useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
-import { featureOn, useSiteLive } from "@/shared/lib/site";
+import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import type { ProfileSlot } from "./account-menu";
-import { DashboardFrame } from "./dashboard-frame";
 import { DesignChoice } from "./design-choice";
 import { WelcomeSplash } from "./welcome-splash";
 
@@ -18,12 +18,14 @@ export interface FrameProps {
   switches?: React.ReactNode;
   /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
   badge?: React.ReactNode;
-  /** The galaxy map is open (Nodes: it opens on its home). */
+  /** The map opens on its home now (right after signing in, or after changing to it). */
   map: boolean;
   setMap: (open: boolean) => void;
+  /** The dashboard's first page for this person. */
+  home: string;
   /** The invitations over the page (alerts, installing the app). */
   invites?: React.ReactNode;
-  /** The Nodes design's map of the whole site (features/nodes-map). */
+  /** The map of the whole site (features/nodes-map). */
   nodesMap?: (o: NodesMapProps) => React.ReactNode;
 }
 
@@ -38,44 +40,39 @@ export interface NodesMapProps {
 }
 
 // Each downloaded only by people who chose it.
-const PlanetsFrame = lazy(() => import("./planets-frame").then((m) => ({ default: m.PlanetsFrame })));
+const DashboardFrame = lazy(() => import("./dashboard-frame").then((m) => ({ default: m.DashboardFrame })));
 const NodesFrame = lazy(() => import("./nodes-frame").then((m) => ({ default: m.NodesFrame })));
 
-/** This tab was on the Nodes map: its history has addresses whose page was never asked for. */
+/** This tab was on the map: its history has addresses whose page was never asked for. */
 const MAPPED = "p3.mapped";
 
 /**
- * The frame around every signed-in page, in the design the person chose (shared/lib/design.tsx): the dashboard, the
- * planets or Nodes. Here is what they have in common: the galaxy map that opens after signing in, the welcome splash (unless the CEO
+ * The frame around every signed-in page, in the design the person chose (shared/lib/design.tsx): the map or the
+ * dashboard. Here is what they have in common: opening on the main page after signing in, the welcome (unless the CEO
  * switched it off), a "skip to content" link for keyboards, and the one-time question which design to use.
  * `search` and `actions` (the notifications bell) are for the top, `profile` is the account menu's profile window and
  * `switches` more switches for it. `app/` passes them in, so this shared frame never imports a feature.
  */
-export function AppFrame(props: Omit<FrameProps, "map" | "setMap">) {
+export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   const { tr } = useFmt();
   const user = useUser();
   const live = useSiteLive();
   const path = usePathname();
   const design = useDesign();
   useDesignOnPage(design);
-  // Right after signing in, the galaxy map is open (shared/lib/map-first.ts).
+  // The dashboard page, for those who have one; else the projects.
+  const home = hiddenNavKeys(live, user).includes("dashboard") ? "/" : (navFor(user.role).find((n) => n.key === "dashboard")?.href ?? "/");
+  // Right after signing in, the main page opens (shared/lib/map-first.ts): the map's home, or the dashboard page.
   const [map, setMapState] = useState(takeMapFirst);
   const setMap = useCallback((open: boolean) => setMapState(open), []);
-  // Going to another page always closes the map, however the person went (search, a notification, Back).
-  const [at, setAt] = useState(path);
-  if (at !== path) {
-    setAt(path);
-    setMapState(false);
-  }
-  // So does changing to the dashboard: the map looks the same as the planets', so with it open nothing seemed to happen.
-  // Changing to Nodes opens on its home: it is what the design is.
+  // Changing to the map opens it on its home: it is what the design is.
   const [drawn, setDrawn] = useState(design);
   if (drawn !== design) {
     setDrawn(design);
-    if (design !== "planets") setMapState(design === "nodes");
+    setMapState(design === "nodes");
   }
-  // The Nodes map changes the address without asking for that address's page (it draws all of it itself). So on leaving
-  // Nodes, and on going Back later to an address of that time, the page is asked for; until it is here the frame is empty.
+  // The map changes the address without asking for that address's page (it draws all of it itself). So on leaving
+  // it, and on going Back later to an address of that time, the page is asked for; until it is here the frame is empty.
   const router = useRouter();
   const [turning, turn] = useTransition();
   const was = useRef(design);
@@ -91,11 +88,20 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap">) {
     window.addEventListener("popstate", ask);
     return () => window.removeEventListener("popstate", ask);
   }, [design, router]);
-  // Nodes says hello in its big circle instead of the splash.
+  // The dashboard after signing in: its first page, whatever page the sign-in was for (Yasser, 21 December 2026: "always
+  // when sign in make it show the main page"). That page is one step Back.
+  const arriving = map && design === "dashboard";
+  if (arriving && path === home) setMapState(false);
+  useLayoutEffect(() => {
+    if (!arriving || path === home) return;
+    if (path === "/") router.replace(home);
+    else router.push(home);
+  }, [arriving, path, home, router]);
+  // The map says hello in its big circle instead of the welcome.
   const splash = featureOn(live, "welcome", user.role) && design !== "nodes";
   const [splashGone, setSplashGone] = useState(false);
   const onSplashGone = useCallback(() => setSplashGone(true), []);
-  const Frame = design === "planets" ? PlanetsFrame : design === "nodes" ? NodesFrame : DashboardFrame;
+  const Frame = design === "nodes" ? NodesFrame : DashboardFrame;
 
   return (
     <div className="flex min-h-dvh flex-col print:p-0">
@@ -104,11 +110,11 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap">) {
       </a>
       {splash && <WelcomeSplash onGone={onSplashGone} />}
       <Suspense>
-        <Frame {...props} map={map} setMap={setMap}>
-          {turning ? null : props.children}
+        <Frame {...props} home={home} map={map} setMap={setMap}>
+          {turning || (arriving && path !== home) ? null : props.children}
         </Frame>
       </Suspense>
-      <DesignChoice ready={!splash || splashGone} />
+      <DesignChoice home={home} ready={!splash || splashGone} />
     </div>
   );
 }

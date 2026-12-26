@@ -193,7 +193,8 @@ test("a new task can be given to anyone in the company; someone outside the proj
   await page.getByLabel("المسؤول عنها").selectOption({ label: "هدى ناصر" });
   await expect(page.getByText("سيُضاف إلى أعضاء المشروع ويُبلَّغ.")).toBeVisible();
   await page.getByRole("button", { name: /أضف|احفظ/ }).last().click();
-  // The project's orbit in the projects' galaxy: a task with no track gathers under «بلا محور».
+  // On the project's tracks, a task in none of them gathers under «بلا محور».
+  await page.getByRole("tab", { name: "المحاور" }).click();
   await page.getByRole("list", { name: "محاور المشروع" }).getByRole("button", { name: /^بلا محور/ }).click();
   await expect(page.getByText("مراجعة تصميم شاشة الطلبات").first()).toBeVisible();
 });

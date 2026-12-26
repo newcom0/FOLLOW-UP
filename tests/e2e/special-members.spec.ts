@@ -60,23 +60,23 @@ test("Sara gets her celebration once: not again on a later visit", async ({ page
   await expect(later.getByRole("dialog", { name: "أنت عضو مميّز يا سارة!" })).toHaveCount(0);
 });
 
-test("the two new themes are locked for Zainab", async ({ page }) => {
+test("the members' two looks are locked for Zainab", async ({ page }) => {
   await signInAsZainab(page);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
-  const themes = page.getByRole("dialog", { name: "المظهر" });
-  const onyx = themes.getByRole("radio", { name: /^أسود وذهب/ });
+  const looks = page.getByRole("dialog", { name: "المظهر" });
+  const onyx = looks.getByRole("radio", { name: /^أسود وذهب/ });
   await expect(onyx).toHaveAttribute("aria-disabled", "true");
   await onyx.click({ force: true });
-  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "onyx");
+  await expect(page.locator("html")).not.toHaveAttribute("data-look", "onyx");
 });
 
-test("Sara picks one of the two new themes", async ({ page }) => {
+test("Sara picks one of the members' two looks", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
   await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^شفق قطبي/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "aurora");
+  await expect(page.locator("html")).toHaveAttribute("data-look", "aurora");
 });
 
 test("in the chat, members have their badge next to their name", async ({ page }) => {

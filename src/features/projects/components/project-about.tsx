@@ -9,7 +9,7 @@ import type { Project } from "../types";
 import { ChangeLeaderButton } from "./change-leader-button";
 import { EndProjectButton } from "./end-project-button";
 import { OverwatchButton } from "./overwatch-button";
-import { ProjectVideoMoon } from "./project-video";
+import { ProjectVideoButton } from "./project-video";
 import { RenameProjectButton } from "./rename-project-button";
 import { ReopenProjectButton } from "./reopen-project-button";
 import { TrialMark } from "./trial-mark";
@@ -76,7 +76,7 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
           </div>
         )}
         <div className="flex flex-wrap gap-2 empty:hidden">
-          <ProjectVideoMoon key={project.video?.url ?? ""} project={project} plain />
+          <ProjectVideoButton key={project.video?.url ?? ""} project={project} />
           <RenameProjectButton project={project} user={user} onDone={nothing} full />
           <ChangeLeaderButton project={project} user={user} users={users} onDone={nothing} full />
           {canManageProject(user, project) && (

@@ -2,7 +2,6 @@ import { Cake } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isBirthday } from "@/shared/lib/birthday";
 import { roleName } from "@/shared/lib/site";
-import { TunnelSky } from "@/shared/ui";
 import { useFmt } from "@/shared/lib/i18n";
 import { useSession, useUser } from "@/shared/lib/session";
 import { today } from "@/shared/lib/utils";
@@ -20,9 +19,8 @@ export function playWelcomeNext() {
     // Storage turned off: no splash, the page opens as it is.
   }
 }
-// The tunnel glides for EXIT_MS, then dives and the splash fades into the page (gone at SHOWN_MS).
-const EXIT_MS = 3200;
-const SHOWN_MS = 4000;
+// Gone after this long (styles: .welcome runs for the same time).
+const SHOWN_MS = 2400;
 
 // Decided once per sign-in (React may run a start-up effect twice in development; the answer must not change).
 const decided = new Map<string, boolean>();
@@ -45,15 +43,13 @@ function opensNow(token: string) {
   return decided.get(token)!;
 }
 
-/** The first name, for a warm hello ("مريم العبيدي" → "مريم"). */
-
 /**
- * The welcome splash: right after every sign-in (since 21 December 2026; before, also in every new tab). Since 17 December 2026 it is Yasser's tunnel (shared/ui/galaxy/tunnel.ts): the camera glides
- * down a wormhole of light while the greeting rises out of its throat (good morning or good evening with the person's
- * first name, their job and the day, and «عيد ميلاد سعيد» on their birthday), a thin ring round it counting the
- * moment; then the camera dives and the splash fades into their page.
+ * The welcome of the dashboard, right after every sign-in: one big black circle grows in the middle of the page with
+ * the greeting in it (good morning or good evening with the person's first name, their job and the day, and «عيد ميلاد
+ * سعيد» on their birthday), a line round it counting the moment; then it closes and the page is there. The map says
+ * hello in its own big circle instead.
  * It never blocks anything: clicks pass through it (a key or a click sends it away sooner), it is hidden from screen
- * readers (the page itself is announced), it is gone after about four seconds, and with "reduce motion" it is not
+ * readers (the page itself is announced), it is gone after about two seconds, and with "reduce motion" it is not
  * shown at all. Styles in app/styles.css (.welcome).
  */
 export function WelcomeSplash({ onGone }: { /** It is over, or it does not show this time. */ onGone?: () => void }) {
@@ -105,27 +101,21 @@ export function WelcomeSplash({ onGone }: { /** It is over, or it does not show 
   const first = firstName(name);
   return (
     <div className={leaving ? "welcome is-leaving" : "welcome"} aria-hidden="true">
-      <TunnelSky exitAt={EXIT_MS} className="welcome-tunnel" />
-      <div className="welcome-card flex flex-col items-center gap-3 px-6 text-center">
-        <svg className="welcome-ring" viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            <linearGradient id="welcome-ring-ink" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#2bf0ff" />
-              <stop offset="1" stopColor="#7a3cff" />
-            </linearGradient>
-          </defs>
-          <circle cx="50" cy="50" r="48" className="welcome-ring-track" />
-          <circle cx="50" cy="50" r="48" className="welcome-ring-run" stroke="url(#welcome-ring-ink)" />
+      <div className="welcome-node">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="47" pathLength="1" />
         </svg>
-        <p className="welcome-kicker text-xs font-medium sm:text-sm">
-          {roleName(user, lang)} · {day(today())}
+        <p>
+          {roleName(user, lang)}
+          <br />
+          {day(today())}
         </p>
-        <p className="welcome-hello text-4xl font-semibold sm:text-6xl">
-          {tr(`${hello.ar}، `, `${hello.en}, `)}
-          <span className="welcome-name">{first}</span>
+        <p className="welcome-hello">
+          {tr(`${hello.ar}،`, `${hello.en},`)}
+          <b>{first}</b>
         </p>
         {birthday && (
-          <p className="welcome-birthday inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-sm font-medium">
+          <p className="inline-flex items-center gap-2">
             <Cake size={15} />
             {tr("عيد ميلاد سعيد", "Happy birthday")}
           </p>
