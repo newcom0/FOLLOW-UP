@@ -74,7 +74,7 @@ src/
 │   ├── admin/        users and roles, teams, structure, import, sessions and security, system health, settings, the audit log
 │   ├── advanced/     the CEO's advanced settings: working time, rights, notifications, features, banner, history
 │   ├── announcements/ company announcements, who has and hasn't seen them
-│   ├── attachments/  file attachments (tasks, projects) and the project files page
+│   ├── attachments/  file attachments (tasks, projects), the project files page, and a file link whose PDFs open in a window
 │   ├── auth/         sign in, the sign-in check for signed-in pages, the list of people
 │   ├── chat/         project, team, private and group chats: replies, @mentions, files, voice messages, unread counts
 │   ├── performance/  per person and team over a period, review criteria (CEO), reviews and their trend

@@ -25,6 +25,7 @@ export { ColorPicker, HEX_COLOR, hexToHsv, hsvToHex } from "./color-picker";
 export { Greeting, greetingFor } from "./greeting";
 export { PrintButton, printPart } from "./print-button";
 export { ExportButton } from "./export-button";
+export { PdfWindow, type PdfDocument } from "./pdf-window";
 export { LightThreads, Frost } from "./light-threads";
 export { TONE_CLASS, PRIORITY, avatarClass } from "./tones";
 export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";

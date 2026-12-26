@@ -23,6 +23,9 @@ export const extensionOf = (name: string) => (name.includes(".") ? name.split(".
 /** Images get a small preview; everything else gets an icon. */
 export const isImage = (mime: string) => /^image\/(png|jpe?g|gif|webp)$/.test(mime);
 
+/** A PDF opens in a window of the site; by its type, or its name when the type wasn't kept. */
+export const isPdf = (file: { name: string; mime: string }) => file.mime === "application/pdf" || extensionOf(file.name) === "pdf";
+
 /** Why a file can't be attached, or null if it can. The words are made by the caller in the right language. */
 export function fileProblem(file: { name: string; size: number }, maxBytes = MAX_FILE_BYTES): "type" | "size" | "empty" | null {
   if (!ALLOWED_EXTENSIONS.includes(extensionOf(file.name))) return "type";
