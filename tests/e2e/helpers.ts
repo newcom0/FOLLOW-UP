@@ -17,7 +17,8 @@ export async function signInAs(page: Page, name: string | RegExp) {
 export async function toThePage(page: Page) {
   const html = page.locator("html");
   await expect(page).not.toHaveURL(/\/login/, { timeout: 20_000 });
-  await expect(html).toHaveAttribute("data-design", /nodes|dashboard/);
+  // The sign-in page is in the Nodes look too, so the design is the person's only once their own page is drawn.
+  await expect(page.locator(".nodes-panel, .nb-panel").first()).toBeAttached({ timeout: 20_000 });
   if ((await html.getAttribute("data-design")) === "nodes") {
     // It never stands quite still, so no click() that waits for that.
     await page.locator('.nd-circle[data-node="projects"]').dispatchEvent("click");
