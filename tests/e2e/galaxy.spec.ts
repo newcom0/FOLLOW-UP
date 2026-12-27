@@ -16,11 +16,12 @@ const near = (page: Page) => page.locator(".nd-node[data-near]:not([data-kid]) >
 const row = (page: Page) => page.locator(".nd-way-row > button");
 const now = (page: Page) => page.locator(".nd-way-now b");
 const hub = (page: Page) => page.locator('.nd-node[data-role="hub"] > .nd-circle');
-const open = async (page: Page) => {
+const open = async (page: Page, there = true) => {
   await galaxy(page, "nodes");
   await signInAs(page, /مريم العبيدي/);
   // That opens the projects; the way begins at one's own planet.
   await page.goto("/?at=home");
+  if (!there) return;
   await expect(now(page)).toHaveText("1");
   await expect(near(page)).toHaveAttribute("data-node", "me");
 };
@@ -66,6 +67,27 @@ test("on the map one travels from planet to planet, and sees one at a time", asy
   await expect(near(page)).toHaveAttribute("data-node", "projects");
   await expect(now(page)).toHaveText("3");
   expect(errors).toEqual([]);
+});
+
+// "In some places the writing is not right placed" (Yasser, 27 December 2026): where Babylon had put the circles.
+test("chosen on an open map, nothing keeps the place it had in the theme before", async ({ page }) => {
+  await page.addInitScript(() => localStorage.getItem("p3.look") ?? localStorage.setItem("p3.look", "babylon"));
+  await open(page, false);
+  await expect(page.locator('.nd-node[data-role="leaf"][data-out]').first()).toBeAttached();
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: /^المظهر/ }).click();
+  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: "المجرّة" }).click();
+  await page.keyboard.press("Escape");
+  await expect(now(page)).toHaveText("1");
+  await row(page).nth(1).click();
+  await expect(near(page)).toHaveAttribute("data-node", "dashboard");
+  await near(page).press("Enter");
+  await expect(hub(page)).toHaveAttribute("data-node", "dashboard");
+  await row(page).nth(1).click();
+  await expect(now(page)).toHaveText("2");
+  await expect(near(page)).toHaveCount(1);
+  const [circle, middle] = await Promise.all([near(page), page.locator(".nd-world")].map((l) => l.evaluate((e) => [e.getBoundingClientRect().x, e.getBoundingClientRect().y].map(Math.round))));
+  expect(circle).toEqual(middle);
 });
 
 test("the words stand beside the planet, on the screen, at every stop", async ({ page }) => {

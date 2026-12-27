@@ -580,7 +580,8 @@ export class MapEngine {
     for (const el of this.box.querySelectorAll<HTMLElement>(".nd-node")) {
       delete el.dataset.out;
       delete el.dataset.near;
-      for (const what of ["--say-x", "--say-y", "--say-w"]) el.style.removeProperty(what);
+      // Also where the last world put it: in space nothing stands beside another, and all it holds would be moved with it.
+      for (const what of ["--say-x", "--say-y", "--say-w", "transform"]) el.style.removeProperty(what);
       for (const part of [child(el), child(child(el)), el.querySelector<HTMLElement>(":scope > .nd-circle > .nd-words")]) for (const what of ["opacity", "translate"]) part?.style.removeProperty(what);
     }
     if (scene) this.show(scene);
