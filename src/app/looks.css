@@ -1,0 +1,237 @@
+/* ── The list of themes (shared/shell/look-list.tsx): in its window, and in the panel of the sign-in page ──
+   Every group is a row of the same three columns; where the list is wide, the theme in use has a column of its own beside
+   them. It asks how wide the list itself is, and not the screen: the panel is narrow on a computer too. */
+.looks {
+  container: looks / inline-size;
+}
+.looks-in,
+.look-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.look-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.look-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+}
+.look-head h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.look-head p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.look-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 0.75rem;
+}
+
+/* One theme: a colour is a round picture with its name under it. */
+.look-pick {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+.look-pick > svg {
+  inline-size: min(3.6rem, 100%);
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 1px solid var(--line-strong);
+}
+.look-pick[aria-checked="true"] {
+  font-weight: 650;
+}
+.look-pick[aria-checked="true"] > svg {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.look-pick[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--muted);
+}
+.look-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+/* The chosen one, or a lock: on the corner of the picture. */
+.look-mark {
+  position: absolute;
+  inset-block-start: 2.35rem;
+  inset-inline-start: calc(50% + 0.75rem);
+  display: grid;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  place-items: center;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.look-pick[aria-disabled="true"] > .look-mark {
+  background: var(--card);
+  color: var(--text);
+  outline: 1px solid var(--line-strong);
+}
+.look-pick.is-world > .look-mark {
+  inset-block-start: 0.45rem;
+  inset-inline: auto 0.45rem;
+}
+.look-colours {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: repeat(var(--many), minmax(0, 1fr));
+  align-content: center;
+  gap: 0.4rem;
+}
+
+/* A world is a box: its picture, its name, and what is said about it. All of the box can be pressed. */
+.look-pick.is-world {
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+}
+.look-pick.is-world > img {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 10;
+  border-block-end: 1px solid var(--line-strong);
+  border-radius: 13px 13px 0 0;
+  object-fit: cover;
+  /* Some pictures are wide: what they show best stays in sight when they are cut. */
+  object-position: var(--cut, 50%) 50%;
+}
+.look-foot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0.4rem;
+}
+.look-note {
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.look-pick.is-world[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 3px solid var(--accent);
+  border-radius: 19px;
+  pointer-events: none;
+}
+.look-pick.is-world:focus-visible {
+  border-radius: 14px;
+  outline-offset: 7px;
+}
+
+/* The theme in use: its name, does it move, its music and its sounds. */
+.look-now {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 1.25rem;
+}
+.look-now > h3 {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.look-now > h3 > span {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.look-now > p {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.look-moves {
+  display: flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.look-moves > input {
+  flex: none;
+  cursor: pointer;
+}
+
+@container looks (max-width: 41.99rem) {
+  .look-pick.is-wide,
+  .look-part:first-child .look-colours {
+    grid-column: 1 / -1;
+  }
+  .look-pick.is-wide > img {
+    aspect-ratio: 38 / 10;
+  }
+  /* There the name and the note are beside each other, with a line between them. */
+  .look-pick.is-wide > .look-foot {
+    flex-direction: row;
+    padding-inline: 0.9rem;
+  }
+  .look-pick.is-wide .look-name {
+    white-space: nowrap;
+  }
+  .look-pick.is-wide .look-note {
+    margin-inline-start: 0.75rem;
+    border-inline-start: 1px solid var(--line-strong);
+    padding-inline-start: 0.75rem;
+    text-align: start;
+  }
+}
+@container looks (min-width: 42rem) {
+  .looks-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16.5rem;
+    gap: 1.75rem;
+  }
+  .look-parts {
+    gap: 1.25rem;
+  }
+  .look-row {
+    gap: 1rem;
+  }
+  .look-pick.is-world > img {
+    aspect-ratio: 16 / 9;
+  }
+  .look-part:not(:first-child) .look-colours {
+    grid-column: span 1;
+  }
+  .look-now {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--line);
+    padding-block-start: 0;
+    padding-inline-start: 1.75rem;
+  }
+}

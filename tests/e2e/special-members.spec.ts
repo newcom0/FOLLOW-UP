@@ -66,8 +66,8 @@ test("the members' themes are locked for Zainab; Babylon and the special events 
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
   const looks = page.getByRole("dialog", { name: "المظهر" });
   const members = looks.getByRole("radiogroup", { name: "للأعضاء المميّزين" });
-  await expect(members.getByRole("radio")).toHaveCount(3);
-  for (const [name, key] of [[/^سايبربنك/, "cyberpunk"], [/^أسود وذهب/, "onyx"]] as const) {
+  await expect(members.getByRole("radio")).toHaveCount(4);
+  for (const [name, key] of [[/^المجرّة/, "galaxy"], [/^سايبربنك/, "cyberpunk"], [/^أسود وذهب/, "onyx"]] as const) {
     await expect(members.getByRole("radio", { name })).toHaveAttribute("aria-disabled", "true");
     await members.getByRole("radio", { name }).click({ force: true });
     await expect(page.locator("html")).not.toHaveAttribute("data-look", key);

@@ -3,10 +3,14 @@ import { isWorld, type LookInfo } from "@/shared/lib/look";
 /** Raised when a picture in public/themes changes: browsers keep the old one under its old address. */
 const TAKEN = 2;
 
+/** The wide pictures, and the part of each that is kept (from its left, of what is left over) where it is cut. */
+const WIDE: Partial<Record<LookInfo["key"], string>> = { babylon: "32%", galaxy: "100%", cyberpunk: "87%" };
+
 /** A theme in small: a colour is a few nodes in its ink on its paper, a world a picture taken of its scene. */
-export function LookPicture({ look, wide = false }: { look: LookInfo; wide?: boolean }) {
+export function LookPicture({ look }: { look: LookInfo }) {
+  const cut = WIDE[look.key];
   // eslint-disable-next-line @next/next/no-img-element -- a small ready file; the site is exported as plain files
-  if (isWorld(look.key)) return <img src={`/themes/${look.key}.webp?v=${TAKEN}`} alt="" width={wide ? 800 : 480} height={wide ? 250 : 300} loading="lazy" decoding="async" style={{ background: look.paper }} />;
+  if (isWorld(look.key)) return <img src={`/themes/${look.key}.webp?v=${TAKEN}`} alt="" width={cut ? 800 : 480} height={cut ? 250 : 300} loading="lazy" decoding="async" style={{ background: look.paper, "--cut": cut } as React.CSSProperties} />;
   return (
     <svg viewBox="0 0 84 84" aria-hidden="true" style={{ color: look.ink, background: look.paper }} fill="currentColor" stroke="currentColor">
       <path d="M42 42 20 26M42 42 66 24M42 42 58 68" strokeWidth="2.4" />

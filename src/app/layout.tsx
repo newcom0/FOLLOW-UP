@@ -10,6 +10,7 @@ import "./nodes-dashboard.css";
 import "./page-in.css";
 import "./front-door.css";
 import "./worlds.css";
+import "./looks.css";
 import "./world-babylon.css";
 import "./world-christmas.css";
 import "./world-halloween.css";

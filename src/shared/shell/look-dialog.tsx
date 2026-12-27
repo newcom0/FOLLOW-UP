@@ -9,7 +9,7 @@ export function LookDialog({ open, onClose }: { open: boolean; onClose: () => vo
   const { tr } = useFmt();
   const user = useSession()?.user;
   return (
-    <Dialog open={open} onClose={onClose} title={tr("المظهر", "Appearance")}>
+    <Dialog open={open} onClose={onClose} title={tr("المظهر", "Appearance")} className="max-w-4xl">
       <LookList member={!!user && isSpecial(user)} locked={tr("تُفتح حين يقيّمك زملاؤك بأربع نجوم أو أكثر.", "They open when your colleagues rate you four stars or more.")} />
     </Dialog>
   );

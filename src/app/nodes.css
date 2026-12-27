@@ -1276,51 +1276,6 @@ html[data-design] .start-row > * > span:not(:first-child) {
   background: var(--accent);
 }
 
-/* The looks (shell/look-dialog.tsx): each a few nodes in its own ink and paper. */
-.look-list {
-  display: grid;
-  /* Five beside each other, four on the narrowest phones. */
-  grid-template-columns: repeat(auto-fill, minmax(max(3.2rem, 17%), 1fr));
-  gap: 0.75rem 0.5rem;
-}
-.look-pick {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 13px;
-  line-height: 1.35;
-  text-align: center;
-}
-.look-pick > :is(svg, img) {
-  inline-size: min(3.75rem, 100%);
-  block-size: auto;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  outline: 1px solid var(--line-strong);
-}
-.look-pick[aria-checked="true"] > :is(svg, img) {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-.look-pick[aria-checked="true"] {
-  font-weight: 650;
-}
-.look-pick[aria-disabled="true"] {
-  cursor: not-allowed;
-  color: var(--muted);
-}
-.look-pick > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.look-pick:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 12px;
-}
-
 /* ── A phone: the path is under the buttons, and a window comes up from the bottom ── */
 @media (max-width: 859px) and (min-height: 544px) {
   .nd-win {

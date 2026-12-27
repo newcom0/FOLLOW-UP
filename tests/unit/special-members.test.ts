@@ -44,13 +44,15 @@ describe("the rule", () => {
     expect(earnedSpecial({ role: "lead", special_member: true })).toBe(false);
   });
 
-  it("Cyberpunk and two colours, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
-    expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["cyberpunk", "onyx", "aurora"]);
+  it("the galaxy, Cyberpunk and two colours, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
+    expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["galaxy", "cyberpunk", "onyx", "aurora"]);
     expect(isSpecialLook("wine")).toBe(false);
     // Babylon and the special events are everyone's (27 December 2026).
     expect(isSpecialLook("babylon")).toBe(false);
     expect(isSpecialLook("halloween")).toBe(false);
     expect(isSpecialLook("cyberpunk")).toBe(true);
+    // "Put the galaxy themes as premium members only" (27 December 2026).
+    expect(isSpecialLook("galaxy")).toBe(true);
     expect(SPECIAL_BADGES[0]).toBe("💎");
     // The membership box says "picked from sixteen" (ratings/components/membership-button.tsx): change it with the list.
     expect(SPECIAL_BADGES).toHaveLength(16);

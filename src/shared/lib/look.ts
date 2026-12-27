@@ -23,8 +23,6 @@ export interface LookInfo {
   special?: true;
   /** For a day of the year (Yasser, 27 December 2026: "put it in a place called special event"). For everyone. */
   event?: true;
-  /** Out there: the galaxy (Yasser, 27 December 2026: "a new theme and a new category of themes"). For everyone. */
-  space?: true;
   /** Said under it in the list, before somebody chooses it. */
   note?: { ar: string; en: string };
 }
@@ -36,11 +34,12 @@ export const LOOKS: LookInfo[] = [
   { key: "wine", ar: "نبيذي", en: "Wine", paper: "#f8f4f5", ink: "#571527" },
   { key: "forest", ar: "أخضر غابي", en: "Forest", paper: "#f3f6f4", ink: "#143c2b" },
   { key: "babylon", ar: "بابل", en: "Babylon", paper: "#071633", ink: "#d9a94f" },
-  // "Put a note for this theme that this is not ideal UX, just for showcasing" (Yasser, 27 December 2026).
-  { key: "galaxy", ar: "المجرّة", en: "Galaxy", paper: "#070817", ink: "#a98bf0", space: true, note: { ar: "للعرض فقط، وليس الأنسب للاستخدام اليومي.", en: "Just for showcasing. Not ideal for daily use." } },
   { key: "christmas", ar: "عيد الميلاد", en: "Christmas", paper: "#0f2e35", ink: "#c4253b", event: true },
   { key: "halloween", ar: "هالووين", en: "Halloween", paper: "#150d1f", ink: "#f0831e", event: true },
   { key: "iraq", ar: "اليوم الوطني العراقي", en: "Iraqi National Day", paper: "#0c1a1c", ink: "#ce1126", event: true },
+  // "Put a note for this theme that this is not ideal UX, just for showcasing", and later "put the galaxy themes as
+  // premium members only" (Yasser, 27 December 2026).
+  { key: "galaxy", ar: "المجرّة", en: "Galaxy", paper: "#070817", ink: "#a98bf0", special: true, note: { ar: "للعرض فقط، وليس الأنسب للاستخدام اليومي.", en: "Just for showcasing. Not ideal for daily use." } },
   { key: "cyberpunk", ar: "سايبربنك", en: "Cyberpunk", paper: "#07060f", ink: "#fcee0a", special: true },
   { key: "onyx", ar: "أسود وذهب", en: "Onyx & gold", paper: "#12100c", ink: "#e3bd5e", special: true },
   { key: "aurora", ar: "شفق قطبي", en: "Aurora", paper: "#081220", ink: "#6fe3c6", special: true },

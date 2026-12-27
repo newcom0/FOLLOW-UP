@@ -53,7 +53,7 @@ function MembershipDialog({ onClose }: { onClose: () => void }) {
     { Icon: Star, ar: "شارة بجانب اسمك في المحادثات، تختارها من بين ست عشرة شارة.", en: "A badge next to your name in the chat, picked from sixteen." },
     { Icon: ImageIcon, ar: "بانر خاص على بطاقتك، يراه من يضغط على اسمك أو صورتك.", en: "A banner of your own on your card, seen by whoever presses your name or picture." },
     { Icon: Eye, ar: "ترى من قرأ رسائلك ومن لم يقرأها بعد.", en: "See who has read your messages and who hasn't yet." },
-    { Icon: Palette, ar: "ثيم «سايبربنك» كاملاً في المظهر، ومعه لونا «أسود وذهب» و«شفق قطبي».", en: "The whole Cyberpunk theme in Appearance, and two colours: Onyx & gold, and Aurora." },
+    { Icon: Palette, ar: "ثيما «المجرّة» و«سايبربنك» في المظهر، ومعهما لونا «أسود وذهب» و«شفق قطبي».", en: "The Galaxy and Cyberpunk themes in Appearance, and two colours: Onyx & gold, and Aurora." },
     { Icon: Bell, ar: "احتفال خاص بك عند حصولك على العضوية.", en: "A celebration of your own when you earn it." },
   ];
 

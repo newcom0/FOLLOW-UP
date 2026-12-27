@@ -191,51 +191,6 @@ html[data-world] .nb-group::before {
   }
 }
 
-/* Small enough there to see all of them at once. */
-.look-panel .look-pick {
-  gap: 0.35rem;
-  font-size: 12.5px;
-}
-.look-panel .look-pick > svg {
-  inline-size: 3.4rem;
-}
-.look-panel section {
-  gap: 0.5rem;
-}
-.look-panel section > div {
-  gap: 0.75rem;
-}
-.look-panel > :last-child {
-  gap: 1rem;
-}
-
-/* A world in the list of themes is a wider picture than a colour. */
-.look-list.is-wide {
-  grid-template-columns: repeat(auto-fill, minmax(max(6rem, 28%), 1fr));
-}
-.look-list.is-wide .look-pick > img {
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 16 / 10;
-  border-radius: 14px;
-  object-fit: cover;
-}
-.look-list.is-wide.is-one {
-  grid-template-columns: 1fr;
-}
-.look-list.is-wide.is-one .look-pick > img {
-  aspect-ratio: 38 / 10;
-}
-.look-moves {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-block-start: 1px solid var(--line);
-  padding-block-start: 1rem;
-  font-size: 13.5px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .look-panel {
     animation: none;

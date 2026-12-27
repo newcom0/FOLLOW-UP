@@ -26,13 +26,21 @@ const open = async (page: Page, there = true) => {
   await expect(near(page)).toHaveAttribute("data-node", "me");
 };
 
-test("it is in a category of its own, for everyone, and stays after a reload", async ({ page }) => {
+// "Put the galaxy themes as premium members only" (Yasser, 27 December 2026).
+test("it is the special members' theme, says that it is for showcasing, and stays after a reload", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("button", { name: /المظهر|الثيم/ }).first().click();
-  const space = page.getByRole("radiogroup", { name: "الفضاء" });
-  await expect(space.getByRole("radio")).toHaveCount(1);
-  await expect(space.getByRole("radio", { name: "المجرّة" })).toHaveAccessibleDescription(/للعرض فقط/);
-  await space.getByRole("radio", { name: "المجرّة" }).click();
+  const list = page.getByRole("button", { name: /المظهر|الثيم/ }).first(), theme = page.getByRole("radiogroup", { name: "للأعضاء المميّزين" }).getByRole("radio", { name: "المجرّة" });
+  await list.click();
+  await expect(theme).toHaveAttribute("aria-disabled", "true");
+  await expect(theme).toHaveAccessibleDescription(/للعرض فقط/);
+  await theme.click({ force: true });
+  await expect(page.locator("html")).not.toHaveAttribute("data-look", /.+/);
+  // In a browser that a member used last it opens.
+  await page.evaluate(() => localStorage.setItem("p3.member-here", "1"));
+  await page.reload();
+  await list.click();
+  // The note is in one box with its theme, and pressing the note chooses it too.
+  await theme.getByText(/للعرض فقط/).click();
   await expect(page.locator("html")).toHaveAttribute("data-look", "galaxy");
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.reload();
