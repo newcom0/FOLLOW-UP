@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, SETTING_RANGE } from "@/features/admin";
 import type { Severity } from "@/features/bugs";
 import { NOTIFICATION_KINDS, REQUIRED_NOTIFICATIONS, type NotificationKind } from "@/shared/api/notification-kinds";
 import type { Priority, Role, User } from "@/shared/api/types";
-import { isCeo, NAV, navFor, ROLES } from "@/shared/lib/access";
+import { hasAdminRights, isCeo, NAV, navFor, ROLES } from "@/shared/lib/access";
 import { ALL_FEATURES_ON, BASE_JOBS, FEATURE_KEYS, ROLE_COLORS, type BaseJob, type FeatureKey, type SiteLive } from "@/shared/lib/site";
 import type { ActionKey, AdvancedRules, Approver, CodeKind, CustomRole, StaffRole } from "./types";
 
@@ -17,7 +17,7 @@ export const canUseAdvancedSettings = (user: Pick<User, "role">) => isCeo(user);
  * The permissions page: the jobs and roles, with what each may see, read, change and do (TSK-1181, 21 December 2026:
  * "done by the system admin and Miss Asawer", the monitor): the CEO, the system admin and the monitor.
  */
-export const canEditRoles = (user: Pick<User, "role">) => isCeo(user) || user.role === "admin" || user.role === "monitor";
+export const canEditRoles = (user: Pick<User, "role" | "admin_rights">) => isCeo(user) || hasAdminRights(user);
 
 export const ALL_ROLES: Role[] = ["ceo", "pm", "monitor", "lead", "employee", "viewer", "admin"];
 /** The columns of «who may do what»: every job but the view-only employee, who does nothing (only chats). */

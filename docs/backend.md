@@ -65,6 +65,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **New, 23 December 2026:** pinned messages in the chat, like Discord (TSK-1241) | `GET /chats/:key/pins`, `PUT`/`DELETE /messages/:id/pin`, `Message.pinned`, `Message.notice`, and `pins` on `Conversation` and `Channel` (the site shows nothing about pins until `pins` is there) | 11g |
 | **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
+| **New, 27 December 2026:** the system admin's rights added to one person's own job | `users.admin_rights` (default false), on `PATCH /admin/users/:id`, `GET /admin/users`, `GET /me`, the sign-in answer and `me` in `GET /site/live`; whoever has it passes every check the `admin` passes and keeps their own job | 14.0.1 |
 | **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
 | **24 December 2026:** PDF files open inside the site, with a Download button | nothing new: the CORS header that pictures already have, on every file address | 8 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
@@ -211,7 +212,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 13 | `POST` | `/reviews/:id/finalize` | its reviewer, ceo | Make it final (the person is told) |
 | 14 | `GET` | `/admin/users` | admin, ceo | Accounts with their sign-in state |
 | 14 | `POST` | `/admin/users` | admin, ceo | Add an account (an optional `birth_date`, §20) |
-| 14 | `PATCH` | `/admin/users/:id` | admin, ceo | Change, stop, restart, unlock; give or clear a custom role (`custom_role`, §17.1); set or clear `birth_date` (§20) |
+| 14 | `PATCH` | `/admin/users/:id` | admin, ceo | Change, stop, restart, unlock; give or clear a custom role (`custom_role`, §17.1); set or clear `birth_date` (§20); add or remove the admin's rights (`admin_rights`, §14.0.1) |
 | 14 | `GET` | `/teams` | signed in | Teams |
 | 14 | `POST` | `/admin/teams` | admin, ceo, monitor | Add a team `{name, name_en?, lead_id?, member_ids?, trial?}` (`trial`: monitor, ceo only, 24) |
 | 14 | `PATCH` | `/admin/teams/:id` | admin, ceo, monitor | Change a team: its name, leader and people |
@@ -1658,6 +1659,51 @@ On the server (FOLLOW-UP_Backend):
 
 The site: her account menu has «إدارة النظام» and «سجل العمليات»; the rules are `hasAdminRights` (shared/lib/access.ts),
 `canAdminister`, `rolesToGive`, `canChangeAccount` and `canStopUser` (features/admin/rules.ts).
+
+### 14.0.1 The system admin's rights added to one person's job (27 December 2026)
+
+Two people (Yasser and Ali) need the system admin's work **and** their own. Giving them the job `admin` would take away
+their projects, tasks and chats, so the rights are **added** to the account and the job stays. **Not on the server yet:
+please add.** The site shows nothing of this until the server sends the field.
+
+**The field:** a new `users` column `admin_rights` (boolean, default false), the same way as `can_post_announcements`.
+
+- Send it, always as true or false, in `GET /admin/users`, `GET /me`, the sign-in answer, and `me` in `GET /site/live`.
+  The switch in the account's window shows only when `GET /admin/users` has the field.
+- `PATCH /admin/users/:id` takes `admin_rights` from whoever may change the account (`admin`, `ceo`, `monitor`, and people
+  who have the rights themselves); **403** for everyone else.
+- Nobody changes their **own** `admin_rights`: **409** `BAD_STATE`, the same guard as their own role.
+- Audit: an `admin_rights` line on `user_changed`, `to: "yes"` or `"no"`.
+- It has no effect on a `viewer` (they stay view only), and adds nothing to a `ceo`, `monitor` or `admin`.
+
+**What it gives:** everything the job `admin` may do, on top of the person's job. One helper keeps it in one place:
+
+```go
+// internal/access/access.go
+func HasAdminRights(u *store.User) bool {
+	return u.Role == "admin" || u.Role == "monitor" || (u.AdminRights && !u.IsViewer())
+}
+```
+
+1. `internal/access/access.go`: use it in `CanAdminister` (that opens every `/admin` call: users, teams, settings, health,
+   import, sessions, unlock, pictures), `CanSeeProject`, `CanSeeTeam`, `CanPostAnnouncements` and `CanManageAnnouncement`.
+2. `internal/advanced/advanced.go`: `HandleGetRoles` and `HandleSaveRoles` (`GET`/`PUT /site/roles`).
+3. `internal/store/store.go`: the birth year in `UserJSON` (`canSee`), and `ActiveAdminIDs` (they are told
+   `account_locked` too).
+4. `internal/announcements/announcements.go` `HandleCreate`: like `can_post_announcements`, a custom role with
+   `post_announcement` off doesn't stop them.
+5. `ReadOnlyMiddleware` (advanced.go): a custom role's `read_pages` must not answer `READ_ONLY_PAGE` to them on `/admin/…`,
+   `/site/roles` and `/announcements`.
+6. The monitor's two limits (`u.Role == "monitor"`) stay hers alone: someone with the rights added may give any job and
+   change any account, like the system admin.
+
+**What must NOT change:** the checks that **refuse** the `admin` (`u.Role == "admin"` in `CanTakePart`, `CanAddTasks`,
+`MadeTask`, task assignees, project members, group chats, broadcast channels, reminders and ratings) stay on the job
+alone. Someone with the rights added is still given tasks, chats and is rated as before. "At least one active admin
+stays" also counts real `admin` accounts only.
+
+The site: `hasAddedAdminRights`, `hasAdminRights` and `menuOf` in `src/shared/lib/access.ts`; tests:
+`tests/unit/added-admin-rights.test.ts`.
 
 **Users** (`GET /admin/users` → `AdminUser[]` with `failed_logins`, `locked_until?`, `last_login_at?`;
 `POST /admin/users`; `PATCH /admin/users/:id`): the `admin` (and the CEO) only (403), **except** that the

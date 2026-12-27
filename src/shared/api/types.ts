@@ -57,6 +57,12 @@ export interface User {
    * admin, the monitor and the CEO set it on the account. Absent: the server doesn't have it yet.
    */
   can_post_announcements?: boolean;
+  /**
+   * The system admin's rights added to this person's own job (Yasser, 27 December 2026: "add on them system admin, not
+   * make them"): they keep everything their job has and get the admin's pages and powers too (hasAddedAdminRights in
+   * shared/lib/access.ts; docs/backend.md section 14.0.1). Set on the account. Absent: the server doesn't have it yet.
+   */
+  admin_rights?: boolean;
   /** A special member's badge emoji next to their name (one of SPECIAL_BADGES); none = the first. */
   badge?: string;
   /**

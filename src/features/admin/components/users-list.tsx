@@ -1,6 +1,6 @@
-import { Cake, Lock, Plus, UserCheck, UserMinus } from "lucide-react";
+import { Cake, Lock, Plus, ShieldCheck, UserCheck, UserMinus } from "lucide-react";
 import { useState } from "react";
-import { ROLES as ROLE_WORDS } from "@/shared/lib/access";
+import { hasAddedAdminRights, ROLES as ROLE_WORDS } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
@@ -59,6 +59,12 @@ export function UsersList() {
         </span>
       </span>
       <Pill tone="todo">{roleName(u, lang)}</Pill>
+      {hasAddedAdminRights(u) && (
+        <span className="inline-flex items-center gap-1 text-xs text-accent-ink">
+          <ShieldCheck size={13} aria-hidden="true" />
+          {tr("+ صلاحيات مسؤول النظام", "+ System admin rights")}
+        </span>
+      )}
       <span className="text-xs text-muted">{teamName(u.team_id)}</span>
       {u.active && !u.birth_date && (
         <span className="inline-flex items-center gap-1 text-xs text-faint" title={tr("تذكيرات أعياد الميلاد تحتاجه", "The birthday reminders need it")}>

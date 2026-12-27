@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notificationsApi, type Notification } from "@/features/notifications";
-import { navFor } from "@/shared/lib/access";
+import { menuOf } from "@/shared/lib/access";
 import { isBirthday } from "@/shared/lib/birthday";
 import { earnedSpecial, SPECIAL_MEMBER } from "@/shared/lib/special";
 import { useFmt } from "@/shared/lib/i18n";
@@ -115,7 +115,7 @@ export function LiveCelebrations() {
   const welcome = useCallback(
     (n: number, day0: string): Moment => {
       const name = firstName(lang === "en" && me.name_en ? me.name_en : me.name);
-      const can = (href: string) => navFor(me.role).some((i) => i.href === href) || href === "/chat" || href === "/notifications";
+      const can = (href: string) => menuOf(me).some((i) => i.href === href) || href === "/chat" || href === "/notifications";
       const eyebrow = tr(`أسبوعك الأول · اليوم ${n} من ${WELCOME_DAYS}`, `Your first week · day ${n} of ${WELCOME_DAYS}`);
       // The view-only employee has no tasks and writes no comments: their steps speak of the projects instead.
       const viewer = me.role === "viewer";

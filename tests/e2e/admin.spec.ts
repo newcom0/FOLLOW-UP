@@ -174,3 +174,36 @@ test("the monitor stops Zainab, starts her again, stops her and deletes the acco
   await expect(page.getByText("حُذف حساب زينب فاضل.")).toBeVisible();
   await expect(list.getByText("زينب فاضل")).toHaveCount(0);
 });
+
+test("the system admin adds the admin's rights to a developer: she keeps her own pages and gets the admin's (27 December 2026)", async ({ page }) => {
+  test.setTimeout(90_000);
+  const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
+  const saraRow = page.getByRole("list", { name: "المستخدمون" }).getByRole("button", { name: /سارة علي/ });
+  await signInAs(page, /حسن رعد/);
+  await page.goto("/admin");
+  await saraRow.click();
+  const account = page.getByRole("dialog", { name: /تعديل سارة علي/ });
+  await account.getByRole("checkbox", { name: /أضف صلاحيات مسؤول النظام/ }).check();
+  // The admin's rights include the announcements: that row has nothing left to ask.
+  await expect(account.getByRole("checkbox", { name: /يستطيع نشر الإعلانات/ })).toHaveCount(0);
+  await account.getByRole("button", { name: "احفظ" }).click();
+  await expect(page.getByText("حُفظ المستخدم.")).toBeVisible();
+  await expect(saraRow).toContainText("+ صلاحيات مسؤول النظام");
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+
+  await signInAs(page, /سارة علي/);
+  for (const item of ["مهامي", "المشاريع", "المحادثات", "الإعلانات", "الأداء", "طلباتي", "إدارة النظام", "سجل العمليات"]) {
+    await expect(nav.getByRole("link", { name: item })).toBeVisible();
+  }
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "الصلاحيات" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "الصلاحيات" })).toBeVisible();
+  await nav.getByRole("link", { name: "سجل العمليات" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "سجل العمليات" })).toBeVisible();
+  await nav.getByRole("link", { name: "إدارة النظام" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "إدارة النظام" })).toBeVisible();
+  // Her own account: another admin takes the rights away, not herself.
+  await saraRow.click();
+  await expect(page.getByRole("dialog", { name: /تعديل سارة علي/ }).getByRole("checkbox", { name: /أضف صلاحيات مسؤول النظام/ })).toBeDisabled();
+});
