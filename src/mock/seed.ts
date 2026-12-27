@@ -293,6 +293,9 @@ export function seed(now = new Date()): MockDb {
     return x.toISOString();
   };
 
+  // `minutes` ago, but never before today began: what was done today.
+  const lately = (minutes: number) => new Date(Math.max(new Date(now).setHours(0, 1, 0, 0), new Date(now).getTime() - minutes * 60_000)).toISOString();
+
   // How many days each task runs before its due day (so the timeline shows real plans, not equal bars).
   const LENGTH: Record<string, number> = {
     "TSK-118": 5, "TSK-121": 4, "TSK-115": 6, "TSK-104": 10, "TSK-109": 9, "TSK-099": 8, "TSK-092": 7, "TSK-085": 12,
@@ -442,6 +445,7 @@ export function seed(now = new Date()): MockDb {
     { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "member_added", to: "7", at: at(30) },
     { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "sprint_closed", from: "الدورة 3", to: "الدورة 4", note: "1/2", at: at(7, 15) },
     { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "dates", from: `${d(-40)} → ${d(20)}`, to: `${d(-40)} → ${d(25)}`, note: "أُضيف ربط المهام بمستودعات GitHub إلى نطاق العمل", at: at(12) },
+    { id: ++projectEventId, project_id: 2, actor_id: 2, kind: "details", to: "description", at: lately(150) },
     { id: ++projectEventId, project_id: 4, actor_id: 3, kind: "state", from: "active", to: "done", note: "سُلّمت البوابة واعتمدها قسم الموارد البشرية", at: at(31, 13) },
   );
   // The monitoring officer's closing remark on the completed project.
@@ -529,6 +533,9 @@ export function seed(now = new Date()): MockDb {
     { id: ++bugEventId, bug_id: 3, actor_id: 5, kind: "status", from: "fixing", to: "testing", at: at(2) },
     { id: ++bugEventId, bug_id: 3, actor_id: 7, kind: "status", from: "testing", to: "reopened", note: "ما زال النص يُقطع على شاشة الهاتف", at: at(1) },
     { id: ++bugEventId, bug_id: 5, actor_id: 2, kind: "status", from: "testing", to: "closed", at: at(2) },
+    { id: ++bugEventId, bug_id: 6, actor_id: 2, kind: "assignee", to: "6", at: at(1, 11, 20) },
+    { id: ++bugEventId, bug_id: 1, actor_id: 5, kind: "status", from: "assigned", to: "fixing", at: lately(95) },
+    { id: ++bugEventId, bug_id: 2, actor_id: 6, kind: "status", from: "fixing", to: "testing", at: lately(55) },
   );
 
   // One team (BRIEF question 6 is open), and a few messages: in project 1's chat (with a reply and a mention of Sara),

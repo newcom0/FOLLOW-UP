@@ -25,4 +25,5 @@ export { ProjectAbout } from "./components/project-about";
 export { MembersDialog } from "./components/members-dialog";
 export { SprintDialog } from "./components/sprint-dialog";
 export { SaveTemplateDialog } from "./components/save-template-dialog";
+export { projectEventText } from "./components/settings/project-history";
 export { SETTINGS_PARTS, SettingsPart, type SettingsPartKey } from "./components/settings-part";

@@ -65,7 +65,7 @@ export function BugDetails({ id, inWindow }: { id: number; inWindow?: boolean })
 }
 
 /** One history line in words. */
-function eventText(e: BugEvent, fmt: Fmt, people: Map<number, User>) {
+export function bugEventText(e: BugEvent, fmt: Fmt, people: Map<number, User>) {
   const { tr, lang, day } = fmt;
   const person = (id?: string) => {
     const u = id ? people.get(Number(id)) : undefined;
@@ -149,7 +149,7 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
               {actor && <Avatar user={actor} size="sm" />}
               <div className="flex flex-col gap-0.5">
                 <p className="text-sm">
-                  <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : nameOf(e.actor_id)}</b> {eventText(e, fmt, peopleById)}
+                  <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : nameOf(e.actor_id)}</b> {bugEventText(e, fmt, peopleById)}
                 </p>
                 {e.note && (
                   <p className="text-[13px] text-muted">

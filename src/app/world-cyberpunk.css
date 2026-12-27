@@ -32,16 +32,16 @@ html[data-look="cyberpunk"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dial
   box-shadow: 0 0 0 1px #07060f, 0 0 34px -4px rgb(25 227 255 / 0.45);
 }
 /* The cells are drawn with their tracks (shared/ui/nodes/dress/cyberpunk.ts): here only what is in them. */
-html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"]) > .nd-circle .nd-disc:not([data-photo]) {
+html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"], [data-role="second"]) > .nd-circle .nd-disc:not([data-photo]) {
   color: var(--accent);
   background: none;
   box-shadow: none;
   outline-color: transparent;
 }
-html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"]) > .nd-circle .nd-ring circle {
+html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"], [data-role="second"]) > .nd-circle .nd-ring circle {
   stroke: color-mix(in srgb, var(--accent) 22%, transparent);
 }
-html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"]) > .nd-circle .nd-ring .is-done {
+html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"], [data-role="second"]) > .nd-circle .nd-ring .is-done {
   stroke: var(--accent);
 }
 /* The menu's line: a track with its light; its circles are cells too. */

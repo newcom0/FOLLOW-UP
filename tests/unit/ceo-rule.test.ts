@@ -15,6 +15,7 @@ import * as bugs from "@/features/bugs/rules";
 import * as celebrations from "@/features/celebrations/rules";
 import * as chat from "@/features/chat/rules";
 import * as monitoring from "@/features/monitoring/rules";
+import * as overview from "@/features/overview/rules";
 import * as performance from "@/features/performance/rules";
 import * as profile from "@/features/profile/rules";
 import * as projects from "@/features/projects/rules";
@@ -88,6 +89,7 @@ const CHECKS: Record<string, () => boolean> = {
   canShareNote: () => monitoring.canShareNote(ceo, { author_id: 3, kind: "report" }),
   canUseCeoInbox: () => monitoring.canUseCeoInbox(ceo),
   // performance
+  canSeeOverview: () => overview.canSeeOverview(ceo),
   canSeePeoplePerf: () => performance.canSeePeoplePerf(ceo),
   canManageCriteria: () => performance.canManageCriteria(ceo),
   canReview: () => performance.canReview(ceo, someone, []),

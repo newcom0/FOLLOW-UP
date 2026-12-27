@@ -31,6 +31,7 @@ export function viewerMay(url: string) {
   return (
     /^\/(chats|messages|servers|broadcasts|channels|categories|emoji|roles)(\/|$)/.test(p) ||
     /^\/requests\/\d+\/(accept|deny)$/.test(p) ||
+    p.startsWith("/presence/") ||
     ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/banner", "/me/special", "/me/push-subscriptions", "/me/password"].includes(p) ||
     (p.startsWith("/notifications/") && p.endsWith("/read")) ||
     (p.startsWith("/announcements/") && p.endsWith("/seen"))
@@ -155,6 +156,9 @@ export const NAV: NavItem[] = [
   // 7 December 2026); the pages still open for him.
   { key: "quick-actions", ar: "إجراءات سريعة", en: "Quick actions", href: "/quick-actions", roles: ["monitor"], ready: true, notForCeo: true },
   { key: "announcements", ar: "الإعلانات", en: "Announcements", href: "/announcements", roles: ALL, ready: true },
+  // Who is online, who works on what, what each did today and what changed in every project, in one place (Yasser,
+  // 27 December 2026: "a second main node for the CEO, the monitor and the system admin").
+  { key: "overview", ar: "نظرة عامة", en: "Overview", href: "/overview", roles: ["ceo", "monitor", "admin"], ready: true },
   { key: "performance", ar: "الأداء", en: "Performance", href: "/performance", roles: WORK, ready: true },
   { key: "teams", ar: "الفرق", en: "Teams", href: "/teams", roles: ["ceo", "pm", "monitor", "viewer"], ready: true },
   // People and teams rated, the leaderboard and the log (14 December 2026).

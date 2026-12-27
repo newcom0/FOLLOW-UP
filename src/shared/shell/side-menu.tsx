@@ -11,7 +11,7 @@ import { Dialog, NodesMark, PageNode, TONES } from "@/shared/ui";
 // A page not named here (a new one) joins the last part.
 const GROUPS: { key: string; ar: string; en: string; pages: string[] }[] = [
   { key: "work", ar: "العمل", en: "Work", pages: ["dashboard", "my-tasks", "projects", "chat", "quick-actions", "announcements"] },
-  { key: "people", ar: "الأداء والفرق", en: "People and results", pages: ["performance", "teams", "ratings", "reports", "monitoring", "request-tracking"] },
+  { key: "people", ar: "الأداء والفرق", en: "People and results", pages: ["overview", "performance", "teams", "ratings", "reports", "monitoring", "request-tracking"] },
   { key: "office", ar: "الإدارة", en: "Office", pages: [] },
 ];
 function inGroups(items: NavItem[]) {
@@ -113,7 +113,7 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
 }
 
 // What a phone's bar shows first, in this order: what people open many times a day.
-const PHONE_FIRST = ["dashboard", "my-tasks", "projects", "chat", "announcements", "performance", "reports", "requests", "admin", "audit"];
+const PHONE_FIRST = ["dashboard", "my-tasks", "projects", "chat", "announcements", "overview", "performance", "reports", "requests", "admin", "audit"];
 
 /** The menu on a phone: the four pages this job opens most on one line along the bottom, and a window with all of them. */
 export function PhoneBar({ items, active }: Omit<MenuProps, "home">) {

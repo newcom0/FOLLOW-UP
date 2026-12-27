@@ -15,6 +15,7 @@ import { firstName, greeting, type NodesMapProps } from "@/shared/shell";
 import type { News } from "./home-news";
 import { hashPart, useHashPart } from "./hash";
 import { MapStateContext, type MapState } from "./map-context";
+import { OVERVIEW } from "./overview";
 import { addressOf, HOME_HREF, hereOf, sectionOf, WHOLE } from "./place";
 import { Branch, isPart, useMyPages, useOtherSection, useSections } from "./sections";
 import { wholeOf, withWholes } from "./whole";
@@ -262,7 +263,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
             )}
             {!node && (
               <Suspense>
-                <HomeNews onNews={setNews} />
+                <HomeNews onNews={setNews} overview={keys.includes(OVERVIEW)} />
               </Suspense>
             )}
           </NodeMap>

@@ -67,6 +67,8 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
 | **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
 | **24 December 2026:** PDF files open inside the site, with a Download button | nothing new: the CORS header that pictures already have, on every file address | 8 |
+| **New, 27 December 2026:** online, idle, do not disturb and offline (TSK-1401), and my projects today (TSK-1417) | `POST /presence/beat`, `POST /presence/leave`, `PUT /presence/me`, `PUT /presence/today`; the socket event `presence`; no push to someone in `dnd` | 30 |
+| **New, 27 December 2026:** the overview for the CEO, the monitor and the system admin (TSK-1400) | `GET /overview?from=`: the three histories in one list, every project's progress, the tasks in progress; the page key `overview` for custom roles | 31 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
@@ -267,6 +269,11 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 21.1 | `PATCH` | `/me/special` | a special member | Pick my badge and banner design |
 | 21.1 | `PUT` | `/me/banner` | a special member | My own banner picture (multipart `file`, at most 400 KB) |
 | 21.1 | `DELETE` | `/me/banner` | a special member | Back to the first banner design |
+| 30 | `POST` | `/presence/beat` | signed in | This tab is open (`idle`: nothing done in it); answers with everyone's status and today's projects |
+| 30 | `POST` | `/presence/leave` | signed in | This tab closes |
+| 30 | `PUT` | `/presence/me` | signed in | My status, for a while or until I change it |
+| 30 | `PUT` | `/presence/today` | who is given work | The projects I work on today |
+| 31 | `GET` | `/overview?from=` | ceo, monitor, admin | What was done since that day, every project's progress, and the tasks in progress |
 
 ### Who may do what (summary)
 
@@ -2775,3 +2782,85 @@ the browser read it). Answers the `video` object above. A new one replaces the o
 - Serve the file with `Accept-Ranges` (so the player can jump in it) and to project members only.
 
 The demo backend keeps the video in the browser tab only (it is gone after a reload); the real server keeps it.
+
+## 30. Who is online, and my projects today (27 December 2026)
+
+Yasser: "an online offline system like the one in Discord: online, idle, offline, do not disturb… if the site is closed
+the member won't appear online… a button that the members can press and choose what projects they are working on today".
+The front end is `features/presence` (the calls) and `shared/lib/presence.ts` (what every picture reads).
+
+**What is kept for a person:** the choice they made (`online`, `idle`, `dnd` or `invisible`), when it ends, their open
+tabs (each with its own id, whether it is idle, and when it was last heard), when they were last here, and the projects
+they said they work on today (with the day it was said for).
+
+**What others see** (`status`):
+
+| Open tabs | Their choice | Others see |
+|---|---|---|
+| none | any | `offline` |
+| at least one | `invisible` | `offline` (never told to anyone else that they are here) |
+| at least one | `dnd` | `dnd` |
+| at least one | `idle` | `idle` |
+| all of them idle | `online` | `idle` |
+| at least one not idle | `online` | `online` |
+
+A tab that was not heard for **90 seconds** is closed (the laptop slept, the network is gone).
+
+**The answer of every call here**, `PresenceNow`:
+
+```json
+{
+  "people": [
+    { "user_id": 5, "status": "online", "since": "2026-12-27T07:02:11Z", "projects": [{ "id": 1, "name": "منصة الحجز الإلكتروني", "name_en": "Booking platform" }] }
+  ],
+  "me": { "choice": "dnd", "until": "2026-12-27T15:00:00Z", "minutes": 480, "project_ids": [1] }
+}
+```
+
+- `people`: every active account. `since`: since when they are here, or (offline) when they were last here; left out when
+  never. `projects`: only the open projects that the **reader** may see.
+- `me.until` and `me.minutes`: only when the choice has an end. `me.project_ids`: `null` = not said yet today.
+
+| Call | Body | What it does |
+|---|---|---|
+| `POST /presence/beat` | `{ "tab": "…", "idle": false }` | This tab is open. Every 25 seconds, and at once when `idle` changes (5 minutes with nothing pressed, typed or moved in any tab). |
+| `POST /presence/leave` | `{ "tab": "…" }` | This tab closes. Sent with `fetch(..., { keepalive: true })` while the page goes away: answer 204 quickly. |
+| `PUT /presence/me` | `{ "choice": "dnd", "minutes": 480 }` | My status. `minutes`: 15, 60, 480, 1440, or `null` = until I change it. Anything else: 422. When the time is over the choice is `online` again. |
+| `PUT /presence/today` | `{ "project_ids": [1, 2] }` | My projects today; `[]` = none of them. 403 for the CEO, the system admin and the view-only employee; 422 for a project that is closed or not theirs. It is asked again every day (the day of the office, Asia/Baghdad). |
+
+**Rules**
+
+- Signing out closes that session's tabs at once; so does ending a session (§14.1) or switching an account off.
+- `dnd`: no push message goes to them (§22); the notification itself is still made, so the bell counts it.
+- When someone's `status` or `projects` change, send the socket event `{ "type": "presence" }` (§25) to everyone who is
+  connected. Send no names in it: each screen asks again and is told only what it may see. Send at most one a second.
+- `presence` calls are not written in the audit log and don't count as a change of the data.
+- With the WebSocket open, the server may count the open socket as the tab's beat; the calls stay for when it is closed.
+
+## 31. The overview: the second main circle (27 December 2026)
+
+Yasser: "a second main node for the CEO, the monitor and the system admin… who is online, who is working on what, what this
+person did today, what happened to a project and what updates it got". The front end is `features/overview`; who is online
+and on what comes from §30, the rest from one call.
+
+`GET /overview?from=2026-12-21` → what happened since the start of that day (Asia/Baghdad):
+
+```json
+{
+  "happenings": [
+    { "on": "task", "at": "2026-12-27T06:00:00Z", "actor_id": 6, "project_id": 1,
+      "item": { "id": 6, "code": "TSK-099", "title": "…" }, "event": { "id": 22, "task_id": 6, "actor_id": 6, "kind": "approval_requested", "from": "in_review", "to": "completed", "at": "2026-12-27T06:00:00Z" } }
+  ],
+  "projects": [{ "id": 1, "name": "…", "name_en": "…", "state": "active", "statuses": [], "phases": [], "done": 2, "total": 10, "late": 2 }],
+  "doing": [{ "id": 4, "code": "TSK-104", "title": "…", "project_id": 1, "assignee_id": 4, "helper_ids": [5], "status": "in_progress", "due": "2026-12-28" }]
+}
+```
+
+- `happenings`: the lines of the tasks' (`on: "task"`), the projects' (`"project"`) and the bugs' (`"bug"`) histories, in
+  one list, the newest first. `event` is the same object as in that history, so the front end writes the same sentence.
+  Leave out the ones whose task or bug was deleted. The front end asks for seven days and cuts today and yesterday out
+  of them itself; at most 1000 lines, please.
+- `projects`: all of them. `done`, `total` and `late` count like everywhere else (cancelled tasks don't count).
+- `doing`: the tasks of the open projects whose status has the tone `progress`.
+- **403** for everyone but the CEO, the monitor and the system admin.
+- A custom role (§17.1) that is based on one of these jobs may have the page hidden: its key is `overview`.

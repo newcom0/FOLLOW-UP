@@ -67,7 +67,7 @@ const MOVES = new Set<TaskEventKind>(["status", "unblocked", "rejected"]);
 
 /**
  * What a history line points at, as a link at its end: the person it was given to, the task it waits for, its phase or
- * its sprint. The words stay in eventText; this only says where a press goes.
+ * its sprint. The words stay in taskEventText; this only says where a press goes.
  */
 function eventTarget(e: TaskEvent, project: Pick<Project, "id">, people: Map<number, User>, tasks: Pick<Task, "id" | "code">[], sprints: Pick<Sprint, "id" | "name">[]) {
   switch (e.kind) {
@@ -92,7 +92,7 @@ function eventTarget(e: TaskEvent, project: Pick<Project, "id">, people: Map<num
 }
 
 /** One history line in words: "نقلها من «قيد التنفيذ» إلى «قيد المراجعة»". */
-function eventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "phases">, people: Map<number, User>) {
+export function taskEventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "statuses" | "phases">, people: Map<number, User>) {
   const { tr, lang, day } = fmt;
   const status = (key?: string) => {
     const s = key ? statusOf(project, key) : undefined;
@@ -278,7 +278,7 @@ export function History({
                   <div id={detailsId} className="flex flex-col gap-1 pb-3 text-sm">
                     <p>
                       <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b>{" "}
-                      <EventLine e={e} text={eventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks, sprints)} project={project} />
+                      <EventLine e={e} text={taskEventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks, sprints)} project={project} />
                     </p>
                     {e.note && <p className="text-[13px] text-muted">«{e.note}»</p>}
                     <p className="text-xs text-faint">

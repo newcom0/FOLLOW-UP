@@ -14,7 +14,7 @@ const FIELDS: Record<string, { ar: string; en: string }> = {
 };
 
 /** One history line in words: "غيّر خطة المشروع من … إلى …". */
-function eventText(e: ProjectEvent, fmt: Fmt, people: Map<number, User>) {
+export function projectEventText(e: ProjectEvent, fmt: Fmt, people: Map<number, User>) {
   const { tr, lang, day } = fmt;
   const person = (id?: string) => {
     const u = id ? people.get(Number(id)) : undefined;
@@ -83,7 +83,7 @@ export function ProjectHistory({ events, people }: { events: ProjectEvent[]; peo
               {actor && <Avatar user={actor} size="sm" />}
               <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="text-sm">
-                  <b className="font-semibold">{actor ? <PersonName person={actor} /> : "-"}</b> {eventText(e, fmt, people)}
+                  <b className="font-semibold">{actor ? <PersonName person={actor} /> : "-"}</b> {projectEventText(e, fmt, people)}
                 </p>
                 {e.note && (
                   <p className="text-[13px] text-muted">
