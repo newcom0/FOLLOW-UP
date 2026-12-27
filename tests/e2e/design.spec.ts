@@ -4,7 +4,10 @@ import { expect, test, type Page } from "@playwright/test";
 // changes it, and that the choice stays with the person. The other tests start as people who already chose.
 test.use({ storageState: { cookies: [], origins: [] } });
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("p3.celebrations", "off"));
+  await page.addInitScript(() => {
+    localStorage.setItem("p3.celebrations", "off");
+    localStorage.setItem("p3.theme-reminder", "off");
+  });
 });
 
 const html = (page: Page) => page.locator("html");

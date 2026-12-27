@@ -1,0 +1,25 @@
+// When the reminder of the themes comes and goes (theme-reminder.tsx), without React: tests/unit/theme-reminder.test.ts.
+import { isWorld, LOOKS, type Look } from "@/shared/lib/look";
+
+/** How long it stays. The mouse on it, or the keyboard in it, stops the count. */
+export const SECONDS = 12;
+/** The page is seen first. */
+export const WAIT = 2;
+/** "off": this browser asked not to be reminded. */
+export const REMINDER_KEY = "p3.theme-reminder";
+
+/** One number says it all: it counts down each second, first the wait, then what the person sees. */
+export type Part = "waiting" | "shown" | "leaving" | "gone";
+export const partOf = (left: number): Part => (left > SECONDS ? "waiting" : left > 0 ? "shown" : left === 0 ? "leaving" : "gone");
+
+/**
+ * Is this somebody opening the site? Not when the person asked for no reminder, and not in a tab they opened from a page
+ * of the site itself (a task in a new tab): they were here already.
+ */
+export function isOpening({ off, from, site }: { off: boolean; /** document.referrer */ from: string; /** location.origin */ site: string }) {
+  if (off) return false;
+  return !from || !URL.canParse(from) || new URL(from).origin !== site;
+}
+
+/** The themes it shows in small: the ones with a scene, but not the one in use, nor one this person can't choose. */
+export const themesToShow = (now: Look, member: boolean) => LOOKS.filter((l) => isWorld(l.key) && l.key !== now && (member || !l.special));

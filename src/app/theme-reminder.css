@@ -1,0 +1,225 @@
+/* The reminder of the themes (shared/shell/theme-reminder.tsx). Its frame is the themes' own (.look-panel, worlds.css);
+   here are its place under its button, the thread it hangs by, and the ring that counts. */
+.theme-tip {
+  position: fixed;
+  z-index: 39;
+  inset: calc(var(--y, 4rem) + 1.35rem) auto auto var(--x, 1rem);
+  inline-size: min(22.5rem, calc(100vw - 1.5rem));
+  transform-origin: var(--thread, 2rem) -1.35rem;
+  animation: theme-tip-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+/* It swings in on its thread, and goes back up it. */
+@keyframes theme-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem) rotate(-5deg);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(1.6deg);
+  }
+}
+.theme-tip[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-0.9rem) scale(0.94);
+  transition:
+    opacity 0.3s,
+    transform 0.3s cubic-bezier(0.5, 0, 0.9, 0.5);
+}
+/* The menu or the sound's window, opened over it: it waits behind them. */
+body:has(:is([role="menu"], .look-panel[role="dialog"])) > .theme-tip {
+  visibility: hidden;
+}
+.theme-tip::before,
+.theme-tip::after {
+  position: absolute;
+  left: var(--thread, 2rem);
+  background: var(--text);
+  content: "";
+}
+.theme-tip::before {
+  inset-block: -1.2rem 100%;
+  inline-size: 2px;
+  margin-left: -1px;
+}
+.theme-tip::after {
+  top: -1.3rem;
+  inline-size: 9px;
+  block-size: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+}
+
+.theme-tip > .look-panel {
+  position: relative;
+  z-index: auto;
+  inset: auto;
+  inline-size: auto;
+  max-block-size: none;
+  gap: 0.85rem;
+  overflow: visible;
+  border-width: 2px;
+  border-radius: 26px;
+  padding: 0.95rem 1.1rem 1.05rem;
+  animation: none;
+  cursor: pointer;
+}
+.theme-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.theme-tip-head > h2 {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+.theme-tip-time {
+  position: relative;
+  display: grid;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  flex: none;
+  place-items: center;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.theme-tip-time > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 16%, transparent);
+  stroke-width: 2.6;
+  transform: rotate(-90deg);
+}
+.theme-tip-time circle + circle {
+  stroke: var(--accent);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.theme-tip-close {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+  margin-inline-end: -0.4rem;
+}
+.theme-tip-close:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+
+/* The themes as circles on one line, like everything here. */
+.theme-tip-themes {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+}
+.theme-tip-themes::before {
+  position: absolute;
+  inset: calc(50% - 1px) 1.5rem auto;
+  block-size: 2px;
+  background: var(--text);
+  content: "";
+}
+.theme-tip-themes > span {
+  position: relative;
+  overflow: hidden;
+  inline-size: 3.6rem;
+  block-size: 3.6rem;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+.theme-tip-themes img {
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* What each picture is known by, in its circle. */
+.theme-tip-themes > [data-theme-picture="christmas"] img {
+  object-position: 14% 0;
+}
+.theme-tip-themes > [data-theme-picture="babylon"] img {
+  object-position: 59% 0;
+}
+.theme-tip-themes > [data-theme-picture="cyberpunk"] img {
+  object-position: 82% 0;
+}
+.theme-tip:hover .theme-tip-themes > span {
+  transform: translateY(-3px);
+}
+.theme-tip:hover .theme-tip-themes > :nth-child(even) {
+  transform: translateY(3px);
+}
+
+.theme-tip p {
+  color: var(--muted);
+  font-size: 0.8438rem;
+  line-height: 1.7;
+}
+.theme-tip > .look-panel > .theme-tip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0;
+}
+/* A phone's page is seen under it: shorter, by the sentence the pictures say too. */
+@media (max-width: 767px) {
+  .theme-tip-more {
+    display: none;
+  }
+  .theme-tip > .look-panel {
+    gap: 0.7rem;
+  }
+  .theme-tip-themes > span {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+  }
+}
+.theme-tip-go::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+.theme-tip > .look-panel > .theme-tip-foot > .theme-tip-go::after {
+  border-radius: 24px;
+}
+.theme-tip-never {
+  position: relative;
+  z-index: 1;
+  padding-block: 0.5rem;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.theme-tip-never:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-tip,
+  .theme-tip * {
+    animation: none;
+    transition: none !important;
+  }
+}
+@media print {
+  .theme-tip {
+    display: none;
+  }
+}

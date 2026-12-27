@@ -1,0 +1,139 @@
+import { Palette, X } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useFmt } from "@/shared/lib/i18n";
+import { useLook } from "@/shared/lib/look";
+import { Button } from "@/shared/ui";
+import { LookPicture } from "./look-picture";
+import { isOpening, partOf, REMINDER_KEY, SECONDS, themesToShow, WAIT } from "./reminder";
+
+/** Seen, closed or used since the site was opened: it doesn't come again on the next page. */
+let done = false;
+
+function starts() {
+  if (done || typeof window === "undefined") return -1;
+  let off = false;
+  try {
+    off = localStorage.getItem(REMINDER_KEY) === "off";
+  } catch {
+    // Storage turned off: nothing could be asked for.
+  }
+  return isOpening({ off, from: document.referrer, site: location.origin }) ? SECONDS + WAIT : -1;
+}
+
+/** Something else has the person's eyes: a window, a menu, the welcome. The count stands still behind it. */
+const elsewhere = () => document.hidden || !!document.querySelector('dialog[open], [role="menu"], .look-panel[role="dialog"], .welcome');
+
+/**
+ * "The site has themes" (Yasser, 27 December 2026: "when someone opens the site, a reminder with timer pops up with a
+ * button to tell and direct them to change the theme"). A small window that hangs by a thread from the button the themes
+ * are behind (`from`: the person's picture, or the sign-in page's palette), so it also shows where to find them later.
+ * It counts its seconds in a ring and leaves by itself; the count waits while the mouse or the keyboard is on it.
+ * `found`: the themes are open, there is nothing left to say.
+ */
+export function ThemeReminder({ from, where, member, found, onOpen }: { from: React.RefObject<HTMLElement | null>; where: string; member: boolean; found: boolean; onOpen: () => void }) {
+  const { tr } = useFmt();
+  const look = useLook();
+  const [left, setLeft] = useState(starts);
+  const box = useRef<HTMLDivElement>(null);
+  const title = useId();
+  if (found && left >= 0) setLeft(-1);
+  const part = partOf(left);
+  const counting = part !== "gone";
+  const seen = part === "shown" || part === "leaving";
+
+  useEffect(() => {
+    if (!counting) return;
+    const tick = setInterval(() => {
+      // On its way out nothing holds it: the mouse is still there, on the button that closed it.
+      const held = elsewhere() || !!box.current?.matches(":hover, :focus-within");
+      setLeft((s) => (held && s > 0 ? s : s - 1));
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [counting]);
+  useEffect(() => {
+    if (left <= 0) done = true;
+  }, [left]);
+
+  // Escape closes it from the keyboard, when the focus is in it; the Nodes map behind it stays where it is.
+  useEffect(() => {
+    if (!seen) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !box.current?.contains(document.activeElement)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      from.current?.focus();
+      setLeft(0);
+    };
+    document.addEventListener("keydown", key, true);
+    return () => document.removeEventListener("keydown", key, true);
+  }, [seen, from]);
+
+  // Under its button, wherever that is on this screen.
+  useLayoutEffect(() => {
+    if (!seen) return;
+    const put = () => {
+      const at = from.current?.getBoundingClientRect();
+      if (!at || !box.current) return;
+      const middle = at.left + at.width / 2, wide = document.documentElement.clientWidth, own = box.current.offsetWidth;
+      const x = Math.min(wide - own - 12, Math.max(12, middle < wide / 2 ? middle - 34 : middle + 34 - own));
+      box.current.style.setProperty("--x", `${Math.round(x)}px`);
+      box.current.style.setProperty("--y", `${Math.round(at.bottom)}px`);
+      box.current.style.setProperty("--thread", `${Math.round(middle - x)}px`);
+    };
+    put();
+    window.addEventListener("resize", put);
+    return () => window.removeEventListener("resize", put);
+  }, [seen, from]);
+
+  if (!seen) return null;
+  const never = () => {
+    try {
+      localStorage.setItem(REMINDER_KEY, "off");
+    } catch {
+      // Storage turned off: it is closed now, and comes again the next time.
+    }
+    setLeft(0);
+  };
+  return createPortal(
+    <div ref={box} className="theme-tip" data-leaving={part === "leaving" || undefined}>
+      <aside aria-labelledby={title} className="look-panel">
+        <div className="theme-tip-head">
+          <h2 id={title}>{tr("غيّر شكل الموقع", "Change how the site looks")}</h2>
+          <span className="theme-tip-time" aria-hidden="true">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="16" />
+              <circle cx="18" cy="18" r="16" pathLength="1" style={{ strokeDashoffset: 1 - left / SECONDS }} />
+            </svg>
+            {left}
+          </span>
+          <button type="button" className="theme-tip-close" aria-label={tr("إغلاق", "Close")} title={tr("إغلاق", "Close")} onClick={() => setLeft(0)}>
+            <X size={17} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="theme-tip-themes" aria-hidden="true">
+          {themesToShow(look, member).map((l) => (
+            <span key={l.key} data-theme-picture={l.key}>
+              <LookPicture look={l} />
+            </span>
+          ))}
+        </div>
+        <p>
+          <span className="theme-tip-more">{tr("للموقع ثيمات فيها رسوم وحركة وموسيقى.", "The site has themes with drawings, motion and music.")} </span>
+          {where}
+        </p>
+        <div className="theme-tip-foot">
+          {/* The whole window is this button (its ::after), but for the two small ones. */}
+          <Button pill className="theme-tip-go" onClick={onOpen}>
+            <Palette size={16} aria-hidden="true" />
+            {tr("غيّر الثيم", "Change the theme")}
+          </Button>
+          <button type="button" className="theme-tip-never" onClick={never}>
+            {tr("لا تذكّرني مرة أخرى", "Don't remind me")}
+          </button>
+        </div>
+      </aside>
+    </div>,
+    document.body,
+  );
+}

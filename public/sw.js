@@ -16,8 +16,9 @@ const SHELL_VERSION = 1;
 const BUILD = new URL(self.location.href).searchParams.get("v") || "dev";
 const CACHE = `p3-v${SHELL_VERSION}-${BUILD}`;
 const OFFLINE = "/offline.html";
-// Kept at install, so the app opens and the offline page shows even before any page was visited.
-const SHELL = ["/", "/login", OFFLINE, "/manifest.webmanifest", "/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/badge-96.png"];
+// Kept at install, so the app opens and the offline page shows even before any page was visited. The icons under the
+// same address the pages ask for (ICONS in src/shared/lib/brand.ts; tests/unit/mark.test.ts keeps them alike).
+const SHELL = ["/", "/login", OFFLINE, "/manifest.webmanifest", "/icon.svg?v=2", "/icons/icon-192.png?v=2", "/icons/icon-512.png?v=2", "/icons/badge-96.png?v=2"];
 
 /**
  * What to do with one request (a pure function: tests/unit/pwa.test.ts runs it from this file).
@@ -140,8 +141,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "منصة المشاريع", {
       body: data.body || "",
-      icon: data.icon || "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
+      icon: data.icon || "/icons/icon-192.png?v=2",
+      badge: "/icons/badge-96.png?v=2",
       tag: data.tag,
       renotify: !!data.tag,
       lang: data.lang || "ar",

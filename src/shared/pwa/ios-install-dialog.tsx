@@ -1,7 +1,7 @@
 import { Plus, Share, SquarePlus } from "lucide-react";
 import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
-import { BrandMark, Button, Dialog } from "@/shared/ui";
+import { Button, Dialog, NodesMark } from "@/shared/ui";
 import { closeIosHelp, useIosHelpOpen } from "./install";
 
 /** Where the Share button is: at the bottom in Safari on an iPhone, at the top on an iPad and in the other browsers. */
@@ -48,9 +48,7 @@ export function IosInstallDialog() {
     >
       <div className="flex flex-col gap-5">
         <div className="flex items-center gap-3 rounded-xl bg-accent-soft/60 p-3">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#690e6f] shadow-[0_8px_18px_-10px_rgb(124_14_68/0.7)]">
-            <BrandMark on="accent" className="size-9" />
-          </span>
+          <NodesMark size={48} className="shrink-0" />
           <span className="flex min-w-0 flex-col">
             <span className="font-semibold">{tr(BRAND.ar, BRAND.en)}</span>
             <span className="text-[13px] text-muted">{tr("تفتح من شاشتك الرئيسية في نافذتها الخاصة، مثل أي تطبيق.", "Opens from your home screen in its own window, like any app.")}</span>

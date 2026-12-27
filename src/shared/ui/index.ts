@@ -24,7 +24,6 @@ export { BadgeIcon, badgeOf, SpecialBadge, useBadgeName } from "./special-badge"
 export { bannerCss, ProfileBanner } from "./profile-banner";
 export { Mention } from "./mention";
 export { LoadingRing, Reveal } from "./motion";
-export { BrandMark } from "./brand-mark";
 export { ColorPicker, HEX_COLOR, hexToHsv, hsvToHex } from "./color-picker";
 export { Greeting, greetingFor } from "./greeting";
 export { PrintButton, printPart } from "./print-button";

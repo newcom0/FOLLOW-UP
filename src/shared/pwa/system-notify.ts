@@ -2,6 +2,7 @@
 // when the person presses a button, and showing one. Through the service worker when it runs (the only way on Android,
 // and a click there reaches the app even from the background), else with `new Notification`.
 import { useSyncExternalStore } from "react";
+import { iconFile } from "@/shared/lib/brand";
 
 export type Permission = NotificationPermission | "unsupported";
 
@@ -69,8 +70,8 @@ export async function showSystemNotification(n: SystemNotice): Promise<boolean> 
   if (notificationPermission() !== "granted") return false;
   const options: NotificationOptions & { renotify?: boolean } = {
     body: n.body,
-    icon: n.icon ?? "/icons/icon-192.png",
-    badge: "/icons/badge-96.png",
+    icon: n.icon ?? iconFile("icons/icon-192.png"),
+    badge: iconFile("icons/badge-96.png"),
     tag: n.tag,
     renotify: true,
     silent: n.silent,

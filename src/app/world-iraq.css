@@ -16,7 +16,7 @@ html[data-look="iraq"] {
   --t4: #dba53c;  --t4-on: #221503;
   --t5: #0f6d74;  --t5-on: #ffffff;
 }
-html[data-look="iraq"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
+html[data-look="iraq"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"], .cel-card) {
   --bg: #f1eee6;
   --card: #fdfbf6;
   --text: #17191f;

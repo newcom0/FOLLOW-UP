@@ -8,6 +8,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 async function enter(page: Page, name: RegExp, design: "nodes" | "dashboard") {
   await page.addInitScript((d) => {
     localStorage.setItem("p3.celebrations", "off");
+    localStorage.setItem("p3.theme-reminder", "off");
     for (let id = 1; id < 12; id++) localStorage.setItem(`p3.design.${id}`, d);
   }, design);
   await page.goto("/login");

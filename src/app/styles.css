@@ -99,7 +99,7 @@
   --faint: #67607f;         /* 5.6:1 on the page */
   --line: #e2deef;
   --line-strong: #b4a3d6;
-  /* The logo («لوحة», the board): done column, in progress, new, and the card in flight (BrandMark). */
+  /* The three colours of a drawn ring (shared/ui/progress.tsx). */
   --brand-a: #690e6f;
   --brand-b: #a41e8b;
   --brand-c: #7cacc5;
@@ -502,7 +502,8 @@ html[data-hold] body > * {
 }
 
 /* ── Celebrations (features/celebrations): a team's good work or big achievement, and birthdays ──────────────────── */
-/* The page goes dark wine behind the card; the confetti canvas and the balloons sit between the two. */
+/* The page is a little veiled behind the card (nodes.css, worlds.css); the confetti canvas and the balloons sit between the
+   two. In a theme the card is one of its windows (worlds.css). */
 .cel-dialog {
   position: fixed;
   inset: 0;
@@ -520,8 +521,15 @@ html[data-hold] body > * {
   overflow: hidden;
 }
 .cel-dialog[open] { display: flex; }
-.cel-dialog::backdrop { background: rgb(3 5 16 / 0.84); animation: cel-fade 0.35s ease-out both; }
+.cel-dialog::backdrop { animation: cel-fade 0.35s ease-out both; }
 .cel-card {
+  --cel-title: #faf3ef;
+  --cel-text: #e6d3da;
+  --cel-soft: #c27ee0;
+  --cel-line: rgb(231 226 255 / 0.25);
+  --cel-quote: rgb(255 255 255 / 0.04);
+  --cel-go: #e7e2ff;
+  --cel-on-go: #1a0524;
   position: relative;
   display: flex;
   width: min(100%, 420px);
@@ -571,40 +579,6 @@ html[data-hold] body > * {
 
 @media (prefers-reduced-motion: reduce) {
   .cel-dialog *, .cel-dialog::backdrop { animation: none !important; }
-}
-
-/* The side rail's logo (shared/ui/brand-mark.tsx, animated; the planet since 19 December 2026): the planet rises in,
-   the ring draws itself round it, the moon lights up last; on hover the ring turns once. Still with "reduce motion". */
-.brand-anim .bm-planet {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: bm-rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.1s both;
-}
-.brand-anim .bm-ring {
-  stroke-dasharray: 1;
-  animation: bm-draw 0.8s ease-out 0.35s both;
-}
-.brand-anim .bm-moon {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: bm-rise 0.45s ease-out 1s both;
-}
-.brand-anim .bm-orbit {
-  transform-origin: 32px 32px;
-}
-@keyframes bm-rise {
-  from { transform: scale(0.4); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-@keyframes bm-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .brand-anim .bm-planet,
-  .brand-anim .bm-ring,
-  .brand-anim .bm-moon,
-  .brand-anim .bm-orbit { animation: none !important; }
 }
 
 /* A form that takes dropped files (attachments FilePicker): a dashed ring around the whole form while files are held

@@ -1,14 +1,16 @@
 // Cyberpunk: a city that never sleeps, in the rain. Towers stand behind each other in a lit haze, signs burn and flicker,
 // flying cars keep to their lanes, and the wet street gives all of it back. The graphics card draws it (SHADER); the
 // signs are written here. The city stands still for the mouse: only the sign under it shines, and a press on
-// that sign breaks its picture for a moment.
+// that sign breaks its picture for a moment. The water on the street is real (./water.ts): a hand leaves a wake in it, a
+// press is a stone thrown in, and what the water mirrors moves with the waves.
 import { grain, type Pane } from "./pane";
 import { between, ease, rnd, sparks, TURN, type Box, type Painter, type Point, type Stage } from "./stage";
+import { makeWater } from "./water";
 
 const YELLOW = "#fcee0a", CYAN = "#19e3ff", PINK = "#ff2a86", MINT = "#3dffb0";
 
 const SHADER = `
-uniform sampler2D uSigns, uGrain;
+uniform sampler2D uSigns, uGrain, uWater;
 uniform vec4 uWords;
 /** The sign under the hand: its middle and half its size, as p is. How brightly it shines, and how broken it is. */
 uniform vec4 uSign;
@@ -136,11 +138,21 @@ void main() {
     vec3 g2 = texture(uGrain, vec2(p.x * 0.55 + uTime * 0.012, far * 7.0 / (0.3 + far * 2.0) - uTime * 0.03)).rgb;
     float wave = (g2.b - 0.5) * 0.05 + (g2.g - 0.5) * 0.045 * (0.15 + far * 3.0);
     float wet = smoothstep(0.28, 0.60, g.b * 0.6 + g.g * 0.4 + 0.1);
+    // The waves of what touched it.
+    vec2 slope = texture(uWater, vec2(px.x / uSize.x, far / (1.0 - uFloor))).rg * 6.0;
+    // A faint one is still seen, a high one does not tear the picture.
+    slope /= 1.0 + length(slope);
+    wet = max(wet, length(slope));
+    wave += slope.x * 0.085;
     // Light in water is drawn out downwards: two looks at it, one above the other.
-    float deep = far * 2.1 + (g2.g - 0.5) * 0.06;
+    float deep = max(0.0, far * 2.1 + (g2.g - 0.5) * 0.06 + slope.y * 0.17);
     c = (seen(vec2(p.x + wave, deep), side) + seen(vec2(p.x + wave * 1.5, deep + 0.012 + far * 0.16), side)) * 0.5;
     c = c * mix(0.22, 0.82, wet) + vec3(0.005, 0.005, 0.012);
     c *= smoothstep(0.36, 0.0, far) * 0.8 + 0.2;
+    // The side of a wave that looks at the city takes its light, the other one is dark.
+    vec3 neon = mix(PINK, CYAN, smoothstep(-0.35, 0.35, p.x + (g2.b - 0.5) * 0.8));
+    c *= 1.0 - 0.6 * max(slope.y, 0.0);
+    c += (neon * 0.5 + vec3(0.12, 0.16, 0.20)) * pow(max(abs(slope.x) * 0.45 - slope.y, 0.0), 1.7) * 1.5;
     // Drops hit the ground.
     vec2 cell = vec2(p.x / (0.05 + far * 0.24), far / (0.02 + far * 0.10)) ;
     vec2 ci = floor(cell);
@@ -199,9 +211,20 @@ export function cyberpunk(stage: Stage): Painter {
     g.fillRect(p.x, p.y, p.r * 2.4 * left, p.r * 0.9);
   }, { fall: 60, life: 0.9 });
   const rings: (Point & { age: number })[] = [];
+  /** The water of the street, from its far edge to the foot of the screen; and the drops of a splash on their way back to it. */
+  let water = makeWater(w, h * 0.1);
+  const drops: (Point & { vx: number; vy: number; foot: number })[] = [];
+  let shore = h, wetHand: Point | null = null, dripped = 0;
+  const pool = () => {
+    shore = h * street();
+    water = makeWater(w, h - shore);
+    drops.length = 0;
+    pane?.picture("uWater", { w: water.cols, h: water.rows, parts: 2, data: water.slopes });
+  };
+  const inWater = (at: Point) => ({ x: at.x, y: at.y - shore });
   const under = (at: Point | null) => (at ? hung.find((b) => Math.abs(at.x - b.x) < b.w && Math.abs(at.y - b.y) < b.h) : undefined);
   /** Where the street begins, as a share of the screen's height. */
-  const street = () => (door ? (small ? 0.86 : between(((middle ? middle.y + middle.h : h * 0.78) + 22 * unit) / h, 0.76, 0.93)) : 0.9);
+  const street = () => (door ? (small ? 0.86 : between(((middle ? middle.y + middle.h : h * 0.78) + 22 * unit) / h, 0.76, 0.93)) : stage.place === "map" ? 0.87 : 0.9);
 
   const write = (high: number) => {
     const c = Object.assign(document.createElement("canvas"), { width: w, height: Math.round(high) });
@@ -264,6 +287,7 @@ export function cyberpunk(stage: Stage): Painter {
       if (pane) {
         pane.picture("uGrain", grain(), true);
         hang();
+        pool();
         // The signs are written in the page's font: once more when it is here.
         void document.fonts?.ready.then(hang);
         return;
@@ -303,6 +327,8 @@ export function cyberpunk(stage: Stage): Painter {
       const was = middle;
       middle = stage.find('[data-dry="middle"]')[0] ?? null;
       if (was && middle && !small && (Math.abs(was.y - middle.y) > 1 || Math.abs(was.h - middle.h) > 1)) hang();
+      // The street on the door begins under the words, so it moves with them.
+      if (pane && Math.abs(shore - h * street()) > 1) pool();
     },
     front(g, t, dt) {
       bits.front(g, dt, h, 1);
@@ -321,6 +347,36 @@ export function cyberpunk(stage: Stage): Painter {
         g.stroke();
         g.globalAlpha = 1;
       }
+      if (pane) {
+        // Now and then a heavy drop from a roof.
+        if (t > dripped) {
+          dripped = t + 0.35 + rnd(Math.floor(t * 10), 81) * 0.9;
+          water.push({ x: rnd(Math.floor(t * 10), 82) * w, y: rnd(Math.floor(t * 10), 83) * (h - shore) }, 9, 0.35);
+        }
+        g.strokeStyle = "#cfefff";
+        g.lineCap = "round";
+        for (let i = drops.length - 1; i >= 0; i--) {
+          const d = drops[i];
+          d.vy += 1150 * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.vy > 0 && d.y >= d.foot) {
+            // It falls back, and makes a small ring of its own.
+            water.push(inWater({ x: d.x, y: d.foot }), 8, 0.3);
+            drops.splice(i, 1);
+            continue;
+          }
+          g.globalAlpha = 0.85;
+          g.lineWidth = 1.8;
+          g.beginPath();
+          g.moveTo(d.x, d.y);
+          g.lineTo(d.x - d.vx * 0.022, d.y - d.vy * 0.022);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+        water.step(dt);
+        pane.picture("uWater", { w: water.cols, h: water.rows, parts: 2, data: water.slopes });
+      }
       const now = under(stage.hand());
       if (now) sign = now;
       shine += ((now ? 1 : 0) - shine) * Math.min(1, dt * 7);
@@ -330,7 +386,23 @@ export function cyberpunk(stage: Stage): Painter {
       const words = m ? [m.x + (small ? 0 : 30), m.y, m.x + m.w - (small ? 0 : 30), m.y + m.h - 10] : [w * 0.22, h * 0.12, w * 0.78, h * 0.86];
       pane?.draw({ uTime: t % 900, uFloor: street(), uSign: [(sign.x - w / 2) / h, street() - sign.y / h, sign.w / h, sign.h / h], uShine: shine, uCome: ease(t, 0, 1), uBreak: broken, uHush: hush, uPlace: door ? 1 : full ? 0.8 : 0.6, uRain: full ? rain : rain * 0.7, uWords: words });
     },
+    stir(at, vx, vy) {
+      const was = wetHand;
+      wetHand = at.y > shore ? at : null;
+      if (!wetHand) return;
+      // The faster the hand, the deeper its furrow.
+      water.draw(inWater(was ?? at), inWater(at), 15 * unit, between(Math.hypot(vx, vy * 2) / 2200, 0.08, 0.5));
+    },
     press(at) {
+      if (at && pane && at.y > shore) {
+        water.push(inWater(at), 36 * unit, 2.6);
+        for (let i = 0; i < 16; i++) {
+          const a = rnd(i, at.x) - 0.5;
+          drops.push({ x: at.x + a * 22 * unit, y: at.y, vx: a * 330 * unit, vy: -(170 + rnd(i, at.y) * 260) * unit * (1 - Math.abs(a) * 0.7), foot: at.y + (rnd(i, 84) - 0.4) * 22 * unit });
+        }
+        wetHand = at;
+        return;
+      }
       if (at) {
         bits.burst(at, 18, 260, (i) => [CYAN, PINK, YELLOW][i % 3]);
         rings.push({ ...at, age: 0 });

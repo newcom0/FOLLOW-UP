@@ -14,6 +14,7 @@ import { isSpecialLook, LOOKS, setLook, useLook } from "@/shared/lib/look";
 import { isSpecial, keepMemberHere } from "@/shared/lib/special";
 import { DesignMenuItem } from "./design-switch";
 import { LookDialog } from "./look-dialog";
+import { ThemeReminder } from "./theme-reminder";
 import { cn } from "@/shared/lib/utils";
 import { InstallMenuItem } from "@/shared/pwa";
 
@@ -394,6 +395,13 @@ export function AccountMenu({
       )}
       {profileStart && profile && <SlotHost slot={profile} start={profileStart} onClose={closeProfile} />}
       <LookDialog open={looksOpen} onClose={closeLooks} />
+      <ThemeReminder
+        from={button}
+        where={tr("تجدها دائماً في صورتك، ثم «المظهر».", "Find them any time: your picture, then “Appearance”.")}
+        member={isSpecial(user)}
+        found={looksOpen}
+        onOpen={() => setLooksOpen(true)}
+      />
     </div>
   );
 }

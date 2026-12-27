@@ -8,6 +8,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("p3.celebrations", "off");
+    localStorage.setItem("p3.theme-reminder", "off");
     for (let id = 1; id < 12; id++) if (!localStorage.getItem(`p3.design.${id}`)) localStorage.setItem(`p3.design.${id}`, "nodes");
   });
 });
@@ -566,4 +567,31 @@ test("the circles stay in their places while the mouse moves over the page; the 
   await page.mouse.move(box.x + box.width / 2 - 3, box.y + box.height / 2);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
   await expect.poll(async () => (await leaf.boundingBox())!.width).toBeGreaterThan(box.width * 1.1);
+});
+
+// Yasser, 27 December 2026: "after I press on chat it should show a node for chats, so I enter and then it shows me the
+// chats, and a node for servers, and a node for channels" — "and a node for project chats".
+test("the chats are sorted: chats with people, project chats, servers and channels, each behind its own circle", async ({ page }) => {
+  await signIn(page, /مريم العبيدي/);
+  await press(page, "chat");
+  await arrived(page);
+  for (const kind of ["people", "projects", "servers", "channels"]) await expect(node(page, `talk-${kind}`)).toBeVisible();
+  // No chat among them, only the circles.
+  await expect(node(page, "p-1")).toHaveCount(0);
+
+  await press(page, "talk-projects");
+  await expect(page).toHaveURL(/\/chat\?open=projects$/);
+  await press(page, "p-1");
+  await expect(page).toHaveURL(/\/chat\/p-1$/);
+  await expect(page.getByRole("textbox", { name: /رسالة/ }).first()).toBeVisible({ timeout: 20_000 });
+  // Closed, it goes back to the project chats, and from there to the four circles.
+  await page.goto("/chat?open=projects");
+  await arrived(page);
+  await press(page, "chat");
+  await expect(node(page, "talk-servers")).toBeVisible();
+
+  await press(page, "talk-servers");
+  await expect(node(page, "join-server")).toBeVisible();
+  await press(page, "s-1");
+  await expect(page).toHaveURL(/\/chat\/s-1$/);
 });

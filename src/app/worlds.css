@@ -96,6 +96,33 @@ html[data-world] :is(.nb-link[data-lit], .nb-top :is(dialog, [role="dialog"], [r
 html[data-world] dialog::backdrop {
   background: rgb(3 6 16 / 0.68);
 }
+/* A celebration (styles.css, .cel-*) is a <dialog> as large as the screen: not a window itself, so the theme's paper and
+   frame are not on it but on its card, and the scene stays in sight behind (Yasser, 27 December 2026: "when those
+   celebrations show up the background and the theme are gone"). */
+html[data-world] dialog:is(.cel-dialog, .picture-window) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Nor is a picture shown large (attachments/image-viewer.tsx): it stays on black. */
+html[data-world] dialog.picture-window {
+  color: #ffffff;
+  background: rgb(11 6 9 / 0.95);
+}
+html[data-world] .cel-dialog::backdrop {
+  background: rgb(3 6 16 / 0.42);
+}
+html[data-world] .cel-card {
+  --cel-title: var(--text);
+  --cel-text: var(--muted);
+  --cel-soft: var(--accent-ink);
+  --cel-line: var(--line-strong);
+  --cel-quote: var(--chip);
+  --cel-go: var(--accent);
+  --cel-on-go: var(--on-accent);
+}
+
 /* What the line of the menu is made of is each world's own (--line-w wide). */
 html[data-world] .nb-brand::after,
 html[data-world] .nb-group::before {

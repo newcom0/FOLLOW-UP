@@ -139,3 +139,27 @@ test("people who were already here get no welcome card", async ({ page }) => {
   await page.waitForTimeout(3500);
   await expect(page.getByRole("dialog", { name: /أهلاً بك في الفريق/ })).toHaveCount(0);
 });
+
+// Yasser, 27 December 2026: "when those celebrations show up the background and the theme are gone, it's only white or black".
+for (const look of ["christmas", "cyberpunk", "iraq"]) {
+  test(`the ${look} theme stays in sight behind a celebration, and its card is a window of the theme`, async ({ page }) => {
+    await page.addInitScript((l) => {
+      localStorage.removeItem("p3.celebrations");
+      localStorage.setItem("p3.look", l);
+      localStorage.setItem("p3.member-here", "1");
+    }, look);
+    await signInAs(page, /مريم العبيدي/);
+    const cover = page.locator(".cel-dialog[open]");
+    await expect(cover).toBeVisible();
+    await expect(page.locator(".look-scene canvas").first()).toBeVisible();
+    // The celebration covers the whole screen: nothing of it may be painted but its card.
+    await expect(cover).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(cover).toHaveCSS("background-image", "none");
+    await expect(cover).toHaveCSS("border-top-width", "0px");
+    const paint = await cover.locator(".cel-card").evaluate((card) => {
+      const { backgroundColor, backgroundImage } = getComputedStyle(card);
+      return backgroundColor + backgroundImage;
+    });
+    expect(paint).not.toBe("rgba(0, 0, 0, 0)none");
+  });
+}

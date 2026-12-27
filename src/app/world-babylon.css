@@ -30,7 +30,7 @@ html[data-look="babylon"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .acco
   --danger: #a3261b;
   --danger-soft: #f8ded3;
 }
-html[data-look="babylon"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card) {
+html[data-look="babylon"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card, .cel-card) {
   border: 3px solid transparent;
   background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #8a5f1f, #f3d692 18%, #a87a2b 38%, #6f4b16 55%, #ecc97f 76%, #9a6d25) border-box;
 }

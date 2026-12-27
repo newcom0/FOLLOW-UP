@@ -1,7 +1,7 @@
 // The Nodes design's chat: chats, servers and channels as nodes, and what a chat address opens.
 import { describe, expect, it } from "vitest";
 import type { Channel, Conversation, Message, Server } from "@/features/chat";
-import { channelNode, channelNodes, chatNode, chatPlace, serverNode, talkNodes } from "@/features/nodes-map/chat";
+import { channelNode, channelNodes, chatNode, chatPlace, serverNode, talkNode, talkNodes, talkOf } from "@/features/nodes-map/chat";
 import { hereOf } from "@/features/nodes-map/place";
 import type { User } from "@/shared/api/types";
 import { makeFmt } from "@/shared/lib/format";
@@ -25,7 +25,7 @@ const server = (more: Partial<Server> = {}): Server => ({
 describe("what a chat address opens", () => {
   it.each([
     ["/chat", null, null],
-    ["/chat?open=new", null, "new"],
+    ["/chat?open=servers", null, "servers"],
     ["/chat/p-1", "p-1", null],
     ["/chat/s-3?open=roles", "s-3", "roles"],
   ])("%s", (address, key, open) => expect(chatPlace(hereOf(address))).toEqual({ key, open }));
@@ -74,9 +74,25 @@ describe("servers and their channels", () => {
   });
 });
 
-it("what waits to be read is first, then the servers, then the other chats", () => {
-  const chats = [chat("g-1"), chat("g-2", { unread: 1 }), chat("g-3", { unread: 5, muted: {} }), chat("p-1", { unread: 2, kind: "project" })];
-  const quiet = server({ id: 4 });
-  const busy = server({ id: 5, channels: [channel(9, { unread: 1 })] });
-  expect(talkNodes(chats, [quiet, busy], people, ME, en).map((n) => n.key)).toEqual(["g-2", "p-1", "s-5", "s-4", "g-1", "g-3"]);
+describe("the four circles of the chats", () => {
+  const chats = [chat("g-1"), chat("g-2", { unread: 1 }), chat("g-3", { unread: 5, muted: {} }), chat("d-7", { kind: "direct" }), chat("t-1", { kind: "team" }), chat("p-1", { kind: "project" }), chat("p-2", { unread: 2, kind: "project" }), chat("b-1", { kind: "broadcast" })];
+  const servers = [server({ id: 4 }), server({ id: 5, channels: [channel(9, { unread: 1 })] })];
+  const inside = (talk: Parameters<typeof talkNodes>[0]) => talkNodes(talk, chats, servers, people, ME, en);
+
+  it("each kind is behind its own circle, what waits to be read first", () => {
+    expect(inside("people").map((n) => n.key)).toEqual(["g-2", "g-1", "g-3", "d-7", "t-1"]);
+    expect(inside("projects").map((n) => n.key)).toEqual(["p-2", "p-1"]);
+    expect(inside("servers").map((n) => n.key)).toEqual(["s-5", "s-4"]);
+    expect(inside("channels").map((n) => n.key)).toEqual(["b-1"]);
+  });
+
+  it("a chat opened from a link stands behind the circle of its kind", () => {
+    expect((["direct", "team", "group", "project", "broadcast"] as const).map(talkOf)).toEqual(["people", "people", "people", "projects", "channels"]);
+  });
+
+  it("a circle says how many it holds, and in how many of them something is new", () => {
+    expect(talkNode("people", inside("people"), en)).toMatchObject({ key: "talk-people", href: "/chat?open=people", note: "5 chats", badge: 1, hint: "1 with new messages" });
+    expect(talkNode("servers", inside("servers"), ar)).toMatchObject({ label: "الخوادم", note: "خادمان", badge: 1 });
+    expect(talkNode("channels", [], en)).toMatchObject({ note: "Nothing yet", badge: undefined, hint: undefined });
+  });
 });

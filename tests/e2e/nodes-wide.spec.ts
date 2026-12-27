@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     localStorage.setItem("p3.celebrations", "off");
+    localStorage.setItem("p3.theme-reminder", "off");
     for (let id = 1; id < 12; id++) if (!localStorage.getItem(`p3.design.${id}`)) localStorage.setItem(`p3.design.${id}`, "nodes");
   });
 });

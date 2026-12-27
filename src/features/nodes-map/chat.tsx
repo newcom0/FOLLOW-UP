@@ -1,5 +1,5 @@
 // Chats, servers and channels as nodes of the map. Plain functions (tests/unit/nodes-map-chat.test.ts).
-import { FolderKanban, Hash, Lock, Megaphone, Users, UsersRound } from "lucide-react";
+import { FolderKanban, Hash, Lock, Megaphone, MessageCircle, Server as ServerIcon, Users, UsersRound } from "lucide-react";
 import { chatTitle, isMuted, messageSummary, serverInitials, serverKey, type Channel, type ChatKind, type Conversation, type Server } from "@/features/chat";
 import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
@@ -85,12 +85,45 @@ export function channelNode(c: Channel, s: Server, f: Fmt): MapNode {
   };
 }
 
-/** Everything a person talks in: what waits to be read first, then the servers, then the other chats (the newest first). */
-export function talkNodes(chats: Conversation[], servers: Server[], people: Map<number, User>, me: number, f: Fmt): MapNode[] {
-  const unread = chats.filter((c) => waiting(c) > 0);
-  const rest = chats.filter((c) => waiting(c) === 0);
-  const rooms = servers.map((s) => serverNode(s, f)).sort((a, b) => Number(!!b.badge) - Number(!!a.badge));
-  return [...unread.map((c) => chatNode(c, people, me, f)), ...rooms, ...rest.map((c) => chatNode(c, people, me, f))];
+/**
+ * What a person talks in is sorted by kind, each kind behind a circle of its own (Yasser, 27 December 2026: "after I press
+ * on chat it should show a node for chats, so I enter and then it shows me the chats, and a node for servers, and a node
+ * for channels, and a node for project chats").
+ */
+export const TALKS = ["people", "projects", "servers", "channels"] as const;
+export type Talk = (typeof TALKS)[number];
+
+/** The kind a chat is behind: a person's, a team's and a group's are together. */
+export const talkOf = (kind: ChatKind): Talk => (kind === "project" ? "projects" : kind === "broadcast" ? "channels" : "people");
+export const talkHref = (talk: Talk) => `/chat?open=${talk}`;
+
+const TALK: Record<Talk, { ar: string; en: string; face: React.ReactNode; counted: typeof W.chat }> = {
+  people: { ar: "محادثات الأشخاص", en: "Chats with people", face: <MessageCircle />, counted: W.chat },
+  projects: { ar: "محادثات المشاريع", en: "Project chats", face: <FolderKanban />, counted: W.chat },
+  servers: { ar: "الخوادم", en: "Servers", face: <ServerIcon />, counted: W.server },
+  channels: { ar: "القنوات", en: "Channels", face: <Megaphone />, counted: W.channel },
+};
+
+/** What is behind one of these circles: what waits to be read first, then the rest in the order it came (the newest first). */
+export function talkNodes(talk: Talk, chats: Conversation[], servers: Server[], people: Map<number, User>, me: number, f: Fmt): MapNode[] {
+  const all = talk === "servers" ? servers.map((s) => serverNode(s, f)) : chats.filter((c) => talkOf(c.kind) === talk).map((c) => chatNode(c, people, me, f));
+  return all.sort((a, b) => Number(!!b.badge) - Number(!!a.badge));
+}
+
+/** The circle itself: how many it holds, and in how many of them something waits to be read (home adds the four up). */
+export function talkNode(talk: Talk, inside: MapNode[], f: Fmt): MapNode {
+  const { ar, en, face, counted } = TALK[talk];
+  const fresh = inside.filter((n) => n.badge).length;
+  return {
+    key: `talk-${talk}`,
+    label: f.tr(ar, en),
+    href: talkHref(talk),
+    note: inside.length ? f.tr(arN(inside.length, counted), enN(inside.length, counted)) : f.tr("لا شيء بعد", "Nothing yet"),
+    weight: fresh ? 0.9 : 0.6,
+    face,
+    badge: fresh || undefined,
+    hint: fresh ? f.tr(`فيها جديد: ${fresh}`, `${fresh} with new messages`) : undefined,
+  };
 }
 
 /** A server's channels in its own order, the ones with new messages first. */

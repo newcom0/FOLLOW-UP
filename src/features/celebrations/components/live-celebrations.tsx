@@ -244,5 +244,22 @@ export function LiveCelebrations() {
     else rememberShown(current.key);
     setQueue((q) => q.slice(1));
   };
-  return <CelebrationOverlay key={current.key} moment={current} onClose={close} />;
+  return (
+    <OnceFree key={current.key}>
+      <CelebrationOverlay moment={current} onClose={close} />
+    </OnceFree>
+  );
+}
+
+const windowOpen = () => !!document.querySelector("dialog[open]");
+
+/** A celebration never opens over a window the person is in (the themes, a task, a form): it comes once that is closed. */
+function OnceFree({ children }: { children: React.ReactNode }) {
+  const [free, setFree] = useState(() => !windowOpen());
+  useEffect(() => {
+    if (free) return;
+    const look = setInterval(() => setFree(!windowOpen()), 400);
+    return () => clearInterval(look);
+  }, [free]);
+  return free ? children : null;
 }

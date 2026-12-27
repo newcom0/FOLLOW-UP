@@ -30,6 +30,9 @@ export const W = {
   attempt: pair("محاولة واحدة", "محاولتان", "محاولات", "محاولة", ["attempt", "attempts"]),
   report: pair("تقرير واحد", "تقريران", "تقارير", "تقريراً", ["report", "reports"]),
   update: pair("تحديث واحد", "تحديثان", "تحديثات", "تحديثاً", ["update", "updates"]),
+  chat: pair("محادثة واحدة", "محادثتان", "محادثات", "محادثة", ["chat", "chats"]),
+  server: pair("خادم واحد", "خادمان", "خوادم", "خادماً", ["server", "servers"]),
+  channel: pair("قناة واحدة", "قناتان", "قنوات", "قناة", ["channel", "channels"]),
   line: pair("سطر واحد", "سطران", "أسطر", "سطراً", ["line", "lines"]),
 } as const;
 

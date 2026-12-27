@@ -25,7 +25,7 @@ html[data-look="halloween"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .ac
   --danger: #a3261b;
   --danger-soft: #f8dccf;
 }
-html[data-look="halloween"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card) {
+html[data-look="halloween"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card, .cel-card) {
   border: 3px solid #f0831e;
   background: var(--card);
 }

@@ -27,7 +27,7 @@ html[data-look="christmas"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .ac
   --danger-soft: #fbe7e5;
 }
 /* The candy cane frame. */
-html[data-look="christmas"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card) {
+html[data-look="christmas"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card, .cel-card) {
   border: 6px solid transparent;
   background: linear-gradient(var(--card), var(--card)) padding-box, var(--cane) border-box;
 }

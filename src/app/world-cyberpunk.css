@@ -20,13 +20,13 @@ html[data-look="cyberpunk"] {
   --t4: #b18aff;  --t4-on: #13052e;
   --t5: #ff9a3c;  --t5-on: #221003;
 }
-html[data-look="cyberpunk"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
+html[data-look="cyberpunk"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"], .cel-card) {
   --bg: #0b0918;
   --card: #110e20;
   --line: color-mix(in srgb, #19e3ff 22%, var(--bg));
   background: var(--card);
 }
-html[data-look="cyberpunk"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card) {
+html[data-look="cyberpunk"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card, .cel-card) {
   border: 2px solid #19e3ff;
   border-radius: 6px;
   box-shadow: 0 0 0 1px #07060f, 0 0 34px -4px rgb(25 227 255 / 0.45);

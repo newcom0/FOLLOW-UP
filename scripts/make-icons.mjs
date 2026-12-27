@@ -1,34 +1,34 @@
-// Makes the app icons (PNG) from the logo, the planet with its ring and moon of src/app/icon.svg, on the night tile:
-//   public/icons/icon-192.png, icon-512.png    the tile with round corners (Android, desktop), transparent around it
-//   public/icons/icon-maskable-512.png         a full night square, the logo well inside the middle 80% circle, so any
+// Makes the app icons (PNG) from the platform's mark, the tick of three circles of src/app/icon.svg, white on its black:
+//   public/icons/icon-192.png, icon-512.png    the round icon as it is (Android, desktop), transparent around it
+//   public/icons/icon-maskable-512.png         a full black square, the mark well inside the middle 80% circle, so any
 //                                              mask shape (circle, squircle, teardrop) keeps all of it
-//   public/icons/apple-touch-icon.png (180)    a full night square; iPhone and iPad round the corners themselves
-//   public/icons/badge-96.png                  the planet and ring alone in white, for Android's status bar (notifications)
+//   public/icons/apple-touch-icon.png (180)    a full black square; iPhone and iPad round the corners themselves
+//   public/icons/badge-96.png                  the tick alone in white, for Android's status bar (notifications)
 // It draws them with Playwright's browser (already a dev dependency), so no image package is needed. Run it again
-// after the logo changes and commit the PNGs:  node scripts/make-icons.mjs
+// after the mark changes, raise ICONS in src/shared/lib/brand.ts (browsers keep an icon under its old address) and
+// commit the PNGs:  node scripts/make-icons.mjs
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
-const NIGHT = "#05081a";
+const INK = "#211d1e";
 const source = readFileSync("src/app/icon.svg", "utf8");
-// The logo's shapes (between the mark comments, inside their <g>), in the logo's own 64×64 grid, and the gradients.
+// The mark's shapes (between the mark comments, inside their <g>), in the round icon's own 24×24 grid.
 const mark = /<!-- mark -->\s*<g[^>]*>([\s\S]*?)<\/g>\s*<!-- \/mark -->/.exec(source)?.[1];
 if (!mark) throw new Error("No <!-- mark --> <g> in src/app/icon.svg");
-const defs = /<defs>[\s\S]*?<\/defs>/.exec(source)?.[0] ?? "";
-// The mark's middle is the planet's, (32, 32).
-const logo = (scale) => `<g transform="translate(${32 - 32 * scale} ${32 - 32 * scale}) scale(${scale})">${mark}</g>`;
+const tick = (scale) => `<g fill="#ffffff" transform="translate(${12 - 12 * scale} ${12 - 12 * scale}) scale(${scale})">${mark}</g>`;
 
-const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`;
+const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`;
+const round = svg(`<circle cx="12" cy="12" r="12" fill="${INK}"/>${tick(1)}`);
+const square = (scale) => svg(`<rect width="24" height="24" fill="${INK}"/>${tick(scale)}`);
 const ICONS = [
-  // The tab icon as it is (round wine tile, logo at 75%).
-  { file: "icon-192.png", size: 192, svg: source },
-  { file: "icon-512.png", size: 512, svg: source },
-  // The logo's corners stay inside the 80% circle (half its diagonal × 0.6 ≈ 21 of 25.6).
-  { file: "icon-maskable-512.png", size: 512, svg: svg(`${defs}<rect width="64" height="64" fill="${NIGHT}"/>${logo(0.62)}`) },
-  { file: "apple-touch-icon.png", size: 180, svg: svg(`${defs}<rect width="64" height="64" fill="${NIGHT}"/>${logo(0.78)}`) },
+  { file: "icon-192.png", size: 192, svg: round },
+  { file: "icon-512.png", size: 512, svg: round },
+  // It reaches 9.4 from the middle; the 80% circle is 9.6.
+  { file: "icon-maskable-512.png", size: 512, svg: square(0.94) },
+  { file: "apple-touch-icon.png", size: 180, svg: square(1) },
   // Android's small icon in the status bar next to a notification: only the shape counts (white on transparent).
-  { file: "badge-96.png", size: 96, svg: svg(logo(1.05).replace(/fill="(#[0-9a-f]+|url\(#\w+\))"/gi, 'fill="#ffffff"').replace(/stroke="#[0-9a-f]+"/gi, 'stroke="#ffffff"').replace(/ opacity="[0-9.]+"/g, "").replace(/stroke="#ffffff" stroke-width="1.6"/, 'stroke="none"')) },
+  { file: "badge-96.png", size: 96, svg: svg(tick(1.28)) },
 ];
 
 const out = join("public", "icons");

@@ -1,6 +1,6 @@
 "use client";
 
-import { CirclePlus, Compass, FolderClosed, Info, Radio, Search, Settings } from "lucide-react";
+import { Compass, FolderClosed, Info, Radio, Search, Settings } from "lucide-react";
 import { useMemo } from "react";
 import { authApi } from "@/features/auth";
 import {
@@ -33,14 +33,14 @@ import {
   withoutDeleted,
   type ServerSection,
 } from "@/features/chat";
-import { arN, enN } from "@/shared/lib/count-words";
+import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePoll } from "@/shared/lib/poll";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, roleAllows, useSiteLive } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { MapWindow, NearNode, useToast, type MapLevel, type MapNode } from "@/shared/ui";
-import { channelNode, channelNodes, chatHref, chatNode, chatPlace, serverNode, talkNodes } from "../chat";
+import { channelNode, channelNodes, chatHref, chatNode, chatPlace, serverNode, talkHref, talkNode, talkNodes, talkOf, TALKS, type Talk } from "../chat";
 import { useAsked, useLevels, useMap, type BranchProps } from "../map-context";
 import { Missing } from "../missing";
 
@@ -48,18 +48,14 @@ import { Missing } from "../missing";
 const MANY = 8;
 const nothing = () => {};
 
-const CHANNELS = [
-  { one: "قناة واحدة", two: "قناتان", few: "قنوات", many: "قناة" },
-  ["channel", "channels"],
-] as const;
-
 /** The small windows of this part, each beside the node it was pressed on. */
 type Asked = "direct" | "find" | "group" | "server" | "broadcast" | "join-server" | "join-broadcast" | "channel" | "category" | `cat${number}`;
 
 /**
- * The chats on the map: a person's chats and servers are nodes, the ones with new messages first and with their number;
- * a server holds its channels. An open chat is a window with the whole conversation, at its own address (/chat/p-1), so
- * its alerts keep quiet while it is read. New chats, groups, servers and channels are made beside their "+" nodes.
+ * The chats on the map: a circle for each kind (people, projects, servers, channels), and inside it the chats themselves,
+ * the ones with new messages first and with their number; a server holds its channels. An open chat is a window with the
+ * whole conversation, at its own address (/chat/p-1), so its alerts keep quiet while it is read. A new one is made, or
+ * joined, beside its "+" node, inside its own kind.
  */
 export function ChatBranch({ node }: BranchProps) {
   const { here, go } = useMap();
@@ -100,32 +96,39 @@ export function ChatBranch({ node }: BranchProps) {
     const root: MapNode = { ...node, href: "/chat" };
     if (!data) return [{ node: root, nodes: [], state: load.state.status === "error" ? "error" : "loading", retry: load.reload }];
 
-    const more: MapNode = {
-      key: "new",
-      label: mayGroup || mayServer || mayBroadcast ? tr("مجموعة أو قناة", "Group or channel") : tr("الانضمام إلى قناة", "Join a channel"),
-      href: "/chat?open=new",
-      note: mayGroup || mayServer || mayBroadcast ? tr("إنشاء أو انضمام", "Make or join") : undefined,
-      weight: 0.3,
-      face: <CirclePlus />,
-      keep: true,
-    };
-    const nodes = talkNodes(data.chats, data.servers, data.people, me.id, f);
+    const inside = Object.fromEntries(TALKS.map((t) => [t, talkNodes(t, data.chats, data.servers, data.people, me.id, f)])) as Record<Talk, MapNode[]>;
+    // The system admin has no broadcast channels.
+    const nodes = TALKS.filter((t) => t !== "channels" || canUseBroadcasts(me) || inside.channels.length).map((t) => talkNode(t, inside[t], f));
     if (data.chats.length >= MANY) nodes.push({ key: "find", label: tr("ابحث عن محادثة", "Find a chat"), weight: 0.25, face: <Search />, keep: true, press: ask("find") });
-    nodes.push(more, { key: "new-direct", label: tr("محادثة جديدة", "New chat"), weight: 0.3, look: "add", keep: true, press: ask("direct") });
-    const first: MapLevel = { node: root, nodes, state: "ready", empty: tr("لا محادثات بعد. ابدأ محادثة مع زميل.", "No chats yet. Start one with a colleague.") };
+    const first: MapLevel = { node: root, nodes, state: "ready" };
 
-    if (!key && open === "new") {
-      const make: MapNode[] = [];
-      if (mayGroup) make.push({ key: "new-group", label: tr("مجموعة جديدة", "New group"), note: tr("محادثة لعدة أشخاص", "A chat for several"), weight: 0.4, look: "add", press: ask("group") });
-      if (mayServer) make.push({ key: "new-server", label: tr("خادم جديد", "New server"), note: tr("مكان بقنوات كثيرة", "Many channels"), weight: 0.4, look: "add", press: ask("server") });
-      if (mayBroadcast) make.push({ key: "new-broadcast", label: tr("قناة بث جديدة", "New broadcast"), note: tr("تنشر وهم يقرؤون", "You post, they read"), weight: 0.4, look: "add", press: ask("broadcast") });
-      make.push({ key: "join-server", label: tr("انضم إلى خادم", "Join a server"), weight: 0.4, face: <Compass />, press: ask("join-server") });
-      if (canUseBroadcasts(me)) make.push({ key: "join-broadcast", label: tr("انضم إلى قناة بث", "Join a broadcast"), weight: 0.4, face: <Radio />, press: ask("join-broadcast") });
-      return [first, { node: more, nodes: make, state: "ready" }];
-    }
-    if (!key) return [first];
-    if (chat && !server) return [first, { node: { ...chatNode(chat, data.people, me.id, f), badge: undefined }, nodes: [], state: "ready" }];
-    if (!server) return [first];
+    const talk = server ? "servers" : chat ? talkOf(chat.kind) : key ? undefined : TALKS.find((t) => t === open);
+    if (!talk) return [first];
+    // What makes or joins one stands with its own kind.
+    const adds: Record<Talk, (MapNode | false)[]> = {
+      people: [
+        { key: "new-direct", label: tr("محادثة جديدة", "New chat"), weight: 0.3, look: "add", keep: true, press: ask("direct") },
+        mayGroup && { key: "new-group", label: tr("مجموعة جديدة", "New group"), note: tr("محادثة لعدة أشخاص", "A chat for several"), weight: 0.3, look: "add", keep: true, press: ask("group") },
+      ],
+      projects: [],
+      servers: [
+        mayServer && { key: "new-server", label: tr("خادم جديد", "New server"), note: tr("مكان بقنوات كثيرة", "Many channels"), weight: 0.3, look: "add", keep: true, press: ask("server") },
+        { key: "join-server", label: tr("انضم إلى خادم", "Join a server"), weight: 0.3, face: <Compass />, keep: true, press: ask("join-server") },
+      ],
+      channels: [
+        mayBroadcast && { key: "new-broadcast", label: tr("قناة بث جديدة", "New broadcast"), note: tr("تنشر وهم يقرؤون", "You post, they read"), weight: 0.3, look: "add", keep: true, press: ask("broadcast") },
+        canUseBroadcasts(me) && { key: "join-broadcast", label: tr("انضم إلى قناة بث", "Join a broadcast"), weight: 0.3, face: <Radio />, keep: true, press: ask("join-broadcast") },
+      ],
+    };
+    const empty: Record<Talk, string> = {
+      people: tr("لا محادثات بعد. ابدأ محادثة مع زميل.", "No chats yet. Start one with a colleague."),
+      projects: tr("لا محادثات مشاريع بعد. لكل مشروع محادثة تجمع أعضاءه.", "No project chats yet. Every project has one with its people."),
+      servers: tr("لست في أي خادم بعد.", "You are in no server yet."),
+      channels: tr("لا تتابع أي قناة بعد.", "You follow no channel yet."),
+    };
+    const kind: MapLevel = { node: { ...talkNode(talk, inside[talk], f), badge: undefined }, nodes: [...inside[talk], ...adds[talk].filter((n) => !!n)], state: "ready", empty: empty[talk] };
+    if (chat && !server) return [first, kind, { node: { ...chatNode(chat, data.people, me.id, f), badge: undefined }, nodes: [], state: "ready" }];
+    if (!server) return [first, kind];
 
     const manage = serverCan(server, "manage_channels");
     const base = chatHref(serverKey(server.id));
@@ -135,24 +138,24 @@ export function ChatBranch({ node }: BranchProps) {
     const rooms = [...channelNodes(server, f), about];
     if (manage || canOpenServerSettings(server)) rooms.push(tools);
     if (manage) rooms.push({ key: "new-channel", label: tr("قناة جديدة", "New channel"), weight: 0.3, look: "add", keep: true, press: ask("channel") });
-    const all: MapLevel[] = [first, { node: { ...serverNode(server, f), badge: undefined }, nodes: rooms, state: "ready", empty: tr("لا قنوات بعد.", "No channels yet.") }];
+    const all: MapLevel[] = [first, kind, { node: { ...serverNode(server, f), badge: undefined }, nodes: rooms, state: "ready", empty: tr("لا قنوات بعد.", "No channels yet.") }];
     if (channel) return [...all, { node: { ...channelNode(channel, server, f), badge: undefined }, nodes: [], state: "ready" }];
     if (open === "about") return [...all, { node: about, nodes: [], state: "ready" }];
 
     const parts: MapNode[] = (canOpenServerSettings(server) ? settings : []).map((s) => ({ key: s.key, label: s.label, href: `${base}?open=${s.key}`, weight: s.danger ? 0.25 : 0.4, face: s.icon, badge: s.badge || undefined, hint: joining(s.badge) }));
     if (manage) parts.splice(1, 0, groups);
-    const inside: MapLevel = { node: { ...tools, badge: undefined }, nodes: parts, state: "ready" };
-    if (open === "settings") return [...all, inside];
+    const settle: MapLevel = { node: { ...tools, badge: undefined }, nodes: parts, state: "ready" };
+    if (open === "settings") return [...all, settle];
     if (open === "categories" && manage) {
       const cats: MapNode[] = server.categories.map((c) => {
         const n = server.channels.filter((x) => x.category_id === c.id).length;
-        return { key: `cat${c.id}`, label: c.name, note: tr(arN(n, CHANNELS), enN(n, CHANNELS)), weight: 0.4, face: <FolderClosed />, press: ask(`cat${c.id}`) };
+        return { key: `cat${c.id}`, label: c.name, note: tr(arN(n, W.channel), enN(n, W.channel)), weight: 0.4, face: <FolderClosed />, press: ask(`cat${c.id}`) };
       });
       cats.push({ key: "new-category", label: tr("فئة جديدة", "New category"), weight: 0.3, look: "add", keep: true, press: ask("category") });
-      return [...all, inside, { node: groups, nodes: cats, state: "ready", empty: tr("لا فئات بعد.", "No categories yet.") }];
+      return [...all, settle, { node: groups, nodes: cats, state: "ready", empty: tr("لا فئات بعد.", "No categories yet.") }];
     }
     const picked = parts.find((p) => p.key === open);
-    return picked ? [...all, inside, { node: picked, nodes: [], state: "ready" }] : all;
+    return picked ? [...all, settle, { node: picked, nodes: [], state: "ready" }] : all;
   }, [data, load.state.status, load.reload, node, f, tr, me, setAsked, key, open, chat, channel, server, settings, mayGroup, mayServer, mayBroadcast]);
   useLevels(1, levels);
 
@@ -164,7 +167,7 @@ export function ChatBranch({ node }: BranchProps) {
   return (
     <OpenChatContext value={go}>
       {chat && (
-        <MapWindow key={chat.key} title={levels[levels.length - 1].node.label} onClose={() => go(base ?? "/chat")} bare>
+        <MapWindow key={chat.key} title={levels[levels.length - 1].node.label} onClose={() => go(base ?? talkHref(talkOf(chat.kind)))} bare>
           <ConversationPane chat={chat} server={server} people={people} me={me} />
         </MapWindow>
       )}

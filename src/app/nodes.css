@@ -800,6 +800,10 @@ html[data-design] dialog[data-near="beside"] {
 html[data-design] dialog::backdrop {
   background: color-mix(in srgb, var(--bg) 78%, transparent);
 }
+/* A celebration is glad of company: the page stays in sight behind it. */
+html[data-design] .cel-dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 42%, transparent);
+}
 html[data-design] dialog[data-near="beside"]::backdrop {
   background: color-mix(in srgb, var(--bg) 45%, transparent);
 }
@@ -840,12 +844,20 @@ html[data-design] :is(dialog, .account-card, [role="menu"], [role="listbox"]) {
   color: var(--text);
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.nd-home .nd-mark-arms {
-  transform-origin: 12px 12px;
-  transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+/* The platform's mark: its circles come one after the other when the mouse is on it. */
+.nodes-mark-tick > circle {
+  transform-box: fill-box;
+  transform-origin: center;
 }
-.nd-home[aria-current="page"] .nd-mark-arms {
-  transform: scale(0.35);
+@media (hover: hover) {
+  :is(.nd-home, .nb-brand):hover .nodes-mark-tick > circle {
+    animation: mark-dot 0.42s cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--i) * 0.1s) backwards;
+  }
+}
+@keyframes mark-dot {
+  from {
+    transform: scale(0.35);
+  }
 }
 .nd-home:focus-visible {
   outline: 3px solid var(--text);
@@ -1426,6 +1438,9 @@ html[data-design] .start-row > * > span:not(:first-child) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .nodes-mark-tick > circle {
+    animation: none !important;
+  }
   .nd-wait {
     opacity: 1;
   }
@@ -1434,7 +1449,6 @@ html[data-design] .start-row > * > span:not(:first-child) {
     animation: none;
   }
   .nd-home,
-  .nd-home .nd-mark-arms,
   .nd-words,
   html[data-design] :is(.dash-fact, .gx-stat, .bd-card) {
     transition: none;

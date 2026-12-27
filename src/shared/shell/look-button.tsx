@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useFmt } from "@/shared/lib/i18n";
 import { memberHere } from "@/shared/lib/special";
 import { LookList } from "./look-list";
+import { ThemeReminder } from "./theme-reminder";
 
 /**
  * The themes on the sign-in page (Yasser, 27 December 2026: "make it that you can change the theme in the login page
@@ -55,6 +56,13 @@ export function LookButton() {
           </div>,
           document.body,
         )}
+      <ThemeReminder
+        from={button}
+        where={tr("تجدها دائماً في هذا الزر.", "Find them any time behind this button.")}
+        member={memberHere()}
+        found={open}
+        onOpen={() => setOpen(true)}
+      />
     </>
   );
 }
