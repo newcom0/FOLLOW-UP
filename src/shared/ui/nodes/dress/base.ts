@@ -3,6 +3,8 @@
 // world has a file here, loaded only by those who wear it (./index.ts).
 
 import type { Camera, M3, V3 } from "@/shared/space/flight";
+import type { KindKey } from "@/shared/space/kinds";
+import type { Down } from "@/shared/space/lands";
 import type { FreeMap } from "../free-map";
 
 export type G = CanvasRenderingContext2D;
@@ -38,6 +40,8 @@ export interface Orb extends Knot {
   place: V3;
   /** It goes round another one. */
   moon?: boolean;
+  /** It is in the hand, or waits for what is in the hand: before everything else. */
+  held?: boolean;
   /** Its words stand between these two, from the middle of the map: nothing passes behind them. */
   words?: readonly [number, number] | null;
 }
@@ -66,6 +70,10 @@ export interface View {
   /** How the camera is turned at the stop where it rests, and the ones beside that on the way. */
   turn: M3;
   soon: readonly Orb[];
+  /** The ground we are on, the clouds we fall through, and the grounds that may be needed next. */
+  down: Down | null;
+  clouds: { kind: KindKey; thick: number; fallen: number; hot: number } | null;
+  next: readonly KindKey[];
 }
 /** The circles of a world that are drawn by the graphics card, on a canvas of their own over the lines. */
 export interface Layer {
@@ -73,6 +81,8 @@ export interface Layer {
   draw: (all: readonly Orb[], view: View, t: number, dt: number) => boolean;
   /** It draws this one; the others are left to `Dress.knot`. */
   holds: (k: Orb) => boolean;
+  /** The ground of this planet is made. */
+  landed?: (kind: KindKey) => boolean;
   free: () => void;
 }
 export interface Dress {

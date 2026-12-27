@@ -90,7 +90,7 @@ const partsOf = (w: World) => [w.ground, w.facing, ...(w.sky ? [w.sky] : [])];
 /** How far from the middle a ring is still seen, in the radius of the planet on the screen: its near side is nearer to us. */
 const ringed = (far: number, out: number) => (far > out * 1.03 ? Math.min(40, ((out * Math.sqrt(far * far - 1)) / Math.sqrt(far * far - out * out)) * 1.12) : 40);
 /** The rings: broad bands of ice and dust, hundreds of fine lines in them, and dark gaps. From the inner edge to the outer. */
-function rings(gl: GL): Picture {
+export function rings(gl: GL): Picture {
   const n = 2048, data = new Uint8Array(n * 4);
   const put = (from: number, to: number, hex: string, alpha: number, soft = 0.004) => {
     const [r, g, b] = light(hex);

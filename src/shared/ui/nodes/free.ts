@@ -26,6 +26,8 @@ export interface Look {
   yaw?: number;
   pitch?: number;
   roll: number;
+  /** On a ground: its horizon is so far down the screen (0 to 1), and `yaw` counts from the black hole. */
+  horizon?: number;
 }
 export interface Shot {
   x: number;
@@ -36,6 +38,8 @@ export interface Shot {
   look: Look;
   /** It has rings here, whatever it is. */
   ringed?: boolean;
+  /** Down on a ground: so far down its circle (0 to 1) the mountains cover it. */
+  sunk?: number;
   /** Where its words stand. */
   tale: Tale;
 }
@@ -43,6 +47,8 @@ export interface Tale {
   left: number;
   top: number;
   width: number;
+  /** So much height there is for them, down to the row of names. */
+  height?: number;
   /** How the words stand: beside the planet in the middle of the height, or under it. */
   way: "left" | "right" | "under" | "horizon";
 }
@@ -59,7 +65,7 @@ const roomOf = ({ w, side, lane }: Frame) => {
 /** The words, on the side the planet leaves. */
 function taleOf(f: Frame, side: 1 | -1, over = 0): Tale {
   const { mid, half } = roomOf(f);
-  if (f.tall) return { left: f.w / 2 + mid - half + 22, top: f.h * 0.56, width: half * 2 - 44, way: "under" };
+  if (f.tall) return { left: f.w / 2 + mid - half + 22, top: f.h * 0.56, width: half * 2 - 44, height: f.h * 0.44 - ROW.tall - 10, way: "under" };
   const rim = between(half * 0.11, 26, 120), width = Math.min(560, half * 0.8 - rim * 0.4);
   return { left: f.w / 2 + (side > 0 ? mid - half + rim : mid + half - rim - width), top: (f.h - ROW.wide) / 2 + over, width, way: side > 0 ? "left" : "right" };
 }
@@ -114,6 +120,37 @@ export function leafShot(f: Frame, i: number, own: number, kids: number): Shot {
   // Low over its ground: the horizon falls away to the side of the words.
   const a = at(0.52, 0, 1.15);
   return { ...a, y: h * 0.08 + a.r, look: { hole: [mid + side * half * 0.46, top + h * 0.24], roll: 0.1 }, tale: taleOf(f, side, -h * 0.12) };
+}
+
+/** Down on a planet: from one stop to the next one turns so far, and so far down the screen is the horizon. */
+const TURN = -1.12, HORIZON = { wide: 0.69, tall: 0.53 };
+const levelOf = (f: Frame) => (f.tall ? HORIZON.tall : HORIZON.wide);
+/** The open node is the ground we stand on: its words are in the sky, and the black hole stands over the mountains beside them. */
+export function groundShot(f: Frame): Shot {
+  const { w, h, tall } = f, { mid, half } = roomOf(f), away = -f.side as 1 | -1, level = levelOf(f), r = Math.max(w, h) * 1.4;
+  const x = tall ? away * w * 0.2 : mid + away * half * 0.46;
+  return { x: 0, y: h * (level - 0.5) + h * 0.035 + r, r, side: away, look: { yaw: Math.atan((x / h) * 1.12), horizon: level, roll: 0 }, tale: taleOf(f, away, -h * 0.03) };
+}
+/** What it holds: planets in its sky, each in another direction. Some hang high, some come up behind the mountains. */
+export function skyShot(f: Frame, i: number, own: number, kids: number): Shot {
+  const { w, h, tall } = f, { mid, half } = roomOf(f), side = (i % 2 ? -f.side : f.side) as 1 | -1, kind = kids ? 1 : [0, 1, 2, 3, 4][i % 5], level = levelOf(f), ground = h * (level - 0.5);
+  const look: Look = { yaw: TURN * (i + 1), horizon: level, roll: (own - 0.5) * 0.05 };
+  // The mountains reach a little over the horizon.
+  const sunkAt = (y: number, r: number) => {
+    const part = (ground - h * 0.05 - y + r) / (2 * r);
+    return part < 1 ? Math.max(0.1, part) : undefined;
+  };
+  if (tall) {
+    const size = Math.min(w * 0.9, h * 0.46), [x, y, r] = kids ? [0, -h * 0.17, size * 0.27] : [[0.16, -0.12, 0.4], [0.04, -0.2, 0.27], [0.3, -0.02, 0.62], [-0.08, -0.17, 0.33], [0.14, -0.1, 0.24]][kind].map((v, k) => v * [side * w, h, size][k]);
+    return { x, y, r, side, ringed: kind === 1 && !kids, look, sunk: sunkAt(y, r), tale: taleOf(f, side) };
+  }
+  const size = Math.min(h, half * 1.1), put = (x: number, y: number, r: number, ringed = false): Shot => ({ x: mid + side * half * x, y, r: size * r, side, ringed, look, sunk: sunkAt(y, size * r), tale: taleOf(f, side, -h * 0.03) });
+  if (kids) return put(0.46, -h * (kids % 2 ? 0.09 : 0.115), 0.2);
+  if (kind === 0) return put(0.47, ground - h * 0.1, 0.36);
+  if (kind === 1) return put(0.42, -h * 0.13, 0.19, true);
+  if (kind === 2) return put(0.66, ground + h * 0.16, 0.68);
+  if (kind === 3) return put(0.44, -h * 0.1, 0.27);
+  return put(0.5, ground - h * 0.06, 0.15);
 }
 
 /** The small ones round the planet of a stop: their place in its own radius (right, up, towards us), and their size there. */

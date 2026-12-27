@@ -69,6 +69,53 @@ test("on the map one travels from planet to planet, and sees one at a time", asy
   expect(errors).toEqual([]);
 });
 
+// "When I press on a planet, take me inside it" (Yasser, 27 December 2026).
+test("a pressed planet is gone into: one stands on its ground, what it holds is in its sky, and back up is space", async ({ page }) => {
+  await open(page);
+  const ground = page.locator('.nd-node[data-role="hub"][data-below]');
+  await row(page).nth(2).click();
+  await expect(near(page)).toHaveAttribute("data-node", "projects");
+  await expect(ground).toHaveCount(0);
+  await near(page).locator(".nd-disc").click();
+  await expect(ground.locator("> .nd-circle")).toHaveAttribute("data-node", "projects");
+  // Its name is read over the ground, and what stands in the sky is reached as in space.
+  await expect(near(page).locator(".nd-tale-name")).toBeVisible();
+  await row(page).nth(1).click();
+  await expect(now(page)).toHaveText("2");
+  await expect(near(page).locator(".nd-tale-name")).toBeVisible();
+  const first = await near(page).getAttribute("data-node");
+  // One of those is a planet too, with a ground of its own.
+  await near(page).locator(".nd-disc").click();
+  await expect(ground.locator("> .nd-circle")).toHaveAttribute("data-node", first!);
+  // The one we go up from is again the one we stand before, in the sky of the same ground.
+  await page.goBack();
+  await expect(hub(page)).toHaveAttribute("data-node", "projects");
+  await expect(near(page)).toHaveAttribute("data-node", first!);
+  await row(page).nth(0).click();
+  await expect(ground.locator("> .nd-circle")).toHaveAttribute("data-node", "projects");
+  await page.goBack();
+  await expect(near(page)).toHaveAttribute("data-node", "projects");
+  // At home there is no ground, only space.
+  await row(page).nth(0).click();
+  await expect(near(page)).toHaveAttribute("data-node", "me");
+  await expect(ground).toHaveCount(0);
+});
+
+test("on a small screen many words never go over the row of names", async ({ page }) => {
+  await open(page);
+  await page.goto("/projects/1");
+  await expect(hub(page)).toHaveAttribute("data-node", "p1");
+  await row(page).nth(1).click();
+  await expect(now(page)).toHaveText("2");
+  await near(page).locator(".nd-disc").click();
+  await expect(hub(page)).toHaveAttribute("data-node", "t1");
+  await row(page).nth(1).click();
+  await expect(now(page)).toHaveText("2");
+  await expect(near(page).locator(".nd-tale-name")).toBeVisible();
+  const words = (await near(page).locator(".nd-tale").boundingBox())!, names = (await page.locator(".nd-way-row").boundingBox())!;
+  expect(words.y + words.height).toBeLessThanOrEqual(names.y + 1);
+});
+
 // "In some places the writing is not right placed" (Yasser, 27 December 2026): where Babylon had put the circles.
 test("chosen on an open map, nothing keeps the place it had in the theme before", async ({ page }) => {
   await page.addInitScript(() => localStorage.getItem("p3.look") ?? localStorage.setItem("p3.look", "babylon"));

@@ -1,9 +1,10 @@
 // The galaxy (shared/space): which planet a circle is, what is on the screen at each stop, and the camera on its way.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { axisOf, back, by, cameraOf, cameraOn, flip, join, LEVEL, long, lookOf, placeAt, plus, seenAt, settled, travel, turnOf, wayOf, wideOf, type Flight, type Lens, type Stand } from "@/shared/space/flight";
+import { axisOf, back, by, cameraOf, cameraOn, flip, join, LEVEL, long, lookOf, MID, placeAt, plus, seenAt, settled, skyOf, travel, tripAt, turnOf, wayOf, wideOf, type Flight, type Lens, type Stand, type Trip } from "@/shared/space/flight";
 import { kindFor, KINDS, light, seedOf, TONED, type KindKey } from "@/shared/space/kinds";
+import { airAt, airOf, FORMS, frameOf, LANDS, spotsOf } from "@/shared/space/lands";
 import { aimed, farAt, HOLE, placeOf, voyage } from "@/shared/space/voyage";
-import { hubShot, leafShot, moonsOf, type Frame, type Shot } from "@/shared/ui/nodes/free";
+import { groundShot, hubShot, leafShot, moonsOf, skyShot, type Frame, type Shot } from "@/shared/ui/nodes/free";
 
 const wide: Frame = { w: 1920, h: 875, tall: false, mirror: false, side: 1, lane: 0, floor: 0, over: false };
 const small: Frame = { ...wide, w: 1280, h: 650 }, phone: Frame = { ...wide, w: 390, h: 640, tall: true };
@@ -215,5 +216,81 @@ describe("the scene behind the planets", () => {
     off();
     voyage.rest("me", cam, [0, 0, 0]);
     expect(heard).toHaveBeenCalledTimes(2);
+  });
+});
+
+// "When I press on a planet take me inside it" (Yasser, 27 December 2026).
+describe("down on a planet", () => {
+  const kinds = Object.keys(KINDS) as KindKey[];
+  /** The planets in the sky of a ground, laid out as the map does it. */
+  const sky = (f: Frame, count: number, kind: KindKey = "ice") => {
+    const shots = [groundShot(f), ...Array.from({ length: count }, (_, i) => skyShot(f, i, seedOf(`n${i}`), 0))], base = frameOf(LANDS[kind]);
+    const stands: Stand[] = shots.map((s, i) => ({ place: placeAt(lensOf(f), s.x, s.y, s.r), turn: join(base, lookOf({ yaw: s.look.yaw ?? 0, pitch: 0.2, roll: 0 })), side: s.side, own: seedOf(`n${i}`) }));
+    return { shots, way: skyOf(stands) };
+  };
+
+  it("every planet has a ground, and its sun and black hole stand over the horizon", () => {
+    for (const kind of kinds) {
+      const land = LANDS[kind], air = airOf(land, frameOf(land));
+      expect(FORMS[land.form], kind).toBeGreaterThanOrEqual(0);
+      expect(Math.asin(air.sun[1]), kind).toBeCloseTo(land.sunUp, 3);
+      expect(Math.asin(air.hole[1]), kind).toBeCloseTo(land.holeUp, 3);
+      // The black hole is straight ahead where one arrives.
+      expect(air.hole[0], kind).toBeCloseTo(0, 4);
+      expect(air.hole[2], kind).toBeLessThan(0);
+    }
+  });
+
+  it("the air hides more near the horizon than overhead, and never more than all", () => {
+    for (const kind of kinds) {
+      const land = LANDS[kind], air = airOf(land, frameOf(land)), [low, high] = [[0, 0.01, -1], [0, 1, -0.1]].map((way) => airAt(land, air, way));
+      expect(low[3], kind).toBeGreaterThan(high[3]);
+      for (const v of [...low, ...high]) expect(v, kind).toBeGreaterThanOrEqual(0);
+      expect(low[3], kind).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it.each([["a computer", wide], ["a small one", small], ["with a window at its side", { ...wide, lane: 420 }], ["in Arabic", { ...wide, side: -1 as const, mirror: true }]])("%s: the planets in the sky stand beside their words", (_, f) => {
+    for (const s of Array.from({ length: 12 }, (_, i) => skyShot(f, i, seedOf(`${i}`), i % 4 === 3 ? 3 : 0))) {
+      const [from, to] = [s.tale.left - f.w / 2, s.tale.left + s.tale.width - f.w / 2];
+      expect(from).toBeGreaterThan(-f.w / 2);
+      expect(to).toBeLessThan(f.w / 2);
+      expect(s.side > 0 ? s.x - s.r : from).toBeGreaterThan(s.side > 0 ? to - 24 : s.x + s.r - 24);
+    }
+  });
+
+  it("one stands still and turns from planet to planet; each is where its picture has it", () => {
+    const { way, shots } = sky(wide, 9), lens = lensOf(wide), last = way.stops.length - 1;
+    way.stops.forEach((stop, i) => {
+      const own = seenAt(lens, stop.cam, stop.ball);
+      expect(own.x).toBeCloseTo(shots[i].x, 2);
+      expect(own.y).toBeCloseTo(shots[i].y, 2);
+    });
+    let was = cameraOn(way, 0);
+    for (const s of steps(last * 120, last)) {
+      const now = cameraOn(way, s);
+      expect(long(axisOf(join(flip(was.turn), now.turn)))).toBeLessThan(0.08);
+      was = now;
+    }
+  });
+
+  it("from stop to stop one goes over the ground the way one looks", () => {
+    const spots = spotsOf(0.4, [0.3, -0.8, -1.9]);
+    for (let i = 1; i < 3; i++) expect(Math.hypot(spots[i].x - spots[i - 1].x, spots[i].z - spots[i - 1].z)).toBeCloseTo(1100, 0);
+    expect(spotsOf(0.4, [0.3])).toEqual(spots.slice(0, 1));
+    expect(spotsOf(0.7, [0.3])).not.toEqual(spots.slice(0, 1));
+  });
+
+  it("the clouds are closed at the moment space becomes the ground, and open again before and after", () => {
+    const cam = { at: [0, 0, 0], turn: LEVEL }, to = { at: [4, 1, -9], turn: turnOf([0.1, 0.4, 0]) };
+    const trip = (at: number): Trip => ({ way: "into", at, secs: 3.3, from: cam, to, out: { ball: [0.4, 0.1, -6], size: 1 }, come: null, down: [false, true] });
+    expect(tripAt(trip(0)).cam.at).toEqual(cam.at);
+    expect(tripAt(trip(1))).toMatchObject({ lift: 0, show: 1, veil: 0, first: false });
+    expect(long(plus(tripAt(trip(1)).cam.at, to.at, -1))).toBeLessThan(1e-6);
+    expect(tripAt(trip(0)).veil).toBe(0);
+    for (const at of [MID - 1e-6, MID]) expect(tripAt(trip(at)).veil).toBe(1);
+    // It never goes into the planet, and comes down from high up.
+    for (const at of steps(60, MID - 1e-6)) expect(long(plus(tripAt(trip(at)).cam.at, [0.4, 0.1, -6], -1))).toBeGreaterThan(1);
+    expect(tripAt(trip(MID)).lift).toBeGreaterThan(1500);
   });
 });

@@ -239,11 +239,18 @@ html[data-look="galaxy"] .nd-node[data-say="under"] .nd-tale-about {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* Many words begin higher up: they never go over the row of names. */
 html[data-look="galaxy"] .nd-node[data-say="under"] > .nd-circle > .nd-tale {
   gap: 0.35rem;
+  transform: translateY(min(0px, calc(var(--say-h, 100vh) - 100%)));
 }
 html[data-look="galaxy"] .nd-node[data-say="under"] .nd-tale-face {
   min-block-size: 1.8rem;
+}
+
+/* Down on a planet the open one is the ground: the mouse takes it, but there is no circle. */
+html[data-look="galaxy"] .nd-node[data-below] > .nd-circle > .nd-disc > * {
+  display: none;
 }
 
 /* How far a project is: an orbit round the planet. */
@@ -259,6 +266,14 @@ html[data-look="galaxy"] .nd-node > .nd-circle .nd-ring circle {
 html[data-look="galaxy"] .nd-node > .nd-circle .nd-ring .is-done {
   stroke: #ffffff;
   stroke-width: 0.8;
+}
+/* It stands half behind the mountains: so do its orbit and its signs. */
+html[data-look="galaxy"] .nd-node[data-sunk] .nd-disc > .nd-ring {
+  mask-image: linear-gradient(to left, #000 calc(var(--sunk) - 12%), transparent var(--sunk));
+}
+html[data-look="galaxy"] .nd-node[data-sunk] .nd-disc > .nd-presence {
+  inset-block: calc(14.6% - 0.6rem) auto;
+  inset-inline: calc(14.6% - 0.6rem) auto;
 }
 html[data-look="galaxy"] .nd-node:not([data-near]) > .nd-circle :is(.nd-ring, .nd-alert, .nd-badge, .nd-presence) {
   opacity: 0;

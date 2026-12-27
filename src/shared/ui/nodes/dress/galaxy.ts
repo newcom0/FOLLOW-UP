@@ -6,16 +6,35 @@
 import { openCard } from "@/shared/space/card";
 import { axisOf, back, flip, frontOf, join, long, part, plus, turnOf, unit, type M3, type V3 } from "@/shared/space/flight";
 import { kindFor, KINDS, seedOf, type KindKey } from "@/shared/space/kinds";
+import { makeLands, type Glass } from "@/shared/space/land";
 import { makePlanets, type Globe, type Puff } from "@/shared/space/planets";
 import { farAt, HOLE, SUNWARD } from "@/shared/space/voyage";
 import { FreeMap } from "../free-map";
 import { TURN, type Dress, type Layer, type Mist, type Orb, type View } from "./base";
 
 const ICE = "#cfe4ff";
-/** The worlds that were given out: a circle keeps its own, and those beside it have others. */
-const given = new Map<string, KindKey>();
+/** The worlds that were given out: a circle keeps its own, also after a reload, and those beside it have others. */
+const WORLDS = "p3.worlds", given = new Map<string, KindKey>(kept());
+function kept(): [string, KindKey][] {
+  try {
+    return (JSON.parse(sessionStorage.getItem(WORLDS) ?? "[]") as [string, KindKey][]).filter(([, kind]) => kind in KINDS);
+  } catch {
+    return [];
+  }
+}
+let writes = 0;
+const keep = () => {
+  clearTimeout(writes);
+  writes = window.setTimeout(() => {
+    try {
+      sessionStorage.setItem(WORLDS, JSON.stringify([...given].slice(-400)));
+    } catch {
+      // Without a store they are given out anew.
+    }
+  }, 600);
+};
 /** The world of a circle: the home is the blue one, the overview the great violet one, what is finished a moon. */
-function worldOf(k: Orb): KindKey {
+function worldOf(k: Pick<Orb, "arm" | "hue" | "second" | "done" | "path">): KindKey {
   if (k.arm === "dash") return "umber";
   if (k.hue === undefined) return "home";
   if (k.second || k.done) return k.second ? "crown" : "moon";
@@ -23,7 +42,10 @@ function worldOf(k: Orb): KindKey {
   if (own) return own;
   const at = k.path.lastIndexOf("/"), beside = k.path.slice(0, at + 1);
   const taken = [...given].filter(([path]) => path.startsWith(beside) && !path.includes("/", at + 1)).map(([, kind]) => kind);
-  given.set(k.path, (own = kindFor(k.hue, k.path.slice(at + 1), taken)));
+  // In the sky of a planet hangs no second one like it, and the first in every sky is not always of the same kind.
+  const up = k.path.slice(0, Math.max(0, at)), under = given.get(up);
+  given.set(k.path, (own = kindFor(k.hue + (under ? Math.floor(seedOf(up) * 6) : 0), k.path.slice(at + 1), under ? [...taken, under] : taken)));
+  keep();
   return own;
 }
 
@@ -42,6 +64,12 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
     bad = true;
     if (process.env.NODE_ENV !== "production") console.error(why);
   });
+  // The ground of the planet we are down on. Without one the rest goes on.
+  const lands = makeLands(gl, (why) => {
+    if (process.env.NODE_ENV !== "production") console.error(why);
+  }, Math.min(window.innerWidth, window.innerHeight) > 600);
+  /** How long a picture took lately, in seconds, and since when that is counted. */
+  let slow = 0, counted = 0;
   canvas.addEventListener("webglcontextlost", () => (bad = true));
   /** How far each has turned round itself, how much the mouse is on it, and how it was turned to us when it was first seen. */
   const turns = new Map<string, { turn: number; felt: number; base: M3 }>();
@@ -62,6 +90,8 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
   };
   /** A planet with its light, as the camera sees it from where it is. */
   const globe = (k: Orb, view: View, sun: V3, hole: V3, t: number): Globe => {
+    // In the sky of a ground its air lies before it: at day its dark side is as bright as the sky.
+    const air = view.down && !k.held && lands.has(view.down.kind) ? lands.air(view.down, k.place) : null;
     const kind = worldOf(k), seed = seedOf(k.path), was = turns.get(k.path)!, home = kind === "home", rings = ringsOf(kind, k), size = k.r / (view.f / Math.sqrt(Math.max(1.0001, long(k.place) ** 2 - 1)) || 1);
     // Its own front, then the camera, then how space lay when it was first seen: it does not turn with us.
     const front = frontOf(k.place), from = join(flip(was.base), join(view.cam.turn, front));
@@ -71,7 +101,7 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
       spin: (home ? 0 : seed * TURN) + was.turn, pitch: home ? 0.9 : rings ? 0.26 : 0.1 + seed * 0.3, roll: home ? -0.3 : rings ? -0.3 + seedOf(`${k.path}t`) * 0.2 : (seedOf(`${k.path}r`) - 0.5) * 0.9,
       rings, drift: t * 0.006 + seed * 5, alpha: k.show, bright: 1 + was.felt * 0.12, grey: k.done ? 0.4 : coming(k) ? 0.3 : 0,
       sun: back(front, home ? back(view.cam.turn, DAWN) : sun), fire: [...back(front, hole), home ? 0.42 : 0.8],
-      mist: [...lightAt(k.place, sun, hole), coming(k) ? 0.24 : part(deep, 6, 16) * 0.9],
+      mist: air ? [air[0] * 0.62, air[1] * 0.62, air[2] * 0.62, Math.min(0.5, air[3] * 0.6) * view.down!.show] : [...lightAt(k.place, sun, hole), coming(k) ? 0.24 : part(deep, 6, 16) * 0.9],
     };
   };
   /** The moons of the larger ones, that nobody presses: behind it and before it, and their shadow on it. */
@@ -95,6 +125,7 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
 
   return {
     holds: (k) => !bad && planets.has(worldOf(k)),
+    landed: (kind) => !bad && lands.has(kind),
     draw(all, view, t, dt) {
       const { w, h, cam, was: before } = view, dpr = Math.min(1.5, view.dpr);
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -106,14 +137,24 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
       for (const k of [...all].sort((a, b) => b.r - a.r)) planets.want(worldOf(k), k.r * dpr > 240 ? (k.r * dpr > 620 ? 1024 : 768) : k.r * dpr > 110 ? 512 : 256);
       if (!view.rush) for (const k of view.soon) planets.want(worldOf(k), w > 700 ? 768 : 512);
       planets.want("moon", 256);
-      const more = planets.work();
+      for (const kind of view.next) lands.want(kind);
+      // The planets first: they are on the screen already.
+      const more = planets.work() && !view.clouds ? true : lands.work();
+      const down = view.down && lands.has(view.down.kind) ? view.down : null, wide = [w / 2 / view.f, h / 2 / view.f] as const, glass: Glass = { w: canvas.width, h: canvas.height, wide, time: t };
+      if (down && dt > 0) {
+        slow += (Math.min(dt, 0.1) - slow) * 0.03;
+        if (++counted > 120 && slow > 0.027) {
+          lands.coarser();
+          counted = 0;
+        }
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       if (turns.size > 400) turns.clear();
       const sun = back(cam.turn, SUNWARD), hole = back(cam.turn, HOLE);
-      const list: { deep: number; what: Globe | Puff }[] = view.mists.map((m) => puff(m, view, sun, hole)).map((p) => ({ deep: p.deep, what: p }));
+      const list: { deep: number; what: Globe | Puff; held?: boolean }[] = view.mists.map((m) => puff(m, view, sun, hole)).map((p) => ({ deep: p.deep, what: p }));
       let near = 5;
       for (const one of all) {
         const k = coming(one) ? { ...one, r: one.r * CORE, place: one.place.map((v) => v / CORE) } : one;
@@ -127,7 +168,7 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
           list.push({ deep: p.deep, what: { ...p, light: p.light.map((v, j) => v * 1.6 + [0.16, 0.1, 0.075][j]) } });
         }
         const g = globe(k, view, sun, hole, t);
-        list.push({ deep: k.far, what: g }, ...moons(k, g, view, t).map((m) => ({ deep: k.far - (m.far! > 0 ? 0.01 : -0.01), what: m })));
+        list.push({ deep: k.far, what: g, held: k.held }, ...moons(k, g, view, t).map((m) => ({ deep: k.far - (m.far! > 0 ? 0.01 : -0.01), what: m, held: k.held })));
         if (!k.moon && k.show > 0.3) near = Math.min(near, Math.max(0.5, k.far - 0.7));
       }
       list.sort((a, b) => b.deep - a.deep);
@@ -139,23 +180,37 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
         if (!list.some(({ what: g }) => "kind" in g && Math.hypot(px - g.x, py - g.y) < g.r)) free += 1 / 9;
       }
       const edge = at ? part(Math.min(x, w - x, y, h - y), -w * 0.12, w * 0.05) : 0;
-      let smear = null;
+      let smear = null, spun: M3 | null = null;
       if (view.rush > 0.03 && view.dt > 0) {
         const share = Math.min(3, SHUTTER / Math.max(view.dt, 0.004)), spin = turnOf(axisOf(join(flip(before.turn), cam.turn)).map((v) => v * share)), step = back(before.turn, plus(cam.at, before.at, -1)).map((v) => v * share);
+        if (view.rush > 0.12) spun = spin;
         smear = { back: spin, step, deep: near, x: w / 2, y: h / 2, f: view.f };
       }
-      planets.draw(list.map((o) => o.what), { w, h, dots: dpr, sun: at && { x, y, power: free * edge }, smear }, t);
+      const light = at && { x, y, power: free * edge }, what = (held: boolean) => list.filter((o) => !down || !!o.held === held).map((o) => o.what);
+      if (!down) planets.draw(what(false), { w, h, dots: dpr, sun: light, smear }, t);
+      else {
+        // Its air, the planets in it, the clouds before them, and the ground, which hides those that are only coming up.
+        lands.sky(down, glass);
+        planets.draw(what(false), { w, h, dots: dpr, smear }, t);
+        lands.sky(down, glass, true);
+        lands.ground(down, glass, spun);
+        planets.draw([], { w, h, dots: dpr, sun: light && { ...light, power: light.power * (1 - down.show + down.show * 0.7 * lands.sunny(down)) } }, t);
+        lands.shade(down, glass);
+        planets.draw(what(true), { w, h, dots: dpr }, t);
+      }
+      if (view.clouds) lands.rush(view.clouds.kind, view.clouds.thick, view.clouds.fallen, view.clouds.hot, glass);
       return more;
     },
     free() {
       planets.free();
+      lands.free();
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }
 
 export const dress: Dress = {
-  free: () => new FreeMap(),
+  free: () => new FreeMap((t) => worldOf({ path: t.path, arm: t.arm, done: t.done, second: t.second, hue: t.parent === null ? undefined : (t.tone ?? 0) })),
   layer,
   // Only from a circle to a card or a form that belongs to it: a thin ray of light.
   link(g, a, b) {

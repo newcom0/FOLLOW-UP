@@ -109,6 +109,8 @@ export interface Stand {
 export interface Way {
   stops: Stop[];
   gates: number[][];
+  /** We stand on a ground: the planets hang in its sky, and the way goes on under them (lands.ts). */
+  down?: boolean;
 }
 /** How near the camera goes by, and how far it is from there to the next stop. */
 export const PASS = 1.52;
@@ -135,12 +137,16 @@ export function wayOf(stands: readonly Stand[]): Way {
   return { stops, gates };
 }
 
+/** On a ground: all of them are in one sky, each in another direction. */
+export const skyOf = (stands: readonly Stand[]): Way => ({ stops: stands.map((s) => ({ cam: { at: [0, 0, 0], turn: s.turn }, ball: by(s.turn, s.place), side: s.side })), gates: [], down: true });
+
 /** The camera on this way: at 2 it rests at the third stop, at 2.5 it is beside its planet. */
 export function cameraOn(way: Way, s: number): Camera {
   const { stops, gates } = way, last = stops.length - 1;
   const i = between(Math.floor(s), 0, Math.max(0, last - 1)), u = between(s - i, 0, 1);
   if (!last || u <= 0) return stops[i].cam;
   if (u >= 1) return stops[i + 1].cam;
+  if (way.down) return { at: stops[i].cam.at, turn: join(turned(stops[i].cam.turn, stops[i + 1].cam.turn, part(u, 0, 1)), turnOf([-0.05 * Math.sin(Math.PI * u) ** 2, 0, 0])) };
   // Slower near a stop, faster between them, and never quite still while the hand goes on.
   const run = (i + u * 0.42 + part(u, 0, 1) * 0.58) * 2;
   const point = (k: number) => (k < 0 ? stops[0].cam.at : k > last * 2 ? stops[last].cam.at : k % 2 ? gates[(k - 1) / 2] : stops[k / 2].cam.at);
@@ -184,6 +190,37 @@ export function cameraOf(f: Flight): Camera {
   const away = Math.max(1.24, Math.min(reach, Math.max(near, reach * (1 - deep * arc))) * (1 - deep * 0.45 * arc));
   const lean = f.way === "along" ? 0 : (b[0] > a[0] ? -1 : 1) * 0.16 * arc;
   return { at: plus(f.ball, by(turn, to), -away), turn: join(turn, turnOf([0, 0, lean])) };
+}
+/** A flight down to the ground of a planet, or up from it: through its clouds, where one space ends and the next begins. */
+export interface Trip {
+  way: "into" | "back";
+  at: number;
+  secs: number;
+  from: Camera;
+  to: Camera;
+  /** The planet we dive to in the space that we leave, and the one that we come from in the new one: its place and its size. */
+  out: { ball: V3; size: number } | null;
+  come: { ball: V3; size: number } | null;
+  /** There is a ground under us: in the space that we leave, and in the new one. */
+  down: readonly [boolean, boolean];
+}
+/** Halfway we are in the clouds; so high over the ground, in metres; and how near over the planet. */
+export const MID = 0.5, LIFT = 2600, OVER = 1.08;
+export const TRIP = { into: 3.3, back: 2.7 };
+/** Where the camera is on such a flight, how high over the ground and how much of that is seen, and how thick the clouds are. */
+export function tripAt(f: Trip): { cam: Camera; lift: number; show: number; veil: number; first: boolean } {
+  const first = f.at < MID, k = first ? f.at / MID : Math.min(1, (f.at - MID) / (1 - MID)), veil = part(f.at, MID - 0.17, MID - 0.03) * (1 - part(f.at, MID + 0.04, MID + 0.3));
+  // Slowly off and ever faster; then fast and with a long soft arrival. `e`: how far from where it rests.
+  const e = first ? k ** 2.2 * (0.75 + 0.25 * k) : (1 - k) ** 2.7, cam = first ? f.from : f.to, near = first ? f.out : f.come, down = f.down[first ? 0 : 1], lean = (first ? -0.22 : 0.16) * e;
+  const lift = down ? LIFT * e : 0, show = !down ? 0 : near ? (first ? 1 - part(k, 0.5, 0.95) : part(k, 0, 0.4)) : 1;
+  if (near) {
+    const a = back(cam.turn, plus(near.ball, cam.at, -1)), away = Math.exp(Math.log(long(a)) * (1 - e) + Math.log(OVER * near.size) * e);
+    const to = unit(plus(unit(a).map((v) => v * (1 - part(e, 0, 0.8))), [0, 0, -1], part(e, 0, 0.8))), turn = join(cam.turn, turnOf([0, 0, lean]));
+    return { cam: { at: plus(near.ball, by(turn, to), -away), turn }, lift, show, veil, first };
+  }
+  // No planet in sight: up from the ground or down to it, or straight on.
+  const turn = join(cam.turn, turnOf([down ? (first ? 0.5 : -0.8) * part(e, 0, 0.9) : 0, 0, lean]));
+  return { cam: { at: down ? cam.at : plus(cam.at, by(cam.turn, [0, 0, first ? -4 : 6]), e), turn }, lift, show, veil, first };
 }
 /** How fast it goes, 0 to 1. */
 export const rushOf = (f: Flight | null) => (f && f.at < 1 ? Math.sin(Math.PI * ease(f.at)) ** 0.8 * (f.way === "along" ? 0.4 : 1) : 0);

@@ -69,6 +69,11 @@ export interface Body {
   deep: number;
   world?: { ball: number[]; size: number };
   seen?: Seen;
+  /** The open one, down on it: it is the ground under us, and no circle. */
+  below?: boolean;
+  held?: boolean;
+  /** So far down (0 to 1) the ground covers its circle. */
+  sunk?: number;
   orb?: Orb;
 }
 const LAID = { deep: 1, show: 1 };
@@ -397,6 +402,7 @@ export class MapEngine {
         el.style.setProperty("--say-x", `${Math.round(tale.left - room.w / 2)}px`);
         el.style.setProperty("--say-y", `${Math.round(tale.top - room.h / 2)}px`);
         el.style.setProperty("--say-w", `${Math.round(tale.width)}px`);
+        if (tale.height) el.style.setProperty("--say-h", `${Math.round(tale.height)}px`);
         el.dataset.say = tale.way;
       };
       // Words that are being read go where they are; they come back at the new place when we have arrived.
@@ -541,6 +547,7 @@ export class MapEngine {
   private cover(dress: Dress) {
     const on = Object.assign(document.createElement("canvas"), { className: "nd-globes", ariaHidden: "true" });
     this.layer = dress.layer?.(on) ?? null;
+    if (this.free) this.free.grounds = this.layer?.landed ?? null;
     if (!this.layer) return;
     this.canvas.after((this.layerOn = on));
     // The computer slept, or needed the card for something else: until it is back the circles are drawn without it.
@@ -580,8 +587,10 @@ export class MapEngine {
     for (const el of this.box.querySelectorAll<HTMLElement>(".nd-node")) {
       delete el.dataset.out;
       delete el.dataset.near;
+      delete el.dataset.below;
+      delete el.dataset.sunk;
       // Also where the last world put it: in space nothing stands beside another, and all it holds would be moved with it.
-      for (const what of ["--say-x", "--say-y", "--say-w", "transform"]) el.style.removeProperty(what);
+      for (const what of ["--say-x", "--say-y", "--say-w", "--say-h", "transform"]) el.style.removeProperty(what);
       for (const part of [child(el), child(child(el)), el.querySelector<HTMLElement>(":scope > .nd-circle > .nd-words")]) for (const what of ["opacity", "translate"]) part?.style.removeProperty(what);
     }
     if (scene) this.show(scene);
@@ -796,7 +805,7 @@ export class MapEngine {
       // The words stand still on the screen; only what is pressed goes with the planet.
       // A small one takes its name with it, and so does the one that waits for what is in the hand.
       const circle = child(el), disc = child(circle), moon = free.moon(b.twig.path), goes = moon ? circle : disc, told = b.told?.el === el ? b.told : undefined;
-      const at = b.seen ? `${b.x.toFixed(1)}px ${b.y.toFixed(1)}px` : "", size = (b.size / b.m.r).toFixed(3);
+      const at = b.seen || b.below ? `${b.x.toFixed(1)}px ${b.y.toFixed(1)}px` : "", size = (b.size / b.m.r).toFixed(3);
       if (told?.at !== at) {
         if (at) goes?.style.setProperty("translate", at);
         if (at && b.twig.takes) circle?.querySelector<HTMLElement>(":scope > .nd-words")?.style.setProperty("translate", at);
@@ -804,6 +813,12 @@ export class MapEngine {
       }
       if (told?.g !== size || told.disc !== disc) disc?.style.setProperty("--g", size);
       b.told = { el, disc, at, g: size };
+      if (el.hasAttribute("data-below") !== !!b.below) el.toggleAttribute("data-below", !!b.below);
+      const sunk = b.sunk === undefined ? undefined : `${Math.round(b.sunk * 100)}%`;
+      if (el.dataset.sunk !== sunk) {
+        if (sunk) disc?.style.setProperty("--sunk", (el.dataset.sunk = sunk));
+        else delete el.dataset.sunk;
+      }
       const seen = b.show >= 0.995 ? "" : b.show.toFixed(2);
       if (goes && goes.style.opacity !== seen) goes.style.opacity = seen;
       const near = moon ? b.show > 0.6 : free.said(b.twig.path);
@@ -834,7 +849,7 @@ export class MapEngine {
     if (all > wide + 2) row.scrollLeft = x - wide / 2;
   }
   private dt = 0;
-  private orb = (b: Body, seen: Seen): Orb => ({ ...this.knot(b), path: b.twig.path, hue: b.twig.parent === null ? undefined : (b.twig.tone ?? 0), done: b.twig.done, second: b.twig.second, felt: b.m.goal > 1, show: b.show, far: b.deep, place: seen.at, moon: b.twig.kid || (b.world?.size ?? 1) < 1, words: this.free?.words(b.twig.path) });
+  private orb = (b: Body, seen: Seen): Orb => ({ ...this.knot(b), path: b.twig.path, hue: b.twig.parent === null ? undefined : (b.twig.tone ?? 0), done: b.twig.done, second: b.twig.second, felt: b.m.goal > 1, show: b.show, far: b.deep, held: b.held, place: seen.at, moon: b.twig.kid || (b.world?.size ?? 1) < 1, words: this.free?.words(b.twig.path) });
 
   private tone = (twig: Twig) => (twig.tone === undefined ? this.ink : this.tones[twig.tone] || this.ink);
   private knot = (b: Body): Knot => ({ x: b.x, y: b.y, r: b.size, role: b.twig.path === this.second?.path ? "hub" : b.twig.role, tone: this.tone(b.twig), arm: b.twig.arm });
