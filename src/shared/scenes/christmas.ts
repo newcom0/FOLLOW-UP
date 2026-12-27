@@ -1,8 +1,8 @@
 // Christmas: a clear winter night after the snow. The moon lies on the hills, mist stands between the firs, a village has
 // its lamps on, and a tall tree is lit from inside by its strings of lights. Snow falls in three depths, the wind changes,
-// the mouse pushes the flakes, and snow gathers on the sign-in bar until someone types. Now and then a sleigh passes.
+// the mouse pushes the flakes it meets, and snow gathers on the sign-in bar until someone types. Now and then a sleigh passes.
 import { drift, fir, halo, mist, moonAt } from "./sky";
-import { between, disc, ease, rnd, shape, TURN, type Box, type Painter, type Point, type Stage } from "./stage";
+import { between, disc, ease, rnd, shape, touch, TURN, type Box, type Painter, type Point, type Stage } from "./stage";
 
 const SNOW = "#f3f9fc";
 /** The hills, far to near: their snow at the top, and where it goes into the shade. */
@@ -181,16 +181,17 @@ export function christmas(stage: Stage): Painter {
       }
     return { wire, bulbs };
   };
-  const bulb = (g: CanvasRenderingContext2D, x: number, y: number, i: number, t: number, s: number, lean: number) => {
+  const bulb = (g: CanvasRenderingContext2D, x: number, y: number, i: number, t: number, s: number, lean: number, felt: number) => {
     // They blink in turn: each colour together, one after the other, and now and then all of them.
     const turn = (t * 0.9 + (i % LIGHTS.length) / LIGHTS.length) % 1;
-    const on = turn < 0.62 || Math.floor(t / 7) % 3 === 2;
+    const on = felt > 0.1 || turn < 0.62 || Math.floor(t / 7) % 3 === 2;
     g.save();
     g.translate(x, y);
-    g.rotate(lean + Math.sin(t * 1.6 + i) * 0.07);
+    // The one that is touched swings and shines.
+    g.rotate(lean + Math.sin(t * 1.6 + i) * 0.07 + Math.sin(t * 8) * 0.4 * felt);
     if (on) {
       g.globalCompositeOperation = "lighter";
-      halo(g, 0, s * 1.6, s * 5.4, LIGHTS[i % LIGHTS.length], 0.7);
+      halo(g, 0, s * 1.6, s * (5.4 + felt * 3), LIGHTS[i % LIGHTS.length], 0.7 + felt * 0.3);
       g.globalCompositeOperation = "source-over";
     }
     g.fillStyle = WIRE;
@@ -288,13 +289,14 @@ export function christmas(stage: Stage): Painter {
   };
 
   /* ── The snow ── */
+  /** How far from the hand a flake still feels it. */
+  const REACH = 80;
   const flakes: Flake[] = Array.from({ length: Math.round((door ? (small ? 90 : 210) : small ? 34 : 80) * between((w * h) / (1920 * 945), 0.7, 1.3)) }, (_, i) => {
     const z = rnd(i, 1) ** 1.7;
     return { x: rnd(i, 2) * w, y: rnd(i, 3) * h * 1.1 - h * 0.1, z, r: 1 + z * (small ? 2.4 : 3.2), vx: 0, phase: rnd(i, 4) * TURN };
   });
   const puffs: { x: number; y: number; vx: number; vy: number; r: number; age: number }[] = [];
-  let gust = 0;
-  const wind = (t: number) => Math.sin(t * 0.21) * 16 + Math.sin(t * 0.07 + 2) * 24 + gust;
+  const wind = (t: number) => Math.sin(t * 0.21) * 16 + Math.sin(t * 0.07 + 2) * 24;
 
   /** The top edge of a part with round corners, at `x` from its left. */
   const edge = (l: Ledge, x: number) => {
@@ -404,17 +406,20 @@ export function christmas(stage: Stage): Painter {
     },
     front(g, t, dt) {
       const come = ease(t, 0, 0.8);
+      const hand = stage.hand();
       g.globalAlpha = come;
       for (const s of stars) if (Math.hypot(s.x - moon.x, s.y - moon.y) > moon.r + 8) disc(g, s.x, s.y, s.r * (0.65 + 0.35 * Math.sin(t * 1.7 + s.phase)), "#dcecf5");
       if (door) sleigh(g, t);
       // At home: the windows, and smoke from the chimneys.
       for (const o of houses) {
+        // Someone is home where the hand is: both windows, and brighter.
+        const warm = touch(hand, o.x, o.y - o.s * 0.4, o.s * 0.95);
         for (const [k, dx] of [-0.24, 0.24].entries()) {
-          const off = Math.sin(t * 0.23 + o.phase + k * 2.4) < -0.8;
+          const off = warm < 0.2 && Math.sin(t * 0.23 + o.phase + k * 2.4) < -0.8;
           const x = o.x + dx * o.s, y = o.y - o.s * 0.28;
           if (!off) {
             g.globalCompositeOperation = "lighter";
-            halo(g, x, y, o.s * 0.5, "#ffab45", 0.6);
+            halo(g, x, y, o.s * (0.5 + warm * 0.4), "#ffab45", 0.6 + warm * 0.4);
             g.globalCompositeOperation = "source-over";
           }
           g.fillStyle = off ? "#33291f" : "#ffd98a";
@@ -433,11 +438,12 @@ export function christmas(stage: Stage): Painter {
       if (!small) {
         const o = tree();
         lights.forEach((p, i) => {
-          const near = Math.sin(t * 2.2 + i * 1.9);
+          const felt = touch(hand, p.x, p.y, 70 * unit);
+          const near = Math.max(felt, Math.sin(t * 2.2 + i * 1.9));
           const color = LIGHTS[i % LIGHTS.length];
           if (near > -0.45) {
             g.globalCompositeOperation = "lighter";
-            halo(g, p.x, p.y, (door ? 25 : 16) * unit * (0.8 + near * 0.2), color, 0.62);
+            halo(g, p.x, p.y, (door ? 25 : 16) * unit * (0.8 + near * 0.2 + felt * 0.5), color, 0.62 + felt * 0.3);
             g.globalCompositeOperation = "source-over";
           }
           g.globalAlpha = come * (near > -0.45 ? 1 : 0.4);
@@ -466,10 +472,9 @@ export function christmas(stage: Stage): Painter {
         g.beginPath();
         wire.forEach((p) => g.lineTo(p.x, p.y));
         g.stroke();
-        bulbs.forEach((p, i) => bulb(g, p.x, p.y, i, t, small ? 4.6 : 6.4 * unit, -swing));
+        bulbs.forEach((p, i) => bulb(g, p.x, p.y, i, t, small ? 4.6 : 6.4 * unit, -swing, touch(hand, p.x, p.y + 10 * unit, 46 * unit)));
       }
 
-      gust *= Math.exp(-dt * 0.9);
       lying(g);
       const blow = wind(t);
       for (const f of flakes) {
@@ -505,13 +510,12 @@ export function christmas(stage: Stage): Painter {
       g.globalAlpha = 1;
     },
     stir(at, vx, vy) {
-      // The hand makes wind: near it the flakes go where it goes, and all of them a little.
-      gust = between(gust + vx * 0.006, -120, 120);
+      // Only the flakes that the hand goes through go with it.
       const push = between(Math.hypot(vx, vy) / 900, 0, 1);
       for (const f of flakes) {
         const d = Math.hypot(f.x - at.x, f.y - at.y);
-        if (d > 130) continue;
-        const near = (1 - d / 130) * push;
+        if (d > REACH) continue;
+        const near = (1 - d / REACH) * push;
         f.vx += between(vx, -900, 900) * near * 0.32;
         f.y += between(vy, -900, 900) * near * 0.012;
       }

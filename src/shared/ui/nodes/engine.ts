@@ -66,8 +66,6 @@ const EDGE = 84;
 const PAST = { wide: 32, small: 25 };
 const PAGE_HUB = 38;
 const GONE_MS = 420;
-/** It sways while someone is here, and rests a few seconds after the last move of the mouse. */
-const SWAY_MS = 6000;
 /** In a world the lines go on moving (lights, trains) until nobody has touched the page for this long. */
 const LIVELY_MS = 120_000;
 const NEAREST = 1.9;
@@ -90,7 +88,6 @@ export class MapEngine {
   private raf = 0;
   private last = 0;
   private busyUntil = 0;
-  private swayUntil = 0;
   private loadFrom = 0;
   private key = "";
   private drawn = "";
@@ -318,8 +315,6 @@ export class MapEngine {
     if (!scene.loading) this.loadFrom = 0;
     this.seen = !scene.loading;
     this.wake(1600);
-    // New numbers alone do not start it swaying again. Behind a window or a form it rests: people read and write there.
-    if (elsewhere) this.swayUntil = panel || form ? 0 : now + SWAY_MS;
   }
 
   /** Under the mouse or the keyboard's focus a circle grows and says more. */
@@ -418,7 +413,7 @@ export class MapEngine {
   }
 
   private frame = (now: number) => {
-    // Only swaying: half as many pictures are as smooth, for half of the work.
+    // Only the lines move: half as many pictures are as smooth, for half of the work.
     if (this.quietAt && now < this.quietAt + 28) {
       this.raf = requestAnimationFrame(this.frame);
       return;
@@ -427,7 +422,6 @@ export class MapEngine {
     this.last = now;
     this.clock += dt;
     if (this.lively(now)) this.beat += dt;
-    const sway = between((this.swayUntil - now) / 1500, 0, 1);
     const groups = new Map<string | null, Mover[]>();
     for (const [path, b] of this.bodies) {
       if (b.ends && b.ends <= now) {
@@ -439,8 +433,8 @@ export class MapEngine {
       else groups.set(b.twig.parent, [b.m]);
     }
     let moves = false;
-    for (const [parent, list] of groups) {
-      step(list, this.clock, dt, parent === null ? 0 : sway);
+    for (const list of groups.values()) {
+      step(list, dt);
       moves ||= list.some((m) => m.wait > 0 || m.held || Math.abs(m.vx) + Math.abs(m.vy) > 1.2 || Math.abs(m.gv) > 0.02);
     }
     const goes = look(this.eye, this.aim(), dt);
@@ -448,8 +442,8 @@ export class MapEngine {
     this.ringPart += (wantRing - this.ringPart) * (this.ring ? 1 : 0.25);
     this.draw();
     const lively = this.lively(now);
-    this.quietAt = (sway > 0 || lively) && !goes && !this.scene?.loading && now > this.busyUntil && !this.fast(groups) ? now : 0;
-    const on = moves || goes || sway > 0 || lively || !!this.scene?.loading || now < this.busyUntil || (!this.ring && this.ringPart > 0.01);
+    this.quietAt = lively && !goes && !this.scene?.loading && now > this.busyUntil && !this.fast(groups) ? now : 0;
+    const on = moves || goes || lively || !!this.scene?.loading || now < this.busyUntil || (!this.ring && this.ringPart > 0.01);
     this.raf = on ? requestAnimationFrame(this.frame) : 0;
   };
 
@@ -757,10 +751,6 @@ export class MapEngine {
     for (const what of ["pointermove", "pointerdown", "keydown"]) window.addEventListener(what, here, { signal, passive: true });
 
     window.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "mouse" && !pan && !pull && box.contains(inside(e)) && !inside(e)?.closest("[data-map-window], dialog")) {
-        this.swayUntil = performance.now() + SWAY_MS;
-        if (!this.raf && !calm()) this.wake(0);
-      }
       if (pull && e.pointerId === pull.id) {
         const b = this.bodies.get(pull.path);
         const p = b?.twig.parent ? this.bodies.get(b.twig.parent) : undefined;

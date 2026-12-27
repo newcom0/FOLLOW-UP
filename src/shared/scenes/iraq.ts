@@ -3,7 +3,7 @@
 // and green over the black palms. A press on the page sends up one more.
 import { citadel, dome, malwiya, mudhif, palm, taq, ziggurat } from "./landmarks";
 import { halo } from "./sky";
-import { between, disc, ease, rnd, TURN, type Box, type Painter, type Stage } from "./stage";
+import { between, disc, ease, rnd, touch, TURN, type Box, type Painter, type Stage } from "./stage";
 
 const RED = "#ff3b41", WHITE = "#fff6e6", GREEN = "#2fd980", GOLD = "#ffc45e";
 const COLORS = [RED, WHITE, GREEN];
@@ -284,14 +284,16 @@ export function iraq(stage: Stage): Painter {
           g.stroke();
         }
       }
-      // The candles go down the river, each with its light under it.
+      // The candles go down the river, each with its light under it. The one under the hand burns higher.
+      const hand = stage.hand();
       const down = stage.mirror ? -1 : 1;
       for (const [i, c] of candles.entries()) {
         c.push *= Math.exp(-dt * 0.9);
         c.u = (c.u + dt * (0.0042 * c.pace * (0.6 + c.v) + c.push) + 1) % 1;
         const x = (down > 0 ? c.u : 1 - c.u) * (w + 60) - 30, s = (0.45 + c.v * 0.9) * unit;
         const cy = y + 6 + c.v * (h - y - 14) + Math.sin(t * 1.4 + i) * 1.2;
-        const burn = 0.82 + 0.18 * Math.sin(t * 9 + i * 3) * Math.sin(t * 5.3 + i);
+        const felt = touch(hand, x, cy - 8 * s, 44 * unit);
+        const burn = 0.82 + felt * 0.5 + 0.18 * Math.sin(t * 9 + i * 3) * Math.sin(t * 5.3 + i);
         g.globalCompositeOperation = "lighter";
         g.globalAlpha = come * 0.42 * burn;
         halo(g, x, cy - 7 * s, 34 * s, "#ffae4a");
@@ -325,7 +327,7 @@ export function iraq(stage: Stage): Painter {
       const down = stage.mirror ? -1 : 1;
       for (const c of candles) {
         const x = (down > 0 ? c.u : 1 - c.u) * (w + 60) - 30;
-        if (Math.abs(x - at.x) < 120) c.push = between(c.push + vx * down * 0.00001, -0.05, 0.05);
+        if (Math.hypot(x - at.x, y + 6 + c.v * (h - y - 14) - at.y) < 60 * unit) c.push = between(c.push + vx * down * 0.00001, -0.05, 0.05);
       }
     },
     press(at) {

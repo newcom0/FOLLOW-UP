@@ -1,7 +1,7 @@
 // Halloween: a hill under a huge moon. An old house with somebody still awake, bare trees, crooked stones, fog that
-// crawls along the ground, pumpkins burning from inside, and bats that flee from the hand.
+// crawls along the ground, pumpkins burning from inside, and bats: the one that is touched flees.
 import { bareTree, drift, halo, mist, moonAt } from "./sky";
-import { between, disc, ease, rnd, shape, TURN, type Box, type Painter, type Stage } from "./stage";
+import { between, disc, ease, rnd, shape, touch, TURN, type Box, type Painter, type Stage } from "./stage";
 
 const BLACK = "#08050d";
 const MOON = "#f3dfb6";
@@ -157,8 +157,10 @@ export function halloween(stage: Stage): Painter {
 
   /* ── The bats: they keep together, keep apart, and circle the moon ── */
   const bats: Bat[] = Array.from({ length: door ? (small ? 9 : 26) : small ? 5 : 13 }, (_, i) => ({ x: moon.x + (rnd(i, 1) - 0.5) * 700, y: moon.y + (rnd(i, 2) - 0.5) * 300, vx: (rnd(i, 3) - 0.5) * 200, vy: (rnd(i, 4) - 0.5) * 80, size: (0.6 + rnd(i, 5) ** 2 * 1.1) * unit * (small ? 0.8 : 1.15), beat: rnd(i, 6) * TURN }));
+  /** Where a press frightened the bats, and how much of it is left. */
   const fear = { x: 0, y: 0, power: 0 };
-  let wind = 0;
+  /** The hand on: the cloud, the house, the spider, each pumpkin. It comes and goes softly. */
+  const on = { cloud: 0, house: 0 }, hot = [0, 0, 0, 0, 0];
   const spider = { x: w * (0.5 - side * (small ? 0.42 : 0.215)), y: 0, away: 0 };
 
   return {
@@ -231,20 +233,29 @@ export function halloween(stage: Stage): Painter {
     },
     front(g, t, dt) {
       const come = ease(t, 0, 1);
-      wind *= Math.exp(-dt * 0.8);
+      const hand = stage.hand();
       g.globalAlpha = come * 0.85;
-      drift(g, wisps, t * 9 + wind, moon.y - 130 * unit, 1500 * unit, 250 * unit, w);
+      drift(g, wisps, t * 9, moon.y - 130 * unit, 1500 * unit, 250 * unit, w);
       g.globalAlpha = come * 0.7;
-      drift(g, clouds, t * 15 + wind * 1.5 + 400, moon.y - 30 * unit, 1900 * unit, 230 * unit, w);
+      drift(g, clouds, t * 15 + 400, moon.y - 30 * unit, 1900 * unit, 230 * unit, w);
+      // Under the hand the cloud opens; the rest of it goes on its way.
+      on.cloud += ((hand ? 1 : 0) - on.cloud) * Math.min(1, dt * 4);
+      if (hand) {
+        g.globalCompositeOperation = "destination-out";
+        g.globalAlpha = on.cloud * 0.9;
+        halo(g, hand.x, hand.y, 92 * unit, "#000000");
+        g.globalCompositeOperation = "source-over";
+      }
       g.globalAlpha = come;
 
-      // Somebody walks from window to window with a candle.
+      // Somebody walks from window to window with a candle. With the hand on the house every lamp is lit.
+      on.house += (touch(hand, house.x, house.y - 90 * s, 125 * s) - on.house) * Math.min(1, dt * 5);
       g.save();
       g.translate(house.x, house.y);
       g.scale(s, s);
       house.windows.forEach(([x, y, wide, high], i) => {
         if (!high) return;
-        const lit = 0.24 + 0.76 * ease(Math.sin(t * 0.21 + i * 2.39), 0.25, 0.6);
+        const lit = Math.max(on.house, 0.24 + 0.76 * ease(Math.sin(t * 0.21 + i * 2.39), 0.25, 0.6));
         const shake = 0.88 + 0.12 * Math.sin(t * 8.3 + i) * Math.sin(t * 5.1 + i * 2);
         g.globalAlpha = come * lit * shake;
         g.fillStyle = "#ffb44d";
@@ -276,11 +287,13 @@ export function halloween(stage: Stage): Painter {
           ax += (o.vx - b.vx) * 0.1;
           ay += (o.vy - b.vy) * 0.1;
         }
-        const fx = b.x - fear.x, fy = b.y - fear.y;
-        const near = Math.hypot(fx, fy);
-        if (near < 260 && fear.power > 0.02) {
-          ax += (fx / (near + 1)) * 2600 * fear.power * (1 - near / 260);
-          ay += (fy / (near + 1)) * 2600 * fear.power * (1 - near / 260);
+        // Only the bat that is touched flees, or those close to a press.
+        for (const [at, power, reach] of [[hand, 1.5, 34 + b.size], [fear, fear.power, 150]] as const) {
+          if (!at || power < 0.02) continue;
+          const fx = b.x - at.x, fy = b.y - at.y, near = Math.hypot(fx, fy);
+          if (near >= reach) continue;
+          ax += (fx / (near + 1)) * 2600 * power * (1 - near / reach);
+          ay += (fy / (near + 1)) * 2600 * power * (1 - near / reach);
         }
         b.vx += ax * dt;
         b.vy += ay * dt;
@@ -299,12 +312,13 @@ export function halloween(stage: Stage): Painter {
       g.globalAlpha = come;
 
       if (door) {
-        // The candles inside the pumpkins, and their light on the ground.
+        // The candles inside the pumpkins, and their light on the ground. The one under the hand flares up.
         lamps().forEach((p, i) => {
-          const glow = 0.8 + 0.12 * Math.sin(t * 7.1 + i * 2) + 0.08 * Math.sin(t * 17.3 + i * 5);
+          hot[i] += (touch(hand, p.x, p.y - p.r * 0.5, p.r * 1.25) - hot[i]) * Math.min(1, dt * 7);
+          const glow = 0.8 + hot[i] * 0.9 + 0.12 * Math.sin(t * 7.1 + i * 2) + 0.08 * Math.sin(t * 17.3 + i * 5);
           g.globalCompositeOperation = "lighter";
           g.globalAlpha = come * 0.34 * glow;
-          halo(g, p.x, p.y - p.r * 0.6, p.r * 2.7, FIRE);
+          halo(g, p.x, p.y - p.r * 0.6, p.r * (2.7 + hot[i] * 0.6), FIRE);
           g.globalCompositeOperation = "source-over";
           g.globalAlpha = come;
           const inside = g.createRadialGradient(p.x, p.y - p.r * 0.42, p.r * 0.05, p.x, p.y - p.r * 0.5, p.r * 0.72);
@@ -312,14 +326,15 @@ export function halloween(stage: Stage): Painter {
           inside.addColorStop(0.45, "#ffb63c");
           inside.addColorStop(1, "#e2560f");
           g.fillStyle = inside;
-          g.globalAlpha = come * (0.72 + 0.28 * glow);
+          g.globalAlpha = come * Math.min(1, 0.72 + 0.28 * glow);
           face(g, p.x, p.y, p.r, i);
           g.globalAlpha = come;
         });
-        // A spider comes down on its thread, and goes up when the hand is near.
+        // A spider comes down on its thread, and goes up when it is touched.
         if (!small) {
           const low = h * (0.2 + 0.07 * Math.sin(t * 0.35));
-          spider.away += ((Math.hypot(fear.x - spider.x, fear.y - spider.y) < 150 && fear.power > 0.05 ? 1 : 0) - spider.away) * Math.min(1, dt * (fear.power > 0.05 ? 5 : 0.5));
+          const felt = !!hand && Math.abs(hand.x - spider.x) < 30 && Math.abs(hand.y - spider.y) < 40;
+          spider.away += ((felt ? 1 : 0) - spider.away) * Math.min(1, dt * (felt ? 6 : 0.4));
           spider.y = low * (1 - spider.away * 0.62);
           const x = spider.x + Math.sin(t * 0.8) * 5;
           g.strokeStyle = "rgb(225 210 235 / 0.4)";
@@ -347,18 +362,13 @@ export function halloween(stage: Stage): Painter {
       // The fog crawls in front of everything.
       const y = ground();
       g.globalAlpha = come * 0.3;
-      drift(g, fog, -t * 13 - wind, y - 104 * unit, 1700 * unit, 190 * unit, w);
+      drift(g, fog, -t * 13, y - 104 * unit, 1700 * unit, 190 * unit, w);
       g.globalAlpha = come * 0.24;
-      drift(g, fog, t * 21 - wind * 2 + 700, y - 44 * unit, 1250 * unit, 170 * unit, w);
+      drift(g, fog, t * 21 + 700, y - 44 * unit, 1250 * unit, 170 * unit, w);
       g.globalAlpha = 1;
-    },
-    stir(at, vx, vy) {
-      Object.assign(fear, { x: at.x, y: at.y, power: Math.min(1, fear.power + Math.hypot(vx, vy) / 5000) });
-      wind = between(wind + vx * 0.012, -400, 400);
     },
     press(at) {
       if (at) Object.assign(fear, { ...at, power: 1.6 });
-      else for (const b of bats) b.vy -= 40;
     },
     less() {
       bats.length = Math.ceil(bats.length / 2);

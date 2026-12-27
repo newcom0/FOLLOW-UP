@@ -22,6 +22,11 @@ export interface Stage {
   small: boolean;
   /** Arabic: the reading side is the right. */
   mirror: boolean;
+  /**
+   * Where the mouse (or a finger) is now, or null. A scene lives by itself: it never follows the mouse as a whole, only the
+   * thing right under it may answer.
+   */
+  hand: () => Point | null;
   /** Where the parts of the page with this selector are now. */
   find: (selector: string) => Box[];
   /** A picture by the graphics card under all the rest (./pane.ts); null where the computer cannot. */
@@ -56,6 +61,8 @@ export function ease(v: number, a: number, b: number) {
   return x * x * (3 - 2 * x);
 }
 export const TURN = Math.PI * 2;
+/** How much the hand is on a thing at x, y: 1 in its middle, 0 from `reach` pixels on. */
+export const touch = (hand: Point | null, x: number, y: number, reach: number) => (hand ? ease(reach - Math.hypot(hand.x - x, hand.y - y), 0, reach * 0.7) : 0);
 
 export function disc(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
   g.fillStyle = color;

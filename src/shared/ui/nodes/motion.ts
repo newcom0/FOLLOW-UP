@@ -25,27 +25,23 @@ export const mover = (x: number, y: number, r: number, wait: number): Mover => (
 
 const PULL = 105, DRAG = 11.5, GROW = 240, GROW_DRAG = 17, STEP = 1 / 120;
 
-/** Moves every node by `dt` seconds towards its place, which itself sways a little with the time `t` (`sway` 0: not). */
-export function step(all: Mover[], t: number, dt: number, sway = 1) {
+/** Moves every node by `dt` seconds towards its place, where it stays: only the one under the mouse answers it. */
+export function step(all: Mover[], dt: number) {
   for (let left = Math.min(dt, 0.05); left > 0; left -= STEP) {
     const s = Math.min(STEP, left);
-    all.forEach((m, i) => {
+    for (const m of all) {
       if (m.wait > 0) {
         m.wait -= s;
-        return;
+        continue;
       }
       m.gv += ((m.goal - m.g) * GROW - m.gv * GROW_DRAG) * s;
       m.g += m.gv * s;
-      if (m.held) return;
-      const turn = sway * 0.022 * Math.sin(t * 0.55 + i * 0.9);
-      const long = 1 + sway * 0.018 * Math.sin(t * 0.8 + i * 1.7);
-      const gx = (m.hx * Math.cos(turn) - m.hy * Math.sin(turn)) * long;
-      const gy = (m.hx * Math.sin(turn) + m.hy * Math.cos(turn)) * long;
-      m.vx += ((gx - m.x) * PULL - m.vx * DRAG) * s;
-      m.vy += ((gy - m.y) * PULL - m.vy * DRAG) * s;
+      if (m.held) continue;
+      m.vx += ((m.hx - m.x) * PULL - m.vx * DRAG) * s;
+      m.vy += ((m.hy - m.y) * PULL - m.vy * DRAG) * s;
       m.x += m.vx * s;
       m.y += m.vy * s;
-    });
+    }
   }
 }
 

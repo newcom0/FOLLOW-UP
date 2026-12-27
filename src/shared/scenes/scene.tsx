@@ -92,7 +92,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
           sized();
           return pane;
         };
-        painter = make({ w, h, place, small, mirror: document.documentElement.dir === "rtl", find, pane: under });
+        painter = make({ w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => mouse, find, pane: under });
         painter.measure?.();
         behind.setTransform(dpr, 0, 0, dpr, 0, 0);
         painter.back(behind);
@@ -159,6 +159,9 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
         if (raf) painter.press?.({ x: e.clientX, y: e.clientY });
         wake();
       };
+      const left = (e: PointerEvent) => {
+        if (e.type === "pointerleave" || e.pointerType !== "mouse") mouse = null;
+      };
       const typed = () => {
         if (raf) painter.press?.(null);
         wake();
@@ -184,6 +187,8 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
       window.addEventListener("scroll", scrolled, { passive: true });
       window.addEventListener("pointermove", moved, { passive: true });
       window.addEventListener("pointerdown", pressed, { passive: true });
+      const leaves = [[window, "pointerup"], [window, "pointercancel"], [document.documentElement, "pointerleave"]] as const;
+      for (const [on, what] of leaves) on.addEventListener(what, left as EventListener);
       window.addEventListener("keydown", typed);
       control.current = { play: go };
       go(wanted.current);
@@ -195,6 +200,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
         window.removeEventListener("scroll", scrolled);
         window.removeEventListener("pointermove", moved);
         window.removeEventListener("pointerdown", pressed);
+        for (const [on, what] of leaves) on.removeEventListener(what, left as EventListener);
         window.removeEventListener("keydown", typed);
       };
     };

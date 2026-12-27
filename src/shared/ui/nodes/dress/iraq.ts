@@ -1,7 +1,9 @@
 // The national day of Iraq: a silk ribbon ties the circles and moves in the wind, in the colours of the flag and in their
 // order: red, white with green in its middle, black. The
-// open one stands on a star of eight points, and round the home hang pennants on a cord.
+// open one stands on a star of eight points; the main one, at home, is the flag itself (./flag.ts), and round it hang
+// pennants on a cord.
 import { arcs, drawn, span, TURN, type Dress, type G } from "./base";
+import { flag } from "./flag";
 
 const RED = "#ce1126", WHITE = "#ffffff", BLACK = "#0a0b0e", GREEN = "#0b8a4a", GOLD = "#e3b457";
 /** Across the ribbon, and how wide each is. */
@@ -57,7 +59,7 @@ export const dress: Dress = {
     for (const [across, color, wide] of STRANDS) strand(across, color, wide);
     g.globalAlpha = 1;
   },
-  knot(g, k, _from, t) {
+  knot(g, k, from, t) {
     if (k.role !== "hub" && k.role !== "past") return;
     const turn = t * 0.05;
     g.globalAlpha = k.role === "hub" ? 1 : 0.6;
@@ -72,6 +74,7 @@ export const dress: Dress = {
     g.lineWidth = 1;
     g.stroke();
     g.globalAlpha = 1;
+    if (k.role === "hub" && !from) flag(g, k.x, k.y, k.r, t);
   },
   ring(g, r, part, t) {
     g.strokeStyle = GOLD;

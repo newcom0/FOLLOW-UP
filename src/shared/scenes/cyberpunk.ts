@@ -1,16 +1,18 @@
 // Cyberpunk: a city that never sleeps, in the rain. Towers stand behind each other in a lit haze, signs burn and flicker,
 // flying cars keep to their lanes, and the wet street gives all of it back. The graphics card draws it (SHADER); the
-// signs are written here. The mouse moves the point of view, and a press breaks the picture for a moment.
+// signs are written here. The city stands still for the mouse: only the sign under it shines, and a press on
+// that sign breaks its picture for a moment.
 import { grain, type Pane } from "./pane";
-import { between, ease, rnd, type Box, type Painter, type Stage } from "./stage";
+import { between, ease, rnd, type Box, type Painter, type Point, type Stage } from "./stage";
 
 const YELLOW = "#fcee0a", CYAN = "#19e3ff", PINK = "#ff2a86", MINT = "#3dffb0";
 
 const SHADER = `
 uniform sampler2D uSigns, uGrain;
 uniform vec4 uWords;
-uniform vec2 uLook;
-uniform float uFloor, uCome, uBreak, uPlace, uRain;
+/** The sign under the hand: its middle and half its size, as p is. How brightly it shines, and how broken it is. */
+uniform vec4 uSign;
+uniform float uFloor, uCome, uShine, uBreak, uPlace, uRain;
 const vec3 CYAN = vec3(0.02, 0.72, 1.0);
 const vec3 PINK = vec3(1.0, 0.03, 0.36);
 const vec3 GOLD = vec3(1.0, 0.62, 0.14);
@@ -33,7 +35,7 @@ vec3 city(vec2 p, float side) {
   for (int i = 0; i < 6; i++) {
     float z = float(i) / 5.0;
     float size = mix(0.6, 1.9, z * z);
-    vec2 v = vec2(p.x + uLook.x * 0.045 * size + float(i) * 7.31, p.y + uLook.y * 0.012 * size) / size;
+    vec2 v = vec2(p.x + float(i) * 7.31, p.y) / size;
     float wide = 0.062;
     float cell = floor(v.x / wide);
     float fx = fract(v.x / wide);
@@ -85,7 +87,7 @@ vec3 city(vec2 p, float side) {
     // The lanes of the flying cars run between the rows of towers.
     if (i == 1 || i == 3 || i == 4) {
       float way = i == 3 ? -1.0 : 1.0;
-      float lane = 0.30 + 0.13 * float(i == 1 ? 0 : i == 3 ? 1 : 2) + uLook.y * 0.012;
+      float lane = 0.30 + 0.13 * float(i == 1 ? 0 : i == 3 ? 1 : 2);
       float run = p.x * way - uTime * (0.035 + 0.022 * float(i)) + float(i) * 3.0;
       float n = floor(run / 0.21);
       float car = hash(vec2(n, float(i)));
@@ -100,14 +102,17 @@ vec3 city(vec2 p, float side) {
   }
   return c;
 }
+/** How far p is from the sign under the hand. */
+float off(vec2 p) { return length(max(abs(p - uSign.xy) - uSign.zw, 0.0)); }
 vec4 signs(vec2 p, float side) {
-  vec2 uv = vec2((p.x + uLook.x * 0.07) / (side * 2.0) + 0.5, 1.0 - (p.y + uLook.y * 0.02) / uFloor);
+  vec2 uv = vec2(p.x / (side * 2.0) + 0.5, 1.0 - p.y / uFloor);
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
   vec4 s = texture(uSigns, uv);
   // One sign at a time goes off for a moment (they hang in three rows on each side).
   float which = uv.x > 0.5 ? (uv.y < 0.47 ? 0.0 : uv.y < 0.67 ? 1.0 : 2.0) : uv.y > 0.65 ? 3.0 : uv.x < 0.125 ? 4.0 : 5.0;
   float dead = step(0.86, hash(vec2(which, floor(uTime * 0.6)))) * step(0.5, hash(vec2(floor(uTime * 17.0), which)));
-  return vec4(pow(s.rgb, vec3(2.0)) * s.a * s.a * 2.0 * (1.0 - 0.75 * dead), smoothstep(0.9, 1.0, s.a));
+  float felt = uShine * smoothstep(0.07, 0.01, off(p));
+  return vec4(pow(s.rgb, vec3(2.0)) * s.a * s.a * 2.0 * (1.0 - 0.75 * dead * (1.0 - felt)) * (1.0 + felt * (0.6 + 0.2 * sin(uTime * 31.0))), smoothstep(0.9, 1.0, s.a));
 }
 vec3 seen(vec2 p, float side) {
   vec4 s = signs(p, side);
@@ -117,9 +122,9 @@ void main() {
   vec2 px = at;
   float side = uSize.x / uSize.y * 0.5;
   vec2 p = vec2((px.x - uSize.x * 0.5) / uSize.y, uFloor - px.y / uSize.y);
-  // The picture breaks into strips.
+  // The sign breaks into strips.
   float strip = hash(vec2(floor(p.y * 34.0), floor(uTime * 16.0)));
-  float torn = uBreak * step(0.62, strip) * (strip - 0.8) * 0.5;
+  float torn = uBreak * step(0.62, strip) * (strip - 0.8) * 0.5 * smoothstep(0.09, 0.02, off(p));
   p.x += torn;
   vec3 c;
   if (p.y > 0.0) {
@@ -147,7 +152,7 @@ void main() {
   // The rain, in three depths.
   for (int k = 0; k < 3; k++) {
     float fk = float(k);
-    vec2 r = vec2(px.x + px.y * 0.10 * (1.0 + uLook.x * 0.6), px.y) / uSize.y * vec2(330.0 - fk * 90.0, 8.0 - fk * 2.0);
+    vec2 r = vec2(px.x + px.y * 0.10, px.y) / uSize.y * vec2(330.0 - fk * 90.0, 8.0 - fk * 2.0);
     r.y -= uTime * (11.0 + fk * 2.6) + hash(vec2(floor(r.x), fk)) * 40.0;
     float h = hash(floor(r) + fk * 17.0);
     vec2 f = fract(r);
@@ -181,14 +186,19 @@ export function cyberpunk(stage: Stage): Painter {
   const unit = between(h / 945, 0.62, 1.25);
   let middle: Box | null = null;
   let pane: Pane | null = null;
-  const look = { x: 0, y: 0, tx: 0, ty: 0 };
-  let broken = 0, rain = 1;
+  /** Where the signs hang now: the middle of each and half its size, in pixels. */
+  let hung: Box[] = [];
+  /** The sign under the hand, or the last one that was. */
+  let sign: Box = { x: 0, y: 0, w: 0, h: 0 };
+  let shine = 0, broken = 0, rain = 1;
+  const under = (at: Point | null) => (at ? hung.find((b) => Math.abs(at.x - b.x) < b.w && Math.abs(at.y - b.y) < b.h) : undefined);
   /** Where the street begins, as a share of the screen's height. */
   const street = () => (door ? (small ? 0.86 : between(((middle ? middle.y + middle.h : h * 0.78) + 22 * unit) / h, 0.76, 0.93)) : 0.9);
 
   const write = (high: number) => {
     const c = Object.assign(document.createElement("canvas"), { width: w, height: Math.round(high) });
     const g = c.getContext("2d");
+    hung = [];
     // None on a phone, and none behind the names of the dashboard's menu.
     if (!g || small || (!door && stage.find(".nb-menu").length)) return c;
     g.textAlign = "center";
@@ -206,6 +216,7 @@ export function cyberpunk(stage: Stage): Painter {
       const letters = s.up ? [...s.words] : [s.words];
       const wide = Math.max(...letters.map((l) => g.measureText(l).width));
       const tall = letters.length * size * 1.02;
+      hung.push({ x, y, w: wide / 2 + size * 0.34, h: tall / 2 + size * 0.22 });
       if (s.frame) {
         g.fillStyle = "rgb(6 5 14 / 0.94)";
         g.fillRect(-wide / 2 - size * 0.34, -tall / 2 - size * 0.22, wide + size * 0.68, tall + size * 0.44);
@@ -286,20 +297,20 @@ export function cyberpunk(stage: Stage): Painter {
       if (was && middle && !small && (Math.abs(was.y - middle.y) > 1 || Math.abs(was.h - middle.h) > 1)) hang();
     },
     front(_g, t, dt) {
-      look.x += (look.tx - look.x) * Math.min(1, dt * 2.2);
-      look.y += (look.ty - look.y) * Math.min(1, dt * 2.2);
+      const now = under(stage.hand());
+      if (now) sign = now;
+      shine += ((now ? 1 : 0) - shine) * Math.min(1, dt * 7);
       broken = Math.max(0, broken - dt * 2.6);
       const m = door && middle ? middle : null;
       // Behind the pages the darkest part is the middle of the screen.
       const words = m ? [m.x + (small ? 0 : 30), m.y, m.x + m.w - (small ? 0 : 30), m.y + m.h - 10] : [w * 0.22, h * 0.12, w * 0.78, h * 0.86];
-      pane?.draw({ uTime: t % 900, uFloor: street(), uLook: [look.x + Math.sin(t * 0.11) * 0.35, look.y], uCome: ease(t, 0, 1), uBreak: broken, uPlace: door ? 1 : 0.6, uRain: door ? rain : rain * 0.7, uWords: words });
-    },
-    stir(at) {
-      look.tx = (at.x / w - 0.5) * 2;
-      look.ty = (at.y / h - 0.5) * 2;
+      pane?.draw({ uTime: t % 900, uFloor: street(), uSign: [(sign.x - w / 2) / h, street() - sign.y / h, sign.w / h, sign.h / h], uShine: shine, uCome: ease(t, 0, 1), uBreak: broken, uPlace: door ? 1 : 0.6, uRain: door ? rain : rain * 0.7, uWords: words });
     },
     press(at) {
-      if (at && door) broken = 1;
+      const now = under(at);
+      if (!now) return;
+      sign = now;
+      broken = 1;
     },
     less() {
       rain = 0.5;

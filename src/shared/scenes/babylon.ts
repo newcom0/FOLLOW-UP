@@ -1,6 +1,7 @@
 // Babylon: the wall of the Ishtar Gate as it stands in a museum, lit from below. The bricks are glazed blue, and the lions,
 // the rosettes and the frame of the arch stand out of them: the graphics card works out how the light falls on each
-// (SHADER), and the mouse carries a lamp along the wall. Through the arch are the stars its astronomers wrote down.
+// (SHADER), and the mouse carries a small lamp for the bricks under it. Through the arch are the stars its astronomers
+// wrote down.
 import { grain, soften, type Pane } from "./pane";
 import { between, disc, ease, rnd, TURN, type Box, type Painter, type Stage } from "./stage";
 
@@ -9,8 +10,8 @@ const CREAM = "#eadfbe", OCHRE = "#c4872a", TEAL = "#2b8579", GOLD = "#d9a94f";
 /** uColor: the glaze of what stands out (its alpha: how much of it). uForm: how high it stands, and where the arch is open. */
 const SHADER = `
 uniform sampler2D uColor, uForm, uGrain;
-uniform vec3 uLamps[3];
-uniform float uTall, uHand, uDim, uCome;
+uniform vec3 uLamps[4];
+uniform float uTall, uRoam, uHand, uDim, uCome;
 void main() {
   vec2 p = at;
   vec2 uv = p / uSize;
@@ -53,15 +54,17 @@ void main() {
   float shine = brick * (1.0 - worn * 0.85);
 
   vec3 light = base * vec3(0.24, 0.30, 0.46) * (0.55 + 0.45 * n.z) * uDim;
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 4; i++) {
+    // The last one is the lamp in the hand: it reaches only the bricks round it.
+    if (i == 3 && uHand < 0.01) break;
     vec3 lamp = uLamps[i];
-    float power = i == 2 ? uHand : (0.94 + 0.06 * sin(uTime * (1.3 + float(i)) + float(i) * 2.0));
+    float power = i == 3 ? uHand * smoothstep(uTall * 5.5, uTall, length(lamp.xy - p)) : i == 2 ? uRoam : (0.94 + 0.06 * sin(uTime * (1.3 + float(i)) + float(i) * 2.0));
     vec3 to = vec3(lamp.xy - p, lamp.z);
     float d = length(to);
     to /= d;
-    float reach = i == 2 ? 230.0 : uSize.y * 0.5;
+    float reach = i == 3 ? 120.0 : i == 2 ? 230.0 : uSize.y * 0.5;
     float fall = power / (1.0 + (d * d) / (reach * reach) * 2.6);
-    vec3 warm = i == 2 ? vec3(1.0, 0.90, 0.74) * 2.1 : vec3(1.0, 0.76, 0.46) * 4.6;
+    vec3 warm = i > 1 ? vec3(1.0, 0.90, 0.74) * 2.1 : vec3(1.0, 0.76, 0.46) * 4.6;
     float into = max(dot(n, to), 0.0);
     vec3 half_ = normalize(to + vec3(0.0, 0.0, 1.0));
     float gleam = pow(max(dot(n, half_), 0.0), 46.0) * 0.55 * shine;
@@ -198,7 +201,7 @@ export function babylon(stage: Stage): Painter {
   const tall = Math.round((small ? 22 : 31) * unit);
   let middle: Box = { x: w * 0.27, y: h * 0.26, w: w * 0.46, h: h * 0.5 };
   let pane: Pane | null = null;
-  const hand = { x: w * 0.5, y: h * 0.3, on: 0, want: 0 };
+  const hand = { x: w * 0.5, y: h * 0.3, on: 0 };
   const sparks = Array.from({ length: small ? 14 : 34 }, (_, i) => i);
   let few = false;
 
@@ -372,18 +375,21 @@ export function babylon(stage: Stage): Painter {
     },
     front(g, t, dt) {
       const come = ease(t, 0, 1.1);
-      hand.on += (hand.want - hand.on) * Math.min(1, dt * 3);
+      const at = stage.hand();
+      if (at) Object.assign(hand, { x: at.x, y: at.y });
+      hand.on += ((at ? 1 : 0) - hand.on) * Math.min(1, dt * 4);
       const o = arch();
       const out = door && !small ? o.half + o.wide + (o.x - o.half - o.wide) * 0.5 : w * 0.34;
-      // With nobody there the lamp goes along the wall by itself.
-      const lamp = hand.on > 0.02 ? hand : { x: w * (0.5 + 0.44 * Math.sin(t * 0.17)), y: h * (0.4 + 0.2 * Math.sin(t * 0.11)) };
+      // A lamp goes along the wall by itself.
+      const lamp = { x: w * (0.5 + 0.44 * Math.sin(t * 0.17)), y: h * (0.4 + 0.2 * Math.sin(t * 0.11)) };
       pane?.draw({
         uTime: t % 600,
         uTall: tall,
         uCome: come,
         uDim: door ? 1 : 0.5,
-        uHand: door ? 0.35 + hand.on * 0.65 : 0.5 + hand.on * 0.9,
-        "uLamps[0]": [w / 2 - out, h + 50 * unit, 105 * unit, w / 2 + out, h + 50 * unit, 105 * unit, lamp.x, lamp.y, 78],
+        uRoam: door ? 0.35 : 0.5,
+        uHand: hand.on * 1.5,
+        "uLamps[0]": [w / 2 - out, h + 50 * unit, 105 * unit, w / 2 + out, h + 50 * unit, 105 * unit, lamp.x, lamp.y, 78, hand.x, hand.y, 60],
       });
       if (!door) return;
       g.save();
@@ -428,9 +434,6 @@ export function babylon(stage: Stage): Painter {
         disc(g, x, h - u * h * 0.75, 0.6 + rnd(i, 8) * 0.9, "#ffd9a0");
       }
       g.globalAlpha = 1;
-    },
-    stir(at) {
-      Object.assign(hand, { x: at.x, y: at.y, want: 1 });
     },
     less() {
       few = true;

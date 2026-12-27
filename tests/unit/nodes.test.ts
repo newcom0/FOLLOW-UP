@@ -140,23 +140,30 @@ describe("the camera", () => {
 
 describe("how the nodes move", () => {
   const run = (all: ReturnType<typeof mover>[], from: number, seconds: number) => {
-    for (let t = from; t < from + seconds; t += 1 / 60) step(all, t, 1 / 60);
+    for (let t = from; t < from + seconds; t += 1 / 60) step(all, 1 / 60);
   };
   it("shoot out of the hub, go a little too far, and stay near their places", () => {
     const m = mover(200, 0, 30, 0.1);
     let far = 0;
     for (let t = 0; t < 2.5; t += 1 / 60) {
-      step([m], t, 1 / 60);
+      step([m], 1 / 60);
       far = Math.max(far, m.x);
     }
     expect(far).toBeGreaterThan(205);
     expect(Math.hypot(m.x - 200, m.y)).toBeLessThan(12);
   });
+  it("then stand still: nothing moves them but a hand on them", () => {
+    const all = [mover(200, 0, 30, 0), mover(-120, 90, 26, 0.05)];
+    run(all, 0, 4);
+    const was = all.map((m) => [m.x, m.y]);
+    run(all, 4, 3);
+    all.forEach((m, i) => expect(Math.hypot(m.x - was[i][0], m.y - was[i][1])).toBeLessThan(0.05));
+  });
   it("one pulled away springs back", () => {
     const m = mover(200, 0, 30, 0);
     rest([m]);
     Object.assign(m, { held: true, x: 420, y: 180 });
-    step([m], 0, 0.05);
+    step([m], 0.05);
     expect([m.x, m.y]).toEqual([420, 180]);
     m.held = false;
     run([m], 0, 3);

@@ -465,7 +465,7 @@ test("a request goes to the CEO from its window on the map, and the CEO's commen
 
 // The speed of the map (TSK-1219): it wrote every circle's place and size in every picture, also behind a window that
 // someone was reading, and asked where the window stands in between: 33 pictures a second on a weak laptop.
-test("while a window is read and scrolled the map does no work, and it moves again under the mouse", async ({ page, isMobile }) => {
+test("while a window is read and scrolled the map does no work, and a mouse beside it moves no circle", async ({ page, isMobile }) => {
   await signIn(page, /أحمد كريم/);
   await page.goto("/tasks/1");
   const body = page.locator(".nd-win .nd-win-body");
@@ -498,5 +498,26 @@ test("while a window is read and scrolled the map does no work, and it moves aga
   const free = win.x > page.viewportSize()!.width / 2 ? 40 : page.viewportSize()!.width - 60;
   await page.mouse.move(free, 400);
   await page.mouse.move(free + 20, 420, { steps: 5 });
-  await expect.poll(async () => (await seen()).writes).toBeGreaterThan(10);
+  await page.waitForTimeout(700);
+  expect((await seen()).writes).toBe(0);
+});
+
+test("the circles stay in their places while the mouse moves over the page; the one under it grows", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no mouse");
+  await signIn(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  await arrived(page);
+  await page.waitForTimeout(1800);
+  const places = () => page.evaluate(() => [...document.querySelectorAll(".nd-map .nd-disc")].map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; }));
+  const was = await places();
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.move(12 + i * 3, 260 + (i % 4) * 40);
+    await page.waitForTimeout(60);
+    expect(await places()).toEqual(was);
+  }
+  const leaf = page.locator('.nd-node[data-role="leaf"] .nd-disc').first();
+  const box = (await leaf.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2 - 3, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+  await expect.poll(async () => (await leaf.boundingBox())!.width).toBeGreaterThan(box.width * 1.1);
 });
