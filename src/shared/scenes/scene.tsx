@@ -7,7 +7,7 @@ import type { Box, MakePainter, Painter, Point, Stage } from "./stage";
 
 /** Each world's scene, downloaded only by the people who wear it. */
 const SCENES: Record<World, () => Promise<MakePainter>> = {
-  babylon: () => import("./babylon").then((m) => m.babylon),
+  babylon: () => import("./babylon").then((m) => m.ready().then(() => m.babylon)),
   christmas: () => import("./christmas").then((m) => m.christmas),
   halloween: () => import("./halloween").then((m) => m.halloween),
   iraq: () => import("./iraq").then((m) => m.iraq),

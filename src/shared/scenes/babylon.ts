@@ -81,110 +81,16 @@ void main() {
   color = vec4(pow(light, vec3(1.0 / 2.2)) * uCome + (hash(p + fract(uTime)) - 0.5) / 160.0, 1.0);
 }`;
 
-type Ink = (part: "body" | "mane" | "line" | "low") => string;
-
-/** The striding lion of the processional way, facing right: its feet at (0, 0), 150 units long. */
-function lion(g: CanvasRenderingContext2D, ink: Ink) {
-  g.lineCap = g.lineJoin = "round";
-  const limb = (points: [number, number, number][], color: string) => {
-    g.strokeStyle = color;
-    points.slice(1).forEach(([x, y, r], i) => {
-      const [px, py, pr] = points[i];
-      const n = 7;
-      for (let k = 0; k < n; k++) {
-        g.lineWidth = pr + ((r - pr) * (k + 0.5)) / n;
-        g.beginPath();
-        g.moveTo(px + ((x - px) * k) / n, py + ((y - py) * k) / n);
-        g.lineTo(px + ((x - px) * (k + 1)) / n, py + ((y - py) * (k + 1)) / n);
-        g.stroke();
-      }
-    });
-  };
-  const paw = (x: number, color: string) => {
-    g.fillStyle = color;
-    g.beginPath();
-    g.ellipse(x + 4, -3.6, 9.5, 4, 0, 0, TURN);
-    g.fill();
-  };
-  // The far legs, lower in the wall.
-  limb([[-34, -38, 21], [-22, -23, 11], [-27, -10, 8], [-24, -5, 7]], ink("low"));
-  paw(-23, ink("low"));
-  limb([[34, -40, 17], [24, -22, 10], [18, -6, 7]], ink("low"));
-  paw(19, ink("low"));
-  // The tail.
-  limb([[-56, -56, 7], [-70, -54, 6], [-78, -42, 5], [-80, -27, 5], [-86, -17, 5]], ink("body"));
-  g.fillStyle = ink("mane");
-  g.beginPath();
-  g.ellipse(-90, -12, 9, 5.2, -0.7, 0, TURN);
-  g.fill();
-  // The body: a deep chest and a lean waist.
-  g.fillStyle = ink("body");
-  g.beginPath();
-  g.moveTo(-60, -52);
-  g.bezierCurveTo(-54, -67, -34, -65, -14, -61);
-  g.bezierCurveTo(6, -58, 24, -66, 42, -68);
-  g.bezierCurveTo(60, -58, 58, -36, 44, -26);
-  g.bezierCurveTo(26, -20, 6, -28, -14, -33);
-  g.bezierCurveTo(-28, -36, -40, -26, -52, -30);
-  g.bezierCurveTo(-62, -34, -64, -44, -60, -52);
-  g.fill();
-  // The near legs.
-  limb([[-48, -44, 27], [-46, -27, 14], [-58, -15, 9], [-54, -5, 8]], ink("body"));
-  paw(-52, ink("body"));
-  limb([[42, -42, 22], [48, -23, 12], [55, -6, 8]], ink("body"));
-  paw(56, ink("body"));
-  // The mane, lock by lock.
-  g.fillStyle = ink("mane");
-  g.beginPath();
-  g.moveTo(26, -70);
-  g.bezierCurveTo(32, -92, 58, -98, 68, -86);
-  g.bezierCurveTo(74, -74, 70, -58, 62, -44);
-  g.bezierCurveTo(54, -30, 42, -24, 36, -30);
-  g.bezierCurveTo(26, -42, 22, -56, 26, -70);
-  g.fill();
-  g.strokeStyle = ink("line");
-  g.lineWidth = 1.7;
-  g.beginPath();
-  for (let i = 0; i < 6; i++)
-    for (let k = 0; k < 4; k++) {
-      const x = 30 + k * 8.5 + i * 0.9, y = -80 + i * 9 + k * 1.4;
-      if (y > -34 + k * 2 || (i === 0 && k === 0)) continue;
-      g.moveTo(x, y);
-      g.quadraticCurveTo(x + 1, y + 7, x + 7, y + 7.5);
-    }
-  // The shoulder, the ribs and the thigh.
-  g.moveTo(26, -50);
-  g.bezierCurveTo(20, -42, 24, -32, 34, -28);
-  for (let i = 0; i < 4; i++) {
-    g.moveTo(14 - i * 8, -52 + i * 0.6);
-    g.quadraticCurveTo(9 - i * 8, -44, 12 - i * 8, -36 - i * 0.4);
-  }
-  g.moveTo(-36, -56);
-  g.bezierCurveTo(-26, -48, -30, -36, -40, -30);
-  g.stroke();
-  // The head, roaring.
-  g.fillStyle = ink("body");
-  g.beginPath();
-  g.moveTo(58, -90);
-  g.bezierCurveTo(68, -97, 80, -93, 90, -86);
-  g.bezierCurveTo(95, -83, 95, -78, 92, -76);
-  g.lineTo(78, -74);
-  g.lineTo(87, -65);
-  g.bezierCurveTo(84, -59, 72, -58, 64, -64);
-  g.bezierCurveTo(56, -72, 54, -82, 58, -90);
-  g.fill();
-  g.beginPath();
-  g.ellipse(58, -93, 6.4, 5, -0.5, 0, TURN);
-  g.fill();
-  g.beginPath();
-  g.moveTo(79, -86);
-  g.quadraticCurveTo(75, -89, 71, -86);
-  g.moveTo(88, -84);
-  g.quadraticCurveTo(82, -80, 76, -80);
-  g.moveTo(70, -76);
-  g.quadraticCurveTo(66, -72, 68, -66);
-  g.stroke();
-  disc(g, 75, -85, 1.6, ink("line"));
+/**
+ * The striding lion of the processional way, from a photo of a real one (scripts/art/babylon-lion.mjs): three pictures one
+ * under the other, facing left: with a white coat, with a yellow coat, and how high each point of it stands.
+ */
+let lion: HTMLImageElement | null = null;
+/** The scene begins when its lion is here, or without it when it cannot be had. */
+export async function ready() {
+  const picture = new Image();
+  picture.src = "/art/babylon-lion.webp";
+  await picture.decode().then(() => (lion = picture), () => {});
 }
 
 /** Its signs: the stars as Babylon drew them, each a chain of points in a square of one. */
@@ -256,26 +162,29 @@ export function babylon(stage: Stage): Painter {
       const r = high * 0.3, n = Math.round(w / (r * 3.1));
       for (let i = 0; i <= n; i++) rosette(g, (i / n) * w, y + high / 2, r, pick(CREAM, 200), pick(OCHRE, 255));
     };
-    const animal = (x: number, y: number, s: number, way: number, other: boolean) => {
+    /** A lion `wide` pixels long with its feet at y, going right (`way` 1) or left (-1). */
+    const animal = (x: number, y: number, wide: number, way: number, other: boolean) => {
+      if (!lion) return;
+      const part = lion.naturalHeight / 3, high = (wide * part) / lion.naturalWidth;
       g.save();
       g.translate(x, y);
-      g.scale(s * way, s);
-      const [body, mane] = other ? [OCHRE, TEAL] : [CREAM, OCHRE];
-      lion(g, (part) => (part === "body" ? pick(body, 205) : part === "mane" ? pick(mane, 245) : part === "low" ? pick(body, 140) : pick("#6d5326", 120)));
+      g.scale(-way, 1);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(lion, 0, part * (height ? 2 : other ? 1 : 0), lion.naturalWidth, part, -wide / 2, -high, wide, high);
       g.restore();
     };
     if (!door) {
       // Behind the pages the wall is quiet: one band at the top of the screen's foot, and lions in the wall's own blue.
-      if (!small) for (let i = 0, gap = 330 * unit; i * gap < w + gap; i++) animal(i * gap + 60 * unit, h - 34 * unit, 1.32 * unit, stage.mirror ? -1 : 1, i % 2 === 1);
+      if (!small) for (let i = 0, gap = 330 * unit; i * gap < w + gap; i++) animal(i * gap + 60 * unit, Math.floor((h - 30 * unit) / tall) * tall, 262 * unit, stage.mirror ? -1 : 1, i % 2 === 1);
       return;
     }
     const o = arch();
     if (!small) {
       const side = o.x - o.half - o.wide;
-      const s = Math.min(1.75 * unit, side / 232);
+      const long = Math.min(430 * unit, side * 0.86);
       if (side > 210 * unit)
         for (const way of [1, -1])
-          for (const [i, y] of (h > 760 ? [0.43, 0.74] : [0.68]).entries()) animal(o.x - way * (o.half + o.wide + side * 0.5), h * y, s, way, i === 1);
+          for (const [i, y] of (h > 760 ? [0.44, 0.76] : [0.7]).entries()) animal(o.x - way * (o.half + o.wide + side * 0.5), Math.round((h * y) / tall) * tall, long, way, i === 1);
       band(o.foot, 46 * unit);
     }
     // The frame of the arch: a round bar, rosettes, a round bar.
@@ -334,7 +243,7 @@ export function babylon(stage: Stage): Painter {
     }
     const open = door ? half.g.getImageData(0, 0, fw, fh).data : null;
     for (let i = 0; i < sharp.length; i++) {
-      field[i * 2] = door ? sharp[i] * 0.3 + round[i] * 0.7 : sharp[i] * 0.62 + round[i] * 0.2;
+      field[i * 2] = door ? sharp[i] * 0.45 + round[i] * 0.55 : sharp[i] * 0.62 + round[i] * 0.2;
       field[i * 2 + 1] = open ? open[i * 4] / 255 : 0;
     }
     pane.picture("uForm", { w: fw, h: fh, parts: 2, data: field });
