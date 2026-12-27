@@ -9,7 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { DARK_LOOKS, LOOK_KEY, STILL_KEY, WORLDS } from "./boot";
 
-export type World = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk";
+export type World = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk" | "galaxy";
 export type Look = "ink" | "night" | "navy" | "wine" | "forest" | "onyx" | "aurora" | World;
 
 export interface LookInfo {
@@ -23,6 +23,8 @@ export interface LookInfo {
   special?: true;
   /** For a day of the year (Yasser, 27 December 2026: "put it in a place called special event"). For everyone. */
   event?: true;
+  /** Out there: the galaxy (Yasser, 27 December 2026: "a new theme and a new category of themes"). For everyone. */
+  space?: true;
 }
 
 export const LOOKS: LookInfo[] = [
@@ -32,6 +34,7 @@ export const LOOKS: LookInfo[] = [
   { key: "wine", ar: "نبيذي", en: "Wine", paper: "#f8f4f5", ink: "#571527" },
   { key: "forest", ar: "أخضر غابي", en: "Forest", paper: "#f3f6f4", ink: "#143c2b" },
   { key: "babylon", ar: "بابل", en: "Babylon", paper: "#071633", ink: "#d9a94f" },
+  { key: "galaxy", ar: "المجرّة", en: "Galaxy", paper: "#070817", ink: "#a98bf0", space: true },
   { key: "christmas", ar: "عيد الميلاد", en: "Christmas", paper: "#0f2e35", ink: "#c4253b", event: true },
   { key: "halloween", ar: "هالووين", en: "Halloween", paper: "#150d1f", ink: "#f0831e", event: true },
   { key: "iraq", ar: "اليوم الوطني العراقي", en: "Iraqi National Day", paper: "#0c1a1c", ink: "#ce1126", event: true },

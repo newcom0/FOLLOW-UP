@@ -141,7 +141,7 @@ test("people who were already here get no welcome card", async ({ page }) => {
 });
 
 // Yasser, 27 December 2026: "when those celebrations show up the background and the theme are gone, it's only white or black".
-for (const look of ["christmas", "cyberpunk", "iraq"]) {
+for (const look of ["christmas", "cyberpunk", "iraq", "galaxy"]) {
   test(`the ${look} theme stays in sight behind a celebration, and its card is a window of the theme`, async ({ page }) => {
     await page.addInitScript((l) => {
       localStorage.removeItem("p3.celebrations");

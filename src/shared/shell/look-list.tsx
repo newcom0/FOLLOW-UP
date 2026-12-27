@@ -7,7 +7,8 @@ import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
-  { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event },
+  { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event && !l.space },
+  { key: "space", ar: "الفضاء", en: "Space", of: (l: LookInfo) => !!l.space },
   { key: "event", ar: "مناسبات خاصة", en: "Special events", of: (l: LookInfo) => !!l.event },
   { key: "special", ar: "للأعضاء المميّزين", en: "For special members", of: (l: LookInfo) => !!l.special },
 ] as const;

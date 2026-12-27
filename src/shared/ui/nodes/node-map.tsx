@@ -157,6 +157,9 @@ export function NodeMap({
   const els = useRef(new Map<string, HTMLLIElement>());
   const engine = useRef<MapEngine | null>(null);
   const [away, setAway] = useState(false);
+  // In the galaxy the circles are planets on a journey: the path of the one we stand before.
+  const [stop, setStop] = useState<string | null>(null);
+  const free = stop !== null;
   const [pages, setPages] = useState<Record<string, number>>({});
   const wide = useMedia(WIDE);
   const beside = useMedia(BESIDE);
@@ -193,11 +196,11 @@ export function NodeMap({
       const role: Role = i === last ? "hub" : "past";
       // The open node keeps its place among the others beside it, and its colour.
       const at = all.findIndex((t) => t.path === s.path);
-      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", tone: at >= 0 ? all[at].tone : i ? 0 : undefined, second: !!s.level.node.second };
+      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", done: s.level.node.look === "done", tone: at >= 0 ? all[at].tone : i ? 0 : undefined, second: !!s.level.node.second };
       if (at >= 0) all[at] = own;
       else all.push(own);
-      s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", second: !!n.second, ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
-      if (i && i === last) for (const n of s.nodes) n.kids?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: 0.2, arm: x.look === "done" ? "soft" : "ink", kid: true }));
+      s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
+      if (i && i === last) for (const n of s.nodes) n.kids?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: 0.2, arm: x.look === "done" ? "soft" : "ink", done: x.look === "done", kid: true }));
       // Alone at home: the second main circle has its own round it already.
       if (!last && two) for (const n of s.nodes) n.second?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: x.weight ?? 0.5, arm: "ink" }));
     });
@@ -229,7 +232,7 @@ export function NodeMap({
 
   useLayoutEffect(() => {
     if (!box.current || !world.current || !canvas.current) return;
-    const made = new MapEngine(box.current, world.current, canvas.current, (p) => els.current.get(p), setAway, (path, back) => (nodesAt.current.get(path)?.finish ?? ((no: () => void) => no()))(back));
+    const made = new MapEngine(box.current, world.current, canvas.current, (p) => els.current.get(p), setAway, (path, back) => (nodesAt.current.get(path)?.finish ?? ((no: () => void) => no()))(back), setStop);
     engine.current = made;
     onEngine?.(made);
     return () => {
@@ -262,8 +265,12 @@ export function NodeMap({
     return () => el.removeEventListener("keydown", onKey);
   }, []);
 
+  // The small ones that go round another circle, not round the open one.
+  const kids = useMemo(() => new Set(twigs.filter((t) => t.role === "leaf" && t.parent !== steps[last]?.path).map((t) => t.path)), [twigs, steps, last]);
   const grow = (path: string, on: boolean) => {
     engine.current?.grow(path, on);
+    // There what it is about stands beside it already.
+    if (free && !kids.has(path)) return;
     if (!on) point(null, 90);
     else if (tip !== path) point(path, tip ? 60 : 180);
   };
@@ -305,6 +312,8 @@ export function NodeMap({
         root={depth === 0}
         // Only the open node, what it holds and the way back are stops of the Tab key.
         reach={role === "hub" || role === "leaf" || (role === "past" && depth === last - 1)}
+        free={free && !kids.has(path)}
+        onReach={() => engine.current?.go(path)}
         onGrow={(on) => grow(path, on)}
         said={tip === path ? tipId : undefined}
         onPress={() => {
@@ -369,6 +378,7 @@ export function NodeMap({
           <ul>{steps.length > 0 && branch(0)}</ul>
         </div>
       </nav>
+      {free && panel !== "page" && <Way stops={twigs.filter((t) => t.role === "hub" || (t.role === "leaf" && !t.kid && t.parent === steps[last].path)).map((t) => ({ path: t.path, name: (t.role === "hub" ? steps[last].level.node : steps[last].nodes.find((n) => `${steps[last].path}/${n.key}` === t.path))?.label ?? "" }))} at={stop} onGo={(path) => engine.current?.go(path)} />}
       {away && (
         <button type="button" onClick={() => engine.current?.centre()} className="nd-centre">
           {tr("أعدها إلى الوسط", "Back to the middle")}
@@ -380,7 +390,66 @@ export function NodeMap({
   );
 }
 
-function Circle({ node, role, second, root, reach, said, onGrow, onPress }: { node: MapNode; role: Role; second: boolean; root: boolean; reach: boolean; /** The id of its details, while they show. */ said?: string; onGrow: (on: boolean) => void; onPress: () => void }) {
+/** The way through space at the foot of the galaxy: every planet by its name, a light that goes along with the camera, and how far we are. */
+function Way({ stops, at, onGo }: { stops: { path: string; name: string }[]; at: string; onGo: (path: string) => void }) {
+  const now = stops.findIndex((s) => s.path === at);
+  if (stops.length < 2) return null;
+  // Only for the mouse and the finger: the planets themselves are the links that the keyboard and screen readers follow.
+  return (
+    <div className="nd-way" aria-hidden="true">
+      <span className="nd-way-now num">
+        <b>{now + 1}</b> / {stops.length}
+      </span>
+      <div className="nd-way-row">
+        {stops.map((s) => (
+          <button key={s.path} type="button" tabIndex={-1} data-here={s.path === at || undefined} onClick={() => onGo(s.path)}>
+            <span dir="auto">{s.name}</span>
+          </button>
+        ))}
+        <i className="nd-way-light" />
+      </div>
+    </div>
+  );
+}
+
+/** What the planet we stand before is, in large words beside it: its name, a line about it, and a few facts. */
+function Tale({ node, root }: { node: MapNode; root: boolean }) {
+  const { note, about, more = [], face, photo } = node;
+  return (
+    <span className="nd-tale" data-photo={photo || undefined} data-long={node.label.length > 46 ? "very" : node.label.length > 20 ? "" : undefined}>
+      {!root && face !== undefined && face !== false && (
+        <span aria-hidden="true" className="nd-tale-face num">
+          {face}
+        </span>
+      )}
+      {root && <span className="nd-tale-note">{note}</span>}
+      <span dir="auto" className="nd-tale-name">
+        {node.label}
+      </span>
+      {!root && note && (
+        <span dir="auto" className="nd-tale-note">
+          {note}
+        </span>
+      )}
+      {!root && about && about !== note && (
+        <span dir="auto" className="nd-tale-about">
+          {about}
+        </span>
+      )}
+      {!root && more.length > 0 && (
+        <span className="nd-tale-facts">
+          {more.slice(0, 4).map((m) => (
+            <span key={m.label} data-bad={m.bad || undefined}>
+              <span>{m.label}</span> <b dir="auto">{m.value}</b>
+            </span>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Circle({ node, role, second, root, free, reach, said, onGrow, onReach, onPress }: { node: MapNode; role: Role; second: boolean; root: boolean; /** A planet of the galaxy: its words stand beside it. */ free: boolean; /** The keyboard came to it. */ onReach: () => void; reach: boolean; /** The id of its details, while they show. */ said?: string; onGrow: (on: boolean) => void; onPress: () => void }) {
   const open = role === "hub";
   const big = open || second;
   const face = node.look === "add" && node.face === undefined ? <Plus /> : (node.look === "todo" || node.look === "done") && node.checked !== undefined ? node.checked && <Check /> : node.face;
@@ -393,7 +462,7 @@ function Circle({ node, role, second, root, reach, said, onGrow, onPress }: { no
             {node.ring > 0 && <circle cx="50" cy="50" r="46" pathLength={100} strokeDasharray={`${Math.min(100, Math.round(node.ring * 100))} 100`} className="is-done" />}
           </svg>
         )}
-        {big ? (
+        {free ? null : big ? (
           <span className={cn("nd-hub", root && "is-root")}>
             {root ? <span className="nd-hub-hello">{node.note}</span> : face !== undefined && face !== false && <span aria-hidden="true" className="nd-face num">{face}</span>}
             <span dir="auto" className="nd-hub-name">
@@ -411,7 +480,8 @@ function Circle({ node, role, second, root, reach, said, onGrow, onPress }: { no
         {node.alert && role !== "dot" && <i aria-hidden="true" className="nd-alert" />}
         {node.person !== undefined && !big && role !== "dot" && <PresenceMark id={node.person} className="nd-presence" />}
       </span>
-      {!big && (
+      {free && (role === "hub" || role === "leaf") && <Tale node={{ ...node, face }} root={root} />}
+      {(!big || free) && (
         <span className="nd-words">
           <span dir="auto" className="nd-name">
             {node.label}
@@ -436,7 +506,11 @@ function Circle({ node, role, second, root, reach, said, onGrow, onPress }: { no
     // A real move of the mouse: a circle that arrives under a mouse at rest does not grow over the others.
     onPointerMove: (e: React.PointerEvent) => e.pointerType === "mouse" && (e.movementX || e.movementY) && onGrow(true),
     onPointerLeave: () => onGrow(false),
-    onFocus: (e: React.FocusEvent) => e.currentTarget.matches(":focus-visible") && onGrow(true),
+    onFocus: (e: React.FocusEvent) => {
+      if (!e.currentTarget.matches(":focus-visible")) return;
+      onReach();
+      onGrow(true);
+    },
     onBlur: () => onGrow(false),
   };
   // An open node with an address stays the same link it was, so the keyboard's place is not lost.

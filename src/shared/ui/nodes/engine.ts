@@ -2,7 +2,9 @@
 // code without React (node-map.tsx draws the circles as real links and hands them over here), so a frame costs no
 // drawing of the page: it only writes each circle's place and repaints one canvas. Nothing runs once all is still.
 import { isStill, isWorld, type Look } from "@/shared/lib/look";
-import { DRESS, type Dress, type Knot } from "./dress";
+import { DRESS, FREE, type Dress, type Knot, type Layer, type Orb } from "./dress";
+import type { FreeMap, Room } from "./free-map";
+import type { Seen } from "@/shared/space/flight";
 import { beside, bottomOf, corner, dots, fan, leftOf, plan, rightOf, round, shapeFor, topOf, type Field, type Place, type Rect, type Shape, type Way } from "./layout";
 import { armOf, DOTS, dotAt, look, mover, rest, ringAt, step, type Eye, type Mover } from "./motion";
 
@@ -18,6 +20,8 @@ export interface Twig {
   weight: number;
   /** Its arm: black, grey (finished) or a dashed line (something to add). */
   arm: "ink" | "soft" | "dash";
+  /** Finished: also while it is the open one, whose arm is black. */
+  done?: boolean;
   /** Which of a world's six colours it takes (none for the person in the middle): see TONES. */
   tone?: number;
   /** At home it is a main circle of its own: beside the ring, in a smaller one, with what it holds round it. */
@@ -47,7 +51,7 @@ export interface Scene {
   plain: boolean;
 }
 
-interface Body {
+export interface Body {
   twig: Twig;
   m: Mover;
   /** Where it is on the map. */
@@ -59,7 +63,16 @@ interface Body {
   told?: { el: HTMLElement; disc: HTMLElement | null; at: string; g: string };
   /** Going back into the one it came out of; gone at this time. */
   ends?: number;
+  /** In a world where they are planets in space (free-map.ts): how much of it is there, how far away it is, its place in
+      that space, how the camera sees it, and what the graphics card is told. */
+  show: number;
+  deep: number;
+  world?: { ball: number[]; size: number };
+  seen?: Seen;
+  orb?: Orb;
 }
+const LAID = { deep: 1, show: 1 };
+const NOWHERE: Seen = { x: 0, y: 0, r: 0, far: 9, at: [0, 0, -9], ahead: false };
 
 /** Narrower than this, a window comes up from the bottom instead of standing beside its node (a phone on its side is too low for that). */
 export const SHEET_W = 860;
@@ -77,6 +90,8 @@ const GONE_MS = 420;
 const LIVELY_MS = 120_000;
 const NEAREST = 1.9;
 const FARTHEST = 0.42;
+/** A finger over so much of the map's height goes from one planet to the next. */
+const SWIPE = 0.5;
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const between = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -112,6 +127,13 @@ export class MapEngine {
   /** The world that is worn (app/world-*.css): how it draws the lines, its colours, and its own clock. */
   private world_: Look | "" = "";
   private dress: Dress | null = null;
+  /** In a world whose circles stand free in space: where they are, and the canvas on which the graphics card draws them. */
+  private free: FreeMap | null = null;
+  private layer: Layer | null = null;
+  private layerOn: HTMLCanvasElement | null = null;
+  private making = false;
+  /** That world's file did not come: the usual map is shown. */
+  private lost = false;
   private tones: string[] = [];
   private beat = 30;
   private still = false;
@@ -132,6 +154,8 @@ export class MapEngine {
     private onAway: (away: boolean) => void,
     /** A circle was let go on the one that takes it; it waits there until it goes in or `back()` is called. */
     private onDrop: (path: string, back: () => void) => void,
+    /** In free space: the path of the planet that the camera stands before; null on a usual map. */
+    private onStop: (path: string | null) => void = () => {},
   ) {
     this.sized = new ResizeObserver(() => {
       if (this.scene && (box.clientWidth !== this.size.w || box.clientHeight !== this.size.h)) this.show(this.scene);
@@ -150,6 +174,7 @@ export class MapEngine {
     this.stop.abort();
     this.sized.disconnect();
     this.restyled.disconnect();
+    this.undress();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
   }
@@ -173,6 +198,8 @@ export class MapEngine {
     // The same circles again (a list was asked for once more in the background): nothing moves.
     const same = JSON.stringify([w, h, scene]);
     if (same === this.drawn) return;
+    // A world without lines: its file has to be here first.
+    if (!this.free && !this.lost && FREE.some((f) => f === document.documentElement.dataset.look)) return this.inks(performance.now());
     this.drawn = same;
     if (w !== this.size.w || h !== this.size.h) {
       this.size = { w, h };
@@ -205,6 +232,11 @@ export class MapEngine {
     this.box.style.setProperty("--win-w", `${Math.round(panelW)}px`);
     const lane = panel !== "page" && form && !sheet ? Math.max(panelW, this.formW(w)) : panelW;
     const free = w - (lane ? lane + 26 : 0);
+    if (this.free) {
+      const at = this.box.getBoundingClientRect();
+      const page = panel === "page" && !sheet;
+      return this.showFree(scene, { w, h, screen: { w: window.innerWidth, h: window.innerHeight, left: at.left, top: at.top }, tall: sheet, side: side > 0 ? 1 : -1, mirror, lane: page ? 0 : lane ? lane + 26 : 0, floor, strip: page ? w - panelW - 26 : undefined, over });
+    }
     const gap = down ? 116 : panel === "page" ? 136 : between(free * 0.2, 170, 290);
 
     // Where the open nodes stand: each one further on from the one it came out of.
@@ -313,7 +345,7 @@ export class MapEngine {
         const m = mover(at.x, at.y, at.r, wait);
         // An open node of an address opened directly is there at once; only what the last one holds shoots out.
         if (twig.role !== "leaf") Object.assign(m, { x: at.x, y: at.y });
-        next.set(twig.path, { twig, m, x: 0, y: 0, size: at.r });
+        next.set(twig.path, { ...LAID, twig, m, x: 0, y: 0, size: at.r });
         if (el) delete el.dataset.out;
       }
     }
@@ -344,6 +376,49 @@ export class MapEngine {
     this.wake(1600);
   }
 
+  /** The same in the galaxy: planets along a way through space (free-map.ts). */
+  private fading = new WeakMap<HTMLElement, number>();
+  private showFree(scene: Scene, room: Room) {
+    const free = this.free!, still = calm(), open = scene.twigs.find((t) => t.role === "hub")!;
+    const flies = free.lay(scene, room, this.bodies, still), next = new Map<string, Body>();
+    for (const twig of scene.twigs) {
+      const el = this.el(twig.path), at = free.rest(twig.path), old = this.bodies.get(twig.path);
+      const m = old?.m ?? mover(0, 0, 1, 0);
+      Object.assign(m, { hx: 0, hy: 0, r: at?.r ?? 1, held: false, goal: 1 }, (flies || still || !old) && { x: 0, y: 0, vx: 0, vy: 0, g: 1, gv: 0 });
+      next.set(twig.path, { ...LAID, x: 0, y: 0, size: 0, ...old, twig, m, show: 0 });
+      const circle = child(el);
+      if (!el || !circle) continue;
+      if (free.moon(twig.path)) el.dataset.kid = "round";
+      // As large as it is at its stop: seen from there, that is its size for the page.
+      if (at) el.style.setProperty("--r", `${at.r.toFixed(1)}px`);
+      const tale = free.tale(twig.path);
+      if (!tale) continue;
+      const say = () => {
+        el.style.setProperty("--say-x", `${Math.round(tale.left - room.w / 2)}px`);
+        el.style.setProperty("--say-y", `${Math.round(tale.top - room.h / 2)}px`);
+        el.style.setProperty("--say-w", `${Math.round(tale.width)}px`);
+        el.dataset.say = tale.way;
+      };
+      // Words that are being read go where they are; they come back at the new place when we have arrived.
+      if (flies && el.dataset.near !== undefined) {
+        delete el.dataset.near;
+        this.fading.set(el, performance.now() + 340);
+      }
+      const wait = (this.fading.get(el) ?? 0) - performance.now();
+      if (wait > 0) setTimeout(say, wait);
+      else say();
+    }
+    this.bodies = next;
+    this.dropped = null;
+    this.key = `${open.path}|${scene.panel}`;
+    this.base = { x: 0, y: 0, z: 1 };
+    this.ring = 0;
+    this.second = null;
+    this.names = null;
+    this.seen = !scene.loading;
+    this.wake(1600);
+  }
+
   /** Puts the second main circle, with what it holds, beside the ring of the home; answers where the camera belongs then. */
   private beside(second: Twig, held: Twig[], shape: Shape, target: Map<string, Place>, z: number) {
     const { w, h } = this.size;
@@ -365,7 +440,7 @@ export class MapEngine {
     const b = this.bodies.get(path);
     const el = this.el(path);
     if (!b || !el || (el.dataset.big === "true" && on)) return;
-    b.m.goal = !on ? 1 : path === this.second?.path ? 1.05 : b.twig.role === "leaf" ? 1.2 : b.twig.role === "dot" ? 1.9 : 1.08;
+    b.m.goal = !on ? 1 : this.free ? (b.twig.kid || b.size < 60 ? 1.3 : 1.004) : path === this.second?.path ? 1.05 : b.twig.role === "leaf" ? 1.2 : b.twig.role === "dot" ? 1.9 : 1.08;
     if (on) el.dataset.big = "true";
     else delete el.dataset.big;
     this.wake(500);
@@ -375,6 +450,10 @@ export class MapEngine {
   rectOf(path: string): Rect | null {
     const b = this.bodies.get(path);
     if (!b || b.ends) return null;
+    if (this.free) {
+      const at = this.free.rest(path);
+      return at && { l: at.x + this.size.w / 2 - at.r, r: at.x + this.size.w / 2 + at.r, t: at.y + this.size.h / 2 - at.r, b: at.y + this.size.h / 2 + at.r };
+    }
     let x = 0, y = 0;
     for (let at: Body | undefined = b; at; at = at.twig.parent === null ? undefined : this.bodies.get(at.twig.parent)) {
       x += at.m.hx;
@@ -393,6 +472,11 @@ export class MapEngine {
     this.wake(500);
   }
 
+  /** In free space: to the stop of this one. */
+  go(path: string) {
+    if (this.free?.go(path)) this.wake(900);
+  }
+
   /** Back to where the map belongs. */
   centre() {
     this.user = { x: 0, y: 0, z: 1 };
@@ -409,6 +493,8 @@ export class MapEngine {
   towards(path: string, dx: number, dy: number): string | null {
     const from = this.bodies.get(path);
     if (!from) return null;
+    // On a way there is only on and back: down, or to the side one reads to.
+    if (this.free) return this.free.beside(path, dy || (this.scene?.mirror ? -dx : dx));
     let best: string | null = null;
     let least = Infinity;
     for (const [p, b] of this.bodies) {
@@ -434,13 +520,70 @@ export class MapEngine {
     if (look && isWorld(look)) this.tones = Array.from({ length: TONES }, (_, i) => css.getPropertyValue(`--t${i}`).trim());
     if (look === this.world_) return;
     this.world_ = look;
-    this.dress = null;
+    this.undress();
     if (!look || !isWorld(look)) return;
-    void DRESS[look]().then(({ dress }) => {
+    DRESS[look]().then(({ dress }) => {
       if (this.world_ !== look || this.stop.signal.aborted) return;
       this.dress = dress;
+      if (dress.free) {
+        this.free = dress.free();
+        this.cover(dress);
+        this.anew();
+      }
+      this.wake(60);
+    }, () => {
+      if (this.world_ !== look || this.stop.signal.aborted || !FREE.some((f) => f === look)) return;
+      this.lost = true;
+      this.anew();
+    });
+  }
+  /** The canvas on which a world's graphics card draws the circles. */
+  private cover(dress: Dress) {
+    const on = Object.assign(document.createElement("canvas"), { className: "nd-globes", ariaHidden: "true" });
+    this.layer = dress.layer?.(on) ?? null;
+    if (!this.layer) return;
+    this.canvas.after((this.layerOn = on));
+    // The computer slept, or needed the card for something else: until it is back the circles are drawn without it.
+    on.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      if (this.layerOn === on) this.wake(60);
+    });
+    on.addEventListener("webglcontextrestored", () => {
+      if (this.layerOn !== on) return;
+      this.layer?.free();
+      on.remove();
+      this.layerOn = null;
+      this.cover(dress);
       this.wake(60);
     });
+  }
+  private undress() {
+    const was = this.free;
+    this.dress = null;
+    this.layer?.free();
+    this.layerOn?.remove();
+    this.layer = this.layerOn = this.free = null;
+    this.making = this.lost = false;
+    delete this.box.dataset.trip;
+    this.stopAt = undefined;
+    if (was && !this.stop.signal.aborted) {
+      this.onStop(null);
+      this.anew();
+    }
+  }
+  /** All of it is laid out again: the world has another way to do that. */
+  private anew() {
+    const { scene } = this;
+    this.bodies.clear();
+    this.drawn = this.key = "";
+    Object.assign(this.eye, { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0 });
+    for (const el of this.box.querySelectorAll<HTMLElement>(".nd-node")) {
+      delete el.dataset.out;
+      delete el.dataset.near;
+      for (const what of ["--say-x", "--say-y", "--say-w"]) el.style.removeProperty(what);
+      for (const part of [child(el), child(child(el)), el.querySelector<HTMLElement>(":scope > .nd-circle > .nd-words")]) for (const what of ["opacity", "translate"]) part?.style.removeProperty(what);
+    }
+    if (scene) this.show(scene);
   }
 
   /** Something moves on the lines, whether or not a circle does. */
@@ -462,7 +605,11 @@ export class MapEngine {
       Object.assign(this.eye, this.aim(), { vx: 0, vy: 0, vz: 0 });
       this.ringPart = 1;
       this.clock = 99;
+      this.free?.step(0, false, true);
+      delete this.box.dataset.trip;
       this.draw();
+      // Its circles are still being made.
+      if (this.making) this.raf = requestAnimationFrame(() => this.wake(0));
       return;
     }
     if (this.raf) return;
@@ -479,6 +626,7 @@ export class MapEngine {
     const dt = between((now - this.last) / 1000, 0, 0.05);
     this.last = now;
     this.clock += dt;
+    this.dt = dt;
     if (this.lively(now)) this.beat += dt;
     const groups = new Map<string | null, Mover[]>();
     for (const [path, b] of this.bodies) {
@@ -496,12 +644,17 @@ export class MapEngine {
       moves ||= list.some((m) => m.wait > 0 || m.held || Math.abs(m.vx) + Math.abs(m.vy) > 1.2 || Math.abs(m.gv) > 0.02);
     }
     const goes = look(this.eye, this.aim(), dt);
+    if (this.free) {
+      if (this.free.step(dt, this.lively(now))) moves = true;
+      if (this.free.flies) this.box.dataset.trip = "true";
+      else delete this.box.dataset.trip;
+    }
     const wantRing = this.ring ? ringAt(this.clock) : 0;
     this.ringPart += (wantRing - this.ringPart) * (this.ring ? 1 : 0.25);
     this.draw();
     const lively = this.lively(now);
-    this.quietAt = lively && !goes && !this.scene?.loading && now > this.busyUntil && !this.fast(groups) ? now : 0;
-    const on = moves || goes || lively || !!this.scene?.loading || now < this.busyUntil || (!this.ring && this.ringPart > 0.01);
+    this.quietAt = lively && !(this.free && moves) && !this.making && !goes && !this.scene?.loading && now > this.busyUntil && !this.fast(groups) ? now : 0;
+    const on = moves || goes || lively || this.making || !!this.scene?.loading || now < this.busyUntil || (!this.ring && this.ringPart > 0.01);
     this.raf = on ? requestAnimationFrame(this.frame) : 0;
   };
 
@@ -518,6 +671,7 @@ export class MapEngine {
     // First everything that is read from the page, then what is written: a read after a write makes the browser work
     // out the whole page's styles in the middle of the frame (60 ms of it on a weak laptop).
     this.lookUp();
+    if (this.free) return this.drawFree(g, this.free);
     const { x: ex, y: ey, z } = this.eye;
     this.world.style.transform = `translate(${(-ex * z).toFixed(2)}px, ${(-ey * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -618,6 +772,69 @@ export class MapEngine {
     this.intro(g);
   }
 
+  /** In free space: each where the camera sees it, the far ones first. */
+  private drawFree(g: CanvasRenderingContext2D, free: FreeMap) {
+    const { w, h } = this.size, { dress, layer } = this, t = this.beat;
+    if (!free.stops) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.world.style.transform = "none";
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    g.setTransform(dpr, 0, 0, dpr, (dpr * w) / 2, (dpr * h) / 2);
+    free.see(this.bodies.values());
+    const all: Orb[] = [...free.left()];
+    for (const b of this.bodies.values()) {
+      if (b.seen && b.show > 0.004) all.push((b.orb = this.orb(b, b.seen)));
+      const el = this.el(b.twig.path);
+      if (!el) continue;
+      if (b.twig.role === "past" || b.twig.role === "dot") {
+        // Those we came through are behind us.
+        el.removeAttribute("data-near");
+        continue;
+      }
+      // The words stand still on the screen; only what is pressed goes with the planet.
+      // A small one takes its name with it, and so does the one that waits for what is in the hand.
+      const circle = child(el), disc = child(circle), moon = free.moon(b.twig.path), goes = moon ? circle : disc, told = b.told?.el === el ? b.told : undefined;
+      const at = b.seen ? `${b.x.toFixed(1)}px ${b.y.toFixed(1)}px` : "", size = (b.size / b.m.r).toFixed(3);
+      if (told?.at !== at) {
+        if (at) goes?.style.setProperty("translate", at);
+        if (at && b.twig.takes) circle?.querySelector<HTMLElement>(":scope > .nd-words")?.style.setProperty("translate", at);
+        el.toggleAttribute("data-out", !!at);
+      }
+      if (told?.g !== size || told.disc !== disc) disc?.style.setProperty("--g", size);
+      b.told = { el, disc, at, g: size };
+      const seen = b.show >= 0.995 ? "" : b.show.toFixed(2);
+      if (goes && goes.style.opacity !== seen) goes.style.opacity = seen;
+      const near = moon ? b.show > 0.6 : free.said(b.twig.path);
+      if (el.hasAttribute("data-near") !== near) el.toggleAttribute("data-near", near);
+    }
+    all.sort((a, b) => b.far - a.far);
+    const soon = [1, -1].map((by) => this.bodies.get(free.beside(free.at, by) ?? "")).filter((b) => b !== undefined).map((b) => this.orb(b, NOWHERE));
+    for (const o of all) if (!layer?.holds(o)) dress?.knot?.(g, o, undefined, t, o.hue ?? 0);
+    if (layer) this.making = layer.draw(all, { ...free.view, dpr, soon }, t, this.dt);
+    this.windowArms(g);
+    if (free.at !== this.stopAt) this.onStop((this.stopAt = free.at));
+    this.row(free.part);
+  }
+  private stopAt: string | undefined;
+  /** The light on the row of names (node-map.tsx) that goes along with the camera, and where the names stand on it. */
+  private names: { light: HTMLElement; at: number[]; row: HTMLElement; wide: number; all: number } | null = null;
+  private row(part: number) {
+    if (!this.names?.light.isConnected) {
+      const light = this.box.querySelector<HTMLElement>(".nd-way-light"), row = light?.parentElement;
+      if (!light || !row) return;
+      const all = [...row.querySelectorAll<HTMLElement>("button")];
+      this.names = { light, row, at: all.map((b) => b.offsetLeft + b.offsetWidth / 2), wide: row.clientWidth, all: row.scrollWidth };
+    }
+    const { light, at, row, wide, all } = this.names, i = Math.min(at.length - 1, Math.floor(part)), x = at[i] + ((at[i + 1] ?? at[i]) - at[i]) * (part - i);
+    if (Number.isNaN(x)) return;
+    light.style.transform = `translateX(${x.toFixed(1)}px)`;
+    // Longer than the screen: it goes along, and the one we stand before is in its middle.
+    if (all > wide + 2) row.scrollLeft = x - wide / 2;
+  }
+  private dt = 0;
+  private orb = (b: Body, seen: Seen): Orb => ({ ...this.knot(b), path: b.twig.path, hue: b.twig.parent === null ? undefined : (b.twig.tone ?? 0), done: b.twig.done, second: b.twig.second, felt: b.m.goal > 1, show: b.show, far: b.deep, place: seen.at, moon: b.twig.kid || (b.world?.size ?? 1) < 1, words: this.free?.words(b.twig.path) });
+
   private tone = (twig: Twig) => (twig.tone === undefined ? this.ink : this.tones[twig.tone] || this.ink);
   private knot = (b: Body): Knot => ({ x: b.x, y: b.y, r: b.size, role: b.twig.path === this.second?.path ? "hub" : b.twig.role, tone: this.tone(b.twig), arm: b.twig.arm });
   /** The home's ring in a world; it shrinks into the open node like the other. */
@@ -675,7 +892,7 @@ export class MapEngine {
     if (!at) return;
     const hub = [...this.bodies.values()].find((b) => b.twig.role === "hub");
     const ties: [Body, Element][] = [];
-    if (hub && this.window) ties.push([hub, this.window]);
+    if (hub && this.window && !this.free) ties.push([hub, this.window]);
     for (const [path, el] of this.ties) {
       const b = this.bodies.get(path);
       if (b) ties.push([b, el]);
@@ -775,6 +992,7 @@ export class MapEngine {
     const taker = b?.twig.goes ? [...this.bodies].find(([, t]) => t.twig.takes && !t.ends && t.twig.parent === b.twig.parent) : undefined;
     const near = !!taker && Math.hypot(taker[1].x - b!.x, taker[1].y - b!.y) < taker[1].m.r * 1.25 + b!.size * 0.6;
     this.box.toggleAttribute("data-carry", !!taker);
+    this.free?.carry(taker?.[0] ?? null);
     const now = near ? taker[0] : null;
     if (now === this.onto) return;
     if (this.onto) {
@@ -791,6 +1009,8 @@ export class MapEngine {
   private drop(path: string, b: Body, on: string) {
     const taker = this.bodies.get(on);
     if (!taker) return;
+    // In space it is a planet again at once: it goes when the question is answered.
+    if (this.free) return this.onDrop(path, () => {});
     this.dropped = { path, on };
     // Small, on the middle of it, while the question is open.
     Object.assign(b.m, { held: false, goal: 0.5 });
@@ -806,6 +1026,7 @@ export class MapEngine {
   }
 
   private zoomAt(by: number, sx: number, sy: number) {
+    if (this.free) return;
     const from = this.aim();
     const z = between(from.z * by, FARTHEST, NEAREST);
     // The place under the mouse stays under it.
@@ -825,7 +1046,7 @@ export class MapEngine {
     const fingers = new Map<number, { x: number; y: number }>();
     let pan: { id: number; x: number; y: number; moved: boolean } | null = null;
     let pull: { id: number; path: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null = null;
-    let apart = 0;
+    let apart = 0, turned = 0;
     const inside = (e: Event) => (e.target instanceof Element ? e.target : null);
     /** The click that ends a drag opens nothing. */
     const swallow = () => {
@@ -838,6 +1059,7 @@ export class MapEngine {
     };
     const toMap = (x: number, y: number) => {
       const r = box.getBoundingClientRect();
+      if (this.free) return { x: x - r.left - this.size.w / 2, y: y - r.top - this.size.h / 2 };
       return { x: (x - r.left - this.size.w / 2) / this.eye.z + this.eye.x, y: (y - r.top - this.size.h / 2) / this.eye.z + this.eye.y };
     };
 
@@ -848,10 +1070,14 @@ export class MapEngine {
       if (e.pointerType === "mouse" && node) {
         const path = node.closest<HTMLElement>("[data-path]")?.dataset.path;
         const b = path && this.bodies.get(path);
-        if (!b || b.twig.role !== "leaf" || calm()) return;
-        const at = toMap(e.clientX, e.clientY);
-        pull = { id: e.pointerId, path, x: e.clientX, y: e.clientY, dx: b.x - at.x, dy: b.y - at.y, moved: false };
-        return;
+        // Only what can go into another one is taken in the hand there; else the hand moves us on.
+        const stays = !!this.free && !(b && b.twig.goes);
+        if (!stays && (!b || b.twig.role !== "leaf" || calm())) return;
+        if (!stays && b) {
+          const at = toMap(e.clientX, e.clientY);
+          pull = { id: e.pointerId, path: b.twig.path, x: e.clientX, y: e.clientY, dx: b.x - at.x, dy: b.y - at.y, moved: false };
+          return;
+        }
       }
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (fingers.size === 1) pan = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
@@ -871,11 +1097,13 @@ export class MapEngine {
       if (pull && e.pointerId === pull.id) {
         const b = this.bodies.get(pull.path);
         const p = b?.twig.parent ? this.bodies.get(b.twig.parent) : undefined;
-        if (!b || !p) return;
+        if (!b || !p || (this.free && !b.seen)) return;
         if (!pull.moved && Math.hypot(e.clientX - pull.x, e.clientY - pull.y) < 8) return;
         pull.moved = true;
-        const at = toMap(e.clientX, e.clientY);
-        Object.assign(b.m, { held: true, x: at.x + pull.dx - p.x, y: at.y + pull.dy - p.y, vx: 0, vy: 0 });
+        const hand = toMap(e.clientX, e.clientY), to = { x: hand.x + pull.dx, y: hand.y + pull.dy };
+        // A planet is as large as the screen: in the hand it is a small one, right under it.
+        if (this.free) Object.assign(b.m, { held: true, x: hand.x - (b.x - b.m.x), y: hand.y - (b.y - b.m.y), vx: 0, vy: 0, goal: Math.min(1, 56 / b.m.r) });
+        else Object.assign(b.m, { held: true, x: to.x - p.x, y: to.y - p.y, vx: 0, vy: 0 });
         this.el(pull.path)?.setAttribute("data-held", "true");
         this.over(b);
         this.wake(300);
@@ -896,9 +1124,16 @@ export class MapEngine {
       if (!pan || pan.id !== e.pointerId) return;
       if (!pan.moved && Math.hypot(e.clientX - pan.x, e.clientY - pan.y) < 7) return;
       if (!pan.moved) {
+        if (this.free && this.free.stops < 2) return;
         pan.moved = true;
         box.dataset.moving = "true";
         window.getSelection()?.removeAllRanges();
+      }
+      if (this.free) {
+        // On along the way: up, or to the side that comes next, whichever the finger does more.
+        const x = (e.clientX - was.x) * (this.scene?.mirror ? 1 : -1), y = was.y - e.clientY;
+        this.free.drag((Math.abs(e.clientX - pan.x) > Math.abs(e.clientY - pan.y) ? x : y) / (this.size.h * SWIPE));
+        return this.wake(300);
       }
       const dx = (e.clientX - was.x) / this.eye.z, dy = (e.clientY - was.y) / this.eye.z;
       this.user = { ...this.user, x: this.user.x - dx, y: this.user.y - dy };
@@ -912,9 +1147,10 @@ export class MapEngine {
       if (pull && e.pointerId === pull.id) {
         const b = this.bodies.get(pull.path);
         const on = pull.moved && e.type === "pointerup" ? this.onto : null;
-        if (b && on) this.drop(pull.path, b, on);
-        else if (b) b.m.held = false;
+        if (b && on && !this.free) this.drop(pull.path, b, on);
+        else if (b) Object.assign(b.m, { held: false }, this.free && { goal: 1 });
         this.over(null);
+        if (b && on && this.free) this.drop(pull.path, b, on);
         this.el(pull.path)?.removeAttribute("data-held");
         if (pull.moved) swallow();
         pull = null;
@@ -928,6 +1164,10 @@ export class MapEngine {
         return;
       }
       if (pan?.moved && e.type === "pointerup") swallow();
+      if (pan?.moved && this.free) {
+        this.free.release(calm());
+        this.wake(900);
+      }
       pan = null;
       delete box.dataset.moving;
     };
@@ -937,9 +1177,31 @@ export class MapEngine {
     box.addEventListener("wheel", (e) => {
       if (inside(e)?.closest("[data-map-window], dialog, [role='dialog'], [role='menu'], [role='listbox']") || document.querySelector("dialog[open], [aria-modal='true']")) return;
       e.preventDefault();
+      if (this.free) {
+        const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX * (this.scene?.mirror ? -1 : 1) : e.deltaY;
+        if (e.ctrlKey || pull?.moved) return;
+        // With less motion one turn of the wheel is one stop.
+        if (calm()) {
+          const next = e.timeStamp - turned > 350 && Math.abs(by) > 8 ? this.free.beside(this.free.at, Math.sign(by)) : null;
+          if (next) turned = e.timeStamp;
+          return next ? this.go(next) : undefined;
+        }
+        this.free.scroll(by * (e.deltaMode ? 33 : 1));
+        return this.wake(900);
+      }
       const r = box.getBoundingClientRect();
       this.zoomAt(Math.exp(-between(e.deltaY * (e.deltaMode ? 24 : 1), -160, 160) * (e.ctrlKey ? 0.008 : 0.0014)), e.clientX - r.left, e.clientY - r.top);
     }, { signal, passive: false });
+
+    // The keys go on along the way too, while nothing else is asked with them.
+    window.addEventListener("keydown", (e) => {
+      const by = ({ ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: this.scene?.mirror ? 1 : -1, ArrowRight: this.scene?.mirror ? -1 : 1 } as Record<string, number>)[e.key];
+      if (!by || !this.free || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || this.scene?.panel || !(document.activeElement ?? document.body).matches("body, .nd-way-row > button") || document.querySelector("dialog[open], [aria-modal='true']")) return;
+      const next = this.free.beside(this.free.at, by);
+      if (!next) return;
+      e.preventDefault();
+      this.go(next);
+    }, { signal });
 
     box.addEventListener("dblclick", (e) => {
       if (!inside(e)?.closest(".nd-circle, [data-map-window], button")) this.centre();

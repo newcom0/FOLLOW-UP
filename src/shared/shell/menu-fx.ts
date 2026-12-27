@@ -1,5 +1,5 @@
 // What each theme does round the mark while it travels along the menu's line (./menu-run.ts): a drop that lets go, lights
-// that go on, a spider that lets it down, a rocket's tail, a golden star, a signal that breaks up.
+// that go on, a spider that lets it down, a rocket's tail, a golden star, a signal that breaks up, a planet with its rings.
 import type { WayKey } from "./menu-way";
 
 type G = CanvasRenderingContext2D;
@@ -24,7 +24,7 @@ export interface Shot {
 /** Draws the picture of one moment, `ms` after the start. */
 export type Paint = (g: G, ms: number) => void;
 /** Milliseconds after the mark has arrived that something still moves. */
-export const TAIL: Record<WayKey, number> = { ink: 0, christmas: 620, halloween: 560, iraq: 620, babylon: 620, cyberpunk: 160 };
+export const TAIL: Record<WayKey, number> = { ink: 0, christmas: 620, halloween: 560, iraq: 620, babylon: 620, cyberpunk: 160, galaxy: 640 };
 
 const disc = (g: G, x: number, y: number, r: number, color: string) => {
   g.fillStyle = color;
@@ -213,6 +213,43 @@ const MAKE: Record<WayKey, (s: Shot) => Paint> = {
       }
       g.globalAlpha = 1;
       dust(g, s.x, s.to, ms - s.ms * 0.76);
+    };
+  },
+  galaxy: (s) => {
+    // A small planet on its way: its rings lean into the flight, and it leaves a trail of ice that goes out behind it.
+    const ice = passed(s, 5), dust = bits(20, ["#cfe4ff", "#a98bf0", "#f3dcc3"], 150, 0, 640, 2);
+    return (g, ms) => {
+      const p = ms / s.ms, y = s.at(p), dir = Math.sign(s.to - s.from) || 1;
+      for (const h of ice) {
+        const age = ms - h.ms;
+        if (age < 0 || age > 640) continue;
+        const left = 1 - age / 640, off = Math.sin(h.i * 7.9) * s.r * 0.55 * (1 + age / 900);
+        g.globalAlpha = left * (0.35 + 0.6 * Math.abs(Math.sin(h.i * 3.1 + ms / 90)));
+        disc(g, s.x + off, h.y - dir * age * 0.012, 0.7 + 1.1 * left * Math.abs(Math.cos(h.i * 5.7)), h.i % 3 ? "#dcebff" : "#b79cff");
+      }
+      g.globalAlpha = 1;
+      const out = p < 1 ? Math.sin(Math.PI * Math.min(1, p)) : 0;
+      if (out > 0.02) {
+        const back = s.at(Math.max(0, p - 0.16)), tail = g.createLinearGradient(0, y, 0, back);
+        tail.addColorStop(0, `rgb(190 170 255 / ${0.5 * out})`);
+        tail.addColorStop(1, "rgb(120 90 255 / 0)");
+        g.fillStyle = tail;
+        g.beginPath();
+        g.moveTo(s.x - s.r * 0.95, y);
+        g.quadraticCurveTo(s.x - s.r * 0.4, (y + back) / 2, s.x, back);
+        g.quadraticCurveTo(s.x + s.r * 0.4, (y + back) / 2, s.x + s.r * 0.95, y);
+        g.fill();
+        for (const [far, wide, color] of [[1.45, 3, "rgb(169 139 240 / 0.8)"], [1.75, 1.2, "rgb(214 230 255 / 0.95)"], [2, 0.8, "rgb(214 230 255 / 0.6)"]] as const) {
+          g.strokeStyle = color;
+          g.lineWidth = wide;
+          g.globalAlpha = out;
+          g.beginPath();
+          g.ellipse(s.x, y, s.r * far, s.r * far * 0.28, -0.35 * dir, 0, TURN);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      }
+      dust(g, s.x, s.to, ms - s.ms * 0.8);
     };
   },
   cyberpunk: (s) => (g, ms) => {

@@ -15,6 +15,7 @@ import "./world-christmas.css";
 import "./world-halloween.css";
 import "./world-iraq.css";
 import "./world-cyberpunk.css";
+import "./world-galaxy.css";
 import "./music.css";
 import "./theme-reminder.css";
 import type { Metadata, Viewport } from "next";

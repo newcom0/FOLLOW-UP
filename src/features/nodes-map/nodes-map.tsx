@@ -7,6 +7,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { createPortal } from "react-dom";
 import { isBirthday } from "@/shared/lib/birthday";
 import { useFmt } from "@/shared/lib/i18n";
+import { useLook } from "@/shared/lib/look";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { today } from "@/shared/lib/utils";
@@ -61,6 +62,8 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
   const here = useMemo(() => hereOf(at), [at]);
 
   const [tip, setTip] = useState(() => !tipSeen());
+  // In the galaxy one travels from planet to planet.
+  const space = useLook() === "galaxy";
   // Where a node of another section was opened from (a chat from its project, a note from "Today"): closing it goes back there.
   const came = useRef(new Map<string, string>());
   const closing = useRef(false);
@@ -269,7 +272,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
               </Suspense>
             )}
           </NodeMap>
-          {!node && tip && <p className="nd-tip">{tr("اضغط أي دائرة لترى ما بداخلها، واسحب الفراغ لتحريك الخريطة.", "Press any circle to see what is inside it. Drag the empty space to move the map.")}</p>}
+          {!node && tip && <p className="nd-tip">{space ? tr("مرّر العجلة أو اسحب لتسافر إلى الكوكب التالي، واضغط الكوكب لتدخله.", "Scroll or swipe to travel to the next planet. Press a planet to go into it.") : tr("اضغط أي دائرة لترى ما بداخلها، واسحب الفراغ لتحريك الخريطة.", "Press any circle to see what is inside it. Drag the empty space to move the map.")}</p>}
         </main>
       </MapContext>
     </MapStateContext>

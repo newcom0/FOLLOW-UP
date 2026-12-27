@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { isWorld, useLook, useStill, type World } from "@/shared/lib/look";
-import { makePane, type Pane } from "./pane";
-import type { Box, MakePainter, Painter, Point, Stage } from "./stage";
+import { makePane } from "./pane";
+import type { Box, Fitted, MakePainter, Painter, Point, Stage } from "./stage";
 
 /** Each world's scene, downloaded only by the people who wear it. */
 const SCENES: Record<World, () => Promise<MakePainter>> = {
@@ -12,6 +12,7 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   halloween: () => import("./halloween").then((m) => m.halloween),
   iraq: () => import("./iraq").then((m) => m.iraq),
   cyberpunk: () => import("./cyberpunk").then((m) => m.cyberpunk),
+  galaxy: () => import("./galaxy").then((m) => m.galaxy),
 };
 /** How many points the graphics card draws for each pixel. */
 const SHARP: Record<Stage["place"], (dpr: number) => number> = { door: (dpr) => Math.min(dpr, 1.25), map: () => 1, site: () => 0.8 };
@@ -51,11 +52,11 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
       box.replaceChildren(...canvases);
       const [behind, over] = canvases.map((c) => c.getContext("2d"));
       if (!behind || !over) return;
-      let painter: Painter;
+      let painter: Painter | undefined;
       let w = 0, h = 0, raf = 0, last = 0, t = 0, dpr = 1;
       let measured = 0, touched = performance.now(), slow = 0, spare = 0, before = 0, pace = 16;
       // The graphics card's picture is made once, and stays when the screen changes its size.
-      let pane: Pane | null | undefined;
+      let pane: Fitted | null | undefined;
       /** How many points the card draws for each pixel: fewer on a computer that is slow. */
       let fine = 1;
       // Behind pages of words thirty pictures a second are enough, on the sign-in page and the map sixty.
@@ -73,7 +74,15 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
         over.setTransform(1, 0, 0, 1, 0, 0);
         over.clearRect(0, 0, over.canvas.width, over.canvas.height);
         over.setTransform(dpr, 0, 0, dpr, 0, 0);
-        painter.front(over, t, dt);
+        painter?.front(over, t, dt);
+      };
+      /** Standing still: one picture, and more of them while not everything is there. */
+      let later = 0;
+      const still = () => {
+        cancelAnimationFrame(later);
+        if (raf) return;
+        picture(0);
+        if (painter?.busy?.()) later = requestAnimationFrame(still);
       };
       const fit = () => {
         w = document.documentElement.clientWidth || window.innerWidth;
@@ -85,16 +94,27 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
           c.height = Math.round(h * dpr);
         }
         const sized = () => pane?.fit(w, h, SHARP[place](dpr) * fine);
-        const under = (shader: string) => {
+        const card = <T extends Fitted>(from: (canvas: HTMLCanvasElement) => T | null) => {
           if (pane === undefined) {
             const glass = document.createElement("canvas");
-            pane = makePane(glass, shader);
+            const mine = (pane = from(glass));
             if (pane) box.prepend(glass);
+            // The computer slept, or needed the card for something else: the picture is made again when it is back.
+            glass.addEventListener("webglcontextlost", (e) => e.preventDefault());
+            glass.addEventListener("webglcontextrestored", () => {
+              if (!mine || pane !== mine || !glass.isConnected) return;
+              mine.free();
+              glass.remove();
+              pane = undefined;
+              again();
+            });
           }
           sized();
-          return pane;
+          // A scene asks for one kind only.
+          return pane as T | null;
         };
-        painter = make({ w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => mouse, find, pane: under });
+        painter?.end?.();
+        painter = make({ w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => mouse, find, pane: (shader) => card((c) => makePane(c, shader)), card, again: still });
         painter.measure?.();
         behind.setTransform(dpr, 0, 0, dpr, 0, 0);
         painter.back(behind);
@@ -125,7 +145,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
         t += dt;
         if (now - measured > 400) {
           measured = now;
-          painter.measure?.();
+          painter?.measure?.();
         }
         const from = performance.now();
         picture(dt);
@@ -134,7 +154,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
         if (spare > 9 && slow < 3) {
           slow += 1;
           spare = 0;
-          painter.less?.();
+          painter?.less?.();
         }
         if (now - touched > REST_AFTER) rest();
       };
@@ -152,36 +172,36 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
       const moved = (e: PointerEvent) => {
         const at = { x: e.clientX, y: e.clientY, at: e.timeStamp };
         const gap = mouse ? (at.at - mouse.at) / 1000 : 0;
-        if (raf && mouse && gap > 0 && gap < 0.25) painter.stir?.(at, (at.x - mouse.x) / gap, (at.y - mouse.y) / gap);
+        if (raf && mouse && gap > 0 && gap < 0.25) painter?.stir?.(at, (at.x - mouse.x) / gap, (at.y - mouse.y) / gap);
         mouse = at;
         wake();
       };
       const pressed = (e: PointerEvent) => {
         if (e.pointerType !== "mouse") mouse = null;
-        if (raf) painter.press?.({ x: e.clientX, y: e.clientY });
+        if (raf) painter?.press?.({ x: e.clientX, y: e.clientY });
         wake();
       };
       const left = (e: PointerEvent) => {
         if (e.type === "pointerleave" || e.pointerType !== "mouse") mouse = null;
       };
       const typed = () => {
-        if (raf) painter.press?.(null);
+        if (raf) painter?.press?.(null);
         wake();
       };
       const again = () => {
         fit();
-        if (!raf) picture(0);
+        still();
       };
       const scrolled = () => {
-        painter.measure?.();
-        if (!raf) picture(0);
+        painter?.measure?.();
+        still();
       };
       fit();
       // Standing still it is the picture of a later moment, when everything is there.
       if (calm.matches || !wanted.current) {
         t = 30;
         painter!.front(over, 0, 0);
-        picture(0);
+        still();
       }
       box.dataset.scene = calm.matches ? "still" : "moving";
       onMoving?.(!calm.matches);
@@ -196,6 +216,8 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
       go(wanted.current);
       end = () => {
         rest();
+        cancelAnimationFrame(later);
+        painter?.end?.();
         pane?.free();
         control.current = null;
         window.removeEventListener("resize", again);

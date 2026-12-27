@@ -6,8 +6,11 @@ import { isWorld, LOOKS } from "@/shared/lib/look";
 import { DRESS } from "@/shared/ui/nodes/dress";
 
 describe("the themes", () => {
-  it("everyone's, black on white first; the three special events; the members'", () => {
-    expect(LOOKS.filter((l) => !l.special && !l.event).map((l) => l.key)).toEqual(["ink", "night", "navy", "wine", "forest", "babylon"]);
+  it("everyone's, black on white first; space; the three special events; the members'", () => {
+    expect(LOOKS.filter((l) => !l.special && !l.event && !l.space).map((l) => l.key)).toEqual(["ink", "night", "navy", "wine", "forest", "babylon"]);
+    // "A new theme and a new category of themes" (27 December 2026), for everyone.
+    expect(LOOKS.filter((l) => l.space).map((l) => l.key)).toEqual(["galaxy"]);
+    expect(LOOKS.filter((l) => [l.special, l.event, l.space].filter(Boolean).length > 1)).toEqual([]);
     expect(LOOKS.filter((l) => l.event).map((l) => l.key)).toEqual(["christmas", "halloween", "iraq"]);
     expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["cyberpunk", "onyx", "aurora"]);
     // The metro is gone (27 December 2026): who had it gets black on white.

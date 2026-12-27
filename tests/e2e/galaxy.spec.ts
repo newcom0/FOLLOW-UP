@@ -1,0 +1,144 @@
+import { expect, test, type Page } from "@playwright/test";
+import { signInAs } from "./helpers";
+
+// The galaxy (Yasser, 27 December 2026: "a new theme and a new category of themes… even the nodes show it like travelling
+// between planets… make it so advanced, real and realistic").
+
+const galaxy = (page: Page, design: "nodes" | "dashboard") =>
+  page.addInitScript((d) => {
+    if (!localStorage.getItem("p3.look")) localStorage.setItem("p3.look", "galaxy");
+    localStorage.setItem("p3.theme-reminder", "off");
+    localStorage.setItem("p3.celebrations", "off");
+    for (let id = 1; id < 12; id++) localStorage.setItem(`p3.design.${id}`, d);
+  }, design);
+/** The one planet we stand before, and the row of names at the foot. */
+const near = (page: Page) => page.locator(".nd-node[data-near]:not([data-kid]) > .nd-circle");
+const row = (page: Page) => page.locator(".nd-way-row > button");
+const now = (page: Page) => page.locator(".nd-way-now b");
+const hub = (page: Page) => page.locator('.nd-node[data-role="hub"] > .nd-circle');
+const open = async (page: Page) => {
+  await galaxy(page, "nodes");
+  await signInAs(page, /مريم العبيدي/);
+  // That opens the projects; the way begins at one's own planet.
+  await page.goto("/?at=home");
+  await expect(now(page)).toHaveText("1");
+  await expect(near(page)).toHaveAttribute("data-node", "me");
+};
+
+test("it is in a category of its own, for everyone, and stays after a reload", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: /المظهر|الثيم/ }).first().click();
+  const space = page.getByRole("radiogroup", { name: "الفضاء" });
+  await expect(space.getByRole("radio")).toHaveCount(1);
+  await space.getByRole("radio", { name: "المجرّة" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "galaxy");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "galaxy");
+  await expect(page.locator(".look-scene canvas").first()).toBeAttached();
+});
+
+test("on the map one travels from planet to planet, and sees one at a time", async ({ page, isMobile }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page);
+  if (isMobile) await row(page).nth(1).click();
+  else {
+    // One notch of the wheel is one planet, and the arrows go on too.
+    await page.mouse.move(600, 380);
+    await page.mouse.wheel(0, 100);
+  }
+  await expect(now(page)).toHaveText("2");
+  await expect(near(page)).toHaveCount(1);
+  await expect(near(page)).toHaveAttribute("data-node", "dashboard");
+  await page.keyboard.press("ArrowDown");
+  await expect(near(page)).toHaveAttribute("data-node", "projects");
+  await expect(near(page).locator(".nd-tale-name")).toHaveText("المشاريع");
+  await expect(near(page).locator(".nd-tale-name")).toBeVisible();
+  // Into it, and back out to where we were.
+  await near(page).locator(".nd-disc").click();
+  await expect(hub(page)).toHaveAttribute("data-node", "projects");
+  await expect(near(page)).toHaveAttribute("data-node", "projects");
+  await expect(now(page)).toHaveText("1");
+  await page.goBack();
+  await expect(hub(page)).toHaveAttribute("data-node", "me");
+  await expect(near(page)).toHaveAttribute("data-node", "projects");
+  await expect(now(page)).toHaveText("3");
+  expect(errors).toEqual([]);
+});
+
+test("the words stand beside the planet, on the screen, at every stop", async ({ page }) => {
+  await open(page);
+  const { width, height } = page.viewportSize()!;
+  for (let i = 1; i < (await row(page).count()); i += 2) {
+    await row(page).nth(i).click();
+    await expect(now(page)).toHaveText(String(i + 1));
+    const name = near(page).locator(".nd-tale-name");
+    await expect(name).toBeVisible();
+    const box = (await name.boundingBox())!;
+    expect(box.x).toBeGreaterThan(-20);
+    expect(box.x + box.width).toBeLessThan(width + 20);
+    expect(box.y + box.height).toBeLessThan(height);
+  }
+});
+
+test("a planet is taken in the hand and let go on the finished ones: it asks first", async ({ page, isMobile }) => {
+  test.skip(isMobile, "with a mouse");
+  await open(page);
+  await page.goto("/projects/1");
+  await expect(hub(page)).toHaveAttribute("data-node", "p1");
+  await expect(near(page)).toHaveAttribute("data-node", "p1");
+  await row(page).nth(1).click();
+  await expect(now(page)).toHaveText("2");
+  await expect(near(page)).toHaveCount(1);
+  const from = (await near(page).locator(".nd-disc").boundingBox())!, [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y + 10, { steps: 5 });
+  await expect(page.locator(".nd-map[data-carry]")).toBeAttached();
+  await page.waitForTimeout(500);
+  const to = (await page.locator('.nd-node[data-takes][data-role="leaf"] > .nd-circle > .nd-disc').boundingBox())!;
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+  await expect(page.locator(".nd-node[data-over]")).toBeAttached();
+  await page.mouse.up();
+  await expect(page.getByRole("dialog")).toContainText("إكمال المحور");
+  await expect(page.locator(".nd-map[data-carry]")).toHaveCount(0);
+});
+
+test("without a graphics card there are still planets, and everything opens", async ({ page }) => {
+  await page.addInitScript(() => {
+    const own = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind.startsWith("webgl") ? null : (own as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof own;
+  });
+  await open(page);
+  await expect(page.locator(".nd-globes")).toHaveCount(0);
+  await row(page).nth(2).click();
+  await expect(near(page)).toHaveAttribute("data-node", "projects");
+  await near(page).locator(".nd-disc").click();
+  await expect(hub(page)).toHaveAttribute("data-node", "projects");
+  await expect(near(page)).toHaveAttribute("data-node", "projects");
+});
+
+test("with less motion nothing flies: the next planet is simply there", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  if (isMobile) await row(page).nth(1).click();
+  else {
+    await page.mouse.move(600, 380);
+    await page.mouse.wheel(0, 100);
+  }
+  await expect(near(page)).toHaveAttribute("data-node", "dashboard", { timeout: 1500 });
+  await near(page).locator(".nd-disc").click();
+  await expect(hub(page)).toHaveAttribute("data-node", "dashboard");
+  await expect(near(page)).toHaveAttribute("data-node", "dashboard");
+});
+
+test("the dashboard is there in it too, on a sheet that can be read", async ({ page }) => {
+  await galaxy(page, "dashboard");
+  await signInAs(page, /مريم العبيدي/);
+  await expect(page.locator(".nb-sheet")).toBeVisible();
+  // Not glass: the clouds never show through the words.
+  await expect(page.locator(".nb-sheet")).toHaveCSS("background-color", "rgb(17, 20, 48)");
+});

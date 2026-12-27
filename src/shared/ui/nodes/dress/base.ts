@@ -2,6 +2,9 @@
 // is round a circle, and the ring of the home. The circles themselves are elements of the page (app/world-*.css). Each
 // world has a file here, loaded only by those who wear it (./index.ts).
 
+import type { Camera, M3, V3 } from "@/shared/space/flight";
+import type { FreeMap } from "../free-map";
+
 export type G = CanvasRenderingContext2D;
 export const TURN = Math.PI * 2;
 
@@ -15,6 +18,62 @@ export interface Knot {
   tone: string;
   /** The line it hangs on: ink, soft (finished) or dash (something that can be made). */
   arm: "ink" | "soft" | "dash";
+  /** In free space: how much of it is there, 0 to 1. */
+  show?: number;
+}
+/** A circle for a world that draws them itself. */
+export interface Orb extends Knot {
+  path: string;
+  /** Its colour, one of six; none for the person in the middle. */
+  hue?: number;
+  /** Finished. */
+  done?: boolean;
+  /** The second main circle of the home. */
+  second?: boolean;
+  /** The mouse is on it. */
+  felt: boolean;
+  show: number;
+  /** How far away it is, and its place from the camera in its own radius. */
+  far: number;
+  place: V3;
+  /** It goes round another one. */
+  moon?: boolean;
+  /** Its words stand between these two, from the middle of the map: nothing passes behind them. */
+  words?: readonly [number, number] | null;
+}
+/** A piece of mist in space: its place from the camera, half of its width, how thick it is. */
+export interface Mist {
+  place: V3;
+  size: number;
+  show: number;
+  seed: number;
+}
+/** The canvas of a world that draws the circles itself, and the camera: now, and `dt` seconds ago. */
+export interface View {
+  w: number;
+  h: number;
+  dpr: number;
+  /** Where the middle of the map is, from the middle of the canvas (straight ahead), and how many pixels one step is at a distance of one. */
+  x: number;
+  y: number;
+  f: number;
+  cam: Camera;
+  was: Camera;
+  dt: number;
+  /** How fast it goes, 0 to 1. */
+  rush: number;
+  mists: readonly Mist[];
+  /** How the camera is turned at the stop where it rests, and the ones beside that on the way. */
+  turn: M3;
+  soon: readonly Orb[];
+}
+/** The circles of a world that are drawn by the graphics card, on a canvas of their own over the lines. */
+export interface Layer {
+  /** Draws this moment; true while it has more to get ready. */
+  draw: (all: readonly Orb[], view: View, t: number, dt: number) => boolean;
+  /** It draws this one; the others are left to `Dress.knot`. */
+  holds: (k: Orb) => boolean;
+  free: () => void;
 }
 export interface Dress {
   /** The line between two circles. `soft`: finished. `dash`: to something that can be made. `bend`: see `bend`. */
@@ -23,6 +82,10 @@ export interface Dress {
   knot?: (g: G, at: Knot, from: Knot | undefined, t: number, seed: number) => void;
   /** The ring of the home, `part` of it drawn. */
   ring: (g: G, r: number, part: number, t: number) => void;
+  /** Its circles stand free in space, without lines, and a camera goes from one to the next (../free-map.ts). */
+  free?: () => FreeMap;
+  /** It draws the circles itself: null where the computer has no graphics card. */
+  layer?: (canvas: HTMLCanvasElement) => Layer | null;
   /** Its lines go round a corner: the ways they can take, best first, for the one that stays clear of the other circles. */
   ways?: number;
 }

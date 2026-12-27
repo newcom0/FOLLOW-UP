@@ -9,6 +9,8 @@ import { beatsOf, line } from "../../scripts/music/synth.mjs";
 import * as babylon from "../../scripts/music/babylon.mjs";
 import * as christmas from "../../scripts/music/christmas.mjs";
 import * as cyberpunk from "../../scripts/music/cyberpunk.mjs";
+import * as galaxy from "../../scripts/music/galaxy.mjs";
+import * as drift from "../../scripts/music/galaxy-drift.mjs";
 import * as halloween from "../../scripts/music/halloween.mjs";
 import * as procession from "../../scripts/music/babylon-procession.mjs";
 import * as bones from "../../scripts/music/halloween-bones.mjs";
@@ -43,8 +45,8 @@ describe("the music of the themes", () => {
   });
 
   it("the tunes stay in their scales and fill their bars", () => {
-    const round = { babylon: 64, halloween: 96, christmas: 120, cyberpunk: 80, "babylon-procession": 96, "halloween-bones": 128, "christmas-sleigh": 192, "cyberpunk-rain": 76, "iraq-jurjina": 320 };
-    for (const tune of [babylon, christmas, cyberpunk, halloween, procession, bones, sleigh, rain, jurjina]) {
+    const round = { babylon: 64, halloween: 96, christmas: 120, cyberpunk: 80, "babylon-procession": 96, "halloween-bones": 128, "christmas-sleigh": 192, "cyberpunk-rain": 76, "iraq-jurjina": 320, galaxy: 115, "galaxy-drift": 76 };
+    for (const tune of [babylon, christmas, cyberpunk, halloween, procession, bones, sleigh, rain, jurjina, galaxy, drift]) {
       const allowed = new Set(tune.scale.map((name: string) => line(`${name}4/1`)[0].midi % 12));
       expect(tune.lead.filter((n: { midi: number }) => !allowed.has(n.midi % 12))).toEqual([]);
       expect(Math.max(...tune.lead.map((n: { beat: number; long: number }) => n.beat + n.long))).toBeCloseTo(round[tune.name as keyof typeof round]);

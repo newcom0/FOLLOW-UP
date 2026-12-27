@@ -327,6 +327,55 @@ html[data-look="cyberpunk"] .page-over > i::before {
   }
 }
 
+/* The galaxy: the stars rush by, and the page comes out of the distance. */
+html[data-look="galaxy"] .page-in {
+  --in: 0.78s;
+  animation: page-arrives 0.78s cubic-bezier(0.16, 0.7, 0.2, 1) backwards;
+  transform-origin: 50% min(50%, 50dvh);
+}
+@keyframes page-arrives {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+html[data-look="galaxy"] .page-over {
+  animation: over-shows 0.78s;
+}
+html[data-look="galaxy"] .page-over > i::before,
+html[data-look="galaxy"] .page-over > i::after {
+  position: absolute;
+  inset-block-start: calc(50% - 75vmax);
+  inset-inline-start: calc(50% - 75vmax);
+  inline-size: 150vmax;
+  block-size: 150vmax;
+  background: repeating-conic-gradient(from 3deg, transparent 0 4.1deg, #cfe0ff 4.2deg 4.32deg, transparent 4.5deg 9.7deg, #b79cff 9.8deg 9.96deg, transparent 10.1deg 13.3deg, #ffffff 13.35deg 13.43deg, transparent 13.5deg 17deg);
+  mask: radial-gradient(circle, transparent 12%, #000 26%, #000 34%, transparent 52%);
+  content: "";
+  animation: stars-rush 0.78s cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+html[data-look="galaxy"] .page-over > i::after {
+  rotate: 7.3deg;
+  animation-delay: 0.12s;
+  animation-duration: 0.62s;
+}
+@keyframes stars-rush {
+  0% {
+    opacity: 0;
+    transform: scale(0.18);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html .page-in.page-in.page-in {
     animation: none;

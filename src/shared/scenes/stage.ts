@@ -35,6 +35,15 @@ export interface Stage {
   find: (selector: string) => Box[];
   /** A picture by the graphics card under all the rest (./pane.ts); null where the computer cannot. */
   pane: (shader: string) => Pane | null;
+  /** The same for a scene that does more with the card than one shader (./galaxy.ts): made once, and kept. */
+  card: <T extends Fitted>(make: (canvas: HTMLCanvasElement) => T | null) => T | null;
+  /** Something changed while the scene stands still: draw it again. */
+  again: () => void;
+}
+export interface Fitted {
+  /** The screen's size in CSS pixels, and how many points for each of them. */
+  fit: (w: number, h: number, points: number) => void;
+  free: () => void;
 }
 
 export interface Painter {
@@ -50,6 +59,10 @@ export interface Painter {
   press?: (at: Point | null) => void;
   /** The computer is slow: draw less. */
   less?: () => void;
+  /** Not everything is there yet: while it stands still it is asked for another picture, until all is. */
+  busy?: () => boolean;
+  /** It is taken away. */
+  end?: () => void;
 }
 export type MakePainter = (stage: Stage) => Painter;
 

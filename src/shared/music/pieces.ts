@@ -43,6 +43,10 @@ const PIECES: Partial<Record<Look, readonly Piece[]>> = {
     piece("iraq", "موطني، النشيد الوطني العراقي", "Mawtini, the anthem of Iraq", 5076785 / 48000),
     piece("iraq-jurjina", "فرحة على إيقاع الجورجينا", "A joyful jurjina", 320 * 0.19),
   ],
+  galaxy: [
+    piece("galaxy", "أبعد من الأفق", "Beyond the horizon", (120 * 60) / 75),
+    piece("galaxy-drift", "بلا جاذبية", "Weightless", (80 * 60) / 56),
+  ],
 };
 const NONE: readonly Piece[] = [];
 

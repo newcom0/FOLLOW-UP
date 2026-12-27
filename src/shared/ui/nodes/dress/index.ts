@@ -1,7 +1,10 @@
 import type { World } from "@/shared/lib/look";
 import type { Dress } from "./base";
 
-export type { Dress, Knot } from "./base";
+export type { Dress, Knot, Layer, Mist, Orb, View } from "./base";
+
+/** The worlds whose circles stand free in space: until their file is here nothing is shown, so that no line is ever seen. */
+export const FREE: readonly World[] = ["galaxy"];
 
 /** Each world's lines and rings, downloaded when it is worn. */
 export const DRESS: Record<World, () => Promise<{ dress: Dress }>> = {
@@ -10,4 +13,5 @@ export const DRESS: Record<World, () => Promise<{ dress: Dress }>> = {
   halloween: () => import("./halloween"),
   iraq: () => import("./iraq"),
   cyberpunk: () => import("./cyberpunk"),
+  galaxy: () => import("./galaxy"),
 };
