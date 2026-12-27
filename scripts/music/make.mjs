@@ -1,4 +1,4 @@
-// Makes the themes' music, two pieces for each theme: node scripts/music/make.mjs [babylon] [babylon-procession]… [iraq=<path of the anthem's recording>]
+// Makes the themes' music, two pieces for each theme (the galaxy has three): node scripts/music/make.mjs [babylon] [babylon-procession]… [iraq=<path of the anthem's recording>]
 // The loops are composed here (a file each: LOOPS) and written to public/music. The anthem is a recording: "Mawtini" by the United States Navy Band, in the public domain
 // (commons.wikimedia.org/wiki/File:United_States_Navy_Band_-_Mawtini.ogg). Installed Chrome compresses them (AAC).
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -9,7 +9,7 @@ import { loudness, master, SR, Track } from "./synth.mjs";
 /** Each file has this much of the loop's end before it and of its beginning after it, so the player can loop inside
     the file whatever a browser adds at its ends (src/shared/music/pieces.ts has the same number). */
 const LAP = 0.25, BITRATE = 96_000, LEVEL = -17.5;
-const LOOPS = ["babylon", "babylon-procession", "halloween", "halloween-bones", "christmas", "christmas-sleigh", "cyberpunk", "cyberpunk-rain", "iraq-jurjina", "galaxy", "galaxy-drift"];
+const LOOPS = ["babylon", "babylon-procession", "halloween", "halloween-bones", "christmas", "christmas-sleigh", "cyberpunk", "cyberpunk-rain", "iraq-jurjina", "galaxy-tide", "galaxy", "galaxy-drift"];
 const asked = process.argv.slice(2);
 const jobs = asked.length ? asked : LOOPS;
 

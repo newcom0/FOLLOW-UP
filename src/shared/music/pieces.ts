@@ -1,5 +1,5 @@
 // The music of the themes (Yasser, 27 December 2026: "add music to the themes… can be turned on or off, and the volume
-// up or down"), two for each theme to choose from ("for each theme give it two music… and we can choose between them").
+// up or down"), two for each theme to choose from, three for the galaxy ("for each theme give it two music… and we can choose between them").
 // Loops of our own (composed in scripts/music; Christmas plays old carols that belong to everyone) and the anthem of Iraq
 // without singing, a recording by the United States Navy Band that is in the public domain (so it needs no credit on the
 // page). The files are in public/music.
@@ -44,6 +44,8 @@ const PIECES: Partial<Record<Look, readonly Piece[]>> = {
     piece("iraq-jurjina", "فرحة على إيقاع الجورجينا", "A joyful jurjina", 320 * 0.19),
   ],
   galaxy: [
+    // "This is the music I want", of a slow organ that grows from almost nothing: our own piece in that mood comes first.
+    piece("galaxy-tide", "المدّ البعيد", "The far tide", 88),
     piece("galaxy", "أبعد من الأفق", "Beyond the horizon", (120 * 60) / 75),
     piece("galaxy-drift", "بلا جاذبية", "Weightless", (80 * 60) / 56),
   ],

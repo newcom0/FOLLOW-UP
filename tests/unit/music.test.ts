@@ -11,6 +11,7 @@ import * as christmas from "../../scripts/music/christmas.mjs";
 import * as cyberpunk from "../../scripts/music/cyberpunk.mjs";
 import * as galaxy from "../../scripts/music/galaxy.mjs";
 import * as drift from "../../scripts/music/galaxy-drift.mjs";
+import * as tide from "../../scripts/music/galaxy-tide.mjs";
 import * as halloween from "../../scripts/music/halloween.mjs";
 import * as procession from "../../scripts/music/babylon-procession.mjs";
 import * as bones from "../../scripts/music/halloween-bones.mjs";
@@ -21,8 +22,8 @@ import * as jurjina from "../../scripts/music/iraq-jurjina.mjs";
 const never = readChoice(null);
 
 describe("the music of the themes", () => {
-  it("every theme that changes the whole site has two pieces to choose from; the colours are quiet", () => {
-    for (const { key } of LOOKS) expect(piecesOf(key), key).toHaveLength(isWorld(key) ? 2 : 0);
+  it("every theme that changes the whole site has two pieces to choose from, the galaxy three; the colours are quiet", () => {
+    for (const { key } of LOOKS) expect(piecesOf(key), key).toHaveLength(key === "galaxy" ? 3 : isWorld(key) ? 2 : 0);
     const all = LOOKS.flatMap((l) => piecesOf(l.key));
     for (const of of ["id", "src", "ar", "en"] as const) expect(new Set(all.map((p) => p[of])).size).toBe(all.length);
   });
@@ -45,8 +46,8 @@ describe("the music of the themes", () => {
   });
 
   it("the tunes stay in their scales and fill their bars", () => {
-    const round = { babylon: 64, halloween: 96, christmas: 120, cyberpunk: 80, "babylon-procession": 96, "halloween-bones": 128, "christmas-sleigh": 192, "cyberpunk-rain": 76, "iraq-jurjina": 320, galaxy: 115, "galaxy-drift": 76 };
-    for (const tune of [babylon, christmas, cyberpunk, halloween, procession, bones, sleigh, rain, jurjina, galaxy, drift]) {
+    const round = { babylon: 64, halloween: 96, christmas: 120, cyberpunk: 80, "babylon-procession": 96, "halloween-bones": 128, "christmas-sleigh": 192, "cyberpunk-rain": 76, "iraq-jurjina": 320, galaxy: 115, "galaxy-drift": 76, "galaxy-tide": 88 };
+    for (const tune of [babylon, christmas, cyberpunk, halloween, procession, bones, sleigh, rain, jurjina, galaxy, drift, tide]) {
       const allowed = new Set(tune.scale.map((name: string) => line(`${name}4/1`)[0].midi % 12));
       expect(tune.lead.filter((n: { midi: number }) => !allowed.has(n.midi % 12))).toEqual([]);
       expect(Math.max(...tune.lead.map((n: { beat: number; long: number }) => n.beat + n.long))).toBeCloseTo(round[tune.name as keyof typeof round]);

@@ -23,6 +23,17 @@ test("a theme has two pieces: the first plays, the other when it is chosen, and 
   await expect(pieces.getByRole("radio", { name: /موكب بابل/ })).toBeChecked();
 });
 
+test("the galaxy has three, and begins with the slow organ", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("p3.look", "galaxy"));
+  await page.goto("/login");
+  const first = page.waitForResponse((r) => r.url().endsWith("/music/galaxy-tide.m4a") && r.ok());
+  await page.getByRole("button", { name: "شغّل موسيقى الثيم" }).click();
+  await first;
+  const pieces = page.getByRole("radiogroup", { name: "المقطوعة" });
+  await expect(pieces.getByRole("radio")).toHaveCount(3);
+  await expect(pieces.getByRole("radio", { name: /المدّ البعيد/ })).toBeChecked();
+});
+
 test("choosing a piece while the music is off turns it on, and another theme keeps its own choice", async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem("p3.look")) localStorage.setItem("p3.look", "halloween");

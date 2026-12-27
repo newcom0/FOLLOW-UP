@@ -22,7 +22,7 @@ const Bars = () => (
 /** How long a piece is, as on a record: 1:46. */
 const clock = (secs: number) => `${Math.floor(Math.round(secs) / 60)}:${String(Math.round(secs) % 60).padStart(2, "0")}`;
 
-/** On or off, which of the theme's two pieces, and how loud. Nothing for a theme without music. */
+/** On or off, which of the theme's pieces, and how loud. Nothing for a theme without music. */
 export function MusicControl({ className }: { className?: string }) {
   const { tr } = useFmt();
   const look = useLook();

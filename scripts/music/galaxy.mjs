@@ -34,7 +34,7 @@ function wave(kind) {
   if (!waves.has(kind)) waves.set(kind, Float32Array.from({ length: 2049 }, (_, i) => parts.reduce((s, g, k) => s + g * Math.sin((TAU * (k + 1) * i) / 2048 + k * 0.7), 0)));
   return waves.get(kind);
 }
-function pipe(f, secs, kind, rnd, { attack = 0.09, release = 0.22, chiff = 0.12 } = {}) {
+export function pipe(f, secs, kind, rnd, { attack = 0.09, release = 0.22, chiff = 0.12 } = {}) {
   const n = Math.round((secs + release) * SR), out = new Float32Array(n), w = wave(kind), step = (f * 2 ** ((rnd() - 0.5) / 260)) / SR, air = biquad("band", Math.min(9000, f * 3), 1.4);
   let p = rnd();
   const wind = 0.0011 + rnd() * 0.0008, slow = 0.6 + rnd() * 0.5, shift = rnd() * 6;
