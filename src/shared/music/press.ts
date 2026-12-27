@@ -13,7 +13,6 @@ const REST = 12;
 let audio: AudioContext | null = null;
 let desk: GainNode | null = null;
 let rest: ReturnType<typeof setTimeout> | undefined;
-const strings = new Map<number, AudioBuffer>();
 let hiss: AudioBuffer | null = null;
 
 interface Bench {
@@ -52,31 +51,6 @@ function noise({ a, out, t }: Bench, type: BiquadFilterType, freq: number, q: nu
   s.start(t);
   s.stop(t + secs + 0.02);
 }
-/** A plucked gut string (Karplus-Strong), made once for each note. */
-function string({ a, out, t }: Bench, freq: number, loud: number) {
-  const key = Math.round(freq * 10) + a.sampleRate;
-  let b = strings.get(key);
-  if (!b) {
-    const long = Math.floor(a.sampleRate * 1.3), period = Math.round(a.sampleRate / freq);
-    b = a.createBuffer(1, long, a.sampleRate);
-    const d = b.getChannelData(0);
-    let was = 0;
-    // A soft finger, not a nail: the first noise is smoothed.
-    for (let i = 0; i < period; i++) d[i] = was = was * 0.55 + (Math.random() * 2 - 1) * 0.45;
-    // Only what swings is a tone: what is left over would push the speaker to one side.
-    const lean = d.subarray(0, period).reduce((sum, v) => sum + v, 0) / period;
-    for (let i = 0; i < period; i++) d[i] -= lean;
-    for (let i = period; i < long; i++) d[i] = (d[i - period] + d[Math.max(0, i - period - 1)]) * 0.5 * 0.9965;
-    strings.set(key, b);
-  }
-  const s = a.createBufferSource(), g = a.createGain();
-  s.buffer = b;
-  g.gain.setValueAtTime(loud, t);
-  g.gain.setTargetAtTime(0, t + 0.5, 0.22);
-  s.connect(g).connect(out);
-  s.start(t);
-}
-
 const VOICES: Record<Voice, (at: Bench, freq: number, back: boolean) => void> = {
   // A circle is a drop: it rises when it opens, and sinks when it closes.
   drop(at, f, back) {
@@ -99,9 +73,15 @@ const VOICES: Record<Voice, (at: Bench, freq: number, back: boolean) => void> = 
     tone({ ...at, t: at.t + 0.21 }, "triangle", base * 0.994, 0.1, 0.22);
     noise({ ...at, t: at.t + 0.21 }, "bandpass", 1500, 3, 0.07, 0.016);
   },
-  lyre(at, f, back) {
-    string(at, back ? f / 1.335 : f, 0.9);
-    string({ ...at, t: at.t + 0.045 }, back ? f / 2 : f * 1.5, 0.42);
+  brick(at, f, back) {
+    // A knock on the glazed wall: the tap, the brick that answers it, and the wall behind, low and short.
+    const base = back ? f / 1.5 : f;
+    noise(at, "bandpass", back ? 1700 : 2500, 1.6, 0.42, 0.014);
+    tone(at, "triangle", base * 2.02, 0.42, 0.075, { to: base * 1.96, in: 0.04 }, 0.002);
+    tone(at, "sine", base * 5.3, 0.1, 0.03, undefined, 0.001);
+    tone(at, "sine", base * 0.62, 0.62, 0.13, { to: base * 0.5, in: 0.07 }, 0.003);
+    // The gold on it hums on for a moment, much softer.
+    for (const [times, loud, secs] of [[1, 0.13, 0.62], [1.503, 0.06, 0.5], [2.74, 0.03, 0.28]]) tone({ ...at, t: at.t + 0.012 }, "sine", base * times, back ? loud * 0.6 : loud, secs, undefined, 0.02);
   },
   drum(at, f, back) {
     if (back) {
@@ -129,6 +109,20 @@ const VOICES: Record<Voice, (at: Bench, freq: number, back: boolean) => void> = 
       tone({ ...line, t: t + i * 0.062 }, "square", n * 1.006, 0.15, 0.11);
     });
     tone(at, "sine", f / 2, 0.24, 0.12);
+  },
+  star(at, f, back) {
+    // Something large goes by without a sound of its own: only the air of the hall, that opens as we leave and closes as we come back.
+    const rush = at.a.createBiquadFilter(), { t } = at;
+    rush.type = "bandpass";
+    rush.Q.value = 0.9;
+    rush.frequency.setValueAtTime(back ? 1500 : 240, t);
+    rush.frequency.exponentialRampToValueAtTime(back ? 220 : 1900, t + 0.34);
+    rush.connect(at.out);
+    noise({ ...at, out: rush }, "highpass", 120, 0.5, 0.5, 0.38);
+    tone(at, "sine", back ? f * 0.38 : f * 0.25, 0.4, 0.42, { to: back ? f * 0.25 : f * 0.38, in: 0.3 }, 0.03);
+    // And the star at its end: glass, with its fifth a moment later.
+    const base = back ? f : f * 2;
+    for (const [times, loud, secs, late] of [[1, 0.26, 0.95, 0.03], [1.5, 0.13, 0.8, 0.1], [2.76, 0.045, 0.3, 0.03]]) tone({ ...at, t: t + late }, "sine", base * times, loud, secs, undefined, 0.012);
   },
 };
 /** One sound, on any sound card (also one that only counts, for the checks). */

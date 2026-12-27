@@ -1,7 +1,7 @@
 // Which sound a circle has in each theme, and which note of it. No page and no sound card here: tests/unit/press.test.ts.
 import type { Look } from "@/shared/lib/look";
 
-export type Voice = "drop" | "bell" | "bones" | "lyre" | "drum" | "synth";
+export type Voice = "drop" | "bell" | "bones" | "brick" | "drum" | "synth" | "star";
 
 interface PressSound {
   voice: Voice;
@@ -14,9 +14,10 @@ const DROP: PressSound = { voice: "drop", ar: "قطرة ناعمة", en: "A soft
 const WORLDS: Partial<Record<Look, PressSound>> = {
   christmas: { voice: "bell", ar: "جرس صغير", en: "A small bell", notes: [784, 880, 988, 1175, 1319] },
   halloween: { voice: "bones", ar: "عظام خشبية", en: "Hollow bones", notes: [220, 262, 311, 330, 392] },
-  babylon: { voice: "lyre", ar: "قيثارة أور", en: "The lyre of Ur", notes: [294, 311, 370, 392, 440] },
+  babylon: { voice: "brick", ar: "طرقة على الآجرّ المزجّج", en: "A knock on glazed brick", notes: [294, 311, 370, 392, 440] },
   iraq: { voice: "drum", ar: "دربكة", en: "A darbuka", notes: [148, 156, 165, 175, 185] },
   cyberpunk: { voice: "synth", ar: "نبضة إلكترونية", en: "An electric pulse", notes: [330, 392, 440, 523, 587] },
+  galaxy: { voice: "star", ar: "رحلة إلى كوكب", en: "A flight to a planet", notes: [294, 349, 392, 440, 523] },
 };
 /** The colours all sound like the plain look. */
 export const pressSoundOf = (look: Look): PressSound => WORLDS[look] ?? DROP;
