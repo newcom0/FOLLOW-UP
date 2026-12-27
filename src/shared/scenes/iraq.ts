@@ -25,6 +25,8 @@ const CLIMB = 1.15;
 export function iraq(stage: Stage): Painter {
   const { w, h, small } = stage;
   const door = stage.place === "door";
+  /** The whole picture: on the sign-in page, and behind the circles of the map. */
+  const full = stage.place !== "site";
   const unit = between(h / 945, 0.6, 1.25);
   let middle: Box | null = null;
   /** The river's far edge. */
@@ -34,7 +36,7 @@ export function iraq(stage: Stage): Painter {
   const rockets: Rocket[] = [];
   let next = 0.4, count = 0, now = 0, few = false;
   const ripples: { x: number; y: number; born: number }[] = [];
-  const candles = Array.from({ length: door ? (small ? 9 : 26) : small ? 5 : 14 }, (_, i) => ({ u: rnd(i, 51), v: 0.14 + 0.8 * rnd(i, 52), pace: 0.5 + rnd(i, 53) * 0.6, push: 0 }));
+  const candles = Array.from({ length: full ? (small ? 9 : 26) : small ? 5 : 14 }, (_, i) => ({ u: rnd(i, 51), v: 0.14 + 0.8 * rnd(i, 52), pace: 0.5 + rnd(i, 53) * 0.6, push: 0 }));
 
   /** The far bank, drawn once: it is shown again upside down in the water. */
   const build = () => {
@@ -104,8 +106,8 @@ export function iraq(stage: Stage): Painter {
       palm(g, w * (stage.mirror ? 0.07 : 0.93), y + 2, 70, 3, "#0d0f1a", "#0d0f1a");
       return c;
     }
-    const size = door ? between((w - (middle?.w ?? w * 0.46)) / 2 / 500, 0.55, 1) * unit : 0.72 * unit;
-    const side = door ? Math.min(w * 0.3, ((middle?.x ?? w * 0.27) + 20) * 1.02) : w * 0.3;
+    const size = full ? between((w - (middle?.w ?? w * 0.46)) / 2 / 500, 0.55, 1) * unit : 0.72 * unit;
+    const side = full ? Math.min(w * 0.3, ((middle?.x ?? w * 0.27) + 20) * 1.02) : w * 0.3;
     bridge(side * 1.12, w - side * 1.12);
     // North on the reading side, south at the end.
     const place = (u: number) => (stage.mirror ? w - u * side : u * side);
@@ -140,7 +142,7 @@ export function iraq(stage: Stage): Painter {
   const burst = (g: CanvasRenderingContext2D, r: Rocket, y0: number, flip: boolean) => {
     const age = now - r.born;
     const to = (y: number) => (flip ? y0 + (y0 - y) * 0.42 : y);
-    const dim = (flip ? 0.34 : 1) * (door ? over(r.x, r.y) : 0.55);
+    const dim = (flip ? 0.34 : 1) * (door ? over(r.x, r.y) : full ? 0.85 : 0.55);
     g.lineCap = "round";
     if (age < CLIMB) {
       const u = 1 - (1 - age / CLIMB) ** 2.2;
@@ -228,7 +230,7 @@ export function iraq(stage: Stage): Painter {
         const x = small ? w * (0.15 + 0.7 * rnd(count, 62)) : count % 5 === 4 ? w * (0.4 + 0.2 * rnd(count, 62)) : left ? room * (0.12 + 0.78 * rnd(count, 62)) : w - room * (0.12 + 0.78 * rnd(count, 62));
         const top = count % 5 === 4 && !small ? 0.1 : 0.14 + 0.24 * rnd(count, 63);
         send(x, h * (small ? 0.12 + 0.05 * rnd(count, 63) : top), (small ? 62 : 135 + 105 * rnd(count, 64)) * unit, count);
-        next = t + (count % 4 === 0 ? 2 : 0.45) * (door ? 1 : 2.4) + rnd(count, 65) * 0.8;
+        next = t + (count % 4 === 0 ? 2 : 0.45) * (full ? 1 : 2.4) + rnd(count, 65) * 0.8;
       }
       // Stopped, it is the picture of the best moment.
       if (dt === 0 && !rockets.length) {
@@ -334,7 +336,7 @@ export function iraq(stage: Stage): Painter {
       if (!at) return;
       const y = bank();
       if (at.y > y) ripples.push({ x: at.x, y: at.y, born: now });
-      else if (door && at.y < y - 60) send(at.x, at.y, (small ? 60 : 130) * unit, (count += 1));
+      else if (at.y < y - 60) send(at.x, at.y, (small ? 60 : 130) * unit, (count += 1));
     },
     less() {
       few = true;

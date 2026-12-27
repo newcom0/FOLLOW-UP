@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AttachmentsPanel } from "@/features/attachments";
 import { authApi } from "@/features/auth";
 import { GithubPanel } from "@/features/github";
-import { canManageProject, lateDays, projectsApi, type Project, type Sprint } from "@/features/projects";
+import { canManageProject, lateDays, projectsApi, type Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -31,7 +31,6 @@ interface Loaded {
   task: Task;
   project: Project;
   users: User[];
-  sprints: Sprint[];
   comments: TaskComment[];
   history: TaskEvent[];
   /** Every task of the project (for dependencies). */
@@ -57,17 +56,16 @@ export function TaskDetails({ id, bugs, inWindow, comments }: { id: number; bugs
   const load = useLoad<Loaded>(async () => {
     // The task first: it says which project to load.
     const task = await tasksApi.task(id);
-    const [project, users, sprints, comments, history, projectTasks, subtasks, epics] = await Promise.all([
+    const [project, users, comments, history, projectTasks, subtasks, epics] = await Promise.all([
       projectsApi.project(task.project_id),
       authApi.users(),
-      projectsApi.sprints(task.project_id),
       tasksApi.comments(id),
       tasksApi.history(id),
       tasksApi.tasks(task.project_id),
       tasksApi.subtasks(id).catch(() => null),
       tasksApi.epics(task.project_id).catch(() => null),
     ]);
-    return { task, project, users, sprints, comments, history, projectTasks, subtasks, epics };
+    return { task, project, users, comments, history, projectTasks, subtasks, epics };
   }, [id]);
 
   if (load.state.status === "loading") {
@@ -109,7 +107,7 @@ export interface TaskParts extends Omit<Loaded, "projectTasks"> {
   };
 }
 
-function TaskView({ task, project, users, sprints, comments, history, projectTasks, subtasks, epics, reload, bugs, inWindow, toComments = 0 }: Loaded & { reload: () => void; bugs?: BugsSlot; inWindow?: boolean; toComments?: number }) {
+function TaskView({ task, project, users, comments, history, projectTasks, subtasks, epics, reload, bugs, inWindow, toComments = 0 }: Loaded & { reload: () => void; bugs?: BugsSlot; inWindow?: boolean; toComments?: number }) {
   const { tr, lang, due } = useFmt();
   const user = useUser();
   const { move, dialog } = useMoveTask(user, project, reload);
@@ -128,7 +126,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
     setTab("history");
     requestAnimationFrame(() => document.getElementById("task-log")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
-  const facts = useTaskFacts({ task, project, people, sprints, epics, late: late > 0, onLog: showLog });
+  const facts = useTaskFacts({ task, project, people, epics, late: late > 0, onLog: showLog });
 
   const notices = (
     <>
@@ -178,7 +176,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
       onAdded={reload}
     />
   );
-  const log = <History events={history} project={project} people={people} tasks={projectTasks} sprints={sprints} />;
+  const log = <History events={history} project={project} people={people} tasks={projectTasks} />;
   const windows = (
     <>
       {dialog}
@@ -191,7 +189,6 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
         }}
         project={project}
         members={users}
-        sprints={sprints}
         task={task}
         epics={epics ?? undefined}
       />
@@ -202,7 +199,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
     return (
       <>
         <TaskWindow
-          {...{ task, project, user, users, people, sprints, comments, history, subtasks, epics, late, reload, toComments }}
+          {...{ task, project, user, users, people, comments, history, subtasks, epics, late, reload, toComments }}
           parts={{ notices, status: statusField, links, comments: commentsPart, log, mayWrite: canComment(user, project), onEdit: mayEdit ? () => setEditing(true) : undefined }}
         />
         {windows}

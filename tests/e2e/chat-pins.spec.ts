@@ -8,21 +8,21 @@ const pinsWindow = (page: Page) => page.getByRole("dialog", { name: "الرسا�
 test("a member pins a message: a line says so, the pin button lists it, and pressing it shows it in the chat", async ({ page }) => {
   await signInAs(page, /مصطفى جواد/);
   await page.goto("/chat/g-1");
-  const row = messages(page).getByRole("listitem").filter({ hasText: "شكراً هدى. الدورة الحالية" });
+  const row = messages(page).getByRole("listitem").filter({ hasText: "شكراً هدى. العمل يسير كما خططنا" });
   await row.hover();
   await row.getByRole("button", { name: "خيارات الرسالة" }).click();
   // Near the top of the chat the menu opens below the message, so no row of it is hidden under the header.
   for (const item of await page.getByRole("menuitem").all()) await item.click({ trial: true });
   await page.getByRole("menuitem", { name: /ثبّت الرسالة/ }).click();
   const ask = page.getByRole("dialog", { name: "تثبيت الرسالة" });
-  await expect(ask.getByText("شكراً هدى. الدورة الحالية")).toBeVisible();
+  await expect(ask.getByText("شكراً هدى. العمل يسير كما خططنا")).toBeVisible();
   await ask.getByRole("button", { name: "ثبّتها" }).click();
   await expect(row.getByText("مثبّتة")).toBeVisible();
   await expect(messages(page).getByText(/في هذه المحادثة\./)).toBeVisible();
 
   // The list, from the line in the chat and from the header.
   await messages(page).getByRole("button", { name: "اعرض كل الرسائل المثبّتة" }).click();
-  await expect(pinsWindow(page).getByText("شكراً هدى. الدورة الحالية")).toBeVisible();
+  await expect(pinsWindow(page).getByText("شكراً هدى. العمل يسير كما خططنا")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(pinsWindow(page)).toBeHidden();
   await page.getByRole("button", { name: "الرسائل المثبّتة: 1" }).click();

@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ListChecks } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
@@ -17,9 +17,10 @@ import { NearNode, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf } from "../faces";
 import { orFailed, orNothing } from "../failed";
 import { FindDialog } from "../find-dialog";
+import { useFinish } from "../finish-dialog";
 import { useAsked, useLevels, useMap, type BranchProps } from "../map-context";
 import { addsIn, approvesIn, fromSeveral, MY_TASKS, myTaskHref, myTaskNode, splitMine, waitsForApproval } from "../my-tasks";
-import { findable, findNode, MANY, taskHref } from "../work";
+import { completedNode, findable, findNode, MANY, taskHref } from "../work";
 import { TaskPart } from "./task-part";
 
 /** Nobody gives the CEO tasks (the node is not in their map): an old link takes them to today, as on the page before. */
@@ -56,6 +57,7 @@ function MyTasks({ node }: BranchProps) {
   const choosing = !taskId && here.query.get("open") === "new";
   const [writing, setWriting] = useState<{ project: number; near: string } | null>(null);
   const [finding, setFinding] = useAsked<"find">();
+  const { drop, dialog } = useFinish();
 
   const levels = useMemo<MapLevel[]>(() => {
     const self: MapNode = { ...node, label: node.label || tr("مهامي", "My tasks"), href: MY_TASKS };
@@ -66,12 +68,12 @@ function MyTasks({ node }: BranchProps) {
     const named = fromSeveral([...open, ...done].map((m) => m.task));
     // A long list can be searched.
     const withFind = (list: MapNode[]) => (list.length > MANY ? [...list, findNode(f, () => setFinding("find"))] : list);
-    const nodes = withFind(open.map((m) => myTaskNode(m, f, today, { named })));
+    const nodes = withFind(open.map((m) => ({ ...myTaskNode(m, f, today, { named }), finish: drop({ what: "task", project: m.project, task: m.task }) })));
     const word: MapNode = { key: "approvals", label: tr("تنتظر موافقتك", "Waiting for you"), href: `${MY_TASKS}?show=approvals`, note: missed ? tr("تعذّر تحميلها", "Could not be loaded") : tr(arN(waiting.length, W.task), enN(waiting.length, W.task)), weight: 0.55, face: <BadgeCheck />, keep: true };
-    const old: MapNode = { key: "done", label: tr("المكتملة", "Done"), href: `${MY_TASKS}?show=done`, note: tr(arN(done.length, W.task), enN(done.length, W.task)), weight: 0.2, face: <ListChecks />, keep: true };
+    const old = completedNode("task", done.length, `${MY_TASKS}?show=done`, f);
     const plus: MapNode = { key: "new-task", label: tr("مهمة جديدة", "New task"), weight: 0.3, look: "add", keep: true, ...(adds.length === 1 ? { press: () => setWriting({ project: adds[0].id, near: "new-task" }) } : { href: `${MY_TASKS}?open=new` }) };
     if (waiting.length || missed) nodes.push(word);
-    if (done.length) nodes.push(old);
+    if (tasks.length) nodes.push(old);
     if (adds.length) nodes.push(plus);
     const first: MapLevel = {
       node: self,
@@ -98,13 +100,14 @@ function MyTasks({ node }: BranchProps) {
         },
       ];
     return [first];
-  }, [node, load.data, load.state.status, load.reload, f, tr, lang, user, today, show, choosing, setFinding]);
+  }, [node, load.data, load.state.status, load.reload, f, tr, lang, user, today, show, choosing, setFinding, drop]);
   useLevels(1, levels);
 
   const close = useCallback(() => setWriting(null), []);
   return (
     <>
       {taskId && <MyTask key={taskId} id={taskId} />}
+      {dialog}
       <NearNode node="find">
         {finding && <FindDialog list={findable(levels[levels.length - 1].nodes)} label={tr("ابحث في المهام", "Search the tasks")} placeholder={tr("اسم المهمة أو رقمها أو مشروعها", "A task's name, number or project")} onClose={() => setFinding(null)} />}
       </NearNode>

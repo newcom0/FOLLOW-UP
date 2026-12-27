@@ -1,8 +1,8 @@
-import { CalendarClock, ExternalLink, Link2, X } from "lucide-react";
+import { ExternalLink, Link2, X } from "lucide-react";
 import { takesWork } from "@/shared/lib/access";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { lateDays, type Project, type Sprint } from "@/features/projects";
+import { lateDays, type Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useMay } from "@/shared/lib/site";
@@ -22,7 +22,6 @@ export function TimelinePeek({
   project,
   tasks,
   users,
-  sprints,
   user,
   today,
   onMove,
@@ -34,7 +33,6 @@ export function TimelinePeek({
   project: Project;
   tasks: Task[];
   users: User[];
-  sprints: Sprint[];
   user: User;
   today: string;
   onMove: (task: Task, to: string) => void;
@@ -55,7 +53,6 @@ export function TimelinePeek({
   const helpers = (task.helper_ids ?? []).flatMap((id) => users.find((u) => u.id === id) ?? []);
   const status = statusOf(project, task.status);
   const phase = project.phases.find((p) => p.id === task.phase_id);
-  const sprint = sprints.find((s) => s.id === task.sprint_id);
   const late = lateDays(project, task, today);
   const waitsFor = openDependencies(project, task, tasks);
   const allWaitsFor = tasks.filter((t) => task.depends_on?.includes(t.id));
@@ -245,15 +242,6 @@ export function TimelinePeek({
             <div className={row}>
               <span className="text-muted">{tr("المرحلة", "Phase")}</span>
               <span>{phase.name}</span>
-            </div>
-          )}
-          {sprint && (
-            <div className={row}>
-              <span className="text-muted">{tr("الدورة", "Sprint")}</span>
-              <span className="flex items-center gap-1.5">
-                <CalendarClock size={14} aria-hidden="true" className="text-muted" />
-                {sprint.name}
-              </span>
             </div>
           )}
           {task.subtasks_total > 0 && (

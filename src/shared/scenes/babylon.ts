@@ -3,7 +3,7 @@
 // (SHADER), and the mouse carries a small lamp for the bricks under it. Through the arch are the stars its astronomers
 // wrote down.
 import { grain, soften, type Pane } from "./pane";
-import { between, disc, ease, rnd, TURN, type Box, type Painter, type Stage } from "./stage";
+import { between, disc, ease, rnd, sparks, TURN, type Box, type Painter, type Stage } from "./stage";
 
 const CREAM = "#eadfbe", OCHRE = "#c4872a", TEAL = "#2b8579", GOLD = "#d9a94f";
 
@@ -103,12 +103,17 @@ const SKY = [
 export function babylon(stage: Stage): Painter {
   const { w, h, small } = stage;
   const door = stage.place === "door";
+  /** Behind the circles of the map: no gate, but the wall in its own colours, with its lions and lamps. */
+  const map = stage.place === "map";
   const unit = between(h / 945, 0.62, 1.25);
   const tall = Math.round((small ? 22 : 31) * unit);
   let middle: Box = { x: w * 0.27, y: h * 0.26, w: w * 0.46, h: h * 0.5 };
   let pane: Pane | null = null;
   const hand = { x: w * 0.5, y: h * 0.3, on: 0 };
-  const sparks = Array.from({ length: small ? 14 : 34 }, (_, i) => i);
+  const dust = Array.from({ length: small ? 14 : 34 }, (_, i) => i);
+  /** A press strikes the lamp in the hand: it flares up and throws embers. */
+  let flare = 0;
+  const embers = sparks((g, p, left) => disc(g, p.x, p.y, p.r * 0.7 * left, p.color), { fall: 150, life: 1.3 });
   let few = false;
 
   const arch = () => {
@@ -173,6 +178,13 @@ export function babylon(stage: Stage): Painter {
       g.drawImage(lion, 0, part * (height ? 2 : other ? 1 : 0), lion.naturalWidth, part, -wide / 2, -high, wide, high);
       g.restore();
     };
+    if (map) {
+      // The Processional Way along the foot of the screen: lions one after the other over a band of rosettes.
+      const foot = h - (small ? 26 : 46) * unit, long = (small ? 170 : 330) * unit, n = Math.max(2, Math.floor(w / (long * 1.16)));
+      band(foot, h - foot);
+      for (let i = 0; i < n; i++) animal((w * (i + 0.5)) / n, Math.floor((foot - 6 * unit) / tall) * tall, long, stage.mirror ? -1 : 1, i % 2 === 1);
+      return;
+    }
     if (!door) {
       // Behind the pages the wall is quiet: one band at the top of the screen's foot, and lions in the wall's own blue.
       if (!small) for (let i = 0, gap = 330 * unit; i * gap < w + gap; i++) animal(i * gap + 60 * unit, Math.floor((h - 30 * unit) / tall) * tall, 262 * unit, stage.mirror ? -1 : 1, i % 2 === 1);
@@ -213,7 +225,7 @@ export function babylon(stage: Stage): Painter {
     if (!paint.g) return;
 
     relief(paint.g, false);
-    if (!door) {
+    if (!door && !map) {
       // One layer of colour, however many shapes lie over each other.
       paint.g.globalAlpha = 1;
       paint.g.globalCompositeOperation = "source-in";
@@ -251,6 +263,42 @@ export function babylon(stage: Stage): Painter {
 
   const stars = Array.from({ length: small ? 40 : 130 }, (_, i) => ({ x: rnd(i, 31), y: rnd(i, 32), r: 0.4 + rnd(i, 33) ** 3 * 1.3, phase: rnd(i, 34) * TURN }));
 
+  /** Through the gate: the stars, and the signs drawn one after the other. */
+  const night = (g: CanvasRenderingContext2D, o: Arch, t: number, come: number) => {
+    g.save();
+    opening(g, o);
+    g.clip();
+    const high = o.foot - o.top;
+    for (const s of stars) {
+      g.globalAlpha = come * (0.35 + 0.35 * Math.sin(t * 0.9 + s.phase));
+      disc(g, o.x + (s.x - 0.5) * 2 * o.half, o.top + s.y * high, s.r, CREAM);
+    }
+    if (!small) {
+      // The signs come one after the other: a line is drawn from star to star, stays, and goes.
+      const size = o.half * 2;
+      SKY.forEach((sign, i) => {
+        const u = ((t * 0.07 + i / SKY.length) % 1) * 1.25;
+        const part = ease(u, 0.02, 0.42), seen = part * (1 - ease(u, 0.8, 1.02));
+        if (seen <= 0.01) return;
+        const points = sign.way.map(([x, y]) => ({ x: o.x - o.half + (sign.x + x * sign.s) * size, y: o.top + (sign.y + y * sign.s * 0.8) * high * 0.9 }));
+        const upTo = part * (points.length - 1);
+        g.strokeStyle = GOLD;
+        g.lineWidth = 0.9;
+        g.globalAlpha = come * seen * 0.34;
+        g.beginPath();
+        points.forEach((p, k) => {
+          if (k === 0) return g.moveTo(p.x, p.y);
+          const share = between(upTo - k + 1, 0, 1);
+          if (share > 0) g.lineTo(points[k - 1].x + (p.x - points[k - 1].x) * share, points[k - 1].y + (p.y - points[k - 1].y) * share);
+        });
+        g.stroke();
+        g.globalAlpha = come * seen * 0.8;
+        points.forEach((p, k) => k <= upTo + 0.5 && disc(g, p.x, p.y, 1.7, CREAM));
+      });
+    }
+    g.restore();
+  };
+
   return {
     back(g) {
       pane = stage.pane(SHADER);
@@ -270,7 +318,7 @@ export function babylon(stage: Stage): Painter {
         g.fillRect(0, row * tall, w, 1.5);
         for (let x = (row % 2) * tall * 1.5; x < w; x += tall * 3.05) g.fillRect(x, row * tall, 1.5, tall);
       }
-      if (door) relief(g, false);
+      if (door || map) relief(g, false);
       if (!door) return;
       g.fillStyle = "#050d22";
       opening(g, arch());
@@ -287,55 +335,26 @@ export function babylon(stage: Stage): Painter {
       const at = stage.hand();
       if (at) Object.assign(hand, { x: at.x, y: at.y });
       hand.on += ((at ? 1 : 0) - hand.on) * Math.min(1, dt * 4);
+      flare *= Math.exp(-dt * 3);
       const o = arch();
-      const out = door && !small ? o.half + o.wide + (o.x - o.half - o.wide) * 0.5 : w * 0.34;
+      const out = map ? w * 0.4 : door && !small ? o.half + o.wide + (o.x - o.half - o.wide) * 0.5 : w * 0.34;
       // A lamp goes along the wall by itself.
       const lamp = { x: w * (0.5 + 0.44 * Math.sin(t * 0.17)), y: h * (0.4 + 0.2 * Math.sin(t * 0.11)) };
       pane?.draw({
         uTime: t % 600,
         uTall: tall,
         uCome: come,
-        uDim: door ? 1 : 0.5,
+        uDim: door ? 1 : map ? 0.85 : 0.5,
         uRoam: door ? 0.35 : 0.5,
-        uHand: hand.on * 1.5,
+        uHand: hand.on * 1.5 + flare * 2.4,
         "uLamps[0]": [w / 2 - out, h + 50 * unit, 105 * unit, w / 2 + out, h + 50 * unit, 105 * unit, lamp.x, lamp.y, 78, hand.x, hand.y, 60],
       });
-      if (!door) return;
-      g.save();
-      opening(g, o);
-      g.clip();
-      const high = o.foot - o.top;
-      for (const s of stars) {
-        g.globalAlpha = come * (0.35 + 0.35 * Math.sin(t * 0.9 + s.phase));
-        disc(g, o.x + (s.x - 0.5) * 2 * o.half, o.top + s.y * high, s.r, CREAM);
-      }
-      if (!small) {
-        // The signs come one after the other: a line is drawn from star to star, stays, and goes.
-        const size = o.half * 2;
-        SKY.forEach((sign, i) => {
-          const u = ((t * 0.07 + i / SKY.length) % 1) * 1.25;
-          const part = ease(u, 0.02, 0.42), seen = part * (1 - ease(u, 0.8, 1.02));
-          if (seen <= 0.01) return;
-          const points = sign.way.map(([x, y]) => ({ x: o.x - o.half + (sign.x + x * sign.s) * size, y: o.top + (sign.y + y * sign.s * 0.8) * high * 0.9 }));
-          const upTo = part * (points.length - 1);
-          g.strokeStyle = GOLD;
-          g.lineWidth = 0.9;
-          g.globalAlpha = come * seen * 0.34;
-          g.beginPath();
-          points.forEach((p, k) => {
-            if (k === 0) return g.moveTo(p.x, p.y);
-            const share = between(upTo - k + 1, 0, 1);
-            if (share > 0) g.lineTo(points[k - 1].x + (p.x - points[k - 1].x) * share, points[k - 1].y + (p.y - points[k - 1].y) * share);
-          });
-          g.stroke();
-          g.globalAlpha = come * seen * 0.8;
-          points.forEach((p, k) => k <= upTo + 0.5 && disc(g, p.x, p.y, 1.7, CREAM));
-        });
-      }
-      g.restore();
+      embers.front(g, dt, h, come);
+      if (!door && !map) return;
+      if (door) night(g, o, t, come);
       // Dust in the light of the lamps.
       if (few) return;
-      for (const i of sparks) {
+      for (const i of dust) {
         const u = (t * (0.03 + rnd(i, 5) * 0.03) + rnd(i, 6)) % 1;
         const side = i % 2 ? 1 : -1;
         const x = w / 2 + side * (out + (rnd(i, 7) - 0.5) * 380 * unit) + Math.sin(t * 0.5 + i) * 14;
@@ -343,6 +362,12 @@ export function babylon(stage: Stage): Painter {
         disc(g, x, h - u * h * 0.75, 0.6 + rnd(i, 8) * 0.9, "#ffd9a0");
       }
       g.globalAlpha = 1;
+    },
+    press(at) {
+      if (!at) return;
+      Object.assign(hand, at);
+      flare = 1;
+      embers.burst(at, 16, 170, (i) => (i % 3 ? "#ffc56a" : "#fff0c8"));
     },
     less() {
       few = true;

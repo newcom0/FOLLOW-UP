@@ -41,7 +41,7 @@ describe("the monitor changes the leader of any project", () => {
 
   it("a new project remembers who created it", async () => {
     as(3);
-    const made = await api.createProject({ name: "مشروع جديد", description: "", pm_id: 4, member_ids: [], start: "2026-12-01", end: "2027-01-01", priority: "medium", uses_sprints: false });
+    const made = await api.createProject({ name: "مشروع جديد", description: "", pm_id: 4, member_ids: [], start: "2026-12-01", end: "2027-01-01", priority: "medium" });
     expect(made.created_by).toBe(3);
   });
 

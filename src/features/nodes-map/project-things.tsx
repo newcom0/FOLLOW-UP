@@ -1,8 +1,8 @@
-// A project's own things as nodes of the map: its bugs, sprints and people. Plain functions
+// A project's own things as nodes of the map: its bugs and people. Plain functions
 // (tests/unit/nodes-map-project-things.test.ts).
-import { Bug as BugIcon, ListChecks, Repeat2 } from "lucide-react";
+import { Bug as BugIcon, ListChecks } from "lucide-react";
 import { BUG_STATUS, bugLateDays, bySeverity, isOpen, SEVERITY, type Bug } from "@/features/bugs";
-import { currentSprint, isClosed, isFinished, sprintNumbers, type Project, type Sprint } from "@/features/projects";
+import { isFinished, type Project } from "@/features/projects";
 import { canEditTask, type Task } from "@/features/tasks";
 import type { User } from "@/shared/api/types";
 import type { Fmt } from "@/shared/lib/format";
@@ -13,17 +13,15 @@ import { hear, lateBugs, openBugs, openNote, urgentBugs } from "./words";
 import { projectHref } from "./work";
 
 /** What an address of a project opens beside its work. */
-export const TOOLS = ["about", "info", "files", "members", "bugs", "sprints", "timeline", "tasks", "notes", "settings"] as const;
+export const TOOLS = ["about", "info", "files", "members", "bugs", "timeline", "tasks", "notes", "settings"] as const;
 export type Tool = (typeof TOOLS)[number];
 
-/** Which of them an address opens: a page of its own (/projects/1/files), an old view of the board, or ?open=. */
+/** Which of them an address opens: a page of its own (/projects/1/files), the board's timeline, or ?open=. */
 export function toolOf({ path, query }: Here): Tool | null {
   const page = /^\/projects\/\d+\/(files|bugs|settings)/.exec(path)?.[1];
   if (page) return page as Tool;
   if (/^\/bugs(\/|$)/.test(path)) return "bugs";
-  const view = query.get("view");
-  if (view === "timeline") return "timeline";
-  if (view === "sprint" || view === "backlog" || query.get("sprint")) return "sprints";
+  if (query.get("view") === "timeline") return "timeline";
   const open = query.get("open");
   return open === null ? null : (TOOLS.find((t) => t === open) ?? "about");
 }
@@ -94,52 +92,6 @@ export function bugsNode(project: number, bugs: Bug[] | null, f: Fmt, today: str
     keep: true,
     ...(bugs ? bugsNote(open, f, today) : { note: f.tr("تعذّر تحميلها", "Could not be loaded") }),
   };
-}
-
-// ---------- sprints ----------
-
-export const sprintHref = (project: number, sprint: number) => `${projectHref(project)}?view=sprint&sprint=${sprint}`;
-export const backlogHref = (project: number) => `${projectHref(project)}?view=backlog`;
-
-/** The tasks waiting in no sprint. */
-export const backlogOf = (project: Project, tasks: Task[]) => tasks.filter((t) => !t.sprint_id && !isFinished(project, t));
-
-export function sprintNode(project: Project, s: Sprint, tasks: Task[], f: Fmt, today: string): MapNode {
-  const n = sprintNumbers(project, s, tasks);
-  const closed = isClosed(s);
-  // Its days are over and nobody ended it: the tasks left in it wait for a decision.
-  const over = !closed && s.end < today;
-  const note = closed ? f.tr("انتهت", "Ended") : over ? f.tr("تنتظر الإنهاء", "Waiting to be ended") : s.start > today ? f.tr(`تبدأ ${f.day(s.start)}`, `Starts ${f.day(s.start)}`) : f.tr(`حتى ${f.day(s.end)}`, `Until ${f.day(s.end)}`);
-  return {
-    key: `sp${s.id}`,
-    label: s.name,
-    href: sprintHref(project.id, s.id),
-    note,
-    weight: closed ? 0.25 : s.start <= today ? 0.9 : 0.45,
-    face: n.planned ? `${n.done}/${n.planned}` : <Repeat2 />,
-    ring: n.planned ? n.ratio : undefined,
-    look: closed ? "done" : undefined,
-    alert: over,
-    more: [
-      { label: f.tr("من", "From"), value: f.day(s.start) },
-      { label: f.tr("إلى", "To"), value: f.day(s.end), bad: over },
-    ],
-  };
-}
-
-/** The one to work in now, then the coming ones, then the ended ones from the last. */
-export function sprintsInOrder(sprints: Sprint[], today: string): Sprint[] {
-  const now = currentSprint(sprints, today);
-  return [...sprints].sort(
-    (a, b) => Number(b === now) - Number(a === now) || Number(isClosed(a)) - Number(isClosed(b)) || (isClosed(a) ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start)),
-  );
-}
-
-/** Which sprint an address asks for: its number, or the one to work in now (?view=sprint). */
-export function sprintOf({ query }: Here, sprints: Sprint[], today: string): Sprint | undefined {
-  const id = Number(query.get("sprint"));
-  if (id) return sprints.find((s) => s.id === id);
-  return query.get("view") === "sprint" ? currentSprint(sprints, today) : undefined;
 }
 
 // ---------- people ----------

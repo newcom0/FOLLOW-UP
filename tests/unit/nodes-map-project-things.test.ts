@@ -1,9 +1,9 @@
-// A project's own things on the Nodes map: what an address opens, its bugs, sprints and people as nodes.
+// A project's own things on the Nodes map: what an address opens, its bugs and people as nodes.
 import { describe, expect, it } from "vitest";
 import type { Bug } from "@/features/bugs";
 import { hereOf } from "@/features/nodes-map/place";
-import { backlogOf, bugHref, bugNode, bugNodes, bugsNode, isUrgentBug, mayChangeSeveral, membersOf, projectMemberNode, sprintNode, sprintOf, sprintsInOrder, tasksFor, toolOf } from "@/features/nodes-map/project-things";
-import type { Project, Sprint } from "@/features/projects";
+import { bugHref, bugNode, bugNodes, bugsNode, isUrgentBug, mayChangeSeveral, membersOf, projectMemberNode, tasksFor, toolOf } from "@/features/nodes-map/project-things";
+import type { Project } from "@/features/projects";
 import type { Task } from "@/features/tasks";
 import type { User } from "@/shared/api/types";
 import { makeFmt } from "@/shared/lib/format";
@@ -27,9 +27,6 @@ describe("what an address of a project opens", () => {
     ["/bugs/3?project=1", "bugs"],
     ["/projects/1?view=timeline", "timeline"],
     ["/projects/1?open=tasks", "tasks"],
-    ["/projects/1?view=sprint", "sprints"],
-    ["/projects/1?view=backlog", "sprints"],
-    ["/projects/1?sprint=2", "sprints"],
     // The old board's other views are the project itself here.
     ["/projects/1?view=kanban", null],
   ])("%s", (address, tool) => expect(toolOf(hereOf(address))).toBe(tool));
@@ -44,7 +41,7 @@ const project = {
     { key: "ok", name: "مكتملة", name_en: "Done", tone: "done" },
   ],
 } as unknown as Project;
-const task = (id: number, more: Partial<Task> = {}) => ({ id, project_id: 1, code: `TSK-${id}`, status: "new", assignee_id: 5, sprint_id: null, due: null, ...more }) as Task;
+const task = (id: number, more: Partial<Task> = {}) => ({ id, project_id: 1, code: `TSK-${id}`, status: "new", assignee_id: 5, due: null, ...more }) as Task;
 const person = (id: number, name: string, more: Partial<User> = {}) => ({ id, name, name_en: name, role: "employee", ...more }) as User;
 const bug = (id: number, more: Partial<Bug> = {}) => ({ id, project_id: 1, code: `BUG-${id}`, title: `Bug ${id}`, status: "reported", severity: "medium", assignee_id: null, due: null, ...more }) as Bug;
 
@@ -90,37 +87,6 @@ describe("bugs", () => {
 
   it("that could not be loaded don't look like good news", () => {
     expect(bugsNode(1, null, en, TODAY)).toMatchObject({ note: "Could not be loaded" });
-  });
-});
-
-describe("sprints", () => {
-  const sprint = (id: number, start: string, end: string, more: Partial<Sprint> = {}) => ({ id, project_id: 1, name: `S${id}`, start, end, closed_at: null, ...more }) as unknown as Sprint;
-  const running = sprint(1, "2026-12-15", "2026-12-28");
-  const ended = sprint(2, "2026-12-01", "2026-12-14", { closed_at: "2026-12-14T09:00:00Z", closed_by: 2, result: { done: 1, planned: 2 } } as unknown as Partial<Sprint>);
-  const coming = sprint(3, "2026-12-29", "2027-01-11");
-
-  it("stand with the running one first, then the coming, then the ended", () => {
-    expect(sprintsInOrder([ended, coming, running], TODAY).map((s) => s.id)).toEqual([1, 3, 2]);
-  });
-
-  it("are opened by their number, or the running one", () => {
-    const all = [ended, coming, running];
-    expect(sprintOf(hereOf("/projects/1?view=sprint&sprint=3"), all, TODAY)?.id).toBe(3);
-    expect(sprintOf(hereOf("/projects/1?view=sprint"), all, TODAY)?.id).toBe(1);
-    expect(sprintOf(hereOf("/projects/1?open=sprints"), all, TODAY)).toBeUndefined();
-    expect(sprintOf(hereOf("/projects/1?sprint=99"), all, TODAY)).toBeUndefined();
-  });
-
-  it("show what is done in them, and ask to be ended when their days are over", () => {
-    const tasks = [task(1, { sprint_id: 1 }), task(2, { sprint_id: 1, status: "ok" })];
-    expect(sprintNode(project, running, tasks, en, TODAY)).toMatchObject({ face: "1/2", ring: 0.5, alert: false });
-    expect(sprintNode(project, coming, [], en, TODAY).ring).toBeUndefined();
-    expect(sprintNode(project, running, tasks, en, "2026-12-30")).toMatchObject({ note: "Waiting to be ended", alert: true });
-    expect(sprintNode(project, ended, [], en, TODAY)).toMatchObject({ look: "done", alert: false });
-  });
-
-  it("leave the unfinished tasks that are in none of them waiting", () => {
-    expect(backlogOf(project, [task(1), task(2, { sprint_id: 1 }), task(3, { status: "ok" })]).map((t) => t.id)).toEqual([1]);
   });
 });
 

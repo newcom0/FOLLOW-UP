@@ -24,7 +24,7 @@ const as = (id: number) => {
 };
 const fails = (p: Promise<unknown>) => p.then(() => null, (e: ApiError) => e);
 const project = (id: number) => getDb().projects.find((p) => p.id === id)!;
-const input = { name: "مشروع تجريبي", description: "", pm_id: 2, member_ids: [], start: "2026-12-01", priority: "medium" as const, uses_sprints: false };
+const input = { name: "مشروع تجريبي", description: "", pm_id: 2, member_ids: [], start: "2026-12-01", priority: "medium" as const };
 
 beforeEach(() => {
   store.clear();

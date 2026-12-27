@@ -18,7 +18,6 @@ describe("the part of the map an address is on", () => {
     ["/", "projects"],
     ["/projects/3?track=2", "projects"],
     ["/projects/3/settings", "projects"],
-    ["/templates", "projects"],
     ["/tasks/12", "projects"],
     ["/tasks/12?in=my-tasks", "my-tasks"],
     ["/bugs/4", "projects"],
@@ -49,6 +48,8 @@ describe("the part of the map an address is on", () => {
 
 const project = {
   id: 1,
+  pm_id: 2,
+  member_ids: [],
   phases: [{ id: 7, name: "Build" }],
   statuses: [
     { key: "new", name: "جديدة", name_en: "New", tone: "todo" },

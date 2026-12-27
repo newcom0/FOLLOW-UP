@@ -44,6 +44,10 @@ export function DashboardFrame({ children, search, actions, profile, status, swi
             {invites}
             {children}
           </div>
+          {/* What the theme draws over the page while it comes in (app/page-in.css). */}
+          <span key={`${part}-over`} aria-hidden="true" className="page-over">
+            <i />
+          </span>
         </main>
       </div>
     </>

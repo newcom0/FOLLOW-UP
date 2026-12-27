@@ -9,7 +9,6 @@ export interface Task {
   code: string;
   project_id: number;
   phase_id?: number;
-  sprint_id?: number;
   /** The track (محور, an epic) the task belongs to: one of its project's tracks, or none. */
   epic_id?: number;
   title: string;
@@ -110,7 +109,6 @@ export type TaskEventKind =
   | "title"
   | "description"
   | "phase"
-  | "sprint"
   | "dependency_added"
   | "dependency_removed"
   | "comment"
@@ -140,7 +138,6 @@ export interface TaskInput {
   priority: Priority;
   due?: string;
   start?: string;
-  sprint_id?: number;
   /** One of the project's phases, when the project uses phases. */
   phase_id?: number;
   /** One of the project's tracks. */
@@ -151,8 +148,6 @@ export interface TaskInput {
 
 /** Fields that can be changed on a task. `due_note` explains a changed due day (it goes into the history). */
 export type TaskPatch = Partial<Pick<Task, "title" | "description" | "priority" | "due" | "start">> & {
-  /** `null` takes the task out of its sprint (back to the backlog). */
-  sprint_id?: number | null;
   /** `null` takes the task off the person (unassigned). */
   assignee_id?: number | null;
   /** The whole new list of participants (`[]` = none). */

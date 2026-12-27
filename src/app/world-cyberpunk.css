@@ -65,3 +65,26 @@ html[data-look="cyberpunk"] .page-node:not(.is-hollow) {
 html[data-look="cyberpunk"] .nb-node {
   border-radius: 4px;
 }
+
+/* The parts of the menu: a cut plate of the city, black on burning yellow. */
+html[data-look="cyberpunk"] :is(.nb-label, .nb-tag) {
+  --tag: #fcee0a;
+  --tag-ink: #07060f;
+  --tag-edge: #fcee0a;
+}
+html[data-look="cyberpunk"] .nb-label::before {
+  --tag: #07060f;
+  border-radius: 0;
+  rotate: 45deg;
+  scale: 0.82;
+}
+html[data-look="cyberpunk"] .nb-tag {
+  padding-inline: 0.75rem 1.05rem;
+  border: 0;
+  border-radius: 0;
+  background: #fcee0a;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, calc(100% - 10px) 100%, 0 100%);
+}
+[dir="rtl"][data-look="cyberpunk"] .nb-tag {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 55%);
+}

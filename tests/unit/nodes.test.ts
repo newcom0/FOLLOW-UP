@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crossings, dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "@/shared/ui/nodes/layout";
+import { cardSpot, crossings, dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "@/shared/ui/nodes/layout";
 import { armOf, DOTS, dotAt, look, mover, rest, ringAt, step } from "@/shared/ui/nodes/motion";
 
 const box = (p: Place, s: Shape) => {
@@ -121,6 +121,30 @@ describe("what an opened node holds", () => {
       expect(all).toHaveLength(n);
       expect(all.every((p) => Math.hypot(p.x, p.y) < 60 && !(p.x > 0 && Math.abs(p.y) < 12))).toBe(true);
     }
+  });
+});
+
+describe("the details beside a circle", () => {
+  const field = { w: 1900, h: 900 }, card = { w: 300, h: 160 };
+  const rect = (x: number, y: number, r = 60) => ({ l: x - r, r: x + r, t: y - r, b: y + r });
+  const over = (at: { x: number; y: number }, q: ReturnType<typeof rect>) => at.x < q.r && at.x + card.w > q.l && at.y < q.b && at.y + card.h > q.t;
+
+  it("stand inside the map and never on the circle itself, wherever it is", () => {
+    for (const x of [70, 500, 950, 1830])
+      for (const y of [70, 450, 830]) {
+        const me = rect(x, y), at = cardSpot(card, me, [], field);
+        expect(over(at, me)).toBe(false);
+        expect(at.x).toBeGreaterThanOrEqual(8);
+        expect(at.y).toBeGreaterThanOrEqual(8);
+        expect(at.x + card.w).toBeLessThanOrEqual(field.w - 8);
+        expect(at.y + card.h).toBeLessThanOrEqual(field.h - 8);
+      }
+  });
+
+  it("go to the free side when a neighbour stands on the other", () => {
+    const me = rect(950, 450), right = rect(1180, 450), at = cardSpot(card, me, [right], field);
+    expect(over(at, right)).toBe(false);
+    expect(over(at, me)).toBe(false);
   });
 });
 

@@ -12,6 +12,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
 import { errorText, MapWindow, NearNode, useToast, type MapLevel } from "@/shared/ui";
 import { orFailed } from "../failed";
+import { useFinish } from "../finish-dialog";
 import { useAsked, useLevels, useMap } from "../map-context";
 import { completedNode, stepNode, taskNode, wantsDone } from "../work";
 
@@ -31,6 +32,7 @@ export function TaskPart({ depth, task, project, users, steps, href }: { depth: 
   const [flip, setFlip] = useState<Record<number, boolean>>({});
   const [adding, setAdding] = useAsked<"step">();
   const [shut, setShut] = useState(false);
+  const { drop, dialog } = useFinish();
   const atComments = here.query.get("part") === "comments";
   const showDone = wantsDone(here);
   // Pressed again while they are open: the window goes to the comments once more.
@@ -52,12 +54,13 @@ export function TaskPart({ depth, task, project, users, steps, href }: { depth: 
         setFlip((o) => Object.fromEntries(Object.entries(o).filter(([k]) => Number(k) !== s.id)));
       }
     };
-    const all = stepsOf(task.id, steps ?? []).map((s) => {
-      const done = flip[s.id] ?? s.done;
-      return { done, node: stepNode(s, done, people, f, mine ? () => tick(s, !done) : undefined) };
-    });
     // In a task that is over all of them show at once: there is nothing left to do beside them.
     const over = stepsClosed(project, task);
+    const all = stepsOf(task.id, steps ?? []).map((s) => {
+      const done = flip[s.id] ?? s.done;
+      const node = stepNode(s, done, people, f, mine ? () => tick(s, !done) : undefined);
+      return { done, node: done || over ? node : { ...node, finish: drop({ what: "step", project, task, step: s }) } };
+    });
     const ended = all.filter((s) => s.done).map((s) => s.node);
     const nodes = all.filter((s) => over || !s.done).map((s) => s.node);
     const completed = completedNode("step", ended.length, `${href}&done=1`, f);
@@ -85,11 +88,12 @@ export function TaskPart({ depth, task, project, users, steps, href }: { depth: 
     const levels: MapLevel[] = [{ node: { ...taskNode(project, task, people, f, today), href }, nodes, state: "ready", empty: tr("لا مهام فرعية بعد.", "No sub-tasks yet."), again: open }];
     if (showDone && !over) levels.push({ node: completed, nodes: ended, state: "ready", empty: tr("لا مهام فرعية مكتملة بعد.", "No completed sub-tasks yet.") });
     return levels;
-  }, [showDone, users, user, project, task, steps, flip, f, tr, toast, today, href, said, atComments, go, setAdding]);
+  }, [showDone, users, user, project, task, steps, flip, f, tr, toast, today, href, said, atComments, go, setAdding, drop]);
   useLevels(depth, levels);
 
   return (
     <>
+      {dialog}
       <NearNode node="new-step">
         <StepForm key={task.id} open={!!adding} onClose={() => setAdding(null)} task={task} project={project} users={users} />
       </NearNode>

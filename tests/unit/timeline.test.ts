@@ -32,7 +32,7 @@ describe("the timeline's bars", () => {
 describe("the range, the positions and the header", () => {
   it("covers the project, every bar and today, with room on both sides", () => {
     const bars = tasksOf(1).map((t) => barOf(booking, t, today)!);
-    const r = timelineRange(booking, bars, [], today);
+    const r = timelineRange(booking, bars, today);
     expect(r.from).toBe(addDays(booking.start, -7));
     expect(r.to >= addDays(booking.end!, 14)).toBe(true);
     expect(r.days).toBeGreaterThan(70);
@@ -85,14 +85,14 @@ describe("the rows", () => {
 
   it("by phase: in the project's order, the tasks with no phase last", () => {
     const tasks = [...tasksOf(1), make({ id: 999, code: "TSK-999", phase_id: undefined })];
-    const groups = groupTasks(tasks, "phase", booking, [], people);
+    const groups = groupTasks(tasks, "phase", booking, people);
     expect(groups.map((g) => g.key)).toEqual(["1", "2", "3", "none"]);
     expect(groups[0].tasks.map((t) => t.code).sort()).toEqual(["TSK-085", "TSK-118", "TSK-121"]);
   });
 
   it("by person, unassigned last; earliest first inside a group", () => {
     const tasks = [...tasksOf(1), make({ id: 998, code: "TSK-998", assignee_id: undefined })];
-    const groups = groupTasks(tasks, "person", booking, [], people);
+    const groups = groupTasks(tasks, "person", booking, people);
     expect(groups.at(-1)).toMatchObject({ key: "none" });
     for (const g of groups) {
       const starts = g.tasks.map((t) => t.start ?? t.due ?? "~");
@@ -100,15 +100,9 @@ describe("the rows", () => {
     }
   });
 
-  it("by sprint: by the sprints' start days, the backlog last", () => {
-    const sprints = db.sprints.filter((s) => s.project_id === 1);
-    const groups = groupTasks(tasksOf(1), "sprint", booking, sprints, people);
-    expect(groups.map((g) => g.key)).toEqual(["2", "1", "none"]); // الدورة 3 (ended), الدورة 4, then the backlog
-  });
-
   it("not grouped: one list; nothing at all: no groups", () => {
-    expect(groupTasks(tasksOf(1), "none", booking, [], people)).toHaveLength(1);
-    expect(groupTasks([], "phase", booking, [], people)).toEqual([]);
+    expect(groupTasks(tasksOf(1), "none", booking, people)).toHaveLength(1);
+    expect(groupTasks([], "phase", booking, people)).toEqual([]);
   });
 
   it("a group's summary spans its tasks and counts what is done", () => {
@@ -207,7 +201,7 @@ describe("bad days never freeze the timeline (15 December 2026: it froze on the 
   it("a task with a bad day has no bar (or a point from its good day), and the range stays small", () => {
     expect(barOf(statuses, { start: "0001-01-01", due: undefined, status: "todo" }, today)).toBeUndefined();
     expect(barOf(statuses, { start: "0001-01-01", due: "2026-11-20", status: "todo" }, today)).toMatchObject({ start: "2026-11-20", end: "2026-11-20", point: true });
-    const range = timelineRange({ start: "0001-01-01", end: "9999-12-31" }, [], [{ start: "2026-1-5", end: "" }], today);
+    const range = timelineRange({ start: "0001-01-01", end: "9999-12-31" }, [], today);
     expect(range.days).toBe(22); // today, a week before, two after
   });
 

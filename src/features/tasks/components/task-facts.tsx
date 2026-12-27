@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Project, Sprint } from "@/features/projects";
+import type { Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { boardHref } from "@/shared/lib/board-link";
 import { useFmt } from "@/shared/lib/i18n";
@@ -13,7 +13,7 @@ const link = "hover:underline";
  * What is known about a task, in groups: its people, its days, where it belongs, and what happened to it. The task's page
  * and its window show the same ones. `onLog` opens its log ("Last moved").
  */
-export function useTaskFacts({ task, project, people, sprints, epics, late, onLog }: { task: Task; project: Project; people: Map<number, User>; sprints: Sprint[]; epics: Epic[] | null; late: boolean; onLog: () => void }) {
+export function useTaskFacts({ task, project, people, epics, late, onLog }: { task: Task; project: Project; people: Map<number, User>; epics: Epic[] | null; late: boolean; onLog: () => void }) {
   const { tr, lang, day, dateTime, ago } = useFmt();
   const person = (u: User) => (
     <span className="inline-flex min-w-0 items-center gap-2">
@@ -23,7 +23,6 @@ export function useTaskFacts({ task, project, people, sprints, epics, late, onLo
   const creator = task.created_by ? people.get(task.created_by) : undefined;
   const assignee = task.assignee_id ? people.get(task.assignee_id) : undefined;
   const helpers = (task.helper_ids ?? []).flatMap((id) => people.get(id) ?? []);
-  const sprint = sprints.find((s) => s.id === task.sprint_id);
   const phase = project.phases.find((ph) => ph.id === task.phase_id);
   const epic = epics?.find((e) => e.id === task.epic_id);
   const timeline = { href: boardHref(project.id, { view: "timeline" }), className: link, title: tr("على الجدول الزمني", "On the timeline") };
@@ -70,18 +69,6 @@ export function useTaskFacts({ task, project, people, sprints, epics, late, onLo
             value: (
               <Link href={boardHref(project.id, { phase: phase.id })} className={link}>
                 {phase.name}
-              </Link>
-            ),
-          },
-        ]
-      : []),
-    ...(sprint
-      ? [
-          {
-            label: tr("الدورة", "Sprint"),
-            value: (
-              <Link href={boardHref(project.id, { sprint: sprint.id })} className={link}>
-                {sprint.name}
               </Link>
             ),
           },

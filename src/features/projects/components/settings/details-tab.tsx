@@ -35,7 +35,6 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
       // "" takes the deadline away (the box unticked).
       end: endOf(v),
       priority: v.priority,
-      uses_sprints: v.uses_sprints,
       state: v.state,
       // Sent only by those who may set it, and only when it changed.
       ...(canMarkTrial(user) && v.trial !== !!project.trial ? { trial: v.trial } : {}),

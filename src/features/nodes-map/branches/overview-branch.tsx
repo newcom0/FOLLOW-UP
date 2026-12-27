@@ -9,7 +9,7 @@ import { MapWindow, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "../faces";
 import { useLevels, useMap, type BranchProps } from "../map-context";
 import { NotMine } from "../not-mine";
-import { didNodes, offlineNodes, onlineNodes, onNodes, overviewHref, overviewParts, PARTS, UNSAID, updateNodes, workNodes, type Part } from "../overview";
+import { didNodes, lastToday, offlineNodes, onlineNodes, onNodes, overviewHref, overviewParts, PARTS, UNSAID, updateNodes, workNodes, type Part } from "../overview";
 
 /**
  * The overview, the second main circle: who is online, who works on what, what each person did today and what happened
@@ -37,7 +37,7 @@ function Open({ node }: BranchProps) {
 
   const levels = useMemo<MapLevel[]>(() => {
     const state = load.state.status;
-    const parts = overviewParts(countsOf(data?.happenings, presence), f);
+    const parts = overviewParts(countsOf(data?.happenings, presence), f).map((p) => (data && (p.key === "did" || p.key === "updates") ? { ...p, lines: lastToday({ data, f }) } : p));
     const all: MapLevel[] = [{ node: { ...node, label: node.label || tr("نظرة عامة", "Overview"), href: overviewHref() }, nodes: parts, state: "ready" }];
     if (!see) return all;
     const known = data && { data, presence, f };

@@ -1,4 +1,4 @@
-// The demo backend for projects, their setup and sprints: the same calls as ./api.ts, with the rules the real server
+// The demo backend for projects and their setup: the same calls as ./api.ts, with the rules the real server
 // must keep (docs/backend.md). Only the demo build loads it (see ./api.ts).
 import { audit } from "@/mock/audit";
 import { commit, getDb } from "@/mock/db";
@@ -10,9 +10,9 @@ import { canMarkTrial, canSeeProject, takesWork } from "@/shared/lib/access";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
-import { countTasks, isCancelled, isFinished, plannedRatio } from "./counts";
-import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canManageProject, canRemoveTemplate, canRenameProject, canReopenProject, canUseTemplates, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
-import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, ProjectVideo, Sprint, SprintInput } from "./types";
+import { countTasks, isFinished } from "./counts";
+import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canManageProject, canRenameProject, canReopenProject, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
+import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, ProjectVideo } from "./types";
 
 /** The demo keeps each project's video in this tab only (a link to the file in the browser's memory), not in the saved data. */
 const videos = new Map<number, ProjectVideo>();
@@ -130,12 +130,6 @@ export const projectsMock: ProjectsApi = {
     return wait({ ...project, watching: on });
   },
 
-  async sprints(projectId) {
-    projectFor(currentUser(), projectId);
-    const day = today();
-    return wait(getDb().sprints.filter((s) => s.project_id === projectId).map((s) => ({ ...s, planned_ratio: plannedRatio(s.start, s.end, day) })));
-  },
-
   async createProject(input) {
     const user = currentUser();
     if (!canCreateProject(user)) return fail(403, "FORBIDDEN", "لا يحق لك إنشاء المشاريع.", "You can't create projects.");
@@ -159,32 +153,14 @@ export const projectsMock: ProjectsApi = {
       end: fields.end || undefined,
       state: fields.start > today() ? "planned" : "active",
       priority: fields.priority,
-      uses_sprints: fields.uses_sprints,
       statuses: structuredClone(DEFAULT_STATUSES),
       phases: [],
       created_by: user.id,
       ...(input.trial ? { trial: true } : {}),
     };
-    const template = fields.template_id === undefined ? undefined : db.templates.find((t) => t.id === fields.template_id);
-    if (fields.template_id !== undefined && !template) invalid("template_id", "القالب غير موجود.", "The template doesn't exist.");
-    if (template) {
-      // The template's statuses and phases, and its tasks: not assigned, no dates, in the first status (the brief).
-      project.statuses = structuredClone(template.statuses);
-      project.phases = template.phases.map((name) => ({ id: ++db.seq.phase, name }));
-      for (const t of template.tasks) {
-        const taskId = ++db.seq.task;
-        const made = nowIso();
-        db.tasks.push({
-          id: taskId, code: codeOf("task", 1000 + taskId), project_id: id, title: t.title, description: t.description, priority: t.priority,
-          phase_id: project.phases.find((ph) => ph.name === t.phase)?.id, status: project.statuses[0].key,
-          subtasks_done: 0, subtasks_total: 0, created_by: user.id, created_at: made, moved_at: made, moved_by: user.id, updated_at: made,
-        });
-        db.events.push({ id: ++db.seq.event, task_id: taskId, actor_id: user.id, kind: "created", at: nowIso() });
-      }
-    }
     db.projects.push(project);
-    log({ project_id: id, actor_id: user.id, kind: "created", note: template ? template.name : undefined });
-    audit(user.id, "project_created", { type: "project", id, label: project.name }, template ? [{ field: "template", to: template.name }] : undefined);
+    log({ project_id: id, actor_id: user.id, kind: "created" });
+    audit(user.id, "project_created", { type: "project", id, label: project.name });
     notify(project.member_ids, "project_added", { actor_id: user.id, project_id: id, data: aboutProject(project) });
     commit();
     return wait(project);
@@ -337,10 +313,6 @@ export const projectsMock: ProjectsApi = {
       project.priority = p.priority;
       details.push("priority");
     }
-    if (p.uses_sprints !== undefined && p.uses_sprints !== project.uses_sprints) {
-      project.uses_sprints = p.uses_sprints;
-      details.push("uses_sprints");
-    }
     if (p.trial !== undefined && p.trial !== !!project.trial) {
       project.trial = p.trial || undefined;
       details.push("trial");
@@ -417,133 +389,8 @@ export const projectsMock: ProjectsApi = {
     return wait(project);
   },
 
-  async createSprint(projectId, input) {
-    const user = currentUser();
-    const project = manageable(user, projectId);
-    if (!project.uses_sprints) return fail(409, "BAD_STATE", "هذا المشروع لا يعمل بالدورات.", "This project doesn't use sprints.");
-    const db = getDb();
-    const s: Sprint = { id: ++db.seq.sprint, project_id: projectId, ...checkSprint(input, projectId), planned_ratio: 0 };
-    db.sprints.push(s);
-    log({ project_id: projectId, actor_id: user.id, kind: "sprint_added", to: `${s.name}: ${s.start} → ${s.end}` });
-    commit();
-    return wait({ ...s, planned_ratio: plannedRatio(s.start, s.end, today()) });
-  },
-
-  async updateSprint(id, input) {
-    const user = currentUser();
-    const db = getDb();
-    const s = db.sprints.find((x) => x.id === id);
-    if (!s) return fail(404, "NOT_FOUND", "لم يُعثر على الدورة.", "Sprint not found.");
-    manageable(user, s.project_id);
-    if (s.closed_at) return fail(409, "BAD_STATE", "انتهت هذه الدورة ولا يمكن تغييرها.", "This sprint has ended and can't change.");
-    const before = `${s.name}: ${s.start} → ${s.end}`;
-    Object.assign(s, checkSprint(input, s.project_id, id));
-    log({ project_id: s.project_id, actor_id: user.id, kind: "sprint_changed", from: before, to: `${s.name}: ${s.start} → ${s.end}` });
-    commit();
-    return wait({ ...s, planned_ratio: plannedRatio(s.start, s.end, today()) });
-  },
-
-  async deleteSprint(id) {
-    const user = currentUser();
-    const db = getDb();
-    const s = db.sprints.find((x) => x.id === id);
-    if (!s) return fail(404, "NOT_FOUND", "لم يُعثر على الدورة.", "Sprint not found.");
-    manageable(user, s.project_id);
-    if (s.closed_at) return fail(409, "BAD_STATE", "انتهت هذه الدورة ولا يمكن تغييرها.", "This sprint has ended and can't change.");
-    const used = db.tasks.filter((t) => t.sprint_id === id).length;
-    if (used) return fail(409, "BAD_STATE", `في الدورة ${used} مهمة. انقلها أولاً.`, `The sprint still has ${used} task(s). Move them first.`);
-    db.sprints = db.sprints.filter((x) => x.id !== id);
-    log({ project_id: s.project_id, actor_id: user.id, kind: "sprint_removed", from: `${s.name}: ${s.start} → ${s.end}` });
-    commit();
-    return wait(undefined);
-  },
-
-  async closeSprint(id, input) {
-    const user = currentUser();
-    const db = getDb();
-    const s = db.sprints.find((x) => x.id === id);
-    if (!s) return fail(404, "NOT_FOUND", "لم يُعثر على الدورة.", "Sprint not found.");
-    const project = manageable(user, s.project_id);
-    if (s.closed_at) return fail(409, "BAD_STATE", "انتهت هذه الدورة ولا يمكن تغييرها.", "This sprint has ended and can't change.");
-    if (s.start > today()) return fail(409, "BAD_STATE", "لم تبدأ هذه الدورة بعد.", "This sprint hasn't started yet.");
-    const target = input.move_to === null ? undefined : db.sprints.find((x) => x.id === input.move_to);
-    if (input.move_to !== null && (!target || target.project_id !== s.project_id || target.id === id || target.closed_at)) {
-      invalid("move_to", "اختر دورة مفتوحة أخرى من هذا المشروع، أو قائمة الانتظار.", "Choose another open sprint of this project, or the backlog.");
-    }
-    // The brief: unfinished tasks need handling. Done tasks stay in the sprint; the rest move on, each with a line in its history.
-    const mine = db.tasks.filter((t) => t.sprint_id === id);
-    // Done and cancelled tasks stay in the sprint; a cancelled one was never part of its plan.
-    const left = mine.filter((t) => !isFinished(project, t));
-    const cancelledHere = mine.filter((t) => isCancelled(project, t)).length;
-    for (const t of left) {
-      t.sprint_id = target?.id;
-      db.events.push({ id: ++db.seq.event, task_id: t.id, actor_id: user.id, kind: "sprint", from: s.name, to: target?.name, at: nowIso() });
-    }
-    s.closed_at = nowIso();
-    s.result = { planned: mine.length - cancelledHere, done: mine.length - left.length - cancelledHere, moved: left.length, moved_to: target?.id };
-    log({
-      project_id: s.project_id, actor_id: user.id, kind: "sprint_closed", from: s.name, to: target?.name,
-      note: `${s.result.done}/${s.result.planned}`,
-    });
-    audit(user.id, "sprint_closed", { type: "sprint", id, label: s.name }, [{ field: "moved_to", to: target?.name ?? "backlog" }, { field: "done", to: `${s.result.done}/${s.result.planned}` }]);
-    commit();
-    return wait({ ...s, planned_ratio: 1 });
-  },
-
-  async templates() {
-    if (!canUseTemplates(currentUser())) return fail(403, "FORBIDDEN", "القوالب لمن ينشئ المشاريع.", "Templates are for the people who create projects.");
-    return wait([...getDb().templates].sort((a, b) => a.name.localeCompare(b.name)));
-  },
-
-  async saveTemplate(projectId, input) {
-    const user = currentUser();
-    const project = manageable(user, projectId);
-    if (!canUseTemplates(user)) return fail(403, "FORBIDDEN", "القوالب لمن ينشئ المشاريع.", "Templates are for the people who create projects.");
-    const db = getDb();
-    const name = input.name.trim();
-    if (!name) invalid("name", "اكتب اسم القالب.", "Enter the template's name.");
-    if (name.length > L.templateName) invalid("name", "الاسم أطول من المسموح.", "The name is too long.");
-    if (db.templates.some((t) => t.name === name)) invalid("name", "يوجد قالب بهذا الاسم.", "A template with this name exists.");
-    const tasks = db.tasks.filter((t) => t.project_id === projectId);
-    if (tasks.length > L.templateTasks) invalid("name", `القالب يحفظ ${L.templateTasks} مهمة على الأكثر.`, `A template keeps at most ${L.templateTasks} tasks.`);
-    const template = {
-      id: ++db.seq.template, name, description: input.description?.trim() ?? "", from_project: project.name,
-      statuses: structuredClone(project.statuses), phases: project.phases.map((ph) => ph.name), uses_sprints: project.uses_sprints,
-      tasks: tasks.map((t) => ({ title: t.title, description: t.description, priority: t.priority, phase: project.phases.find((ph) => ph.id === t.phase_id)?.name })),
-      created_by: user.id, created_at: nowIso(),
-    };
-    db.templates.push(template);
-    commit();
-    return wait(template);
-  },
-
-  async deleteTemplate(id) {
-    const user = currentUser();
-    const db = getDb();
-    const template = db.templates.find((t) => t.id === id);
-    if (!template || !canUseTemplates(user)) return fail(404, "NOT_FOUND", "لم يُعثر على القالب.", "Template not found.");
-    if (!canRemoveTemplate(user, template)) return fail(403, "FORBIDDEN", "يحذف القالبَ من أنشأه أو المدير التنفيذي.", "Only who made the template, or the CEO, can remove it.");
-    db.templates = db.templates.filter((t) => t.id !== id);
-    audit(user.id, "template_deleted", { type: "template", id, label: template.name });
-    commit();
-    return wait(undefined);
-  },
-
   async history(projectId) {
     projectFor(currentUser(), projectId);
     return wait(getDb().project_events.filter((e) => e.project_id === projectId));
   },
 };
-
-/** Checks a sprint: a name, real days, start not after end, no overlap with the project's other sprints. */
-function checkSprint(input: SprintInput, projectId: number, selfId?: number) {
-  const name = input.name.trim();
-  if (!name) invalid("name", "اكتب اسم الدورة.", "Enter the sprint's name.");
-  if (name.length > L.sprintName) invalid("name", "الاسم أطول من المسموح.", "The name is too long.");
-  if (!isDay(input.start)) invalid("start", "اختر تاريخ البدء.", "Choose the start date.");
-  if (!isDay(input.end)) invalid("end", "اختر تاريخ الانتهاء.", "Choose the end date.");
-  if (input.end < input.start) invalid("end", "تاريخ الانتهاء قبل تاريخ البدء.", "The end date is before the start date.");
-  const clash = getDb().sprints.find((s) => s.project_id === projectId && s.id !== selfId && s.start <= input.end && input.start <= s.end);
-  if (clash) invalid("start", `تتداخل مع ${clash.name}.`, `Overlaps ${clash.name}.`);
-  return { name, start: input.start, end: input.end };
-}

@@ -13,7 +13,7 @@ export function NewTaskIn({ projectId, assigneeId, onClose, onSaved }: { project
   const { tr } = useFmt();
   const toast = useToast();
   const load = useLoad(
-    () => Promise.all([projectsApi.project(projectId), authApi.users(), projectsApi.sprints(projectId), tasksApi.epics(projectId).catch(() => undefined)]),
+    () => Promise.all([projectsApi.project(projectId), authApi.users(), tasksApi.epics(projectId).catch(() => undefined)]),
     [projectId],
   );
   const failed = load.state.status === "error" ? load.state.error : null;
@@ -23,6 +23,6 @@ export function NewTaskIn({ projectId, assigneeId, onClose, onSaved }: { project
     onClose();
   }, [failed, toast, tr, onClose]);
   if (!load.data) return null;
-  const [project, users, sprints, epics] = load.data;
-  return <TaskForm open onClose={onClose} onSaved={onSaved} project={project} members={users} sprints={sprints} epics={epics} assigneeId={assigneeId} />;
+  const [project, users, epics] = load.data;
+  return <TaskForm open onClose={onClose} onSaved={onSaved} project={project} members={users} epics={epics} assigneeId={assigneeId} />;
 }

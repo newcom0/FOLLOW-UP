@@ -80,12 +80,12 @@ src/
 │   ├── performance/  per person and team over a period, review criteria (CEO), reviews and their trend
 │   ├── profile/      my profile and my picture: pick, crop, the small square the browser sends
 │   ├── ratings/      quick ratings of teams and people (a score and a reason, any time), the teams list and team pages
-│   ├── reports/      the CEO dashboard and the reports (by project, team and person, sprint), CSV download
-│   ├── projects/     the projects list, project setup (members, statuses, phases, sprints, history), sprint rules, templates, counts
+│   ├── reports/      the CEO dashboard and the reports (by project, team and person), CSV download
+│   ├── projects/     the projects list, project setup (members, statuses, phases, history), counts
 │   ├── bugs/         the bug tracker: report, the fix flow, reports
 │   ├── github/       the GitHub link: per-project setting, PRs and commits on tasks and bugs
 │   ├── notifications/ the bell, the notifications page and preferences
-│   └── tasks/        the project boards (Kanban, Scrum: sprint, backlog), the task page, dependencies, my tasks, task rules
+│   └── tasks/        a project's tasks (tracks, circles, board, list, timeline), the task page, dependencies, my tasks, task rules
 ├── shared/
 │   ├── ui/           the design system (tokens in app/styles.css)
 │   ├── shell/        the top bar, the account menu, the signed-in frame

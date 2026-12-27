@@ -258,7 +258,7 @@ test("a node can be pulled and springs back; the empty space moves the map, and 
 });
 
 for (const [who, name, paths] of [
-  ["the monitoring officer", /هدى ناصر/, ["/", "/teams", "/ratings", "/monitoring", "/monitoring/requests", "/requests", "/dashboard", "/performance", "/quick-actions", "/announcements", "/chat", "/projects/1", "/projects/1/files", "/reports", "/bugs", "/?at=manage", "/users", "/admin", "/audit", "/permissions", "/notifications", "/templates"]],
+  ["the monitoring officer", /هدى ناصر/, ["/", "/teams", "/ratings", "/monitoring", "/monitoring/requests", "/requests", "/dashboard", "/performance", "/quick-actions", "/announcements", "/chat", "/projects/1", "/projects/1/files", "/reports", "/bugs", "/?at=manage", "/users", "/admin", "/audit", "/permissions", "/notifications"]],
   ["the CEO", /مريم العبيدي/, ["/", "/inbox", "/dashboard", "/advanced", "/audit", "/projects/1/settings", "/performance/5", "/teams/1"]],
   ["a developer", /سارة علي/, ["/", "/my-tasks", "/chat/g-1", "/requests", "/performance", "/tasks/4", "/announcements"]],
 ] as const) {

@@ -108,8 +108,6 @@ const CHECKS: Record<string, () => boolean> = {
   canReopenProject: () => projects.canReopenProject(ceo, { pm_id: 7, state: "done" }),
   canAddClosingNotes: () => projects.canAddClosingNotes(ceo, { state: "done" }),
   canDeleteClosingNote: () => projects.canDeleteClosingNote(ceo, { author_id: 3 }),
-  canUseTemplates: () => projects.canUseTemplates(ceo),
-  canRemoveTemplate: () => projects.canRemoveTemplate(ceo, { created_by: 7 }),
   // quick ratings (teams and people) and the team pages: a team the CEO is not in, a rating someone else wrote long ago
   canSeeTeam: () => ratings.canSeeTeam(ceo, { id: 3 }),
   canGiveRatings: () => ratings.canGiveRatings(ceo),

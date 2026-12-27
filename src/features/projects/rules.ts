@@ -17,7 +17,7 @@ export function canCreateProject(user: Pick<User, "role">) {
   return isCeo(user) || user.role === "pm" || user.role === "monitor";
 }
 
-/** Change a project's details, members, statuses, phases, sprints and GitHub (the rule lives in shared/lib/access.ts). */
+/** Change a project's details, members, statuses, phases and GitHub (the rule lives in shared/lib/access.ts). */
 export const canManageProject = canManageProjectSetup;
 
 /**
@@ -98,16 +98,7 @@ export const PROJECT_LIMITS = {
   statuses: 15,
   phaseName: 80,
   phases: 20,
-  sprintName: 60,
-  templateName: 80,
-  templateTasks: 200,
 };
-
-/** Templates are made and used by the people who create projects (CEO, PM). Removed by who made it, or the CEO. */
-export const canUseTemplates = canCreateProject;
-export function canRemoveTemplate(user: Pick<User, "id" | "role">, template: { created_by: number }) {
-  return isCeo(user) || template.created_by === user.id;
-}
 
 /** The project's short video (types.ts ProjectVideo): one per project, at most a minute, a common video type. */
 export const VIDEO_LIMITS = {

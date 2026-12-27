@@ -1,14 +1,16 @@
 // Christmas: a clear winter night after the snow. The moon lies on the hills, mist stands between the firs, a village has
 // its lamps on, and a tall tree is lit from inside by its strings of lights. Snow falls in three depths, the wind changes,
-// the mouse pushes the flakes it meets, and snow gathers on the sign-in bar until someone types. Now and then a sleigh passes.
+// the mouse pushes the flakes it meets, and snow gathers on the sign-in bar until someone types, on the circles of the map
+// and on the sheet of a page until they move. Now and then a sleigh passes.
 import { drift, fir, halo, mist, moonAt } from "./sky";
-import { between, disc, ease, rnd, shape, touch, TURN, type Box, type Painter, type Point, type Stage } from "./stage";
+import { between, disc, ease, rnd, shape, sparks, touch, TURN, type Box, type Painter, type Point, type Stage } from "./stage";
 
 const SNOW = "#f3f9fc";
 /** The hills, far to near: their snow at the top, and where it goes into the shade. */
 const HILLS = [["#2d5b68", "#1c4350"], ["#4b7a88", "#1f4a58"], ["#d3e6ee", "#5f8b9b"]] as const;
 /** Where words may stand on them. */
 const HILL_DARK = ["#234a56", "#0e2a34"] as const;
+const HILL_SHADE = ["#86aab8", "#2b5c6b"] as const;
 /** The firs of each depth: the side in the dark, and the one in the moon. */
 const FIRS = [["#1d4552", "#2b5a67"], ["#123642", "#1f4e59"], ["#06201f", "#113c37"]] as const;
 const TREE = ["#07261f", "#14483a"] as const;
@@ -38,6 +40,8 @@ const STEP = 6;
 export function christmas(stage: Stage): Painter {
   const { w, h, small, mirror } = stage;
   const door = stage.place === "door";
+  /** The whole picture: on the sign-in page, and behind the circles of the map. */
+  const full = stage.place !== "site";
   const side = mirror ? 1 : -1;
   // The moon on the reading side, the tree opposite, the village under the moon.
   const moon = { x: w * (0.5 + side * (small ? 0.3 : 0.33)), y: h * (small ? 0.14 : 0.24), r: small ? 34 : between(h * 0.075, 40, 74) };
@@ -50,7 +54,7 @@ export function christmas(stage: Stage): Painter {
   /** The nearest hill is white: its top stays under the names of the page. */
   const white = () => between(h - (middle ? middle.y + middle.h : h * 0.8) - 6, 22, h * 0.115);
   const ridge = (level: number, x: number) => {
-    const tall = level === 2 && door && !small ? white() : [0.3, 0.2, 0.115][level] * h * (door ? 1 : 0.62);
+    const tall = level === 2 && full && !small ? white() : [0.3, 0.2, 0.115][level] * h * (full ? 1 : 0.62);
     const s = [0.0042, 0.0031, 0.0024][level] * (small ? 1.8 : 1);
     return h - tall - Math.sin(x * s + level * 2.1 + 0.6) * tall * 0.2 - Math.sin(x * s * 2.3 + level) * tall * 0.09;
   };
@@ -74,7 +78,7 @@ export function christmas(stage: Stage): Painter {
   };
 
   /* ── The village: each house, and its windows (which go on and off) ── */
-  const village = () => Array.from({ length: door && !small ? 5 : 0 }, (_, i) => {
+  const village = () => Array.from({ length: full && !small ? 5 : 0 }, (_, i) => {
     const s = (54 + rnd(i, 3) * 26) * unit;
     // Beside the names, on the moon's side.
     const near = middle ? (side > 0 ? middle.x + middle.w : w - middle.x) : w * 0.74;
@@ -107,10 +111,10 @@ export function christmas(stage: Stage): Painter {
   /* ── The big tree ── */
   const room = () => (middle ? Math.max(0, middle.x) : w * 0.24);
   const tree = () => {
-    const tall = door ? between(h * 0.62, 260, 620) : between(h * 0.27, 150, 270);
-    const wide = Math.min(tall * 0.36, door ? Math.max(room() * 0.52, 90) : 200);
-    const x = door ? Math.max(wide * 0.62, Math.min(room() * 0.5, wide + 60)) : wide + 34;
-    return { x: mirror ? x : w - x, y: h - (door ? h * 0.065 : 26), tall, wide };
+    const tall = full ? between(h * (door ? 0.62 : 0.55), 260, 620) : between(h * 0.27, 150, 270);
+    const wide = Math.min(tall * 0.36, full ? Math.max(room() * 0.52, 90) : 200);
+    const x = full ? Math.max(wide * 0.62, Math.min(room() * 0.5, wide + 60)) : wide + 34;
+    return { x: mirror ? x : w - x, y: h - (full ? h * 0.065 : 26), tall, wide };
   };
   const half = (o: ReturnType<typeof tree>, v: number) => o.wide * (1 - v) ** 0.88;
   const bigTree = (g: CanvasRenderingContext2D) => {
@@ -123,7 +127,7 @@ export function christmas(stage: Stage): Painter {
     halo(g, 0, 0, o.wide * 1.9, "#0b2f3f");
     g.restore();
     fir(g, o.x, o.y + 6, o.tall, o.wide, 5, TREE[0], TREE[1], side, 0.86);
-    if (!door) return;
+    if (!full) return;
     // Presents under it.
     ([[-0.74, 0.2, "#d9d2bf", RED], [0.6, 0.23, RED, GOLD], [0.95, 0.15, "#1f5f6e", "#dfeaf0"], [-0.42, 0.13, "#b98a34", "#6d1624"]] as const).forEach(([u, s, box, band]) => {
       const x = o.x + o.wide * u, a = o.wide * s, y = o.y + 14, top = y - a * 1.25;
@@ -149,10 +153,10 @@ export function christmas(stage: Stage): Painter {
   const treeLights = () => {
     const o = tree();
     const all: Point[] = [];
-    const rows = door ? 9 : 6;
+    const rows = full ? 9 : 6;
     for (let i = 0; i < rows; i++) {
       const v = 0.04 + (i / rows) * 0.9, wide = half(o, v) * 0.86;
-      const n = Math.max(2, Math.round(wide / (door ? 15 : 12)));
+      const n = Math.max(2, Math.round(wide / (full ? 15 : 12)));
       for (let k = 0; k < n; k++) {
         const u = (k + 0.5) / n;
         all.push({ x: o.x + (u - 0.5) * 2 * wide, y: o.y - o.tall * (0.07 + v * 0.9) + (Math.sin(u * Math.PI) * 0.028 + (u - 0.5) * (i % 2 ? 0.05 : -0.05)) * o.tall });
@@ -171,14 +175,17 @@ export function christmas(stage: Stage): Painter {
     const y = Math.min(small ? 76 : 88, words - 26 - sag);
     const per = small ? 6 : 9;
     const bulbs: { x: number; y: number }[] = [];
-    const wire: Point[] = [];
-    for (let i = 0; i < swags; i++)
+    const wire: (Point & { first: boolean })[] = [];
+    for (let i = 0; i < swags; i++) {
+      // On the map the middle is free for the circles: it hangs at both sides.
+      if (!door && i > 0 && i < swags - 1) continue;
       for (let k = 0; k <= per * 3; k++) {
         const u = k / (per * 3);
         const p = { x: ((i + u) / swags) * (w + 40) - 20, y: y + 4 * u * (1 - u) * sag };
-        wire.push(p);
+        wire.push({ ...p, first: k === 0 && !door });
         if (k % 3 === 1) bulbs.push(p);
       }
+    }
     return { wire, bulbs };
   };
   const bulb = (g: CanvasRenderingContext2D, x: number, y: number, i: number, t: number, s: number, lean: number, felt: number) => {
@@ -291,11 +298,11 @@ export function christmas(stage: Stage): Painter {
   /* ── The snow ── */
   /** How far from the hand a flake still feels it. */
   const REACH = 80;
-  const flakes: Flake[] = Array.from({ length: Math.round((door ? (small ? 90 : 210) : small ? 34 : 80) * between((w * h) / (1920 * 945), 0.7, 1.3)) }, (_, i) => {
+  const flakes: Flake[] = Array.from({ length: Math.round((full ? (small ? 90 : 210) : small ? 34 : 80) * between((w * h) / (1920 * 945), 0.7, 1.3)) }, (_, i) => {
     const z = rnd(i, 1) ** 1.7;
     return { x: rnd(i, 2) * w, y: rnd(i, 3) * h * 1.1 - h * 0.1, z, r: 1 + z * (small ? 2.4 : 3.2), vx: 0, phase: rnd(i, 4) * TURN };
   });
-  const puffs: { x: number; y: number; vx: number; vy: number; r: number; age: number }[] = [];
+  const puffs = sparks((g, p) => disc(g, p.x, p.y, p.r, SNOW), { fall: 190, life: 1.6 });
   const wind = (t: number) => Math.sin(t * 0.21) * 16 + Math.sin(t * 0.07 + 2) * 24;
 
   /** The top edge of a part with round corners, at `x` from its left. */
@@ -334,15 +341,29 @@ export function christmas(stage: Stage): Painter {
       g.fill();
     }
   };
-  /** Somebody types: what lies there falls. */
-  const shake = () => {
-    for (const l of ledges)
+  /** Somebody types, or it is moved: what lies there falls. */
+  const shake = (from = ledges) => {
+    for (const l of from)
       l.deep.forEach((d, i) => {
         if (d < 1.2) return;
         const x = i * STEP;
-        if (puffs.length < 260 && i % 2 === 0) puffs.push({ x: l.box.x + x, y: edge(l, x) - d, vx: (rnd(i, d) - 0.5) * 70, vy: -30 - rnd(i, 7) * 60, r: 1.4 + rnd(i, 8) * 2.2, age: 0 });
+        if (i % 2 === 0) puffs.add({ x: l.box.x + x, y: edge(l, x) - d, vx: (rnd(i, d) - 0.5) * 70, vy: -30 - rnd(i, 7) * 60, r: 1.4 + rnd(i, 8) * 2.2, color: SNOW });
         l.deep[i] = d * 0.12;
       });
+  };
+  /**
+   * Inside the site: the circles of the map that have their name under them, or the sheet of the page. They move, so this
+   * is asked often: the snow of the one that moved falls, and it begins again.
+   */
+  let looked = 0;
+  const lay = () => {
+    const parts = full ? stage.find('.nd-node[data-role="leaf"]:not([data-up="true"], [data-kid]) > .nd-circle .nd-disc') : stage.find(".nb-sheet");
+    const was = ledges;
+    ledges = parts.filter((b) => b.w > 40 && b.y > 8 && b.y < h).map((box) => {
+      const old = was.find((l) => Math.abs(l.box.x - box.x) < 2.5 && Math.abs(l.box.y - box.y) < 2.5 && Math.abs(l.box.w - box.w) < STEP);
+      return old ?? { box, r: full ? box.w / 2 : 30, deep: new Float32Array(Math.ceil(box.w / STEP) + 1) };
+    });
+    shake(was.filter((l) => !ledges.includes(l)));
   };
   /** Near the eye a flake is soft; far away it is a point. */
   const flake = (g: CanvasRenderingContext2D, f: Flake) => (f.z > 0.6 ? halo(g, f.x, f.y, f.r * 1.9, SNOW) : disc(g, f.x, f.y, f.r * 0.8, SNOW));
@@ -352,7 +373,7 @@ export function christmas(stage: Stage): Painter {
 
   return {
     back(g) {
-      const sky = g.createLinearGradient(0, 0, 0, h * (door ? 0.86 : 1));
+      const sky = g.createLinearGradient(0, 0, 0, h * (full ? 0.86 : 1));
       for (const [at, color] of [[0, "#04121c"], [0.4, "#0b2c39"], [0.75, "#1b4c5a"], [1, "#2f6572"]] as const) sky.addColorStop(at, color);
       g.fillStyle = sky;
       g.fillRect(0, 0, w, h);
@@ -375,21 +396,23 @@ export function christmas(stage: Stage): Painter {
       };
       const n = Math.ceil(w / 100);
       firs(0, Math.round(n * 2.4), 62);
-      hill(g, 0, door && !small ? HILLS[0] : HILL_DARK);
+      hill(g, 0, full && !small ? HILLS[0] : HILL_DARK);
       veil(0, 0.3);
       firs(1, Math.round(n * 1.5), 104);
-      hill(g, 1, door && !small ? HILLS[1] : HILL_DARK);
+      hill(g, 1, full && !small ? HILLS[1] : HILL_DARK);
       veil(1, 0.24);
       houses = village();
       houses.forEach((o) => house(g, o));
-      if (door && !small) firs(2, Math.round(n * 0.9), 168);
-      // The nearest hill is white on the sign-in page of a computer. Elsewhere words may stand on it, so it is dark.
-      hill(g, 2, door && !small ? HILLS[2] : HILL_DARK);
+      if (full && !small) firs(2, Math.round(n * 0.9), 168);
+      // The nearest hill is white on the sign-in page of a computer. On the map a name may stand on it, so it is in the
+      // shade; behind pages of words it is dark.
+      hill(g, 2, small || !full ? HILL_DARK : door ? HILLS[2] : HILL_SHADE);
       if (!small) bigTree(g);
     },
     measure() {
       if (!door) {
         lights = small ? [] : treeLights();
+        lay();
         return;
       }
       const was = middle?.x;
@@ -409,7 +432,7 @@ export function christmas(stage: Stage): Painter {
       const hand = stage.hand();
       g.globalAlpha = come;
       for (const s of stars) if (Math.hypot(s.x - moon.x, s.y - moon.y) > moon.r + 8) disc(g, s.x, s.y, s.r * (0.65 + 0.35 * Math.sin(t * 1.7 + s.phase)), "#dcecf5");
-      if (door) sleigh(g, t);
+      if (full) sleigh(g, t);
       // At home: the windows, and smoke from the chimneys.
       for (const o of houses) {
         // Someone is home where the hand is: both windows, and brighter.
@@ -443,15 +466,15 @@ export function christmas(stage: Stage): Painter {
           const color = LIGHTS[i % LIGHTS.length];
           if (near > -0.45) {
             g.globalCompositeOperation = "lighter";
-            halo(g, p.x, p.y, (door ? 25 : 16) * unit * (0.8 + near * 0.2 + felt * 0.5), color, 0.62 + felt * 0.3);
+            halo(g, p.x, p.y, (full ? 25 : 16) * unit * (0.8 + near * 0.2 + felt * 0.5), color, 0.62 + felt * 0.3);
             g.globalCompositeOperation = "source-over";
           }
           g.globalAlpha = come * (near > -0.45 ? 1 : 0.4);
-          disc(g, p.x, p.y, (door ? 3.1 : 2.3) * unit, near > -0.45 ? "#fff2dc" : color);
+          disc(g, p.x, p.y, (full ? 3.1 : 2.3) * unit, near > -0.45 ? "#fff2dc" : color);
           g.globalAlpha = come;
         });
         // The star on top.
-        const y = o.y - o.tall * 1.0, s = (door ? 19 : 11) * unit * (1 + Math.sin(t * 2.4) * 0.05);
+        const y = o.y - o.tall * 1.0, s = (full ? 19 : 11) * unit * (1 + Math.sin(t * 2.4) * 0.05);
         g.globalCompositeOperation = "lighter";
         halo(g, o.x, y, s * 4.4, GOLD, 0.75);
         g.globalCompositeOperation = "source-over";
@@ -465,16 +488,20 @@ export function christmas(stage: Stage): Painter {
       const push = wind(t) * 0.0032;
       swingV += ((push - swing) * 30 - swingV * 2.2) * dt;
       swing += swingV * dt;
-      if (door) {
+      if (door || (full && !small)) {
         const { wire, bulbs } = string();
         g.strokeStyle = WIRE;
         g.lineWidth = 2;
         g.beginPath();
-        wire.forEach((p) => g.lineTo(p.x, p.y));
+        wire.forEach((p) => (p.first ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
         g.stroke();
         bulbs.forEach((p, i) => bulb(g, p.x, p.y, i, t, small ? 4.6 : 6.4 * unit, -swing, touch(hand, p.x, p.y + 10 * unit, 46 * unit)));
       }
 
+      if (full && !door && t - looked > 0.09) {
+        looked = t;
+        lay();
+      }
       lying(g);
       const blow = wind(t);
       for (const f of flakes) {
@@ -491,22 +518,11 @@ export function christmas(stage: Stage): Painter {
         else if (f.x > w + 10) f.x -= w + 20;
         // Thin where there are words.
         const over = dry.some((b) => f.x > b.x - 4 && f.x < b.x + b.w + 4 && f.y > b.y - 4 && f.y < b.y + b.h + 4);
-        g.globalAlpha = come * (over ? 0.16 : door ? 0.5 + f.z * 0.5 : 0.3 + f.z * 0.35);
+        g.globalAlpha = come * (over ? 0.16 : full ? 0.5 + f.z * 0.5 : 0.3 + f.z * 0.35);
         flake(g, f);
       }
       g.globalAlpha = come;
-      for (let i = puffs.length - 1; i >= 0; i--) {
-        const p = puffs[i];
-        p.age += dt;
-        p.vy += 190 * dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        if (p.age > 1.6 || p.y > h) puffs.splice(i, 1);
-        else {
-          g.globalAlpha = come * Math.min(1, (1.6 - p.age) * 1.6);
-          disc(g, p.x, p.y, p.r, SNOW);
-        }
-      }
+      puffs.front(g, dt, h, come);
       g.globalAlpha = 1;
     },
     stir(at, vx, vy) {
@@ -521,12 +537,11 @@ export function christmas(stage: Stage): Painter {
       }
     },
     press(at) {
-      if (!door || !at || ledges.some(({ box }) => at.x > box.x && at.x < box.x + box.w && at.y > box.y - 14 && at.y < box.y + box.h)) return shake();
-      // A press on the open air: a handful of snow.
-      for (let i = 0; i < 22; i++) {
-        const a = rnd(i, at.x) * TURN, v = 40 + rnd(i, at.y) * 150;
-        puffs.push({ x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 1.2 + rnd(i, 6) * 2.6, age: 0 });
-      }
+      if (!at) return shake();
+      const on = ledges.filter(({ box }) => at.x > box.x && at.x < box.x + box.w && at.y > box.y - 14 && at.y < box.y + box.h);
+      shake(door && on.length ? ledges : on);
+      // A press on the open air, or on a circle of the map: a handful of snow.
+      if (!on.length || full && !door) puffs.burst(at, 22, 150, () => SNOW);
     },
     less() {
       flakes.length = Math.ceil(flakes.length / 2);

@@ -17,16 +17,12 @@ import {
   EndProjectButton,
   OverwatchButton,
   ProjectVideoButton,
-  currentSprint,
-  isClosed,
   PROJECT_STATE,
   projectsApi,
   RenameProjectButton,
   ChangeLeaderButton,
-  sprintNumbers,
   TrialMark,
   type Project,
-  type Sprint,
 } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -59,11 +55,9 @@ import {
 import { BoardCommand, useDensity } from "../components/board-command";
 import { LIST_GROUPS, TaskList, type ListGroup } from "../components/task-list";
 import { TaskOrbit } from "../components/task-orbit";
-import { Backlog } from "../components/backlog";
 import { ClosingFile } from "../components/closing-file";
 import { FilterBar, TeamFilter } from "../components/board-filters";
 import { Kanban } from "../components/kanban";
-import { SprintBoard } from "../components/sprint-board";
 import { TaskForm } from "../components/task-form";
 import { inTrack, TrackChips, trackOfChip } from "../components/track-chips";
 import { Timeline } from "../components/timeline";
@@ -73,9 +67,8 @@ import { canAddTasks } from "../rules";
 import type { Epic, Task } from "../types";
 
 /**
- * One project: its header, the sprint against the plan, what needs attention, the numbers, and the board.
- * Each project picks its board (the brief): a project that works in sprints gets the Scrum board (the sprint, the
- * backlog, and all its tasks); the others get the Kanban board of all their tasks.
+ * One project: its header, what needs attention, the numbers, and its tasks: by track, in circles, on the board, in a
+ * list or on the timeline.
  *
  * `bugs`: the project's Bugs button, next to Files. It comes from the bugs feature through app/ (bugs build on tasks,
  * so this feature can't import them).
@@ -90,7 +83,6 @@ export function BoardPage({
         projectsApi.project(id),
         tasksApi.tasks(id),
         authApi.users(),
-        projectsApi.sprints(id),
         // The project's tracks; null when the server doesn't keep them yet (no chips then).
         tasksApi.epics(id).catch(() => null),
       ]),
@@ -112,13 +104,12 @@ export function BoardPage({
   }
   if (load.state.status === "error")
     return <ErrorBox error={load.state.error} onRetry={load.reload} />;
-  const [project, tasks, users, sprints, epics] = load.state.data;
+  const [project, tasks, users, epics] = load.state.data;
   return (
     <Board
       project={project}
       tasks={tasks}
       users={users}
-      sprints={sprints}
       epics={epics}
       reload={load.reload}
       bugs={bugs}
@@ -126,25 +117,29 @@ export function BoardPage({
   );
 }
 
-type View = "tracks" | "orbit" | "sprint" | "backlog" | "all" | "list" | "timeline";
-const VIEWS: View[] = ["tracks", "orbit", "sprint", "backlog", "all", "list", "timeline"];
+const VIEWS = [
+  { key: "tracks", ar: "المحاور", en: "Tracks" },
+  { key: "orbit", ar: "الدوائر", en: "Circles" },
+  { key: "all", ar: "لوحة المهام", en: "Task board" },
+  { key: "list", ar: "قائمة", en: "List" },
+  { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
+] as const;
+type View = (typeof VIEWS)[number]["key"];
+const VIEW_KEYS = VIEWS.map((v) => v.key);
 
-/**
- * The view a person last picked, on this device: a project opens on it next time (its tracks until they pick another).
- * "board" is the project's own board (the sprint board in a project with sprints, else all the tasks).
- */
+/** The view a person last picked, on this device: a project opens on it next time (its tracks until they pick another). */
 const LAST_VIEW = "p3.project-view";
-type LastView = "tracks" | "orbit" | "board" | "list" | "timeline";
 const viewListeners = new Set<() => void>();
-function readLastView(): LastView {
+function readLastView(): View {
   try {
     const v = localStorage.getItem(LAST_VIEW);
-    return v === "orbit" || v === "board" || v === "list" || v === "timeline" ? v : "tracks";
+    // The board was kept as "board" before.
+    return v === "board" ? "all" : (VIEW_KEYS.find((k) => k === v) ?? "tracks");
   } catch {
     return "tracks";
   }
 }
-function useLastView(): [LastView, (v: View) => void] {
+function useLastView(): [View, (v: View) => void] {
   const last = useSyncExternalStore(
     (cb) => {
       viewListeners.add(cb);
@@ -154,9 +149,8 @@ function useLastView(): [LastView, (v: View) => void] {
     () => "tracks" as const,
   );
   const remember = (v: View) => {
-    const keep: LastView = v === "tracks" || v === "orbit" || v === "list" || v === "timeline" ? v : "board";
     try {
-      localStorage.setItem(LAST_VIEW, keep);
+      localStorage.setItem(LAST_VIEW, v);
     } catch {
       // A private window: the choice lasts for this visit only.
     }
@@ -169,7 +163,6 @@ function Board({
   project,
   tasks,
   users,
-  sprints,
   epics,
   reload,
   bugs,
@@ -177,7 +170,6 @@ function Board({
   project: Project;
   tasks: Task[];
   users: User[];
-  sprints: Sprint[];
   epics: Epic[] | null;
   reload: () => void;
   bugs?: (project: Project) => React.ReactNode;
@@ -199,11 +191,10 @@ function Board({
     LIST_GROUPS,
   );
   // What the board shows, kept in the address so any count, face or phase elsewhere can open it already filtered
-  // (?show=late, ?assignee=5, ?phase=2, ?sprint=3; shared/lib/board-link.ts builds those links).
+  // (?show=late, ?assignee=5, ?phase=2; shared/lib/board-link.ts builds those links).
   const [show, setShow] = useQueryParam<BoardShow>("show", "", BOARD_SHOWS);
   const [assigneeParam, setAssignee] = useQueryParam<string>("assignee", "");
   const [phase, setPhase] = useQueryParam<string>("phase", "");
-  const [sprintParam, setSprintParam] = useQueryParam<string>("sprint", "");
   // One track's tasks (?track=2; 0 = the tasks in no track), from the chips above the board.
   const [track, setTrack] = useQueryParam<string>("track", "");
   const filter: BoardFilter = {
@@ -224,42 +215,13 @@ function Board({
   const narrowed = isFiltered(filter) || !!q.trim() || track !== "";
 
   const counts = countTasks(project, tasks, today);
-  // The open sprint the header follows, if the project works in sprints (an ended one shows on the Scrum board only).
-  const current = project.uses_sprints
-    ? currentSprint(sprints, today)
-    : undefined;
-  const sprint = current && !isClosed(current) ? current : undefined;
-  const sprintCounts = sprint
-    ? sprintNumbers(project, sprint, tasks)
-    : undefined;
   // The view is kept in the address (?view=timeline), so a link can open the timeline directly.
   // A project opens on its tracks (Yasser, 19 December 2026: "when I press a project I see the epics… if you enter the
   // epic you will see the task and sub tasks"), or on the view this person last picked.
   const [lastView, rememberView] = useLastView();
-  const [view, setView] = useQueryParam<View>(
-    "view",
-    lastView === "board" ? (project.uses_sprints ? "sprint" : "all") : lastView,
-    VIEWS,
-  );
-  const all: { key: View; ar: string; en: string }[] = project.uses_sprints
-    ? [
-        { key: "tracks", ar: "المحاور", en: "Tracks" },
-        { key: "orbit", ar: "الدوائر", en: "Circles" },
-        { key: "sprint", ar: "لوحة الدورة", en: "Sprint board" },
-        { key: "backlog", ar: "قائمة الانتظار", en: "Backlog" },
-        { key: "all", ar: "كل المهام", en: "All tasks" },
-        { key: "list", ar: "قائمة", en: "List" },
-        { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
-      ]
-    : [
-        { key: "tracks", ar: "المحاور", en: "Tracks" },
-        { key: "orbit", ar: "الدوائر", en: "Circles" },
-        { key: "all", ar: "لوحة المهام", en: "Task board" },
-        { key: "list", ar: "قائمة", en: "List" },
-        { key: "timeline", ar: "الجدول الزمني", en: "Timeline" },
-      ];
+  const [view, setView] = useQueryParam<View>("view", lastView, VIEW_KEYS);
   // A server that doesn't keep tracks yet has no such view.
-  const views = epics ? all : all.filter((v) => v.key !== "tracks");
+  const views = epics ? VIEWS : VIEWS.filter((v) => v.key !== "tracks");
   const tab = views.some((v) => v.key === view) ? view : views[0].key;
   // The task the circles open on, when it comes from its track.
   const [start, setStart] = useState<Task>();
@@ -271,8 +233,8 @@ function Board({
     setAdding(true);
   };
   // What narrows the tasks (search, people, phases, tracks) is for the views that list all of them.
-  const narrows = tab !== "tracks" && tab !== "backlog";
-  // The open tasks (not in a done status) next to "All tasks" (the client, 14 December 2026). From the same list as the
+  const narrows = tab !== "tracks";
+  // The open tasks (not in a done status) next to "Task board" (the client, 14 December 2026). From the same list as the
   // board, so it follows every change the board shows.
   const openCount = counts.total - counts.done;
   // A deleted account is not a member any more (TSK-1240).
@@ -327,65 +289,27 @@ function Board({
           )}
         </div>
 
-        {sprint && sprintCounts ? (
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col items-end gap-1 text-end text-[13px]">
-              <button
-                type="button"
-                onClick={() => {
-                  setSprintParam(String(sprint.id));
-                  setView("sprint");
-                }}
-                className="font-semibold hover:underline"
-              >
-                {sprint.name}
-              </button>
-              <span className="text-muted">
-                {tr(`ينتهي ${day(sprint.end)}`, `ends ${day(sprint.end)}`)}
-              </span>
-              <span className="text-muted">
-                {tr(
-                  `المخطط ${pct(sprint.planned_ratio)}`,
-                  `${pct(sprint.planned_ratio)} planned`,
-                )}
-              </span>
-            </div>
-            <OrbitProgress
-              value={sprintCounts.ratio}
-              planned={sprint.planned_ratio}
-              label={tr(`إنجاز ${sprint.name}`, `${sprint.name} progress`)}
-            >
-              <b className="num text-2xl font-light">
-                {pct(sprintCounts.ratio)}
-              </b>
-              <span className="mt-1 text-[11px] text-muted">
-                {tr("منجز", "done")}
-              </span>
-            </OrbitProgress>
+        <div className="flex items-center gap-4">
+          <div className="flex flex-col items-end gap-1 text-end text-[13px]">
+            <span className="font-semibold">
+              {tr("إنجاز المشروع", "Project progress")}
+            </span>
+            <span className="text-muted">
+              {project.end
+                ? tr(`ينتهي ${day(project.end)}`, `ends ${day(project.end)}`)
+                : tr("بلا موعد نهائي", "No deadline")}
+            </span>
           </div>
-        ) : (
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col items-end gap-1 text-end text-[13px]">
-              <span className="font-semibold">
-                {tr("إنجاز المشروع", "Project progress")}
-              </span>
-              <span className="text-muted">
-                {project.end
-                  ? tr(`ينتهي ${day(project.end)}`, `ends ${day(project.end)}`)
-                  : tr("بلا موعد نهائي", "No deadline")}
-              </span>
-            </div>
-            <OrbitProgress
-              value={counts.ratio}
-              label={tr(`إنجاز ${name}`, `${name} progress`)}
-            >
-              <b className="num text-2xl font-light">{pct(counts.ratio)}</b>
-              <span className="mt-1 text-[11px] text-muted">
-                {tr("منجز", "done")}
-              </span>
-            </OrbitProgress>
-          </div>
-        )}
+          <OrbitProgress
+            value={counts.ratio}
+            label={tr(`إنجاز ${name}`, `${name} progress`)}
+          >
+            <b className="num text-2xl font-light">{pct(counts.ratio)}</b>
+            <span className="mt-1 text-[11px] text-muted">
+              {tr("منجز", "done")}
+            </span>
+          </OrbitProgress>
+        </div>
       </div>
 
       {/* A completed project: the green banner and its closing file (PDFs and notes). */}
@@ -641,7 +565,6 @@ function Board({
             project={project}
             tasks={tasks}
             users={users}
-            sprints={sprints}
             epics={epics}
             user={user}
             today={today}
@@ -671,31 +594,6 @@ function Board({
             onAdd={
               canAddTasks(user, project) ? (title) => add(title) : undefined
             }
-          />
-        )}
-        {tab === "sprint" && (
-          <SprintBoard
-            project={project}
-            sprints={sprints}
-            tasks={tasks}
-            shown={narrowed ? shown : undefined}
-            chosen={Number(sprintParam) || undefined}
-            onChoose={(id) => setSprintParam(String(id))}
-            users={users}
-            user={user}
-            today={today}
-            onMove={move}
-            reload={reload}
-          />
-        )}
-        {tab === "backlog" && (
-          <Backlog
-            project={project}
-            sprints={sprints}
-            tasks={tasks}
-            users={users}
-            user={user}
-            reload={reload}
           />
         )}
         {tab === "all" && (
@@ -730,7 +628,6 @@ function Board({
             onMove={move}
             narrowed={narrowed}
             users={users}
-            sprints={sprints}
             user={user}
             today={today}
             reload={reload}
@@ -748,7 +645,6 @@ function Board({
         }}
         project={project}
         members={users}
-        sprints={sprints}
         title={newTitle}
         epics={epics ?? undefined}
         epicId={inEpic}

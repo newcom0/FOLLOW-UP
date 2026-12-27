@@ -1,16 +1,13 @@
 // The CEO's dashboard counting (features/reports/ceo-board.ts).
 import { describe, expect, it } from "vitest";
-import { lastSprints, planHealth, podium, rankTeams, workFlow } from "@/features/reports/ceo-board";
-import type { Overview, ProjectRow, SprintRow, TeamRow } from "@/features/reports/types";
+import { planHealth, podium, rankTeams, workFlow } from "@/features/reports/ceo-board";
+import type { Overview, ProjectRow, TeamRow } from "@/features/reports/types";
 
 const project = (id: number, x: Partial<ProjectRow> = {}): ProjectRow => ({
   id, code: `PRJ-${id}`, name: `P${id}`, state: "active", pm_id: 1, start: "2026-12-01", total: 10, done: 5, late: 0, blocked: 0,
   ratio: 0.5, planned_ratio: 0.5, overdue: false, behind: false, ...x,
 });
 const team = (id: number, ratio: number, late: number): TeamRow => ({ team_id: id, name: `T${id}`, members: 3, open: 4, done: 2, late, ratio });
-const sprint = (id: number, start: string, done: number, left: number): SprintRow => ({
-  project_id: 1, sprint_id: id, name: `S${id}`, start, end: start, closed: left === 0, planned: done + left, done, left,
-});
 
 describe("the CEO's dashboard counts", () => {
   it("adds up where everyone's work is", () => {
@@ -43,12 +40,5 @@ describe("the CEO's dashboard counts", () => {
   it("puts the first of three in the middle", () => {
     expect(podium(["a", "b", "c"])).toEqual(["b", "a", "c"]);
     expect(podium(["a", "b"])).toEqual(["a", "b"]);
-  });
-
-  it("keeps the last sprints by start day, and the tallest's size", () => {
-    const { list, tallest } = lastSprints([sprint(3, "2026-12-15", 2, 6), sprint(1, "2026-11-01", 5, 0), sprint(2, "2026-11-15", 4, 1)], 2);
-    expect(list.map((s) => s.sprint_id)).toEqual([2, 3]);
-    expect(tallest).toBe(8);
-    expect(lastSprints([]).tallest).toBe(1);
   });
 });

@@ -64,3 +64,16 @@ html[data-look="iraq"] .nb-group::before {
 [dir="rtl"][data-look="iraq"] .nb-group::before {
   background: linear-gradient(-90deg, #ce1126 0 30%, #ffffff 30% 43%, #0b8a4a 43% 57%, #ffffff 57% 70%, #0a0b0e 70%);
 }
+
+/* The parts of the menu: white silk with the flag along its foot. */
+html[data-look="iraq"] :is(.nb-label, .nb-tag) {
+  --tag: #ffffff;
+  --tag-ink: #0b5a33;
+  --tag-edge: #e3b457;
+}
+html[data-look="iraq"] .nb-tag {
+  padding-block-end: 0.42rem;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(#ce1126 0 2.4px, #ffffff 2.4px 4.4px, #0a0b0e 4.4px) 0 100% / 100% 6.8px no-repeat, #ffffff;
+}

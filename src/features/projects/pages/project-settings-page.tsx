@@ -10,25 +10,21 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Copy } from "lucide-react";
-import { Button, ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
+import { ErrorBox, LoadingBlock, Skeleton } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { DetailsTab } from "../components/settings/details-tab";
 import { MembersTab } from "../components/settings/members-tab";
 import { PhasesTab } from "../components/settings/phases-tab";
-import { SaveTemplateDialog } from "../components/save-template-dialog";
 import { ProjectHistory } from "../components/settings/project-history";
-import { SprintsTab } from "../components/settings/sprints-tab";
 import { StatusesTab } from "../components/settings/statuses-tab";
-import { canManageProject, canUseTemplates } from "../rules";
-import type { Project, ProjectEvent, Sprint } from "../types";
+import { canManageProject } from "../rules";
+import type { Project, ProjectEvent } from "../types";
 
 const TABS = [
   { key: "details", ar: "البيانات", en: "Details" },
   { key: "members", ar: "الأعضاء", en: "Members" },
   { key: "statuses", ar: "الحالات", en: "Statuses" },
   { key: "phases", ar: "المراحل", en: "Phases" },
-  { key: "sprints", ar: "الدورات", en: "Sprints" },
   { key: "github", ar: "GitHub", en: "GitHub" },
   { key: "history", ar: "سجل المشروع", en: "History" },
 ] as const;
@@ -37,21 +33,19 @@ type Tab = (typeof TABS)[number]["key"];
 interface Loaded {
   project: Project;
   people: User[];
-  sprints: Sprint[];
   history: ProjectEvent[];
 }
 
-/** A project's setup: details, members, statuses, phases, sprints and its history. For its PM and the CEO. */
+/** A project's setup: details, members, statuses, phases and its history. For its PM and the CEO. */
 export function ProjectSettingsPage() {
   const id = Number(useRouteParam("projects"));
   const load = useLoad<Loaded>(async () => {
-    const [project, people, sprints, history] = await Promise.all([
+    const [project, people, history] = await Promise.all([
       projectsApi.project(id),
       authApi.users(),
-      projectsApi.sprints(id),
       projectsApi.history(id),
     ]);
-    return { project, people, sprints, history };
+    return { project, people, history };
   }, [id]);
 
   if (load.state.status === "loading") {
@@ -67,10 +61,9 @@ export function ProjectSettingsPage() {
   return <Settings {...load.state.data} />;
 }
 
-function Settings({ project, people, sprints, history }: Loaded) {
+function Settings({ project, people, history }: Loaded) {
   const { tr, lang } = useFmt();
   const user = useUser();
-  const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<Tab>("details");
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
   usePageTitle(tr(`إعدادات ${name}`, `${name} settings`));
@@ -104,17 +97,8 @@ function Settings({ project, people, sprints, history }: Loaded) {
           <span aria-hidden="true"> / </span>
           <span>{tr("الإعدادات", "Settings")}</span>
         </nav>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">{tr("إعدادات المشروع", "Project settings")}</h1>
-          {canUseTemplates(user) && (
-            <Button variant="secondary" pill onClick={() => setSaving(true)}>
-              <Copy size={15} aria-hidden="true" />
-              {tr("احفظ كقالب", "Save as template")}
-            </Button>
-          )}
-        </div>
+        <h1 className="text-2xl font-semibold">{tr("إعدادات المشروع", "Project settings")}</h1>
       </div>
-      {saving && <SaveTemplateDialog project={project} open onClose={() => setSaving(false)} />}
 
       <div role="tablist" aria-label={tr("أقسام الإعدادات", "Settings sections")} className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1 [scrollbar-width:none]">
         {TABS.map((t) => (
@@ -141,7 +125,6 @@ function Settings({ project, people, sprints, history }: Loaded) {
         {tab === "members" && <MembersTab key={keyOf(project.member_ids)} project={project} people={people} />}
         {tab === "statuses" && <StatusesTab key={keyOf(project.statuses)} project={project} />}
         {tab === "phases" && <PhasesTab key={keyOf(project.phases)} project={project} />}
-        {tab === "sprints" && <SprintsTab project={project} sprints={sprints} />}
         {tab === "github" && <GithubSettingsTab projectId={project.id} canEdit={canManageProject(user, project)} />}
         {tab === "history" && <ProjectHistory events={history} people={peopleById} />}
       </div>

@@ -35,7 +35,6 @@ export function sectionOf({ path, query }: Here): string | null {
   if (at === HOME) return null;
   if (at === MANAGE) return MANAGE;
   if (path.startsWith("/tasks/") && query.get("in") === "my-tasks") return "my-tasks";
-  if (path === "/templates" || path.startsWith("/templates/")) return "projects";
   const key = activeNavKey(path) ?? path.split("/")[1];
   if (MANAGE_KEYS.includes(key)) return MANAGE;
   if (MONITOR_KEYS.includes(key)) return "monitoring";

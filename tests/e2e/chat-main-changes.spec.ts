@@ -18,7 +18,7 @@ for (const design of ["nodes"] as const) {
       await signInAs(page, /مصطفى جواد/);
       await page.goto("/chat/g-1");
       await expect(page.locator("html")).toHaveAttribute("data-design", design);
-      const row = messages(page).getByRole("listitem").filter({ hasText: "شكراً هدى. الدورة الحالية" });
+      const row = messages(page).getByRole("listitem").filter({ hasText: "شكراً هدى. العمل يسير كما خططنا" });
       await row.hover();
       await row.getByRole("button", { name: "خيارات الرسالة" }).click();
       // The whole menu is inside the list of messages, also where the list is short (a phone).

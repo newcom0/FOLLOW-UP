@@ -13,7 +13,7 @@ const statuses = [
   { key: "ok", name: "مكتملة", name_en: "Done", tone: "done" },
 ];
 const project = (id: number, more: Partial<Project> = {}) => ({ id, name: `م${id}`, name_en: `Project ${id}`, state: "active", pm_id: 2, member_ids: [2, 5], statuses, ...more }) as unknown as Project;
-const task = (id: number, more: Partial<Task> = {}) => ({ id, project_id: 1, code: `TSK-${id}`, title: `Task ${id}`, status: "new", assignee_id: 5, due: null, updated_at: "2026-12-20T08:00:00Z", ...more }) as Task;
+const task = (id: number, more: Partial<Task> = {}) => ({ id, project_id: 1, code: `TSK-${id}`, title: `Task ${id}`, status: "new", priority: "medium", assignee_id: 5, due: null, updated_at: "2026-12-20T08:00:00Z", ...more }) as Task;
 const user = (id: number, role: User["role"]) => ({ id, role, name: "x" }) as User;
 
 describe("my tasks", () => {

@@ -79,7 +79,7 @@ export function personHref(
 }
 
 /**
- * Change a project's setup: details, members, statuses, phases, sprints, GitHub. The project's PM and the CEO. Here (not
+ * Change a project's setup: details, members, statuses, phases, GitHub. The project's PM and the CEO. Here (not
  * in the projects feature) because the GitHub feature needs it too, and features may not import each other in a loop.
  */
 export function canManageProjectSetup(user: Pick<User, "id" | "role">, project: { pm_id: number }) {

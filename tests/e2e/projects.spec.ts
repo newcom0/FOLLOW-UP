@@ -30,7 +30,21 @@ test("a project's board: every status is a column, blocked tasks show why, late 
   const needs = page.getByRole("list", { name: "ما يحتاجك في هذا المشروع" });
   for (const card of ["مهام مفتوحة", "متأخرة", "متوقفة", "قيد المراجعة"]) await expect(needs.getByRole("button", { name: new RegExp(card) })).toBeVisible();
   await expect(page.getByText(/متأخرة يومين/)).toBeVisible();
-  await expect(page.getByRole("progressbar", { name: /إنجاز الدورة 4/ })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "إنجاز منصة الحجز الإلكتروني" })).toBeVisible();
+});
+
+test("an address with a view that is not there opens the task board", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/2?view=kanban");
+  await expect(page.getByRole("tab", { name: "لوحة المهام" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "عمود جديدة" })).toBeVisible();
+});
+
+test("the old address /templates opens the projects", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/templates");
+  await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("a project with its own status shows it as a column", async ({ page }) => {

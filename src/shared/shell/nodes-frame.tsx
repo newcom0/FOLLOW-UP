@@ -29,7 +29,7 @@ export function NodesFrame({ children, search, actions, profile, status, switche
 
   return (
     <div data-home={home || undefined} className="site-panel nodes-panel relative flex flex-col">
-      <LookScene place="site" />
+      <LookScene place="map" />
       <header className="nd-top print:hidden">
         {/* A plain link for the keyboard and a new tab; the map takes the press (nodes-map.tsx). */}
         <a href={NODES_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} className="nd-home" title={tr("البداية", "Home")}>
@@ -40,7 +40,7 @@ export function NodesFrame({ children, search, actions, profile, status, switche
         <div className="nd-controls">
           <HistoryButtons className="hidden md:flex" />
           {search}
-          <MusicButton />
+          <MusicButton press />
           <DesignButton />
           {actions}
           <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />

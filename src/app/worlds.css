@@ -20,7 +20,7 @@ html[data-world] {
   --faint: color-mix(in srgb, var(--text) 80%, var(--bg));
   --accent-ink: color-mix(in srgb, var(--accent) 42%, var(--text));
 }
-html[data-world] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
+html[data-world] :is(.nd-win, .nd-det, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
   color: var(--text);
 }
 /* Red says "late" in every world: these are for circles, never for that. */
@@ -71,7 +71,7 @@ html[data-world] .nb-menu {
 html[data-world] :is(.nb-top, .nb-link, .nb-label, .nb-brand, .nb-fold) {
   text-shadow: 0 0 10px var(--bg);
 }
-html[data-world] :is(.nb-link[aria-current="page"], .nb-top :is(dialog, [role="dialog"], [role="menu"], [role="listbox"], .account-card)) {
+html[data-world] :is(.nb-link[data-lit], .nb-top :is(dialog, [role="dialog"], [role="menu"], [role="listbox"], .account-card)) {
   text-shadow: none;
 }
 @supports (animation-timeline: scroll()) {

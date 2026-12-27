@@ -37,10 +37,9 @@ describe("links that open the board already filtered", () => {
     expect(boardHref(1, { assignee: 5, show: "blocked" })).toBe("/projects/1?show=blocked&assignee=5");
   });
 
-  it("a phase opens the all-tasks board, a sprint the sprint board", () => {
+  it("a phase opens the task board, a view opens that view", () => {
     expect(boardHref(1, { phase: 2 })).toBe("/projects/1?view=all&phase=2");
     expect(boardHref(1, { phase: "none" })).toBe("/projects/1?view=all&phase=none");
-    expect(boardHref(1, { sprint: 3 })).toBe("/projects/1?view=sprint&sprint=3");
     expect(boardHref(2, { view: "timeline", assignee: 4 })).toBe("/projects/2?view=timeline&assignee=4");
   });
 });

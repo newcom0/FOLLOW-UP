@@ -1,20 +1,21 @@
 // The themes' music (shared/music): which themes have a piece, its file, and when it plays for someone who never asked.
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { LOOKS } from "@/shared/lib/look";
+import { isWorld, LOOKS } from "@/shared/lib/look";
 import { afterPick, readChoice, SOFT } from "@/shared/music/choice";
 import { LAP, pieceOf } from "@/shared/music/pieces";
 import { loudOf } from "@/shared/music/player";
 import { beatsOf, line } from "../../scripts/music/synth.mjs";
 import * as babylon from "../../scripts/music/babylon.mjs";
+import * as christmas from "../../scripts/music/christmas.mjs";
 import * as cyberpunk from "../../scripts/music/cyberpunk.mjs";
 import * as halloween from "../../scripts/music/halloween.mjs";
 
 const never = readChoice(null);
 
 describe("the music of the themes", () => {
-  it("Babylon, Halloween, the National Day and Cyberpunk have a piece; the others are quiet", () => {
-    expect(LOOKS.filter((l) => pieceOf(l.key)).map((l) => l.key)).toEqual(["babylon", "halloween", "iraq", "cyberpunk"]);
+  it("every theme that changes the whole site has a piece; the colours are quiet", () => {
+    expect(LOOKS.filter((l) => pieceOf(l.key)).map((l) => l.key)).toEqual(LOOKS.filter((l) => isWorld(l.key)).map((l) => l.key));
   });
 
   it("each file is there, small, and as long as its round with a lap at both ends", () => {
@@ -30,8 +31,8 @@ describe("the music of the themes", () => {
   });
 
   it("the tunes stay in their scales and fill their bars", () => {
-    const round = { babylon: 64, halloween: 96, cyberpunk: 80 };
-    for (const tune of [babylon, cyberpunk, halloween]) {
+    const round = { babylon: 64, halloween: 96, christmas: 120, cyberpunk: 80 };
+    for (const tune of [babylon, christmas, cyberpunk, halloween]) {
       const allowed = new Set(tune.scale.map((name: string) => line(`${name}4/1`)[0].midi % 12));
       expect(tune.lead.filter((n: { midi: number }) => !allowed.has(n.midi % 12))).toEqual([]);
       expect(Math.max(...tune.lead.map((n: { beat: number; long: number }) => n.beat + n.long))).toBeCloseTo(round[tune.name as keyof typeof round]);
@@ -44,7 +45,7 @@ describe("when it plays", () => {
   it("never for someone who chose nothing; softly from the moment they pick a theme with music", () => {
     expect(never).toMatchObject({ on: false, volume: SOFT, asked: false });
     expect(afterPick(never, "babylon")).toEqual({ on: true });
-    expect(afterPick(never, "christmas")).toBeNull();
+    expect(afterPick(never, "christmas")).toEqual({ on: true });
     expect(afterPick(never, "ink")).toBeNull();
   });
 

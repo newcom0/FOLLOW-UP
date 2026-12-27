@@ -23,14 +23,14 @@ test("back returns to the view you had before, then to the page before", async (
   await page.goto("/");
   await page.goto("/projects/1");
   const views = page.getByRole("tablist", { name: "طريقة العرض" });
-  await views.getByRole("tab", { name: "قائمة الانتظار" }).click();
-  await expect(page).toHaveURL(/view=backlog/);
+  await views.getByRole("tab", { name: "قائمة", exact: true }).click();
+  await expect(page).toHaveURL(/view=list/);
   await views.getByRole("tab", { name: "الجدول الزمني" }).click();
   await expect(page).toHaveURL(/view=timeline/);
   const bar = page.getByRole("group", { name: "التنقّل بين الصفحات" });
   await bar.getByRole("button", { name: "رجوع" }).click();
-  await expect(page).toHaveURL(/view=backlog/);
-  await expect(views.getByRole("tab", { name: "قائمة الانتظار" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/view=list/);
+  await expect(views.getByRole("tab", { name: "قائمة", exact: true })).toHaveAttribute("aria-selected", "true");
   await bar.getByRole("button", { name: "رجوع" }).click();
   await expect(page).toHaveURL(/\/projects\/1$/);
   await bar.getByRole("button", { name: "رجوع" }).click();

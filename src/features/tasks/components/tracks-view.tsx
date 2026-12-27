@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Project, Sprint } from "@/features/projects";
+import type { Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useLoad } from "@/shared/lib/use-load";
 import { tasksApi } from "../api";
@@ -19,7 +19,6 @@ export function TracksView({
   project,
   tasks,
   users,
-  sprints,
   epics,
   user,
   today,
@@ -33,7 +32,6 @@ export function TracksView({
   project: Project;
   tasks: Task[];
   users: User[];
-  sprints: Sprint[];
   epics: Epic[];
   user: User;
   today: string;
@@ -111,7 +109,6 @@ export function TracksView({
           }}
           project={project}
           members={users}
-          sprints={sprints}
           task={editing}
           epics={epics}
         />

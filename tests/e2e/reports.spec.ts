@@ -93,7 +93,7 @@ test("the monitoring officer's dashboard opens with her line, the progress again
   await expect(page).toHaveURL(/\/reports$/);
 });
 
-test("reports: by project, by team and person (filter), by sprint with velocity; each table downloads as CSV", async ({ page }) => {
+test("reports: by project, by team and person (filter); each table downloads as CSV", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/reports");
   const projects = page.getByRole("table", { name: "تقرير المشاريع" });
@@ -107,10 +107,6 @@ test("reports: by project, by team and person (filter), by sprint with velocity;
   await expect(people.getByText("سارة علي")).toBeVisible();
   await page.getByLabel("اختر الفريق").selectOption({ label: "بلا فريق" });
   await expect(people.getByText("سارة علي")).toHaveCount(0);
-
-  await page.getByRole("tab", { name: "حسب الدورة" }).click();
-  await expect(page.getByText("السرعة")).toBeVisible();
-  await expect(page.getByRole("list", { name: "الدورات: المخطط والمنجز" }).getByText("الدورة 3")).toBeVisible();
 });
 
 test("employees don't have the dashboard or the reports", async ({ page }) => {

@@ -1,4 +1,4 @@
-// The data shapes of projects and sprints, shared by the real API, the fake one and the pages.
+// The data shapes of projects, shared by the real API, the fake one and the pages.
 import type { Priority, StatusTone, TaskStatus } from "@/shared/api/types";
 
 export type ProjectState = "planned" | "active" | "paused" | "done";
@@ -25,8 +25,6 @@ export interface Project {
   end?: string;
   state: ProjectState;
   priority: Priority;
-  /** Some projects work in sprints, some don't (the brief): the board shows the sprint only when true. */
-  uses_sprints: boolean;
   /** The statuses of this project, in board order. */
   statuses: TaskStatus[];
   /** The project's phases, in order. Empty when the project doesn't use phases. */
@@ -64,34 +62,6 @@ export interface ProjectSummary extends Project {
   tasks_blocked: number;
 }
 
-export interface Sprint {
-  id: number;
-  project_id: number;
-  name: string;
-  start: string;
-  end: string;
-  /** Where the plan says the sprint should be today, 0–1 (for "64% done of 70% planned"). */
-  planned_ratio: number;
-  /** When the sprint was ended. A closed sprint can't change and takes no new tasks. */
-  closed_at?: string;
-  /** Its numbers when it was ended (kept, because its unfinished tasks moved away). */
-  result?: SprintResult;
-}
-
-/** A sprint's final numbers: tasks in it when it ended, how many were done, how many moved on (and where). */
-export interface SprintResult {
-  planned: number;
-  done: number;
-  moved: number;
-  /** The sprint the unfinished tasks went to; none = back to the backlog. */
-  moved_to?: number;
-}
-
-/** Ending a sprint (the brief: unfinished tasks need handling): where its unfinished tasks go. null = the backlog. */
-export interface SprintClose {
-  move_to: number | null;
-}
-
 /** A new project. The server makes the code (PRJ-…) and starts it with the seven base statuses. */
 export interface ProjectInput {
   name: string;
@@ -103,38 +73,8 @@ export interface ProjectInput {
   /** Left out (or "" on a change) = no deadline. */
   end?: string;
   priority: Priority;
-  uses_sprints: boolean;
-  /** Start from a template: its statuses, phases and tasks are copied into the new project. */
-  template_id?: number;
   /** A trial project: only the monitor and the CEO may send it (403 for anyone else). Absent from a change: it stays. */
   trial?: boolean;
-}
-
-/** One task of a template: what to do, not who or when (those belong to the real project). */
-export interface TemplateTask {
-  title: string;
-  description: string;
-  priority: Priority;
-  /** The phase's name in the template, if the template has phases. */
-  phase?: string;
-}
-
-/**
- * A project template (the brief: "templates for recurring projects, so they can be created easily"): a project's
- * statuses, phases, sprint setting and task list, saved under a name. Nobody's names or dates are kept.
- */
-export interface ProjectTemplate {
-  id: number;
-  name: string;
-  description: string;
-  statuses: TaskStatus[];
-  phases: string[];
-  uses_sprints: boolean;
-  tasks: TemplateTask[];
-  /** The project it was saved from (its name then). */
-  from_project?: string;
-  created_by: number;
-  created_at: string;
 }
 
 /** Changes to a project. `note` says why (kept in the project's history, for example why the plan changed). */
@@ -154,12 +94,6 @@ export interface PhaseInput {
   name: string;
 }
 
-export interface SprintInput {
-  name: string;
-  start: string;
-  end: string;
-}
-
 /** One line of a project's history. Nobody can edit or hide it (the brief). */
 export type ProjectEventKind =
   | "created"
@@ -171,10 +105,6 @@ export type ProjectEventKind =
   | "member_removed"
   | "statuses"
   | "phases"
-  | "sprint_added"
-  | "sprint_changed"
-  | "sprint_removed"
-  | "sprint_closed"
   | "attachment_added"
   | "attachment_removed";
 

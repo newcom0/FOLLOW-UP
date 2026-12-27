@@ -26,7 +26,7 @@ const as = (id: number) => {
   store.set("p3.session", JSON.stringify({ token: `demo-${id}`, user }));
 };
 const fails = (p: Promise<unknown>) => p.then(() => null, (e: ApiError) => e);
-const base = { name: "مشروع بلا موعد", description: "", pm_id: 2, member_ids: [] as number[], start: "2026-12-01", priority: "medium" as const, uses_sprints: false };
+const base = { name: "مشروع بلا موعد", description: "", pm_id: 2, member_ids: [] as number[], start: "2026-12-01", priority: "medium" as const };
 
 beforeEach(() => {
   store.clear();

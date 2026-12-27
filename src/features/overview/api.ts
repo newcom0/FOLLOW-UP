@@ -2,6 +2,7 @@
 // switch decides if it is the real server or the demo backend (./mock.ts). Contract: docs/backend.md section 31.
 import { http, lazyApi } from "@/shared/api";
 import type { Overview } from "./types";
+import { hasWords } from "./words";
 
 export interface OverviewApi {
   /** Since the start of this day ("2026-12-21"), the newest first. */
@@ -9,7 +10,7 @@ export interface OverviewApi {
 }
 
 export const overviewHttp: OverviewApi = {
-  since: (day) => http.get<Overview>("/overview", { params: { from: day } }).then((r) => r.data),
+  since: (day) => http.get<Overview>("/overview", { params: { from: day } }).then((r) => ({ ...r.data, happenings: r.data.happenings.filter(hasWords) })),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

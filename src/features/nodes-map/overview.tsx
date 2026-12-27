@@ -2,7 +2,7 @@
 // is working on what, what this person did today, what happened to a project"). Plain functions
 // (tests/unit/nodes-map-overview.test.ts).
 import { CircleUserRound, FolderClock, FolderKanban, History, Wifi } from "lucide-react";
-import { byPerson, doingNow, inProject, presentFirst, within, type OverviewCounts, type OverviewData } from "@/features/overview";
+import { byPerson, doingNow, hasWords, inProject, presentFirst, saidOf, within, type Happening, type OverviewCounts, type OverviewData, type OverviewProject } from "@/features/overview";
 import { saysToday } from "@/features/presence";
 import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
@@ -43,6 +43,30 @@ interface Known {
 }
 const of = (presence: PresenceNow | null, id: number) => presence?.people.find((p) => p.user_id === id);
 
+/** The last things that happened, for the details of a circle: what about, and what was done to it (`who`: by whom). */
+function linesOf(list: Happening[], { data, f }: Pick<Known, "data" | "f">, who: boolean): NonNullable<MapNode["lines"]> {
+  const projects = new Map(data.projects.map((p) => [p.id, p])), people = new Map(data.users.map((u) => [u.id, u]));
+  return list.filter(hasWords).slice(0, 3).map((h) => {
+    const by = who && people.get(h.actor_id);
+    return { text: nameOf({ name: h.item.title, name_en: h.item.title_en }, f.lang), note: `${by ? `${nameOf(by, f.lang)}: ` : ""}${saidOf(h, projects, people, f)} (${f.ago(h.at)})` };
+  });
+}
+/** Someone's day, in a few facts: their status, the projects they chose and the task they are on. */
+function dayRows({ data, presence, f }: Known, u: User): NonNullable<MapNode["more"]> {
+  const now = of(presence, u.id), task = doingNow(data, u.id)[0], status = now?.status ?? "offline";
+  return [
+    { label: f.tr("الحالة", "Status"), value: f.tr(PRESENCE[status].ar, PRESENCE[status].en) },
+    ...(status === "offline" && now?.since ? [{ label: f.tr("آخر ظهور", "Last here"), value: f.ago(now.since) }] : []),
+    ...(now?.projects.length ? [{ label: f.tr("مشاريع اليوم", "Today's projects"), value: now.projects.map((p) => nameOf(p, f.lang)).join(f.tr("، ", ", ")) }] : []),
+    ...(task ? [{ label: f.tr("المهمة الآن", "Task now"), value: task.title }] : []),
+  ];
+}
+/** How far a project is. */
+const farRows = (p: OverviewProject, f: Fmt): NonNullable<MapNode["more"]> => [
+  { label: f.tr("المهام المكتملة", "Tasks done"), value: `${p.done}/${p.total}` },
+  ...(p.late ? [{ label: f.tr("متأخرة", "Late"), value: String(p.late), bad: true }] : []),
+];
+
 const personNode = (u: User, href: string, note: string, f: Fmt, more: Partial<MapNode> = {}): MapNode => ({ key: `u${u.id}`, label: nameOf(u, f.lang), href, note, face: personFace(u, f.lang), photo: true, person: u.id, weight: 0.5, ...more });
 
 /** What someone works on today, in a few words. */
@@ -52,13 +76,16 @@ const worksOn = (presence: PresenceNow | null, u: User, f: Fmt) => {
   return all.length === 1 ? nameOf(all[0], f.lang) : f.tr(arN(all.length, W.project), enN(all.length, W.project));
 };
 
+/** The last things done today, for the details of the circles that hold them all. */
+export const lastToday = (k: Pick<Known, "data" | "f">) => linesOf(within(k.data.happenings, "today"), k, true);
+
 /** Who is here, and one circle for the others. */
 export function onlineNodes({ data, presence, f }: Known): MapNode[] {
   const all = presentFirst(data.users, presence);
   const away = (u: User) => (of(presence, u.id)?.status ?? "offline") === "offline";
   const gone = all.filter(away).length;
   return [
-    ...all.filter((u) => !away(u)).map((u) => personNode(u, overviewHref({ see: "online", person: u.id }), worksOn(presence, u, f), f, { hint: f.tr(PRESENCE[of(presence, u.id)!.status].ar, PRESENCE[of(presence, u.id)!.status].en) })),
+    ...all.filter((u) => !away(u)).map((u) => personNode(u, overviewHref({ see: "online", person: u.id }), worksOn(presence, u, f), f, { hint: f.tr(PRESENCE[of(presence, u.id)!.status].ar, PRESENCE[of(presence, u.id)!.status].en), more: dayRows({ data, presence, f }, u) })),
     ...(gone ? [{ key: "offline", label: f.tr("غير المتصلين", "Offline"), href: overviewHref({ see: "offline" }), note: people(gone, f), weight: 0.4, look: "done" as const, face: gone, keep: true }] : []),
   ];
 }
@@ -67,7 +94,7 @@ export function offlineNodes({ data, presence, f }: Known): MapNode[] {
     .filter((u) => (of(presence, u.id)?.status ?? "offline") === "offline")
     .map((u) => {
       const since = of(presence, u.id)?.since;
-      return personNode(u, overviewHref({ see: "offline", person: u.id }), since ? f.tr(`آخر ظهور ${f.ago(since)}`, `Last here ${f.ago(since)}`) : f.tr("لم يدخل بعد", "Not here yet"), f, { weight: 0.35 });
+      return personNode(u, overviewHref({ see: "offline", person: u.id }), since ? f.tr(`آخر ظهور ${f.ago(since)}`, `Last here ${f.ago(since)}`) : f.tr("لم يدخل بعد", "Not here yet"), f, { weight: 0.35, more: dayRows({ data, presence, f }, u) });
     });
 }
 
@@ -75,20 +102,21 @@ export function offlineNodes({ data, presence, f }: Known): MapNode[] {
 export const peopleOn = (data: OverviewData, presence: PresenceNow | null, on: string) =>
   presentFirst(data.users, presence).filter((u) => (on === UNSAID ? saysToday(u) && !of(presence, u.id)?.projects.length : of(presence, u.id)?.projects.some((p) => String(p.id) === on)));
 
-/** The open projects, each with how many are on it today, and one circle for who has not said. */
-export function workNodes({ data, presence, f }: Known): MapNode[] {
+/** The open projects, each with its people of today as small circles beside it, and one circle for who has not said. */
+export function workNodes(k: Known): MapNode[] {
+  const { data, presence, f } = k;
   const rows = data.projects.filter((p) => p.state !== "done").map((p) => ({ p, n: peopleOn(data, presence, String(p.id)).length }));
   const unsaid = peopleOn(data, presence, UNSAID).length;
   return [
-    ...rows.sort((a, b) => b.n - a.n || a.p.id - b.p.id).map(({ p, n }): MapNode => ({ key: `p${p.id}`, label: nameOf(p, f.lang), href: overviewHref({ see: "work", on: p.id }), note: n ? f.tr(`${people(n, f)} اليوم`, `${people(n, f)} today`) : f.tr("لا أحد اليوم", "Nobody today"), weight: Math.min(1, 0.3 + n * 0.17), face: n || <FolderKanban />, look: n ? undefined : "done" })),
-    ...(unsaid ? [{ key: UNSAID, label: f.tr("لم يحددوا بعد", "Not chosen yet"), href: overviewHref({ see: "work", on: UNSAID }), note: people(unsaid, f), weight: 0.35, look: "done" as const, face: <CircleUserRound />, keep: true }] : []),
+    ...rows.sort((a, b) => b.n - a.n || a.p.id - b.p.id).map(({ p, n }): MapNode => ({ key: `p${p.id}`, label: nameOf(p, f.lang), href: overviewHref({ see: "work", on: p.id }), note: n ? f.tr(`${people(n, f)} اليوم`, `${people(n, f)} today`) : f.tr("لا أحد اليوم", "Nobody today"), weight: Math.min(1, 0.3 + n * 0.17), face: n || <FolderKanban />, look: n ? undefined : "done", more: farRows(p, f), kids: onNodes(k, String(p.id)) })),
+    ...(unsaid ? [{ key: UNSAID, label: f.tr("لم يحددوا بعد", "Not chosen yet"), href: overviewHref({ see: "work", on: UNSAID }), note: people(unsaid, f), weight: 0.35, look: "done" as const, face: <CircleUserRound />, keep: true, kids: onNodes(k, UNSAID) }] : []),
   ];
 }
 /** The people on a project today, each with the task they have in progress there. */
 export function onNodes(k: Known, on: string): MapNode[] {
   return peopleOn(k.data, k.presence, on).map((u) => {
     const task = doingNow(k.data, u.id).find((t) => on === UNSAID || String(t.project_id) === on);
-    return personNode(u, overviewHref({ see: "work", on, person: u.id }), task?.title ?? k.f.tr("لا مهمة قيد التنفيذ", "No task in progress"), k.f);
+    return personNode(u, overviewHref({ see: "work", on, person: u.id }), task?.title ?? k.f.tr("لا مهمة قيد التنفيذ", "No task in progress"), k.f, { more: dayRows(k, u).filter((r) => r.value !== task?.title) });
   });
 }
 
@@ -99,7 +127,7 @@ export function didNodes({ data, f }: Known): MapNode[] {
     .map((u) => ({ u, n: byPerson(todays, u.id).length }))
     .filter(({ u, n }) => n || saysToday(u))
     .sort((a, b) => b.n - a.n || a.u.id - b.u.id)
-    .map(({ u, n }) => personNode(u, overviewHref({ see: "did", person: u.id }), n ? updates(n, f) : f.tr("لا شيء بعد", "Nothing yet"), f, { weight: n ? Math.min(1, 0.45 + n * 0.12) : 0.25 }));
+    .map(({ u, n }) => personNode(u, overviewHref({ see: "did", person: u.id }), n ? updates(n, f) : f.tr("لا شيء بعد", "Nothing yet"), f, { weight: n ? Math.min(1, 0.45 + n * 0.12) : 0.25, lines: linesOf(byPerson(todays, u.id), { data, f }, false) }));
 }
 
 /** The projects by their last update; the number is how many there were today. */
@@ -108,5 +136,5 @@ export function updateNodes({ data, f }: Known): MapNode[] {
   return data.projects
     .map((p) => ({ p, last: data.happenings.find((h) => h.project_id === p.id), n: inProject(todays, p.id).length }))
     .sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || a.p.id - b.p.id)
-    .map(({ p, last, n }) => ({ key: `p${p.id}`, label: nameOf(p, f.lang), href: overviewHref({ see: "updates", project: p.id }), note: last ? f.tr(`آخرها ${f.ago(last.at)}`, `Last ${f.ago(last.at)}`) : f.tr("لا تحديث هذا الأسبوع", "No update this week"), weight: n ? Math.min(1, 0.5 + n * 0.1) : 0.35, face: n || <FolderKanban />, look: last ? undefined : "done", hint: n ? f.tr(`${updates(n, f)} اليوم`, `${updates(n, f)} today`) : undefined }));
+    .map(({ p, last, n }) => ({ key: `p${p.id}`, label: nameOf(p, f.lang), href: overviewHref({ see: "updates", project: p.id }), note: last ? f.tr(`آخرها ${f.ago(last.at)}`, `Last ${f.ago(last.at)}`) : f.tr("لا تحديث هذا الأسبوع", "No update this week"), weight: n ? Math.min(1, 0.5 + n * 0.1) : 0.35, face: n || <FolderKanban />, look: last ? undefined : "done", more: farRows(p, f), lines: linesOf(inProject(data.happenings, p.id), { data, f }, true), hint: n ? f.tr(`${updates(n, f)} اليوم`, `${updates(n, f)} today`) : undefined }));
 }

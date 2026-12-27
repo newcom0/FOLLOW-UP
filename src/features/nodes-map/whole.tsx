@@ -286,7 +286,7 @@ function hubOf(href: string): string {
   const { path, query } = hereOf(href);
   const at = query.get("at");
   const open = query.get("open");
-  // Of a track and a sprint only what is open in the project itself (its tools) counts.
+  // Of a track only what is open in the project itself (its tools) counts.
   return at ? `${path}?at=${at}` : (open === "tools" || open === "about") && !query.get("track") ? `${path}?open=${open}` : path;
 }
 

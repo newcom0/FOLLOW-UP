@@ -8,11 +8,10 @@ import { downloadCsv } from "@/shared/lib/csv";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, MaybeLink, PrintButton, ProgressBar, usePaged, WindowFoot } from "@/shared/ui";
-import { velocity } from "../compute";
 import type { Overview, PersonRow, ProjectRow } from "../types";
 
-// The three reports as they stand in a small window beside their node (the Nodes design): a line a project, a person or
-// a sprint instead of a wide table, with the same numbers, the same CSV file and printing. The whole line opens it.
+// The two reports as they stand in a small window beside their node (the Nodes design): a line a project or a
+// person instead of a wide table, with the same numbers, the same CSV file and printing. The whole line opens it.
 
 const nameIn = (x: { name: string; name_en?: string }, lang: "ar" | "en") => (lang === "en" && x.name_en ? x.name_en : x.name);
 
@@ -146,58 +145,6 @@ export function PeopleReport({ overview: o, people, team, hrefOf }: { overview: 
             </li>
           );
         })}
-      </ul>
-      {pager}
-    </Report>
-  );
-}
-
-/** One project's sprints: how much each planned and finished, on one scale, and the speed over the last three. */
-export function SprintsReport({ overview: o, project }: { overview: Overview; project: ProjectRow }) {
-  const { tr, lang, num, day } = useFmt();
-  const rows = o.sprints.filter((s) => s.project_id === project.id);
-  const most = Math.max(1, ...rows.map((s) => Math.max(s.planned, s.done)));
-  const speed = Math.round(velocity(rows) * 10) / 10;
-  const { items, pager, top } = usePaged(rows, { label: tr("صفحات الدورات", "Sprint pages"), param: null, size: 12 });
-  const title = tr(`دورات ${nameIn(project, lang)}`, `${nameIn(project, lang)}: sprints`);
-  const csv = () =>
-    downloadCsv(`sprints-${project.code}.csv`, [
-      [tr("الدورة", "Sprint"), tr("من", "From"), tr("إلى", "To"), tr("منتهية", "Ended"), tr("المخطط", "Planned"), tr("المنجز", "Done"), tr("المتبقي", "Left")],
-      ...rows.map((s) => [s.name, s.start, s.end, s.closed ? tr("نعم", "yes") : tr("لا", "no"), s.planned, s.done, s.left]),
-    ]);
-  return (
-    <Report
-      title={title}
-      note={
-        speed
-          ? tr(`سرعة العمل: ${num(speed)} مهمة منجزة في الدورة، بحسب آخر الدورات المنتهية.`, `The speed: ${num(speed)} tasks done a sprint, over the last ended sprints.`)
-          : tr("تُحسب سرعة العمل بعد انتهاء أول دورة.", "The speed is counted once the first sprint ends.")
-      }
-      csv={csv}
-    >
-      <ul ref={top} aria-label={title} className="flex flex-col">
-        {items.map((s) => (
-          <li key={s.sprint_id} className={line}>
-            <span className="flex items-baseline gap-2 text-sm">
-              <Link href={boardHref(project.id, { sprint: s.sprint_id })} className={cover}>
-                {s.name}
-              </Link>
-              <span className="shrink-0 text-xs text-muted">{s.closed ? tr("انتهت", "Ended") : tr(`حتى ${day(s.end)}`, `Until ${day(s.end)}`)}</span>
-            </span>
-            {/* On one scale for all of them: what was planned (light) and what was done (black). */}
-            {s.planned + s.done > 0 && (
-              <span aria-hidden="true" className="relative block h-2.5">
-                <span className="absolute inset-y-0 start-0 rounded-full bg-line-strong/50" style={{ width: `${(s.planned / most) * 100}%` }} />
-                <span className="absolute inset-y-0 start-0 rounded-full bg-text" style={{ width: `${(s.done / most) * 100}%` }} />
-              </span>
-            )}
-            <span className="flex flex-wrap gap-x-3 text-xs text-muted">
-              <span>{tr(`المخطط ${num(s.planned)}`, `${num(s.planned)} planned`)}</span>
-              <span>{tr(`المنجز ${num(s.done)}`, `${num(s.done)} done`)}</span>
-              <span>{tr(`المتبقي ${num(s.left)}`, `${num(s.left)} left`)}</span>
-            </span>
-          </li>
-        ))}
       </ul>
       {pager}
     </Report>

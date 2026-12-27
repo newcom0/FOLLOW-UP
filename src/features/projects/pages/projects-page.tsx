@@ -1,4 +1,4 @@
-import { CircleCheck, Copy, Plus } from "lucide-react";
+import { CircleCheck, Plus } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
 import { useFmt } from "@/shared/lib/i18n";
@@ -6,7 +6,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, Choices, PageHead, type Choice, usePaged } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, Skeleton, Choices, PageHead, type Choice, usePaged } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
@@ -57,16 +57,10 @@ export function ProjectsPage() {
         }
       >
         {!completedView && canCreateProject(user) && may(user, "create_project") && projects.data && (
-          <>
-            <ButtonLink href="/templates" variant="secondary" pill>
-              <Copy size={15} aria-hidden="true" />
-              {tr("القوالب", "Templates")}
-            </ButtonLink>
-            <Button pill onClick={() => setCreating(true)}>
-              <Plus size={16} aria-hidden="true" />
-              {tr("مشروع جديد", "New project")}
-            </Button>
-          </>
+          <Button pill onClick={() => setCreating(true)}>
+            <Plus size={16} aria-hidden="true" />
+            {tr("مشروع جديد", "New project")}
+          </Button>
         )}
       </PageHead>
 

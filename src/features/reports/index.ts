@@ -3,7 +3,7 @@ export { reportsApi, type ReportsApi } from "./api";
 export { DashboardPage } from "./pages/dashboard-page";
 export { ReportsPage } from "./pages/reports-page";
 export type * from "./types";
-export { PeopleReport, ProjectsReport, SprintsReport } from "./components/report-views";
+export { PeopleReport, ProjectsReport } from "./components/report-views";
 export { ArchivedReportView } from "./components/archived-report";
 export { AddReport } from "./components/report-archive";
 export { archiveTable } from "./archive-table";

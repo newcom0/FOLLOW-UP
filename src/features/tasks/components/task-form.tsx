@@ -3,7 +3,7 @@ import { takesWork } from "@/shared/lib/access";
 import { useState } from "react";
 import { Button, Dialog, Field, Input, OptionalDateField, PeoplePicker, PRIORITY, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { FilePicker, MAX_TASK_FILES, uploadFiles } from "@/features/attachments";
-import { isClosed, type Project, type Sprint } from "@/features/projects";
+import type { Project } from "@/features/projects";
 import { ApiError } from "@/shared/api";
 import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
@@ -12,7 +12,6 @@ import { tasksApi } from "../api";
 import { canBringIntoProject, canManageEpics, cleanHelpers, defaultStart, LIMITS } from "../rules";
 import { HelperFaces } from "./helper-faces";
 import type { Epic, Task, TaskPatch } from "../types";
-import { today } from "@/shared/lib/utils";
 
 interface Values {
   title: string;
@@ -25,7 +24,6 @@ interface Values {
   has_due: boolean;
   due: string;
   due_note: string;
-  sprint_id: string;
   phase_id: string;
   /** A track's id, "" for none, or NEW_TRACK to make one with the task (named in new_epic). */
   epic_id: string;
@@ -36,7 +34,7 @@ interface Values {
 /** The track choice that makes a new track with the task. */
 const NEW_TRACK = "new";
 
-const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint, epicId?: number): Values => ({
+const fromTask = (t: Task | undefined, project: Project, epicId?: number): Values => ({
   title: t?.title ?? "",
   description: t?.description ?? "",
   assignee_id: t?.assignee_id ? String(t.assignee_id) : "",
@@ -47,7 +45,6 @@ const fromTask = (t: Task | undefined, project: Project, sprint?: Sprint, epicId
   has_due: !!t?.due,
   due: t?.due ?? "",
   due_note: "",
-  sprint_id: t ? (t.sprint_id ? String(t.sprint_id) : "") : sprint ? String(sprint.id) : "",
   phase_id: t?.phase_id ? String(t.phase_id) : "",
   epic_id: t ? (t.epic_id ? String(t.epic_id) : "") : epicId ? String(epicId) : "",
   new_epic: "",
@@ -64,7 +61,6 @@ export function TaskForm({
   onSaved,
   project,
   members,
-  sprints,
   task,
   title: startTitle,
   epics,
@@ -77,7 +73,6 @@ export function TaskForm({
   project: Project;
   /** Everyone (the form shows the project's members first, then the others, who join the project if chosen). */
   members: User[];
-  sprints: Sprint[];
   task?: Task;
   /** A new task's title, already typed (the board's quick add). */
   title?: string;
@@ -90,13 +85,7 @@ export function TaskForm({
 }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
-  const day = today();
-  // A new task goes into the open sprint running today, if there is one.
-  const current = sprints.find((s) => !isClosed(s) && s.start <= day && day <= s.end);
-  // Only open sprints take tasks. A task in an ended sprint stays there (the field is then shown but locked).
-  const inClosed = sprints.find((s) => s.id === task?.sprint_id && isClosed(s));
-  const sprintChoices = inClosed ? [inClosed] : sprints.filter((s) => !isClosed(s));
-  const begin = () => ({ ...fromTask(task, project, current, epicId), ...(!task && startTitle ? { title: startTitle } : {}), ...(!task && assigneeId ? { assignee_id: String(assigneeId) } : {}) });
+  const begin = () => ({ ...fromTask(task, project, epicId), ...(!task && startTitle ? { title: startTitle } : {}), ...(!task && assigneeId ? { assignee_id: String(assigneeId) } : {}) });
   const [v, setV] = useState<Values>(begin);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
@@ -179,8 +168,6 @@ export function TaskForm({
           start: v.start,
           due: dueDay,
           due_note: dueChanged ? v.due_note : undefined,
-          // "" = out of its sprint (back to the backlog); a task in an ended sprint isn't sent (it can't move).
-          sprint_id: inClosed || !project.uses_sprints ? undefined : v.sprint_id ? Number(v.sprint_id) : null,
           phase_id: project.phases.length ? (v.phase_id ? Number(v.phase_id) : null) : undefined,
           epic_id: epics ? (epicChoice ? Number(epicChoice) : null) : undefined,
         };
@@ -194,7 +181,6 @@ export function TaskForm({
           priority: v.priority,
           start: v.start || undefined,
           due: dueDay || undefined,
-          sprint_id: v.sprint_id ? Number(v.sprint_id) : undefined,
           phase_id: v.phase_id ? Number(v.phase_id) : undefined,
           ...(epicChoice ? { epic_id: Number(epicChoice) } : {}),
           status: v.status,
@@ -380,19 +366,6 @@ export function TaskForm({
                 {project.phases.map((ph) => (
                   <option key={ph.id} value={ph.id}>
                     {ph.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          )}
-
-          {project.uses_sprints && sprints.length > 0 && (
-            <Field label={tr("الدورة", "Sprint")} htmlFor="task-sprint" error={errors.sprint_id}>
-              <Select id="task-sprint" value={v.sprint_id} disabled={!!inClosed} onChange={(e) => set("sprint_id", e.target.value)}>
-                <option value="">{tr("خارج الدورات (قائمة الانتظار)", "No sprint (backlog)")}</option>
-                {sprintChoices.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
                   </option>
                 ))}
               </Select>

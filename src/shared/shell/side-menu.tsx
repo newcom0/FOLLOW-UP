@@ -1,11 +1,13 @@
 import { MoreHorizontal, PanelRightClose, PanelRightOpen } from "lucide-react";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { NavItem } from "@/shared/lib/access";
 import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
+import { isWorld, useLook, useStill } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
 import { Dialog, NodesMark, PageNode, TONES } from "@/shared/ui";
+import { runMenu } from "./menu-run";
 
 // The menu's three parts, in the order people need them: the daily work, how it is going, and the office's own pages.
 // A page not named here (a new one) joins the last part.
@@ -67,14 +69,40 @@ interface MenuProps {
   home: string;
 }
 
+/** The page a press asked for lights at once, before it has opened; `active` is the one that is open. */
+function useOpening(active: string | undefined) {
+  const [going, setGoing] = useState<{ from: string | undefined; to: string } | null>(null);
+  // It opened, or another one did.
+  if (going && going.from !== active) setGoing(null);
+  useEffect(() => {
+    if (!going) return;
+    // It never opened (no connection): the mark goes back.
+    const wait = setTimeout(() => setGoing(null), 6000);
+    return () => clearTimeout(wait);
+  }, [going]);
+  return [going?.to ?? active, (to: string) => setGoing(to === active ? null : { from: active, to })] as const;
+}
+
 /**
  * The menu beside every page on a computer: the site's pages as nodes on one line, down from the mark. The page that is
  * open is the big one, with its name inside it, and its arm holds the page's sheet (app/nodes-dashboard.css). It never
- * moves and never hides, whatever the page.
+ * moves and never hides, whatever the page. From one page to the next its mark travels along the line, in each theme in its
+ * own way (./menu-run.ts).
  */
 export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { small: boolean; onSmall: (small: boolean) => void }) {
   const { tr } = useFmt();
   const Toggle = small ? PanelRightOpen : PanelRightClose;
+  const look = useLook(), still = useStill();
+  const [lit, opening] = useOpening(active);
+  const nav = useRef<HTMLElement>(null);
+  const was = useRef(lit);
+  useLayoutEffect(() => {
+    const from = was.current;
+    was.current = lit;
+    if (nav.current && from && lit && from !== lit) runMenu(nav.current, from, lit, isWorld(look) && !still ? look : "ink");
+    // Only when the lit page changes: the theme is read as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lit]);
   return (
     <div className={cn("nb-menu print:hidden", small && "is-small")}>
       <Link href={home} className="nb-brand" title={small ? tr(BRAND.ar, BRAND.en) : undefined}>
@@ -83,16 +111,16 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
           {tr(BRAND.ar, BRAND.en)}
         </b>
       </Link>
-      <nav aria-label={tr("القائمة الرئيسية", "Main menu")} className="nb-nav">
+      <nav ref={nav} aria-label={tr("القائمة الرئيسية", "Main menu")} className="nb-nav">
         {tinted(inGroups(items)).map((g) => (
           <div key={g.key} role="group" aria-label={tr(g.ar, g.en)} className="nb-group">
             <p aria-hidden="true" className="nb-label">
-              {tr(g.ar, g.en)}
+              <span className="nb-tag">{tr(g.ar, g.en)}</span>
             </p>
             <ul>
               {g.items.map((i) => (
-                <li key={i.key} data-tone={i.tone}>
-                  <Link href={i.href} aria-current={i.key === active ? "page" : undefined} title={small ? tr(i.ar, i.en) : undefined} className="nb-link">
+                <li key={i.key} data-tone={i.tone} data-page={i.key}>
+                  <Link href={i.href} onNavigate={() => opening(i.key)} data-lit={i.key === lit || undefined} aria-current={i.key === active ? "page" : undefined} title={small ? tr(i.ar, i.en) : undefined} className="nb-link">
                     <span className="nb-node">
                       <PageNode k={i.key} />
                       <span className="nb-text">{tr(i.ar, i.en)}</span>
@@ -103,6 +131,12 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
             </ul>
           </div>
         ))}
+        <span aria-hidden="true" className="nb-run">
+          <i className="nb-run-arm" />
+          <i className="nb-run-dot" />
+          <i className="nb-run-pill" />
+        </span>
+        <canvas aria-hidden="true" className="nb-run-fx" />
       </nav>
       <button type="button" onClick={() => onSmall(!small)} aria-expanded={!small} className="nb-fold" title={small ? tr("وسّع القائمة", "Widen the menu") : undefined}>
         <Toggle size={17} aria-hidden="true" className="ltr:-scale-x-100" />
@@ -141,7 +175,7 @@ export function PhoneBar({ items, active }: Omit<MenuProps, "home">) {
         <nav aria-label={tr("كل الصفحات", "All pages")} className="flex flex-col gap-5">
           {inGroups(items).map((g) => (
             <section key={g.key} className="flex flex-col gap-3">
-              <h3 className="text-[13px] text-muted">{tr(g.ar, g.en)}</h3>
+              <h3 className="nb-tag self-start">{tr(g.ar, g.en)}</h3>
               <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
                 {g.items.map((i) => (
                   <li key={i.key}>

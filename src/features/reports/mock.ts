@@ -32,7 +32,6 @@ export const reportsMock: ReportsApi = {
         users: db.users,
         teams: db.teams,
         bugs: db.bugs,
-        sprints: db.sprints,
         today: today(),
       }),
     );

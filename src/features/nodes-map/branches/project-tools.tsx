@@ -1,31 +1,22 @@
 "use client";
 
-import { CalendarRange, ChartGantt, Copy, Files, Flag, GitBranch, History, Inbox, Info, ListChecks, Milestone, NotebookPen, Pencil, Repeat2, Settings, Split, UserRound, Users } from "lucide-react";
+import { ChartGantt, Files, GitBranch, History, Info, ListChecks, Milestone, NotebookPen, Settings, UserRound, Users } from "lucide-react";
 import { useMemo } from "react";
 import { AttachmentsPanel } from "@/features/attachments";
-
 import { GithubSettingsTab } from "@/features/github";
 import {
   canAddClosingNotes,
-  canCloseSprint,
   canManageProject,
-  canUseTemplates,
-  currentSprint,
-  isClosed,
   isFinished,
   MembersDialog,
   ProjectAbout,
   ProjectNotes,
-  SaveTemplateDialog,
   SETTINGS_PARTS,
   SettingsPart,
-  SprintDialog,
-  sprintNumbers,
   type Project,
   type SettingsPartKey,
-  type Sprint,
 } from "@/features/projects";
-import { EndSprintDialog, PlanBacklogDialog, ProjectTaskList, ProjectTimeline, type Task } from "@/features/tasks";
+import { ProjectTaskList, ProjectTimeline, type Task } from "@/features/tasks";
 import type { User } from "@/shared/api/types";
 import { canTakePart, personHref } from "@/shared/lib/access";
 import { arN, enN, W } from "@/shared/lib/count-words";
@@ -37,16 +28,16 @@ import { MapWindow, NearNode, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf } from "../faces";
 import { FindDialog } from "../find-dialog";
 import { useAsked, useLevels, useMap } from "../map-context";
-import { backlogHref, backlogOf, mayChangeSeveral, membersOf, projectMemberNode, severalNode, sprintNode, sprintOf, sprintsInOrder, tasksFor, type Tool } from "../project-things";
+import { mayChangeSeveral, membersOf, projectMemberNode, severalNode, tasksFor, type Tool } from "../project-things";
 import { findable, findNode, MANY, projectHref, taskNodes } from "../work";
 
 /** What is being written (or searched) beside its node. */
-type Writing = "edit-members" | "new-sprint" | "edit-sprint" | "end-sprint" | "plan-backlog" | "save-template" | "find";
+type Writing = "edit-members" | "find";
 
 /**
  * What a project has beside its tracks, one node each: what it is, its board, conversation, bugs, files, people,
- * sprints, timeline, closing notes and settings, and in a big one its late, blocked and waiting tasks and a search. Each
- * is nodes again (a person, a sprint) or one small window (the files, one part of the settings).
+ * timeline, closing notes and settings, and in a big one its late, blocked and waiting tasks and a search. Each is
+ * nodes again (a person) or one small window (the files, one part of the settings).
  * Only the timeline and the list to change several tasks take the wide window: they are tables.
  */
 export function ProjectTools({
@@ -57,9 +48,7 @@ export function ProjectTools({
   found,
   project,
   users,
-  sprints,
   tasks,
-  keep,
 }: {
   depth: number;
   /** The node "Project tools", on the map already. */
@@ -71,11 +60,7 @@ export function ProjectTools({
   found?: MapLevel;
   project: Project;
   users: User[];
-  sprints: Sprint[];
   tasks: Task[];
-
-  /** The address asks for some of a sprint's tasks only (late, one person's). */
-  keep?: (t: Task) => boolean;
 }) {
   const { here, go } = useMap();
   const f = useFmt();
@@ -90,15 +75,11 @@ export function ProjectTools({
 
   const [writing, setWriting] = useAsked<Writing>();
   const person = tool === "members" ? people.get(Number(here.query.get("person"))) : undefined;
-  const sprint = tool === "sprints" ? sprintOf(here, sprints, today) : undefined;
-  const backlog = tool === "sprints" && here.query.get("view") === "backlog";
   const hasGithub = featureOn(live, "github", user.role);
   const part = tool === "settings" && manage ? partOf(here.query.get("part"), hasGithub) : null;
-  const mayTemplate = manage && canUseTemplates(user);
 
   const levels = useMemo<MapLevel[]>(() => {
     const members = membersOf(project, users, tasks);
-    const now = currentSprint(sprints, today);
     const things: MapNode[] = [];
     const add = (key: Tool, node: Omit<MapNode, "key">) => things.push({ key, weight: 0.4, ...node });
     add("info", { label: tr("عن المشروع", "About the project"), href: `${base}?open=info`, note: tr("الوصف والمواعيد والأرقام", "Description, dates, numbers"), face: <Info /> });
@@ -110,7 +91,6 @@ export function ProjectTools({
     things.push(...more);
     add("files", { label: tr("الملفات", "Files"), href: `${base}/files`, face: <Files /> });
     add("members", { label: tr("الأعضاء", "Members"), href: `${base}?open=members`, note: tr(arN(members.length, W.member), enN(members.length, W.member)), face: <Users /> });
-    if (project.uses_sprints) add("sprints", { label: tr("الدورات", "Sprints"), href: `${base}?open=sprints`, note: now && !isClosed(now) ? now.name : undefined, face: <Repeat2 />, alert: sprints.some((s) => !isClosed(s) && s.end < today) });
     if (tasks.length) add("timeline", { label: tr("الجدول الزمني", "Timeline"), href: `${base}?view=timeline`, note: tr("متى ومن", "When and who"), face: <ChartGantt /> });
     if (mayChangeSeveral(user, project, tasks)) things.push(several);
     if (tasks.length > MANY) things.push({ ...find, label: tr("ابحث في المهام", "Search the tasks"), weight: 0.4 });
@@ -121,12 +101,11 @@ export function ProjectTools({
     // An address may ask for something this person has no node for (old closing notes, the settings of others).
     const open = tool === "found" ? undefined : tool === "tasks" ? things.find((n) => n === several) : things.find((n) => n.key === tool);
     if (!open) {
-      const names: Partial<Record<Tool, string>> = { notes: tr("ملاحظات الإغلاق", "Closing notes"), settings: tr("الإعدادات", "Settings"), timeline: tr("الجدول الزمني", "Timeline"), sprints: tr("الدورات", "Sprints"), tasks: several.label };
+      const names: Partial<Record<Tool, string>> = { notes: tr("ملاحظات الإغلاق", "Closing notes"), settings: tr("الإعدادات", "Settings"), timeline: tr("الجدول الزمني", "Timeline"), tasks: several.label };
       const why: Partial<Record<Tool, string>> = {
         notes: tr("ملاحظات الإغلاق تُكتب بعد انتهاء المشروع.", "Closing notes are written once the project has ended."),
         settings: tr("الإعدادات لمسؤول المشروع والمدير التنفيذي.", "The settings are for the project's leader and the CEO."),
         timeline: tr("لا مهام في المشروع بعد.", "No tasks in the project yet."),
-        sprints: tr("هذا المشروع لا يعمل بالدورات.", "This project doesn't work in sprints."),
         tasks: tr("لا مهام هنا تستطيع أن تغيّرها معاً.", "There are no tasks here that you can change together."),
       };
       return [...all, { node: { key: tool, label: names[tool as Tool] ?? "", weight: 0.4 }, nodes: [], state: "ready", empty: why[tool as Tool] }];
@@ -144,34 +123,14 @@ export function ProjectTools({
         if (file) own.push({ key: "person-file", label: tr("ملفه كاملاً", "Full profile"), note: tr("أداؤه وتقييماته", "Work and ratings"), href: file, weight: 0.3, face: <UserRound />, keep: true });
         put({ node: projectMemberNode(project, who, f), nodes: own, empty: tr("لا مهام مفتوحة له في هذا المشروع.", "No open tasks in this project.") });
       }
-    } else if (tool === "sprints") {
-      const waiting = backlogOf(project, tasks);
-      const plus = manage && !done;
-      const list = sprintsInOrder(sprints, today).map((s) => sprintNode(project, s, tasks, f, today));
-      const rest: MapNode = { key: "backlog", label: tr("قائمة الانتظار", "Backlog"), href: backlogHref(project.id), note: waiting.length ? tr(arN(waiting.length, W.task), enN(waiting.length, W.task)) : tr("فارغة", "Empty"), weight: 0.4, face: <Inbox />, keep: true };
-      list.push(rest);
-      if (plus) list.push({ key: "new-sprint", label: tr("دورة جديدة", "New sprint"), weight: 0.3, look: "add", keep: true, press: () => setWriting("new-sprint") });
-      put({ node: open, nodes: list, empty: tr("لا دورات بعد.", "No sprints yet.") });
-      if (backlog) {
-        const nodes = withFind(taskNodes(project, waiting, people, f, today));
-        if (plus && waiting.length && sprints.some((s) => !isClosed(s))) nodes.push({ key: "plan-backlog", label: tr("وزّعها على الدورات", "Put into sprints"), weight: 0.3, face: <Split />, keep: true, press: () => setWriting("plan-backlog") });
-        put({ node: rest, nodes, empty: tr("كل المهام غير المنجزة في دورات.", "Every unfinished task is in a sprint.") });
-      } else if (sprint) {
-        const inside = tasks.filter((t) => t.sprint_id === sprint.id && (!keep || keep(t)));
-        const nodes = withFind(taskNodes(project, inside, people, f, today));
-        if (plus && canCloseSprint(sprint, today)) nodes.push({ key: "end-sprint", label: tr("أنهِ الدورة", "End the sprint"), weight: 0.3, face: <Flag />, keep: true, press: () => setWriting("end-sprint") });
-        if (plus && !isClosed(sprint)) nodes.push({ key: "edit-sprint", label: tr("تعديل الدورة", "Edit the sprint"), weight: 0.2, face: <Pencil />, keep: true, press: () => setWriting("edit-sprint") });
-        put({ node: sprintNode(project, sprint, tasks, f, today), nodes, empty: isClosed(sprint) ? tr("لم تُنجز فيها مهام.", "No task was finished in it.") : tr("لا مهام فيها. أضفها من «قائمة الانتظار».", "No tasks in it. Add them from the backlog.") });
-      }
     } else if (tool === "settings") {
       const nodes = settingsNodes({ base, tr, members: members.length, project, github: hasGithub });
-      if (mayTemplate) nodes.push({ key: "save-template", label: tr("احفظ كقالب", "Save as template"), weight: 0.2, face: <Copy />, keep: true, press: () => setWriting("save-template") });
       put({ node: open, nodes });
       const shown = part && nodes.find((n) => n.key === `set-${part}`);
       if (shown) put({ node: shown, nodes: [] });
     } else put({ node: open, nodes: [] });
     return all;
-  }, [node, tool, more, found, project, users, people, sprints, tasks, keep, f, tr, today, base, manage, done, hasGithub, mayTemplate, user, person, sprint, backlog, part, setWriting]);
+  }, [node, tool, more, found, project, users, people, tasks, f, tr, today, base, manage, done, hasGithub, user, person, part, setWriting]);
   useLevels(depth, levels);
 
   const top = levels[levels.length - 1];
@@ -200,7 +159,7 @@ export function ProjectTools({
       )}
       {openTool === "timeline" && (
         <MapWindow title={tr("الجدول الزمني", "Timeline")} size="page" bare onClose={() => go(up)}>
-          <ProjectTimeline project={project} tasks={tasks} users={users} sprints={sprints} />
+          <ProjectTimeline project={project} tasks={tasks} users={users} />
         </MapWindow>
       )}
       {openTool === "tasks" && (
@@ -210,17 +169,12 @@ export function ProjectTools({
       )}
       {part && (
         <MapWindow key={part} title={top.node.label} onClose={() => go(up)}>
-          {part === "github" ? <GithubSettingsTab projectId={project.id} canEdit={manage} /> : <SettingsPart part={part} project={project} user={user} users={users} sprints={sprints} />}
+          {part === "github" ? <GithubSettingsTab projectId={project.id} canEdit={manage} /> : <SettingsPart part={part} project={project} user={user} users={users} />}
         </MapWindow>
       )}
 
       <NearNode node={writing ?? undefined}>
         {writing === "edit-members" && <MembersDialog project={project} people={users} onClose={close} />}
-        {writing === "new-sprint" && <SprintDialog projectId={project.id} onClose={close} />}
-        {writing === "edit-sprint" && sprint && <SprintDialog projectId={project.id} sprint={sprint} onClose={close} onRemoved={() => go(`${base}?open=sprints`)} />}
-        {writing === "end-sprint" && sprint && <EndSprintDialog sprint={sprint} sprints={sprints} numbers={sprintNumbers(project, sprint, tasks)} onClose={close} onDone={close} />}
-        {writing === "plan-backlog" && <PlanBacklogDialog project={project} sprints={sprints} tasks={tasks} users={users} onClose={close} />}
-        {writing === "save-template" && <SaveTemplateDialog project={project} open onClose={close} />}
         {writing === "find" && <FindDialog list={findable(levels.length > 1 ? top.nodes : taskNodes(project, tasks, people, f, today))} label={tr("ابحث في المهام", "Search the tasks")} placeholder={tr("اسم المهمة أو رقمها أو صاحبها", "A task's name, number or person")} onClose={close} />}
       </NearNode>
     </>
@@ -238,7 +192,6 @@ function settingsNodes({ base, tr, members, project, github }: { base: string; t
     part("members", tr("الأعضاء", "Members"), <Users />, tr(arN(members, W.member), enN(members, W.member))),
     part("statuses", tr("الحالات", "Statuses"), <ListChecks />, tr("مراحل سير المهمة", "The states a task goes through")),
     part("phases", tr("المراحل", "Phases"), <Milestone />, project.phases.length ? String(project.phases.length) : tr("لا مراحل", "None")),
-    ...(project.uses_sprints ? [part("sprints", tr("الدورات", "Sprints"), <CalendarRange />)] : []),
     ...(github ? [part("github", "GitHub", <GitBranch />)] : []),
     part("history", tr("سجل المشروع", "History"), <History />, tr("من غيّر ماذا", "Who changed what")),
   ];

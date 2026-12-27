@@ -2,16 +2,33 @@ import type { User } from "@/shared/api/types";
 import { useFmt, type Fmt } from "@/shared/lib/i18n";
 import { Avatar, PersonName, usePaged } from "@/shared/ui";
 import { PROJECT_STATE } from "../../project-state";
-import type { ProjectEvent, ProjectState } from "../../types";
+import type { ProjectEvent, ProjectEventKind, ProjectState } from "../../types";
 
 const FIELDS: Record<string, { ar: string; en: string }> = {
   name: { ar: "الاسم", en: "name" },
   name_en: { ar: "الاسم بالإنجليزية", en: "English name" },
   description: { ar: "الوصف", en: "description" },
   priority: { ar: "الأولوية", en: "priority" },
-  uses_sprints: { ar: "العمل بالدورات", en: "sprints" },
   trial: { ar: "علامة «تجريبي»", en: "the trial mark" },
 };
+
+const KINDS: Record<ProjectEventKind, true> = {
+  created: true,
+  details: true,
+  dates: true,
+  state: true,
+  pm: true,
+  member_added: true,
+  member_removed: true,
+  statuses: true,
+  phases: true,
+  attachment_added: true,
+  attachment_removed: true,
+};
+const changedFields = (e: ProjectEvent) => (e.to ?? "").split(",").filter((f) => f in FIELDS);
+
+/** Whether this site has words for the line: the server may keep kinds and fields that it doesn't know. */
+export const hasProjectWords = (e: ProjectEvent) => e.kind in KINDS && (e.kind !== "details" || changedFields(e).length > 0);
 
 /** One history line in words: "غيّر خطة المشروع من … إلى …". */
 export function projectEventText(e: ProjectEvent, fmt: Fmt, people: Map<number, User>) {
@@ -28,7 +45,7 @@ export function projectEventText(e: ProjectEvent, fmt: Fmt, people: Map<number, 
     case "created":
       return tr("أنشأ المشروع", "created the project");
     case "details": {
-      const names = (e.to ?? "").split(",").filter(Boolean).map((f) => (FIELDS[f] ? tr(FIELDS[f].ar, FIELDS[f].en) : f));
+      const names = changedFields(e).map((f) => tr(FIELDS[f].ar, FIELDS[f].en));
       return tr(`عدّل بيانات المشروع (${names.join("، ")})`, `changed the project's ${names.join(", ")}`);
     }
     case "dates":
@@ -45,18 +62,6 @@ export function projectEventText(e: ProjectEvent, fmt: Fmt, people: Map<number, 
       return tr(`عدّل حالات المهام: ${e.to ?? "-"}`, `changed the task statuses: ${e.to ?? "-"}`);
     case "phases":
       return e.to ? tr(`عدّل المراحل: ${e.to}`, `changed the phases: ${e.to}`) : tr("أزال كل المراحل", "removed all phases");
-    case "sprint_added":
-      return tr(`أضاف دورة: ${days(e.to)}`, `added a sprint: ${days(e.to)}`);
-    case "sprint_changed":
-      return tr(`عدّل دورة: ${days(e.to)}`, `changed a sprint: ${days(e.to)}`);
-    case "sprint_removed":
-      return tr(`حذف دورة: ${days(e.from)}`, `removed a sprint: ${days(e.from)}`);
-    case "sprint_closed":
-      // note = "done/planned"; to = the sprint the unfinished tasks went to (none = the backlog).
-      return tr(
-        `أنهى «${e.from ?? "-"}» (أُنجز ${e.note ?? "-"})، والمهام غير المنجزة ${e.to ? `إلى «${e.to}»` : "إلى قائمة الانتظار"}`,
-        `ended "${e.from ?? "-"}" (${e.note ?? "-"} done), unfinished tasks ${e.to ? `to "${e.to}"` : "to the backlog"}`,
-      );
     case "attachment_added":
       return tr(`أرفق الملف «${e.to ?? "-"}»`, `attached "${e.to ?? "-"}"`);
     case "attachment_removed":
@@ -68,7 +73,7 @@ export function projectEventText(e: ProjectEvent, fmt: Fmt, people: Map<number, 
 export function ProjectHistory({ events, people }: { events: ProjectEvent[]; people: Map<number, User> }) {
   const fmt = useFmt();
   const { tr, dateTime } = fmt;
-  const list = [...events].sort((a, b) => b.at.localeCompare(a.at));
+  const list = events.filter(hasProjectWords).sort((a, b) => b.at.localeCompare(a.at));
   // Not in the address: the settings tabs are kept in the page's state, so a page number there would outlive its tab.
   const { items, pager, top } = usePaged(list, { label: tr("صفحات سجل المشروع", "Project history pages"), param: null });
   if (!list.length) return <p className="text-sm text-muted">{tr("لا يوجد سجل بعد.", "No history yet.")}</p>;
@@ -85,7 +90,8 @@ export function ProjectHistory({ events, people }: { events: ProjectEvent[]; peo
                 <p className="text-sm">
                   <b className="font-semibold">{actor ? <PersonName person={actor} /> : "-"}</b> {projectEventText(e, fmt, people)}
                 </p>
-                {e.note && (
+                {/* Only a change has a reason. */}
+                {e.note && e.kind !== "created" && (
                   <p className="text-[13px] text-muted">
                     {/* <bdi> keeps an Arabic reason in the right order inside an English line (and the other way round). */}
                     {tr("السبب: ", "Reason: ")}

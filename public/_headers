@@ -24,9 +24,9 @@
 # The app icons: kept a day (they change only with the logo).
 /icons/*
   Cache-Control: public, max-age=86400
-# The small pictures of the themes: kept a day.
+# The small pictures of the themes: asked about each time, so a new one shows at once.
 /themes/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: no-cache
 # The pictures in the themes' scenes (scripts/art): kept a week.
 /art/*
   Cache-Control: public, max-age=604800

@@ -50,19 +50,6 @@ export interface TeamRow {
   ratio: number;
 }
 
-/** One sprint (the brief: planned, done, left, velocity). */
-export interface SprintRow {
-  project_id: number;
-  sprint_id: number;
-  name: string;
-  start: string;
-  end: string;
-  closed: boolean;
-  planned: number;
-  done: number;
-  left: number;
-}
-
 export interface BugCounts {
   open: number;
   late: number;
@@ -76,7 +63,6 @@ export interface Overview {
   projects: ProjectRow[];
   people: PersonRow[];
   teams: TeamRow[];
-  sprints: SprintRow[];
   bugs: BugCounts;
 }
 

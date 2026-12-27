@@ -3,7 +3,7 @@
 // signs are written here. The city stands still for the mouse: only the sign under it shines, and a press on
 // that sign breaks its picture for a moment.
 import { grain, type Pane } from "./pane";
-import { between, ease, rnd, type Box, type Painter, type Point, type Stage } from "./stage";
+import { between, ease, rnd, sparks, TURN, type Box, type Painter, type Point, type Stage } from "./stage";
 
 const YELLOW = "#fcee0a", CYAN = "#19e3ff", PINK = "#ff2a86", MINT = "#3dffb0";
 
@@ -12,7 +12,7 @@ uniform sampler2D uSigns, uGrain;
 uniform vec4 uWords;
 /** The sign under the hand: its middle and half its size, as p is. How brightly it shines, and how broken it is. */
 uniform vec4 uSign;
-uniform float uFloor, uCome, uShine, uBreak, uPlace, uRain;
+uniform float uFloor, uCome, uShine, uBreak, uPlace, uRain, uHush;
 const vec3 CYAN = vec3(0.02, 0.72, 1.0);
 const vec3 PINK = vec3(1.0, 0.03, 0.36);
 const vec3 GOLD = vec3(1.0, 0.62, 0.14);
@@ -158,11 +158,10 @@ void main() {
     vec2 f = fract(r);
     c += vec3(0.42, 0.62, 0.82) * step(0.88, h) * smoothstep(0.34, 0.0, abs(f.x - 0.5)) * smoothstep(0.0, 0.7, f.y) * smoothstep(1.0, 0.85, f.y) * (0.035 + fk * 0.03) * uRain;
   }
-  // Quiet and dark under the words.
+  // A little quieter under the words of a page. The map has no such shade: its circles stand in the open street.
   vec2 from = max(uWords.xy - px, px - uWords.zw);
   float away = length(max(from, 0.0));
-  c *= mix(0.13, 1.0, smoothstep(0.0, 210.0, away)) * uPlace;
-  c *= mix(0.35, 1.0, smoothstep(40.0, 130.0, px.y));
+  c *= mix(uHush, 1.0, smoothstep(0.0, 260.0, away)) * uPlace;
   c *= 1.0 - 0.10 * step(0.5, fract(px.y / 3.0));
   if (uBreak > 0.01) c = mix(c, vec3(c.r * 1.6, c.g * 0.7, c.b * 1.5), abs(torn) * 9.0);
   c = max(c - 0.0035, 0.0);
@@ -183,6 +182,9 @@ const SIGNS: { x: number; y: number; words: string; size: number; color: string;
 export function cyberpunk(stage: Stage): Painter {
   const { w, h, small } = stage;
   const door = stage.place === "door";
+  const full = stage.place !== "site";
+  // How dark it goes under words: a page has text over the street, the map only its circles.
+  const hush = stage.place === "map" ? 1 : 0.4;
   const unit = between(h / 945, 0.62, 1.25);
   let middle: Box | null = null;
   let pane: Pane | null = null;
@@ -191,6 +193,12 @@ export function cyberpunk(stage: Stage): Painter {
   /** The sign under the hand, or the last one that was. */
   let sign: Box = { x: 0, y: 0, w: 0, h: 0 };
   let shine = 0, broken = 0, rain = 1;
+  /** A press: bits of neon fly out of it, and a ring goes round it. */
+  const bits = sparks((g, p, left) => {
+    g.fillStyle = p.color;
+    g.fillRect(p.x, p.y, p.r * 2.4 * left, p.r * 0.9);
+  }, { fall: 60, life: 0.9 });
+  const rings: (Point & { age: number })[] = [];
   const under = (at: Point | null) => (at ? hung.find((b) => Math.abs(at.x - b.x) < b.w && Math.abs(at.y - b.y) < b.h) : undefined);
   /** Where the street begins, as a share of the screen's height. */
   const street = () => (door ? (small ? 0.86 : between(((middle ? middle.y + middle.h : h * 0.78) + 22 * unit) / h, 0.76, 0.93)) : 0.9);
@@ -296,7 +304,23 @@ export function cyberpunk(stage: Stage): Painter {
       middle = stage.find('[data-dry="middle"]')[0] ?? null;
       if (was && middle && !small && (Math.abs(was.y - middle.y) > 1 || Math.abs(was.h - middle.h) > 1)) hang();
     },
-    front(_g, t, dt) {
+    front(g, t, dt) {
+      bits.front(g, dt, h, 1);
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const o = rings[i], u = (o.age += dt) / 0.6;
+        if (u >= 1) {
+          rings.splice(i, 1);
+          continue;
+        }
+        // Six sides, like the circles of this world.
+        g.globalAlpha = 1 - u;
+        g.strokeStyle = CYAN;
+        g.lineWidth = 2;
+        g.beginPath();
+        for (let k = 0; k <= 6; k++) g.lineTo(o.x + Math.cos((k / 6) * TURN) * 90 * unit * ease(u, 0, 1), o.y + Math.sin((k / 6) * TURN) * 90 * unit * ease(u, 0, 1));
+        g.stroke();
+        g.globalAlpha = 1;
+      }
       const now = under(stage.hand());
       if (now) sign = now;
       shine += ((now ? 1 : 0) - shine) * Math.min(1, dt * 7);
@@ -304,9 +328,13 @@ export function cyberpunk(stage: Stage): Painter {
       const m = door && middle ? middle : null;
       // Behind the pages the darkest part is the middle of the screen.
       const words = m ? [m.x + (small ? 0 : 30), m.y, m.x + m.w - (small ? 0 : 30), m.y + m.h - 10] : [w * 0.22, h * 0.12, w * 0.78, h * 0.86];
-      pane?.draw({ uTime: t % 900, uFloor: street(), uSign: [(sign.x - w / 2) / h, street() - sign.y / h, sign.w / h, sign.h / h], uShine: shine, uCome: ease(t, 0, 1), uBreak: broken, uPlace: door ? 1 : 0.6, uRain: door ? rain : rain * 0.7, uWords: words });
+      pane?.draw({ uTime: t % 900, uFloor: street(), uSign: [(sign.x - w / 2) / h, street() - sign.y / h, sign.w / h, sign.h / h], uShine: shine, uCome: ease(t, 0, 1), uBreak: broken, uHush: hush, uPlace: door ? 1 : full ? 0.8 : 0.6, uRain: full ? rain : rain * 0.7, uWords: words });
     },
     press(at) {
+      if (at) {
+        bits.burst(at, 18, 260, (i) => [CYAN, PINK, YELLOW][i % 3]);
+        rings.push({ ...at, age: 0 });
+      }
       const now = under(at);
       if (!now) return;
       sign = now;

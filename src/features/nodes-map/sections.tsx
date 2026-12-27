@@ -51,7 +51,7 @@ export function useSections(news: News): MapNode[] {
     if (manage.length) nodes.push({ key: MANAGE, label: tr("الإدارة", "Management"), href: `/?at=${MANAGE}`, weight: 0.35, face: <PageIcon k="admin" /> });
     const overview = pages.find((n) => n.key === OVERVIEW);
     if (overview) nodes.push({ key: OVERVIEW, label: tr(overview.ar, overview.en), href: overview.href, weight: 1, face: <PageIcon k={OVERVIEW} />, second: overviewParts({ online, working, done: news.done, updated: news.updated }, f) });
-    return nodes.map((n) => (news[n.key] ? { ...n, badge: news[n.key], hint: tr(`جديد: ${news[n.key]}`, `${news[n.key]} new`) } : n));
+    return nodes.map((n) => (news[n.key] ? { ...n, badge: news[n.key], hint: tr(`جديد: ${news[n.key]}`, `${news[n.key]} new`), more: [{ label: tr("جديد", "New"), value: String(news[n.key]) }] } : n));
   }, [pages, user.role, f, tr, news, online, working]);
 }
 

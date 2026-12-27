@@ -12,6 +12,8 @@ import { useUser } from "@/shared/lib/session";
 import { today } from "@/shared/lib/utils";
 import { MapContext, NodeMap, type MapApi, type MapEngine, type MapLevel, type MapPanel } from "@/shared/ui";
 import { firstName, greeting, type NodesMapProps } from "@/shared/shell";
+import { withAbout } from "./about";
+import { jobOf } from "./faces";
 import type { News } from "./home-news";
 import { hashPart, useHashPart } from "./hash";
 import { MapStateContext, type MapState } from "./map-context";
@@ -165,7 +167,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
   const open = useMemo(() => {
     const hello = greeting(new Date().getHours());
     const me: MapLevel = {
-      node: { key: "me", label: firstName(lang === "en" && user.name_en ? user.name_en : user.name), note: isBirthday(user, today()) ? tr("عيد ميلاد سعيد", "Happy birthday") : tr(hello.ar, hello.en), href: HOME_HREF },
+      node: { key: "me", label: firstName(lang === "en" && user.name_en ? user.name_en : user.name), note: isBirthday(user, today()) ? tr("عيد ميلاد سعيد", "Happy birthday") : tr(hello.ar, hello.en), href: HOME_HREF, more: [{ label: tr("الوظيفة", "Job"), value: jobOf(user, lang) }] },
       nodes: sections,
       state: "ready",
     };
@@ -177,7 +179,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
     if (all[1]?.node.key !== node.key) return [me, { node, nodes: [], state: "loading" as const }];
     return all;
   }, [sections, node, parts, tr, lang, user]);
-  const levels = useMemo(() => withWholes(open, whole, user, keys, f), [open, whole, user, keys, f]);
+  const levels = useMemo(() => withAbout(withWholes(open, whole, user, keys, f), f), [open, whole, user, keys, f]);
   const top = levels[levels.length - 1];
   const above = levels.length > 1 ? levels[levels.length - 2].node.href : undefined;
 

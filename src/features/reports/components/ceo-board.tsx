@@ -8,7 +8,7 @@ import { arN, enN, G, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, greetingFor, ProgressBar, usePaged } from "@/shared/ui";
-import { lastSprints, planHealth, podium, rankTeams, workFlow } from "../ceo-board";
+import { planHealth, podium, rankTeams, workFlow } from "../ceo-board";
 import type { totals } from "../compute";
 import type { Overview } from "../types";
 
@@ -279,81 +279,40 @@ function Tick({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   );
 }
 
-/**
- * The framed screen of the reference (its chart of green bars): two views, switched by the dots under it. The sprints:
- * a column for each of the last ones, done below and left above. The projects: each one's progress against its plan.
- */
+/** The framed screen of the reference (its chart of green bars): each project's progress against its plan. */
 function PlanFrame({ o }: { o: Overview }) {
-  const { tr, lang, num, pct } = useFmt();
-  const sprints = lastSprints(o.sprints);
-  const views = [
-    ...(sprints.list.length ? [{ key: "sprints" as const, label: tr("السبرنتات", "Sprints") }] : []),
-    { key: "projects" as const, label: tr("المشاريع", "Projects") },
-  ];
-  const [view, setView] = useState(views[0].key);
+  const { tr, lang, pct } = useFmt();
   const name = (p: { name: string; name_en?: string }) => (lang === "en" && p.name_en ? p.name_en : p.name);
   return (
-    <figure className="flex flex-col items-center gap-3">
-      <div className="cb-frame w-full p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <figcaption className="text-sm font-semibold">{view === "sprints" ? tr("إنجاز آخر السبرنتات", "The last sprints") : tr("إنجاز المشاريع أمام الخطة", "Projects against the plan")}</figcaption>
-          <span className="flex items-center gap-3 text-[11px] text-muted">
-            <span className="inline-flex items-center gap-1">
-              <span aria-hidden="true" className="size-2 rounded-full bg-success" />
-              {tr("منجزة", "Done")}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span aria-hidden="true" className="size-2 rounded-full bg-text/20" />
-              {view === "sprints" ? tr("متبقية", "Left") : tr("الخطة", "Plan")}
-            </span>
+    <figure className="cb-frame w-full p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <figcaption className="text-sm font-semibold">{tr("إنجاز المشاريع أمام الخطة", "Projects against the plan")}</figcaption>
+        <span className="flex items-center gap-3 text-[11px] text-muted">
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="size-2 rounded-full bg-success" />
+            {tr("منجزة", "Done")}
           </span>
-        </div>
-        {view === "sprints" ? (
-          <ol aria-label={tr("آخر السبرنتات", "The last sprints")} className="flex h-48 items-end gap-2">
-            {sprints.list.map((s) => {
-              const all = s.done + s.left;
-              return (
-                <li key={`${s.project_id}-${s.sprint_id}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5" title={`${s.name}: ${s.done} / ${all}`}>
-                  <span className="text-[11px] font-medium text-muted tabular-nums">{num(s.done)}</span>
-                  <span className="flex w-full max-w-10 flex-col overflow-hidden rounded-md" style={{ height: `${Math.max(6, (all / sprints.tallest) * 100)}%` }}>
-                    <span className="bg-text/15" style={{ flexGrow: s.left }} />
-                    <span className="bg-success" style={{ flexGrow: s.done }} />
-                  </span>
-                  <span dir="auto" className="w-full truncate text-center text-[10px] text-faint">
-                    {s.name}
-                  </span>
-                  <span className="sr-only">{tr(`منجزة ${num(s.done)} من ${num(all)}`, `${s.done} of ${all} done`)}</span>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <ul className="flex flex-col gap-3.5">
-            {o.projects.map((p) => (
-              <li key={p.id}>
-                <Link href={`/projects/${p.id}`} className="flex flex-col gap-1.5 rounded-lg px-1 py-0.5 hover:bg-text/5">
-                  <span className="flex items-center justify-between gap-2 text-xs">
-                    <bdi className="truncate font-medium">{name(p)}</bdi>
-                    <span className="shrink-0 text-muted tabular-nums">
-                      {pct(p.ratio)} / {pct(p.planned_ratio)}
-                    </span>
-                  </span>
-                  <ProgressBar value={p.ratio} planned={p.planned_ratio} label={tr(`إنجاز ${name(p)}`, `${name(p)} progress`)} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="size-2 rounded-full bg-text/20" />
+            {tr("الخطة", "Plan")}
+          </span>
+        </span>
       </div>
-      {views.length > 1 && (
-        <div role="group" aria-label={tr("ما يعرضه الإطار", "What the frame shows")} className="flex items-center gap-1.5">
-          {views.map((v) => (
-            <button key={v.key} type="button" aria-pressed={view === v.key} aria-label={v.label} onClick={() => setView(v.key)} className="flex h-8 items-center px-1">
-              <span aria-hidden="true" className={cn("block h-2 rounded-full transition-all", view === v.key ? "w-6 bg-accent" : "w-2 bg-text/25")} />
-            </button>
-          ))}
-        </div>
-      )}
+      <ul className="flex flex-col gap-3.5">
+        {o.projects.map((p) => (
+          <li key={p.id}>
+            <Link href={`/projects/${p.id}`} className="flex flex-col gap-1.5 rounded-lg px-1 py-0.5 hover:bg-text/5">
+              <span className="flex items-center justify-between gap-2 text-xs">
+                <bdi className="truncate font-medium">{name(p)}</bdi>
+                <span className="shrink-0 text-muted tabular-nums">
+                  {pct(p.ratio)} / {pct(p.planned_ratio)}
+                </span>
+              </span>
+              <ProgressBar value={p.ratio} planned={p.planned_ratio} label={tr(`إنجاز ${name(p)}`, `${name(p)} progress`)} />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }

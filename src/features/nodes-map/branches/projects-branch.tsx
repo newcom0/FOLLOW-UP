@@ -1,10 +1,10 @@
 "use client";
 
-import { Bug as BugIcon, CircleAlert, FolderCheck, FolderOpen, LayoutTemplate, UserRound, Users } from "lucide-react";
+import { Bug as BugIcon, CircleAlert, FolderCheck, FolderOpen, UserRound, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
 import { BUG_SHOWS, bugLateDays, bugsApi, isOpen, showsBug, useBugsOn, type Bug, type BugShow } from "@/features/bugs";
-import { canCreateProject, canUseTemplates, fits, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE, projectsApi, TemplateDetails, type ProjectShow, type ProjectSummary, type ProjectTemplate } from "@/features/projects";
+import { canCreateProject, fits, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE, projectsApi, type ProjectShow, type ProjectSummary } from "@/features/projects";
 import { tasksApi } from "@/features/tasks";
 import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
@@ -12,12 +12,12 @@ import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import type { User } from "@/shared/api/types";
-import { arN, enN, W } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
 import { today as todayIso } from "@/shared/lib/utils";
-import { MapWindow, NearNode, type MapLevel, type MapNode } from "@/shared/ui";
+import { NearNode, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "../faces";
 import { orNothing } from "../failed";
+import { useFinish } from "../finish-dialog";
 import { useAsked, useLevels, useMap, type BranchProps } from "../map-context";
 import { bugNodes, bugsNote } from "../project-things";
 import { lateBugs } from "../words";
@@ -27,13 +27,10 @@ import { ProjectPart } from "./project-part";
 /** Which project an address is about: /projects/3, or a task or a bug of one (`?project=`). */
 const projectOf = (path: string, query: URLSearchParams) => Number(/^\/projects\/(\d+)/.exec(path)?.[1] ?? query.get("project")) || null;
 
-const TEMPLATES = "/templates";
-const templateHref = (id: number) => `${TEMPLATES}?template=${id}`;
-
 /**
  * The projects on the map: each is a node, and an open one holds its tracks, a track its tasks and a task its sub-tasks
  * (project-part.tsx). The completed ones have a place of their own beside them, and so do the tools that are for all of
- * them (every bug, the templates, the list). A new project is made in a small window beside its "+" node.
+ * them (every bug, the list). A new project is made in a small window beside its "+" node.
  */
 export function ProjectsBranch({ node }: BranchProps) {
   const { here, go } = useMap();
@@ -46,13 +43,9 @@ export function ProjectsBranch({ node }: BranchProps) {
     const [projects, users] = await Promise.all([projectsApi.projects(), authApi.users()]);
     return { projects, users };
   });
-  const [making, setMaking] = useAsked<"new" | "from-template">();
+  const [making, setMaking] = useAsked<"new">();
+  const { drop, dialog } = useFinish();
   const { path, query } = here;
-  const templates = path === TEMPLATES || path.startsWith(`${TEMPLATES}/`);
-  const templateId = templates ? Number(/^\/templates\/(\d+)/.exec(path)?.[1] ?? query.get("template")) || null : null;
-  const mayTemplate = canUseTemplates(user);
-  const patterns = useLoad(() => (templates && mayTemplate ? projectsApi.templates() : Promise.resolve(null)), [templates && mayTemplate]);
-  const template = templateId ? patterns.data?.find((t) => t.id === templateId) : undefined;
   const taskId = Number(/^\/tasks\/(\d+)/.exec(path)?.[1]) || null;
   const bugId = Number(/^\/bugs\/(\d+)/.exec(path)?.[1]) || null;
   // A task or a bug opened by its own address (a link, a notification): it says which project it hangs in.
@@ -81,7 +74,7 @@ export function ProjectsBranch({ node }: BranchProps) {
   const byPerson = query.get("by") === "person";
   const person = query.get("person");
   // The same links as the project list of the other designs: only the active, the paused, the completed ones…
-  const only = !projectId && !lost && !templates && !allBugs ? (PROJECT_SHOWS.find((s) => s && s === query.get("show")) ?? null) : null;
+  const only = !projectId && !lost && !allBugs ? (PROJECT_SHOWS.find((s) => s && s === query.get("show")) ?? null) : null;
   const canMake = canCreateProject(user) && may(user, "create_project");
   const today = todayIso();
 
@@ -90,17 +83,16 @@ export function ProjectsBranch({ node }: BranchProps) {
 
   const levels = useMemo<MapLevel[]>(() => {
     const list = load.data?.projects ?? [];
-    const of = (which: ProjectShow) => attentionFirst(list.filter((p) => fits(p, which))).map((p) => projectNode(p, f, today));
+    const people = new Map((load.data?.users ?? []).map((u) => [u.id, u]));
+    const of = (which: ProjectShow) => attentionFirst(list.filter((p) => fits(p, which))).map((p) => ({ ...projectNode(p, f, today, people), ...(p.state !== "done" && { finish: drop({ what: "project", project: p }) }) }));
     const nodes = of("");
     const done = of("done");
     const completed = completedNode("project", done.length, "/?show=done", f);
-    const shelf: MapNode = { key: "templates", label: tr("القوالب", "Templates"), href: TEMPLATES, weight: 0.2, face: <LayoutTemplate />, keep: true };
     if (list.length) nodes.push(completed);
     // The bugs of every project together; a project's own are among its tools. The list comes from whole.tsx.
     const things: MapNode[] = [];
     if (bugsOn) things.push({ key: "bugs", label: tr("كل الأخطاء", "All bugs"), href: "/bugs", note: tr("في كل المشاريع", "In every project"), weight: 0.4, face: <BugIcon /> });
-    if (mayTemplate) things.push({ ...shelf, weight: 0.4, keep: undefined });
-    const tools = toolsNode(tr("أدوات عامة", "Shared tools"), "/?open=tools", [tr("القائمة", "List"), bugsOn && tr("كل الأخطاء", "all bugs"), mayTemplate && tr("القوالب", "templates")], f);
+    const tools = toolsNode(tr("أدوات عامة", "Shared tools"), "/?open=tools", [tr("القائمة", "List"), bugsOn && tr("كل الأخطاء", "all bugs")], f);
     nodes.push(tools);
     const chest: MapLevel = { node: tools, nodes: things, state: "ready" };
     if (canMake) nodes.push({ key: "new-project", label: tr("مشروع جديد", "New project"), weight: 0.3, look: "add", keep: true, press: () => setMaking("new") });
@@ -118,24 +110,6 @@ export function ProjectsBranch({ node }: BranchProps) {
       };
       const node = names[only] ?? { key: only, label: tr(PROJECT_STATE[only as "active"].ar, PROJECT_STATE[only as "active"].en), href: `/?show=${only}`, weight: 0.5, face: <FolderOpen /> };
       return [first, { node, nodes: of(only), state: load.state.status, retry: load.reload, empty: only === "done" ? tr("لا مشاريع مكتملة.", "No completed projects.") : tr("لا مشاريع هنا الآن.", "No projects here now.") }];
-    }
-    if (templates) {
-      const all = (patterns.data ?? []).map((t) => templateNode(t, f));
-      const shelves: MapLevel[] = [
-        first,
-        chest,
-        {
-          node: shelf,
-          nodes: all,
-          state: mayTemplate ? (patterns.data ? "ready" : patterns.state.status === "error" ? "error" : "loading") : "ready",
-          retry: patterns.reload,
-          empty: mayTemplate
-            ? tr("لا قوالب بعد. افتح مشروعاً، ثم من إعداداته اضغط «احفظ كقالب».", "No templates yet. Open a project, then press “Save as template” in its settings.")
-            : tr("القوالب لمن ينشئ المشاريع.", "Templates are for the people who create projects."),
-        },
-      ];
-      if (templateId && patterns.data) shelves.push({ node: all.find((n) => n.key === `tpl${templateId}`) ?? { key: `tpl${templateId}`, label: tr("قالب", "Template"), weight: 0.4 }, nodes: [], state: "ready", empty: tr("هذا القالب لم يعد موجوداً.", "This template is no longer here.") });
-      return shelves;
     }
     if (query.get("open") === "tools" && !projectId) return [first, chest];
     if (allBugs) return [first, chest, ...allBugsLevels({ bugs: bugs.data ?? [], projects: list, users: load.data?.users ?? [], show, byPerson, person, state: load.data && bugs.data ? "ready" : bugs.state.status === "error" || load.state.status === "error" ? "error" : "loading", retry: bugs.state.status === "error" ? bugs.reload : load.reload, f, today })];
@@ -156,36 +130,22 @@ export function ProjectsBranch({ node }: BranchProps) {
     // A completed project hangs from their place.
     if (finished) return [first, { node: completed, nodes: done, state: "ready" }];
     return [first];
-  }, [finished, query, load.data, load.state.status, load.reload, node, f, tr, mayTemplate, canMake, bugsOn, only, templates, templateId, patterns.data, patterns.state.status, patterns.reload, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking]);
+  }, [finished, query, load.data, load.state.status, load.reload, node, f, tr, canMake, bugsOn, only, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking, drop]);
   useLevels(1, levels);
 
   const made = { onClose: () => setMaking(null), user, people: load.data?.users ?? [], onCreated: (p: { id: number }) => go(projectHref(p.id)) };
   return (
     <>
+      {dialog}
       {canMake && load.data && (
         <NearNode node="new-project">
           <NewProjectDialog open={making === "new"} {...made} />
         </NearNode>
       )}
-      {template && (
-        <MapWindow key={template.id} title={template.name} onClose={() => go(TEMPLATES)}>
-          <TemplateDetails template={template} user={user} users={load.data?.users ?? []} onStart={canMake && load.data ? () => setMaking("from-template") : undefined} onDeleted={() => go(TEMPLATES)} />
-          {canMake && making === "from-template" && <NewProjectDialog open from={template} {...made} />}
-        </MapWindow>
-      )}
       {projectId && <ProjectPart key={projectId} depth={finished ? 3 : 2} id={projectId} summary={summary} taskId={taskId} finding={!sure} />}
     </>
   );
 }
-
-const templateNode = (t: ProjectTemplate, f: Fmt): MapNode => ({
-  key: `tpl${t.id}`,
-  label: t.name,
-  href: templateHref(t.id),
-  note: t.tasks.length ? f.tr(arN(t.tasks.length, W.task), enN(t.tasks.length, W.task)) : f.tr("بلا مهام", "No tasks"),
-  weight: 0.45,
-  face: <LayoutTemplate />,
-});
 
 /** Every project's bugs together: by project, or by who fixes them, and then that person's own. */
 function allBugsLevels({ bugs, projects, users, show, byPerson, person, state, retry, f, today }: { bugs: Bug[]; projects: ProjectSummary[]; users: User[]; show: BugShow; byPerson: boolean; person: string | null; state: MapLevel["state"]; retry: () => void; f: Fmt; today: string }): MapLevel[] {

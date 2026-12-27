@@ -124,16 +124,6 @@ export function ProjectFields({
         )}
       </div>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-3 hover:bg-card-2">
-        <input type="checkbox" className="mt-0.5 size-4 accent-[var(--accent)]" checked={v.uses_sprints} onChange={(e) => set("uses_sprints", e.target.checked)} />
-        <span className="flex flex-col gap-0.5 text-sm font-medium">
-          {tr("يعمل بالدورات التطويرية (Sprints)", "Works in sprints")}
-          <span className="text-[13px] font-normal text-muted">
-            {tr("اختياري: للمشاريع التي تُنجز على دورات قصيرة.", "Optional: for projects done in short cycles.")}
-          </span>
-        </span>
-      </label>
-
       {/* The trial mark: the monitor and the CEO only (the server refuses it from anyone else). */}
       {marksTrial && (
         <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-3 hover:bg-card-2">

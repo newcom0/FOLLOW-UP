@@ -6,6 +6,9 @@ import { useLook } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
 import { setMusic, SOFT, useMusic } from "./choice";
 import { pieceOf } from "./pieces";
+import { sound } from "./press";
+import { setPress, usePress } from "./press-choice";
+import { pressSoundOf } from "./press-notes";
 
 /** On or off, how loud, and what is playing. Nothing for a theme without music. */
 export function MusicControl({ className }: { className?: string }) {
@@ -47,15 +50,49 @@ export function MusicControl({ className }: { className?: string }) {
   );
 }
 
+/** Do the circles make a sound when they are pressed? Every theme has its own; turning it on lets it be heard. */
+export function PressControl({ className }: { className?: string }) {
+  const { tr } = useFmt();
+  const look = useLook();
+  const on = usePress();
+  const id = useId();
+  const { ar, en } = pressSoundOf(look);
+  const name = tr("صوت الضغط على الدوائر", "Sound when a circle is pressed");
+  return (
+    <div className={cn("music", className)}>
+      <label className="music-switch">
+        <span>
+          <b>{name}</b>
+          <span id={`${id}-press`}>{tr(ar, en)}</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          aria-label={name}
+          aria-describedby={`${id}-press`}
+          onChange={(e) => {
+            setPress(e.target.checked);
+            if (e.target.checked) sound(look, { note: 2, back: false });
+          }}
+          className="size-4.5 accent-accent"
+        />
+      </label>
+    </div>
+  );
+}
+
 /**
- * The music's round button: on the sign-in page and in the top row, only in a theme that has music. When it is off a press
- * plays it; the small panel that opens has the volume and the switch. The panel hangs on the body, beside its button (from
+ * The music's round button: on the sign-in page and in the top row. When the music is off a press plays it; the small panel
+ * that opens has the volume and the switch. In the top row (`press`) it has the sound of the circles too, and a look
+ * without music keeps the button for that alone. The panel hangs on the body, beside its button (from
  * the bottom on a phone, like the themes).
  */
-export function MusicButton() {
+export function MusicButton({ press: circles = false }: { press?: boolean }) {
   const { tr } = useFmt();
   const piece = pieceOf(useLook());
   const { on, volume } = useMusic();
+  const pressing = usePress();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -97,9 +134,16 @@ export function MusicButton() {
       document.removeEventListener("keydown", key);
     };
   }, [open]);
-  if (!piece) return null;
-  const sounds = on && volume > 0;
-  const name = sounds ? tr("موسيقى الثيم: تعمل", "The theme's music: on") : tr("شغّل موسيقى الثيم", "Play the theme's music");
+  if (!piece && !circles) return null;
+  const sounds = piece ? on && volume > 0 : pressing;
+  const name = piece
+    ? sounds
+      ? tr("موسيقى الثيم: تعمل", "The theme's music: on")
+      : tr("شغّل موسيقى الثيم", "Play the theme's music")
+    : pressing
+      ? tr("صوت الضغط على الدوائر: يعمل", "Sound when a circle is pressed: on")
+      : tr("صوت الضغط على الدوائر: متوقف", "Sound when a circle is pressed: off");
+  const Icon = piece ? Music2 : pressing ? Volume2 : VolumeX;
   return (
     <>
       <button
@@ -110,17 +154,18 @@ export function MusicButton() {
         aria-label={name}
         title={name}
         onClick={() => {
-          if (!open && !sounds) setMusic({ on: true, ...(volume ? {} : { volume: SOFT }) });
+          if (piece && !open && !sounds) setMusic({ on: true, ...(volume ? {} : { volume: SOFT }) });
           setOpen(!open);
         }}
-        className={cn("music-open relative flex size-10 flex-none items-center justify-center rounded-full text-muted transition-colors before:absolute before:-inset-0.5 hover:bg-chip hover:text-text", !sounds && "is-off")}
+        className={cn("music-open relative flex size-10 flex-none items-center justify-center rounded-full text-muted transition-colors before:absolute before:-inset-0.5 hover:bg-chip hover:text-text", piece && !sounds && "is-off")}
       >
-        <Music2 size={18} aria-hidden="true" />
+        <Icon size={18} aria-hidden="true" />
       </button>
       {open &&
         createPortal(
-          <div ref={panel} role="dialog" aria-label={tr("موسيقى الثيم", "The theme's music")} tabIndex={-1} className="look-panel music-panel">
-            <MusicControl />
+          <div ref={panel} role="dialog" aria-label={piece ? tr("موسيقى الثيم", "The theme's music") : tr("الصوت", "Sound")} tabIndex={-1} className="look-panel music-panel">
+            {piece && <MusicControl />}
+            {circles && <PressControl />}
           </div>,
           document.body,
         )}

@@ -100,7 +100,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 |---|---|---|---|
 | 1 | Sign-in, `/me`, `/users`, the answer and error format, CORS | 1, 2 | sign people in |
 | 2 | Projects, tasks, statuses, comments, history, the task rules | 3, 4, 5 | run the boards (the heart of the product) |
-| 3 | Project setup: members, statuses, phases, sprints, templates | 6 | set projects up |
+| 3 | Project setup: members, statuses, phases | 6 | set projects up |
 | 4 | Notifications, made by the server on each action | 7 | tell people what happened |
 | 5 | Files, announcements, bugs, chat | 8 to 11 | do the rest of the daily work |
 | 6 | Dashboard and reports, performance | 12, 13 | give the management its numbers |
@@ -138,15 +138,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 7.1 | `DELETE` | `/projects/:id/watch` | sees the project (not the admin) | Turn Overwatch off for me |
 | 6 | `PUT` | `/projects/:id/statuses` | its pm, ceo | The project's statuses, in board order |
 | 6 | `PUT` | `/projects/:id/phases` | its pm, ceo | The project's phases |
-| 6 | `GET` | `/projects/:projectId/sprints` | see §2 | Sprints |
-| 6 | `POST` | `/projects/:projectId/sprints` | its pm, ceo | Add a sprint |
-| 6 | `PATCH` | `/sprints/:id` | its pm, ceo | Change a sprint |
-| 6 | `DELETE` | `/sprints/:id` | its pm, ceo | Remove an empty sprint |
-| 6 | `POST` | `/sprints/:id/close` | its pm, ceo | End a sprint, move what is left |
 | 6 | `GET` | `/projects/:projectId/history` | see §2 | The project's setup history |
-| 6 | `GET` | `/templates` | ceo, pm | Project templates |
-| 6 | `POST` | `/projects/:projectId/template` | its pm, ceo | Save a project as a template |
-| 6 | `DELETE` | `/templates/:id` | its maker, ceo | Remove a template |
 | 5 | `GET` | `/projects/:projectId/tasks` | see §2 | The board's tasks |
 | 5 | `GET` | `/me/tasks` | signed in | My tasks in every project |
 | 5 | `GET` | `/tasks/:id` | see §2 | One task |
@@ -283,7 +275,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | Manage a project's tasks | ✓ | their projects | | projects they're in | | |
 | Approve a completion | ✓ | their projects | | projects they're in | | |
 | Comment, add files, report bugs | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| Create projects and templates | ✓ | ✓ | | | | |
+| Create projects | ✓ | ✓ | | | | |
 | Change a project's manager | ✓ | | | | | |
 | Dashboard, reports, performance | ✓ | ✓ | ✓ | ✓ | their own page | |
 | Review criteria | ✓ | | | | | |
@@ -374,7 +366,7 @@ The server must filter, not only the pages:
 - **Approve completion:** the managers above, and the `ceo`. *(Not confirmed by the client yet: BRIEF question 5.)*
 - **Comment:** everyone who can see the project, except `admin`.
 - **Create a project:** `ceo`, `pm` and `monitor` (the client, 21 November 2026: the monitoring officer creates projects too). A `pm` always becomes the new project's manager (`pm_id` = themselves, whatever was sent); the `ceo` and the `monitor` must send `pm_id`, an active `pm` **or `lead`** (the client, 29 November 2026: she can choose a team leader or a department head; 422 on `pm_id` otherwise). The monitor sees every project already; she doesn't manage the one she creates (its `pm_id` does). **The monitor may also choose the `ceo`** as `pm_id` when she creates a project (the client, 7 December 2026: "the monitor can choose the CEO as a project leader when creating a new project"); nobody else may (the `ceo` creating one, or a later change of leader: still an active `pm` or `lead`, 422). On `PATCH /projects/:id` a `pm_id` equal to the current one is **not a change** and is not checked (a project the CEO leads can be saved from its settings); the site now sends `pm_id` only when it changes. Rule: `mayLeadNewProject` in `src/features/projects/rules.ts`.
-- **Change a project's setup** (details, members, statuses, phases, sprints): the project's PM and the `ceo`. **Change the PM:** `ceo` only. *(Assumptions, to confirm with the client.)*
+- **Change a project's setup** (details, members, statuses, phases): the project's PM and the `ceo`. **Change the PM:** `ceo` only. *(Assumptions, to confirm with the client.)*
 
 ## 3. Task statuses
 
@@ -388,8 +380,8 @@ The server must filter, not only the pages:
   statuses can be added, renamed, moved and removed (see section 6).
 - **Cancelled tasks** (15 December 2026): a task in a `cancelled`-family status stays in the project and on the board
   (its own column), but it is no longer work. It counts **nowhere**: not open, not late, not blocked, not done, not
-  in `total` (so it doesn't lower a progress percentage), not in a person's or team's numbers, not in a sprint's
-  plan, no overdue notice. A task that waits for a cancelled one is no longer held up by it (it can be marked done).
+  in `total` (so it doesn't lower a progress percentage), not in a person's or team's numbers, no overdue
+  notice. A task that waits for a cancelled one is no longer held up by it (it can be marked done).
   The projects list may add `cancelled: number` next to `total` in its counts.
 
 ## 4. The task rules (the brief)
@@ -447,7 +439,7 @@ bring people in as before. Editing, approving and dependencies stay the managers
 
 - `title`: required, trimmed, ≤ 160 letters (422 on `title`). `description` ≤ 5000.
 - `assignee_id`: any active person but the admin (422 on `assignee_id`); someone outside the project **joins it** (section 2). On PATCH, `null` takes the task off the person.
-- `due` not before `start` (422 on `due`). `sprint_id` of the same project (422 on `sprint_id`), and only when the project `uses_sprints`.
+- `due` not before `start` (422 on `due`).
 - A new task starts in the project's first status, or a given one that is **not** blocked or done (422 on `status`).
 - `code` is made by the server (`TSK-…`), unique.
 - Edits log one event per changed field: `title`, `description` (without the texts), `assignee` (ids),
@@ -459,7 +451,7 @@ bring people in as before. Editing, approving and dependencies stay the managers
   changes (§17.1), `due` not before `start`, and a `due` change logs `due` and tells the assignee (`task_due_changed`).
   A `start` change logs `start` (since 14 December 2026, see "Start day, made and moved" below), with no notification.
   Like Jira (30 November 2026) it also uses, still with **no new call**: `POST /projects/:id/tasks` with only `title`,
-  `priority` and the group's `phase_id` / `assignee_id` / `sprint_id` ("+ Task" in a group: a task with no days);
+  `priority` and the group's `phase_id` / `assignee_id` ("+ Task" in a group: a task with no days);
   `PATCH /tasks/:id {start, due}` (a click on an empty row schedules it for 5 days); `PATCH /tasks/:id {assignee_id}`
   and the status change from the side panel; `PUT /tasks/:id/dependencies` (a link drawn from bar to bar, or removed from
   an arrow), with the same checks: no loop, at most 10, same project.
@@ -478,10 +470,10 @@ day I started it, and every task shows when it was created and when it moved, wi
 - **`start` on a new task.** The site fills the form with today **in the person's own time zone** and always sends
   `start` on `POST /projects/:id/tasks`; the person may choose another day. If a call leaves it out, the server sets
   the day the task is made, in the company's time zone (`Asia/Baghdad`); when `due` is earlier than that day, `start` =
-  `due` (so `due` is never before `start`). Tasks made from a project template (§6) keep no days, as before.
+  `due` (so `due` is never before `start`).
 - **`start` can move, not be emptied.** `PATCH /tasks/:id {start: ""}` (or `null`) on a task that has a `start` →
-  **422 on `start`** ("اختر تاريخ البدء." / "Choose the start date."). A task without one (made before this rule, or
-  from a template) may stay without one. A change logs `start` with the old and new days (`from` / `to`).
+  **422 on `start`** ("اختر تاريخ البدء." / "Choose the start date."). A task without one (made before this rule)
+  may stay without one. A change logs `start` with the old and new days (`from` / `to`).
 - **`Task.moved_at`** (new, ISO 8601 time): when the task last **changed status** (moved to another column). Set to
   `created_at` when the task is made (the very same value), and to the time of the change each time the status really
   changes: `POST /tasks/:id/status` that moves it (events `status`, `blocked`, `unblocked`, `approved`), and
@@ -515,7 +507,7 @@ replies: then it stays with `deleted: true` and an empty `body`, so the replies 
 **History** (`GET /tasks/:id/history`): every event `{id, task_id, actor_id, kind, from?, to?, note?, at}`.
 **It can't be edited or deleted by anyone through the API**, and normal users can't hide it (the brief).
 `kind`: `created` (`to`: the start day, 14 December 2026), `status`, `blocked`, `unblocked`, `approval_requested`, `approved`, `rejected`,
-`assignee`, `due`, `start` (old and new days), `priority`, `title`, `description`, `phase` (old and new phase ids), `sprint` (old and new sprint **names**; none = the backlog), `comment`, `attachment_added` (`to`: the file name),
+`assignee`, `due`, `start` (old and new days), `priority`, `title`, `description`, `phase` (old and new phase ids), `comment`, `attachment_added` (`to`: the file name),
 `attachment_removed` (`from`: the file name), `helpers` (`from` / `to`: the participants' ids, comma-separated), `dependency_added` (`to`: a task code), `dependency_removed` (`from`: a task code).
 
 **Participants** (the client, 7 December 2026: "choose more than one person in a task"). `Task.helper_ids?: number[]`:
@@ -561,7 +553,6 @@ Every change updates the task's `updated_at`.
 | `GET /projects` | signed in (filtered) | `ProjectSummary[]`, with `tasks_total`, `tasks_done`, `tasks_late`, `tasks_blocked` |
 | `GET /projects/:id` | can see it | `Project` |
 | `GET /projects/:id/tasks` | can see it | `Task[]` |
-| `GET /projects/:id/sprints` | can see it | `Sprint[]`, with `planned_ratio` for today |
 | `POST /projects/:id/tasks` | managers, and every member of the project (people in it only) | `Task` |
 | `GET /tasks/:id` | can see its project | `Task` |
 | `PATCH /tasks/:id` | managers | `Task` |
@@ -575,17 +566,12 @@ Every change updates the task's `updated_at`.
 | `POST /projects` | `ceo`, `pm` | `Project` |
 | `PATCH /projects/:id` | its PM, `ceo`; `monitor` for `{name, name_en}` only | `Project` |
 | `POST /projects/:id/end` `{note?}` | its PM (lead), `ceo`, `monitor` (the client, 29 November 2026) | `Project` with `state: "done"`; already done → 409 `BAD_STATE`; `note` ≤ 300 (422); logs a `state` event `active → done` with the note |
-| `POST /projects/:id/reopen` `{note?}` | the same people as `/end`: its PM (lead), `ceo`, `monitor` (the client, 7 December 2026: "the monitor can un-complete a completed project") | `Project` with `state: "active"` (back in the lists of projects at work; tasks, sprints and members as they were); not `done` → 409 `BAD_STATE`; others → 403; `note` ≤ 300 (422); logs a `state` event `done → active` with the note. Rule: `canReopenProject` |
+| `POST /projects/:id/reopen` `{note?}` | the same people as `/end`: its PM (lead), `ceo`, `monitor` (the client, 7 December 2026: "the monitor can un-complete a completed project") | `Project` with `state: "active"` (back in the lists of projects at work; tasks and members as they were); not `done` → 409 `BAD_STATE`; others → 403; `note` ≤ 300 (422); logs a `state` event `done → active` with the note. Rule: `canReopenProject` |
 | `GET /projects/:id/notes` | can see the project | `ProjectNote[]` oldest first: `{id, project_id, author_id, body, created_at}` (30 November 2026: the closing notes of a completed project) |
 | `POST /projects/:id/notes` `{body}` | `monitor`, `ceo` (403 others) | `ProjectNote` (201); only on a **completed** project (`state: "done"`, else 409 `BAD_STATE`); `body` trimmed, 1–2000 (422 on `body`) |
 | `DELETE /project-notes/:id` | its writer, `ceo` (403 others; 404 if the project can't be seen) | nothing |
 | `PUT /projects/:id/statuses` | its PM, `ceo` | `Project` |
 | `PUT /projects/:id/phases` | its PM, `ceo` | `Project` |
-| `POST /projects/:id/sprints` | its PM, `ceo` | `Sprint` |
-| `PATCH /sprints/:id` | its project's PM, `ceo` | `Sprint` |
-| `DELETE /sprints/:id` | its project's PM, `ceo` | nothing |
-| `POST /sprints/:id/close` `{move_to}` | its project's PM, `ceo` | `Sprint` (section 6) |
-| `GET /templates` | `ceo`, `pm` | `ProjectTemplate[]` |
 | `GET /performance` `?from&to` | `ceo`, `pm`, `monitor`, `lead` | `{people, teams}` (section 13) |
 | `GET /performance/people/:id` `?from&to` | see section 13 | `PersonDetail` |
 | `GET /performance/criteria`, `PUT …`, `POST …/approve` | read: signed in; change: `ceo` | `Criteria` |
@@ -598,8 +584,6 @@ Every change updates the task's `updated_at`.
 | `GET /projects/:id/github`, `PUT /projects/:id/github` | read: can see it; change: its PM, `ceo` | `GithubSettings` (section 15) |
 | `GET /tasks/:id/github`, `GET /bugs/:id/github` | can see its project | `GithubLinks` |
 | `GET /reports/overview` | `ceo`, `pm`, `monitor`, `lead` | `Overview` (section 12) |
-| `POST /projects/:id/template` `{name, description?}` | its PM, `ceo` | `ProjectTemplate` |
-| `DELETE /templates/:id` | its maker, `ceo` | nothing |
 | `GET /projects/:id/history` | can see it | `ProjectEvent[]` |
 | `GET /me/tasks` | signed in | `Task[]`: the tasks assigned to me **or that I take part in** (`helper_ids`), in projects I can see |
 | `GET /notifications` | signed in | `Notification[]`, mine only, newest first (the latest 100). The notifications page shows them 10 a page (`?page=2`); the paging is on the site, so nothing changes here |
@@ -659,7 +643,7 @@ already hides them on its side (`withoutDeleted` in `src/features/chat/rules.ts`
 in Explore and the group's manager need the server.
 
 **Counts:** a task is *late* when it has a `due` day before today and is not in a `done` status
-(`src/features/projects/counts.ts` `lateDays`). `planned_ratio` = days gone / sprint length, between 0 and 1 (`plannedRatio`).
+(`src/features/projects/counts.ts` `lateDays`). `planned_ratio` = days gone / the plan's length, between 0 and 1 (`plannedRatio`).
 
 ## 6. Project setup
 
@@ -667,7 +651,7 @@ in Explore and the group's manager need the server.
 they are optional). Shapes: `src/features/projects/types.ts`. Rules: `src/features/projects/rules.ts`.
 The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 
-**Creating** (`POST /projects {name, name_en?, description, pm_id, member_ids, start, end?, priority, uses_sprints}`):
+**Creating** (`POST /projects {name, name_en?, description, pm_id, member_ids, start, end?, priority}`):
 
 - `name` required, trimmed, ≤ 120 (422 on `name`). `description` ≤ 5000. `start` a required day. **`end` (the deadline)
   is optional since 14 December 2026** (the form has a tick box next to it, "له موعد إنجاز"): left out = no deadline,
@@ -718,47 +702,9 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 - A new phase has no `id`. Names not empty, ≤ 80, unique; at most 20 (422 on `phases`).
 - Removing a phase that tasks are in → **409**, with the count. Log `phases`.
 
-**Sprints** (`POST /projects/:id/sprints`, `PATCH /sprints/:id`, both `{name, start, end}`; `DELETE /sprints/:id`):
+**No sprints** (27 December 2026): the site no longer uses them. The server may drop their endpoints, fields (`uses_sprints`, `sprint_id`) and report rows, or keep them and ignore them; it must not require them.
 
-- Only for a project with `uses_sprints` (409 otherwise). `name` ≤ 60 (422 on `name`); days required, `end` not
-  before `start` (422 on `end`).
-- Sprints of one project **can't overlap** (422 on `start`, naming the other sprint).
-- Deleting a sprint that has tasks → **409**. Log `sprint_added` / `sprint_changed` / `sprint_removed`.
-- An **ended** sprint (`closed_at` set) can't be changed or deleted (409) and takes no tasks (422 on `sprint_id`); a
-  task in it stays there (moving it out → 422 on `sprint_id`).
-
-**The board** (the brief: "each project picks the board that fits it"): a project with `uses_sprints` gets the **Scrum
-board** (one sprint's planned, done and left tasks; the backlog = its tasks with no sprint; all its tasks), the others
-the Kanban board. *(Assumption: the sprint switch is the board choice; no separate setting.)*
-
-`Sprint`: `{id, project_id, name, start, end, planned_ratio, closed_at?, result?}`, `result` =
-`{planned, done, moved, moved_to?}`, kept when it ends.
-
-**Ending a sprint** (`POST /sprints/:id/close {move_to}`; the brief: unfinished tasks at the end of a sprint need handling):
-
-- Who: the project's PM and the `ceo` (403). Already ended → 409. Not started yet (`start` after today) → 409. It may
-  end early or after its `end` day: the team decides. *(Assumption.)*
-- `move_to`: another **open** sprint of the same project, or `null` for the backlog (422 on `move_to` otherwise).
-- Tasks in the sprint whose status is in the `done` family **stay**; every other task moves to `move_to` (or loses its
-  `sprint_id`), each with a task history line `sprint` (`from`, `to` = the sprints' **names**; no `to` = backlog).
-- Set `closed_at` and `result` (`planned` = tasks in it when it ended, `done`, `moved`, `moved_to`). Log
-  `sprint_closed` (`from` = its name, `to` = where the tasks went, `note` = `"done/planned"`). Answer: the `Sprint`.
-
-**Backlog → sprint:** `PATCH /tasks/:id {sprint_id}` (managers); `sprint_id: null` takes it out (back to the backlog).
-Every change logs a task history line `sprint` as above.
-
-**Templates** (the brief: "templates for recurring projects, so they can be created easily"):
-
-- `ProjectTemplate`: `{id, name, description, statuses, phases: string[], uses_sprints, tasks: [{title, description,
-  priority, phase?}], from_project?, created_by, created_at}`. **No people, dates, comments or files** are kept.
-- `GET /templates`: `ceo` and `pm` (the people who create projects; 403 for others).
-- `POST /projects/:id/template {name, description?}`: the project's managers who may create projects. `name` required,
-  ≤ 80, unique (422 on `name`); at most 200 tasks. Copies the statuses, phase names, `uses_sprints` and every task.
-- `DELETE /templates/:id`: its maker or the `ceo` (403). Projects made from it don't change.
-- `POST /projects` with `template_id`: the new project gets the template's statuses and phases (new ids) and one task
-  per template task: in the **first status**, **no assignee, no dates, no sprint** (in the backlog), with its phase;
-  each logs `created`. Unknown `template_id` → 422. The project history line `created` has the template's name as `note`.
-  *(Assumption: dependencies between tasks are not kept in templates yet.)*
+**No project templates** (27 December 2026): the site no longer uses them. The server may drop their endpoints and `template_id`, or keep them and ignore them.
 
 **History** (`GET /projects/:id/history`): `[{id, project_id, actor_id, kind, from?, to?, note?, at}]`. Like the
 task history, nobody can edit or hide it through the API.
@@ -1538,7 +1484,7 @@ Shapes: `src/features/reports/types.ts`. **The counting is `src/features/reports
 the server must give the same numbers. The demo backend is `src/features/reports/mock.ts`.
 
 `GET /reports/overview` → `Overview`: `{today, projects: ProjectRow[], people: PersonRow[], teams: TeamRow[],
-sprints: SprintRow[], bugs: {open, late, closed, critical_open}}`.
+bugs: {open, late, closed, critical_open}}`.
 
 - **Who:** `ceo`, `pm`, `monitor`, `lead` (403 for `employee` and `admin`). **Everything is counted over the projects
   this person may see** (section 2): a PM or team leader sees their projects' numbers, the CEO and M&E all.
@@ -1547,8 +1493,6 @@ sprints: SprintRow[], bugs: {open, late, closed, critical_open}}`.
   *(Assumption: "late project" = overdue or more than 15 points behind the plan; to confirm with the client.)*
 - `PersonRow`: per assignee in those projects: `open, done, late, blocked, in_review`, `team_id`.
 - `TeamRow`: per team with tasks: `members` (active people with the `team_id`), `open, done, late, ratio`.
-- `SprintRow`: per sprint of those projects: `planned, done, left` (an ended sprint: its kept `result`), `closed`.
-  **Velocity** = the average `done` of the last 3 ended sprints (the site works it out).
 - `bugs`: open (not `closed`), late (past `due`, not closed), closed, critical and open.
 
 The dashboard also shows the 3 latest announcements (`GET /announcements`). The reports page downloads each table as
@@ -1779,7 +1723,7 @@ on it, never `UPDATE` or `DELETE`, and the new columns are written once with the
 Written for:
 `user_created`, `user_changed` (with every changed field), `user_stopped`, `user_restarted`, `user_unlocked`,
 `team_created`, `team_changed`, `settings_changed`, `login_failed`, `login_locked`, `project_created`,
-`project_pm_changed`, `sprint_closed`, `template_deleted`, `announcement_deleted`, `criteria_changed`,
+`project_pm_changed`, `announcement_deleted`, `criteria_changed`,
 `criteria_approved`, `review_finalized`, `picture_removed` (someone else's picture, section 19), `rating_deleted` (every removed quick
 rating), `rating_changed` (the CEO changing someone else's; section 21), `session_ended`, `sessions_ended`, `users_imported` (14.1, 14.2). (Task, project and bug histories stay where they are, sections 4, 6, 10.)
 
@@ -2684,7 +2628,7 @@ Laravel's routes for a week after.
 ## 26. Still open with the client
 
 Each assumption is written in its section above. The main ones to confirm: who approves completion (section 4), the
-required notifications (7), file sizes and types (8), what a team is (11, 12, 14), "late project" and velocity (12),
+required notifications (7), file sizes and types (8), what a team is (11, 12, 14), "late project" (12),
 the review criteria and who reviews whom (13), the sign-in lock and backups (14), how long the audit log keeps IP
 addresses and devices (14), GitHub one-way or two-way (15), whether a birth date must be required and whether the CEO gets the birthday
 reminders too (20), who gives and reads quick ratings and the 24-hour window to change one (21).

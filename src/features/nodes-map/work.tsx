@@ -6,10 +6,10 @@ import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
 import type { BoardShow } from "@/shared/lib/board-link";
-import type { MapNode } from "@/shared/ui";
+import { PRIORITY, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "./faces";
 import type { Here } from "./place";
-import { blockedNote, hear, lateNote, openNote } from "./words";
+import { blockedNote, brief, hear, lateNote, openNote } from "./words";
 
 export const projectHref = (id: number) => `/projects/${id}`;
 export const trackHref = (project: number, track: number) => `/projects/${project}?track=${track}`;
@@ -26,14 +26,14 @@ export const findNode = (f: Fmt, press: () => void): MapNode => ({ key: "find", 
  * completed, one for the level's tools, and the "+". A project holds its tracks, a track its tasks, a task its sub-tasks.
  */
 const COMPLETED = {
-  project: { ar: "المشاريع المكتملة", en: "Completed projects", word: W.project },
-  track: { ar: "المحاور المكتملة", en: "Completed tracks", word: W.track },
-  task: { ar: "المهام المكتملة", en: "Completed tasks", word: W.task },
-  step: { ar: "المهام الفرعية المكتملة", en: "Completed sub-tasks", word: W.subtask },
+  project: { ar: "المشاريع المكتملة", en: "Completed projects", word: W.project, drag: ["اسحب مشروعاً وضعه هنا لإنهائه.", "Drag a project here to end it."] },
+  track: { ar: "المحاور المكتملة", en: "Completed tracks", word: W.track, drag: ["اسحب محوراً وضعه هنا لإكماله.", "Drag a track here to complete it."] },
+  task: { ar: "المهام المكتملة", en: "Completed tasks", word: W.task, drag: ["اسحب مهمة وضعها هنا لإكمالها.", "Drag a task here to complete it."] },
+  step: { ar: "المهام الفرعية المكتملة", en: "Completed sub-tasks", word: W.subtask, drag: ["اسحب مهمة فرعية وضعها هنا لإكمالها.", "Drag a sub-task here to complete it."] },
 } as const;
 export const completedNode = (what: keyof typeof COMPLETED, n: number, href: string, f: Fmt): MapNode => {
-  const { ar, en, word } = COMPLETED[what];
-  return { key: "done", label: f.tr(ar, en), href, weight: 0.35, face: String(n), look: "done", keep: true, hint: n ? f.tr(arN(n, word), enN(n, word)) : f.tr("لا شيء بعد", "None yet") };
+  const { ar, en, word, drag } = COMPLETED[what];
+  return { key: "done", label: f.tr(ar, en), href, weight: 0.35, face: String(n), look: "done", keep: true, takes: true, about: f.tr(drag[0], drag[1]), hint: n ? f.tr(arN(n, word), enN(n, word)) : f.tr("لا شيء بعد", "None yet") };
 };
 /** What a level can do beside showing its things, behind one node: `note` names a few of them. */
 export const toolsNode = (label: string, href: string, note: (string | false | undefined)[], f: Fmt): MapNode => ({
@@ -51,7 +51,8 @@ export const wantsDone = (here: Here) => here.query.get("done") === "1";
 const tasksWord = (n: number, f: Fmt) => (n ? f.tr(arN(n, W.task), enN(n, W.task)) : f.tr("لا مهام بعد", "No tasks yet"));
 const doneOf = (done: number, total: number, f: Fmt) => (total ? f.tr(`أُنجز ${done} من ${total}`, `${done} of ${total} done`) : undefined);
 
-export function projectNode(p: ProjectSummary, f: Fmt, today: string): MapNode {
+/** `people`: to name who runs it in its details. */
+export function projectNode(p: ProjectSummary, f: Fmt, today: string, people?: Map<number, User>): MapNode {
   const over = !!p.end && p.state !== "done" && p.end < today;
   const red = p.tasks_late + p.tasks_blocked > 0 || over;
   const ratio = p.tasks_total ? p.tasks_done / p.tasks_total : 0;
@@ -75,7 +76,11 @@ export function projectNode(p: ProjectSummary, f: Fmt, today: string): MapNode {
       { label: f.tr("مكتملة", "Done"), value: `${p.tasks_done}/${p.tasks_total}` },
       { label: f.tr("متأخرة", "Late"), value: String(p.tasks_late), bad: p.tasks_late > 0 },
       { label: f.tr("متوقفة", "Blocked"), value: String(p.tasks_blocked), bad: p.tasks_blocked > 0 },
+      ...(people?.get(p.pm_id) ? [{ label: f.tr("المدير", "Manager"), value: nameOf(people.get(p.pm_id)!, f.lang) }] : []),
+      { label: f.tr("الأعضاء", "Members"), value: String(p.member_ids.length) },
+      ...(p.end ? [{ label: f.tr("الموعد النهائي", "Deadline"), value: f.day(p.end), bad: over }] : []),
     ],
+    about: brief(p.description),
     hint: hear(f, p.code, doneOf(p.tasks_done, p.tasks_total, f), ...[late, blocked, passed].filter((x) => x !== note)),
   };
 }
@@ -83,7 +88,7 @@ export function projectNode(p: ProjectSummary, f: Fmt, today: string): MapNode {
 type P = Pick<Project, "statuses" | "id">;
 
 /** A track with its tasks (`track` null: the tasks in none). */
-export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt, today: string): MapNode {
+export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt, today: string, people?: Map<number, User>): MapNode {
   const s = epicStats(tasks, (t) => isFinished(project, t), today);
   const blocked = keysOfTone(project, "blocked");
   const stopped = tasks.filter((t) => blocked.has(t.status)).length;
@@ -102,7 +107,10 @@ export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt,
       { label: f.tr("متأخرة", "Late"), value: String(s.late), bad: s.late > 0 },
       { label: f.tr("متوقفة", "Blocked"), value: String(stopped), bad: stopped > 0 },
       { label: f.tr("المهام الفرعية", "Sub-tasks"), value: `${s.subDone}/${s.subTotal}` },
+      ...(track?.owner_id && people?.get(track.owner_id) ? [{ label: f.tr("المسؤول", "Lead"), value: nameOf(people.get(track.owner_id)!, f.lang) }] : []),
+      ...(track?.due ? [{ label: f.tr("التسليم", "Due"), value: f.day(track.due), bad: s.open > 0 && track.due < today }] : []),
     ],
+    about: brief(track?.description),
     hint: hear(f, doneOf(s.done, s.total, f), s.late > 0 && stopped > 0 && blockedNote(stopped, f)),
   };
 }
@@ -133,16 +141,23 @@ export function taskNode(project: P, t: Task, people: Map<number, User>, f: Fmt,
     checked: undefined,
     alert: red,
     more: [
+      // Its line under the name may say something more pressing than its state or who does it.
+      ...(state !== note ? [{ label: f.tr("الحالة", "State"), value: state }] : []),
+      ...(who ? [{ label: f.tr("المسؤول", "Person"), value: nameOf(who, f.lang) }] : []),
+      ...(t.helper_ids?.length ? [{ label: f.tr("المشاركون", "Participants"), value: t.helper_ids.map((id) => people.get(id)).filter((u) => !!u).map((u) => nameOf(u, f.lang)).join(f.tr("، ", ", ")) || String(t.helper_ids.length) }] : []),
+      { label: f.tr("الأولوية", "Priority"), value: f.tr(PRIORITY[t.priority].ar, PRIORITY[t.priority].en) },
       ...(t.subtasks_total ? [{ label: f.tr("المهام الفرعية", "Sub-tasks"), value: `${t.subtasks_done}/${t.subtasks_total}` }] : []),
       ...(t.due ? [{ label: f.tr("التسليم", "Due"), value: f.day(t.due), bad: late > 0 }] : []),
+      ...(status?.tone === "blocked" && t.blocked_reason ? [{ label: f.tr("سبب التوقف", "Why it stopped"), value: brief(t.blocked_reason, 80)!, bad: true }] : []),
     ],
+    about: brief(t.description),
     hint: hear(f, t.code, ...[waits, state, who ? nameOf(who, f.lang) : nobody].filter((x) => x !== note), !!t.subtasks_total && f.tr(`المهام الفرعية ${t.subtasks_done} من ${t.subtasks_total}`, `${t.subtasks_done} of ${t.subtasks_total} sub-tasks done`)),
   };
 }
 
 export function stepNode(s: Subtask, done: boolean, people: Map<number, User>, f: Fmt, press?: () => void): MapNode {
   const who = s.assignee_id ? people.get(s.assignee_id) : undefined;
-  return { key: `s${s.id}`, label: s.title, note: who ? nameOf(who, f.lang) : undefined, weight: 0.1, look: done ? "done" : "todo", checked: done, press };
+  return { key: `s${s.id}`, label: s.title, note: who ? nameOf(who, f.lang) : undefined, weight: 0.1, look: done ? "done" : "todo", checked: done, press, more: [{ label: f.tr("الحالة", "State"), value: done ? f.tr("منجزة", "Done") : f.tr("لم تُنجز بعد", "Not done yet") }], about: press && (done ? f.tr("اضغط لإعادة فتحها.", "Press to open it again.") : f.tr("اضغط لتأشيرها منجزة.", "Press to tick it as done.")) };
 }
 
 /** Which tasks a link asks for ("2 late" on a report opens a project's late tasks), as a node of its own; null: no such ask. */
@@ -194,8 +209,9 @@ export function filterOf(here: Here, project: Project, people: Map<number, User>
   return { key: "found", label: parts.map((p) => p.label).filter(Boolean).join(f.lang === "ar" ? "، " : ", "), keep: (t) => parts.every((p) => p.keep(t)) };
 }
 
-export const taskNodes = (project: Project, tasks: Task[], people: Map<number, User>, f: Fmt, today: string) =>
-  urgentFirst(tasks, today, (t) => isFinished(project, t)).map((t) => taskNode(project, t, people, f, today));
+/** `finish`: what happens when an open one is let go on "Completed tasks". */
+export const taskNodes = (project: Project, tasks: Task[], people: Map<number, User>, f: Fmt, today: string, finish?: (t: Task) => MapNode["finish"]) =>
+  urgentFirst(tasks, today, (t) => isFinished(project, t)).map((t) => ({ ...taskNode(project, t, people, f, today), ...(finish && !isFinished(project, t) && { finish: finish(t) }) }));
 
 /** The tasks of a level as they are searched: also by their number, their state and who does them. */
 export const findable = (nodes: MapNode[]) => nodes.filter((n) => !n.keep).map((node) => ({ node, words: [node.hint] }));

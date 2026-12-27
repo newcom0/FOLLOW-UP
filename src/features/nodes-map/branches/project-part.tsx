@@ -17,6 +17,7 @@ import { MapWindow, NearNode, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf } from "../faces";
 import { orFailed, orNothing } from "../failed";
 import { FindDialog } from "../find-dialog";
+import { useFinish } from "../finish-dialog";
 import { useAsked, useLevels, useMap } from "../map-context";
 import { withQuery } from "../place";
 import { bugsNode, mayChangeSeveral, severalNode, toolOf } from "../project-things";
@@ -41,18 +42,17 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
   const bugsOn = useBugsOn(user);
   const live = useSiteLive();
   const load = useLoad(async () => {
-    const [project, users, tasks, sprints, tracks, steps, bugs] = await Promise.all([
+    const [project, users, tasks, tracks, steps, bugs] = await Promise.all([
       projectsApi.project(id),
       authApi.users(),
       tasksApi.tasks(id),
-      projectsApi.sprints(id),
       // A server without tracks or steps yet: the project still opens, with its tasks.
       orNothing(tasksApi.epics(id), null),
       orNothing(tasksApi.projectSubtasks(id), null),
       // No bugs for this person (or switched off): no node. They could not be loaded: the node says so.
       bugsOn ? orFailed(bugsApi.bugs({ project_id: id }), null) : { data: null, failed: false },
     ]);
-    return { project, users, tasks, sprints, tracks: tracks ?? [], hasTracks: tracks !== null, steps: steps ?? [], hasSteps: steps !== null, bugs };
+    return { project, users, tasks, tracks: tracks ?? [], hasTracks: tracks !== null, steps: steps ?? [], hasSteps: steps !== null, bugs };
   }, [id, bugsOn]);
   const data = load.data;
   const people = useMemo(() => new Map((data?.users ?? []).map((u) => [u.id, u])), [data?.users]);
@@ -75,6 +75,7 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
 
   // What is being written (or searched), and beside which node.
   const [writing, setWriting] = useAsked<"task" | "track" | "edit-track" | "find">();
+  const { drop, dialog } = useFinish();
 
   const levels = useMemo<MapLevel[]>(() => {
     const self: MapNode = {
@@ -100,7 +101,11 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
     // A track is completed when every task in it is; the tasks in no track are one more, last.
     const groups = tracks.map((t) => ({ track: t as typeof t | null, inside: tasksOf(t.id, tasks, tracks) }));
     if (loose.length) groups.push({ track: null, inside: loose });
-    const all = groups.map(({ track, inside }) => ({ node: trackNode(project, track, inside, f, today), over: inside.length > 0 && inside.every((t) => isFinished(project, t)) }));
+    const all = groups.map(({ track, inside }) => {
+      const node = trackNode(project, track, inside, f, today, people);
+      const over = inside.length > 0 && inside.every((t) => isFinished(project, t));
+      return { node: over || finished ? node : { ...node, finish: drop({ what: "track", project, name: node.label, tasks: inside }) }, over };
+    });
     const [open, over] = finished ? [all, []] : [all.filter((g) => !g.over), all.filter((g) => g.over)];
     const doneTracks = completedNode("track", over.length, `${projectHref(id)}?done=1`, f);
     const nodes = open.map((g) => g.node);
@@ -132,7 +137,7 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
     if (trackId === null && showDone && !finished) levels.push(underDone);
     if (trackId !== null && (track || trackId === NO_EPIC)) {
       const inside = tasksOf(trackId, tasks, tracks);
-      const self = trackNode(project, track ?? null, inside, f, today);
+      const self = trackNode(project, track ?? null, inside, f, today, people);
       const direct = finished || self.look === "done";
       if (over.some((g) => g.node.key === self.key)) levels.push(underDone);
       const [left, ended] = direct ? [inside, []] : [inside.filter((t) => !isFinished(project, t)), inside.filter((t) => isFinished(project, t))];
@@ -145,7 +150,7 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
       if (mayChangeSeveral(user, project, inside)) things.push({ ...change, weight: 0.4, keep: undefined });
       const tools = toolsNode(tr("أدوات المحور", "Track tools"), `${base}&open=tools`, things.map((n) => n.label), f);
 
-      const own = taskNodes(project, left, people, f, today);
+      const own = taskNodes(project, left, people, f, today, direct ? undefined : (task) => drop({ what: "task", project, task }));
       if (left.length > MANY) own.push(find);
       if (inside.length && !direct) own.push(doneTasks);
       if (things.length) own.push(tools);
@@ -163,7 +168,7 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
 
     if (taskId && !task) levels.push({ node: { key: `k${taskId}`, label: tr("مهمة", "Task"), weight: 0.6 }, nodes: [], state: finding ? "loading" : "ready", empty: tr("هذه المهمة لم تعد في المشروع.", "This task is no longer in the project.") });
     return levels;
-  }, [id, data, summary, load.state, load.reload, lang, tr, f, user, people, today, tool, filter, asked, several, ofTrack, showDone, taskId, task, about, finding, setWriting]);
+  }, [id, data, summary, load.state, load.reload, lang, tr, f, user, people, today, tool, filter, asked, several, ofTrack, showDone, taskId, task, about, finding, setWriting, drop]);
   useLevels(depth, levels);
 
   // What the project has beside its tracks, behind its tools (project-tools.tsx puts them on the map).
@@ -181,19 +186,20 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
   }, [data, filter, tool, people, f, today, here, tr]);
 
   if (!data) return null;
-  const { project, users, sprints, tracks } = data;
+  const { project, users, tracks } = data;
   const track = tracks.find((t) => t.id === (task ? task.epic_id : Number(asked)));
   const close = () => setWriting(null);
   const open = levels[levels.length - 1];
   return (
     <>
       {tool === "bugs" && <ProjectBugs depth={depth + 2} node={bugs} project={project} users={users} tasks={data.tasks} bugs={data.bugs.data} failed={data.bugs.failed} retry={load.reload} />}
-      {(tool || found) && <ProjectTools depth={depth + 1} node={about} tool={tool ?? "found"} more={more} found={found} project={project} users={users} sprints={sprints} tasks={data.tasks} keep={filter?.keep} />}
+      {(tool || found) && <ProjectTools depth={depth + 1} node={about} tool={tool ?? "found"} more={more} found={found} project={project} users={users} tasks={data.tasks} />}
       {several && open.node.key === "several" && (
         <MapWindow title={tr(`غيّر عدة مهام: ${track?.title ?? tr("بلا محور", "No track")}`, `Change several: ${track?.title ?? "No track"}`)} size="page" onClose={() => go(trackHref(id, Number(asked)))}>
           <ProjectTaskList project={project} tasks={tasksOf(Number(asked), data.tasks, tracks)} allTasks={data.tasks} users={users} />
         </MapWindow>
       )}
+      {dialog}
       <NearNode node="find">
         {writing === "find" && (
           <FindDialog
@@ -205,7 +211,7 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
         )}
       </NearNode>
       <NearNode node="new-task">
-        <TaskForm open={writing === "task"} onClose={close} onSaved={close} project={project} members={users} sprints={sprints} epics={data.hasTracks ? tracks : undefined} epicId={track?.id} />
+        <TaskForm open={writing === "task"} onClose={close} onSaved={close} project={project} members={users} epics={data.hasTracks ? tracks : undefined} epicId={track?.id} />
       </NearNode>
       <NearNode node="new-track">{writing === "track" && <EpicForm open onClose={close} onSaved={close} project={project} users={users} count={tracks.length} />}</NearNode>
       <NearNode node="edit-track">

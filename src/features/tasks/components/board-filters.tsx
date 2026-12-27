@@ -12,7 +12,7 @@ const nameOf = (u: User, lang: string) => (lang === "en" && u.name_en ? u.name_e
 
 /**
  * The project's team as faces you can press (like Jira's board): a face shows only that person's tasks, on every view
- * (the board, the sprint, the timeline); pressing it again shows everyone. "Team" opens the members in the settings
+ * (the board, the list, the timeline); pressing it again shows everyone. "Team" opens the members in the settings
  * for whoever manages the project.
  */
 export function TeamFilter({ members, assignee, onChange, settingsHref }: { members: User[]; assignee: number; onChange: (id: number) => void; settingsHref?: string }) {

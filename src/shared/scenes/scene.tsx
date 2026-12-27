@@ -13,6 +13,8 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   iraq: () => import("./iraq").then((m) => m.iraq),
   cyberpunk: () => import("./cyberpunk").then((m) => m.cyberpunk),
 };
+/** How many points the graphics card draws for each pixel. */
+const SHARP: Record<Stage["place"], (dpr: number) => number> = { door: (dpr) => Math.min(dpr, 1.25), map: () => 1, site: () => 0.8 };
 /** Nobody has touched the page for this long: it stands still until someone does. */
 const REST_AFTER = 120_000;
 
@@ -56,7 +58,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
       let pane: Pane | null | undefined;
       /** How many points the card draws for each pixel: fewer on a computer that is slow. */
       let fine = 1;
-      // Behind the signed-in pages thirty pictures a second are enough, on the sign-in page sixty.
+      // Behind pages of words thirty pictures a second are enough, on the sign-in page and the map sixty.
       let step = place === "site" ? 30 : 11;
       // While the page is still starting, everything is slow for a moment: no judging before this time.
       let fair = 0;
@@ -82,7 +84,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
           c.width = Math.round(w * dpr);
           c.height = Math.round(h * dpr);
         }
-        const sized = () => pane?.fit(w, h, (place === "door" ? Math.min(dpr, 1.25) : 0.8) * fine);
+        const sized = () => pane?.fit(w, h, SHARP[place](dpr) * fine);
         const under = (shader: string) => {
           if (pane === undefined) {
             const glass = document.createElement("canvas");
@@ -111,7 +113,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
         if (pane && fine > 0.45 ? pace > 34 : pace > 24 && step < 66) {
           if (pane && fine > 0.45) {
             fine *= 0.75;
-            pane.fit(w, h, (place === "door" ? Math.min(dpr, 1.25) : 0.8) * fine);
+            pane.fit(w, h, SHARP[place](dpr) * fine);
           } else step = step < 30 ? 30 : 66;
           pace = 16;
           fair = now + 500;

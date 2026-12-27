@@ -421,7 +421,7 @@ test("reactions: six quick emoji or any other, one per person, pressing yours ta
   await signInAs(page, /سارة علي/);
   await page.goto("/chat/p-1");
   const messages = page.getByRole("list", { name: "الرسائل" });
-  const msg = messages.getByRole("listitem").filter({ hasText: "صباح الخير. نبدأ اليوم الدورة 4" });
+  const msg = messages.getByRole("listitem").filter({ hasText: "صباح الخير. الأولوية هذا الأسبوع" });
   await msg.getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
   await msg.getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();
   const mine = msg.getByRole("list", { name: "التفاعلات" }).getByRole("button", { name: /^👍 (1|١): أنت$/ });
@@ -550,7 +550,7 @@ test("mute a chat for a while or always: the bell in its header says so, the lis
 });
 
 test("who reacted: the mouse resting on an emoji, or a long press on a phone, shows each person's picture and name", async ({ page, isMobile }) => {
-  const msgOf = () => page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "صباح الخير. نبدأ اليوم الدورة 4" });
+  const msgOf = () => page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "صباح الخير. الأولوية هذا الأسبوع" });
   const reactWith = async () => {
     await msgOf().getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
     await msgOf().getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();

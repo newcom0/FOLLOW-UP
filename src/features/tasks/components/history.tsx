@@ -14,7 +14,6 @@ import {
   Plus,
   Send,
   Signal,
-  Timer,
   Trash2,
   Type,
   Undo2,
@@ -25,7 +24,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar, PRIORITY, PersonName, StatusPill, TONE_CLASS, usePaged } from "@/shared/ui";
-import type { Project, Sprint } from "@/features/projects";
+import type { Project } from "@/features/projects";
 import { boardHref } from "@/shared/lib/board-link";
 import type { Priority, StatusTone, User } from "@/shared/api/types";
 import { cn } from "@/shared/lib/utils";
@@ -55,21 +54,23 @@ const STEP: Record<TaskEventKind, { icon: LucideIcon; ar: string; en: string }> 
     ar: "أُزيلت تبعية",
     en: "Dependency removed",
   },
-  sprint: { icon: Timer, ar: "الدورة", en: "Sprint" },
   phase: { icon: Layers, ar: "المرحلة", en: "Phase" },
   comment: { icon: MessageSquare, ar: "تعليق", en: "Comment" },
   attachment_added: { icon: Paperclip, ar: "ملف مرفق", en: "File attached" },
   attachment_removed: { icon: Trash2, ar: "ملف محذوف", en: "File removed" },
 };
 
+/** Whether this site has words for the line: the server may keep kinds that it doesn't know. */
+export const hasTaskWords = (e: TaskEvent) => e.kind in STEP;
+
 /** The status a step moved the task to, when it did: its colour tints the step's sign. */
 const MOVES = new Set<TaskEventKind>(["status", "unblocked", "rejected"]);
 
 /**
- * What a history line points at, as a link at its end: the person it was given to, the task it waits for, its phase or
- * its sprint. The words stay in taskEventText; this only says where a press goes.
+ * What a history line points at, as a link at its end: the person it was given to, the task it waits for or its
+ * phase. The words stay in taskEventText; this only says where a press goes.
  */
-function eventTarget(e: TaskEvent, project: Pick<Project, "id">, people: Map<number, User>, tasks: Pick<Task, "id" | "code">[], sprints: Pick<Sprint, "id" | "name">[]) {
+function eventTarget(e: TaskEvent, project: Pick<Project, "id">, people: Map<number, User>, tasks: Pick<Task, "id" | "code">[]) {
   switch (e.kind) {
     case "assignee": {
       const u = e.to ? people.get(Number(e.to)) : undefined;
@@ -83,10 +84,6 @@ function eventTarget(e: TaskEvent, project: Pick<Project, "id">, people: Map<num
     }
     case "phase":
       return e.to ? { href: boardHref(project.id, { phase: Number(e.to) }) } : undefined;
-    case "sprint": {
-      const sp = sprints.find((x) => x.name === (e.to ?? e.from));
-      return sp ? { href: boardHref(project.id, { sprint: sp.id }) } : undefined;
-    }
   }
   return undefined;
 }
@@ -150,11 +147,6 @@ export function taskEventText(e: TaskEvent, fmt: Fmt, project: Pick<Project, "st
       return tr(`جعلها تنتظر ${e.to ?? "-"}`, `made it wait for ${e.to ?? "-"}`);
     case "dependency_removed":
       return tr(`لم تعد تنتظر ${e.from ?? "-"}`, `it no longer waits for ${e.from ?? "-"}`);
-    case "sprint":
-      // from / to are the sprints' names; none = the backlog (no sprint).
-      return e.to
-        ? tr(`نقلها إلى الدورة «${e.to}»`, `moved it to the sprint "${e.to}"`)
-        : tr(`أعادها من «${e.from ?? "-"}» إلى قائمة الانتظار`, `moved it from "${e.from ?? "-"}" back to the backlog`);
     case "phase":
       return e.to ? tr(`نقلها إلى مرحلة ${phase(e.to)}`, `moved it to the ${phase(e.to)} phase`) : tr("أخرجها من مرحلتها", "took it out of its phase");
     case "comment":
@@ -181,14 +173,12 @@ export function History({
   project,
   people,
   tasks = [],
-  sprints = [],
 }: {
   events: TaskEvent[];
   project: Project;
   people: Map<number, User>;
-  /** The project's tasks and sprints, so "waits for TSK-…" and a sprint's name open them. */
+  /** The project's tasks, so "waits for TSK-…" opens it. */
   tasks?: Pick<Task, "id" | "code">[];
-  sprints?: Pick<Sprint, "id" | "name">[];
 }) {
   const fmt = useFmt();
   const { tr } = fmt;
@@ -196,7 +186,7 @@ export function History({
   const [all, setAll] = useState(false);
   const [flipped, setFlipped] = useState<Set<number>>(() => new Set());
   const isOpen = (id: number) => all !== flipped.has(id);
-  const list = [...events].sort((a, b) => b.at.localeCompare(a.at));
+  const list = events.filter(hasTaskWords).sort((a, b) => b.at.localeCompare(a.at));
   const toggle = (id: number) =>
     setFlipped((o) => {
       const next = new Set(o);
@@ -227,11 +217,7 @@ export function History({
         {items.map((e, i) => {
           const actor = people.get(e.actor_id);
           const name = actor ? (fmt.lang === "en" && actor.name_en ? actor.name_en : actor.name) : "-";
-          const step = STEP[e.kind] ?? {
-            icon: Pencil,
-            ar: "تغيير",
-            en: "Change",
-          };
+          const step = STEP[e.kind];
           const Icon = step.icon;
           const to = MOVES.has(e.kind) && e.to ? statusOf(project, e.to) : undefined;
           const tone: StatusTone | undefined = to?.tone ?? (e.kind === "approved" ? "done" : e.kind === "blocked" ? "blocked" : undefined);
@@ -278,7 +264,7 @@ export function History({
                   <div id={detailsId} className="flex flex-col gap-1 pb-3 text-sm">
                     <p>
                       <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b>{" "}
-                      <EventLine e={e} text={taskEventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks, sprints)} project={project} />
+                      <EventLine e={e} text={taskEventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks)} project={project} />
                     </p>
                     {e.note && <p className="text-[13px] text-muted">«{e.note}»</p>}
                     <p className="text-xs text-faint">

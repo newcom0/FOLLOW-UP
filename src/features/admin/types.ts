@@ -198,8 +198,6 @@ export type AuditAction =
   | "login_locked"
   | "project_created"
   | "project_pm_changed"
-  | "sprint_closed"
-  | "template_deleted"
   | "announcement_deleted"
   | "criteria_changed"
   | "criteria_approved"
@@ -214,6 +212,9 @@ export type AuditAction =
   | "report_archive_deleted"
   | "report_archive_restored";
 
+/** What an action was done to. */
+export type AuditTarget = "user" | "team" | "settings" | "project" | "announcement" | "criteria" | "review" | "login" | "import" | "report_archive";
+
 /** The part of the platform an action is about (the audit log shows it as a small label and filters by it). */
 export type AuditKind = "account" | "team" | "settings" | "signin" | "project" | "announcement" | "review" | "report";
 
@@ -223,7 +224,7 @@ export interface AuditEntry {
   /** Who did it. None for a failed sign-in (nobody is signed in yet). */
   actor_id?: number;
   action: AuditAction;
-  target: { type: "user" | "team" | "settings" | "project" | "sprint" | "template" | "announcement" | "criteria" | "review" | "login" | "import" | "report_archive"; id?: number; label: string };
+  target: { type: AuditTarget; id?: number; label: string };
   /** What data changed: field, old and new value as text. */
   changes?: { field: string; from?: string; to?: string }[];
   at: string;

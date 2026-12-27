@@ -1,11 +1,11 @@
 "use client";
 
-import { Archive, BarChart3, Download, FolderKanban, Repeat2, Search, Trash2, UsersRound } from "lucide-react";
+import { Archive, BarChart3, Download, FolderKanban, Search, Trash2, UsersRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
 import { useBugsOn } from "@/features/bugs";
 import { projectsApi } from "@/features/projects";
-import { AddReport, ArchivedReportView, archiveTable, canAddArchivedReport, canSeeReports, PeopleReport, ProjectsReport, reportsApi, SprintsReport } from "@/features/reports";
+import { AddReport, ArchivedReportView, archiveTable, canAddArchivedReport, canSeeReports, PeopleReport, ProjectsReport, reportsApi } from "@/features/reports";
 import { canSeeTeam, personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
@@ -18,24 +18,23 @@ import { MY_TASKS } from "../my-tasks";
 import { Missing } from "../missing";
 import { NotMine } from "../not-mine";
 import { withQuery } from "../place";
-import { archivedNode, deletedNode, newestFirst, REPORTS, reportTab, sprintProjectNode, sprintProjects, teamNodes, yearOf, years, YEARS_FROM } from "../reports";
+import { archivedNode, deletedNode, newestFirst, REPORTS, reportTab, teamNodes, yearOf, years, YEARS_FROM } from "../reports";
 import { howMany, notLoaded } from "../words";
 
-type Tab = "projects" | "people" | "sprints" | "archive";
+type Tab = "projects" | "people" | "archive";
 
 /** The reports: each is a node, and its window shows it. For management; an employee has their own tasks. */
 export function ReportsBranch({ node }: BranchProps) {
   const { here } = useMap();
   const { tr } = useFmt();
   const user = useUser();
-  const tab = (["projects", "people", "sprints", "archive"] as const).find((t) => t === here.query.get("tab"));
+  const tab = (["projects", "people", "archive"] as const).find((t) => t === here.query.get("tab"));
   const named = useMemo<MapNode>(() => ({ ...node, label: node.label || tr("التقارير", "Reports"), face: node.face ?? <BarChart3 />, href: REPORTS }), [node, tr]);
   const tasks = useMemo<MapNode>(() => ({ key: "my-tasks", label: tr("مهامي", "My tasks"), href: MY_TASKS, weight: 0.5, face: <PageIcon k="my-tasks" /> }), [tr]);
   const parts = useMemo<Record<Tab, MapNode>>(
     () => ({
       projects: { key: "projects", label: tr("تقرير المشاريع", "Projects"), href: reportTab("projects"), note: tr("الإنجاز والخطة", "Done and planned"), weight: 0.9, face: <FolderKanban /> },
       people: { key: "people", label: tr("تقرير الموظفين", "People"), href: reportTab("people"), note: tr("كل شخص وفريق", "Each person and team"), weight: 0.75, face: <UsersRound /> },
-      sprints: { key: "sprints", label: tr("تقرير الدورات", "Sprints"), href: reportTab("sprints"), note: tr("سرعة العمل", "How fast the work is"), weight: 0.6, face: <Repeat2 /> },
       archive: { key: "archive", label: tr("أرشيف التقارير", "Reports archive"), href: reportTab("archive"), note: tr("ملفات محفوظة", "Saved files"), weight: 0.6, face: <Archive /> },
     }),
     [tr],
@@ -67,7 +66,7 @@ function Hub({ node, parts }: BranchProps & { parts: Record<Tab, MapNode> }) {
   return null;
 }
 
-/** The three reports counted now, from the projects this person sees. People go by their team too, sprints by project. */
+/** The two reports counted now, from the projects this person sees. People go by their team too. */
 function Counted({ tab, node }: BranchProps & { tab: Exclude<Tab, "archive"> }) {
   const { here, go } = useMap();
   const f = useFmt();
@@ -80,38 +79,30 @@ function Counted({ tab, node }: BranchProps & { tab: Exclude<Tab, "archive"> }) 
   const data = load.data;
   const [shut, setShut] = useState(false);
   const team = tab === "people" ? (here.query.get("team") ?? undefined) : undefined;
-  const withSprints = useMemo(() => (tab === "sprints" && data ? sprintProjects(data.overview) : []), [tab, data]);
-  const asked = Number(here.query.get("project")) || null;
-  // One project with sprints is the report itself: there is nothing to choose.
-  const project = withSprints.length === 1 ? withSprints[0] : withSprints.find((p) => p.id === asked);
-  const deeper = team ?? (tab === "sprints" && withSprints.length > 1 && project ? String(project.id) : undefined);
 
   const levels = useMemo<MapLevel[]>(() => {
     const show = () => setShut(false);
     const state = load.state.status;
-    const o = data?.overview;
-    const nodes = !o ? [] : tab === "people" ? teamNodes(o, f) : tab === "sprints" && withSprints.length > 1 ? withSprints.map((p) => sprintProjectNode(p, o, f)) : [];
-    const path: MapLevel[] = [{ node, nodes, state, retry: load.reload, again: tab === "sprints" && withSprints.length > 1 ? undefined : show, empty: tab === "sprints" && !withSprints.length ? tr("لا يعمل أي من مشاريعك بالدورات بعد.", "None of your projects works in sprints yet.") : tr("اضغط الدائرة لترى التقرير.", "Press the circle to see the report.") }];
-    if (deeper) {
-      const about = Number(deeper) || 0;
-      const inside: MapNode[] = tab === "people" && about && canSeeTeam(user, { id: about }) ? [{ key: "about-team", label: tr("عن الفريق", "The team"), href: `/teams/${about}`, note: tr("الأعضاء والتقييمات", "People and ratings"), weight: 0.35, face: <UsersRound /> }] : [];
-      const key = tab === "people" ? `team${deeper}` : `sprints${deeper}`;
-      path.push({ node: nodes.find((n) => n.key === key) ?? { key, label: tr("فريق", "Team"), weight: 0.5, face: <UsersRound />, href: reportTab("people", `&team=${deeper}`) }, nodes: inside, state, retry: load.reload, again: show });
+    const nodes = data && tab === "people" ? teamNodes(data.overview, f) : [];
+    const path: MapLevel[] = [{ node, nodes, state, retry: load.reload, again: show, empty: tr("اضغط الدائرة لترى التقرير.", "Press the circle to see the report.") }];
+    if (team) {
+      const about = Number(team) || 0;
+      const inside: MapNode[] = about && canSeeTeam(user, { id: about }) ? [{ key: "about-team", label: tr("عن الفريق", "The team"), href: `/teams/${about}`, note: tr("الأعضاء والتقييمات", "People and ratings"), weight: 0.35, face: <UsersRound /> }] : [];
+      const key = `team${team}`;
+      path.push({ node: nodes.find((n) => n.key === key) ?? { key, label: tr("فريق", "Team"), weight: 0.5, face: <UsersRound />, href: reportTab("people", `&team=${team}`) }, nodes: inside, state, retry: load.reload, again: show });
     }
     return path;
-  }, [node, tab, data, withSprints, deeper, user, load.state.status, load.reload, f, tr]);
+  }, [node, tab, data, team, user, load.state.status, load.reload, f, tr]);
   useLevels(2, levels);
 
   if (!data || shut) return null;
-  const close = deeper ? () => go(reportTab(tab)) : levels[0].nodes.length ? () => setShut(true) : () => go(REPORTS);
+  const close = team ? () => go(reportTab(tab)) : levels[0].nodes.length ? () => setShut(true) : () => go(REPORTS);
   const { overview, people } = data;
-  const title = deeper ? levels[levels.length - 1].node.label : node.label;
-  if (tab === "sprints" && !project) return null;
+  const title = team ? levels[levels.length - 1].node.label : node.label;
   return (
-    <MapWindow key={deeper ?? tab} title={title} onClose={close}>
+    <MapWindow key={team ?? tab} title={title} onClose={close}>
       {tab === "projects" && <ProjectsReport overview={overview} />}
       {tab === "people" && <PeopleReport overview={overview} people={people} team={team} hrefOf={(u) => personHref(user, u, data.projects)} />}
-      {tab === "sprints" && project && <SprintsReport overview={overview} project={project} />}
     </MapWindow>
   );
 }

@@ -56,3 +56,15 @@ html[data-look="babylon"] .nb-group::before {
     radial-gradient(circle at 50% 50%, #2c5fb3 2.4px, #f4d794 2.6px 3.5px, #7a541b 3.7px 4.2px, transparent 4.5px) 0 0 / 100% 22px,
     linear-gradient(90deg, transparent 1px, #d3a24a 1px 2.3px, #06122b 2.3px 6.7px, #d3a24a 6.7px 8px, transparent 8px);
 }
+
+/* The parts of the menu: a tile of glazed brick in a gold frame. */
+html[data-look="babylon"] :is(.nb-label, .nb-tag) {
+  --tag: #17386f;
+  --tag-ink: #f8e3b0;
+  --tag-edge: #d3a24a;
+}
+html[data-look="babylon"] .nb-tag {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: linear-gradient(#1d4688, #143265) padding-box, linear-gradient(135deg, #8a5f1f, #f3d692 22%, #a87a2b 45%, #f0d08a 72%, #8a5f1f) border-box;
+}

@@ -36,7 +36,7 @@ html[data-design] {
 /* What is made of these: on the page, and again in each window of a world (shared/lib/look.ts), which is another paper
    than the scene behind it (its own --bg, --card, --text and --accent are in app/world-*.css). */
 html[data-design],
-html[data-world] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
+html[data-world] :is(.nd-win, .nd-det, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
   --pop: var(--card);
   --card-2: color-mix(in srgb, var(--bg) 50%, var(--card));
   --muted: color-mix(in srgb, var(--text) 74%, var(--bg));
@@ -399,6 +399,9 @@ html[data-look="aurora"] {
   max-inline-size: 100%;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  /* Room for the dots under its last letters, which hiding what is too long would cut off. */
+  margin-block-end: -0.3em;
+  padding-block-end: 0.3em;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.32;
@@ -407,37 +410,13 @@ html[data-look="aurora"] {
 .nd-note {
   overflow: hidden;
   max-inline-size: 100%;
+  margin-block-end: -0.2em;
+  padding-block-end: 0.2em;
   font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* Its numbers, once the mouse is on it. */
-.nd-more {
-  display: none;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.1rem 0.7rem;
-  font-size: 11.5px;
-  color: var(--muted);
-}
-/* Over its circle the numbers go under it: the name stays where it is, and the highest one is not pushed off the map. */
-.nd-node[data-up="true"] > .nd-circle .nd-more {
-  --g: inherit;
-  position: absolute;
-  inset-inline: 0;
-  top: calc(100% + var(--r, 28px) * 2 * (1 + var(--g)) + 8px);
-  padding: 0.2rem 0.3rem;
-  border-radius: 0.8rem;
-  background: var(--bg);
-}
-.nd-more b {
-  font-size: 13px;
-  color: var(--text);
-}
-.nd-more [data-bad] b {
-  color: var(--danger);
 }
 .nd-node[data-role="leaf"][data-big] > .nd-circle .nd-words {
   z-index: 1;
@@ -445,11 +424,148 @@ html[data-look="aurora"] {
   border-radius: 0.9rem;
   background: var(--bg);
 }
-@media (hover: hover) {
-  .nd-node[data-big] > .nd-circle .nd-more {
-    display: flex;
+/* The small circles beside one (who works on a project): each with its name next to it, on the side away from the middle. */
+.nd-node[data-kid] > .nd-circle .nd-words {
+  top: 50%;
+  width: 126px;
+  /* The side is one of the map, not of the language. */
+  direction: ltr;
+}
+.nd-node[data-kid="right"] > .nd-circle .nd-words {
+  left: calc(var(--r, 16px) * 2 + 8px);
+  align-items: flex-start;
+  text-align: left;
+  transform: translate(calc(var(--r, 16px) * (var(--g) - 1)), -50%);
+}
+.nd-node[data-kid="left"] > .nd-circle .nd-words {
+  right: calc(var(--r, 16px) * 2 + 8px);
+  left: auto;
+  align-items: flex-end;
+  text-align: right;
+  transform: translate(calc(var(--r, 16px) * (1 - var(--g))), -50%);
+}
+/* A phone has no room for the names: they are said, and one press away. */
+.nd-node[data-kid="round"] > .nd-circle .nd-words {
+  display: none;
+}
+.nd-node[data-kid] > .nd-circle .nd-name {
+  display: block;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-node[data-kid] > .nd-circle .nd-note {
+  display: none;
+}
+.nd-node[data-kid] > .nd-circle .nd-disc::before {
+  inset: -4px;
+}
+.nd-node[data-kid] > .nd-circle .nd-face {
+  font-size: 11.5px;
+}
+.nd-node[data-kid] .nd-person {
+  font-size: 12.5px;
+}
+
+/* Something that can be completed is in the hand: its place shows where, and opens when it is near. */
+.nd-map[data-carry] .nd-node[data-takes] > .nd-circle .nd-disc {
+  color: var(--text);
+  outline: 2.5px dashed var(--text);
+  outline-offset: 5px;
+}
+.nd-map[data-carry] .nd-node[data-takes][data-over] > .nd-circle .nd-disc {
+  outline-style: solid;
+}
+.nd-map[data-carry] .nd-circle {
+  cursor: grabbing;
+}
+
+/* What a circle is about, beside it with the mouse on it (details.tsx). The mouse goes through it. */
+.nd-det {
+  --muted: color-mix(in srgb, var(--text) 72%, var(--card));
+  position: absolute;
+  z-index: 9;
+  display: grid;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 11rem;
+  max-inline-size: min(19rem, calc(100% - 16px));
+  gap: 0.15rem;
+  padding: 0.8rem 1.05rem 0.9rem;
+  border: 2px solid var(--text);
+  border-radius: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--card);
+  pointer-events: none;
+  opacity: 0;
+}
+.nd-det[data-placed] {
+  opacity: 1;
+  animation: nd-det-in 0.16s ease-out backwards;
+}
+@keyframes nd-det-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
+.nd-det-name {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.nd-det-note {
+  color: var(--muted);
+}
+.nd-det-about {
+  margin-block-start: 0.25rem;
+}
+.nd-det dl {
+  display: grid;
+  margin-block-start: 0.45rem;
+}
+.nd-det dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.4rem;
+  padding-block: 0.22rem;
+  border-block-start: 1px solid var(--line);
+}
+.nd-det dt {
+  flex: none;
+  color: var(--muted);
+}
+.nd-det dd {
+  min-inline-size: 0;
+  font-weight: 600;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.nd-det [data-bad] dd {
+  color: var(--danger);
+}
+.nd-det ul {
+  display: grid;
+  gap: 0.4rem;
+  margin-block-start: 0.45rem;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--line);
+}
+.nd-det li > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.nd-det small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* The one you came from: its name under its dots. A dot says its name with the mouse on it. */
 .nd-node[data-role="past"] > .nd-circle .nd-words {
   top: calc(var(--r, 28px) * 2 + var(--under, 34px));
@@ -1313,7 +1429,8 @@ html[data-design] .start-row > * > span:not(:first-child) {
   .nd-wait {
     opacity: 1;
   }
-  .nd-win {
+  .nd-win,
+  .nd-det[data-placed] {
     animation: none;
   }
   .nd-home,

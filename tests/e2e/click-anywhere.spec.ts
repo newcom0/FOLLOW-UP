@@ -45,21 +45,11 @@ test("on the board, the counts, the late tile and the team's faces each show the
   await expect(page.getByRole("button", { name: "مهام سارة علي" })).toHaveAttribute("aria-pressed", "false");
 });
 
-test("a task's phase, sprint and history open the board right there", async ({ page }) => {
+test("a task's phase opens the board right there", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1?view=all");
   await page.getByRole("tabpanel").getByRole("link", { name: /TSK-097/ }).click();
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
-  const task = page.url();
-
-  // The history: "moved it to the sprint «الدورة 4»" opens that sprint.
-  await page.getByRole("tab", { name: "السجل" }).click();
-  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
-  await page.getByRole("link", { name: "«الدورة 4»" }).click();
-  await expect(page).toHaveURL(/\/projects\/1\?view=sprint&sprint=1$/);
-  await expect(page.getByLabel("اختر الدورة")).toHaveValue("1");
-
-  await page.goto(task);
   await page.getByRole("link", { name: "التطوير", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/1\?view=all&phase=2$/);
   await expect(page.getByLabel("عرض مرحلة")).toHaveValue("2");

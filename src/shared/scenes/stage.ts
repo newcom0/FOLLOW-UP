@@ -16,8 +16,12 @@ export interface Box extends Point {
 export interface Stage {
   w: number;
   h: number;
-  /** door: the sign-in page, where the scene is the picture. site: behind the signed-in pages, where it is quieter. */
-  place: "door" | "site";
+  /**
+   * door: the sign-in page, where the scene is the picture. map: behind the circles of the Nodes design, as rich as on
+   * the door (Yasser, 27 December 2026: "make the site interactive like the sign-in page"). site: behind pages of words,
+   * where it is quieter.
+   */
+  place: "door" | "map" | "site";
   /** A phone. */
   small: boolean;
   /** Arabic: the reading side is the right. */
@@ -77,4 +81,44 @@ export function shape(g: CanvasRenderingContext2D, points: readonly (readonly [n
   points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
   g.fill();
+}
+
+interface Spark extends Point {
+  vx: number;
+  vy: number;
+  r: number;
+  age: number;
+  color: string;
+}
+/** What flies up where the person presses, and falls: snow, embers, bits of neon. `fall`: how heavy they are; `life` in seconds. */
+export function sparks(draw: (g: CanvasRenderingContext2D, s: Spark, left: number) => void, { fall, life, most = 260 }: { fall: number; life: number; most?: number }) {
+  const all: Spark[] = [];
+  return {
+    add: (s: Omit<Spark, "age">) => {
+      if (all.length < most) all.push({ ...s, age: 0 });
+    },
+    /** A handful of them, to every side. */
+    burst(at: Point, n: number, speed: number, color: (i: number) => string) {
+      for (let i = 0; i < n; i++) {
+        const a = rnd(i, at.x) * TURN, v = speed * (0.25 + rnd(i, at.y));
+        this.add({ x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.4, r: 1.2 + rnd(i, 6) * 2.6, color: color(i) });
+      }
+    },
+    front(g: CanvasRenderingContext2D, dt: number, h: number, come: number) {
+      for (let i = all.length - 1; i >= 0; i--) {
+        const p = all[i];
+        p.age += dt;
+        p.vy += fall * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.age > life || p.y > h) all.splice(i, 1);
+        else {
+          const left = Math.min(1, (life - p.age) / 0.6);
+          g.globalAlpha = come * left;
+          draw(g, p, left);
+        }
+      }
+      g.globalAlpha = 1;
+    },
+  };
 }

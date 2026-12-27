@@ -1,6 +1,6 @@
 import { bugEventText } from "@/features/bugs";
-import { projectEventText } from "@/features/projects";
-import { taskEventText } from "@/features/tasks";
+import { hasProjectWords, projectEventText } from "@/features/projects";
+import { hasTaskWords, taskEventText } from "@/features/tasks";
 import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
@@ -13,6 +13,9 @@ export const nameIn = (x: { name: string; name_en?: string }, f: Pick<Fmt, "lang
 const ARABIC = /[\u0600-\u06ff]/;
 /** What someone does: their title, or the name of their job when the title is only in Arabic on the English site. */
 export const jobIn = (u: User, role: string, f: Pick<Fmt, "lang">) => (u.title && !(f.lang === "en" && ARABIC.test(u.title)) ? u.title : role);
+
+/** Whether the site has words for it: the histories may keep kinds of lines that it doesn't know. */
+export const hasWords = (h: Happening) => (h.on === "task" ? hasTaskWords(h.event) : h.on === "project" ? hasProjectWords(h.event) : true);
 
 /** What was done, in the words of the history it comes from: "moved it from … to …". */
 export function saidOf(h: Happening, projects: Map<number, OverviewProject>, people: Map<number, User>, f: Fmt): string {

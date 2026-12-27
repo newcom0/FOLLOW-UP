@@ -14,6 +14,8 @@ interface Bat {
   vy: number;
   size: number;
   beat: number;
+  /** One that a press let out: seconds until it is gone. */
+  left?: number;
 }
 
 /** A bat from the front, wings at `flap` (-1 down, 1 up). */
@@ -91,6 +93,8 @@ function face(g: CanvasRenderingContext2D, x: number, y: number, r: number, k: n
 export function halloween(stage: Stage): Painter {
   const { w, h, small, mirror } = stage;
   const door = stage.place === "door";
+  /** The whole picture: on the sign-in page, and behind the circles of the map. */
+  const full = stage.place !== "site";
   const unit = between(h / 945, 0.62, 1.25);
   /** The moon and the house: on the reading side; on a phone on the other one, beside the names. */
   const side = mirror === !small ? 1 : -1;
@@ -98,7 +102,7 @@ export function halloween(stage: Stage): Painter {
   const moon = { x: w * (0.5 + side * (small ? 0.24 : 0.315)), y: small ? 122 : h * 0.3, r: small ? 34 : 150 * unit };
   /** The nearest ground, under the names. */
   const ground = () => (door && middle && !small ? between((middle.y + middle.h + 16 * unit) / h, 0.78, 0.94) : 0.9) * h;
-  const land = (x: number, level: number) => ground() - [96, 46, 0][level] * unit * (door ? 1 : 0.7) - Math.sin(x * 0.0034 + level * 2.4) * 26 * unit * (level < 2 ? 1 : 0.3) - Math.sin(x * 0.011 + level) * 6 * unit;
+  const land = (x: number, level: number) => ground() - [96, 46, 0][level] * unit * (full ? 1 : 0.7) - Math.sin(x * 0.0034 + level * 2.4) * 26 * unit * (level < 2 ? 1 : 0.3) - Math.sin(x * 0.011 + level) * 6 * unit;
   const hill = (g: CanvasRenderingContext2D, level: number, from: string, to: string) => {
     const top = ground() - 160 * unit;
     const color = g.createLinearGradient(0, top, 0, h);
@@ -152,16 +156,16 @@ export function halloween(stage: Stage): Painter {
     const y = h - 14 * unit;
     if (small) return [{ x: mirror ? 104 : w - 104, y, r: 27 }, { x: mirror ? 150 : w - 150, y: y + 4, r: 16 }];
     const base = [{ u: 0.075, r: 74, d: 0 }, { u: 0.148, r: 46, d: 6 }, { u: 0.024, r: 40, d: 8 }, { u: 0.915, r: 58, d: 2 }, { u: 0.963, r: 38, d: 9 }];
-    return (door ? base : base.slice(0, 3)).map((p) => ({ x: (mirror ? p.u : 1 - p.u) * w, y: y + p.d * unit, r: p.r * unit * (door ? 1 : 0.62) }));
+    return (full ? base : base.slice(0, 3)).map((p) => ({ x: (mirror ? p.u : 1 - p.u) * w, y: y + p.d * unit, r: p.r * unit * (full ? 1 : 0.62) }));
   };
 
   /* ── The bats: they keep together, keep apart, and circle the moon ── */
-  const bats: Bat[] = Array.from({ length: door ? (small ? 9 : 26) : small ? 5 : 13 }, (_, i) => ({ x: moon.x + (rnd(i, 1) - 0.5) * 700, y: moon.y + (rnd(i, 2) - 0.5) * 300, vx: (rnd(i, 3) - 0.5) * 200, vy: (rnd(i, 4) - 0.5) * 80, size: (0.6 + rnd(i, 5) ** 2 * 1.1) * unit * (small ? 0.8 : 1.15), beat: rnd(i, 6) * TURN }));
+  const bats: Bat[] = Array.from({ length: full ? (small ? 9 : 26) : small ? 5 : 13 }, (_, i) => ({ x: moon.x + (rnd(i, 1) - 0.5) * 700, y: moon.y + (rnd(i, 2) - 0.5) * 300, vx: (rnd(i, 3) - 0.5) * 200, vy: (rnd(i, 4) - 0.5) * 80, size: (0.6 + rnd(i, 5) ** 2 * 1.1) * unit * (small ? 0.8 : 1.15), beat: rnd(i, 6) * TURN }));
   /** Where a press frightened the bats, and how much of it is left. */
   const fear = { x: 0, y: 0, power: 0 };
   /** The hand on: the cloud, the house, the spider, each pumpkin. It comes and goes softly. */
   const on = { cloud: 0, house: 0 }, hot = [0, 0, 0, 0, 0];
-  const spider = { x: w * (0.5 - side * (small ? 0.42 : 0.215)), y: 0, away: 0 };
+  const spider = { x: w * (0.5 - side * (small ? 0.42 : door ? 0.215 : 0.36)), y: 0, away: 0 };
 
   return {
     back(g) {
@@ -188,18 +192,18 @@ export function halloween(stage: Stage): Painter {
       g.lineTo(house.x + 96 * s, top + 2);
       g.bezierCurveTo(house.x + wide * 0.44, top, house.x + wide * 0.55, h, house.x + wide, h);
       g.fill();
-      if (!small || door) {
+      if (!small || full) {
         drawHouse(g);
         bareTree(g, house.x - 124 * s, top + 8 * s, 190 * s, 7, "#0c0611", 0.12);
       }
       hill(g, 1, "#170b19", "#0f0712");
       if (small) {
         hill(g, 2, "#0b0610", BLACK);
-        if (door) for (const p of lamps()) pumpkin(g, p.x, p.y, p.r, -1);
+        if (full) for (const p of lamps()) pumpkin(g, p.x, p.y, p.r, -1);
         return;
       }
-      bareTree(g, w * (0.5 - side * 0.44), ground() + 20 * unit, (door ? 560 : 330) * unit, 21, BLACK, side * 0.1);
-      if (door) bareTree(g, w * (0.5 + side * 0.485), ground() + 26 * unit, 380 * unit, 33, BLACK, -side * 0.12);
+      bareTree(g, w * (0.5 - side * 0.44), ground() + 20 * unit, (full ? 560 : 330) * unit, 21, BLACK, side * 0.1);
+      if (full) bareTree(g, w * (0.5 + side * 0.485), ground() + 26 * unit, 380 * unit, 33, BLACK, -side * 0.12);
       hill(g, 2, "#0c0711", BLACK);
       // Crooked stones and an iron fence.
       for (const o of stones) {
@@ -226,7 +230,7 @@ export function halloween(stage: Stage): Painter {
         g.stroke();
         g.restore();
       }
-      if (door) for (const p of lamps()) pumpkin(g, p.x, p.y, p.r, p.x < moon.x ? 1 : -1);
+      if (full) for (const p of lamps()) pumpkin(g, p.x, p.y, p.r, p.x < moon.x ? 1 : -1);
     },
     measure() {
       if (door) middle = stage.find('[data-dry="middle"]')[0] ?? null;
@@ -304,14 +308,16 @@ export function halloween(stage: Stage): Painter {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         b.beat += dt * (9 + pace * 0.03);
+        if (b.left !== undefined) b.left -= dt;
         const over = middle && b.x > middle.x + 60 && b.x < middle.x + middle.w - 60 && b.y > middle.y && b.y < middle.y + middle.h;
         g.globalAlpha = come * (over ? 0.28 : 1);
         g.fillStyle = BLACK;
-        bat(g, b.x, b.y, b.size, Math.sin(b.beat), between(b.vx / 900, -0.4, 0.4));
+        bat(g, b.x, b.y, b.size * between(b.left ?? 1, 0, 1), Math.sin(b.beat), between(b.vx / 900, -0.4, 0.4));
       }
       g.globalAlpha = come;
+      for (let i = bats.length - 1; i >= 0; i--) if ((bats[i].left ?? 1) <= 0) bats.splice(i, 1);
 
-      if (door) {
+      if (full) {
         // The candles inside the pumpkins, and their light on the ground. The one under the hand flares up.
         lamps().forEach((p, i) => {
           hot[i] += (touch(hand, p.x, p.y - p.r * 0.5, p.r * 1.25) - hot[i]) * Math.min(1, dt * 7);
@@ -368,7 +374,10 @@ export function halloween(stage: Stage): Painter {
       g.globalAlpha = 1;
     },
     press(at) {
-      if (at) Object.assign(fear, { ...at, power: 1.6 });
+      if (!at) return;
+      Object.assign(fear, { ...at, power: 1.6 });
+      // Three of them fly out from there, and are gone after a while.
+      if (bats.length < 44) for (let i = 0; i < 3; i++) bats.push({ x: at.x, y: at.y, vx: (i - 1) * 260, vy: -260 - i * 40, size: (0.7 + rnd(i, at.x) * 0.5) * unit, beat: i * 2, left: 3.4 + i * 0.5 });
     },
     less() {
       bats.length = Math.ceil(bats.length / 2);

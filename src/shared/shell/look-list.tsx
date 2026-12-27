@@ -3,7 +3,7 @@ import { useId } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
-import { MusicControl, pickedTheme } from "@/shared/music";
+import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
@@ -66,6 +66,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
         </label>
       )}
       <MusicControl />
+      <PressControl />
     </div>
   );
 }

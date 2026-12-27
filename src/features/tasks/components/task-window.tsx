@@ -17,7 +17,7 @@ type Tab = "details" | "steps" | "comments" | "files" | "log";
  * sub-tasks, its comments, its files and its log each in a tab, and what can be done with it at the foot.
  * `toComments`: opens at the comments; another number goes there again.
  */
-export function TaskWindow({ task, project, user, users, people, subtasks, epics, sprints, comments, history, late, reload, parts, toComments }: TaskParts) {
+export function TaskWindow({ task, project, user, users, people, subtasks, epics, comments, history, late, reload, parts, toComments }: TaskParts) {
   const { tr, num, due } = useFmt();
   const [tab, setTab] = useState<Tab>(toComments ? "comments" : "details");
   const [gone, setGone] = useState(toComments);
@@ -30,7 +30,7 @@ export function TaskWindow({ task, project, user, users, people, subtasks, epics
     // Asked for the comments (and not only looking): the box to write one is in sight.
     if (toComments) all.current?.querySelector("#comment-form")?.scrollIntoView({ block: "nearest" });
   }, [toComments]);
-  const facts = useTaskFacts({ task, project, people, sprints, epics, late: late > 0, onLog: () => setTab("log") });
+  const facts = useTaskFacts({ task, project, people, epics, late: late > 0, onLog: () => setTab("log") });
   const status = statusOf(project, task.status);
   const id = `task-${task.id}`;
   const write = () => {

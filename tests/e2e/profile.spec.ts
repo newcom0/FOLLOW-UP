@@ -77,6 +77,10 @@ test("the account menu: keyboard, Escape gives the focus back, and it fits the s
   // From the keyboard, the first item (the picture) takes the focus; the arrows move on.
   await expect(menu.getByRole("menuitem", { name: "غيّر صورتك الشخصية" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: /^حالتي/ })).toBeFocused();
+  // On to the themes: a phone has "My projects today" between them, a computer has it in its top bar.
+  if (page.viewportSize()!.width < 768) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: /^المظهر/ })).toBeFocused();
   await page.keyboard.press("End");
   await expect(menu.getByRole("menuitem", { name: "تسجيل الخروج" })).toBeFocused();
@@ -114,7 +118,7 @@ test("a picture one person sets is what everyone else sees: the dashboard, the b
   await expect(staff.getByRole("listitem").filter({ hasText: "سارة علي" }).locator("img")).toHaveAttribute("src", /^data:image\//);
   // Her card on the project's board, and her name on the task.
   await page.goto("/projects/1");
-  await page.getByRole("tab", { name: "كل المهام" }).click();
+  await page.getByRole("tab", { name: "لوحة المهام" }).click();
   const card = page.getByRole("link", { name: /TSK-118/ }).first();
   await expect(card.locator("img")).toHaveAttribute("src", /^data:image\//);
   await page.goto("/tasks/1");

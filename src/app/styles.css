@@ -665,22 +665,6 @@ form.file-drop[data-dropping] {
   background: var(--card);
 }
 
-/* A page comes in: once, quick, and only when you move to another part of the site. */
-.page-in {
-  animation: page-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-}
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .page-in {
-    animation: none;
-  }
-}
-
 /* ── A page's own parts (shared/ui/page-head.tsx) ─────────────────────────────────────────────────────────────────
    One width and one header for every page, so the title, the buttons and the filters never move between pages. */
 .page-col {

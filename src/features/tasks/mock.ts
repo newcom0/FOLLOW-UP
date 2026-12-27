@@ -69,11 +69,6 @@ function checkFields(project: Project, f: Partial<TaskPatch> & { title?: string 
     }
   }
   if (f.due && f.start && f.due < f.start) invalid("due", "موعد التسليم قبل تاريخ البدء.", "The due date is before the start date.");
-  if (f.sprint_id !== undefined && f.sprint_id !== null) {
-    const sprint = data().sprints.find((s) => s.id === f.sprint_id && s.project_id === project.id);
-    if (!sprint) invalid("sprint_id", "الدورة ليست من هذا المشروع.", "The sprint is not in this project.");
-    if (sprint?.closed_at) invalid("sprint_id", "انتهت هذه الدورة: اختر دورة مفتوحة.", "This sprint has ended: choose an open one.");
-  }
   if (f.phase_id !== undefined && f.phase_id !== null && !project.phases.some((ph) => ph.id === f.phase_id)) {
     invalid("phase_id", "المرحلة ليست من هذا المشروع.", "The phase is not in this project.");
   }
@@ -145,7 +140,6 @@ export const tasksMock: TasksApi = {
       priority: fields.priority,
       due: fields.due || undefined,
       start,
-      sprint_id: project.uses_sprints ? fields.sprint_id : undefined,
       phase_id: fields.phase_id || undefined,
       ...(fields.epic_id ? { epic_id: fields.epic_id } : {}),
       status,
@@ -226,14 +220,6 @@ export const tasksMock: TasksApi = {
       log({ task_id: id, actor_id: user.id, kind: "helpers", from: helpersBefore.join(",") || undefined, to: helpersAfter.join(",") || undefined });
       task.helper_ids = helpersAfter.length ? helpersAfter : undefined;
       notify(helpersAfter.filter((h) => !helpersBefore.includes(h)), "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
-    }
-    if (p.sprint_id !== undefined && project.uses_sprints && (p.sprint_id ?? undefined) !== task.sprint_id) {
-      // In or out of a sprint (the Scrum board's backlog), with a line in the history: the sprints' names.
-      const name = (sid?: number) => data().sprints.find((s) => s.id === sid)?.name;
-      const sprintOfTask = data().sprints.find((s) => s.id === task.sprint_id);
-      if (sprintOfTask?.closed_at) invalid("sprint_id", "المهمة في دورة منتهية ولا تُنقل منها.", "The task is in an ended sprint and stays there.");
-      log({ task_id: id, actor_id: user.id, kind: "sprint", from: name(task.sprint_id), to: name(p.sprint_id ?? undefined) });
-      task.sprint_id = p.sprint_id ?? undefined;
     }
     // Into another track, or out of every track (no history line: the track is a way to group, like the board's columns).
     if (p.epic_id !== undefined) {

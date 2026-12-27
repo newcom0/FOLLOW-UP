@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/utils";
 import { Avatar } from "@/shared/ui";
 
 /**
- * A task's participants as small overlapping faces next to the main person (on cards, the timeline and the backlog),
+ * A task's participants as small overlapping faces next to the main person (on cards, lists and the timeline),
  * up to `max`, then "+N". One label names them all, for screen readers and on hover.
  */
 export function HelperFaces({ people, max = 3, className = "size-5 text-[10px]" }: { people: User[]; max?: number; className?: string }) {

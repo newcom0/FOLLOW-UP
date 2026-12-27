@@ -5,6 +5,12 @@ import type { Fmt } from "@/shared/lib/format";
 /** What is only drawn on a circle (a number in it, the red point), in words for who can't see it: said after its name and its line. */
 export const hear = (f: Fmt, ...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(f.tr("، ", ", ")) || undefined;
 
+/** The start of a longer text, on one line. */
+export const brief = (text: string | undefined, most = 130) => {
+  const line = (text ?? "").replace(/\s+/g, " ").trim();
+  return [...line].length > most ? `${[...line].slice(0, most - 1).join("").trimEnd()}…` : line || undefined;
+};
+
 /** The number in a circle whose name already says what is counted. */
 export const howMany = (n: number, f: Fmt) => f.tr(`العدد ${n}`, `${n} of them`);
 

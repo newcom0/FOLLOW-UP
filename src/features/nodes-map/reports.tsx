@@ -1,6 +1,6 @@
 // The reports as nodes of the map. Plain functions (tests/unit/nodes-map-reports.test.ts).
-import { FileSpreadsheet, FileText, Repeat2, UsersRound } from "lucide-react";
-import { daysLeft, formatLabel, reportFormat, type ArchivedReport, type Overview, type ProjectRow } from "@/features/reports";
+import { FileSpreadsheet, FileText, UsersRound } from "lucide-react";
+import { daysLeft, formatLabel, reportFormat, type ArchivedReport, type Overview } from "@/features/reports";
 import { arN, enN, G } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
 import type { MapNode } from "@/shared/ui";
@@ -8,7 +8,7 @@ import { nameOf } from "./faces";
 import { lateNote, openNote } from "./words";
 
 export const REPORTS = "/reports";
-export const reportTab = (tab: "projects" | "people" | "sprints" | "archive", more = "") => `${REPORTS}?tab=${tab}${more}`;
+export const reportTab = (tab: "projects" | "people" | "archive", more = "") => `${REPORTS}?tab=${tab}${more}`;
 /** What the address calls the people in no team. */
 export const NO_TEAM = "none";
 /** From how many files the archive goes by year. */
@@ -26,14 +26,6 @@ export function teamNodes(o: Overview, f: Fmt): MapNode[] {
   const teams = o.teams.filter((t) => o.people.some((r) => r.team_id === t.team_id)).map((t) => node(String(t.team_id), nameOf(t, f.lang)));
   teams.sort((a, b) => Number(!!b.alert) - Number(!!a.alert));
   return o.people.some((r) => !r.team_id) ? [...teams, node(NO_TEAM, tr("بلا فريق", "No team"))] : teams;
-}
-
-/** The projects that work in sprints. */
-export const sprintProjects = (o: Overview) => o.projects.filter((p) => o.sprints.some((s) => s.project_id === p.id));
-
-export function sprintProjectNode(p: ProjectRow, o: Overview, f: Fmt): MapNode {
-  const n = o.sprints.filter((s) => s.project_id === p.id).length;
-  return { key: `sprints${p.id}`, label: nameOf(p, f.lang), href: reportTab("sprints", `&project=${p.id}`), note: f.tr(`الدورات: ${n}`, `Sprints: ${n}`), weight: 0.5, face: <Repeat2 /> };
 }
 
 // ---------- the archive ----------

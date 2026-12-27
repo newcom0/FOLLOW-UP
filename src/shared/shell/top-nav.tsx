@@ -51,7 +51,7 @@ export function TopNav({
       </div>
       <div className="nd-controls">
         <span className="me-2 hidden text-[13px] text-muted lg:block">{today}</span>
-        <MusicButton />
+        <MusicButton press />
         <DesignButton />
         {actions}
         <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />

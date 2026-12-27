@@ -53,3 +53,18 @@ html[data-look="christmas"] .nb-group::before {
     radial-gradient(circle at 50% 39px, #62e07f 2.4px, transparent 3px) 0 0 / 100% 44px,
     linear-gradient(#6d9a94, #6d9a94) 50% 0 / 1.5px 100% no-repeat;
 }
+
+/* The parts of the menu: a gift's label, with its hole on the string and an edge of candy cane. */
+html[data-look="christmas"] :is(.nb-label, .nb-tag) {
+  --tag: #fff9ee;
+  --tag-ink: #9c1a30;
+  --tag-edge: #c4253b;
+}
+html[data-look="christmas"] .nb-tag {
+  border: 4px solid transparent;
+  border-radius: 9px;
+  background: linear-gradient(var(--tag), var(--tag)) padding-box, repeating-linear-gradient(-45deg, #c4253b 0 6px, #ffffff 6px 12px) border-box;
+}
+html[data-look="christmas"] .nb-label::after {
+  background: #6d9a94;
+}

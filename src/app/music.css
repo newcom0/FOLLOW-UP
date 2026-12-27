@@ -121,3 +121,6 @@
     inline-size: 19.5rem;
   }
 }
+.look-panel.music-panel > .music + .music {
+  border-block-start: 1px solid var(--line);
+}

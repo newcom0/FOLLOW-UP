@@ -170,7 +170,8 @@ export function AccountMenu({
 
   /** The arrows, Home and End move between the items (all of them, in the order they are drawn). */
   const onMenuKey = (e: React.KeyboardEvent) => {
-    const items = [...(menu.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
+    // Only those in sight: some rows are for a phone alone, and the focus can't stand on a hidden one.
+    const items = [...(menu.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])].filter((item) => item.offsetParent);
     if (!items.length) return;
     const at = items.indexOf(document.activeElement as HTMLElement);
     const go: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at < 0 ? items.length - 1 : at - 1, Home: 0, End: items.length - 1 };

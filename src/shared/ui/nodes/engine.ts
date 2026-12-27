@@ -3,7 +3,7 @@
 // drawing of the page: it only writes each circle's place and repaints one canvas. Nothing runs once all is still.
 import { isStill, isWorld, type Look } from "@/shared/lib/look";
 import { DRESS, type Dress, type Knot } from "./dress";
-import { corner, dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "./layout";
+import { beside, bottomOf, corner, dots, fan, leftOf, plan, rightOf, round, shapeFor, topOf, type Field, type Place, type Rect, type Shape, type Way } from "./layout";
 import { armOf, DOTS, dotAt, look, mover, rest, ringAt, step, type Eye, type Mover } from "./motion";
 
 /** hub: the open node in the middle. past: an open node behind it. leaf: what the hub holds. dot: what a past one holds. */
@@ -22,6 +22,11 @@ export interface Twig {
   tone?: number;
   /** At home it is a main circle of its own: beside the ring, in a smaller one, with what it holds round it. */
   second?: boolean;
+  /** One of the small circles that a circle of the open node shows beside it. */
+  kid?: boolean;
+  /** Pulled by hand, it may be let go on the one beside it that `takes` it (a task on "Completed tasks"). */
+  goes?: boolean;
+  takes?: boolean;
 }
 /** How many colours the circles of a world take in turn (app/worlds.css). */
 export const TONES = 6;
@@ -125,6 +130,8 @@ export class MapEngine {
     private el: (path: string) => HTMLElement | undefined,
     /** The person moved the map away from where it belongs, or it is back. */
     private onAway: (away: boolean) => void,
+    /** A circle was let go on the one that takes it; it waits there until it goes in or `back()` is called. */
+    private onDrop: (path: string, back: () => void) => void,
   ) {
     this.sized = new ResizeObserver(() => {
       if (this.scene && (box.clientWidth !== this.size.w || box.clientHeight !== this.size.h)) this.show(this.scene);
@@ -237,10 +244,18 @@ export class MapEngine {
         : side > 0
           ? { x0: -106, x1: Math.max(300, free - gap - EDGE - 16), y0: -(h / 2 - 8), y1: h / 2 - 8 }
           : { x0: -Math.max(300, free - gap - EDGE - 16), x1: 106, y0: -(h / 2 - 8), y1: h / 2 - 8 };
-      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: (panel === "side" || form) && !sheet }).places;
-      const tops = places.map((p) => p.y - p.r - (p.up ? shape.labelH : 0));
-      const bottoms = places.map((p) => p.y + p.r + (p.up ? 0 : shape.labelH));
-      const top = Math.min(-shape.hub, ...tops), bottom = Math.max(shape.hub, ...bottoms);
+      const small = leaves.map((t) => heldBy.get(t.path) ?? []);
+      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: (panel === "side" || form) && !sheet, kids: small.map((all) => all.length) }).places;
+      small.forEach((all, i) => {
+        const at = places[i];
+        const stand = !all.length ? [] : down ? round(all.length, at) : beside(all.length, at.r, shape, side > 0 ? 1 : -1);
+        stand.forEach((p, k) => {
+          target.set(all[k].path, p);
+          const el = this.el(all[k].path);
+          if (el) el.dataset.kid = down ? "round" : way;
+        });
+      });
+      const top = Math.min(-shape.hub, ...places.map((p) => topOf(p, shape))), bottom = Math.max(shape.hub, ...places.map((p) => bottomOf(p, shape)));
       if (down) {
         // The way back on top, the hub, and what it holds under it. A window from the bottom: the hub in what is left.
         const all = topRoom + bottom + 10;
@@ -251,7 +266,7 @@ export class MapEngine {
       } else if (panel === "page" && !sheet) {
         this.base = { x: hub.x + side * (w / 2 - strip), y: hub.y, z: 1 };
       } else {
-        const reach = Math.max(shape.hub + 40, ...places.map((p) => side * p.x + Math.max(p.r, shape.labelW / 2)));
+        const reach = Math.max(shape.hub + 40, ...places.map((p) => (side > 0 ? rightOf(p, shape) : -leftOf(p, shape))));
         const back = gap + EDGE;
         const z = Math.min(1, Math.max(0.68, Math.min(free / (back + reach + 12), h / (bottom - top + 16))));
         const mid = top * z < -h / 2 + 6 || bottom * z > h / 2 - 6 ? (top + bottom) / 2 : 0;
@@ -307,7 +322,9 @@ export class MapEngine {
       if (next.has(path) || calm()) continue;
       const ends = b.ends ?? now + GONE_MS;
       if (ends <= now) continue;
-      Object.assign(b.m, { hx: 0, hy: 0, goal: 0.2, wait: 0, held: false });
+      // Or into the one it was let go on.
+      const into = this.dropped?.path === path ? next.get(this.dropped.on) : undefined;
+      Object.assign(b.m, { hx: into?.m.hx ?? 0, hy: into?.m.hy ?? 0, goal: 0.2, wait: 0, held: false });
       next.set(path, { ...b, ends });
     }
     this.bodies = next;
@@ -352,6 +369,21 @@ export class MapEngine {
     if (on) el.dataset.big = "true";
     else delete el.dataset.big;
     this.wake(500);
+  }
+
+  /** Where a circle stands on the map's box once it is at rest, as big as it is under the mouse. */
+  rectOf(path: string): Rect | null {
+    const b = this.bodies.get(path);
+    if (!b || b.ends) return null;
+    let x = 0, y = 0;
+    for (let at: Body | undefined = b; at; at = at.twig.parent === null ? undefined : this.bodies.get(at.twig.parent)) {
+      x += at.m.hx;
+      y += at.m.hy;
+    }
+    const eye = this.aim();
+    const cx = (x - eye.x) * eye.z + this.size.w / 2, cy = (y - eye.y) * eye.z + this.size.h / 2;
+    const r = b.m.r * Math.max(1, b.m.goal) * eye.z;
+    return { l: cx - r, r: cx + r, t: cy - r, b: cy + r };
   }
 
   /** The window or form that belongs to a circle: an arm goes from it to there. */
@@ -529,7 +561,7 @@ export class MapEngine {
         }
       } else if (b.ends) {
         loose.moveTo(b.x + b.size, b.y);
-        loose.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+        loose.arc(b.x, b.y, Math.max(0, b.size), 0, Math.PI * 2);
       }
       const second = this.second?.path === b.twig.path ? this.second : null;
       if (second) this.secondWas = { x: b.x, y: b.y, r: second.r };
@@ -553,8 +585,11 @@ export class MapEngine {
         if (long > 6) arm(arms.ink, p.x, p.y, m.x / d, m.y / d, { from, to, root: 9, waist: 2.2, tip: 9, rootLen: long * 0.42, tipLen: long * 0.42 });
         continue;
       }
-      const thick = b.twig.role === "hub" || b.twig.role === "past" ? 1.25 : m.g;
-      arm(arms[b.twig.arm === "soft" ? "soft" : "ink"], p.x, p.y, m.x / (d || 1), m.y / (d || 1), armOf(p.size, d, b.size, Math.max(far, p.size + b.size + 20), thick));
+      const thick = b.twig.role === "hub" || b.twig.role === "past" ? 1.25 : b.twig.kid ? 0.8 * m.g : m.g;
+      const shape = armOf(p.size, d, b.size, Math.max(far, p.size + b.size + 20), thick);
+      // Several small ones leave a circle on one side: each a thin root of its own, not one black patch.
+      if (shape && b.twig.kid) shape.root = Math.max(shape.waist, 5);
+      arm(arms[b.twig.arm === "soft" ? "soft" : "ink"], p.x, p.y, m.x / (d || 1), m.y / (d || 1), shape);
     }
     if (dress) {
       const t = this.beat;
@@ -731,6 +766,45 @@ export class MapEngine {
 
   /* ── The hand: move the map, zoom it, pull a node ── */
 
+  /** The circle that the one in the hand would go into, and the one that waits in it for an answer. */
+  private onto: string | null = null;
+  private dropped: { path: string; on: string } | null = null;
+
+  /** While one that may go is in the hand, the one that takes it shows itself, and opens when it is near. */
+  private over(b: Body | null) {
+    const taker = b?.twig.goes ? [...this.bodies].find(([, t]) => t.twig.takes && !t.ends && t.twig.parent === b.twig.parent) : undefined;
+    const near = !!taker && Math.hypot(taker[1].x - b!.x, taker[1].y - b!.y) < taker[1].m.r * 1.25 + b!.size * 0.6;
+    this.box.toggleAttribute("data-carry", !!taker);
+    const now = near ? taker[0] : null;
+    if (now === this.onto) return;
+    if (this.onto) {
+      this.el(this.onto)?.removeAttribute("data-over");
+      const was = this.bodies.get(this.onto);
+      if (was) was.m.goal = 1;
+    }
+    this.onto = now;
+    if (!now) return;
+    this.el(now)?.setAttribute("data-over", "true");
+    taker![1].m.goal = 1.35;
+  }
+
+  private drop(path: string, b: Body, on: string) {
+    const taker = this.bodies.get(on);
+    if (!taker) return;
+    this.dropped = { path, on };
+    // Small, on the middle of it, while the question is open.
+    Object.assign(b.m, { held: false, goal: 0.5 });
+    const home = { hx: b.m.hx, hy: b.m.hy };
+    Object.assign(b.m, { hx: taker.m.hx, hy: taker.m.hy });
+    this.onDrop(path, () => {
+      if (this.dropped?.path === path) this.dropped = null;
+      const still = this.bodies.get(path);
+      if (!still || still.ends) return;
+      Object.assign(still.m, home, { goal: 1 });
+      this.wake(900);
+    });
+  }
+
   private zoomAt(by: number, sx: number, sy: number) {
     const from = this.aim();
     const z = between(from.z * by, FARTHEST, NEAREST);
@@ -803,6 +877,7 @@ export class MapEngine {
         const at = toMap(e.clientX, e.clientY);
         Object.assign(b.m, { held: true, x: at.x + pull.dx - p.x, y: at.y + pull.dy - p.y, vx: 0, vy: 0 });
         this.el(pull.path)?.setAttribute("data-held", "true");
+        this.over(b);
         this.wake(300);
         return;
       }
@@ -836,7 +911,10 @@ export class MapEngine {
     const up = (e: PointerEvent) => {
       if (pull && e.pointerId === pull.id) {
         const b = this.bodies.get(pull.path);
-        if (b) b.m.held = false;
+        const on = pull.moved && e.type === "pointerup" ? this.onto : null;
+        if (b && on) this.drop(pull.path, b, on);
+        else if (b) b.m.held = false;
+        this.over(null);
         this.el(pull.path)?.removeAttribute("data-held");
         if (pull.moved) swallow();
         pull = null;

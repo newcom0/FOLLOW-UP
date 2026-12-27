@@ -1,6 +1,6 @@
-// The Nodes design's reports: the teams, the projects with sprints and the archive as nodes.
+// The Nodes design's reports: the teams and the archive as nodes.
 import { describe, expect, it } from "vitest";
-import { archivedNode, deletedNode, newestFirst, reportTab, sprintProjectNode, sprintProjects, teamNodes, years } from "@/features/nodes-map/reports";
+import { archivedNode, deletedNode, newestFirst, teamNodes, years } from "@/features/nodes-map/reports";
 import type { ArchivedReport, Overview } from "@/features/reports";
 import { makeFmt } from "@/shared/lib/format";
 
@@ -14,8 +14,6 @@ const overview = {
     { team_id: 3, name: "Empty", members: 0 },
   ],
   people: [person(1, 1, 2, 2), person(2, 2, 3, 1, 1), person(3, undefined, 1, 0)],
-  projects: [{ id: 7, name: "Seven" }, { id: 8, name: "Eight" }],
-  sprints: [{ project_id: 7, sprint_id: 1 }, { project_id: 7, sprint_id: 2 }],
 } as unknown as Overview;
 
 describe("the people report", () => {
@@ -27,11 +25,6 @@ describe("the people report", () => {
     ]);
     expect(teamNodes(overview, en)[1]).toMatchObject({ ring: 0.5, hint: "50% done" });
   });
-});
-
-it("only the projects that work in sprints", () => {
-  expect(sprintProjects(overview).map((p) => p.id)).toEqual([7]);
-  expect(sprintProjectNode(overview.projects[0], overview, en)).toMatchObject({ href: reportTab("sprints", "&project=7"), note: "Sprints: 2" });
 });
 
 describe("the archive", () => {

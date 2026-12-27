@@ -7,7 +7,13 @@ export interface Place {
   y: number;
   r: number;
   up: boolean;
+  /** The room its small circles take: beside it (`out` from its middle, `half` over and under it), or all round it. */
+  kin?: { side: 1 | -1; out: number; half: number };
+  rim?: number;
 }
+
+/** The small circles a node shows beside it (who works on a project): their size, how far apart, and the room for a name. */
+export const KID = { r: 16, pitch: 40, words: 126, rim: 10 };
 
 export interface Shape {
   /** The hub's radius, and a usual node's. */
@@ -57,14 +63,17 @@ export function shapeFor(count: number, w: number, home: boolean, plain = false)
 const LENGTHS = (n: number) => (n <= 6 ? [1, 0.86] : n <= 14 ? [1, 0.66] : [1, 0.55, 0.8]);
 const startAt = (n: number) => (n === 1 ? -Math.PI / 3.2 : n === 2 ? -Math.PI * 0.94 : n === 4 ? -Math.PI * 0.76 : -Math.PI / 2);
 
-const halfW = (p: Place, s: Shape) => Math.max(p.r, s.labelW / 2);
-const top = (p: Place, s: Shape) => p.y - p.r - (p.up ? s.labelH : 0);
-const bottom = (p: Place, s: Shape) => p.y + p.r + (p.up ? 0 : s.labelH);
+const halfW = (p: Place, s: Shape) => Math.max(p.r + (p.rim ?? 0), s.labelW / 2);
+/** Where a node ends on each side, with its words and its small circles. */
+export const leftOf = (p: Place, s: Shape) => p.x - Math.max(halfW(p, s), p.kin?.side === -1 ? p.kin.out : 0);
+export const rightOf = (p: Place, s: Shape) => p.x + Math.max(halfW(p, s), p.kin?.side === 1 ? p.kin.out : 0);
+export const topOf = (p: Place, s: Shape) => p.y - Math.max(p.r + (p.rim ?? 0) + (p.up ? s.labelH : 0), p.kin?.half ?? 0);
+export const bottomOf = (p: Place, s: Shape) => p.y + Math.max(p.r + (p.up ? 0 : s.labelH), p.kin?.half ?? 0);
 
 /** How far two boxes are into each other (the smaller way out), or 0. */
 function into(a: Place, b: Place, s: Shape, gap: number): { x: number; y: number } | null {
-  const x = halfW(a, s) + halfW(b, s) + gap - Math.abs(a.x - b.x);
-  const y = Math.min(bottom(a, s), bottom(b, s)) - Math.max(top(a, s), top(b, s)) + gap;
+  const x = Math.min(rightOf(a, s), rightOf(b, s)) - Math.max(leftOf(a, s), leftOf(b, s)) + gap;
+  const y = Math.min(bottomOf(a, s), bottomOf(b, s)) - Math.max(topOf(a, s), topOf(b, s)) + gap;
   return x > 0 && y > 0 ? { x, y } : null;
 }
 
@@ -72,7 +81,7 @@ function into(a: Place, b: Place, s: Shape, gap: number): { x: number; y: number
 function keepIn(p: Place, s: Shape, f: Field, ring: number | undefined): boolean {
   if (ring) {
     const x = Math.abs(p.x) + Math.max(p.r, s.labelW * 0.5);
-    const y = Math.max(-top(p, s), bottom(p, s));
+    const y = Math.max(-topOf(p, s), bottomOf(p, s));
     const over = Math.hypot(x, y) - (ring - 10);
     if (over <= 0.5) return false;
     const d = Math.hypot(p.x, p.y) || 1;
@@ -80,8 +89,8 @@ function keepIn(p: Place, s: Shape, f: Field, ring: number | undefined): boolean
     p.y -= (p.y / d) * over;
     return true;
   }
-  const x = Math.min(f.x1 - 4 - halfW(p, s), Math.max(f.x0 + 4 + halfW(p, s), p.x));
-  const y = p.y + Math.max(0, f.y0 + 4 - top(p, s)) - Math.max(0, bottom(p, s) - (f.y1 - 4));
+  const x = Math.min(f.x1 - 4 - (rightOf(p, s) - p.x), Math.max(f.x0 + 4 + (p.x - leftOf(p, s)), p.x));
+  const y = p.y + Math.max(0, f.y0 + 4 - topOf(p, s)) - Math.max(0, bottomOf(p, s) - (f.y1 - 4));
   const out = Math.abs(x - p.x) > 0.5 || Math.abs(y - p.y) > 0.5;
   p.x = x;
   p.y = y;
@@ -143,7 +152,7 @@ function part(all: Place[], s: Shape, f: Field, ring?: number, lane = 0): boolea
   for (let i = 0; i < all.length; i++) {
     const a = all[i];
     if (lane && a.x * lane > 0) {
-      const over = Math.min(bottom(a, s) + LANE, LANE - top(a, s));
+      const over = Math.min(bottomOf(a, s) + LANE, LANE - topOf(a, s));
       if (over > 0) {
         if (over > 0.5) clear = false;
         a.y += a.up ? -over : over;
@@ -233,7 +242,7 @@ export function plan(weights: number[], space: { w: number; h: number }, s: Shap
 function meets(p: Place, q: Place, s: Shape): 0 | 1 | 2 {
   const len = Math.hypot(p.x, p.y) || 1;
   const along = (q.x * p.x + q.y * p.y) / len;
-  if (along > 0 && along < len && Math.abs(q.x * p.y - q.y * p.x) / len < q.r + 7) return 2;
+  if (along > 0 && along < len && Math.abs(q.x * p.y - q.y * p.x) / len < q.r + (q.rim ?? 0) + 7) return 2;
   const top = q.y + q.r;
   const from = Math.max(Math.min(0, p.y), top), to = Math.min(Math.max(0, p.y), top + s.labelH);
   if (from > to || !p.y) return 0;
@@ -248,7 +257,7 @@ const TRIES = [[0, 0, 1], [5, 0, 1], [0, 0.15, 1], [5, 0.15, 1], [3, 0, 1], [4, 
  * What an opened node holds on a phone: each one, in its order, at the highest free spot under the hub where its arm runs
  * through no other node, and through no words as long as there is such a spot. The best of a few ways of filling it.
  */
-function hang(weights: number[], w: number, s: Shape, side: 1 | -1): Place[] | null {
+function hang(weights: number[], w: number, s: Shape, side: 1 | -1, kids: number[]): Place[] | null {
   const COLS = 11, half = s.labelW / 2, edge = w / 2 - half - 8;
   /** Its words would stand on the hub (most words are narrower than their room). */
   const onHub = (x: number, y: number, r: number) => Math.hypot(Math.max(0, Math.abs(x) - half * 0.9), Math.max(0, y + r)) < s.hub + 6;
@@ -258,14 +267,15 @@ function hang(weights: number[], w: number, s: Shape, side: 1 | -1): Place[] | n
     let low = 0, crossed = 0;
     for (const [i, weight] of weights.entries()) {
       const r = Math.round(s.base * (0.86 + 0.3 * Math.min(1, Math.max(0, weight))));
+      const rim = kids[i] ? RIM + KID.rim * 2 : 0;
       const liked = side * first * (i % 2 ? -1 : 1);
       let spot: Place | null = null, cost = Infinity, over = 0;
-      for (let y = r - s.hub + 4; y < Math.min(1000, cost); y += 7)
+      for (let y = r + rim - s.hub + 4; y < Math.min(1000, cost); y += 7)
         for (let c = 0; c < COLS; c++) {
           const x = -edge + (2 * edge * c) / (COLS - 1);
           const k = y + (edge - Math.abs(x)) * pull + (Math.sign(x) === liked ? 0 : 14);
-          if (k >= cost || (i < middleFrom && Math.abs(x) < edge * 0.5) || Math.hypot(x, y) < s.hub + s.arm + r || onHub(x, y, r)) continue;
-          const p: Place = { x, y, r, up: false };
+          if (k >= cost || (i < middleFrom && Math.abs(x) < edge * 0.5) || Math.hypot(x, y) < s.hub + s.arm + r + rim || onHub(x, y, r)) continue;
+          const p: Place = rim ? { x, y, r, up: false, rim } : { x, y, r, up: false };
           let words = 0;
           const free = all.every((q) => {
             if (into(p, q, s, s.gap)) return false;
@@ -276,7 +286,7 @@ function hang(weights: number[], w: number, s: Shape, side: 1 | -1): Place[] | n
           if (free) [spot, cost, over] = [p, k + words * 160, words];
         }
       crossed += over;
-      if (spot) low = Math.max(low, bottom(spot, s));
+      if (spot) low = Math.max(low, bottomOf(spot, s));
       if (!spot || low + crossed * 90 >= least) break;
       all.push(spot);
     }
@@ -285,12 +295,60 @@ function hang(weights: number[], w: number, s: Shape, side: 1 | -1): Place[] | n
   return best;
 }
 
+/** From a phone's node to the small circles round it. */
+const RIM = 5;
+
+/** The small circles of a node on a computer, measured from it: a bow on its far side, their names beside them. */
+export function beside(n: number, r: number, s: Shape, side: 1 | -1): Place[] {
+  const high = ((n - 1) / 2) * KID.pitch;
+  // So far out that the lines to the first and the last pass beside the node's own words.
+  const far = Math.min(190, Math.max(r + 62, (high * (s.labelW * 0.42 + 10)) / r));
+  return Array.from({ length: n }, (_, i) => {
+    const y = i * KID.pitch - high;
+    return { x: side * (far + (high ? (1 - (y / high) ** 2) * Math.min(22, high * 0.24) : 0)), y, r: KID.r, up: false };
+  });
+}
+
+/** The same on a phone, where no name has room: close round the node, off its line to the hub and off its words. */
+export function round(n: number, at: Pick<Place, "x" | "y" | "r">): Place[] {
+  const far = at.r + RIM + KID.rim, apart = 2 * Math.asin((KID.rim + 1.5) / far);
+  const line = Math.atan2(-at.y, -at.x);
+  const off = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  // From the side away from the hub, up over the node and down to its words on the other side.
+  const out = at.x < 0 ? -1 : 1;
+  const turns = Array.from({ length: 9 }, (_, i) => 0.3 - i * apart).filter((t) => t > -Math.PI - 0.32).map((t) => (out > 0 ? t : Math.PI - t));
+  return turns.filter((t) => off(t, line) > apart * 0.8).slice(0, n).map((t) => ({ x: Math.cos(t) * far, y: Math.sin(t) * far, r: KID.rim, up: false }));
+}
+
+/** The first places of nodes with small circles beside them: one under the other, each with the height it needs. */
+function stack(weights: number[], kids: number[], s: Shape, f: Field, side: 1 | -1): Place[] {
+  const all = weights.map((weight, i): Place => {
+    const r = Math.round(s.base * (0.86 + 0.3 * Math.min(1, Math.max(0, weight))));
+    const small = beside(kids[i], r, s, side);
+    const kin = small.length ? { side, out: Math.max(...small.map((p) => Math.abs(p.x))) + KID.r + 8 + KID.words, half: Math.max(...small.map((p) => p.y)) + KID.r + 3 } : undefined;
+    return { x: 0, y: 0, r, up: false, ...(kin && { kin }) };
+  });
+  const highs = all.map((p) => bottomOf(p, s) - topOf(p, s));
+  const sum = highs.reduce((a, b) => a + b, 0);
+  const space = Math.min(44, Math.max(s.gap, (f.y1 - f.y0 - sum) / (all.length + 1)));
+  const total = sum + space * (all.length - 1);
+  const far = Math.min(s.hub + s.arm + s.base * 2 + 130 + all.length * 24, side > 0 ? f.x1 : -f.x0);
+  let from = -total / 2;
+  all.forEach((p, i) => {
+    p.up = from + highs[i] / 2 < -s.hub * 0.5;
+    p.y = from - topOf(p, s);
+    p.x = side * far * (1 - 0.13 * Math.min(1, Math.abs((2 * p.y) / total)) ** 2);
+    from += highs[i] + space;
+  });
+  return all;
+}
+
 /**
  * The places of what an opened node holds: spread away from where it came from (`way`), the first on top (on a phone,
  * at the reading side). Too many for the field: it grows, and the camera steps back. `lane`: a window stands on the
- * far side, so the line to it stays free.
+ * far side, so the line to it stays free. `kids`: how many small circles each of them shows (beside(), round()).
  */
-export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirror = false, lane = false }: { mirror?: boolean; lane?: boolean } = {}): { places: Place[]; field: Field } {
+export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirror = false, lane = false, kids = [] }: { mirror?: boolean; lane?: boolean; kids?: number[] } = {}): { places: Place[]; field: Field } {
   const n = weights.length;
   const lengths = LENGTHS(n);
   const down = way === "down";
@@ -307,8 +365,8 @@ export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirro
   let best: { places: Place[]; field: Field } = { places: [], field };
   if (!n) return best;
   if (down) {
-    const places = hang(weights, field.x1 - field.x0, s, mirror ? 1 : -1);
-    if (places) return { places, field: { ...field, y1: Math.max(field.y1, ...places.map((p) => bottom(p, s) + 4)) } };
+    const places = hang(weights, field.x1 - field.x0, s, mirror ? 1 : -1, kids);
+    if (places) return { places, field: { ...field, y1: Math.max(field.y1, ...places.map((p) => bottomOf(p, s) + 4)) } };
   }
   let found = false, fewest = Infinity, last = 40;
   for (let round = 0; round < last; round++) {
@@ -317,7 +375,7 @@ export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirro
     const few = s.hub + s.arm + s.base * 2 + 36 + n * 30 + s.labelW * 0.4;
     const along = Math.min((down ? f.y1 - s.labelH : side > 0 ? f.x1 - s.labelW / 2 : -f.x0 - s.labelW / 2) - s.base * 0.4, down ? few * 1.1 : few);
     const across = (down ? Math.min(f.x1, -f.x0) - s.labelW / 2 : Math.min(f.y1, -f.y0) - s.base - s.labelH) - 8;
-    const places = weights.map((weight, i): Place => {
+    const places = !down && kids.some(Boolean) ? stack(weights, kids, s, f, side) : weights.map((weight, i): Place => {
       const turn = turnOf(i);
       const far = lengths[i % lengths.length] * (1 + Math.sin(i * 1.7) * 0.04);
       const u = Math.cos(turn) * along * far;
@@ -349,6 +407,35 @@ export function dots(n: number, hub: number, way: Way): Place[] {
     const far = hub + (i % 2 ? 17 : 24);
     return { x: Math.cos(turn) * far, y: Math.sin(turn) * far, r: 5.5, up: false };
   });
+}
+
+export interface Rect {
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+}
+
+/** Where a card of this size stands beside a circle: inside the field, and over as little of the others as can be. */
+export function cardSpot(card: { w: number; h: number }, me: Rect, others: Rect[], field: { w: number; h: number }, gap = 26): { x: number; y: number } {
+  const cx = (me.l + me.r) / 2, cy = (me.t + me.b) / 2;
+  const keep = (v: number, size: number, room: number) => Math.min(Math.max(8, room - size - 8), Math.max(8, v));
+  const tall = [cy - card.h / 2, me.t, me.b - card.h].map((y) => keep(y, card.h, field.h));
+  const wide = [cx - card.w / 2, me.l, me.r - card.w].map((x) => keep(x, card.w, field.w));
+  const spots = [
+    ...tall.map((y) => ({ x: me.r + gap, y })),
+    ...tall.map((y) => ({ x: me.l - gap - card.w, y })),
+    ...wide.map((x) => ({ x, y: me.b + gap * 0.6 })),
+    ...wide.map((x) => ({ x, y: me.t - gap * 0.6 - card.h })),
+  ];
+  const over = (x: number, y: number, q: Rect) => Math.max(0, Math.min(x + card.w, q.r) - Math.max(x, q.l)) * Math.max(0, Math.min(y + card.h, q.b) - Math.max(y, q.t));
+  let best = spots[0], least = Infinity;
+  spots.forEach(({ x, y }, i) => {
+    const out = Math.max(0, -x) + Math.max(0, x + card.w - field.w) + Math.max(0, -y) + Math.max(0, y + card.h - field.h);
+    const cost = out * 1000 + over(x, y, me) * 20 + others.reduce((sum, q) => sum + over(x, y, q), 0) + i * 40;
+    if (cost < least) [least, best] = [cost, { x, y }];
+  });
+  return { x: keep(best.x, card.w, field.w), y: keep(best.y, card.h, field.h) };
 }
 
 /** The corner of a line from a to b: 0 half corner first, 1 straight first, 2 none. */
