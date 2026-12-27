@@ -44,7 +44,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
               {rows.map((row) => (
                 <div key={row[0].key} className={cn("look-list", isWorld(row[0].key) && "is-wide", isWorld(row[0].key) && row.length === 1 && "is-one")}>
                   {row.map((l) => (
-                    <button key={l.key} type="button" role="radio" aria-checked={look === l.key} aria-disabled={shut || undefined} onClick={() => pick(l.key, shut)} className="look-pick">
+                    <button key={l.key} type="button" role="radio" aria-checked={look === l.key} aria-disabled={shut || undefined} aria-describedby={l.note && `${id}-${l.key}-note`} onClick={() => pick(l.key, shut)} className="look-pick">
                       <LookPicture look={l} wide={row.length === 1} />
                       <span>
                         {look === l.key && <Check size={14} aria-hidden="true" />}
@@ -56,6 +56,11 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
                 </div>
               ))}
             </div>
+            {all.map((l) => l.note && (
+              <p key={l.key} id={`${id}-${l.key}-note`} className="-mt-1.5 text-center text-[13px] leading-relaxed text-muted">
+                {tr(l.note.ar, l.note.en)}
+              </p>
+            ))}
             {shut && <p className="text-[13px] leading-relaxed text-muted">{locked}</p>}
           </section>
         );

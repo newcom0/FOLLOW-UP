@@ -167,7 +167,7 @@ export interface Flight {
   /** The planet it goes round. */
   ball: V3;
 }
-export const SECS = { into: 2.3, back: 1.9, along: 1.1 };
+export const SECS = { into: 2.7, back: 2.25, along: 1.3 };
 /** Slowly off, fast in the middle, and a long soft arrival. */
 export const ease = (u: number) => {
   const v = between(u, 0, 1), w = 1 - (1 - v) ** 1.35;
@@ -192,9 +192,12 @@ export const rushOf = (f: Flight | null) => (f && f.at < 1 ? Math.sin(Math.PI * 
 export const swayAt = (t: number): number[] => [Math.sin(t * 0.19), Math.sin(t * 0.137 + 1), Math.sin(t * 0.101 + 2)];
 /** The stop where the way comes to rest once the hand lets go: the next one as soon as it was moved a little towards that. */
 export const settled = (s: number, dir: number, last: number) => between(Math.round(s + 0.42 * Math.sign(dir)), 0, last);
-/** How fast it goes towards `goal`, soft at both ends: at most a stop and a half a second, more when it is far. */
+/**
+ * How fast it goes towards `goal`, soft at both ends: about 1.8 seconds to the next one ("a little slower", Yasser,
+ * 27 December 2026), and faster when it is far.
+ */
 export function travel(s: number, v: number, goal: number, dt: number): [number, number] {
-  const most = Math.max(1.5, Math.abs(goal - s) * 1.5), PULL = 4.4;
+  const most = Math.max(1.1, Math.abs(goal - s) * 1.1), PULL = 3.4;
   for (let left = Math.min(dt, 0.05); left > 0; left -= 1 / 120) {
     const step = Math.min(1 / 120, left);
     v = between(v + ((goal - s) * PULL * PULL - 2 * PULL * v) * step, -most, most);

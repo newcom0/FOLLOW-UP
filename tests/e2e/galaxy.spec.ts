@@ -30,6 +30,7 @@ test("it is in a category of its own, for everyone, and stays after a reload", a
   await page.getByRole("button", { name: /المظهر|الثيم/ }).first().click();
   const space = page.getByRole("radiogroup", { name: "الفضاء" });
   await expect(space.getByRole("radio")).toHaveCount(1);
+  await expect(space.getByRole("radio", { name: "المجرّة" })).toHaveAccessibleDescription(/للعرض فقط/);
   await space.getByRole("radio", { name: "المجرّة" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-look", "galaxy");
   await expect(page.locator("html")).toHaveClass(/dark/);

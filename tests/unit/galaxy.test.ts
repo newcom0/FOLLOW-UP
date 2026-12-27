@@ -161,16 +161,19 @@ describe("the way from one planet to the next", () => {
   });
 
   it("goes softly, does not swing past the stop, and gets there", () => {
-    let s = 0, v = 0, most = 0, secs = 0;
+    let s = 0, v = 0, most = 0, secs = 0, near = 0;
     while (secs < 6 && s !== 1) {
       [s, v] = travel(s, v, 1, 1 / 60);
       most = Math.max(most, s);
       secs += 1 / 60;
+      if (!near && s > 0.98) near = secs;
     }
     expect(s).toBe(1);
     expect(most).toBeLessThan(1.01);
-    expect(secs).toBeGreaterThan(0.8);
-    expect(secs).toBeLessThan(3);
+    // Calm, but nobody waits for it: what is left after that is not seen any more.
+    expect(near).toBeGreaterThan(1.6);
+    expect(near).toBeLessThan(2);
+    expect(secs).toBeLessThan(3.6);
   });
 });
 
