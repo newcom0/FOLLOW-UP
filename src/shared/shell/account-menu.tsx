@@ -11,7 +11,7 @@ import { signOut as endSession } from "@/shared/lib/session";
 import { USE_MOCK } from "@/shared/lib/config";
 import { setLang, useFmt } from "@/shared/lib/i18n";
 import { isSpecialLook, LOOKS, setLook, useLook } from "@/shared/lib/look";
-import { isSpecial } from "@/shared/lib/special";
+import { isSpecial, keepMemberHere } from "@/shared/lib/special";
 import { DesignMenuItem } from "./design-switch";
 import { LookDialog } from "./look-dialog";
 import { cn } from "@/shared/lib/utils";
@@ -114,6 +114,7 @@ export function AccountMenu({
   const lookKey = useLook();
   // A special member's look stays only while the person is one (someone else may have chosen it in this browser).
   useEffect(() => {
+    keepMemberHere(isSpecial(user));
     if (isSpecialLook(lookKey) && !isSpecial(user)) setLook("ink");
   }, [lookKey, user]);
   const look = LOOKS.find((l) => l.key === lookKey) ?? LOOKS[0];

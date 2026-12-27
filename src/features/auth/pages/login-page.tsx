@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/api";
 import { setLang, useFmt } from "@/shared/lib/i18n";
-import { wearLook } from "@/shared/lib/look";
+import { isWorld, setStill, useLook, useStill, wearLook } from "@/shared/lib/look";
 import { openMapFirst } from "@/shared/lib/map-first";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { setSession, useSession } from "@/shared/lib/session";
 import { useReleaseHold } from "@/shared/lib/started";
 import { InstallButton } from "@/shared/pwa";
-import { Logo, playWelcomeNext } from "@/shared/shell";
+import { LookScene } from "@/shared/scenes";
+import { Logo, LookButton, playWelcomeNext } from "@/shared/shell";
 import { Button, errorText } from "@/shared/ui";
 import { authApi } from "../api";
 import { DemoPeople } from "../components/demo-people";
@@ -25,7 +26,7 @@ function nextPage() {
 
 /**
  * The sign-in page (26 December 2026), in the Nodes look: big words in the middle, one line to sign in with, and ink
- * moving behind them (../ink). Styles in app/front-door.css.
+ * moving behind them (../ink), or the scene of the world that was chosen (shared/scenes). Styles in app/front-door.css.
  */
 export function LoginPage() {
   const { tr, lang } = useFmt();
@@ -36,9 +37,11 @@ export function LoginPage() {
   const session = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SignInError | null>(null);
-  // The ink: does it move on this computer, and has the person stopped it?
+  // What is behind the page: the ink for a colour, the scene of a world. Does it move on this computer, and has the
+  // person stopped it?
+  const world = isWorld(useLook());
   const [moves, setMoves] = useState(false);
-  const [playing, setPlaying] = useState(true);
+  const playing = !useStill();
   const onMoving = useCallback((on: boolean) => setMoves(on), []);
 
   // The phone's own bar round the page takes the look's paper (the start-up script has already set the rest).
@@ -92,7 +95,7 @@ export function LoginPage() {
 
   return (
     <main className="door">
-      <Ink playing={playing} onMoving={onMoving} />
+      {world ? <LookScene place="door" onMoving={onMoving} /> : <Ink playing={playing} onMoving={onMoving} />}
       <header className="door-top">
         <span data-dry="">
           <Logo />
@@ -101,6 +104,7 @@ export function LoginPage() {
           <Button variant="ghost" pill onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
             {lang === "ar" ? "English" : "العربية"}
           </Button>
+          <LookButton />
           {/* Install the app, before signing in too (the account menu offers it after). */}
           <InstallButton className="door-install" />
         </span>
@@ -120,7 +124,7 @@ export function LoginPage() {
 
       <footer className="door-foot">
         {moves && (
-          <button type="button" onClick={() => setPlaying((on) => !on)} aria-label={playing ? tr("أوقف حركة الحبر", "Stop the moving ink") : tr("حرّك الحبر", "Move the ink")}>
+          <button type="button" onClick={() => setStill(playing)} aria-label={playing ? tr("أوقف الحركة", "Stop the motion") : tr("شغّل الحركة", "Play the motion")}>
             {playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
           </button>
         )}

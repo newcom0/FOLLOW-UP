@@ -1,8 +1,8 @@
 // Special membership (Yasser, 14 December 2026; 4 stars since 19 December 2026: "anyone who has the rating of 4 and
 // more takes the membership"): an employee whose colleagues rate them 4 stars or more gets it;
 // everyone above an employee (team leader, department manager, monitoring officer, CEO, admin) has it already. Members
-// get a badge emoji next to their name in the chat, a profile banner of their own, who has seen their messages, and two
-// more looks. The server decides it and sends `special_member` with every person (docs/backend.md section 21.1).
+// get a badge emoji next to their name in the chat, a profile banner of their own, who has seen their messages, and themes
+// of their own (shared/lib/look.ts). The server decides it and sends `special_member` with every person (docs/backend.md section 21.1).
 import type { User } from "@/shared/api/types";
 
 /** The stars an employee needs (the average of their visible ratings), from at least this many ratings. */
@@ -17,6 +17,25 @@ export function earnsSpecial(scores: number[]) {
 
 /** Is this person a special member? Anyone above an employee always is; an employee when the server says so. */
 export const isSpecial = (person: Pick<User, "role" | "special_member">) => person.role !== "employee" || person.special_member === true;
+
+const MEMBER_HERE = "p3.member-here";
+/** Kept in this browser at each sign-in: the last person who used it is a member (or is not). */
+export function keepMemberHere(member: boolean) {
+  try {
+    if (member) localStorage.setItem(MEMBER_HERE, "1");
+    else localStorage.removeItem(MEMBER_HERE);
+  } catch {
+    // Storage turned off: the sign-in page keeps the members' themes shut.
+  }
+}
+/** On the sign-in page, where nobody is signed in yet: may the members' themes be chosen here? */
+export function memberHere() {
+  try {
+    return localStorage.getItem(MEMBER_HERE) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /** An employee who earned it with their stars (the celebration when they come in is for them). */
 export const earnedSpecial = (person: Pick<User, "role" | "special_member">) => person.role === "employee" && person.special_member === true;

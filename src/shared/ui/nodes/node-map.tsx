@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { arCountWords } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { MapEngine, SHEET_W, type Role, type Twig } from "./engine";
+import { MapEngine, SHEET_W, TONES, type Role, type Twig } from "./engine";
 
 /** One node: a page, a project, a track, a task, a person… */
 export interface MapNode {
@@ -154,12 +154,12 @@ export function NodeMap({
     steps.forEach((s, i) => {
       const parent = i ? steps[i - 1].path : null;
       const role: Role = i === last ? "hub" : "past";
-      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink" };
-      // The open node keeps its place among the others beside it.
+      // The open node keeps its place among the others beside it, and its colour.
       const at = all.findIndex((t) => t.path === s.path);
+      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", tone: at >= 0 ? all[at].tone : i ? 0 : undefined };
       if (at >= 0) all[at] = own;
       else all.push(own);
-      for (const n of s.nodes) all.push({ path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink" });
+      s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink" }));
     });
     // A page's window hides what its node holds.
     return panel === "page" ? all.filter((t) => t.role !== "leaf") : all;
@@ -202,11 +202,14 @@ export function NodeMap({
 
   const grow = (path: string, on: boolean) => engine.current?.grow(path, on);
 
+  const tones = useMemo(() => new Map(twigs.map((t) => [t.path, t.tone])), [twigs]);
+
   const twig = (path: string, node: MapNode, role: Role, depth: number, inner?: React.ReactNode) => (
     <li
       key={node.key}
       data-path={path}
       data-role={role}
+      data-tone={tones.get(path)}
       ref={(el) => {
         if (el) els.current.set(path, el);
         else els.current.delete(path);

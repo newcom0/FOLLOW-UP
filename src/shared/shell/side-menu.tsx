@@ -5,7 +5,7 @@ import type { NavItem } from "@/shared/lib/access";
 import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Dialog, NodesMark, PageNode } from "@/shared/ui";
+import { Dialog, NodesMark, PageNode, TONES } from "@/shared/ui";
 
 // The menu's three parts, in the order people need them: the daily work, how it is going, and the office's own pages.
 // A page not named here (a new one) joins the last part.
@@ -17,6 +17,11 @@ const GROUPS: { key: string; ar: string; en: string; pages: string[] }[] = [
 function inGroups(items: NavItem[]) {
   const named = new Set(GROUPS.flatMap((g) => g.pages));
   return GROUPS.map((g) => ({ ...g, items: items.filter((i) => (g.pages.length ? g.pages.includes(i.key) : !named.has(i.key))) })).filter((g) => g.items.length);
+}
+/** Each page's colour in a world (app/worlds.css), going round down the whole menu. */
+function tinted(groups: ReturnType<typeof inGroups>) {
+  let n = 0;
+  return groups.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, tone: n++ % TONES })) }));
 }
 
 // Wide (names) or narrow (circles only): the person's choice, kept on this device; a small laptop starts narrow.
@@ -79,14 +84,14 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
         </b>
       </Link>
       <nav aria-label={tr("القائمة الرئيسية", "Main menu")} className="nb-nav">
-        {inGroups(items).map((g) => (
+        {tinted(inGroups(items)).map((g) => (
           <div key={g.key} role="group" aria-label={tr(g.ar, g.en)} className="nb-group">
             <p aria-hidden="true" className="nb-label">
               {tr(g.ar, g.en)}
             </p>
             <ul>
               {g.items.map((i) => (
-                <li key={i.key}>
+                <li key={i.key} data-tone={i.tone}>
                   <Link href={i.href} aria-current={i.key === active ? "page" : undefined} title={small ? tr(i.ar, i.en) : undefined} className="nb-link">
                     <span className="nb-node">
                       <PageNode k={i.key} />
@@ -119,8 +124,8 @@ export function PhoneBar({ items, active }: Omit<MenuProps, "home">) {
   return (
     <>
       <nav aria-label={tr("القائمة الرئيسية", "Main menu")} className="nb-bar print:hidden">
-        {first.map((i) => (
-          <Link key={i.key} href={i.href} aria-current={i.key === active ? "page" : undefined} className="nb-tab">
+        {first.map((i, k) => (
+          <Link key={i.key} href={i.href} data-tone={k} aria-current={i.key === active ? "page" : undefined} className="nb-tab">
             <PageNode k={i.key} />
             <span className="truncate">{tr(i.ar, i.en)}</span>
           </Link>

@@ -1,0 +1,55 @@
+/* ── Christmas (shared/scenes/christmas.ts): a winter evening of cut paper ─────────────────────────────────────────────
+   Outside it is dark blue-green, with snow. The windows are white cards in a frame like a candy cane. The circles are
+   baubles on strings of lights, each hung by its cap, and the open one is a wreath. */
+html[data-look="christmas"] {
+  --bg: #0f2e35;
+  --card: #173f48;
+  --text: #f3faf7;
+  --accent: #c4253b;
+  --on-accent: #ffffff;
+  --danger: #ffaea6;
+  --danger-soft: #4c2529;
+  --cane: repeating-linear-gradient(-45deg, #c4253b 0 9px, #ffffff 9px 18px);
+  --t0: #c4253b;  --t0-on: #ffffff;
+  --t1: #f2bf4b;  --t1-on: #33200a;
+  --t2: #26765a;  --t2-on: #ffffff;
+  --t3: #cfe9ef;  --t3-on: #12343a;
+  --t4: #8c1d2c;  --t4-on: #ffffff;
+  --t5: #f3faf7;  --t5-on: #8c1d2c;
+}
+html[data-look="christmas"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
+  --bg: #f4f8f7;
+  --card: #ffffff;
+  --text: #12343a;
+  --accent: #b5203a;
+  --on-accent: #ffffff;
+  --danger: #a3261b;
+  --danger-soft: #fbe7e5;
+}
+/* The candy cane frame. */
+html[data-look="christmas"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card) {
+  border: 6px solid transparent;
+  background: linear-gradient(var(--card), var(--card)) padding-box, var(--cane) border-box;
+}
+html[data-look="christmas"] .door-bar {
+  border-width: 5px;
+}
+/* A bauble: glass, with the window in it. */
+html[data-look="christmas"] :is(.nd-disc:not([data-look]), .page-node:not(.is-hollow)) {
+  background:
+    radial-gradient(ellipse 26% 17% at 33% 25%, rgb(255 255 255 / 0.75), transparent 72%),
+    radial-gradient(circle at 42% 34%, color-mix(in srgb, var(--accent) 82%, #ffffff), var(--accent) 46%, color-mix(in srgb, var(--accent) 62%, #06141a) 100%);
+}
+/* The menu's line: a string of lights. */
+html[data-look="christmas"] {
+  --line-w: 9px;
+}
+html[data-look="christmas"] .nb-brand::after,
+html[data-look="christmas"] .nb-group::before {
+  background:
+    radial-gradient(circle at 50% 6px, #ff4a3d 2.4px, transparent 3px) 0 0 / 100% 44px,
+    radial-gradient(circle at 50% 17px, #ffc24a 2.4px, transparent 3px) 0 0 / 100% 44px,
+    radial-gradient(circle at 50% 28px, #5cc8ff 2.4px, transparent 3px) 0 0 / 100% 44px,
+    radial-gradient(circle at 50% 39px, #62e07f 2.4px, transparent 3px) 0 0 / 100% 44px,
+    linear-gradient(#6d9a94, #6d9a94) 50% 0 / 1.5px 100% no-repeat;
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { toThePage } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // 26 December 2026 ("make this for our login page and make it suite our site and node design"): big words, one bar to
 // sign in with, and ink moving behind them.
@@ -52,6 +52,41 @@ test("the page wears the look chosen on this computer", async ({ page }) => {
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#171415");
 });
 
+test("the theme is chosen here too, and the signed-in site wears it", async ({ page }) => {
+  await page.goto("/login");
+  const html = page.locator("html");
+  const open = page.getByRole("button", { name: "المظهر" });
+  await open.click();
+  const list = page.getByRole("dialog", { name: "المظهر" });
+  await list.getByRole("radiogroup", { name: "مناسبات خاصة" }).getByRole("radio", { name: /^عيد الميلاد/ }).click();
+  await expect(html).toHaveAttribute("data-look", "christmas");
+  // The page is still there to see it on, with its scene.
+  await expect(page.locator(".look-scene canvas").first()).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Nobody is known here: the members' stay locked.
+  await expect(list.getByRole("radio", { name: /^سايبربنك/ })).toHaveAttribute("aria-disabled", "true");
+  // Escape closes it, back on its button; so does a press on the page.
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(list).toBeHidden();
+  await signInAs(page, /سارة علي/);
+  await expect(html).toHaveAttribute("data-look", "christmas");
+});
+
+test("a theme that moves can be stopped, and stays stopped", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("p3.look", "halloween"));
+  await page.goto("/login");
+  await page.getByRole("button", { name: "المظهر" }).click();
+  await page.getByRole("switch", { name: "الثيم يتحرّك" }).uncheck();
+  expect(await page.evaluate(() => localStorage.getItem("p3.look-still"))).toBe("1");
+  await page.reload();
+  await page.getByRole("button", { name: "المظهر" }).click();
+  await expect(page.getByRole("switch", { name: "الثيم يتحرّك" })).not.toBeChecked();
+});
+
 // 25 November 2026 (Lighthouse on phones: 53): the sign-in page is in the first HTML, so it shows before the scripts
 // have loaded. The visits it would be wrong for are held back.
 test("the sign-in page is in the first HTML", async ({ request }) => {
@@ -77,12 +112,15 @@ test("an English visitor gets the page in English, with no Arabic first and no w
   expect(problems).toEqual([]);
 });
 
-test("someone already signed in goes straight on from the sign-in page, to where it was asked", async ({ page }) => {
+test("someone already signed in goes straight on from the sign-in page: the main page, and what was asked for one step back", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /أحمد كريم/ }).click();
   await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   await page.goto("/login?next=%2Fmy-tasks");
-  await expect(page).toHaveURL(/\/my-tasks$/);
+  // Every sign-in opens on the main page (Yasser, 21 December 2026).
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByLabel("البريد الإلكتروني")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/my-tasks$/);
 });

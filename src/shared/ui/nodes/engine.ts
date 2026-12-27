@@ -1,7 +1,9 @@
 // What moves on the Nodes map: where every circle is this moment, the sticky arms between them, and the camera. Plain
 // code without React (node-map.tsx draws the circles as real links and hands them over here), so a frame costs no
 // drawing of the page: it only writes each circle's place and repaints one canvas. Nothing runs once all is still.
-import { dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "./layout";
+import { isStill, isWorld, type Look } from "@/shared/lib/look";
+import { DRESS, type Dress, type Knot } from "./dress";
+import { corner, dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "./layout";
 import { armOf, DOTS, dotAt, look, mover, rest, ringAt, step, type Eye, type Mover } from "./motion";
 
 /** hub: the open node in the middle. past: an open node behind it. leaf: what the hub holds. dot: what a past one holds. */
@@ -16,7 +18,11 @@ export interface Twig {
   weight: number;
   /** Its arm: black, grey (finished) or a dashed line (something to add). */
   arm: "ink" | "soft" | "dash";
+  /** Which of a world's six colours it takes (none for the person in the middle): see TONES. */
+  tone?: number;
 }
+/** How many colours the circles of a world take in turn (app/worlds.css). */
+export const TONES = 6;
 
 /** What is drawn now; parents come before what they hold. */
 export interface Scene {
@@ -62,6 +68,8 @@ const PAGE_HUB = 38;
 const GONE_MS = 420;
 /** It sways while someone is here, and rests a few seconds after the last move of the mouse. */
 const SWAY_MS = 6000;
+/** In a world the lines go on moving (lights, trains) until nobody has touched the page for this long. */
+const LIVELY_MS = 120_000;
 const NEAREST = 1.9;
 const FARTHEST = 0.42;
 
@@ -94,6 +102,16 @@ export class MapEngine {
   private ink = "#211d1e";
   private soft = "#cfcece";
   private inkedAt = 0;
+  /** The world that is worn (app/world-*.css): how it draws the lines, its colours, and its own clock. */
+  private world_: Look | "" = "";
+  private dress: Dress | null = null;
+  private tones: string[] = [];
+  private beat = 30;
+  private still = false;
+  private touched = performance.now();
+  /** Which way round a corner each line goes, for where its circles belong. */
+  private bends = new Map<string, number>();
+  private restyled: MutationObserver;
   private stop = new AbortController();
   private sized: ResizeObserver;
 
@@ -110,12 +128,19 @@ export class MapEngine {
       if (this.scene && (box.clientWidth !== this.size.w || box.clientHeight !== this.size.h)) this.show(this.scene);
     });
     this.sized.observe(box);
+    // Another theme was chosen.
+    this.restyled = new MutationObserver(() => {
+      this.inkedAt = 0;
+      this.wake(60);
+    });
+    this.restyled.observe(document.documentElement, { attributes: true, attributeFilter: ["data-look"] });
     this.listen();
   }
 
   destroy() {
     this.stop.abort();
     this.sized.disconnect();
+    this.restyled.disconnect();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
   }
@@ -351,7 +376,22 @@ export class MapEngine {
     const css = getComputedStyle(this.box);
     this.ink = css.getPropertyValue("--nd-ink").trim() || this.ink;
     this.soft = css.getPropertyValue("--nd-soft").trim() || this.soft;
+    this.still = isStill();
+    const look = (document.documentElement.dataset.look ?? "") as Look | "";
+    if (look && isWorld(look)) this.tones = Array.from({ length: TONES }, (_, i) => css.getPropertyValue(`--t${i}`).trim());
+    if (look === this.world_) return;
+    this.world_ = look;
+    this.dress = null;
+    if (!look || !isWorld(look)) return;
+    void DRESS[look]().then(({ dress }) => {
+      if (this.world_ !== look || this.stop.signal.aborted) return;
+      this.dress = dress;
+      this.wake(60);
+    });
   }
+
+  /** Something moves on the lines, whether or not a circle does. */
+  private lively = (now: number) => !!this.dress && !this.still && this.scene?.panel !== "page" && now - this.touched < LIVELY_MS;
 
   /* ── Moving ── */
 
@@ -379,13 +419,14 @@ export class MapEngine {
 
   private frame = (now: number) => {
     // Only swaying: half as many pictures are as smooth, for half of the work.
-    if (now < this.quietAt + 28) {
+    if (this.quietAt && now < this.quietAt + 28) {
       this.raf = requestAnimationFrame(this.frame);
       return;
     }
     const dt = between((now - this.last) / 1000, 0, 0.05);
     this.last = now;
     this.clock += dt;
+    if (this.lively(now)) this.beat += dt;
     const sway = between((this.swayUntil - now) / 1500, 0, 1);
     const groups = new Map<string | null, Mover[]>();
     for (const [path, b] of this.bodies) {
@@ -406,8 +447,9 @@ export class MapEngine {
     const wantRing = this.ring ? ringAt(this.clock) : 0;
     this.ringPart += (wantRing - this.ringPart) * (this.ring ? 1 : 0.25);
     this.draw();
-    this.quietAt = sway > 0 && !goes && !this.scene?.loading && now > this.busyUntil && !this.fast(groups) ? now : 0;
-    const on = moves || goes || sway > 0 || !!this.scene?.loading || now < this.busyUntil || (!this.ring && this.ringPart > 0.01);
+    const lively = this.lively(now);
+    this.quietAt = (sway > 0 || lively) && !goes && !this.scene?.loading && now > this.busyUntil && !this.fast(groups) ? now : 0;
+    const on = moves || goes || sway > 0 || lively || !!this.scene?.loading || now < this.busyUntil || (!this.ring && this.ringPart > 0.01);
     this.raf = on ? requestAnimationFrame(this.frame) : 0;
   };
 
@@ -433,6 +475,8 @@ export class MapEngine {
 
     const arms = { ink: new Path2D(), soft: new Path2D(), dash: new Path2D() };
     const loose = new Path2D();
+    const { dress } = this;
+    const lines: [Knot, Knot, Body][] = [];
     for (const b of this.bodies.values()) {
       const p = b.twig.parent === null ? undefined : this.bodies.get(b.twig.parent);
       const { m } = b;
@@ -468,6 +512,10 @@ export class MapEngine {
         loose.arc(b.x, b.y, b.size, 0, Math.PI * 2);
       }
       if (!p || m.wait > 0) continue;
+      if (dress) {
+        lines.push([this.knot(p), this.knot(b), b]);
+        continue;
+      }
       if (b.twig.arm === "dash" && !b.ends) {
         const from = p.size + 4, to = d - b.size - 3;
         if (to <= from) continue;
@@ -477,6 +525,18 @@ export class MapEngine {
       }
       const thick = b.twig.role === "hub" || b.twig.role === "past" ? 1.25 : m.g;
       arm(arms[b.twig.arm === "soft" ? "soft" : "ink"], p.x, p.y, m.x / (d || 1), m.y / (d || 1), armOf(p.size, d, b.size, Math.max(far, p.size + b.size + 20), thick));
+    }
+    if (dress) {
+      const t = this.beat;
+      this.ringOf(g);
+      for (const [from, to, b] of lines) dress.link(g, from, to, b.twig.arm, t, b.twig.tone ?? 0, dress.ways ? this.bend(b, dress.ways) : 2);
+      this.windowArms(g);
+      const root = [...this.bodies.values()].find((b) => b.twig.parent === null);
+      if (root) dress.knot?.(g, this.knot(root), undefined, t, 0);
+      for (const [from, to, b] of lines) dress.knot?.(g, to, from, t, b.twig.tone ?? 0);
+      g.fillStyle = this.ink;
+      g.fill(loose);
+      return;
     }
     g.fillStyle = this.soft;
     g.fill(arms.soft);
@@ -491,6 +551,41 @@ export class MapEngine {
     g.fill(loose);
     this.windowArms(g);
     this.intro(g);
+  }
+
+  private tone = (twig: Twig) => (twig.tone === undefined ? this.ink : this.tones[twig.tone] || this.ink);
+  private knot = (b: Body): Knot => ({ x: b.x, y: b.y, r: b.size, role: b.twig.role, tone: this.tone(b.twig), arm: b.twig.arm });
+  /** The home's ring in a world; it shrinks into the open node like the other. */
+  private ringOf(g: CanvasRenderingContext2D) {
+    if (this.ring) this.ringWas = this.ring;
+    if (this.ringWas && this.ringPart > 0.01) this.dress?.ring(g, this.ringWas, Math.min(1, this.ringPart), this.beat);
+  }
+
+  /** The way round a corner on which a line passes the fewest of the other circles. Worked out once for each place. */
+  private bend(b: Body, ways: number): number {
+    const { hx, hy } = b.m;
+    const key = `${b.twig.path}|${Math.round(hx)}|${Math.round(hy)}|${this.key}`;
+    const known = this.bends.get(key);
+    if (known !== undefined) return known;
+    if (this.bends.size > 400) this.bends.clear();
+    const others = [...this.bodies.values()].filter((o) => o !== b && o.twig.parent === b.twig.parent && !o.ends).map((o) => o.m);
+    let best = ways - 1, least = Infinity;
+    for (let way = 0; way < ways; way++) {
+      const c = corner(0, 0, hx, hy, way);
+      const points = c ? [{ x: 0, y: 0 }, c, { x: hx, y: hy }] : [{ x: 0, y: 0 }, { x: hx, y: hy }];
+      let hit = way * 0.1;
+      for (const o of others)
+        for (let i = 1; i < points.length; i++) {
+          const p = points[i - 1], q = points[i];
+          const u = between(((o.hx - p.x) * (q.x - p.x) + (o.hy - p.y) * (q.y - p.y)) / ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 || 1), 0, 1);
+          const room = Math.hypot(p.x + (q.x - p.x) * u - o.hx, p.y + (q.y - p.y) * u - o.hy) - o.r;
+          // Its words are under it or over it.
+          if (room < 16) hit += (16 - room) / 8 + (room < 0 ? 4 : 0);
+        }
+      if (hit < least) [least, best] = [hit, way];
+    }
+    this.bends.set(key, best);
+    return best;
   }
 
   /** The window that is open on the hub, and where it, the forms and the map stand now. */
@@ -529,6 +624,10 @@ export class MapEngine {
       const py = b.x < x0 || b.x > x1 ? this.clear(b, px, ty, y0 + 30, y1 - 30) : b.y < y0 ? y0 : y1;
       const d = Math.hypot(px - b.x, py - b.y);
       if (d <= b.size + 4) continue;
+      if (this.dress) {
+        this.dress.link(g, this.knot(b), { x: px, y: py, r: 0, role: "none", tone: this.tone(b.twig), arm: "ink" }, "ink", this.beat, b.twig.tone ?? 0, 2);
+        continue;
+      }
       arm(shape, b.x, b.y, (px - b.x) / d, (py - b.y) / d, armOf(b.size, d + 12, 14, d + 12, 1.35));
     }
     g.fillStyle = this.ink;
@@ -650,6 +749,12 @@ export class MapEngine {
         apart = Math.hypot(a.x - b.x, a.y - b.y);
       }
     }, { signal });
+
+    const here = () => {
+      this.touched = performance.now();
+      if (this.dress && !this.raf && !calm() && !isStill()) this.wake(0);
+    };
+    for (const what of ["pointermove", "pointerdown", "keydown"]) window.addEventListener(what, here, { signal, passive: true });
 
     window.addEventListener("pointermove", (e) => {
       if (e.pointerType === "mouse" && !pan && !pull && box.contains(inside(e)) && !inside(e)?.closest("[data-map-window], dialog")) {

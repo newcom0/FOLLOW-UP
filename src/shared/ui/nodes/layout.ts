@@ -350,3 +350,13 @@ export function dots(n: number, hub: number, way: Way): Place[] {
     return { x: Math.cos(turn) * far, y: Math.sin(turn) * far, r: 5.5, up: false };
   });
 }
+
+/** The corner of a line from a to b: 0 half corner first, 1 straight first, 2 none. */
+export function corner(ax: number, ay: number, bx: number, by: number, bend: number): { x: number; y: number } | null {
+  const dx = bx - ax, dy = by - ay;
+  const slant = Math.min(Math.abs(dx), Math.abs(dy));
+  if (bend === 2 || slant < 6 || Math.abs(Math.abs(dx) - Math.abs(dy)) < 6) return null;
+  const sx = Math.sign(dx), sy = Math.sign(dy);
+  if (bend === 0) return { x: ax + sx * slant, y: ay + sy * slant };
+  return { x: bx - sx * slant, y: by - sy * slant };
+}

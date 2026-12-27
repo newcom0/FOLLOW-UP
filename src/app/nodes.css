@@ -4,8 +4,9 @@
    The site has two forms of it, chosen by each person (shared/lib/design.tsx): the map, one place with no pages
    (shared/ui/nodes places, moves and draws the circles), and the dashboard, a menu and full pages
    (app/nodes-dashboard.css). <html data-design> is on every page; the sign-in page (app/front-door.css) has "nodes".
-   A look (shared/lib/look.ts, <html data-look>) is only the ink and the paper: everything else is mixed from the two,
-   in the same shares, so every text pair stays at least 4.5:1 in each. */
+   A colour (shared/lib/look.ts, <html data-look>) is only the ink and the paper: everything else is mixed from the two,
+   in the same shares, so every text pair stays at least 4.5:1 in each. A world (<html data-world>) is more than that and
+   has a file of its own, app/world-*.css. */
 /* The two that the map's canvas draws with (engine.ts): as colours, so it reads what they come to. */
 @property --nd-ink {
   syntax: "<color>";
@@ -22,10 +23,22 @@ html[data-design] {
   --ink: #211d1e;
   --bg: #f5f5f5;
   --card: #ffffff;
-  --card-2: color-mix(in srgb, var(--bg) 50%, var(--card));
   --text: var(--ink);
   --accent: var(--ink);
   --on-accent: #ffffff;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-2xl: 30px;
+  --radius-3xl: 34px;
+  background: var(--bg);
+}
+/* What is made of these: on the page, and again in each window of a world (shared/lib/look.ts), which is another paper
+   than the scene behind it (its own --bg, --card, --text and --accent are in app/world-*.css). */
+html[data-design],
+html[data-world] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
+  --pop: var(--card);
+  --card-2: color-mix(in srgb, var(--bg) 50%, var(--card));
   --muted: color-mix(in srgb, var(--text) 74%, var(--bg));
   --faint: color-mix(in srgb, var(--text) 67%, var(--bg));
   --chip: color-mix(in srgb, var(--text) 6%, var(--bg));
@@ -58,12 +71,6 @@ html[data-design] {
   --brand-a: var(--accent);
   --brand-b: var(--muted);
   --brand-c: var(--line-strong);
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 26px;
-  --radius-2xl: 30px;
-  --radius-3xl: 34px;
-  background: var(--bg);
 }
 html[data-look="navy"] {
   --ink: #14284b;
@@ -686,7 +693,7 @@ html[data-design] .num.bg-danger {
   background: var(--accent);
 }
 /* The red of the dark looks is light: its words are dark. */
-html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"]) .bg-danger:not(.num) {
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-world]) .bg-danger:not(.num) {
   color: #2b0c09;
 }
 html[data-design] .veil {
@@ -1144,24 +1151,27 @@ html[data-design] .start-row > * > span:not(:first-child) {
 /* The looks (shell/look-dialog.tsx): each a few nodes in its own ink and paper. */
 .look-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-  gap: 0.9rem 0.75rem;
+  /* Five beside each other, four on the narrowest phones. */
+  grid-template-columns: repeat(auto-fill, minmax(max(3.2rem, 17%), 1fr));
+  gap: 0.75rem 0.5rem;
 }
 .look-pick {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 13.5px;
+  gap: 0.4rem;
+  font-size: 13px;
+  line-height: 1.35;
   text-align: center;
 }
-.look-pick > svg {
-  inline-size: 5.25rem;
-  block-size: 5.25rem;
+.look-pick > :is(svg, img) {
+  inline-size: min(3.75rem, 100%);
+  block-size: auto;
+  aspect-ratio: 1;
   border-radius: 50%;
   outline: 1px solid var(--line-strong);
 }
-.look-pick[aria-checked="true"] > svg {
+.look-pick[aria-checked="true"] > :is(svg, img) {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }

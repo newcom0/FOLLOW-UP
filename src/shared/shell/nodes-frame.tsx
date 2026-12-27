@@ -2,6 +2,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
+import { LookScene } from "@/shared/scenes";
 import { NodesMark } from "@/shared/ui";
 import { AccountMenu } from "./account-menu";
 import type { FrameProps } from "./app-frame";
@@ -27,6 +28,7 @@ export function NodesFrame({ children, search, actions, profile, switches, badge
 
   return (
     <div data-home={home || undefined} className="site-panel nodes-panel relative flex flex-col">
+      <LookScene place="site" />
       <header className="nd-top print:hidden">
         {/* A plain link for the keyboard and a new tab; the map takes the press (nodes-map.tsx). */}
         <a href={NODES_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} className="nd-home" title={tr("البداية", "Home")}>

@@ -1,4 +1,4 @@
 export { NodeMap, type MapLevel, type MapNode } from "./node-map";
-export type { MapEngine } from "./engine";
+export { TONES, type MapEngine } from "./engine";
 export { MapContext, MapWindow, NearNode, type MapApi, type MapPanel } from "./map-window";
 export { NodesMark } from "./nodes-mark";

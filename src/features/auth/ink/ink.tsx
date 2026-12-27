@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLook } from "@/shared/lib/look";
 import type { Fluid, InkColors, Quality, Rgb } from "./fluid";
 import { onRing, openingNodes, ringRound, turnFor, type Box, type Point } from "./layout";
 import { drawStill } from "./still";
@@ -46,12 +47,15 @@ function readColors(): { gl: InkColors; soft: string; ink: string } {
  */
 export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving: boolean) => void }) {
   const host = useRef<HTMLDivElement>(null);
-  const control = useRef<{ play: (on: boolean) => void } | null>(null);
+  const control = useRef<{ play?: (on: boolean) => void; color: () => void } | null>(null);
   const wanted = useRef(playing);
   useEffect(() => {
     wanted.current = playing;
-    control.current?.play(playing);
+    control.current?.play?.(playing);
   }, [playing]);
+  // Another colour was chosen: the same ink in it.
+  const look = useLook();
+  useEffect(() => control.current?.color(), [look]);
 
   useEffect(() => {
     const box = host.current;
@@ -85,8 +89,12 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
         drawStill(el, middle(), w, h, readColors());
       };
       draw();
+      control.current = { color: draw };
       window.addEventListener("resize", draw);
-      stop = () => window.removeEventListener("resize", draw);
+      stop = () => {
+        control.current = null;
+        window.removeEventListener("resize", draw);
+      };
     };
 
     const flow = (createFluid: (c: HTMLCanvasElement, q: Quality) => Fluid | null) => {
@@ -241,7 +249,11 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
       window.addEventListener("pointerdown", down, { passive: true });
       window.addEventListener("keydown", wake);
       el.addEventListener("webglcontextlost", lost);
-      control.current = { play };
+      const color = () => {
+        fluid.setColors(readColors().gl);
+        if (!raf) show(nodeSize);
+      };
+      control.current = { play, color };
       play(true);
       if (!wanted.current) rest();
 

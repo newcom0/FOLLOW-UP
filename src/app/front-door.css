@@ -416,3 +416,9 @@
     display: none;
   }
 }
+/* The narrowest phones: the account menu offers the app after signing in, so its button gives up its place here. */
+@media (max-width: 349px) {
+  .door-install {
+    display: none;
+  }
+}

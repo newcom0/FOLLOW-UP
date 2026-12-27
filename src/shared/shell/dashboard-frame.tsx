@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { activeNavKey, inAccountMenu, navFor } from "@/shared/lib/access";
 import { useUser } from "@/shared/lib/session";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
+import { LookScene } from "@/shared/scenes";
 import type { FrameProps } from "./app-frame";
 import { PhoneBar, SideMenu, useSmallMenu } from "./side-menu";
 import { SiteNotices } from "./site-notices";
@@ -32,6 +33,7 @@ export function DashboardFrame({ children, search, actions, profile, switches, b
 
   return (
     <>
+      <LookScene place="site" />
       <SideMenu items={pages} active={active} home={home} small={small} onSmall={setSmall} />
       <PhoneBar items={pages} active={active} />
       <div data-menu={small ? "small" : "wide"} className="site-panel nb-panel relative flex min-h-dvh flex-col">

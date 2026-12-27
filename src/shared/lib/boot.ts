@@ -5,8 +5,12 @@
 export const LOCALE_KEY = "p3.locale";
 /** The chosen look (shared/lib/look.ts); none = black on white. */
 export const LOOK_KEY = "p3.look";
-/** The looks on a dark paper. */
-export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora"];
+/** The colours on a dark paper. (Of the worlds only the one whose windows are dark too.) */
+export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora", "cyberpunk"];
+/** The looks that are more than a colour (shared/lib/look.ts). */
+export const WORLDS: readonly string[] = ["babylon", "christmas", "halloween", "iraq", "cyberpunk"];
+/** "1": the person stopped what moves for its looks. */
+export const STILL_KEY = "p3.look-still";
 /** Each person's design, after this their id: "nodes" or "dashboard" (shared/lib/design.tsx). */
 export const DESIGN_KEY = "p3.design.";
 /** The signed-in person (shared/lib/session.ts). */
@@ -32,7 +36,8 @@ export const BOOT_SCRIPT = `(function () {
     var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
     // The look chosen on this computer (app/nodes.css), on the sign-in page too.
     var lo = localStorage.getItem("${LOOK_KEY}");
-    if (lo && /^(night|navy|wine|forest|onyx|aurora)$/.test(lo)) d.setAttribute("data-look", lo);
+    if (lo && /^(night|navy|wine|forest|onyx|aurora|${WORLDS.join("|")})$/.test(lo)) d.setAttribute("data-look", lo);
+    if (/^(${WORLDS.join("|")})$/.test(lo || "")) d.setAttribute("data-world", "");
     if (/^(${DARK_LOOKS.join("|")})$/.test(lo || "")) d.classList.add("dark");
     // The map or the dashboard, as the signed-in person chose. The HTML says "nodes", which is the sign-in page's too.
     if (signedIn) {

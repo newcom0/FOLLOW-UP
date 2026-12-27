@@ -60,23 +60,38 @@ test("Sara gets her celebration once: not again on a later visit", async ({ page
   await expect(later.getByRole("dialog", { name: "أنت عضو مميّز يا سارة!" })).toHaveCount(0);
 });
 
-test("the members' two looks are locked for Zainab", async ({ page }) => {
+test("the members' themes are locked for Zainab; Babylon and the special events are hers too", async ({ page }) => {
   await signInAsZainab(page);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
   const looks = page.getByRole("dialog", { name: "المظهر" });
-  const onyx = looks.getByRole("radio", { name: /^أسود وذهب/ });
-  await expect(onyx).toHaveAttribute("aria-disabled", "true");
-  await onyx.click({ force: true });
-  await expect(page.locator("html")).not.toHaveAttribute("data-look", "onyx");
+  const members = looks.getByRole("radiogroup", { name: "للأعضاء المميّزين" });
+  await expect(members.getByRole("radio")).toHaveCount(3);
+  for (const [name, key] of [[/^سايبربنك/, "cyberpunk"], [/^أسود وذهب/, "onyx"]] as const) {
+    await expect(members.getByRole("radio", { name })).toHaveAttribute("aria-disabled", "true");
+    await members.getByRole("radio", { name }).click({ force: true });
+    await expect(page.locator("html")).not.toHaveAttribute("data-look", key);
+  }
+  await looks.getByRole("radio", { name: /^بابل/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "babylon");
+  const events = looks.getByRole("radiogroup", { name: "مناسبات خاصة" });
+  await expect(events.getByRole("radio")).toHaveCount(3);
+  await events.getByRole("radio", { name: /^اليوم الوطني العراقي/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "iraq");
 });
 
-test("Sara picks one of the members' two looks", async ({ page }) => {
+test("Sara picks Cyberpunk; Zainab after her on the same computer does not get it", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
-  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^شفق قطبي/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-look", "aurora");
+  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^سايبربنك/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "cyberpunk");
+  await page.evaluate(() => {
+    sessionStorage.clear();
+    localStorage.removeItem("p3.session");
+  });
+  await signInAsZainab(page);
+  await expect(page.locator("html")).not.toHaveAttribute("data-look", /.+/);
 });
 
 test("in the chat, members have their badge next to their name", async ({ page }) => {

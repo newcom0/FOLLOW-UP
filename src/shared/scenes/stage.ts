@@ -1,0 +1,73 @@
+// What a scene gets to draw with, and the small sums the scenes share. A scene is the moving picture behind the pages
+// of a world (shared/lib/look.ts); scene.tsx plays it.
+
+import type { Pane } from "./pane";
+
+export interface Point {
+  x: number;
+  y: number;
+}
+export interface Box extends Point {
+  w: number;
+  h: number;
+}
+
+/** The screen the scene is on. Everything is in CSS pixels. */
+export interface Stage {
+  w: number;
+  h: number;
+  /** door: the sign-in page, where the scene is the picture. site: behind the signed-in pages, where it is quieter. */
+  place: "door" | "site";
+  /** A phone. */
+  small: boolean;
+  /** Arabic: the reading side is the right. */
+  mirror: boolean;
+  /** Where the parts of the page with this selector are now. */
+  find: (selector: string) => Box[];
+  /** A picture by the graphics card under all the rest (./pane.ts); null where the computer cannot. */
+  pane: (shader: string) => Pane | null;
+}
+
+export interface Painter {
+  /** What stands still, drawn behind once for each size of the screen. */
+  back: (g: CanvasRenderingContext2D) => void;
+  /** What moves, on an empty canvas over it: `t` seconds since the scene began, `dt` since the last picture. */
+  front: (g: CanvasRenderingContext2D, t: number, dt: number) => void;
+  /** The page's parts may have moved. */
+  measure?: () => void;
+  /** The mouse or a finger moved: where it is, and how fast (pixels a second). */
+  stir?: (at: Point, vx: number, vy: number) => void;
+  /** A press on the page, or a key. */
+  press?: (at: Point | null) => void;
+  /** The computer is slow: draw less. */
+  less?: () => void;
+}
+export type MakePainter = (stage: Stage) => Painter;
+
+/** Chance that is the same on every visit: a number from 0 to 1 for each `i` (and `salt`). */
+export function rnd(i: number, salt = 0) {
+  const x = Math.sin(i * 12.9898 + salt * 78.233 + 4.1) * 43758.5453;
+  return x - Math.floor(x);
+}
+export const between = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+/** 0 before `a`, 1 after `b`, smooth in the middle. */
+export function ease(v: number, a: number, b: number) {
+  const x = between((v - a) / (b - a), 0, 1);
+  return x * x * (3 - 2 * x);
+}
+export const TURN = Math.PI * 2;
+
+export function disc(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(x, y, Math.max(0, r), 0, TURN);
+  g.fill();
+}
+/** A closed shape through these corners. */
+export function shape(g: CanvasRenderingContext2D, points: readonly (readonly [number, number])[], color: string) {
+  g.fillStyle = color;
+  g.beginPath();
+  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.fill();
+}

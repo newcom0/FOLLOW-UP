@@ -31,7 +31,7 @@ export { TONE_CLASS, PRIORITY, avatarClass } from "./tones";
 export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";
 export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
-export { MapContext, MapWindow, NearNode, NodeMap, NodesMark, type MapApi, type MapEngine, type MapLevel, type MapNode, type MapPanel } from "./nodes";
+export { MapContext, MapWindow, NearNode, NodeMap, NodesMark, type MapApi, type MapEngine, type MapLevel, type MapNode, type MapPanel, TONES } from "./nodes";
 export { PageIcon, PageNode } from "./page-icon";
 export { PAGE_SIZE, usePaged } from "./use-paged";
 export { PasteButton } from "./paste-button";
