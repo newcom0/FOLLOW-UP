@@ -13,11 +13,11 @@ import { today as todayIso } from "@/shared/lib/utils";
 import { errorText, MapWindow, NearNode, useToast, type MapLevel } from "@/shared/ui";
 import { orFailed } from "../failed";
 import { useAsked, useLevels, useMap } from "../map-context";
-import { stepNode, taskNode } from "../work";
+import { completedNode, stepNode, taskNode, wantsDone } from "../work";
 
 /**
- * One open task, wherever it hangs (its project's track, or "My tasks"): its sub-tasks are nodes to tick, with a "+" to
- * write the next one, and beside it is the window to read it, move it and comment. Closing the window leaves the node
+ * One open task, wherever it hangs (its project's track, or "My tasks"): its sub-tasks are nodes to tick, the ticked ones
+ * behind "Completed sub-tasks" (?done=1), with a "+" to write the next one, and beside it is the window to read it, move it and comment. Closing the window leaves the node
  * with its steps; pressing the node brings it back, and its "Comments" node brings it back at the comments
  * (?part=comments). `steps` null: the server keeps no sub-tasks yet.
  */
@@ -32,6 +32,7 @@ export function TaskPart({ depth, task, project, users, steps, href }: { depth: 
   const [adding, setAdding] = useAsked<"step">();
   const [shut, setShut] = useState(false);
   const atComments = here.query.get("part") === "comments";
+  const showDone = wantsDone(here);
   // Pressed again while they are open: the window goes to the comments once more.
   const [again, setAgain] = useState(1);
   const comments = useLoad(() => orFailed(tasksApi.comments(task.id), null), [task.id]);
@@ -51,10 +52,16 @@ export function TaskPart({ depth, task, project, users, steps, href }: { depth: 
         setFlip((o) => Object.fromEntries(Object.entries(o).filter(([k]) => Number(k) !== s.id)));
       }
     };
-    const nodes = stepsOf(task.id, steps ?? []).map((s) => {
+    const all = stepsOf(task.id, steps ?? []).map((s) => {
       const done = flip[s.id] ?? s.done;
-      return stepNode(s, done, people, f, mine ? () => tick(s, !done) : undefined);
+      return { done, node: stepNode(s, done, people, f, mine ? () => tick(s, !done) : undefined) };
     });
+    // In a task that is over all of them show at once: there is nothing left to do beside them.
+    const over = stepsClosed(project, task);
+    const ended = all.filter((s) => s.done).map((s) => s.node);
+    const nodes = all.filter((s) => over || !s.done).map((s) => s.node);
+    const completed = completedNode("step", ended.length, `${href}&done=1`, f);
+    if (all.length && !over) nodes.push(completed);
     const talk = `${href}&part=comments`;
     nodes.push({
       key: "comments",
@@ -75,8 +82,10 @@ export function TaskPart({ depth, task, project, users, steps, href }: { depth: 
       setShut(false);
       if (atComments) go(href);
     };
-    return [{ node: { ...taskNode(project, task, people, f, today), href }, nodes, state: "ready", empty: tr("لا مهام فرعية بعد.", "No sub-tasks yet."), again: open }];
-  }, [users, user, project, task, steps, flip, f, tr, toast, today, href, said, atComments, go, setAdding]);
+    const levels: MapLevel[] = [{ node: { ...taskNode(project, task, people, f, today), href }, nodes, state: "ready", empty: tr("لا مهام فرعية بعد.", "No sub-tasks yet."), again: open }];
+    if (showDone && !over) levels.push({ node: completed, nodes: ended, state: "ready", empty: tr("لا مهام فرعية مكتملة بعد.", "No completed sub-tasks yet.") });
+    return levels;
+  }, [showDone, users, user, project, task, steps, flip, f, tr, toast, today, href, said, atComments, go, setAdding]);
   useLevels(depth, levels);
 
   return (
@@ -84,7 +93,7 @@ export function TaskPart({ depth, task, project, users, steps, href }: { depth: 
       <NearNode node="new-step">
         <StepForm key={task.id} open={!!adding} onClose={() => setAdding(null)} task={task} project={project} users={users} />
       </NearNode>
-      {!shut && (
+      {!shut && !showDone && (
         <MapWindow title={task.title} onClose={() => setShut(true)}>
           <TaskDetails id={task.id} inWindow comments={atComments ? again : 0} bugs={(o) => <TaskBugs {...o} />} />
         </MapWindow>

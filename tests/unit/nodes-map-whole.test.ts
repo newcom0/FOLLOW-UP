@@ -20,7 +20,8 @@ describe("a page in the wide window", () => {
     expect(find("/dashboard")).toBeNull();
     expect(find("/dashboard?full=1")).toMatchObject({ whole: { key: "today" }, here: "/dashboard" });
     // What the page keeps in the address (its tab, its search) does not move the map behind it.
-    expect(find("/projects/3?full=1&view=all&track=2")).toMatchObject({ whole: { key: "board" }, here: "/projects/3" });
+    expect(find("/projects/3?full=1&view=all&track=2")).toMatchObject({ whole: { key: "board" }, here: "/projects/3?open=about" });
+    expect(find("/?full=1")).toMatchObject({ whole: { key: "projects" }, here: "/?open=tools" });
     expect(find("/chat/p-3?full=1")).toMatchObject({ whole: { key: "chat-window" }, here: "/chat" });
     expect(find("/admin?full=1", "admin")).toMatchObject({ whole: { key: "overview" }, here: "/?at=manage" });
   });
@@ -35,27 +36,34 @@ describe("a page in the wide window", () => {
   });
 
   it("is a circle of its part, before the ones that make something new", () => {
-    const nodes = on("/projects/3", "pm", [{ key: "t1", label: "محور" }, { key: "new-task", label: "+", look: "add", keep: true }]);
-    expect(nodes.map((n) => n.key)).toEqual(["t1", "whole-board", "new-task"]);
-    expect(nodes[1]).toMatchObject({ href: "/projects/3?full=1", keep: true });
+    const nodes = on("/teams", "pm", [{ key: "t1", label: "فريق" }, { key: "new-team", label: "+", look: "add", keep: true }]);
+    expect(nodes.map((n) => n.key)).toEqual(["t1", "whole-teams", "new-team"]);
+    expect(nodes[1]).toMatchObject({ href: "/teams?full=1", keep: true });
+    // The projects and the project themselves hold only their own things: their pages are among their tools, the board first.
+    const track = [{ key: "t1", label: "محور" }];
+    expect(on("/projects/3", "pm", track)).toEqual(track);
+    expect(on("/", "pm", track)).toEqual(track);
+    expect(on("/projects/3?track=2&open=tools", "pm", track)).toEqual(track);
+    expect(on("/projects/3?open=about", "pm", [{ key: "files", label: "الملفات" }]).map((n) => [n.key, n.href])).toEqual([["whole-board", "/projects/3?full=1"], ["files", undefined]]);
+    expect(on("/?open=tools").map((n) => n.href)).toEqual(["/?full=1"]);
     expect(on("/?at=manage", "admin").map((n) => n.href)).toEqual(["/admin?full=1"]);
     // The people for a chosen period: the page has a period of its own.
     expect(on("/performance?period=d30").map((n) => n.href)).toEqual(["/performance?full=1"]);
   });
 
   it("waits for the project: one that this person can't open has no board", () => {
-    expect(on("/projects/3", "pm", [], "loading")).toEqual([]);
-    expect(on("/projects/3")).toEqual([]);
+    expect(on("/projects/3?open=about", "pm", [], "loading")).toEqual([]);
+    expect(on("/teams/3")).toEqual([]);
     // A calm day still has its numbers.
     expect(on("/dashboard").map((n) => n.key)).toEqual(["whole-today"]);
   });
 
   it("is the last step of the path while it is open, also before its part has loaded", () => {
     const { whole } = find("/projects/3?full=1")!;
-    const levels = withWholes([root, level("/"), level("/projects/3", [], "loading")], whole, person("pm"), keysOf("pm"), f);
-    expect(levels).toHaveLength(4);
-    expect(levels[3].node.key).toBe("whole-board");
-    expect(levels[2].nodes.map((n) => n.key)).toEqual(["whole-board"]);
+    const levels = withWholes([root, level("/"), level("/projects/3"), level("/projects/3?open=about", [], "loading")], whole, person("pm"), keysOf("pm"), f);
+    expect(levels).toHaveLength(5);
+    expect(levels[4].node.key).toBe("whole-board");
+    expect(levels[3].nodes.map((n) => n.key)).toEqual(["whole-board"]);
   });
 
   it("stands once on the path, on the first node of its address", () => {

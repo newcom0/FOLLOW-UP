@@ -1,0 +1,232 @@
+/* Every window has the same order (shared/ui/window-parts.tsx): title, what it is, its parts, the open part, its foot. */
+.win-lead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+.nd-win > .win-lead,
+.dlg > .win-lead {
+  padding: 0 1.15rem 0.7rem;
+}
+.nd-win > :is(.win-lead, .win-tabs-slot, .win-foot):empty,
+.dlg > :is(.win-lead, .win-tabs-slot, .win-foot):empty {
+  display: none;
+}
+.win-tabs-slot {
+  flex: none;
+}
+.win-tabs {
+  display: flex;
+  gap: 1.15rem;
+  padding-inline: 1.15rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-block-end: 1px solid var(--line);
+}
+.win-tabs > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.75rem;
+  border-block-end: 2.5px solid transparent;
+  font-size: 13.5px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.win-tabs > button:hover {
+  color: var(--text);
+}
+.win-tabs > button[aria-selected="true"] {
+  border-color: var(--text);
+  font-weight: 650;
+  color: var(--text);
+}
+.win-tabs > button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+.win-tabs .num {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.nd-win > .win-tabs-slot:not(:empty) + .nd-win-body {
+  padding-block-start: 1rem;
+}
+.win-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* (A form that waits in it, closed, is not something to do.) */
+:is(.nd-win, .dlg) > .win-foot:has(> :not(dialog)) {
+  padding: 0.75rem 1.15rem;
+  border-block-start: 1px solid var(--line);
+}
+
+/* The open part: parts under each other, each under its own name, with room and not lines between them. */
+.win-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+.win-part {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.win-part > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+.win-part > header > h3,
+.nd-win[data-map-window="side"] .nd-win-body :is(h2, h3).text-muted {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+.win-part + .win-part {
+  padding-block-start: 1.2rem;
+  border-block-start: 1px solid var(--line);
+}
+.win-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem 1rem;
+  font-size: 14px;
+}
+.win-facts > div {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.win-facts > [data-wide] {
+  grid-column: 1 / -1;
+}
+.win-facts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.win-facts dd {
+  display: flex;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.win-facts dd[data-bad] {
+  color: var(--danger);
+}
+/* A lone one is not left beside an empty place. */
+.win-facts > div:last-child:nth-child(odd):not([data-wide]) {
+  grid-column: 1 / -1;
+}
+/* Several small things to do: lines that all look alike, not a heap of round buttons. */
+.win-actions {
+  display: flex;
+  flex-direction: column;
+}
+.win-actions:empty {
+  display: none;
+}
+.win-actions :is(button, a):not(dialog *) {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 2.9rem;
+  block-size: auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: start;
+  background: none;
+  box-shadow: none;
+}
+.win-actions > :not(dialog) ~ :not(dialog) {
+  border-block-start: 1px solid var(--line);
+}
+.win-actions :is(button, a):not(dialog *):hover {
+  background: var(--chip);
+}
+
+/* Forms: the name of each line, its line, then what helps; the buttons at the foot, the main one at its start. */
+.dlg {
+  display: flex;
+  max-block-size: 85dvh;
+  flex-direction: column;
+}
+.dlg-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem 0.85rem 1rem;
+  padding-inline-start: 1.35rem;
+}
+.dlg-head > h2 {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.dlg-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 0.35rem 1.35rem 1.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dlg-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.35rem;
+  border-block-start: 1px solid var(--line);
+}
+
+@media (max-width: 859px) and (min-height: 544px) {
+  .nd-win[data-low] > :is(.win-lead, .win-tabs-slot, .win-foot) {
+    display: none;
+  }
+}
+@media print {
+  .nd-win > :is(.win-tabs-slot, .win-foot) {
+    display: none;
+  }
+}
+
+/* A form opened from a window is as wide as any other form: its short lines stand in pairs too (the sizes above follow
+   the window it came from, app/styles.css). */
+@media (width >= 40rem) {
+  .nd-win .dlg-body .sm\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nd-win .dlg-body .sm\:col-span-2 {
+    grid-column: span 2;
+  }
+}

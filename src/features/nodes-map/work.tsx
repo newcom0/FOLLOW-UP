@@ -1,5 +1,5 @@
 // Projects, tracks, tasks and steps as nodes of the map. Plain functions (tests/unit/nodes-map.test.ts).
-import { Search, UserRound } from "lucide-react";
+import { Search, UserRound, Wrench } from "lucide-react";
 import { isFinished, keysOfTone, lateDays, PROJECT_STATE, type Project, type ProjectSummary } from "@/features/projects";
 import { epicStats, statusOf, urgentFirst, type Epic, type Subtask, type Task } from "@/features/tasks";
 import type { User } from "@/shared/api/types";
@@ -20,6 +20,33 @@ export const taskHref = (t: Pick<Task, "id" | "project_id">) => `/tasks/${t.id}?
 export const MANY = 12;
 /** Its press opens find-dialog.tsx beside it. */
 export const findNode = (f: Fmt, press: () => void): MapNode => ({ key: "find", label: f.tr("ابحث", "Search"), weight: 0.2, face: <Search />, keep: true, press });
+
+/**
+ * Every level is sorted the same way (Yasser, 27 December 2026): what is still open, then one place for what is
+ * completed, one for the level's tools, and the "+". A project holds its tracks, a track its tasks, a task its sub-tasks.
+ */
+const COMPLETED = {
+  project: { ar: "المشاريع المكتملة", en: "Completed projects", word: W.project },
+  track: { ar: "المحاور المكتملة", en: "Completed tracks", word: W.track },
+  task: { ar: "المهام المكتملة", en: "Completed tasks", word: W.task },
+  step: { ar: "المهام الفرعية المكتملة", en: "Completed sub-tasks", word: W.subtask },
+} as const;
+export const completedNode = (what: keyof typeof COMPLETED, n: number, href: string, f: Fmt): MapNode => {
+  const { ar, en, word } = COMPLETED[what];
+  return { key: "done", label: f.tr(ar, en), href, weight: 0.35, face: String(n), look: "done", keep: true, hint: n ? f.tr(arN(n, word), enN(n, word)) : f.tr("لا شيء بعد", "None yet") };
+};
+/** What a level can do beside showing its things, behind one node: `note` names a few of them. */
+export const toolsNode = (label: string, href: string, note: (string | false | undefined)[], f: Fmt): MapNode => ({
+  key: "about",
+  label,
+  href,
+  note: note.filter(Boolean).slice(0, 4).join(f.tr("، ", ", ")),
+  weight: 0.35,
+  face: <Wrench />,
+  keep: true,
+});
+/** ?done=1: the completed ones of what is open. */
+export const wantsDone = (here: Here) => here.query.get("done") === "1";
 
 const tasksWord = (n: number, f: Fmt) => (n ? f.tr(arN(n, W.task), enN(n, W.task)) : f.tr("لا مهام بعد", "No tasks yet"));
 const doneOf = (done: number, total: number, f: Fmt) => (total ? f.tr(`أُنجز ${done} من ${total}`, `${done} of ${total} done`) : undefined);

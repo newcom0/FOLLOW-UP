@@ -7,7 +7,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, ErrorBox, IconButton, Input, LoadingBlock, Pill, Select, Skeleton, errorText, useToast } from "@/shared/ui";
+import { Button, ErrorBox, IconButton, Input, LoadingBlock, Pill, Select, Skeleton, errorText, useToast, WindowFoot } from "@/shared/ui";
 import { performanceApi } from "../api";
 import { canManageCriteria } from "../rules";
 import type { Criteria, Criterion, Metric } from "../types";
@@ -161,7 +161,7 @@ function CriteriaEditor({ criteria, canEdit, onSaved, inWindow }: { criteria: Cr
             {tr("أضف معياراً", "Add a criterion")}
           </Button>
           <span className={sum === 100 ? "text-sm text-muted" : "text-sm font-semibold text-danger"}>{tr(`مجموع الأوزان: ${sum} من 100`, `Weights: ${sum} of 100`)}</span>
-          <span className="ms-auto flex gap-2">
+          <WindowFoot>
             <Button onClick={() => run(() => performanceApi.saveCriteria(items), tr("حُفظت المعايير. اعتمدها لتُستعمل.", "Criteria saved. Approve them to use them."))} disabled={busy || !changed}>
               {tr("احفظ المعايير", "Save criteria")}
             </Button>
@@ -170,7 +170,7 @@ function CriteriaEditor({ criteria, canEdit, onSaved, inWindow }: { criteria: Cr
                 {tr("اعتمد المعايير", "Approve criteria")}
               </Button>
             )}
-          </span>
+          </WindowFoot>
         </div>
       )}
       {error && (

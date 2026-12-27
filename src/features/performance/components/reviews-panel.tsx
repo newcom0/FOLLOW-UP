@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, usePaged } from "@/shared/ui";
+import { Button, usePaged, WindowFoot } from "@/shared/ui";
 import type { Review } from "../types";
 import { ReviewCard } from "./review-card";
 
@@ -15,10 +15,12 @@ export function ReviewsPanel({ reviews, people, me, onWrite }: { reviews: Review
         {tr("يكتبه المسؤول المباشر عن فترة كاملة: أرقام المهام مع تقديره لجودة العمل والتعاون.", "The direct manager writes it about a whole period: the task numbers with their view of quality and teamwork.")}
       </p>
       {onWrite && (
-        <Button pill className="self-start" onClick={() => onWrite()}>
-          <Plus size={16} aria-hidden="true" />
-          {tr("تقييم دوري جديد", "New periodic review")}
-        </Button>
+        <WindowFoot>
+          <Button pill onClick={() => onWrite()}>
+            <Plus size={16} aria-hidden="true" />
+            {tr("تقييم دوري جديد", "New periodic review")}
+          </Button>
+        </WindowFoot>
       )}
       {items.length === 0 ? <p className="text-sm">{tr("لا تقييمات دورية بعد.", "No periodic reviews yet.")}</p> : items.map((r) => <ReviewCard inWindow key={r.id} review={r} reviewer={people.get(r.reviewer_id)} mine={r.reviewer_id === me.id} onContinue={() => onWrite?.(r)} />)}
       {pager}

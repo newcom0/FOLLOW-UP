@@ -4,10 +4,12 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "./button";
 import { DialogAnchorContext, placeBeside, type DialogAnchor } from "./dialog-anchor";
+import { useWindowSlots, WindowSlotsProvider } from "./window-parts";
 
 /**
  * A modal window, on the browser's own <dialog>: it keeps the keyboard inside while open, closes on Escape,
  * and gives focus back to what opened it. `open` controls it; `onClose` runs on Escape, ✕ or a click outside.
+ * Its order is every window's (window-parts.tsx): title, what is in it, and its buttons at the foot, the main one first.
  * On the Nodes map it opens beside the node it belongs to (dialog-anchor.tsx), except the widest ones and on a phone.
  */
 export function Dialog({
@@ -33,6 +35,7 @@ export function Dialog({
   const titleId = useId();
   const { tr } = useFmt();
   const anchor = useContext(DialogAnchorContext);
+  const [slots, setLead, setTabs, setFoot] = useWindowSlots();
   const near = anchor && !/max-w-(3|4)xl/.test(className ?? "") ? anchor : null;
 
   useEffect(() => {
@@ -127,23 +130,25 @@ export function Dialog({
       )}
     >
       {open && (
-        <div className="flex max-h-[85dvh] flex-col">
-          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <h2 id={titleId} className="text-lg font-semibold">
+        <div className="dlg">
+          <div className="dlg-head">
+            <h2 id={titleId}>
               {title}
             </h2>
             <button type="button" onClick={leave} aria-label={tr("إغلاق", "Close")} className="relative rounded-full p-1.5 text-muted before:absolute before:-inset-1.5 hover:bg-chip hover:text-text">
               <X size={18} aria-hidden="true" />
             </button>
           </div>
+          <div ref={setLead} className="win-lead" />
+          <div ref={setTabs} className="win-tabs-slot" />
           <DialogAnchorContext value={inner}>
             {/* Placed, so the labels that are only read out are inside it: they made the window itself scroll away. */}
-            <div ref={body} className="relative overflow-y-auto overscroll-contain px-5 py-4">
-              {children}
+            <div ref={body} className="dlg-body">
+              <WindowSlotsProvider value={slots}>{children}</WindowSlotsProvider>
             </div>
             {asks ? (
-              <div role="alert" className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-                <p className="me-auto text-sm font-medium">{tr("لم يُحفظ ما كتبته. تتركه؟", "What you wrote is not saved. Leave it?")}</p>
+              <div role="alert" className="dlg-foot">
+                <p className="order-last basis-full text-sm font-medium">{tr("لم يُحفظ ما كتبته. تتركه؟", "What you wrote is not saved. Leave it?")}</p>
                 <Button variant="secondary" onClick={onClose}>
                   {tr("اتركه", "Leave it")}
                 </Button>
@@ -152,8 +157,10 @@ export function Dialog({
                 </Button>
               </div>
             ) : (
-              footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>
+              footer && <div className="dlg-foot">{footer}</div>
             )}
+            {/* What is inside may have a foot of its own (a list with one thing to do). */}
+            <div ref={setFoot} className="win-foot" />
           </DialogAnchorContext>
         </div>
       )}

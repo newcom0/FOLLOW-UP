@@ -4,6 +4,7 @@ export { emptyBoxProps, Field, Input, Textarea, Select, useShowFirstError } from
 export { OptionalDateField } from "./optional-date";
 export { PasswordInput } from "./password-input";
 export { Dialog } from "./dialog";
+export { type Fact, Facts, tabPanel, WindowActions, WindowFoot, WindowLead, WindowPart, WindowTabs, type WindowTab } from "./window-parts";
 export { DialogAnchorContext, placeBeside, type DialogAnchor } from "./dialog-anchor";
 export { ToastProvider } from "./toast";
 export { useToast } from "./use-toast";

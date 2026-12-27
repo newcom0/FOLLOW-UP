@@ -23,6 +23,7 @@ import { MANY, projectHref, taskNode } from "../work";
  * the open ones are more than fit. A new one is reported in a small window beside its "+".
  */
 export function ProjectBugs({
+  depth,
   node,
   project,
   users,
@@ -31,7 +32,8 @@ export function ProjectBugs({
   failed,
   retry,
 }: {
-  /** Its node on the project; null: bugs are not for this person (or switched off). */
+  depth: number;
+  /** Its node among the project's tools; null: bugs are not for this person (or switched off). */
   node: MapNode | null;
   project: Project;
   users: User[];
@@ -78,11 +80,11 @@ export function ProjectBugs({
     if (show === "late") all.push({ node: overdue, nodes: bugNodes(late, people, f, today), state: "ready", empty: tr("لا أخطاء متأخرة.", "No late bugs.") });
     return all;
   }, [node, bugs, failed, retry, here, bug, people, f, tr, today, base, mayReport, setReporting]);
-  useLevels(3, levels);
+  useLevels(depth, levels);
 
   return (
     <>
-      {bugId && bugs && <BugPart key={bugId} depth={3 + levels.length} id={bugId} known={bug} project={project} tasks={tasks} people={people} back={levels[levels.length - 1].node.href ?? base} />}
+      {bugId && bugs && <BugPart key={bugId} depth={depth + levels.length} id={bugId} known={bug} project={project} tasks={tasks} people={people} back={levels[levels.length - 1].node.href ?? base} />}
       <NearNode node="new-bug">{reporting && <ReportBugDialog open onClose={() => setReporting(null)} project={project} user={user} people={users} onCreated={(b) => go(bugHref(b))} />}</NearNode>
     </>
   );

@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, 
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { DialogAnchorContext, type DialogAnchor } from "../dialog-anchor";
+import { useWindowSlots, WindowSlotsProvider } from "../window-parts";
 
 export interface MapPanel {
   size: "side" | "page";
@@ -37,6 +38,7 @@ export const MapContext = createContext<MapApi | null>(null);
  * A window that belongs to the open node, tied to it by an arm: beside it on a computer, up from the bottom on a phone,
  * where it can be let down to its title to see the nodes behind it. Not a modal one: the map round it still works. `page` is the wide one, for a tool that needs the room. What is inside
  * follows the window's own width (the container "nd-win", app/styles.css), and forms opened from it open over it.
+ * Its order is the same everywhere: title, what it is, its parts, the open part, its foot (window-parts.tsx).
  */
 export function MapWindow({
   title,
@@ -99,6 +101,7 @@ export function MapWindow({
     pull.current = null;
     if (Math.abs(by) > 32) setLow(by > 0);
   };
+  const [slots, setLead, setTabs, setFoot] = useWindowSlots();
   const anchor = useMemo<DialogAnchor>(() => ({ el: () => box.current, over: true }), []);
 
   if (map?.behind) return null;
@@ -129,9 +132,14 @@ export function MapWindow({
           <X size={18} aria-hidden="true" />
         </button>
       </header>
+      <div ref={setLead} className="win-lead" />
+      <div ref={setTabs} className="win-tabs-slot" />
       <DialogAnchorContext value={anchor}>
-        <div className={cn("nd-win-body", bare && "is-bare")}>{children}</div>
+        <WindowSlotsProvider value={slots}>
+          <div className={cn("nd-win-body", bare && "is-bare")}>{children}</div>
+        </WindowSlotsProvider>
       </DialogAnchorContext>
+      <div ref={setFoot} className="win-foot" />
     </section>
   );
 }

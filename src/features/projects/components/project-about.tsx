@@ -2,7 +2,7 @@ import { Settings2 } from "lucide-react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { today } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, CopyText, PersonName, Pill, PriorityPill } from "@/shared/ui";
+import { Avatar, ButtonLink, CopyText, PersonName, Pill, PriorityPill, Facts, WindowActions, WindowFoot, WindowLead } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import { canManageProject } from "../rules";
 import type { Project } from "../types";
@@ -28,13 +28,13 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
   const over = !!project.end && project.state !== "done" && project.end < today();
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="win-stack">
+      <WindowLead>
         <CopyText value={project.code} dir="ltr" className="rtl:flex-row-reverse" />
         <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>
         <PriorityPill priority={project.priority} />
         {project.trial && <TrialMark kind="project" />}
-      </div>
+      </WindowLead>
 
       {project.description ? (
         <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
@@ -44,51 +44,46 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
         <p className="text-sm text-muted">{tr("لم يُكتب وصف لهذا المشروع بعد.", "Nobody has described this project yet.")}</p>
       )}
 
-      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-3 border-t border-line pt-4 text-sm">
-        <dt className="text-muted">{tr("المسؤول", "Leader")}</dt>
-        <dd className="flex items-center gap-2">
-          {leader ? (
-            <>
-              <Avatar user={leader} size="sm" />
-              <PersonName person={leader} projects={[project]} />
-            </>
-          ) : (
-            "-"
-          )}
-        </dd>
-        <dt className="text-muted">{tr("البدء", "Start")}</dt>
-        <dd>{day(project.start)}</dd>
-        <dt className="text-muted">{tr("التسليم", "Due")}</dt>
-        <dd className={over ? "font-medium text-danger" : undefined}>{project.end ? `${day(project.end)}${over ? tr(" (فات موعده)", " (overdue)") : ""}` : tr("بلا موعد", "No deadline")}</dd>
-        {total > 0 && (
-          <>
-            <dt className="text-muted">{tr("المهام المكتملة", "Tasks done")}</dt>
-            <dd>{tr(`${num(done)} من ${num(total)}`, `${num(done)} of ${num(total)}`)}</dd>
-          </>
-        )}
-      </dl>
+      <Facts
+        items={[
+          {
+            label: tr("المسؤول", "Leader"),
+            value: leader ? (
+              <>
+                <Avatar user={leader} size="sm" />
+                <PersonName person={leader} projects={[project]} />
+              </>
+            ) : (
+              "-"
+            ),
+          },
+          total > 0 && { label: tr("المهام المكتملة", "Tasks done"), value: tr(`${num(done)} من ${num(total)}`, `${num(done)} of ${num(total)}`) },
+          { label: tr("البدء", "Start"), value: day(project.start) },
+          { label: tr("التسليم", "Due"), value: project.end ? `${day(project.end)}${over ? tr(" (فات موعده)", " (overdue)") : ""}` : tr("بلا موعد", "No deadline"), bad: over },
+        ]}
+      />
 
-      <div className="flex flex-col gap-3 border-t border-line pt-4 empty:hidden">
-        {user.role !== "admin" && project.state !== "done" && (
-          <div className="flex items-center gap-3">
-            <OverwatchButton project={project} user={user} onDone={nothing} full />
-            <p className="text-xs leading-relaxed text-muted">{tr("إشعار بكل مهمة جديدة وكل مهمة تُنجز هنا.", "A notification for every new and finished task here.")}</p>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2 empty:hidden">
-          <ProjectVideoButton key={project.video?.url ?? ""} project={project} />
-          <RenameProjectButton project={project} user={user} onDone={nothing} full />
-          <ChangeLeaderButton project={project} user={user} users={users} onDone={nothing} full />
-          {canManageProject(user, project) && (
-            <ButtonLink href={`/projects/${project.id}/settings?part=details`} variant="secondary" pill>
-              <Settings2 size={15} aria-hidden="true" />
-              {tr("عدّل البيانات", "Edit the details")}
-            </ButtonLink>
-          )}
-          <EndProjectButton project={project} user={user} onDone={nothing} full />
-          <ReopenProjectButton project={project} user={user} onDone={nothing} />
+      {user.role !== "admin" && project.state !== "done" && (
+        <div className="flex items-center gap-3">
+          <OverwatchButton project={project} user={user} onDone={nothing} full />
+          <p className="text-xs leading-relaxed text-muted">{tr("إشعار بكل مهمة جديدة وكل مهمة تُنجز هنا.", "A notification for every new and finished task here.")}</p>
         </div>
-      </div>
+      )}
+      <WindowActions>
+        <ProjectVideoButton key={project.video?.url ?? ""} project={project} />
+        <RenameProjectButton project={project} user={user} onDone={nothing} full />
+        <ChangeLeaderButton project={project} user={user} users={users} onDone={nothing} full />
+        <EndProjectButton project={project} user={user} onDone={nothing} full />
+        <ReopenProjectButton project={project} user={user} onDone={nothing} />
+      </WindowActions>
+      {canManageProject(user, project) && (
+        <WindowFoot>
+          <ButtonLink href={`/projects/${project.id}/settings?part=details`} pill>
+            <Settings2 size={15} aria-hidden="true" />
+            {tr("عدّل البيانات", "Edit the details")}
+          </ButtonLink>
+        </WindowFoot>
+      )}
     </div>
   );
 }

@@ -5,8 +5,7 @@ import { ScoreBars, type Rating } from "@/features/ratings";
 import type { User } from "@/shared/api/types";
 import { arN, enN, G, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
-import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, PrintButton, usePaged } from "@/shared/ui";
+import { Avatar, Button, PrintButton, usePaged, Facts, WindowFoot, WindowPart } from "@/shared/ui";
 import { healthMetrics } from "../person-health";
 import type { Period, PersonDetail, PersonPerf, Review } from "../types";
 import { PeriodPicker } from "./period-picker";
@@ -64,7 +63,7 @@ export function PersonSummary({
   const { tr, lang, day } = useFmt();
   const paper = useRef<HTMLDivElement>(null);
   return (
-    <div ref={paper} className="flex flex-col gap-5 text-sm">
+    <div ref={paper} className="win-stack text-sm">
       {/* The window has their name; the paper needs it too. */}
       <h2 className="hidden text-xl font-semibold print:block">{lang === "en" && person.name_en ? person.name_en : person.name}</h2>
       <div className="flex items-center gap-3">
@@ -93,22 +92,21 @@ export function PersonSummary({
         </div>
       </div>
 
-      {(onRate || onReview) && (
-        <div className="flex flex-wrap gap-2 print:hidden">
-          {onRate && (
-            <Button pill onClick={onRate}>
-              <Star size={15} aria-hidden="true" />
-              {tr("قيّم", "Rate")}
-            </Button>
-          )}
-          {onReview && (
-            <Button pill variant="secondary" onClick={onReview}>
-              <Plus size={15} aria-hidden="true" />
-              {tr("تقييم دوري جديد", "New periodic review")}
-            </Button>
-          )}
-        </div>
-      )}
+      <WindowFoot>
+        {onRate && (
+          <Button onClick={onRate}>
+            <Star size={15} aria-hidden="true" />
+            {tr("قيّم", "Rate")}
+          </Button>
+        )}
+        {onReview && (
+          <Button variant="secondary" onClick={onReview}>
+            <Plus size={15} aria-hidden="true" />
+            {tr("تقييم دوري جديد", "New periodic review")}
+          </Button>
+        )}
+        {detail && <PrintButton compact target={() => paper.current} label={tr("اطبع أو PDF", "Print or PDF")} className="ms-auto size-10" />}
+      </WindowFoot>
 
       {detail ? (
         <>
@@ -116,28 +114,11 @@ export function PersonSummary({
           <Troubled tasks={troubled} />
         </>
       ) : (
-        <p className="border-t border-line pt-4 text-muted">{tr("أرقام عمله تظهر للمسؤول المباشر والإدارة فقط.", "Their work numbers show to their direct manager and the management only.")}</p>
+        <p className="text-muted">{tr("أرقام عمله تظهر للمسؤول المباشر والإدارة فقط.", "Their work numbers show to their direct manager and the management only.")}</p>
       )}
       {ratings && <LastRatings ratings={ratings} people={people} href={ratingsHref} />}
       {detail && <LastReview reviews={detail.reviews} href={reviewsHref} />}
-      {detail && (
-        <div className="border-t border-line pt-4 print:hidden">
-          <PrintButton target={() => paper.current} label={tr("اطبع أو PDF", "Print or PDF")} className="h-8 text-[13px] font-medium text-text" />
-        </div>
-      )}
     </div>
-  );
-}
-
-function Part({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <section aria-label={title} className="flex flex-col gap-3 border-t border-line pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">{title}</h3>
-        {action}
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -162,23 +143,24 @@ function Numbers({ perf, before, period, onPeriod, today }: { perf: PersonPerf; 
       ]
     : [];
   return (
-    <Part title={tr("العمل", "Work")} action={<PeriodPicker value={period} onChange={onPeriod} today={today} />}>
+    <WindowPart title={tr("العمل", "Work")} action={<PeriodPicker value={period} onChange={onPeriod} today={today} />}>
       {rows.length === 0 ? (
         <p className="text-muted">{tr("لا مهام في هذه الفترة.", "No tasks in this period.")}</p>
       ) : (
-        <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5">
-          {rows.map((r) => (
-            <div key={r.label} className="contents">
-              <dt className="text-muted">{r.label}</dt>
-              <dd className="flex flex-col">
-                <span className={cn("font-semibold", r.bad && "text-danger")}>{r.value}</span>
-                {r.note && <span className="text-xs text-muted">{r.note}</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Facts
+          items={rows.map((r) => ({
+            label: r.label,
+            bad: r.bad,
+            value: (
+              <span className="flex flex-col">
+                <span className="font-semibold">{r.value}</span>
+                {r.note && <span className="text-xs font-normal text-muted">{r.note}</span>}
+              </span>
+            ),
+          }))}
+        />
       )}
-    </Part>
+    </WindowPart>
   );
 }
 
@@ -187,7 +169,7 @@ function Troubled({ tasks }: { tasks: TroubledTask[] }) {
   const { items, pager, top } = usePaged(tasks, { label: tr("صفحات المهام", "Task pages"), param: null, size: 5 });
   if (!tasks.length) return null;
   return (
-    <Part title={tr("يحتاج إلى انتباه", "Needs a look")}>
+    <WindowPart title={tr("يحتاج إلى انتباه", "Needs a look")}>
       <ul ref={top} className="flex flex-col">
         {items.map((t) => (
           <li key={t.id}>
@@ -203,14 +185,14 @@ function Troubled({ tasks }: { tasks: TroubledTask[] }) {
         ))}
       </ul>
       {pager}
-    </Part>
+    </WindowPart>
   );
 }
 
 function LastRatings({ ratings, people, href }: { ratings: Rating[]; people: Map<number, User>; href: string }) {
   const { tr, lang, ago } = useFmt();
   return (
-    <Part
+    <WindowPart
       title={tr("آخر التقييمات", "Last ratings")}
       action={
         ratings.length > 0 && (
@@ -242,7 +224,7 @@ function LastRatings({ ratings, people, href }: { ratings: Rating[]; people: Map
           })}
         </ul>
       )}
-    </Part>
+    </WindowPart>
   );
 }
 
@@ -250,7 +232,7 @@ function LastReview({ reviews, href }: { reviews: Review[]; href: string }) {
   const { tr, day } = useFmt();
   const last = reviews.filter((r) => r.state === "final").sort((a, b) => b.period.to.localeCompare(a.period.to))[0];
   return (
-    <Part
+    <WindowPart
       title={tr("آخر تقييم دوري", "Last periodic review")}
       action={
         reviews.length > 0 && (
@@ -271,6 +253,6 @@ function LastReview({ reviews, href }: { reviews: Review[]; href: string }) {
       ) : (
         <p className="text-muted">{tr("لم يُعتمد أي تقييم دوري بعد.", "No periodic review is final yet.")}</p>
       )}
-    </Part>
+    </WindowPart>
   );
 }

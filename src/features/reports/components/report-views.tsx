@@ -7,7 +7,7 @@ import { boardHref } from "@/shared/lib/board-link";
 import { downloadCsv } from "@/shared/lib/csv";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, MaybeLink, PrintButton, ProgressBar, usePaged } from "@/shared/ui";
+import { Avatar, Button, MaybeLink, PrintButton, ProgressBar, usePaged, WindowFoot } from "@/shared/ui";
 import { velocity } from "../compute";
 import type { Overview, PersonRow, ProjectRow } from "../types";
 
@@ -25,13 +25,13 @@ function Report({ title, note, csv, children }: { title: string; note: string; c
       <h2 className="hidden text-xl font-semibold print:block">{title}</h2>
       <p className="text-sm text-muted">{note}</p>
       {children}
-      <div className="flex flex-wrap gap-2 border-t border-line pt-4 print:hidden">
+      <WindowFoot>
         <Button variant="secondary" size="sm" pill onClick={csv}>
           <Download size={15} aria-hidden="true" />
           {tr("نزّل الجدول (Excel)", "Download the table (Excel)")}
         </Button>
         <PrintButton target={() => paper.current} label={tr("اطبع أو PDF", "Print or PDF")} className="h-8 text-[13px] font-medium text-text" />
-      </div>
+      </WindowFoot>
     </div>
   );
 }

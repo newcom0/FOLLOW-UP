@@ -137,7 +137,7 @@ export function PdfWindow({
       }
     >
       {/* To the window's edges, and always as high: it doesn't jump when the file arrives. */}
-      <div className="-mx-5 -my-4 h-[calc(85dvh-9rem)] min-h-40 bg-bg">
+      <div className="-mx-[1.35rem] -mt-[0.35rem] -mb-[1.35rem] h-[calc(85dvh-9rem)] min-h-40 bg-bg">
         {doc === null && (
           <p role="status" className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted">
             <LoadingRing />
@@ -181,6 +181,34 @@ export function PdfWindow({
 /** The browser's own viewer, without its bar (the window has the buttons). Most phones have none: the words say so. */
 function Viewer({ url, title }: { url: string; title: string }) {
   const { tr } = useFmt();
+  const frame = useRef<HTMLIFrameElement>(null);
+  // Chrome's viewer takes the keyboard when it is ready, and Escape would no longer close the window. In its first
+  // seconds the keyboard goes back to the window, unless the mouse is over the file (someone pressed into it).
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    let last = document.activeElement;
+    let over = false;
+    const seen = () => void (document.activeElement !== el && (last = document.activeElement));
+    const taken = () => {
+      if (document.activeElement === el && !over && last instanceof HTMLElement) last.focus({ preventScroll: true });
+    };
+    const inside = () => void (over = true);
+    const outside = () => void (over = false);
+    const stop = new AbortController();
+    const { signal } = stop;
+    document.addEventListener("focusin", seen, { signal });
+    el.addEventListener("pointerenter", inside, { signal });
+    el.addEventListener("pointerleave", outside, { signal });
+    // The page is not told when a frame takes the focus by itself: look a few times.
+    const look = setInterval(taken, 150);
+    const enough = setTimeout(() => clearInterval(look), 4000);
+    return () => {
+      stop.abort();
+      clearInterval(look);
+      clearTimeout(enough);
+    };
+  }, [url]);
   if (navigator.pdfViewerEnabled === false)
     return (
       <p className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm text-muted">
@@ -188,7 +216,7 @@ function Viewer({ url, title }: { url: string; title: string }) {
         {tr("هذا المتصفح لا يعرض ملفات PDF داخل الصفحة. نزّل الملف لتفتحه.", "This browser can't show PDF files inside a page. Download the file to open it.")}
       </p>
     );
-  return <iframe src={`${url}#toolbar=0&navpanes=0&view=FitH`} title={title} className="size-full border-0" />;
+  return <iframe ref={frame} src={`${url}#toolbar=0&navpanes=0&view=FitH`} title={title} className="size-full border-0" />;
 }
 
 /** The pages one under the other, like paper on a desk. On a phone they keep a readable size and move sideways too. */

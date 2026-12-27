@@ -1,13 +1,11 @@
-import { arN, W } from "@/shared/lib/count-words";
-import { ArrowLeft, FolderKanban, MessagesSquare, UserRound, UsersRound } from "lucide-react";
+import { FolderKanban, MessagesSquare, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { Role, User } from "@/shared/api/types";
 import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { roleName } from "@/shared/lib/site";
-import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, errorText, MaybeLink, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Dialog, errorText, MaybeLink, tabPanel, usePaged, useToast, WindowFoot, WindowLead, WindowTabs, type WindowTab } from "@/shared/ui";
 import { chatApi } from "../api";
 import { ChatShared, type SharedKind } from "./chat-shared";
 import { canStartDirect, parseKey } from "../rules";
@@ -64,8 +62,8 @@ export function ChatInfo({
   };
   const [tab, setTab] = useState<Tab>(start?.tab ?? "members");
   const [from, setFrom] = useState<number | undefined>(start?.from);
-  const TABS: { key: Tab; label: string }[] = [
-    { key: "members", label: tr("الأعضاء", "Members") },
+  const TABS: WindowTab<Tab>[] = [
+    { key: "members", label: tr("الأعضاء", "Members"), count: chat.member_ids.length },
     { key: "media", label: tr("الصور", "Pictures") },
     { key: "files", label: tr("الملفات", "Files") },
     { key: "links", label: tr("الروابط", "Links") },
@@ -89,52 +87,28 @@ export function ChatInfo({
 
   return (
     <Dialog open onClose={onClose} title={tr("معلومات المحادثة", "About this chat")}>
-      <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
-            <MessagesSquare size={22} />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span dir="auto" className="truncate text-lg font-semibold">
-              {title}
-            </span>
-            <span className="text-sm text-muted">
-              {kindLabel} · {tr(`${arN(members.length, W.member)}`, `${members.length} members`)}
-            </span>
-          </div>
-          {place && (
-            <Link href={place.href} onClick={onClose} className="flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-accent hover:text-accent-ink">
-              <place.icon size={15} aria-hidden="true" />
-              {place.label}
-              <ArrowLeft size={14} aria-hidden="true" className="ltr:rotate-180" />
-            </Link>
-          )}
-        </div>
-
+      <WindowLead>
+        <span dir="auto" className="min-w-0 truncate font-semibold text-text">
+          {title}
+        </span>
+        <span>{kindLabel}</span>
+      </WindowLead>
+      <WindowTabs id="chat-info" label={tr("أقسام المحادثة", "Chat sections")} tabs={TABS} value={tab} onChange={setTab} />
+      {place && (
+        <WindowFoot>
+          <Link href={place.href} onClick={onClose} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-medium transition-colors hover:bg-card-2">
+            <place.icon size={16} aria-hidden="true" />
+            {place.label}
+          </Link>
+        </WindowFoot>
+      )}
+      <div className="flex flex-col gap-4">
         {chat.kind === "broadcast" && chat.description && (
-          <p dir="auto" className="-mt-2 text-sm leading-relaxed text-muted">
+          <p dir="auto" className="text-sm leading-relaxed text-muted">
             {chat.description}
           </p>
         )}
-
-        <div role="tablist" aria-label={tr("أقسام المحادثة", "Chat sections")} className="flex gap-1 rounded-xl bg-chip p-1">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              id={`chat-tab-${t.key}`}
-              aria-selected={tab === t.key}
-              aria-controls="chat-tab-panel"
-              onClick={() => setTab(t.key)}
-              className={cn("flex-1 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors", tab === t.key ? "bg-card text-text shadow-sm" : "text-muted hover:text-text")}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <section id="chat-tab-panel" role="tabpanel" aria-labelledby={`chat-tab-${tab}`} className="flex min-h-48 flex-col gap-3">
+        <section {...tabPanel("chat-info", tab)} className="flex min-h-48 flex-col gap-3">
           {tab !== "members" && members.length > 2 && (
             <label className="flex items-center gap-2 text-sm">
               <span className="text-muted">{tr("من:", "From:")}</span>

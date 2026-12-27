@@ -1,6 +1,6 @@
 // The Nodes design's one map: which part an address is on, projects and tasks as nodes, and where its windows stand.
 import { describe, expect, it } from "vitest";
-import { filterOf, findable, findNode, MANY, projectNode, showNodes, stepNode, taskHref, taskNode, taskNodes, trackNode } from "@/features/nodes-map/work";
+import { completedNode, filterOf, findable, findNode, MANY, projectNode, showNodes, stepNode, taskHref, taskNode, taskNodes, toolsNode, trackNode, wantsDone } from "@/features/nodes-map/work";
 import { hereOf, HOME_HREF, sectionOf, withQuery } from "@/features/nodes-map/place";
 import { fits, type Project, type ProjectSummary } from "@/features/projects";
 import type { Epic, Task } from "@/features/tasks";
@@ -131,6 +131,14 @@ describe("the work as nodes", () => {
     const press = () => {};
     expect(stepNode(step, false, people, en, press)).toMatchObject({ look: "todo", checked: false, press, note: "Sara Ali" });
     expect(stepNode(step, true, people, en)).toMatchObject({ look: "done", checked: true, press: undefined });
+  });
+
+  it("every level has the same place for its completed ones, with how many they are", () => {
+    expect(completedNode("track", 2, "/projects/1?done=1", en)).toMatchObject({ key: "done", label: "Completed tracks", href: "/projects/1?done=1", face: "2", look: "done", keep: true, hint: "2 tracks" });
+    expect(completedNode("step", 0, "/tasks/1?project=1&done=1", en)).toMatchObject({ label: "Completed sub-tasks", face: "0", hint: "None yet" });
+    expect(wantsDone(hereOf("/projects/1?track=2&done=1"))).toBe(true);
+    expect(wantsDone(hereOf("/projects/1?track=2"))).toBe(false);
+    expect(toolsNode("Project tools", "/projects/1?open=about", ["Board", false, "files"], en)).toMatchObject({ key: "about", note: "Board, files", keep: true });
   });
 
   it("an address with a filter opens only the tasks it asks for", () => {

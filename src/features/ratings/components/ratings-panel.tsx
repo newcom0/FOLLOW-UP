@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, errorText, ErrorBox, PersonName, Pill, Select, Skeleton, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, errorText, ErrorBox, PersonName, Pill, Select, Skeleton, usePaged, useToast, WindowFoot } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { canChangeRating, editTimeLeft, factorsOf, REASON_TYPES, REASON_WORDS, reasonWords, SCORE_WORDS, scoreStep, summarize, trendOf } from "../rules";
 import type { Rating, ReasonType, Subject } from "../types";
@@ -124,6 +124,13 @@ export function RatingsPanel({
     }
   };
 
+  const rate = (
+    <Button pill onClick={() => setDialog({})}>
+      <Plus size={16} aria-hidden="true" />
+      {rateLabel}
+    </Button>
+  );
+
   return (
     <section id="ratings" aria-labelledby="ratings-title" className="flex scroll-mt-24 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -131,13 +138,9 @@ export function RatingsPanel({
           {title}
           <span className="num rounded-md bg-chip px-1.5 text-xs font-medium text-muted">{num(items.length)}</span>
         </h2>
-        {can_rate && (
-          <Button pill onClick={() => setDialog({})}>
-            <Plus size={16} aria-hidden="true" />
-            {rateLabel}
-          </Button>
-        )}
+        {can_rate && !inWindow && rate}
       </div>
+      {can_rate && inWindow && <WindowFoot>{rate}</WindowFoot>}
 
       {items.length > 0 && inWindow && (
         <div className="flex flex-col gap-2">

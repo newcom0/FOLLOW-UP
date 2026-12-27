@@ -52,7 +52,7 @@ test("the PM saves a project as a template, and a new project starts from a temp
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
   // The deadline is optional: tick its box first (14 December 2026).
   await dialog.getByLabel("له موعد إنجاز").check();
-  await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-03-01");
+  await dialog.getByLabel("الإنجاز المتوقع").fill("2027-03-01");
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /تطبيق التوصيل/ })).toBeVisible();
   // It works in sprints (from the template): its tasks wait in the backlog until a sprint exists.

@@ -23,7 +23,7 @@ async function signIn(page: Page, name: RegExp) {
 
 test("a project's task board opens in the wide window; a task opened from it closes back to the board", async ({ page }) => {
   await signIn(page, /أحمد كريم/);
-  await page.goto("/projects/1");
+  await page.goto("/projects/1?open=about");
   // It never stands quite still, so no click() that waits for that.
   await page.locator('.nd-circle[data-node="whole-board"]').dispatchEvent("click");
   await expect(page).toHaveURL(/\/projects\/1\?full=1$/);
@@ -45,9 +45,9 @@ test("a project's task board opens in the wide window; a task opened from it clo
   await expect(wide(page).getByRole("tablist", { name: "طريقة العرض" })).toBeVisible();
 
   await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(/\/projects\/1$/);
+  await expect(page).toHaveURL(/\/projects\/1\?open=about$/);
   await expect(wide(page)).toHaveCount(0);
-  await expect(hub(page)).toHaveAttribute("data-node", "p1");
+  await expect(hub(page)).toHaveAttribute("data-node", "about");
 });
 
 test("the whole chat window: another chat opens in the same window, and the message box is in sight", async ({ page }) => {

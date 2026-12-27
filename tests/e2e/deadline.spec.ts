@@ -49,7 +49,7 @@ test("a project can be made without a deadline, and given one later", async ({ p
 
   await page.getByRole("link", { name: "الإعدادات" }).click();
   await page.getByRole("checkbox", { name: "له موعد إنجاز" }).check();
-  await page.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
+  await page.getByLabel("الإنجاز المتوقع").fill("2027-02-01");
   await page.getByRole("button", { name: "احفظ البيانات" }).click();
   await expect(page.getByText("حُفظت بيانات المشروع.")).toBeVisible();
 });

@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, IconButton, Input } from "@/shared/ui";
+import { Button, IconButton, Input, WindowFoot } from "@/shared/ui";
 import { projectsApi } from "../../api";
 import { useSave } from "../../hooks/use-save";
 import { PROJECT_LIMITS as L } from "../../rules";
@@ -82,18 +82,20 @@ export function PhasesTab({ project }: { project: Project }) {
       )}
       {errors.phases && <p className="text-[13px] text-danger">{errors.phases}</p>}
       <FormError text={formError} />
-      <div className="flex flex-wrap gap-2">
+      <div>
         <Button variant="secondary" onClick={add} disabled={rows.length >= L.phases}>
           <Plus size={15} aria-hidden="true" />
           {tr("أضف مرحلة", "Add a phase")}
         </Button>
+      </div>
+      <WindowFoot>
         <Button
           disabled={busy}
           onClick={() => save(() => projectsApi.savePhases(project.id, rows.map(({ id, name }) => ({ id, name }))), tr("حُفظت المراحل.", "Phases saved."))}
         >
           {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ المراحل", "Save phases")}
         </Button>
-      </div>
+      </WindowFoot>
     </div>
   );
 }

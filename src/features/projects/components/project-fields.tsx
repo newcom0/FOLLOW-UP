@@ -100,7 +100,7 @@ export function ProjectFields({
 
         <OptionalDateField
           id="project-end"
-          label={tr("التاريخ المتوقع للإنجاز", "Expected end")}
+          label={tr("الإنجاز المتوقع", "Expected end")}
           switchLabel={tr("له موعد إنجاز", "Has an end date")}
           offText={tr("بلا موعد نهائي", "No deadline")}
           on={v.has_end}

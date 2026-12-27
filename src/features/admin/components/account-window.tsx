@@ -5,7 +5,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { roleName } from "@/shared/lib/site";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, ButtonLink, CopyText, ErrorBox, errorText, LoadingBlock, Skeleton, useToast } from "@/shared/ui";
+import { Avatar, Button, ButtonLink, CopyText, ErrorBox, errorText, LoadingBlock, Skeleton, useToast, type Fact, Facts, WindowActions, WindowFoot } from "@/shared/ui";
 import { adminApi } from "../api";
 import { canChangeAccount, canDeleteUser, canManageSessions, canSeeAudit, canStopUser, isLocked } from "../rules";
 import type { AdminUser } from "../types";
@@ -50,8 +50,8 @@ export function AccountWindow({ user, teams, onGone }: { user: AdminUser; teams:
   };
 
   const none = <span className="text-faint">{tr("غير مكتوب", "Not written")}</span>;
-  const facts: { label: string; value: React.ReactNode }[] = [
-    { label: tr("البريد", "Email"), value: <CopyText value={user.email}><bdi>{user.email}</bdi></CopyText> },
+  const facts: Fact[] = [
+    { label: tr("البريد", "Email"), wide: true, value: <CopyText value={user.email}><bdi>{user.email}</bdi></CopyText> },
     { label: tr("الهاتف", "Phone"), value: user.phone ? <CopyText value={user.phone} dir="ltr" /> : none },
     { label: tr("الفريق", "Team"), value: team ? nameOf(team) : tr("بلا فريق", "No team") },
     { label: tr("الميلاد", "Birth date"), value: user.birth_date ? day(user.birth_date) : none },
@@ -60,7 +60,7 @@ export function AccountWindow({ user, teams, onGone }: { user: AdminUser; teams:
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="win-stack">
       <div className="flex items-center gap-3">
         <Avatar user={user} size="lg" />
         <span className="flex min-w-0 flex-col">
@@ -87,17 +87,10 @@ export function AccountWindow({ user, teams, onGone }: { user: AdminUser; teams:
         </p>
       )}
 
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
-        {facts.map((x) => (
-          <div key={x.label} className="contents">
-            <dt className="text-muted">{x.label}</dt>
-            <dd className="min-w-0">{x.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts items={facts} />
 
       {mayChange ? (
-        <div className="flex flex-wrap gap-2">
+        <WindowFoot>
           <Button onClick={() => setOpen("edit")}>
             <Pencil size={15} aria-hidden="true" />
             {tr("عدّل الحساب", "Edit the account")}
@@ -106,14 +99,14 @@ export function AccountWindow({ user, teams, onGone }: { user: AdminUser; teams:
             <KeyRound size={15} aria-hidden="true" />
             {tr("كلمة مرور جديدة", "New password")}
           </Button>
-        </div>
+        </WindowFoot>
       ) : (
         <p className="text-sm text-muted">{tr("لا يمكنك تعديل هذا الحساب.", "You can't change this account.")}</p>
       )}
 
       {canManageSessions(me) && user.active && <Devices user={user} />}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+      <WindowActions>
         {canSeeAudit(me) && (
           <ButtonLink href={`/audit?actor=${user.id}`} variant="secondary" size="sm">
             <History size={14} aria-hidden="true" />
@@ -127,7 +120,7 @@ export function AccountWindow({ user, teams, onGone }: { user: AdminUser; teams:
           </Button>
         )}
         {canDeleteUser(me, user) && <DeleteUserButton user={user} size="sm" onDeleted={onGone} />}
-      </div>
+      </WindowActions>
 
       {open === "edit" && <UserDialog user={user} teams={teams} me={me.id} onClose={close} onSaved={saved} formOnly />}
       {open === "password" && <NewPasswordDialog user={user} onClose={close} />}
@@ -142,7 +135,7 @@ function Devices({ user }: { user: AdminUser }) {
   const load = useLoad(() => adminApi.sessions());
   const people = useMemo(() => new Map([[user.id, user]]), [user]);
   return (
-    <section aria-label={tr("أجهزته المفتوحة", "Signed in on")} className="flex flex-col gap-1 border-t border-line pt-4">
+    <section aria-label={tr("أجهزته المفتوحة", "Signed in on")} className="win-part">
       <h3 className="text-sm font-semibold">{tr("أجهزته المفتوحة الآن", "Signed in on")}</h3>
       {load.data ? (
         <PlainPanels value={true}>

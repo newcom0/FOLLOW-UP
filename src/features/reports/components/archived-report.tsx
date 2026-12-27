@@ -6,7 +6,7 @@ import { arN, enN, G } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
-import { Button, errorText, useToast } from "@/shared/ui";
+import { Button, errorText, Facts, useToast, WindowFoot } from "@/shared/ui";
 import { reportsApi } from "../api";
 import { canRemoveArchivedReport, canRestoreArchivedReport, daysLeft, DELETED_REPORT_DAYS, downloadHref, formatLabel, opensInBrowser } from "../rules";
 import type { ArchivedReport } from "../types";
@@ -49,18 +49,11 @@ export function ArchivedReportView({ report: r, people, onMoved }: { report: Arc
   ];
   return (
     <div className="flex flex-col gap-4">
-      <dl className="flex flex-col divide-y divide-line text-sm">
-        {facts.map((f) => (
-          <div key={f.k} className="flex justify-between gap-4 py-2">
-            <dt className="text-muted">{f.k}</dt>
-            <dd className="text-end font-medium">{lang === "en" ? f.v.replaceAll("،", ",") : f.v}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts items={facts.map((f) => ({ label: f.k, value: lang === "en" ? f.v.replaceAll("،", ",") : f.v }))} />
       {deleted && (
         <p className={cn("text-sm", left <= 7 ? "font-medium text-danger" : "text-muted")}>{tr(`يُحذف نهائياً بعد ${arN(left, G.day)}.`, `Deleted for good in ${enN(left, G.day)}.`)}</p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <WindowFoot>
         {opens && (
           <FileLink file={{ ...r.file, mime: "application/pdf" }} url={downloadHref(r.file.url)} heading={r.title} className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover">
             <FileText size={15} aria-hidden="true" />
@@ -87,7 +80,7 @@ export function ArchivedReportView({ report: r, people, onMoved }: { report: Arc
             {tr("احذفه", "Delete")}
           </Button>
         )}
-      </div>
+      </WindowFoot>
       {asking && (
         <div role="group" aria-label={tr("تأكيد الحذف", "Confirm deleting")} className="flex flex-col gap-3 border-t border-line pt-4">
           <p className="text-sm">{tr(`يبقى التقرير في «المحذوفة» ${DELETED_REPORT_DAYS} يوماً، وتستطيع إعادته منها قبل أن يُحذف نهائياً.`, `It stays under “Deleted” for ${DELETED_REPORT_DAYS} days, and you can put it back before it is gone for good.`)}</p>

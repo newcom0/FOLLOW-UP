@@ -13,7 +13,7 @@ import { hear, lateBugs, openBugs, openNote, urgentBugs } from "./words";
 import { projectHref } from "./work";
 
 /** What an address of a project opens beside its work. */
-export const TOOLS = ["about", "files", "members", "bugs", "sprints", "timeline", "tasks", "notes", "settings"] as const;
+export const TOOLS = ["about", "info", "files", "members", "bugs", "sprints", "timeline", "tasks", "notes", "settings"] as const;
 export type Tool = (typeof TOOLS)[number];
 
 /** Which of them an address opens: a page of its own (/projects/1/files), an old view of the board, or ?open=. */

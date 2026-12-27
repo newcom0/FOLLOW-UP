@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarRange, ChartGantt, Copy, Files, Flag, GitBranch, History, Inbox, Info, ListChecks, Milestone, NotebookPen, Pencil, Repeat2, Settings, Split, UserRound, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { AttachmentsPanel } from "@/features/attachments";
 
 import { GithubSettingsTab } from "@/features/github";
@@ -44,23 +44,31 @@ import { findable, findNode, MANY, projectHref, taskNodes } from "../work";
 type Writing = "edit-members" | "new-sprint" | "edit-sprint" | "end-sprint" | "plan-backlog" | "save-template" | "find";
 
 /**
- * A project's tools, one node each: its files, people, sprints, timeline, closing notes and settings (its bugs and its
- * conversation stand on the project itself). The node of the tools opens with a small window that says what the project
- * is; every other thing is nodes again (a person, a sprint) or one small window (the files, one part of the settings).
+ * What a project has beside its tracks, one node each: what it is, its board, conversation, bugs, files, people,
+ * sprints, timeline, closing notes and settings, and in a big one its late, blocked and waiting tasks and a search. Each
+ * is nodes again (a person, a sprint) or one small window (the files, one part of the settings).
  * Only the timeline and the list to change several tasks take the wide window: they are tables.
  */
 export function ProjectTools({
+  depth,
   node,
   tool,
+  more,
+  found,
   project,
   users,
   sprints,
   tasks,
   keep,
 }: {
+  depth: number;
   /** The node "Project tools", on the map already. */
   node: MapNode;
-  tool: Exclude<Tool, "bugs">;
+  tool: Tool | "found";
+  /** Its chat, its bugs (they open in their own part, project-bugs.tsx), its late and blocked tasks. */
+  more: MapNode[];
+  /** The tasks an address asks for: the late ones, one person's. */
+  found?: MapLevel;
   project: Project;
   users: User[];
   sprints: Sprint[];
@@ -81,15 +89,6 @@ export function ProjectTools({
   const people = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
 
   const [writing, setWriting] = useAsked<Writing>();
-  // The window of the project itself opens when its node is pressed; back from one of its things it stays away.
-  const [shut, setShut] = useState(tool !== "about");
-  const [was, setWas] = useState(tool);
-  if (tool !== was) {
-    setWas(tool);
-    if (was === "about") setShut(true);
-  }
-
-
   const person = tool === "members" ? people.get(Number(here.query.get("person"))) : undefined;
   const sprint = tool === "sprints" ? sprintOf(here, sprints, today) : undefined;
   const backlog = tool === "sprints" && here.query.get("view") === "backlog";
@@ -102,21 +101,25 @@ export function ProjectTools({
     const now = currentSprint(sprints, today);
     const things: MapNode[] = [];
     const add = (key: Tool, node: Omit<MapNode, "key">) => things.push({ key, weight: 0.4, ...node });
+    add("info", { label: tr("عن المشروع", "About the project"), href: `${base}?open=info`, note: tr("الوصف والمواعيد والأرقام", "Description, dates, numbers"), face: <Info /> });
     const several = severalNode(`${base}?open=tasks`, f);
     // A long list of tasks can be searched.
-    const withFind = (nodes: MapNode[]) => (nodes.length > MANY ? [...nodes, findNode(f, () => setWriting("find"))] : nodes);
+    const find = findNode(f, () => setWriting("find"));
+    const withFind = (nodes: MapNode[]) => (nodes.length > MANY ? [...nodes, find] : nodes);
     if (done) add("notes", { label: tr("ملاحظات الإغلاق", "Closing notes"), href: `${base}?open=notes`, face: <NotebookPen />, weight: 0.6 });
-
+    things.push(...more);
     add("files", { label: tr("الملفات", "Files"), href: `${base}/files`, face: <Files /> });
     add("members", { label: tr("الأعضاء", "Members"), href: `${base}?open=members`, note: tr(arN(members.length, W.member), enN(members.length, W.member)), face: <Users /> });
     if (project.uses_sprints) add("sprints", { label: tr("الدورات", "Sprints"), href: `${base}?open=sprints`, note: now && !isClosed(now) ? now.name : undefined, face: <Repeat2 />, alert: sprints.some((s) => !isClosed(s) && s.end < today) });
     if (tasks.length) add("timeline", { label: tr("الجدول الزمني", "Timeline"), href: `${base}?view=timeline`, note: tr("متى ومن", "When and who"), face: <ChartGantt /> });
     if (mayChangeSeveral(user, project, tasks)) things.push(several);
-    if (manage) add("settings", { label: tr("الإعدادات", "Settings"), href: `${base}/settings`, face: <Settings />, weight: 0.3 });
-    const all: MapLevel[] = [{ node, nodes: things, state: "ready", again: () => setShut(false) }];
-    if (tool === "about") return all;
+    if (tasks.length > MANY) things.push({ ...find, label: tr("ابحث في المهام", "Search the tasks"), weight: 0.4 });
+    if (manage) add("settings", { label: tr("الإعدادات", "Settings"), href: `${base}/settings`, face: <Settings /> });
+    const all: MapLevel[] = [{ node, nodes: things.map((n) => ({ ...n, keep: undefined })), state: "ready" }];
+    if (found) return [...all, { ...found, nodes: withFind(found.nodes) }];
+    if (tool === "about" || tool === "bugs") return all;
     // An address may ask for something this person has no node for (old closing notes, the settings of others).
-    const open = tool === "tasks" ? things.find((n) => n === several) : things.find((n) => n.key === tool);
+    const open = tool === "found" ? undefined : tool === "tasks" ? things.find((n) => n === several) : things.find((n) => n.key === tool);
     if (!open) {
       const names: Partial<Record<Tool, string>> = { notes: tr("ملاحظات الإغلاق", "Closing notes"), settings: tr("الإعدادات", "Settings"), timeline: tr("الجدول الزمني", "Timeline"), sprints: tr("الدورات", "Sprints"), tasks: several.label };
       const why: Partial<Record<Tool, string>> = {
@@ -126,7 +129,7 @@ export function ProjectTools({
         sprints: tr("هذا المشروع لا يعمل بالدورات.", "This project doesn't work in sprints."),
         tasks: tr("لا مهام هنا تستطيع أن تغيّرها معاً.", "There are no tasks here that you can change together."),
       };
-      return [...all, { node: { key: tool, label: names[tool] ?? "", weight: 0.4 }, nodes: [], state: "ready", empty: why[tool] }];
+      return [...all, { node: { key: tool, label: names[tool as Tool] ?? "", weight: 0.4 }, nodes: [], state: "ready", empty: why[tool as Tool] }];
     }
     const put = (level: Omit<MapLevel, "state">) => all.push({ ...level, state: "ready" });
 
@@ -168,8 +171,8 @@ export function ProjectTools({
       if (shown) put({ node: shown, nodes: [] });
     } else put({ node: open, nodes: [] });
     return all;
-  }, [node, tool, project, users, people, sprints, tasks, keep, f, tr, today, base, manage, done, hasGithub, mayTemplate, user, person, sprint, backlog, part, setWriting, setShut]);
-  useLevels(3, levels);
+  }, [node, tool, more, found, project, users, people, sprints, tasks, keep, f, tr, today, base, manage, done, hasGithub, mayTemplate, user, person, sprint, backlog, part, setWriting]);
+  useLevels(depth, levels);
 
   const top = levels[levels.length - 1];
   const up = levels[levels.length - 2]?.node.href ?? base;
@@ -177,8 +180,8 @@ export function ProjectTools({
   const openTool = levels[1]?.node.href ? tool : null;
   return (
     <>
-      {tool === "about" && !shut && (
-        <MapWindow title={nameOf(project, lang)} onClose={() => setShut(true)}>
+      {tool === "info" && (
+        <MapWindow title={nameOf(project, lang)} onClose={() => go(up)}>
           <ProjectAbout project={project} user={user} users={users} done={tasks.filter((t) => isFinished(project, t)).length} total={tasks.length} />
         </MapWindow>
       )}
@@ -218,7 +221,7 @@ export function ProjectTools({
         {writing === "end-sprint" && sprint && <EndSprintDialog sprint={sprint} sprints={sprints} numbers={sprintNumbers(project, sprint, tasks)} onClose={close} onDone={close} />}
         {writing === "plan-backlog" && <PlanBacklogDialog project={project} sprints={sprints} tasks={tasks} users={users} onClose={close} />}
         {writing === "save-template" && <SaveTemplateDialog project={project} open onClose={close} />}
-        {writing === "find" && <FindDialog list={findable(top.nodes)} label={tr("ابحث في المهام", "Search the tasks")} placeholder={tr("اسم المهمة أو رقمها أو صاحبها", "A task's name, number or person")} onClose={close} />}
+        {writing === "find" && <FindDialog list={findable(levels.length > 1 ? top.nodes : taskNodes(project, tasks, people, f, today))} label={tr("ابحث في المهام", "Search the tasks")} placeholder={tr("اسم المهمة أو رقمها أو صاحبها", "A task's name, number or person")} onClose={close} />}
       </NearNode>
     </>
   );

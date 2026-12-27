@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, errorText, Field, Input, useToast } from "@/shared/ui";
+import { Button, errorText, Field, Input, useToast, WindowFoot } from "@/shared/ui";
 import { adminApi } from "../api";
 import { SETTING_RANGE } from "../rules";
 import type { Settings } from "../types";
@@ -47,9 +47,11 @@ export function SettingsForm({ settings, onSaved }: { settings: Settings; onSave
           {error}
         </p>
       )}
-      <Button onClick={save} disabled={!draft} className="self-start">
-        {tr("احفظ الإعدادات", "Save settings")}
-      </Button>
+      <WindowFoot>
+        <Button onClick={save} disabled={!draft}>
+          {tr("احفظ الإعدادات", "Save settings")}
+        </Button>
+      </WindowFoot>
     </>
   );
 }

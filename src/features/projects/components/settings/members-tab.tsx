@@ -2,7 +2,7 @@ import { useState } from "react";
 import { takesWork } from "@/shared/lib/access";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button } from "@/shared/ui";
+import { Button, WindowFoot } from "@/shared/ui";
 import { projectsApi } from "../../api";
 import { useSave } from "../../hooks/use-save";
 import type { Project } from "../../types";
@@ -35,7 +35,7 @@ export function MembersTab({ project, people, onSaved }: { project: Project; peo
         </p>
       )}
       <FormError text={formError} />
-      <div>
+      <WindowFoot>
         <Button
           disabled={busy || !changed}
           onClick={async () => {
@@ -44,7 +44,7 @@ export function MembersTab({ project, people, onSaved }: { project: Project; peo
         >
           {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ الأعضاء", "Save members")}
         </Button>
-      </div>
+      </WindowFoot>
     </div>
   );
 }

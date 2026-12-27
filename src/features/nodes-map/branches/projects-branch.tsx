@@ -21,7 +21,7 @@ import { orNothing } from "../failed";
 import { useAsked, useLevels, useMap, type BranchProps } from "../map-context";
 import { bugNodes, bugsNote } from "../project-things";
 import { lateBugs } from "../words";
-import { projectHref, projectNode } from "../work";
+import { completedNode, projectHref, projectNode, toolsNode } from "../work";
 import { ProjectPart } from "./project-part";
 
 /** Which project an address is about: /projects/3, or a task or a bug of one (`?project=`). */
@@ -31,9 +31,9 @@ const TEMPLATES = "/templates";
 const templateHref = (id: number) => `${TEMPLATES}?template=${id}`;
 
 /**
- * The projects on the map: each is a node, and an open one holds its tracks, a track its tasks and a task its steps
- * (project-part.tsx). A new project is made in a small window beside its "+" node, or from a template: they are nodes
- * too, behind one of their own.
+ * The projects on the map: each is a node, and an open one holds its tracks, a track its tasks and a task its sub-tasks
+ * (project-part.tsx). The completed ones have a place of their own beside them, and so do the tools that are for all of
+ * them (every bug, the templates, the list). A new project is made in a small window beside its "+" node.
  */
 export function ProjectsBranch({ node }: BranchProps) {
   const { here, go } = useMap();
@@ -85,17 +85,24 @@ export function ProjectsBranch({ node }: BranchProps) {
   const canMake = canCreateProject(user) && may(user, "create_project");
   const today = todayIso();
 
+  const summary = projectId ? load.data?.projects.find((p) => p.id === projectId) : undefined;
+  const finished = summary?.state === "done";
+
   const levels = useMemo<MapLevel[]>(() => {
     const list = load.data?.projects ?? [];
     const of = (which: ProjectShow) => attentionFirst(list.filter((p) => fits(p, which))).map((p) => projectNode(p, f, today));
     const nodes = of("");
     const done = of("done");
-    const completed: MapNode = { key: "done", label: tr("المكتملة", "Completed"), href: "/?show=done", weight: 0.2, face: done.length ? String(done.length) : <FolderCheck />, keep: true, hint: tr(arN(done.length, W.project), enN(done.length, W.project)) };
+    const completed = completedNode("project", done.length, "/?show=done", f);
     const shelf: MapNode = { key: "templates", label: tr("القوالب", "Templates"), href: TEMPLATES, weight: 0.2, face: <LayoutTemplate />, keep: true };
-    if (done.length) nodes.push(completed);
-    // The bugs of every project together; a project's own are on the project.
-    if (bugsOn) nodes.push({ key: "bugs", label: tr("كل الأخطاء", "All bugs"), href: "/bugs", note: tr("في كل المشاريع", "In every project"), weight: 0.3, face: <BugIcon />, keep: true });
-    if (mayTemplate) nodes.push(shelf);
+    if (list.length) nodes.push(completed);
+    // The bugs of every project together; a project's own are among its tools. The list comes from whole.tsx.
+    const things: MapNode[] = [];
+    if (bugsOn) things.push({ key: "bugs", label: tr("كل الأخطاء", "All bugs"), href: "/bugs", note: tr("في كل المشاريع", "In every project"), weight: 0.4, face: <BugIcon /> });
+    if (mayTemplate) things.push({ ...shelf, weight: 0.4, keep: undefined });
+    const tools = toolsNode(tr("أدوات عامة", "Shared tools"), "/?open=tools", [tr("القائمة", "List"), bugsOn && tr("كل الأخطاء", "all bugs"), mayTemplate && tr("القوالب", "templates")], f);
+    nodes.push(tools);
+    const chest: MapLevel = { node: tools, nodes: things, state: "ready" };
     if (canMake) nodes.push({ key: "new-project", label: tr("مشروع جديد", "New project"), weight: 0.3, look: "add", keep: true, press: () => setMaking("new") });
     const first: MapLevel = {
       node: { ...node, label: node.label || tr("المشاريع", "Projects"), href: "/" },
@@ -116,6 +123,7 @@ export function ProjectsBranch({ node }: BranchProps) {
       const all = (patterns.data ?? []).map((t) => templateNode(t, f));
       const shelves: MapLevel[] = [
         first,
+        chest,
         {
           node: shelf,
           nodes: all,
@@ -129,7 +137,8 @@ export function ProjectsBranch({ node }: BranchProps) {
       if (templateId && patterns.data) shelves.push({ node: all.find((n) => n.key === `tpl${templateId}`) ?? { key: `tpl${templateId}`, label: tr("قالب", "Template"), weight: 0.4 }, nodes: [], state: "ready", empty: tr("هذا القالب لم يعد موجوداً.", "This template is no longer here.") });
       return shelves;
     }
-    if (allBugs) return [first, ...allBugsLevels({ bugs: bugs.data ?? [], projects: list, users: load.data?.users ?? [], show, byPerson, person, state: load.data && bugs.data ? "ready" : bugs.state.status === "error" || load.state.status === "error" ? "error" : "loading", retry: bugs.state.status === "error" ? bugs.reload : load.reload, f, today })];
+    if (query.get("open") === "tools" && !projectId) return [first, chest];
+    if (allBugs) return [first, chest, ...allBugsLevels({ bugs: bugs.data ?? [], projects: list, users: load.data?.users ?? [], show, byPerson, person, state: load.data && bugs.data ? "ready" : bugs.state.status === "error" || load.state.status === "error" ? "error" : "loading", retry: bugs.state.status === "error" ? bugs.reload : load.reload, f, today })];
     if (lost && !projectId) {
       const e = found?.error;
       const gone = e instanceof ApiError && [403, 404].includes(e.status);
@@ -144,8 +153,10 @@ export function ProjectsBranch({ node }: BranchProps) {
         },
       ];
     }
+    // A completed project hangs from their place.
+    if (finished) return [first, { node: completed, nodes: done, state: "ready" }];
     return [first];
-  }, [load.data, load.state.status, load.reload, node, f, tr, mayTemplate, canMake, bugsOn, only, templates, templateId, patterns.data, patterns.state.status, patterns.reload, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking]);
+  }, [finished, query, load.data, load.state.status, load.reload, node, f, tr, mayTemplate, canMake, bugsOn, only, templates, templateId, patterns.data, patterns.state.status, patterns.reload, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking]);
   useLevels(1, levels);
 
   const made = { onClose: () => setMaking(null), user, people: load.data?.users ?? [], onCreated: (p: { id: number }) => go(projectHref(p.id)) };
@@ -162,7 +173,7 @@ export function ProjectsBranch({ node }: BranchProps) {
           {canMake && making === "from-template" && <NewProjectDialog open from={template} {...made} />}
         </MapWindow>
       )}
-      {projectId && <ProjectPart key={projectId} id={projectId} summary={load.data?.projects.find((p) => p.id === projectId)} taskId={taskId} finding={!sure} />}
+      {projectId && <ProjectPart key={projectId} depth={finished ? 3 : 2} id={projectId} summary={summary} taskId={taskId} finding={!sure} />}
     </>
   );
 }

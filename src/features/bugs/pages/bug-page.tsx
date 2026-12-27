@@ -14,7 +14,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, CopyText, Dialog, ErrorBox, Field, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName } from "@/shared/ui";
+import { Avatar, Button, CopyText, Dialog, ErrorBox, Field, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName, type Fact, Facts, tabPanel, WindowFoot, WindowLead, WindowPart, WindowTabs } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BugEditDialog } from "../components/bug-edit-dialog";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
@@ -94,6 +94,8 @@ function eventText(e: BugEvent, fmt: Fmt, people: Map<number, User>) {
   }
 }
 
+type BugTab = "details" | "files" | "log";
+
 function BugView({ bug, project, task, people, history, inWindow }: Loaded & { inWindow?: boolean }) {
   const fmt = useFmt();
   const { tr, lang, day, due, dateTime } = fmt;
@@ -116,6 +118,7 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
   // The history is a log, newest first: 25 lines a page, with its own address key (other parts of the page may page too).
   const { items: events, pager: eventsPager, top: eventsTop } = usePaged([...history].reverse(), { label: tr("صفحات سجل المشكلة", "Bug history pages"), param: "history-page", size: HISTORY_PAGE });
 
+  const [tab, setTab] = useState<BugTab>("details");
   const move = async (to: BugStatus, why?: string) => {
     try {
       await bugsApi.move(bug.id, to, why);
@@ -135,161 +138,53 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
     </Button>
   );
 
-  return (
-    <div className="page-col flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        {/* A bug lives inside its project (Yasser, 14 December 2026): Projects / the project / Bugs / the bug. */}
-        {!inWindow && (
-          <>
-            <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
-              <Link href="/" className="hover:text-text hover:underline">
-                {tr("المشاريع", "Projects")}
-              </Link>
-              <span aria-hidden="true"> / </span>
-              <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
-                {projectName}
-              </Link>
-              <span aria-hidden="true"> / </span>
-              <Link href={`/projects/${project.id}/bugs`} className="hover:text-text hover:underline">
-                {tr("الأخطاء البرمجية", "Bugs")}
-              </Link>
-              <span aria-hidden="true"> / </span>
-              <span dir="ltr">{bug.code}</span>
-            </nav>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h1 dir="auto" className="max-w-3xl text-2xl leading-snug font-semibold">
-                {bug.title}
-              </h1>
-              {edit}
-            </div>
-          </>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          {inWindow && <CopyText value={bug.code} dir="ltr" className="rtl:flex-row-reverse" />}
-          <Pill tone={BUG_STATUS[bug.status].tone}>{tr(BUG_STATUS[bug.status].ar, BUG_STATUS[bug.status].en)}</Pill>
-          <Pill tone={SEVERITY[bug.severity].tone}>{tr(`الخطورة: ${SEVERITY[bug.severity].ar}`, `Severity: ${SEVERITY[bug.severity].en}`)}</Pill>
-          <PriorityPill priority={bug.priority} />
-          {lateBy > 0 && <span className="text-[13px] font-medium text-danger">{due(-lateBy)}</span>}
-          {inWindow && <span className="ms-auto">{edit}</span>}
-        </div>
-      </div>
-
-      {moves.length > 0 && (
-        <section aria-label={tr("الخطوة التالية", "Next step")} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-3">
-          <span className="text-sm text-muted">{tr("الخطوة التالية:", "Next step:")}</span>
-          {moves.map((to) =>
-            to === "reopened" ? (
-              <Button key={to} variant="secondary" onClick={() => setSendingBack(true)}>
-                {tr(MOVE_LABEL[to].ar, MOVE_LABEL[to].en)}
-              </Button>
-            ) : (
-              <Button key={to} onClick={() => move(to)} disabled={to === "assigned" && !bug.assignee_id} title={to === "assigned" && !bug.assignee_id ? tr("اختر المطور من «تعديل» أولاً", "Choose the developer in Edit first") : undefined}>
-                {tr(MOVE_LABEL[to].ar, MOVE_LABEL[to].en)}
-              </Button>
-            ),
-          )}
-          {/* A phone and a small window have no tooltip to say why the button is off. */}
-          {inWindow && moves.includes("assigned") && !bug.assignee_id && <p className="basis-full text-xs text-muted">{tr("اختر المطور من «تعديل» أولاً.", "Choose the developer in Edit first.")}</p>}
-        </section>
+  // The history, the next step and the forms: the page and the window show the same ones.
+  const log = (
+    <>
+      <ol className="flex flex-col">
+        {events.map((e) => {
+          const actor = peopleById.get(e.actor_id);
+          return (
+            <li key={e.id} className="flex gap-3 border-b border-line py-2.5 last:border-b-0">
+              {actor && <Avatar user={actor} size="sm" />}
+              <div className="flex flex-col gap-0.5">
+                <p className="text-sm">
+                  <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : nameOf(e.actor_id)}</b> {eventText(e, fmt, peopleById)}
+                </p>
+                {e.note && (
+                  <p className="text-[13px] text-muted">
+                    {tr("السبب: ", "Reason: ")}
+                    <bdi>{e.note}</bdi>
+                  </p>
+                )}
+                <time dateTime={e.at} className="text-xs text-faint">
+                  {dateTime(e.at)}
+                </time>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {history.length > HISTORY_PAGE && <div className="mt-3">{eventsPager}</div>}
+    </>
+  );
+  const steps = (
+    <>
+      {moves.map((to) =>
+        to === "reopened" ? (
+          <Button key={to} variant="secondary" onClick={() => setSendingBack(true)}>
+            {tr(MOVE_LABEL[to].ar, MOVE_LABEL[to].en)}
+          </Button>
+        ) : (
+          <Button key={to} onClick={() => move(to)} disabled={to === "assigned" && !bug.assignee_id} title={to === "assigned" && !bug.assignee_id ? tr("اختر المطور من «تعديل» أولاً", "Choose the developer in Edit first") : undefined}>
+            {tr(MOVE_LABEL[to].ar, MOVE_LABEL[to].en)}
+          </Button>
+        ),
       )}
-
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <section aria-labelledby="bug-desc" className="rounded-xl border border-line bg-card p-4">
-            <h2 id="bug-desc" className="mb-2 text-sm font-semibold text-muted">
-              {tr("ماذا حدث", "What happened")}
-            </h2>
-            {bug.description ? (
-              <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
-                {bug.description}
-              </p>
-            ) : (
-              <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>
-            )}
-          </section>
-          <section aria-labelledby="bug-files" className="rounded-xl border border-line bg-card p-4">
-            <h2 id="bug-files" className="mb-3 text-sm font-semibold text-muted">
-              {tr("الصور والملفات", "Screenshots and files")}
-            </h2>
-            <AttachmentsPanel owner={{ type: "bug", id: bug.id }} canAdd={canReportBug(user, project)} canManage={canManageBugs(user, project)} />
-          </section>
-          <GithubPanel owner={{ type: "bug", id: bug.id }} />
-          <section ref={eventsTop} aria-labelledby="bug-history" className="rounded-xl border border-line bg-card p-4">
-            <h2 id="bug-history" className="mb-2 text-sm font-semibold text-muted">
-              {tr("السجل", "History")}
-            </h2>
-            <ol className="flex flex-col">
-              {events.map((e) => {
-                const actor = peopleById.get(e.actor_id);
-                return (
-                  <li key={e.id} className="flex gap-3 border-b border-line py-2.5 last:border-b-0">
-                    {actor && <Avatar user={actor} size="sm" />}
-                    <div className="flex flex-col gap-0.5">
-                      <p className="text-sm">
-                        <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : nameOf(e.actor_id)}</b> {eventText(e, fmt, peopleById)}
-                      </p>
-                      {e.note && (
-                        <p className="text-[13px] text-muted">
-                          {tr("السبب: ", "Reason: ")}
-                          <bdi>{e.note}</bdi>
-                        </p>
-                      )}
-                      <time dateTime={e.at} className="text-xs text-faint">
-                        {dateTime(e.at)}
-                      </time>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-            {history.length > HISTORY_PAGE && <div className="mt-3">{eventsPager}</div>}
-          </section>
-        </div>
-
-        <aside className="order-first rounded-xl border border-line bg-card p-4 lg:order-none">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-            {!inWindow && (
-              <>
-                <dt className="text-muted">{tr("المشروع", "Project")}</dt>
-                <dd>
-                  <Link href={`/projects/${project.id}`} className="text-accent hover:underline">
-                    {projectName}
-                  </Link>
-                </dd>
-              </>
-            )}
-            {phase && (
-              <>
-                <dt className="text-muted">{tr("المرحلة", "Phase")}</dt>
-                <dd>
-                  <Link href={boardHref(project.id, { phase: phase.id })} className="hover:underline">
-                    {phase.name}
-                  </Link>
-                </dd>
-              </>
-            )}
-            {task && (
-              <>
-                <dt className="text-muted">{tr("المهمة", "Task")}</dt>
-                <dd>
-                  <Link href={`/tasks/${task.id}`} className="text-accent hover:underline">
-                    <span dir="ltr">{task.code}</span> · {task.title}
-                  </Link>
-                </dd>
-              </>
-            )}
-            <dt className="text-muted">{tr("المطور", "Developer")}</dt>
-            <dd>{bug.assignee_id && peopleById.get(bug.assignee_id) ? <PersonName person={peopleById.get(bug.assignee_id)!} projects={[project]} /> : nameOf(bug.assignee_id)}</dd>
-            <dt className="text-muted">{tr("سجّلها", "Reported by")}</dt>
-            <dd>{peopleById.get(bug.reported_by) ? <PersonName person={peopleById.get(bug.reported_by)!} projects={[project]} /> : nameOf(bug.reported_by)}</dd>
-            <dt className="text-muted">{tr("الإصلاح المتوقع", "Expected fix")}</dt>
-            <dd className={lateBy > 0 ? "font-medium text-danger" : undefined}>{day(bug.due)}</dd>
-            <dt className="text-muted">{tr("سُجّلت", "Reported")}</dt>
-            <dd>{fmt.ago(bug.created_at)}</dd>
-          </dl>
-        </aside>
-      </div>
-
+    </>
+  );
+  const forms = (
+    <>
       {canManageBugs(user, project) && (
         <BugEditDialog key={JSON.stringify(bug)} open={editing} onClose={() => setEditing(false)} bug={bug} project={project} people={people} />
       )}
@@ -322,6 +217,196 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
           <Textarea id="reopen-note" autoFocus maxLength={L.note} value={note} invalid={!!noteError} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </Dialog>
+    </>
+  );
+  const person = (id?: number) => {
+    const u = id ? peopleById.get(id) : undefined;
+    return u ? (
+      <>
+        <Avatar user={u} size="sm" /> <PersonName person={u} projects={[project]} />
+      </>
+    ) : (
+      nameOf(id)
+    );
+  };
+  const facts: Fact[] = [
+    { label: tr("المطور", "Developer"), value: person(bug.assignee_id) },
+    { label: tr("سجّلها", "Reported by"), value: person(bug.reported_by) },
+    { label: tr("الإصلاح المتوقع", "Expected fix"), value: day(bug.due), bad: lateBy > 0 },
+    { label: tr("سُجّلت", "Reported"), value: fmt.ago(bug.created_at) },
+    {
+      label: tr("المشروع", "Project"),
+      value: (
+        <Link href={`/projects/${project.id}`} className="hover:underline">
+          {projectName}
+        </Link>
+      ),
+    },
+    ...(phase
+      ? [
+          {
+            label: tr("المرحلة", "Phase"),
+            value: (
+              <Link href={boardHref(project.id, { phase: phase.id })} className="hover:underline">
+                {phase.name}
+              </Link>
+            ),
+          },
+        ]
+      : []),
+    ...(task
+      ? [
+          {
+            label: tr("المهمة", "Task"),
+            wide: true,
+            value: (
+              <Link href={`/tasks/${task.id}`} className="hover:underline">
+                <span dir="ltr">{task.code}</span> · {task.title}
+              </Link>
+            ),
+          },
+        ]
+      : []),
+  ];
+  const state = (
+    <>
+      <Pill tone={BUG_STATUS[bug.status].tone}>{tr(BUG_STATUS[bug.status].ar, BUG_STATUS[bug.status].en)}</Pill>
+      <Pill tone={SEVERITY[bug.severity].tone}>{tr(`الخطورة: ${SEVERITY[bug.severity].ar}`, `Severity: ${SEVERITY[bug.severity].en}`)}</Pill>
+      <PriorityPill priority={bug.priority} />
+      {lateBy > 0 && <span className="text-[13px] font-medium text-danger">{due(-lateBy)}</span>}
+    </>
+  );
+  const files = <AttachmentsPanel owner={{ type: "bug", id: bug.id }} canAdd={canReportBug(user, project)} canManage={canManageBugs(user, project)} />;
+  const needsDeveloper = moves.includes("assigned") && !bug.assignee_id;
+
+  // In the window of its node (the Nodes map): its code and state under the title, its parts as tabs, the next step at the foot.
+  if (inWindow) {
+    const id = `bug-${bug.id}`;
+    return (
+      <>
+        <WindowLead>
+          <CopyText value={bug.code} dir="ltr" className="rtl:flex-row-reverse" />
+          {state}
+        </WindowLead>
+        <WindowTabs
+          id={id}
+          label={tr("أجزاء المشكلة", "The bug's parts")}
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { key: "details", label: tr("التفاصيل", "Details") },
+            { key: "files", label: tr("الملفات", "Files") },
+            { key: "log", label: tr("السجل", "History"), count: history.length || undefined },
+          ]}
+        />
+        <div {...tabPanel(id, tab)} className="win-stack">
+          {tab === "details" && (
+            <>
+              <WindowPart title={tr("ماذا حدث", "What happened")}>
+                {bug.description ? (
+                  <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
+                    {bug.description}
+                  </p>
+                ) : (
+                  <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>
+                )}
+              </WindowPart>
+              <WindowPart title={tr("المعلومات", "Information")}>
+                <Facts items={facts} />
+              </WindowPart>
+            </>
+          )}
+          {tab === "files" && (
+            <>
+              {files}
+              <GithubPanel owner={{ type: "bug", id: bug.id }} />
+            </>
+          )}
+          {tab === "log" && <section ref={eventsTop}>{log}</section>}
+        </div>
+        {(moves.length > 0 || edit) && (
+          <WindowFoot>
+            {steps}
+            {edit}
+            {/* A phone and a small window have no tooltip to say why the button is off. */}
+            {needsDeveloper && <p className="basis-full text-xs text-muted">{tr("اختر المطور من «تعديل» أولاً.", "Choose the developer in Edit first.")}</p>}
+          </WindowFoot>
+        )}
+        {forms}
+      </>
+    );
+  }
+
+  return (
+    <div className="page-col flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        {/* A bug lives inside its project (Yasser, 14 December 2026): Projects / the project / Bugs / the bug. */}
+        <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
+          <Link href="/" className="hover:text-text hover:underline">
+            {tr("المشاريع", "Projects")}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
+            {projectName}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          <Link href={`/projects/${project.id}/bugs`} className="hover:text-text hover:underline">
+            {tr("الأخطاء البرمجية", "Bugs")}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          <span dir="ltr">{bug.code}</span>
+        </nav>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 dir="auto" className="max-w-3xl text-2xl leading-snug font-semibold">
+            {bug.title}
+          </h1>
+          {edit}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">{state}</div>
+      </div>
+
+      {moves.length > 0 && (
+        <section aria-label={tr("الخطوة التالية", "Next step")} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-3">
+          <span className="text-sm text-muted">{tr("الخطوة التالية:", "Next step:")}</span>
+          {steps}
+        </section>
+      )}
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <section aria-labelledby="bug-desc" className="rounded-xl border border-line bg-card p-4">
+            <h2 id="bug-desc" className="mb-2 text-sm font-semibold text-muted">
+              {tr("ماذا حدث", "What happened")}
+            </h2>
+            {bug.description ? (
+              <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
+                {bug.description}
+              </p>
+            ) : (
+              <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>
+            )}
+          </section>
+          <section aria-labelledby="bug-files" className="rounded-xl border border-line bg-card p-4">
+            <h2 id="bug-files" className="mb-3 text-sm font-semibold text-muted">
+              {tr("الصور والملفات", "Screenshots and files")}
+            </h2>
+            {files}
+          </section>
+          <GithubPanel owner={{ type: "bug", id: bug.id }} />
+          <section ref={eventsTop} aria-labelledby="bug-history" className="rounded-xl border border-line bg-card p-4">
+            <h2 id="bug-history" className="mb-2 text-sm font-semibold text-muted">
+              {tr("السجل", "History")}
+            </h2>
+            {log}
+          </section>
+        </div>
+
+        <aside className="order-first rounded-xl border border-line bg-card p-4 lg:order-none">
+          <Facts items={facts} />
+        </aside>
+      </div>
+
+      {forms}
     </div>
   );
 }

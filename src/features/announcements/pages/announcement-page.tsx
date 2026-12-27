@@ -10,7 +10,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { useRouteParam } from "@/shared/lib/route-param";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, usePaged, PersonName } from "@/shared/ui";
+import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, usePaged, PersonName, WindowFoot } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { canManageAnnouncement } from "../rules";
 import type { Announcement } from "../types";
@@ -50,6 +50,13 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
   useEffect(() => {
     if (!a.seen) announcementsApi.markSeen(a.id);
   }, [a.id, a.seen]);
+
+  const remove = (
+    <Button variant="secondary" size={inWindow ? undefined : "sm"} onClick={() => setRemoving(true)} className="text-danger">
+      <Trash2 size={14} aria-hidden="true" />
+      {tr("احذف الإعلان", "Remove")}
+    </Button>
+  );
 
   return (
     <div className={cn("flex flex-col gap-5", !inWindow && "page-col is-read")}>
@@ -102,21 +109,20 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
             <LinkedText text={a.body} />
           </p>
         )}
-        {canManageAnnouncement(user, a) && (
+        {canManageAnnouncement(user, a) && !inWindow && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             {/* Opens the lists of who saw it and who didn't, below. */}
-            {inWindow ? (
-              <p className="text-sm text-muted">{seenLine}</p>
-            ) : (
-              <a href="#reads" className="text-sm text-muted hover:text-text hover:underline">
-                {seenLine}
-              </a>
-            )}
-            <Button variant="secondary" size="sm" onClick={() => setRemoving(true)} className="text-danger">
-              <Trash2 size={14} aria-hidden="true" />
-              {tr("احذف الإعلان", "Remove")}
-            </Button>
+            <a href="#reads" className="text-sm text-muted hover:text-text hover:underline">
+              {seenLine}
+            </a>
+            {remove}
           </div>
+        )}
+        {canManageAnnouncement(user, a) && inWindow && (
+          <WindowFoot>
+            {remove}
+            <span className="ms-auto text-[13px] text-muted">{seenLine}</span>
+          </WindowFoot>
         )}
       </article>
 

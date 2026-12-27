@@ -23,12 +23,14 @@ export interface Whole {
   /** The page's address, where it is not the node's own. */
   href?: string;
   /** The node's address, where it is not the page's own. */
-  hub?: string;
+  hub?: (path: string) => string;
   ar: string;
   en: string;
   note: [ar: string, en: string];
   face: React.ReactNode;
   weight?: number;
+  /** Before the others of its node. */
+  first?: boolean;
   Page: React.ComponentType;
   /** Who has it (`pages`: the pages in this person's menu). Everyone who has its node, when it is left out. */
   may?: (user: User, pages: string[]) => boolean;
@@ -47,7 +49,9 @@ const WHOLES: Whole[] = [
   {
     key: "projects",
     page: /^\/$/,
-    at: /^\/$/,
+    at: /^\/\?open=tools$/,
+    href: "/",
+    hub: () => "/?open=tools",
     ar: "قائمة المشاريع",
     en: "Projects list",
     note: ["الحالة والمسؤول والموعد", "State, leader and date"],
@@ -57,12 +61,14 @@ const WHOLES: Whole[] = [
   {
     key: "board",
     page: /^\/projects\/\d+$/,
-    at: /^\/projects\/\d+$/,
+    at: /^\/projects\/\d+\?open=about$/,
+    hub: (path) => `${path}?open=about`,
     ar: "لوحة المهام",
     en: "Task board",
     note: ["اسحب المهمة إلى حالتها", "Drag a task to its state"],
     face: <Columns3 />,
     weight: 0.45,
+    first: true,
     // The project's Bugs button comes from the bugs feature, as on the page itself (app/).
     Page: page(() =>
       Promise.all([import("@/features/tasks"), import("@/features/bugs")]).then(
@@ -72,7 +78,6 @@ const WHOLES: Whole[] = [
           },
       ),
     ),
-    filled: true,
   },
   {
     key: "bugs",
@@ -232,7 +237,7 @@ const WHOLES: Whole[] = [
     page: /^\/chat(\/[^/]+)?$/,
     at: /^\/chat$/,
     href: "/chat",
-    hub: "/chat",
+    hub: () => "/chat",
     ar: "نافذة المحادثات",
     en: "Chat window",
     note: ["القنوات والأعضاء معاً", "Channels and members together"],
@@ -245,7 +250,7 @@ const WHOLES: Whole[] = [
     page: /^\/admin$/,
     at: /^\/\?at=manage$/,
     href: "/admin",
-    hub: `/?at=${MANAGE}`,
+    hub: () => `/?at=${MANAGE}`,
     ar: "نظرة عامة",
     en: "Overview",
     note: ["أرقام الموقع كله", "The whole site in numbers"],
@@ -269,14 +274,16 @@ const WHOLES: Whole[] = [
 function hubOf(href: string): string {
   const { path, query } = hereOf(href);
   const at = query.get("at");
-  return at ? `${path}?at=${at}` : path;
+  const open = query.get("open");
+  // Of a track and a sprint only what is open in the project itself (its tools) counts.
+  return at ? `${path}?at=${at}` : (open === "tools" || open === "about") && !query.get("track") ? `${path}?open=${open}` : path;
 }
 
 /** The page an address opens in the wide window. `here`: the part of the map behind it, as if the page were not open. */
 export function wholeOf({ path, query }: Here, user: User, pages: string[]): { whole: Whole; here: string } | null {
   if (query.get(WHOLE) !== "1") return null;
   const whole = WHOLES.find((w) => w.page.test(path) && (!w.may || w.may(user, pages)));
-  return whole ? { whole, here: whole.hub ?? path } : null;
+  return whole ? { whole, here: whole.hub?.(path) ?? path } : null;
 }
 
 /** The same address as the page in the wide window. */
@@ -286,7 +293,7 @@ export const withWhole = (href: string) => {
   return `${path}?${query}`;
 };
 
-const nodeOf = (w: Whole, hub: string, f: Fmt): MapNode => ({ key: `whole-${w.key}`, label: f.tr(w.ar, w.en), note: f.tr(...w.note), href: withWhole(w.href ?? hub), weight: w.weight ?? 0.35, face: w.face, keep: true });
+const nodeOf = (w: Whole, hub: string, f: Fmt): MapNode => ({ key: `whole-${w.key}`, label: f.tr(w.ar, w.en), note: f.tr(...w.note), href: withWhole(w.href ?? hereOf(hub).path), weight: w.weight ?? 0.35, face: w.face, keep: true });
 
 /** The open path with these pages on it: each is a node of the part it belongs to, and the open one (`open`) is the last. */
 export function withWholes(levels: MapLevel[], open: Whole | null, user: User, pages: string[], f: Fmt): MapLevel[] {
@@ -297,12 +304,13 @@ export function withWholes(levels: MapLevel[], open: Whole | null, user: User, p
     const mine = WHOLES.filter((w) => !used.has(w.key) && w.at.test(hub) && (!w.may || w.may(user, pages)) && (w === open || (level.state === "ready" && (!w.filled || level.nodes.length > 0))));
     if (!mine.length) return level;
     for (const w of mine) used.add(w.key);
-    const own = mine.map((w) => nodeOf(w, hub, f));
+    const front = mine.filter((w) => w.first).map((w) => nodeOf(w, hub, f));
+    const own = mine.filter((w) => !w.first).map((w) => nodeOf(w, hub, f));
     // Before the "+": making something new stays the last.
     const plus = level.nodes.findIndex((n) => n.look === "add" && n.keep);
-    const nodes = plus < 0 ? [...level.nodes, ...own] : [...level.nodes.slice(0, plus), ...own, ...level.nodes.slice(plus)];
+    const nodes = plus < 0 ? [...front, ...level.nodes, ...own] : [...front, ...level.nodes.slice(0, plus), ...own, ...level.nodes.slice(plus)];
     return { ...level, nodes };
   });
-  if (open) all.push({ node: all[all.length - 1].nodes.find((n) => n.key === `whole-${open.key}`) ?? nodeOf(open, open.hub ?? "/", f), nodes: [], state: "ready" });
+  if (open) all.push({ node: all[all.length - 1].nodes.find((n) => n.key === `whole-${open.key}`) ?? nodeOf(open, open.hub?.("/") ?? "/", f), nodes: [], state: "ready" });
   return all;
 }

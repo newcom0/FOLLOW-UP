@@ -12,6 +12,7 @@ import { EPIC_TASK_PAGE, epicColor, epicStats, NO_EPIC, ratioArc, ringSpots, ste
 import { canEditTask, canMoveTask, planMove, statusOf, urgentFirst } from "../rules";
 import type { Epic, Subtask, Task } from "../types";
 import { Ring } from "./epic-sky";
+import { OpenDone } from "./open-done";
 import { Subtasks } from "./subtasks";
 
 /**
@@ -73,10 +74,15 @@ export function EpicStage({
   const color = epic ? epicColor(epic.tone) : "var(--muted)";
   const title = epic ? epic.title : tr("بلا محور", "No track");
 
+  // The completed tasks have their own place; in a track (or a project) that is over all of them show at once.
+  const [over, setOver] = useState(false);
+  const sorts = stats.open > 0 && project.state !== "done";
+  const list = sorts ? mine.filter((t) => finished(t) === over) : mine;
+
   const [page, setPage] = useState(0);
-  const pages = Math.max(1, Math.ceil(mine.length / EPIC_TASK_PAGE));
+  const pages = Math.max(1, Math.ceil(list.length / EPIC_TASK_PAGE));
   const at = Math.min(page, pages - 1);
-  const shown = mine.slice(at * EPIC_TASK_PAGE, at * EPIC_TASK_PAGE + EPIC_TASK_PAGE);
+  const shown = list.slice(at * EPIC_TASK_PAGE, at * EPIC_TASK_PAGE + EPIC_TASK_PAGE);
   const [taskId, setTaskId] = useState<number | null>(null);
   const chosen = mine.find((t) => t.id === taskId);
 
@@ -126,6 +132,19 @@ export function EpicStage({
           )}
           <b dir="auto">{title}</b>
         </span>
+        {sorts && (
+          <OpenDone
+            label={tr("المهام", "Tasks")}
+            open={stats.open}
+            done={stats.done}
+            showsDone={over}
+            onChange={(v) => {
+              setOver(v);
+              setPage(0);
+              setTaskId(null);
+            }}
+          />
+        )}
       </div>
 
       <div className="ep-split">

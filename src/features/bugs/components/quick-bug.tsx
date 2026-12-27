@@ -6,7 +6,7 @@ import type { Priority, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { today as todayIso } from "@/shared/lib/utils";
-import { Button, Dialog, errorText, Field, Input, PRIORITY, Select, Textarea, useToast } from "@/shared/ui";
+import { Button, Dialog, errorText, Field, Input, PRIORITY, Select, Textarea, useToast, WindowFoot, WindowLead } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
 import { BUG_LIMITS as L, bugLateDays, movesFor, SEVERITY_ORDER } from "../rules";
@@ -53,16 +53,14 @@ export function QuickBug({ bug: b, project, people, href }: { bug: Bug; project:
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
+      <WindowLead>
         <span dir="ltr">{b.code}</span>
-        <span>· {nameOf(project)}</span>
-        <span>
-          · <b className="font-medium text-text">{tr(BUG_STATUS[b.status].ar, BUG_STATUS[b.status].en)}</b>
-        </span>
-        {late > 0 && <b className="font-medium text-danger">· {due(-late)}</b>}
-      </p>
+        <span>{nameOf(project)}</span>
+        <b className="font-medium text-text">{tr(BUG_STATUS[b.status].ar, BUG_STATUS[b.status].en)}</b>
+        {late > 0 && <b className="font-medium text-danger">{due(-late)}</b>}
+      </WindowLead>
       {moves.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <WindowFoot>
           {moves.map((to) => (
             <Button
               key={to}
@@ -78,7 +76,7 @@ export function QuickBug({ bug: b, project, people, href }: { bug: Bug; project:
               {tr(MOVE_LABEL[to].ar, MOVE_LABEL[to].en)}
             </Button>
           ))}
-        </div>
+        </WindowFoot>
       )}
       <Field label={tr("المطوّر", "Developer")} htmlFor={id("dev")}>
         <Select

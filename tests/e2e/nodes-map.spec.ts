@@ -105,9 +105,18 @@ test("a project grows its tracks, a track its tasks, a task its sub-tasks: all o
   const key = (await step.getAttribute("data-node"))!;
   await arrived(page);
   await apart(page);
+  const over = Number(await node(page, "done").innerText().then((t) => /\d+/.exec(t)![0]));
   const at = await middleOf(step);
   await page.mouse.click(at.x, at.y);
+  // Ticked: it is with the completed ones now, and there it can be taken back.
+  await expect(page.locator(`.nd-node[data-role="leaf"]:not([data-out]) > [data-node="${key}"]`)).toHaveCount(0);
+  await expect(node(page, "done")).toContainText(String(over + 1));
+  await press(page, "done");
+  await expect(page).toHaveURL(/\/tasks\/4\?project=1&done=1$/);
   await expect(node(page, key)).toHaveAttribute("aria-checked", "true");
+  await page.goBack();
+  await expect(hub(page)).toHaveAttribute("data-node", "k4");
+  await arrived(page);
   // Pressing the open node brings its window back.
   const mid = await middleOf(hub(page));
   await page.mouse.click(mid.x, mid.y);
@@ -124,6 +133,37 @@ test("a project grows its tracks, a track its tasks, a task its sub-tasks: all o
   await expect(hub(page)).toHaveAttribute("data-node", "projects");
   await page.getByRole("link", { name: /^البداية/ }).click();
   await expect(page).toHaveURL(/\/\?at=home$/);
+});
+
+// Yasser, 27 December 2026: "when I press projects it shows me projects, one project only its tracks, a track its tasks,
+// a task its sub-tasks, and a place to press to see the completed projects, tracks, tasks and sub-tasks".
+test("every level holds only its own things, and has one place for the completed ones", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, /أحمد كريم/);
+  const held = () => page.locator('.nd-node[data-role="leaf"][data-out] > .nd-circle').evaluateAll((all) => all.map((x) => (x as HTMLElement).dataset.node!));
+  const others = (own: RegExp) => expect.poll(async () => (await held()).filter((k) => !own.test(k)).sort());
+  await page.goto("/");
+  await expect(node(page, "p1")).toBeVisible({ timeout: 20_000 });
+  await others(/^p\d+$/).toEqual(["about", "done", "new-project"]);
+  await page.goto("/projects/1");
+  await expect(node(page, "t2")).toBeVisible({ timeout: 20_000 });
+  await others(/^t\d+$/).toEqual(["about", "done", "new-track"]);
+  await page.goto("/projects/1?track=2");
+  await expect(node(page, "k4")).toBeVisible({ timeout: 20_000 });
+  await others(/^k\d+$/).toEqual(["about", "done", "new-task"]);
+  await page.goto("/tasks/4?project=1");
+  await expect(node(page, "new-step")).toBeVisible({ timeout: 20_000 });
+  await others(/^s\d+$/).toEqual(["comments", "done", "new-step"]);
+
+  // A completed project, and the track in it, hang from the place of the completed ones; inside, all of it shows at once.
+  await page.goto("/?show=done");
+  await expect(hub(page)).toHaveAttribute("data-node", "done", { timeout: 20_000 });
+  const old = page.locator('.nd-node[data-role="leaf"] > .nd-circle[data-node^="p"]').first();
+  const key = (await old.getAttribute("data-node"))!;
+  await press(page, key);
+  await expect(hub(page)).toHaveAttribute("data-node", key);
+  await expect(page.locator('.nd-node[data-role="past"] > [data-node="done"]')).toBeAttached();
+  await expect(page.locator('.nd-node[data-role="leaf"] > [data-node="done"]')).toHaveCount(0);
 });
 
 test("a new project is written in a small window beside its node, and then it is a node", async ({ page, isMobile }) => {
@@ -150,13 +190,15 @@ test("a new project is written in a small window beside its node, and then it is
   await expect(form).toBeHidden();
   await expect(page).toHaveURL(/\/projects\/\d+$/);
   await expect(hub(page)).toContainText("مشروع من الخريطة");
-  // A task written the same way hangs on it.
+  // A task written the same way hangs on it, among the ones in no track.
   await press(page, "new-task");
   const task = page.getByRole("dialog", { name: /مهمة جديدة/ });
   await task.getByLabel(/^العنوان|^عنوان/).first().fill("أول مهمة هنا");
   await task.getByRole("button", { name: /^أضف|^أنشئ|^احفظ/ }).last().click();
   await expect(task).toBeHidden();
-  await expect(page.locator('.nd-node[data-role="leaf"] > .nd-circle').filter({ hasText: "أول مهمة هنا" })).toBeVisible();
+  const leaf = page.locator('.nd-node[data-role="leaf"] > .nd-circle');
+  await leaf.filter({ hasText: "بلا محور" }).click();
+  await expect(leaf.filter({ hasText: "أول مهمة هنا" })).toBeVisible();
 });
 
 test("a link to a task opens it on the map, with the nodes it hangs from", async ({ page }) => {
@@ -262,6 +304,7 @@ test("ticking a step in a long window never scrolls its title away", async ({ pa
   await page.goto("/tasks/4");
   const win = page.locator(".nd-win");
   await expect(win).toBeVisible({ timeout: 20_000 });
+  await win.getByRole("tab", { name: /^الفرعية/ }).click();
   const step = win.locator(".st-tick").last();
   await step.scrollIntoViewIfNeeded();
   await step.click();
@@ -334,9 +377,12 @@ test("on a phone a window can be let down, and the circles behind it can be pres
   await arrived(page);
   await apart(page);
   const step = page.locator('.nd-node[data-role="leaf"] > .nd-circle[role="checkbox"][aria-checked="false"]').first();
+  const key = (await step.getAttribute("data-node"))!;
   const at = await middleOf(step);
   await page.mouse.click(at.x, at.y);
-  await expect(page.locator('.nd-node[data-role="leaf"] > .nd-circle[aria-checked="true"]').first()).toBeVisible();
+  // Ticked, it goes to the place of the completed ones.
+  await expect(page.locator(`.nd-node[data-role="leaf"] > [data-node="${key}"]`)).toHaveCount(0);
+  await expect(node(page, "done")).toContainText("4");
   await page.getByRole("button", { name: "ارفع النافذة" }).click();
   await expect(list).toHaveAttribute("inert", "");
 });

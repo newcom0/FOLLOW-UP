@@ -2,7 +2,7 @@ import { Check, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useDraft } from "@/shared/lib/draft";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, errorText, Field, Textarea, useToast } from "@/shared/ui";
+import { Button, errorText, Field, Textarea, useToast, WindowFoot } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { answerGoesThroughMonitor, NOTE_LIMITS as L } from "../rules";
 import type { MonitorNote, NoteAnswer } from "../types";
@@ -32,6 +32,7 @@ export function CeoAnswer({ note, onDone }: { note: MonitorNote; /** Marked done
 
   return (
     <form
+      id={`answer-form-${note.id}`}
       noValidate
       className="flex flex-col gap-3 border-t border-line pt-4 print:hidden"
       onSubmit={(e) => {
@@ -46,8 +47,8 @@ export function CeoAnswer({ note, onDone }: { note: MonitorNote; /** Marked done
       >
         <Textarea id={`answer-${note.id}`} dir="auto" rows={3} maxLength={L.reply} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy || !reply}>
+      <WindowFoot>
+        <Button type="submit" form={`answer-form-${note.id}`} disabled={busy || !reply}>
           {tr("أرسل الرد", "Send answer")}
         </Button>
         {done ? (
@@ -61,7 +62,7 @@ export function CeoAnswer({ note, onDone }: { note: MonitorNote; /** Marked done
             {reply ? tr("أرسل الرد وأنجزها", "Send and mark done") : tr("تمّ الإنجاز", "Mark done")}
           </Button>
         )}
-      </div>
+      </WindowFoot>
     </form>
   );
 }

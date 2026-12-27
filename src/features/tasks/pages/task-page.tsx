@@ -1,5 +1,5 @@
 import { Pencil } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AttachmentsPanel } from "@/features/attachments";
 import { authApi } from "@/features/auth";
@@ -12,20 +12,20 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, ErrorBox, Field, LoadingBlock, PriorityPill, Select, Skeleton, StatusPill, PersonName, CopyText } from "@/shared/ui";
+import { Button, CopyText, ErrorBox, Facts, Field, LoadingBlock, PriorityPill, Select, Skeleton, StatusPill } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { ApprovalBanner } from "../components/approval-banner";
 import { Comments } from "../components/comments";
 import { Dependencies } from "../components/dependencies";
 import { History } from "../components/history";
 import { Subtasks } from "../components/subtasks";
+import { useTaskFacts } from "../components/task-facts";
 import { TaskForm } from "../components/task-form";
-import { hasMoved, movedAt } from "../rules";
+import { TaskWindow } from "../components/task-window";
 import { useMoveTask } from "../hooks/use-move-task";
 import { canApprove, canComment, canEditTask, canMoveTask, movedBy, statusOf } from "../rules";
 import { ReasonNote } from "../components/reason-note";
 import type { Epic, Subtask, Task, TaskComment, TaskEvent } from "../types";
-import { boardHref } from "@/shared/lib/board-link";
 
 interface Loaded {
   task: Task;
@@ -86,94 +86,160 @@ export function TaskDetails({ id, bugs, inWindow, comments }: { id: number; bugs
   return <TaskView {...load.state.data} reload={load.reload} bugs={bugs} inWindow={inWindow} toComments={comments} />;
 }
 
+/** What the task's window is made of (components/task-window.tsx): the task, and the parts it shares with its page. */
+export interface TaskParts extends Omit<Loaded, "projectTasks"> {
+  user: User;
+  people: Map<number, User>;
+  /** How many days late. */
+  late: number;
+  reload: () => void;
+  toComments: number;
+  parts: {
+    /** What must be read first: it waits for a decision, why it stopped. */
+    notices: React.ReactNode;
+    /** The choice of its status, for who may move it. */
+    status: React.ReactNode;
+    /** What it waits for, and its bugs. */
+    links: React.ReactNode;
+    comments: React.ReactNode;
+    log: React.ReactNode;
+    /** May write a comment or add a file. */
+    mayWrite: boolean;
+    onEdit?: () => void;
+  };
+}
+
 function TaskView({ task, project, users, sprints, comments, history, projectTasks, subtasks, epics, reload, bugs, inWindow, toComments = 0 }: Loaded & { reload: () => void; bugs?: BugsSlot; inWindow?: boolean; toComments?: number }) {
-  const fmt = useFmt();
-  const { tr, lang, day, due } = fmt;
+  const { tr, lang, due } = useFmt();
   const user = useUser();
   const { move, dialog } = useMoveTask(user, project, reload);
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<"comments" | "history">("comments");
-  const [gone, setGone] = useState(toComments);
-  if (gone !== toComments) {
-    setGone(toComments);
-    if (toComments) setTab("comments");
-  }
-  const all = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = all.current;
-    if (!toComments || !el) return;
-    const show = () => (el.querySelector("#comment-form") ?? el.querySelector("#task-log"))?.scrollIntoView({ block: "nearest" });
-    // What stands above them (the files, the bugs) arrives a moment later and would push them away again.
-    const grown = new ResizeObserver(show);
-    grown.observe(el);
-    const settled = setTimeout(() => grown.disconnect(), 1500);
-    return () => {
-      clearTimeout(settled);
-      grown.disconnect();
-    };
-  }, [toComments]);
 
   const people = new Map(users.map((u) => [u.id, u]));
   const status = statusOf(project, task.status);
-  const assignee = task.assignee_id ? people.get(task.assignee_id) : undefined;
-  const helpers = (task.helper_ids ?? []).flatMap((id) => people.get(id) ?? []);
-  const creator = task.created_by ? people.get(task.created_by) : undefined;
-  const sprint = sprints.find((s) => s.id === task.sprint_id);
-  const phase = project.phases.find((ph) => ph.id === task.phase_id);
-  const today = todayIso();
-  const late = lateDays(project, task, today);
+  const late = lateDays(project, task, todayIso());
   const projectName = lang === "en" && project.name_en ? project.name_en : project.name;
   usePageTitle(task.title);
-  const edit = canEditTask(user, project, task) && (
-    <Button variant="secondary" onClick={() => setEditing(true)}>
-      <Pencil size={15} aria-hidden="true" />
-      {tr("تعديل", "Edit")}
-    </Button>
-  );
-  const mayMove = canMoveTask(user, project, task);
+  const mayEdit = canEditTask(user, project, task);
   const mayApprove = canApprove(user, project);
   /** "Last moved" opens the log, in view. */
   const showLog = () => {
     setTab("history");
     requestAnimationFrame(() => document.getElementById("task-log")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
+  const facts = useTaskFacts({ task, project, people, sprints, epics, late: late > 0, onLog: showLog });
+
+  const notices = (
+    <>
+      <ApprovalBanner task={task} people={people} canDecide={mayApprove} onDone={reload} />
+      {/* Pressing the reason opens it whole, as its writer (who moved it here) typed it (21 December 2026). */}
+      {task.blocked_reason && <ReasonNote kind="blocked" text={task.blocked_reason} code={task.code} by={people.get(movedBy(task) ?? -1)} at={task.moved_at} />}
+      {task.cancel_reason && status?.tone === "cancelled" && <ReasonNote kind="cancelled" text={task.cancel_reason} code={task.code} by={people.get(movedBy(task) ?? -1)} at={task.moved_at} />}
+    </>
+  );
+  const statusField = canMoveTask(user, project, task) && (
+    <Field
+      label={tr("الحالة", "Status")}
+      htmlFor="task-status"
+      hint={
+        // The person it is given to finishes it straight away (15 December 2026); a participant still asks.
+        !mayApprove && task.assignee_id !== user.id && project.statuses.some((s) => s.tone === "done")
+          ? tr("اختيار حالة الإكمال يرسل طلب اعتماد إلى مدير القسم.", "Choosing a done status sends it for approval.")
+          : undefined
+      }
+    >
+      <Select id="task-status" value={task.status} onChange={(e) => move(task, e.target.value)}>
+        {project.statuses.map((s) => (
+          <option key={s.key} value={s.key}>
+            {lang === "en" ? s.name_en : s.name}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+  // Dependencies and bugs: a full-width box when there is something, else only their "add" buttons, side by side in one
+  // row (TSK-1185); nothing at all when there is nothing and nothing to add.
+  const links = (
+    <>
+      <Dependencies task={task} project={project} tasks={projectTasks} canEdit={mayEdit} onSaved={reload} />
+      {bugs?.({ task, project })}
+    </>
+  );
+  const commentsPart = (
+    <Comments
+      key={task.id}
+      taskId={task.id}
+      comments={comments}
+      people={people}
+      me={user.id}
+      mentionable={[project.pm_id, ...project.member_ids].flatMap((id) => people.get(id) ?? []).filter((u, i, all) => u.active && all.findIndex((x) => x.id === u.id) === i)}
+      canWrite={canComment(user, project)}
+      onAdded={reload}
+    />
+  );
+  const log = <History events={history} project={project} people={people} tasks={projectTasks} sprints={sprints} />;
+  const windows = (
+    <>
+      {dialog}
+      <TaskForm
+        open={editing}
+        onClose={() => setEditing(false)}
+        onSaved={() => {
+          setEditing(false);
+          reload();
+        }}
+        project={project}
+        members={users}
+        sprints={sprints}
+        task={task}
+        epics={epics ?? undefined}
+      />
+    </>
+  );
+
+  if (inWindow)
+    return (
+      <>
+        <TaskWindow
+          {...{ task, project, user, users, people, sprints, comments, history, subtasks, epics, late, reload, toComments }}
+          parts={{ notices, status: statusField, links, comments: commentsPart, log, mayWrite: canComment(user, project), onEdit: mayEdit ? () => setEditing(true) : undefined }}
+        />
+        {windows}
+      </>
+    );
 
   return (
-    <div ref={all} className="page-col flex flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        {!inWindow && (
-          <>
-            <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
-              <Link href="/" className="hover:text-text hover:underline">
-                {tr("المشاريع", "Projects")}
-              </Link>
-              <span aria-hidden="true"> / </span>
-              <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
-                {projectName}
-              </Link>
-              <span aria-hidden="true"> / </span>
-              <CopyText value={task.code} dir="ltr" />
-            </nav>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h1 className="max-w-3xl text-2xl leading-snug font-semibold">{task.title}</h1>
-              {edit}
-            </div>
-          </>
-        )}
+        <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
+          <Link href="/" className="hover:text-text hover:underline">
+            {tr("المشاريع", "Projects")}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
+            {projectName}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          <CopyText value={task.code} dir="ltr" />
+        </nav>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="max-w-3xl text-2xl leading-snug font-semibold">{task.title}</h1>
+          {mayEdit && (
+            <Button variant="secondary" onClick={() => setEditing(true)}>
+              <Pencil size={15} aria-hidden="true" />
+              {tr("تعديل", "Edit")}
+            </Button>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          {inWindow && <CopyText value={task.code} dir="ltr" className="rtl:flex-row-reverse" />}
           {status && <StatusPill status={status} />}
           <PriorityPill priority={task.priority} />
           {late > 0 && <span className="text-[13px] font-medium text-danger">{due(-late)}</span>}
-          {inWindow && <span className="ms-auto">{edit}</span>}
         </div>
       </div>
 
-      <ApprovalBanner task={task} people={people} canDecide={mayApprove} onDone={reload} />
-
-      {/* Pressing the reason opens it whole, as its writer (who moved it here) typed it (21 December 2026). */}
-      {task.blocked_reason && <ReasonNote kind="blocked" text={task.blocked_reason} code={task.code} by={people.get(movedBy(task) ?? -1)} at={task.moved_at} />}
-      {task.cancel_reason && statusOf(project, task.status)?.tone === "cancelled" && <ReasonNote kind="cancelled" text={task.cancel_reason} code={task.code} by={people.get(movedBy(task) ?? -1)} at={task.moved_at} />}
+      {notices}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-5">
@@ -190,22 +256,11 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
 
           {subtasks && (
             <div className="rounded-xl border border-line bg-card p-4">
-              {epics && task.epic_id && epics.some((e) => e.id === task.epic_id) && (
-                <p className="mb-3 text-xs text-muted">
-                  {tr("المحور: ", "Track: ")}
-                  <b className="text-text">{epics.find((e) => e.id === task.epic_id)!.title}</b>
-                </p>
-              )}
               <Subtasks task={task} project={project} user={user} users={users} list={subtasks} onChanged={reload} />
             </div>
           )}
 
-          {/* Dependencies and bugs: a full-width box when there is something, else only their "add" buttons, side by side
-              in one row (TSK-1185); nothing at all when there is nothing and nothing to add. */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-5 empty:hidden [&>section]:basis-full">
-            <Dependencies task={task} project={project} tasks={projectTasks} canEdit={canEditTask(user, project, task)} onSaved={reload} />
-            {bugs?.({ task, project })}
-          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-5 empty:hidden [&>section]:basis-full">{links}</div>
 
           <GithubPanel owner={{ type: "task", id: task.id }} />
 
@@ -234,159 +289,19 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
               ))}
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="p-4">
-              {tab === "comments" ? (
-                <Comments
-                  key={task.id}
-                  taskId={task.id}
-                  comments={comments}
-                  people={people}
-                  me={user.id}
-                  mentionable={[project.pm_id, ...project.member_ids].flatMap((id) => people.get(id) ?? []).filter((u, i, all) => u.active && all.findIndex((x) => x.id === u.id) === i)}
-                  canWrite={canComment(user, project)}
-                  onAdded={reload}
-                />
-              ) : (
-                <History events={history} project={project} people={people} tasks={projectTasks} sprints={sprints} />
-              )}
+              {tab === "comments" ? commentsPart : log}
             </div>
           </section>
         </div>
 
         {/* On a phone the status and details come first (above the comments); on a computer they sit on the side. */}
         <aside aria-label={tr("تفاصيل المهمة", "Task details")} className="order-first flex flex-col gap-4 rounded-xl border border-line bg-card p-4 lg:order-none">
-          {mayMove ? (
-            <Field
-              label={tr("الحالة", "Status")}
-              htmlFor="task-status"
-              hint={
-                // The person it is given to finishes it straight away (15 December 2026); a participant still asks.
-                !mayApprove && task.assignee_id !== user.id && project.statuses.some((s) => s.tone === "done")
-                  ? tr("اختيار حالة الإكمال يرسل طلب اعتماد إلى مدير القسم.", "Choosing a done status sends it for approval.")
-                  : undefined
-              }
-            >
-              <Select id="task-status" value={task.status} onChange={(e) => move(task, e.target.value)}>
-                {project.statuses.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {lang === "en" ? s.name_en : s.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          ) : null}
-
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-            {/* Who made the task comes first, with their picture (Yasser, 21 December 2026). */}
-            <dt className="text-muted">{tr("أنشأها", "Created by")}</dt>
-            <dd className="flex items-center gap-2">
-              {creator ? (
-                <>
-                  <Avatar user={creator} size="sm" /> <PersonName person={creator} projects={[project]} />
-                </>
-              ) : (
-                "-"
-              )}
-            </dd>
-            <dt className="text-muted">{tr("المسؤول", "Assignee")}</dt>
-            <dd className="flex items-center gap-2">
-              {assignee ? (
-                <>
-                  <Avatar user={assignee} size="sm" /> <PersonName person={assignee} projects={[project]} />
-                </>
-              ) : (
-                <span className="text-faint">{tr("غير مُسندة", "Unassigned")}</span>
-              )}
-            </dd>
-            {helpers.length > 0 && (
-              <>
-                <dt className="text-muted">{tr("المشاركون", "Participants")}</dt>
-                <dd>
-                  <ul aria-label={tr("المشاركون في المهمة", "The task's participants")} className="flex flex-wrap gap-x-4 gap-y-2">
-                    {helpers.map((u) => (
-                      <li key={u.id} className="flex items-center gap-2">
-                        <Avatar user={u} size="sm" /> <PersonName person={u} projects={[project]} />
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              </>
-            )}
-            <dt className="text-muted">{tr("المشروع", "Project")}</dt>
-            <dd>
-              <Link href={`/projects/${project.id}`} className="text-accent hover:underline">
-                {projectName}
-              </Link>
-            </dd>
-            {phase && (
-              <>
-                <dt className="text-muted">{tr("المرحلة", "Phase")}</dt>
-                <dd>
-                  <Link href={boardHref(project.id, { phase: phase.id })} className="hover:underline">
-                    {phase.name}
-                  </Link>
-                </dd>
-              </>
-            )}
-            {sprint && (
-              <>
-                <dt className="text-muted">{tr("الدورة", "Sprint")}</dt>
-                <dd>
-                  <Link href={boardHref(project.id, { sprint: sprint.id })} className="hover:underline">
-                    {sprint.name}
-                  </Link>
-                </dd>
-              </>
-            )}
-            <dt className="text-muted">{tr("البدء", "Start")}</dt>
-            {/* The days open the project's timeline, to see this task among the others. */}
-            <dd>
-              <Link href={boardHref(project.id, { view: "timeline" })} className="hover:underline" title={tr("على الجدول الزمني", "On the timeline")}>
-                {day(task.start)}
-              </Link>
-            </dd>
-            <dt className="text-muted">{tr("التسليم", "Due")}</dt>
-            <dd className={late > 0 ? "font-medium text-danger" : undefined}>
-              <Link href={boardHref(project.id, { view: "timeline" })} className="hover:underline" title={tr("على الجدول الزمني", "On the timeline")}>
-                {day(task.due)}
-              </Link>
-            </dd>
-            {/* When it was made and when it last moved to another column, with the time (the client, 14 December 2026). */}
-            <dt className="text-muted">{tr("أُنشئت", "Created")}</dt>
-            <dd>
-              <time dateTime={task.created_at} className="num">
-                {fmt.dateTime(task.created_at)}
-              </time>
-            </dd>
-            <dt className="text-muted">{tr("آخر نقل", "Last moved")}</dt>
-            <dd>
-              {hasMoved(task) ? (
-                <button type="button" onClick={showLog} className="num text-start hover:underline">
-                  <time dateTime={movedAt(task)}>{fmt.dateTime(movedAt(task))}</time>
-                </button>
-              ) : (
-                <span className="text-faint">{tr("لم تُنقل بعد", "Not moved yet")}</span>
-              )}
-            </dd>
-            <dt className="text-muted">{tr("آخر تحديث", "Updated")}</dt>
-            <dd>{fmt.ago(task.updated_at)}</dd>
-          </dl>
+          {statusField}
+          <Facts items={[...facts.who, ...facts.days, ...facts.place, ...facts.past]} />
         </aside>
       </div>
 
-      {dialog}
-      <TaskForm
-        open={editing}
-        onClose={() => setEditing(false)}
-        onSaved={() => {
-          setEditing(false);
-          reload();
-        }}
-        project={project}
-        members={users}
-        sprints={sprints}
-        task={task}
-        epics={epics ?? undefined}
-      />
+      {windows}
     </div>
   );
 }

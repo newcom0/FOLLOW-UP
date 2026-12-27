@@ -7,7 +7,7 @@ import { useSession } from "@/shared/lib/session";
 import { useRoleName } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
 import { NoteFiles } from "@/features/attachments";
-import { Avatar, MaybeLink, Pill, PrintButton } from "@/shared/ui";
+import { Avatar, MaybeLink, Pill, PrintButton, WindowFoot } from "@/shared/ui";
 import { answerGoesThroughMonitor, canDiscussRequest, ceoComments, replyWaits } from "../rules";
 import type { MonitorNote, ReportFacts } from "../types";
 import { RequestComments } from "./request-comments";
@@ -303,7 +303,8 @@ export function NoteCard({
         </div>
       )}
       {!inWindow && comments}
-      {((state && sayState) || actions) && (
+      {inWindow && actions && <WindowFoot>{actions}</WindowFoot>}
+      {((state && sayState) || (actions && !inWindow)) && (
         <footer className={cn("relative flex border-t border-line pt-3 text-xs", inWindow ? "flex-col gap-3" : "flex-wrap items-center gap-2")}>
           {!sayState ? null : way ? (
             <RequestSteps note={note} />
@@ -317,7 +318,7 @@ export function NoteCard({
             <span className="text-muted">{tr("لم تُرسل بعد", "Not sent yet")}</span>
           )}
           {/* The buttons wrap onto a second line on a narrow phone instead of running off the screen. */}
-          <span className={cn("flex flex-wrap gap-2", !inWindow && "ms-auto justify-end")}>{actions}</span>
+          {!inWindow && <span className="ms-auto flex flex-wrap justify-end gap-2">{actions}</span>}
         </footer>
       )}
       {children}

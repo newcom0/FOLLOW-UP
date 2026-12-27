@@ -3861,6 +3861,34 @@ a.cb-card:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The completed ones, behind a line of their own. */
+.st-ended {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.3rem;
+  border-block-start: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+  color: var(--muted);
+}
+.st-ended:hover {
+  color: var(--text);
+}
+.st-ended > svg {
+  transition: transform 0.2s ease;
+}
+.st-ended[aria-expanded="false"] > svg {
+  transform: rotate(90deg);
+}
+[dir="ltr"] .st-ended[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+.st-ended > .num {
+  margin-inline-start: auto;
+}
 .st-row.is-done .st-title {
   color: var(--muted);
   text-decoration: line-through;

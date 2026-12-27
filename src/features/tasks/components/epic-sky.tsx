@@ -9,6 +9,7 @@ import { Avatar, AvatarStack } from "@/shared/ui";
 import { EPIC_PAGE, epicColor, epicStats, NO_EPIC, planetSize, ratioArc, ringSpots, tasksOf, type EpicStats } from "../epics";
 import { statusOf } from "../rules";
 import type { Epic, Task } from "../types";
+import { OpenDone } from "./open-done";
 
 /** One planet of the sky: a track, or the tasks in none (`epic` undefined). */
 interface Body {
@@ -54,10 +55,16 @@ export function EpicSky({
   const loose = tasksOf(NO_EPIC, tasks, epics);
   if (loose.length) bodies.push({ key: NO_EPIC, stats: epicStats(loose, finished, today) });
 
+  // A track is completed when all its tasks are. In a completed project all of them show at once.
+  const [over, setOver] = useState(false);
+  const isOver = (b: Body) => b.stats.total > 0 && !b.stats.open;
+  const sorts = project.state !== "done" && bodies.length > 0;
+  const list = sorts ? bodies.filter((b) => isOver(b) === over) : bodies;
+
   const [page, setPage] = useState(0);
-  const pages = Math.max(1, Math.ceil(bodies.length / EPIC_PAGE));
+  const pages = Math.max(1, Math.ceil(list.length / EPIC_PAGE));
   const at = Math.min(page, pages - 1);
-  const shown = bodies.slice(at * EPIC_PAGE, at * EPIC_PAGE + EPIC_PAGE);
+  const shown = list.slice(at * EPIC_PAGE, at * EPIC_PAGE + EPIC_PAGE);
 
   // The sky's width, for the ellipse the planets sit on.
   const stage = useRef<HTMLDivElement>(null);
@@ -80,6 +87,18 @@ export function EpicSky({
 
   return (
     <div className="ep">
+      {sorts && (
+        <OpenDone
+          label={tr("المحاور", "Tracks")}
+          open={bodies.filter((b) => !isOver(b)).length}
+          done={bodies.filter(isOver).length}
+          showsDone={over}
+          onChange={(v) => {
+            setOver(v);
+            setPage(0);
+          }}
+        />
+      )}
       <div ref={stage} className="ep-sky" style={{ "--ep-h": `${h}px` } as React.CSSProperties}>
         {/* The lines from the project to each planet (wide screens), mirrored in Arabic. */}
         {w > 0 && (
@@ -202,6 +221,7 @@ export function EpicSky({
           })}
         </ul>
 
+        {bodies.length > 0 && list.length === 0 && <p className="ep-empty">{over ? tr("لا محاور مكتملة بعد.", "No completed tracks yet.") : tr("كل المحاور مكتملة.", "Every track is completed.")}</p>}
         {bodies.length === 0 && (
           <p className="ep-empty">{onAdd ? tr("لا محاور بعد. أضف أول محور لتجمع المهام الكبيرة فيه.", "No tracks yet. Add the first one to group the big pieces of work.") : tr("لا محاور ولا مهام بعد.", "No tracks or tasks yet.")}</p>
         )}

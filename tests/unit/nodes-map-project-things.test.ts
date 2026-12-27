@@ -17,6 +17,7 @@ describe("what an address of a project opens", () => {
     ["/projects/1?track=2", null],
     ["/projects/1?show=late", null],
     ["/projects/1?open=about", "about"],
+    ["/projects/1?open=info", "info"],
     ["/projects/1?open=members&person=4", "members"],
     ["/projects/1?open=nonsense", "about"],
     ["/projects/1/files", "files"],

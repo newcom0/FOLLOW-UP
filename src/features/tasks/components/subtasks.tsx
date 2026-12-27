@@ -1,4 +1,4 @@
-import { Check, Plus, X } from "lucide-react";
+import { Check, ChevronDown, Plus, X } from "lucide-react";
 import { useState } from "react";
 import type { Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
@@ -13,7 +13,7 @@ import type { Subtask, Task } from "../types";
  * A task's sub-tasks as a checklist (the third level: track → task → sub-task): a bar of how many are ticked, each step
  * with its tick box and its person, a × to remove it, and a line to add the next one. Whoever may edit the task and the
  * people on it change them (rules.ts canEditSubtasks); everyone else reads them. A tick shows at once and is undone if
- * the server refuses. In pages of 10.
+ * the server refuses. The completed ones are behind a line of their own (Yasser, 27 December 2026). In pages of 10.
  */
 export function Subtasks({
   task,
@@ -41,7 +41,11 @@ export function Subtasks({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const done = list.filter((s) => flip[s.id] ?? s.done).length;
-  const { items, pager, top } = usePaged(list, { size: 10, param: null, label: tr("المهام الفرعية", "Sub-tasks") });
+  // Once the task is over all of them show at once: there is nothing left to do beside them.
+  const [left, ended] = closed ? [list, []] : [list.filter((s) => !s.done), list.filter((s) => s.done)];
+  const [showsEnded, setShowsEnded] = useState(false);
+  const { items, pager, top } = usePaged(left, { size: 10, param: null, label: tr("المهام الفرعية", "Sub-tasks") });
+  const { items: oldItems, pager: oldPager, top: oldTop } = usePaged(ended, { size: 10, param: null, label: tr("المهام الفرعية المكتملة", "Completed sub-tasks") });
   const byId = new Map(users.map((u) => [u.id, u]));
 
   const tick = async (s: Subtask) => {
@@ -87,6 +91,30 @@ export function Subtasks({
     }
   };
 
+  const row = (s: Subtask) => {
+    const on = flip[s.id] ?? s.done;
+    const who = s.assignee_id ? byId.get(s.assignee_id) : undefined;
+    return (
+      <li key={s.id} className={cn("st-row", on && "is-done")}>
+        <label className="st-tick">
+          <input type="checkbox" checked={on} disabled={!may} onChange={() => tick(s)} />
+          <span className="st-box" aria-hidden="true">
+            {on && <Check size={12} strokeWidth={3} />}
+          </span>
+          <span className="st-title" dir="auto">
+            {s.title}
+          </span>
+        </label>
+        {who && <Avatar user={who} size="sm" />}
+        {may && (
+          <button type="button" className="st-del" onClick={() => remove(s)} aria-label={tr(`احذف «${s.title}»`, `Remove “${s.title}”`)}>
+            <X size={13} aria-hidden="true" />
+          </button>
+        )}
+      </li>
+    );
+  };
+
   return (
     <section className="st" aria-label={tr("المهام الفرعية", "Sub-tasks")}>
       <header className="st-head">
@@ -98,34 +126,27 @@ export function Subtasks({
           <i style={{ inlineSize: `${(done / list.length) * 100}%` }} />
         </div>
       )}
-      {list.length > 0 && (
+      {left.length > 0 && (
         <ul ref={top} className="st-list">
-          {items.map((s) => {
-            const on = flip[s.id] ?? s.done;
-            const who = s.assignee_id ? byId.get(s.assignee_id) : undefined;
-            return (
-              <li key={s.id} className={cn("st-row", on && "is-done")}>
-                <label className="st-tick">
-                  <input type="checkbox" checked={on} disabled={!may} onChange={() => tick(s)} />
-                  <span className="st-box" aria-hidden="true">
-                    {on && <Check size={12} strokeWidth={3} />}
-                  </span>
-                  <span className="st-title" dir="auto">
-                    {s.title}
-                  </span>
-                </label>
-                {who && <Avatar user={who} size="sm" />}
-                {may && (
-                  <button type="button" className="st-del" onClick={() => remove(s)} aria-label={tr(`احذف «${s.title}»`, `Remove “${s.title}”`)}>
-                    <X size={13} aria-hidden="true" />
-                  </button>
-                )}
-              </li>
-            );
-          })}
+          {items.map(row)}
         </ul>
       )}
       {pager}
+      {ended.length > 0 && (
+        <>
+          <button type="button" className="st-ended" aria-expanded={showsEnded} onClick={() => setShowsEnded(!showsEnded)}>
+            <ChevronDown size={15} aria-hidden="true" />
+            {tr("المكتملة", "Completed")}
+            <span className="num">{num(ended.length)}</span>
+          </button>
+          {showsEnded && (
+            <ul ref={oldTop} className="st-list">
+              {oldItems.map(row)}
+            </ul>
+          )}
+          {showsEnded && oldPager}
+        </>
+      )}
       {closed && list.length > 0 && (
         <p className="st-closed">{tr("المهمة مغلقة، فمهامها الفرعية مقفلة. أعدها إلى العمل لتغييرها.", "The task is closed, so its sub-tasks are locked. Reopen it to change them.")}</p>
       )}
