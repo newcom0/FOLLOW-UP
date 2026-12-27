@@ -84,6 +84,13 @@ html[data-look="galaxy"] .nd-map[data-panel="page"] .nd-tale {
 html[data-look="galaxy"] .nd-map[data-panel="side"] .nd-node[data-role="hub"] :is(.nd-tale-about, .nd-tale-facts) {
   display: none;
 }
+/* There the words have less room: a name gets smaller before a long word in it is broken. */
+html[data-look="galaxy"] .nd-map[data-panel="side"] .nd-tale {
+  container-type: inline-size;
+}
+html[data-look="galaxy"] .nd-map[data-panel="side"] .nd-tale-name {
+  --most: 14cqi;
+}
 /* What an open one behind us holds, and the names under the circles, are for the maps with lines. */
 html[data-look="galaxy"] .nd-circle > .nd-words {
   display: none;
@@ -144,7 +151,7 @@ html[data-look="galaxy"] .nd-tale-name {
   margin: -0.42em -0.5em -0.5em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
-  font-size: clamp(34px, 4.1vw, 78px);
+  font-size: min(clamp(34px, 4.1vw, 78px), var(--most, 100vw));
   font-weight: 700;
   line-height: 1.16;
   letter-spacing: -0.012em;
@@ -162,7 +169,7 @@ html[data-look="galaxy"] .nd-node[data-near] > .nd-circle > .nd-tale > .nd-tale-
   transition: opacity 0.1s, --wipe 1.05s cubic-bezier(0.3, 0.2, 0.25, 1);
 }
 html[data-look="galaxy"] .nd-tale[data-long] .nd-tale-name {
-  font-size: clamp(28px, 2.9vw, 54px);
+  font-size: min(clamp(28px, 2.9vw, 54px), var(--most, 100vw));
   line-height: 1.24;
 }
 html[data-look="galaxy"] .nd-tale[data-long="very"] .nd-tale-name {

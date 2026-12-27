@@ -79,6 +79,8 @@ test("on the map one travels from planet to planet, and sees one at a time", asy
 
 // "When I press on a planet, take me inside it" (Yasser, 27 December 2026).
 test("a pressed planet is gone into: one stands on its ground, what it holds is in its sky, and back up is space", async ({ page }) => {
+  // Three journeys down and up again, each of several seconds.
+  test.slow();
   await open(page);
   const ground = page.locator('.nd-node[data-role="hub"][data-below]');
   await row(page).nth(2).click();

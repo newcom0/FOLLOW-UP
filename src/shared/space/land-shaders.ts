@@ -77,7 +77,9 @@ float peaks(vec2 uv) {
   vec2 bent = uv + 0.03 * vec2(hills(uv, 3, 4, 0.0, 300), hills(uv, 3, 4, 0.0, 340));
   float where = smoothstep(-0.16, 0.3, hills(uv, 2, 3, 0.0, 500));
   float big = crests(bent, 4, 9, 10), worn = hills(bent, 5, 11, 0.9, 60);
-  return 0.09 + 0.12 * worn + pow(big, 1.7) * mix(0.14, 0.94, where) + 0.22 * worn * where;
+  // Ribs and gullies on what is steep.
+  float ribs = crests(uv + bent * 0.4, 28, 6, 120);
+  return 0.09 + 0.12 * worn + pow(big, 1.7) * mix(0.14, 0.94, where) + 0.22 * worn * where + 0.05 * (ribs - 0.3) * smoothstep(0.12, 0.5, big) * mix(0.35, 1.0, where);
 }
 float pits(vec2 uv, int n, int k, float most) {
   vec3 c = cells(uv, n, k);
@@ -111,6 +113,8 @@ void main() {
     float k = f * 4.0, s = fract(k), wall = smoothstep(0.62, 0.8, s), foot = 0.26 * smoothstep(0.2, 0.66, s);
     h = (floor(k) + mix(foot, 1.0, wall)) / 4.0;
     h = h * 0.92 + 0.05 * hills(uv, 7, 9, 0.8, 60) + 0.028 * crests(uv, 21, 5, 90) * (1.0 - wall * 0.4);
+    // Its walls broke along straight lines, and lie at their own feet as stones.
+    h += 0.03 * (crests(uv, 63, 5, 130) - 0.3) * smoothstep(0.1, 0.4, s);
     h = max(h, 0.02) * 0.86;
 #elif FORM == 3
     // Old dust, hit again and again.
@@ -123,7 +127,7 @@ void main() {
     float up = smoothstep(-0.02, 0.36, hills(uv, 2, 3, 0.0, 500));
     vec3 a = cells(bent, 9, 1), b = cells(bent, 31, 2);
     float plates = 0.16 * a.z + 0.05 * b.z * smoothstep(0.0, 0.1, b.y), cracks = 0.13 * (1.0 - smoothstep(0.0, 0.05, a.y)) + 0.03 * (1.0 - smoothstep(0.0, 0.07, b.y));
-    h = 0.2 + plates * (1.0 - 0.7 * up) - cracks * (1.0 - up) + 0.05 * hills(uv, 6, 8, 0.5, 60) + up * (0.1 + 0.85 * pow(crests(bent, 4, 8, 10), 1.5));
+    h = 0.2 + plates * (1.0 - 0.7 * up) - cracks * (1.0 - up) + 0.05 * hills(uv, 6, 8, 0.5, 60) + up * (0.1 + 0.85 * pow(crests(bent, 4, 8, 10), 1.5)) + 0.022 * (crests(uv, 57, 5, 130) - 0.3);
 #elif FORM == 5
     // A shallow sea: sand under it, and a few black rocks.
     float rock = smoothstep(0.25, 0.42, hills(uv, 3, 3, 0.0, 500));
@@ -205,6 +209,62 @@ void main() {
   float one = 1.0 / uSide, h = tall(uv), x = tall(uv + vec2(one, 0.0)), y = tall(uv + vec2(0.0, one));
   vec3 n = normalize(vec3((h - x) * uSide * 0.12, 1.0, (h - y) * uSide * 0.12));
   grain = vec4(n.xz * 0.5 + 0.5, clamp(h * 0.7 + 0.5, 0.0, 1.0), clamp(0.5 + 0.9 * hills(uv, 4, 6, 0.0, 400), 0.0, 1.0));
+}
+`;
+
+/** Bare rock: blocks that broke along straight lines, each leaning its own way, with sharp edges between them, over ribs. */
+export const CRAG = `
+${HILLS}
+uniform float uSide;
+out vec4 crag;
+float block(vec2 uv, int n, int k) {
+  vec2 p = uv * float(n);
+  ivec2 i = ivec2(floor(p));
+  vec2 f = p - vec2(i), near = vec2(0.0);
+  vec3 own = vec3(0.0);
+  float least = 9.0;
+  for (int j = uMore; j < 9 + uMore; j++) {
+    ivec2 o = ivec2(j % 3, j / 3) - 1, c = (((i + o) % n) + n) % n;
+    vec3 r = chance(ivec3(c, k + int(uSeed) * 77));
+    vec2 to = vec2(o) + r.xy - f;
+    float d = dot(to, to);
+    if (d < least) { least = d; near = to; own = r.zxy; }
+  }
+  return (dot(near, own.yz - 0.5) * 1.6 + own.x * 0.55) / float(n);
+}
+float tall(vec2 uv) {
+  vec2 bent = uv + 0.016 * vec2(hills(uv, 5, 5, 0.0, 300), hills(uv, 5, 5, 0.0, 340));
+  return 0.2 * crests(bent, 4, 8, 10) + block(bent, 5, 1) + block(bent, 11, 2) * 1.1 + block(bent, 25, 3) * 1.2 + block(uv, 57, 4) * 1.2 + 0.1 * hills(uv, 11, 7, 0.0, 60);
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / uSide;
+  float one = 1.0 / uSide, h = tall(uv), x = tall(uv + vec2(one, 0.0)), y = tall(uv + vec2(0.0, one));
+  vec3 n = normalize(vec3((h - x) * uSide * 0.55, 1.0, (h - y) * uSide * 0.55));
+  // Beside it, how much is higher: there it is dark.
+  float round_ = 0.0;
+  for (int i = uMore; i < 8 + uMore; i++) round_ += tall(uv + vec2(cos(float(i) * 2.4), sin(float(i) * 2.4)) * (0.004 + 0.003 * float(i)));
+  crag = vec4(n.xz * 0.5 + 0.5, clamp(h * 1.5 + 0.1, 0.0, 1.0), clamp(0.62 + (h - round_ / 8.0) * 9.0, 0.0, 1.0));
+}
+`;
+/** Water in the wind: long waves and short ones, most of them with it, with narrow heads and wide valleys. */
+export const WAVES = `
+${CHANCE}
+uniform float uSide;
+uniform int uMore;
+out vec4 wave;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uSide, slope = vec2(0.0);
+  float sum = 0.0;
+  for (int i = uMore; i < 72 + uMore; i++) {
+    vec3 r = chance(ivec3(i, 7, 91));
+    float many = 3.0 * pow(1.055, float(i)), a = (r.x + r.y - 1.0) * 1.9 + 0.45;
+    // Whole numbers of waves, so that the sides of the picture fit.
+    vec2 k = floor(vec2(cos(a), sin(a)) * many + 0.5);
+    float part = 0.42 / pow(length(k), 1.16), at = dot(k, uv) * 6.2831853 + r.z * 6.2831853 + 0.9 * sin(6.2831853 * (uv.y * 2.0 + r.x) + r.y * 6.0), s = 0.5 + 0.5 * sin(at);
+    sum += part * s * s;
+    slope += k * 6.2831853 * part * s * cos(at);
+  }
+  wave = vec4(clamp(slope * 0.055 + 0.5, 0.0, 1.0), clamp(sum * 0.55, 0.0, 1.0), 1.0);
 }
 `;
 
@@ -334,6 +394,8 @@ uniform sampler2D uHigh;
 uniform sampler2D uFall;
 uniform sampler2D uGrain;
 uniform sampler2D uWisps;
+uniform sampler2D uCrag;
+uniform sampler2D uWaves;
 uniform vec3 uEye;
 uniform vec4 uSize;
 uniform vec4 uSkin;
@@ -346,6 +408,12 @@ vec3 ramp(float t) {
   t = clamp(t, 0.0, 1.0) * 4.0;
   int i = int(min(floor(t), 3.0));
   return mix(uGround[i], uGround[i + 1], smoothstep(0.0, 1.0, t - float(i)));
+}
+/** Rock, laid on from three sides: which way it leans; and how dark it is in its cracks. */
+vec4 crag(vec3 p, vec3 side) {
+  vec4 a = texture(uCrag, p.zy), b = texture(uCrag, p.xz + 0.31), c = texture(uCrag, p.xy + 0.67);
+  a.xy -= 0.5; b.xy -= 0.5; c.xy -= 0.5;
+  return vec4(vec3(0.0, a.yx) * side.x + vec3(b.x, 0.0, b.y) * side.y + vec3(c.xy, 0.0) * side.z, a.a * side.x + b.a * side.y + c.a * side.z);
 }
 void main() {
   vec3 rel = vAt - uEye;
@@ -380,8 +448,8 @@ void main() {
   } else if (wet > 0.5) {
     // Water: it shows the sky, and the sun in thousands of pieces.
     float t = uWave.z, deep = sea + vHow.y - texture(uHigh, uv).r * uSize.y, calm = 1.0 / (1.0 + far * 0.0006);
-    vec2 a = texture(uGrain, vAt.xz / 37.0 + vec2(t * 0.012, t * 0.006)).xy + texture(uGrain, vAt.zx / 23.0 - vec2(t * 0.016, t * 0.009)).xy - 1.0;
-    vec2 b = texture(uGrain, vAt.xz / 310.0 + vec2(t * 0.004, -t * 0.003)).xy + texture(uGrain, vAt.zx / 190.0 + vec2(t * 0.005, t * 0.002)).xy - 1.0;
+    vec2 a = (texture(uWaves, vAt.xz / 61.0 + vec2(t * 0.022, t * 0.009)).xy + texture(uWaves, vAt.xz / 23.0 - vec2(t * 0.03, -t * 0.017)).xy - 1.0) * 1.5;
+    vec2 b = (texture(uWaves, vAt.xz / 430.0 + vec2(t * 0.006, t * 0.002)).xy + texture(uWaves, vAt.zx / 1700.0 + vec2(t * 0.002, -t * 0.001)).xy - 1.0) * 1.3;
     vec3 up = vec3(0.0, 1.0, 0.0);
     if (vHow.y > 0.5) { vec3 k = cross(dFdy(vAt), dFdx(vAt)); up = normalize(k * sign(k.y + 1e-6)); }
     vec3 w = normalize(up + vec3(a.x + b.x * 1.2, 0.0, a.y + b.y * 1.2) * (0.3 * calm + 0.05));
@@ -428,11 +496,18 @@ void main() {
       float at = vAt.y / 23.0 + g3.b * 1.6 + g2.b * 0.35, bands = texture(uWisps, vec2(at * 0.043, 0.31)).g;
       rock = mix(rock, ramp(bands * 1.3 - 0.12) * (0.55 + 0.7 * g2.b), uSkin.y);
     }
-    vec3 skin = mix(flat_, rock, smoothstep(0.03, 0.42, steep + (g2.b - 0.5) * 0.3 + (g3.b - 0.5) * 0.16 + (g1.b - 0.5) * 0.12 * fine));
+    float bare = smoothstep(0.03, 0.42, steep + (g2.b - 0.5) * 0.3 + (g3.b - 0.5) * 0.16 + (g1.b - 0.5) * 0.12 * fine);
+    vec3 skin = mix(flat_, rock, bare);
     float snow = uSkin.x * smoothstep(0.34, 0.14, steep + (g2.b - 0.5) * 0.18) * smoothstep(0.62 - 0.62 * uSkin.x, 0.8 - 0.45 * uSkin.x, high + (g3.b - 0.5) * 0.35);
     skin = mix(skin, uGround[4] * vec3(0.96, 0.99, 1.04), snow);
+    // Rock is broken, from blocks as large as a house to edges as fine as a hand.
+    float hard = (1.0 - sand * 0.85) * (1.0 - snow * 0.75) * mix(0.42, 1.0, bare), near = smoothstep(900.0, 90.0, far);
+    vec4 k1 = near > 0.0 ? crag(vAt / 21.0, side) : vec4(0.0, 0.0, 0.0, 0.62), k2 = crag(vAt.zxy.yzx / 118.0, side), k3 = crag(vAt / 640.0 + 0.2, side);
+    n = normalize(n + (k1.xyz * 1.1 * near + k2.xyz * 1.5 + k3.xyz * 1.5) * hard);
+    float gap = mix(1.0, clamp(mix(0.62, k1.a, near) * 1.35, 0.25, 1.2) * clamp(k2.a * 1.5, 0.3, 1.25) * clamp(k3.a * 1.4, 0.45, 1.2), hard);
+    skin *= mix(1.0, 0.72 + 0.45 * k2.a, hard);
     if (sea > 0.0) skin *= mix(0.42, 1.0, smoothstep(0.0, 9.0, vAt.y - sea));
-    float day = max(dot(n, uSun), 0.0) * sunny, crack = mix(1.0, mix(0.4, 1.1, smoothstep(0.2, 0.65, g1.b * 0.4 * fine + g2.b * mix(0.6, 1.0, 1.0 - fine))), rough);
+    float day = max(dot(n, uSun), 0.0) * sunny * mix(1.0, min(1.0, 0.35 + gap * 0.75), hard), crack = mix(1.0, mix(0.4, 1.1, smoothstep(0.2, 0.65, g1.b * 0.4 * fine + g2.b * mix(0.6, 1.0, 1.0 - fine))), rough) * gap;
     // In the shade the bright side of the sky still draws its shape.
     crack *= mix(1.0, 0.42 + 0.95 * max(dot(n, normalize(vec3(uSun.x, 0.5, uSun.z))), 0.0), step(0.001, uAir.x));
     float bounce = max(0.0, dot(n, normalize(vec3(-uSun.x, 0.35, -uSun.z))));

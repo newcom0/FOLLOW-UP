@@ -4,9 +4,9 @@
 import { drop, OVER_ALL, picture, program, type GL, type Picture, type Program, type Target } from "./card";
 import { back, by, join, flip, long, part, plus, type M3, type V3 } from "./flight";
 import { light, KINDS, type KindKey } from "./kinds";
-import { FALL, GRAIN, GROUND_AT, GROUND_IN, HEAVEN, LAY, reliefOf, RUSH, SHADE } from "./land-shaders";
+import { CRAG, FALL, GRAIN, GROUND_AT, GROUND_IN, HEAVEN, LAY, reliefOf, RUSH, SHADE, WAVES } from "./land-shaders";
 import { airAt, airOf, FORMS, frameOf, LANDS, type Down, type Land, type Spot } from "./lands";
-import { WISPS } from "./planet-shaders";
+import { WISPS } from "./globe-shaders";
 import { rings } from "./planets";
 
 /** The picture that is drawn: its size in points, half of what the camera sees as slopes, and the seconds that have gone by. */
@@ -63,19 +63,19 @@ interface Found {
 export function makeLands(gl: GL, broken: (why: string) => void, fine = true): Lands {
   const reliefs = new Map<number, Program>();
   const fall = program(gl, OVER_ALL, FALL, broken), grain = program(gl, OVER_ALL, GRAIN, broken);
-  const heaven = program(gl, OVER_ALL, HEAVEN, broken), net = program(gl, GROUND_AT, GROUND_IN, broken), veil = program(gl, OVER_ALL, RUSH, broken), lay = program(gl, OVER_ALL, LAY, broken), cut = program(gl, OVER_ALL, WISPS, broken), dim = program(gl, OVER_ALL, SHADE, broken);
+  const heaven = program(gl, OVER_ALL, HEAVEN, broken), net = program(gl, GROUND_AT, GROUND_IN, broken), veil = program(gl, OVER_ALL, RUSH, broken), lay = program(gl, OVER_ALL, LAY, broken), cut = program(gl, OVER_ALL, WISPS, broken), dim = program(gl, OVER_ALL, SHADE, broken), breaks = program(gl, OVER_ALL, CRAG, broken), blow = program(gl, OVER_ALL, WAVES, broken);
   // Heights need fine numbers, or the ground looks like stairs.
   const exact = !!gl.getExtension("EXT_color_buffer_float"), smooth = !!gl.getExtension("OES_texture_float_linear");
   const inside = exact && smooth ? gl.R32F : exact || gl.getExtension("EXT_color_buffer_half_float") ? gl.R16F : 0;
   const side = fine ? 2048 : 1024;
   const frame = gl.createFramebuffer();
   const lands = new Map<KindKey, Made>(), jobs: { kind: KindKey; step: number; made: Made; read?: { from: WebGLBuffer; done: WebGLSync } }[] = [];
-  let stones: Picture | null = null, wisps: Picture | null = null, bow: Picture | null = null;
+  let stones: Picture | null = null, rock: Picture | null = null, waves: Picture | null = null, wisps: Picture | null = null, bow: Picture | null = null;
   let stage: (Target & { many: WebGLFramebuffer; parts: WebGLRenderbuffer[] }) | null = null;
   /** So much of the points of the screen the ground is drawn with. */
   let share = 1;
 
-  const all = [fall, grain, heaven, net, veil, lay, cut, dim];
+  const all = [fall, grain, heaven, net, veil, lay, cut, dim, breaks, blow];
   const sheet = (n: number, format: number): Picture => {
     const p = picture(gl, gl.TEXTURE_2D, { wrap: gl.REPEAT, mips: true });
     gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(n)) + 1, format, n, n);
@@ -215,7 +215,7 @@ export function makeLands(gl: GL, broken: (why: string) => void, fine = true): L
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  const has = (kind: KindKey) => lands.has(kind) && !!stones && !!wisps && all.every((p) => p.ready());
+  const has = (kind: KindKey) => lands.has(kind) && !!stones && !!rock && !!waves && !!wisps && all.every((p) => p.ready());
 
   return {
     has,
@@ -234,6 +234,8 @@ export function makeLands(gl: GL, broken: (why: string) => void, fine = true): L
         paint((wisps = sheet(512, gl.RGBA8)), 512, () => cut.use({ uSide: 512 }));
         bow = rings(gl);
       } else if (!stones) paint((stones = sheet(1024, gl.RGBA8)), 1024, () => grain.use({ uSide: 1024, uSeed: 1 }));
+      else if (!rock) paint((rock = sheet(1024, gl.RGBA8)), 1024, () => breaks.use({ uSide: 1024, uSeed: 2 }));
+      else if (!waves) paint((waves = sheet(512, gl.RGBA8)), 512, () => blow.use({ uSide: 512 }));
       else if (step < STRIPS) paint(made.high, side, () => relief.use({ uSide: side, uSeed: land.seed }), job.step++, STRIPS);
       else if (step < STRIPS * 2) paint(made.fall, side, () => fall.use({ uHigh: made.high, uSize: sizeOf(land), uSun: airFor(job.kind).sun, uSide: side, uSoft: land.form === "clouds" ? 0.6 : 0.075 }), job.step++ - STRIPS, STRIPS);
       else if (!job.read) {
@@ -287,7 +289,7 @@ export function makeLands(gl: GL, broken: (why: string) => void, fine = true): L
       gl.depthFunc(gl.LEQUAL);
       gl.disable(gl.BLEND);
       net.use({
-        ...air(kind), uHigh: made.high, uFall: made.fall, uGrain: stones!, uWisps: wisps!, uNet: [...NET, Math.max(2.5, over_ * 0.3), FAR], uFan: [Math.atan2(look[6], look[8]), half, SIZE / side, ROUND], uEye: eye, uLook: look, uSize: sizeOf(land), uWide: wide,
+        ...air(kind), uHigh: made.high, uFall: made.fall, uGrain: stones!, uCrag: rock!, uWaves: waves!, uWisps: wisps!, uNet: [...NET, Math.max(2.5, over_ * 0.3), FAR], uFan: [Math.atan2(look[6], look[8]), half, SIZE / side, ROUND], uEye: eye, uLook: look, uSize: sizeOf(land), uWide: wide,
         uWave: land.form === "sea" ? [-0.5, 5600 + 260 * Math.sin(time * 0.05), time, 900] : [0, 0, time, 0], uSkin: [land.snow ?? 0, land.layers ?? 0, land.form === "lava" ? 1 : 0, 0], uMist: [land.mist, land.misty, ((land.sea ?? 0.12) * land.high) / land.misty, land.sees],
         "uGround[0]": KINDS[kind].ground.flatMap(light), uForm: FORMS[land.form],
       });
@@ -320,7 +322,7 @@ export function makeLands(gl: GL, broken: (why: string) => void, fine = true): L
     coarser: () => (share = Math.max(0.5, share * 0.8)),
     free() {
       for (const m of [...lands.values(), ...jobs.map((j) => j.made)]) for (const p of [m.high, m.fall]) gl.deleteTexture(p.texture);
-      for (const p of [stones, wisps, bow]) gl.deleteTexture(p?.texture ?? null);
+      for (const p of [stones, rock, waves, wisps, bow]) gl.deleteTexture(p?.texture ?? null);
       if (!stage) return;
       drop(gl, stage);
       gl.deleteFramebuffer(stage.many);

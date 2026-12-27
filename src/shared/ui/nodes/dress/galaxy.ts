@@ -33,6 +33,13 @@ const keep = () => {
     }
   }, 600);
 };
+/** How fine the maps of a planet are that is this large on the screen. One's own, the largest, is finer still where the computer has the memory for it. */
+const sideFor = (r: number, home: boolean) => (r > 620 ? (home && r > 900 && ((navigator as { deviceMemory?: number }).deviceMemory ?? 4) >= 8 ? 1536 : 1024) : r > 240 ? 768 : r > 110 ? 512 : 256);
+/** A planet leans over, to one side or the other: so its warm lands are seen, not its ice. */
+const lean = (seed: number) => (seed < 0.5 ? -1 : 1) * (0.35 + Math.abs(seed - 0.5) * 1.5);
+/** The sun stands a little more on our side than it truly does, or most of a planet would be night. One that has the sun
+    behind it stays a crescent; on a phone, where the sun is hardly ever in the picture, none does. */
+const round = ([x, y, z]: number[], phone: boolean) => unit([x, y, z + (phone ? 0.95 : 0.52 * part(z, -1.05, -0.45))] as V3);
 /** The world of a circle: the home is the blue one, the overview the great violet one, what is finished a moon. */
 function worldOf(k: Pick<Orb, "arm" | "hue" | "second" | "done" | "path">): KindKey {
   if (k.arm === "dash") return "umber";
@@ -98,9 +105,9 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
     const deep = k.far * (size || 1);
     return {
       kind, x: k.x + view.w / 2 + view.x, y: k.y + view.h / 2 + view.y, r: k.r, far: long(k.place), from,
-      spin: (home ? 0 : seed * TURN) + was.turn, pitch: home ? 0.9 : rings ? 0.26 : 0.1 + seed * 0.3, roll: home ? -0.3 : rings ? -0.3 + seedOf(`${k.path}t`) * 0.2 : (seedOf(`${k.path}r`) - 0.5) * 0.9,
+      spin: (home ? 1.6 : seed * TURN) + was.turn, pitch: home ? 0.4 : rings ? 0.26 : 0.1 + seed * 0.3, roll: home ? -1.2 : rings ? -0.3 + seedOf(`${k.path}t`) * 0.2 : lean(seedOf(`${k.path}r`)) * ("belts" in KINDS[kind] ? 0.45 : 1),
       rings, drift: t * 0.006 + seed * 5, alpha: k.show, bright: 1 + was.felt * 0.12, grey: k.done ? 0.4 : coming(k) ? 0.3 : 0,
-      sun: back(front, home ? back(view.cam.turn, DAWN) : sun), fire: [...back(front, hole), home ? 0.42 : 0.8],
+      sun: home ? back(front, back(view.cam.turn, DAWN)) : round(back(front, sun), view.w < 700), fire: [...back(front, hole), home ? 0.42 : 0.8],
       mist: air ? [air[0] * 0.62, air[1] * 0.62, air[2] * 0.62, Math.min(0.5, air[3] * 0.6) * view.down!.show] : [...lightAt(k.place, sun, hole), coming(k) ? 0.24 : part(deep, 6, 16) * 0.9],
     };
   };
@@ -134,7 +141,7 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
       }
       if (bad) return false;
       // What we stand before is made first and as fine as it is seen; then the ones beside it on the way, before we are there.
-      for (const k of [...all].sort((a, b) => b.r - a.r)) planets.want(worldOf(k), k.r * dpr > 240 ? (k.r * dpr > 620 ? 1024 : 768) : k.r * dpr > 110 ? 512 : 256);
+      for (const k of [...all].sort((a, b) => b.r - a.r)) planets.want(worldOf(k), sideFor(k.r * dpr, worldOf(k) === "home"));
       if (!view.rush) for (const k of view.soon) planets.want(worldOf(k), w > 700 ? 768 : 512);
       planets.want("moon", 256);
       for (const kind of view.next) lands.want(kind);

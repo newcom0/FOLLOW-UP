@@ -1,11 +1,12 @@
 // The planets of the galaxy: real globes with a relief of their own, one sun, shadows, clouds, air and rings; and the mist
 // between them. The surface of each is worked out once by the graphics card (cubes of pictures round it); after that a
 // planet costs next to nothing.
-import { drop, OVER_ALL, picture, program, target, type GL, type Picture, type Target } from "./card";
+import { drop, OVER_ALL, picture, program, target, type GL, type Picture, type Program, type Target } from "./card";
 import type { M3, V3 } from "./flight";
 import { join } from "./flight";
 import { KINDS, light, type Kind, type KindKey } from "./kinds";
-import { COVER, FACING, GLARE, GLOBE, GLOBE_AT, GROUND, HEIGHT, MIST, SMEAR, WISPS } from "./planet-shaders";
+import { DETAIL, GLARE, GLOBE, GLOBE_AT, MIST, SMEAR, WISPS } from "./globe-shaders";
+import { COVER, FACING, GROUND, HEIGHT } from "./planet-shaders";
 
 /** A planet on the screen. Lengths in CSS pixels, angles in turns of the circle's own measure (radians). */
 export interface Globe {
@@ -72,7 +73,8 @@ export const SUN = ((v) => v.map((x) => x / Math.hypot(...v)))([-0.52, 0.62, 0.5
 /** What the violet clouds give back to the dark side of a planet. */
 const GLOW = [...light("#6f62b8"), 0.075];
 const NO_SHADE = [0, 0, 0, 0, 0, 0, 0, 0];
-const QUICK = 64;
+/** A small one that is there at once, and one between it and the finest, a moment later. */
+const QUICK = 64, MIDDLE = 512;
 
 interface World {
   ground: Picture;
@@ -84,7 +86,7 @@ interface World {
   used: number;
 }
 /** From this size on a side is made in strips, so that no picture of the screen waits for it; and so many worlds may stay that fine. */
-const LARGE = 768, STRIPS = 5, KEPT = 4;
+const LARGE = 768, KEPT = 4, stripsOf = (side: number) => (side < LARGE ? 1 : Math.ceil((side / 1024) ** 2 * 5));
 const partsOf = (w: World) => [w.ground, w.facing, ...(w.sky ? [w.sky] : [])];
 
 /** How far from the middle a ring is still seen, in the radius of the planet on the screen: its near side is nearer to us. */
@@ -143,33 +145,37 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
   /** The steps in which a world is made, six sides each. */
   const made = [HEIGHT, GROUND, FACING, COVER].map((step) => program(gl, OVER_ALL, step, broken));
   const show = program(gl, GLOBE_AT, GLOBE, broken), haze = program(gl, GLOBE_AT, MIST, broken), glare = program(gl, GLOBE_AT, GLARE, broken);
-  const cut = program(gl, OVER_ALL, WISPS, broken), smear = program(gl, OVER_ALL, SMEAR, broken);
+  const near = program(gl, OVER_ALL, DETAIL, broken), cut = program(gl, OVER_ALL, WISPS, broken), smear = program(gl, OVER_ALL, SMEAR, broken);
   const band = rings(gl);
-  let wisps: Picture | null = null, film: Target | null = null;
+  let wisps: Picture | null = null, slopes: Picture | null = null, spots: Picture | null = null, film: Target | null = null;
   const worlds = new Map<KindKey, World>();
   const jobs: { kind: KindKey; side: number; step: number; strip?: number; high?: Picture; world?: World }[] = [];
   const frame = gl.createFramebuffer();
   // Heights need fine numbers: from steps in them the ground would look like stairs.
   const fine = !!gl.getExtension("EXT_color_buffer_float"), smooth = !!gl.getExtension("OES_texture_float_linear") || !fine;
 
-  /** The mist's own picture, made when the first piece is drawn. */
-  const misty = () => {
-    if (wisps || !cut.ready()) return wisps;
-    const side = 512;
-    wisps = picture(gl, gl.TEXTURE_2D, { wrap: gl.REPEAT, mips: true });
-    gl.texStorage2D(gl.TEXTURE_2D, 10, gl.RGBA8, side, side);
+  /** What is seen at a flat angle, near the edge of a globe, stays sharp. */
+  const flat = gl.getExtension("EXT_texture_filter_anisotropic");
+  const sharp = (kind: number) => flat && gl.texParameterf(kind, flat.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  /** A picture that repeats without a seam, made once by this program. */
+  const cloth = (by: Program, side: number, more: Record<string, number> = {}) => {
+    const p = picture(gl, gl.TEXTURE_2D, { wrap: gl.REPEAT, mips: true });
+    gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(side)) + 1, gl.RGBA8, side, side);
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, wisps.texture, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, p.texture, 0);
     gl.viewport(0, 0, side, side);
     gl.disable(gl.BLEND);
-    cut.use({ uSide: side });
+    by.use({ uSide: side, ...more });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.bindTexture(gl.TEXTURE_2D, wisps.texture);
+    gl.bindTexture(gl.TEXTURE_2D, p.texture);
     gl.generateMipmap(gl.TEXTURE_2D);
-    return wisps;
+    sharp(gl.TEXTURE_2D);
+    return p;
   };
+  /** The mist's own picture, made when the first piece is drawn. */
+  const misty = () => (wisps ??= cut.ready() ? cloth(cut, 512) : null);
 
   const cube = (side: number, inside: number = gl.RGBA8, mips = true): Picture => {
     const texture = gl.createTexture();
@@ -189,7 +195,7 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
     gl.viewport(0, 0, job.side, job.side);
     gl.disable(gl.BLEND);
     // Which way it faces is quickly worked out; the others in strips, a few on each picture.
-    const strips = job.side >= LARGE && step !== 2 ? STRIPS : 1, strip = job.strip ?? 0, high_ = Math.ceil(job.side / strips);
+    const strips = step !== 2 ? stripsOf(job.side) : 1, strip = job.strip ?? 0, high_ = Math.ceil(job.side / strips);
     if (strips > 1) {
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(0, strip * high_, job.side, high_);
@@ -197,7 +203,7 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
     made[step].use({
       uFace: face, uSide: job.side, "uGround[0]": kind.ground.flatMap(light),
       uLand: [kind.land, kind.twist, kind.peaks, kind.grain], uHoles: [kind.holes ?? 0, kind.holeSize ?? 3, kind.belts ?? 0, kind.storm ?? 0],
-      uSea: [kind.sea ?? 0, kind.clouds ?? 0, kind.ice ?? 0, kind.cracks ?? 0], uRelief: [kind.relief, kind.seed], uTowns: kind.towns ?? 0, ...(step === 1 || step === 2 ? { uHigh: high } : {}),
+      uSea: [kind.sea ?? 0, kind.clouds ?? 0, kind.ice ?? 0, kind.cracks ?? 0], uRelief: [kind.relief, kind.seed], uRock: [kind.plains ?? 0, kind.canyons ?? 0, kind.rays ?? 0, 0], uTowns: kind.towns ?? 0, ...(step === 1 || step === 2 ? { uHigh: high } : {}),
     });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
@@ -208,6 +214,7 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
     for (const p of partsOf(world)) {
       gl.bindTexture(p.kind, p.texture);
       gl.generateMipmap(p.kind);
+      sharp(p.kind);
     }
     const was = worlds.get(job.kind);
     if (was) for (const p of partsOf(was)) gl.deleteTexture(p.texture);
@@ -228,16 +235,27 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
       if (have >= side) return;
       // A quick small one first, so that it is there at once.
       if (!have) jobs.splice(jobs.findIndex((j) => j.side !== QUICK) >>> 0, 0, { kind, side: QUICK, step: 0 });
+      // The finest takes a second or more: until then no planet stays blurred.
+      if (!have && side > MIDDLE) jobs.splice(jobs.findIndex((j) => j.side > MIDDLE) >>> 0, 0, { kind, side: MIDDLE, step: 0 });
       jobs.push({ kind, side, step: 0 });
     },
     work() {
-      if (!jobs.length || made.filter((p) => !p.ready()).length) return jobs.length > 0;
+      if (!jobs.length || [...made, near].filter((p) => !p.ready()).length) return jobs.length > 0;
+      // The ground from near comes first, for no planet is drawn without it.
+      if (!slopes) {
+        slopes = cloth(near, 1024, { uStep: 0 });
+        return true;
+      }
+      if (!spots) {
+        spots = cloth(near, 1024, { uStep: 1 });
+        return true;
+      }
       const quick = jobs[0].side === QUICK, most = quick ? 36 : jobs[0].side > 600 ? 1 : 2;
       for (let i = 0; i < most && jobs.length && (jobs[0].side === QUICK) === quick; i++) if (side(jobs[0])) jobs.shift();
       return jobs.length > 0;
     },
     draw(all, { w, h, dots, sun, smear: move }, time = 0) {
-      if (!show.ready()) return;
+      if (!show.ready() || !slopes || !spots) return;
       const [wide, tall] = [Math.round(w * dots), Math.round(h * dots)], blurs = !!move && smear.ready();
       if (blurs) {
         if (film?.w !== wide || film.h !== tall) {
@@ -251,8 +269,8 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
       }
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      const screen = [w, h, dots], cloth = all.some((g) => "light" in g) && haze.ready() ? misty() : null;
-      if (cloth) {
+      const screen = [w, h, dots], mist = all.some((g) => "light" in g) && haze.ready() ? misty() : null;
+      if (mist) {
         // Making it changed where the card draws to.
         gl.bindFramebuffer(gl.FRAMEBUFFER, blurs ? film!.frame : null);
         gl.viewport(0, 0, wide, tall);
@@ -262,8 +280,8 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
         const reach = "light" in g ? 1 : g.rings ? ringed(g.far ?? 5.5, g.rings[1]) : 1.35;
         if (g.r <= 0 || g.x + g.r * reach < 0 || g.x - g.r * reach > w || g.y + g.r * reach < 0 || g.y - g.r * reach > h) continue;
         if ("light" in g) {
-          if (!cloth) continue;
-          haze.use({ uAt: [g.x, g.y, g.r, 1], uScreen: screen, uWisps: cloth, uLight: [...g.light, g.thick], uOwn: [g.seed, time, 0, 0] });
+          if (!mist) continue;
+          haze.use({ uAt: [g.x, g.y, g.r, 1], uScreen: screen, uWisps: mist, uLight: [...g.light, g.thick], uOwn: [g.seed, time, 0, 0] });
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           continue;
         }
@@ -272,8 +290,8 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
         world.used = performance.now();
         const shades = g.shades?.length ? [...g.shades.flat(), ...NO_SHADE].slice(0, 8) : NO_SHADE;
         show.use({
-          uAt: [g.x, g.y, g.r, reach], uScreen: screen, uFar: Math.max(g.far ?? 5.5, 1.45), uGround: world.ground, uFacing: world.facing, uSky: world.sky ?? world.ground, uRing: band, uTurn: g.from ? join(own, g.from) : own,
-          uAir: [...light(kind.air), kind.airy], uGlow: GLOW, uSun: g.sun ?? SUN, uFire: g.fire ?? [0, 0, -1, 0], uSkin: [kind.belts ? 1 : 0, kind.towns ?? 0, kind.relief, kind.seed], uRings: g.rings ? [g.rings[0], g.rings[1], 0, 0] : [0, 0, 0, 0],
+          uAt: [g.x, g.y, g.r, reach], uScreen: screen, uFar: Math.max(g.far ?? 5.5, 1.45), uGround: world.ground, uFacing: world.facing, uSky: world.sky ?? world.ground, uRing: band, uSlopes: slopes, uSpots: spots, uTurn: g.from ? join(own, g.from) : own,
+          uAir: [...light(kind.air), kind.airy], uGlow: GLOW, uSun: g.sun ?? SUN, uFire: g.fire ?? [0, 0, -1, 0], uSkin: [kind.belts ? 1 : 0, Math.min(1, (kind.holes ?? 0) * 1.4), kind.relief, kind.seed], uRings: g.rings ? [g.rings[0], g.rings[1], 0, 0] : [0, 0, 0, 0],
           uVeil: [world.sky ? (kind.clouds ?? 0) : 0, g.drift ?? 0, 0, 0], "uFourShade[0]": shades, uHow: [g.bright ?? 1, g.grey ?? 0, g.alpha ?? 1, 0], uMist: g.mist ?? [0, 0, 0, 0], uTime: time,
         });
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -291,7 +309,7 @@ export function makePlanets(gl: GL, broken: (why: string) => void): Planets {
     },
     free() {
       for (const w of worlds.values()) for (const p of partsOf(w)) gl.deleteTexture(p.texture);
-      gl.deleteTexture(wisps?.texture ?? null);
+      for (const p of [wisps, slopes, spots]) gl.deleteTexture(p?.texture ?? null);
       drop(gl, film);
     },
   };
