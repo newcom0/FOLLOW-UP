@@ -1,7 +1,7 @@
 import { Bug, CornerDownLeft, FolderKanban, LayoutGrid, Megaphone, Search, SquareCheckBig, User as UserIcon, UsersRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { navFor, personHref } from "@/shared/lib/access";
+import { menuOf, personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { cn, matches } from "@/shared/lib/utils";
@@ -98,7 +98,7 @@ export function QuickSearch() {
   }, [q]);
 
   const name = (h: { title: string; title_en?: string }) => (lang === "en" && h.title_en ? h.title_en : h.title);
-  const pages: Row[] = navFor(user.role)
+  const pages: Row[] = menuOf(user)
     // The menu pages; the bugs are found inside their projects and tasks, and each bug by its code or title.
     .filter((n) => n.ready && !n.insideProjects && matches(q, n.ar, n.en))
     .slice(0, q ? 5 : 8)

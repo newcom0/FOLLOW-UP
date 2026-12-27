@@ -4,18 +4,21 @@
 //   right on their account (22 December 2026);
 // - the seen / not-seen lists: the author, the CEO and the system admin.
 import type { User } from "@/shared/api/types";
-import { hasAdminRights, isCeo, isViewer } from "@/shared/lib/access";
+import { hasAddedAdminRights, hasAdminRights, isCeo, isViewer } from "@/shared/lib/access";
 import type { Announcement } from "./types";
 
-export function canPostAnnouncements(user: Pick<User, "role" | "can_post_announcements">) {
-  return isCeo(user) || user.role === "admin" || user.role === "monitor" || postsByOwnRight(user);
+export function canPostAnnouncements(user: Pick<User, "role" | "can_post_announcements" | "admin_rights">) {
+  return isCeo(user) || hasAdminRights(user) || postsByOwnRight(user);
 }
 
-/** Given the right on their own account: a custom role can't take it away. Never the view-only employee. */
-export const postsByOwnRight = (user: Pick<User, "role" | "can_post_announcements">) => !!user.can_post_announcements && !isViewer(user);
+/**
+ * Given the right on their own account (this one, or all the system admin's rights): a custom role can't take it away.
+ * Never the view-only employee.
+ */
+export const postsByOwnRight = (user: Pick<User, "role" | "can_post_announcements" | "admin_rights">) => (!!user.can_post_announcements && !isViewer(user)) || hasAddedAdminRights(user);
 
 /** See who has and hasn't seen it, and remove it. */
-export function canManageAnnouncement(user: Pick<User, "id" | "role">, a: Pick<Announcement, "author_id">) {
+export function canManageAnnouncement(user: Pick<User, "id" | "role" | "admin_rights">, a: Pick<Announcement, "author_id">) {
   return isCeo(user) || a.author_id === user.id || hasAdminRights(user);
 }
 

@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import type { User } from "@/shared/api/types";
-import { activeNavKey, inAccountMenu, navFor } from "@/shared/lib/access";
+import { activeNavKey, inAccountMenu, menuOf } from "@/shared/lib/access";
 import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
 import { signOut as endSession } from "@/shared/lib/session";
@@ -39,7 +39,7 @@ export function SideRail({ user }: { user: User }) {
   const active = activeNavKey(usePathname());
   // A feature the CEO switched off leaves the menu (never the CEO's menu); the account menu's own items stay there.
   const hidden = hiddenNavKeys(useSiteLive(), user);
-  const items = navFor(user.role).filter(
+  const items = menuOf(user).filter(
     (item) => !hidden.includes(item.key) && !inAccountMenu(item, user.role) && !item.insideProjects,
   );
 

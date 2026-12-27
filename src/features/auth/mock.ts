@@ -6,6 +6,7 @@ import { commit, getDb } from "@/mock/db";
 import { browserSessionId, currentUser, fail, nowIso, setBrowserSessionId, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import { DEMO_PASSWORD } from "@/mock/seed";
+import { hasAddedAdminRights } from "@/shared/lib/access";
 import { birthdayView } from "@/shared/lib/birthday";
 import { withSpecial } from "@/mock/special";
 import type { AuthApi } from "./api";
@@ -33,7 +34,7 @@ export const authMock: AuthApi = {
         if (login.failed >= db.settings.lock_after) {
           login.locked_until = new Date(Date.now() + db.settings.lock_minutes * 60_000).toISOString();
           audit(undefined, "login_locked", { type: "user", id: user.id, label: user.name }, [{ field: "minutes", to: String(db.settings.lock_minutes) }], { userId: user.id });
-          const admins = db.users.filter((u) => u.role === "admin" && u.active).map((u) => u.id);
+          const admins = db.users.filter((u) => (u.role === "admin" || hasAddedAdminRights(u)) && u.active).map((u) => u.id);
           notify(admins, "account_locked", { data: { note: user.name } });
         }
       }

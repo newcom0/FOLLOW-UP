@@ -118,6 +118,7 @@ export const FIELD_WORDS: Record<string, { ar: string; en: string }> = {
   role: { ar: "الدور", en: "Role" },
   custom_role: { ar: "الدور المخصص", en: "Custom role" },
   can_post_announcements: { ar: "نشر الإعلانات", en: "Posting announcements" },
+  admin_rights: { ar: "صلاحيات مسؤول النظام المضافة", en: "Added system admin rights" },
   team: { ar: "الفريق", en: "Team" },
   birth_date: { ar: "تاريخ الميلاد", en: "Birth date" },
   lead: { ar: "قائد الفريق", en: "Team leader" },
@@ -158,7 +159,7 @@ export function valueWords(field: string, value: string | undefined, tr: Tr) {
   }
   if (field === "moved_to" && value === "backlog") return tr("قائمة الانتظار", "Backlog");
   if (field === "source" && value === "import") return tr("استيراد ملف CSV", "CSV import");
-  if ((field === "trial" || field === "can_post_announcements") && (value === "yes" || value === "no")) return value === "yes" ? tr("نعم", "Yes") : tr("لا", "No");
+  if ((field === "trial" || field === "can_post_announcements" || field === "admin_rights") && (value === "yes" || value === "no")) return value === "yes" ? tr("نعم", "Yes") : tr("لا", "No");
   return value;
 }
 

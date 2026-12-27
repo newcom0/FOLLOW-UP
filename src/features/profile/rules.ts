@@ -25,7 +25,7 @@ export const PICTURE_ACCEPT = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.
  * Remove a person's picture: their own, and (THE CEO RULE) the CEO and the system admin may remove anyone's, for a
  * picture that is not appropriate. Setting a picture has no rule: it is always the person's own (`PUT /me/avatar`).
  */
-export const canRemovePicture = (actor: Pick<User, "id" | "role">, owner: Pick<User, "id">) =>
+export const canRemovePicture = (actor: Pick<User, "id" | "role" | "admin_rights">, owner: Pick<User, "id">) =>
   isCeo(actor) || hasAdminRights(actor) || actor.id === owner.id;
 
 export type PickProblem = "type" | "size" | "empty";
