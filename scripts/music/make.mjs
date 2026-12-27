@@ -1,6 +1,5 @@
-// Makes the themes' music: node scripts/music/make.mjs [babylon] [halloween] [christmas] [cyberpunk] [iraq=<path of the anthem's recording>]
-// The loops are composed here (babylon.mjs, halloween.mjs, christmas.mjs, cyberpunk.mjs) and written to public/music. The anthem is
-// a recording: "Mawtini" by the United States Navy Band, in the public domain
+// Makes the themes' music, two pieces for each theme: node scripts/music/make.mjs [babylon] [babylon-procession]… [iraq=<path of the anthem's recording>]
+// The loops are composed here (a file each: LOOPS) and written to public/music. The anthem is a recording: "Mawtini" by the United States Navy Band, in the public domain
 // (commons.wikimedia.org/wiki/File:United_States_Navy_Band_-_Mawtini.ogg). Installed Chrome compresses them (AAC).
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
@@ -10,8 +9,9 @@ import { loudness, master, SR, Track } from "./synth.mjs";
 /** Each file has this much of the loop's end before it and of its beginning after it, so the player can loop inside
     the file whatever a browser adds at its ends (src/shared/music/pieces.ts has the same number). */
 const LAP = 0.25, BITRATE = 96_000, LEVEL = -17.5;
+const LOOPS = ["babylon", "babylon-procession", "halloween", "halloween-bones", "christmas", "christmas-sleigh", "cyberpunk", "cyberpunk-rain", "iraq-jurjina"];
 const asked = process.argv.slice(2);
-const jobs = asked.length ? asked : ["babylon", "halloween", "christmas", "cyberpunk"];
+const jobs = asked.length ? asked : LOOPS;
 
 const chrome = await chromium.launch({ channel: "chrome" });
 const page = await chrome.newPage();
@@ -74,9 +74,12 @@ mkdirSync("public/music", { recursive: true });
 for (const job of jobs) {
   const [name, path] = job.split("=");
   const track = master(path ? await recording(path) : (await import(`./${name}.mjs`)).render(), { level: LEVEL });
+  // One wrong number anywhere in a piece makes all of it silent: that is not written.
+  const loud = loudness(track.L, track.R);
+  if (!(Math.abs(loud - LEVEL) < 1) || !track.L.every(Number.isFinite) || !track.R.every(Number.isFinite)) throw new Error(`${name} did not come out right: ${loud} LUFS`);
   const lap = LAP * SR, round = (side) => { const a = new Float32Array(track.n + lap * 2); for (let i = 0; i < a.length; i++) a[i] = side[(i - lap + track.n) % track.n]; return a; };
   const file = await compress(round(track.L), round(track.R));
   writeFileSync(`public/music/${name}.m4a`, file);
-  console.log(`${name}: ${track.n / SR} s round, ${Math.round(file.length / 1024)} KB, ${loudness(track.L, track.R).toFixed(1)} LUFS`);
+  console.log(`${name}: ${track.n / SR} s round, ${Math.round(file.length / 1024)} KB, ${loud.toFixed(1)} LUFS`);
 }
 await chrome.close();

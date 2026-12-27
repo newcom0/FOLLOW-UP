@@ -1,10 +1,13 @@
 // The music of the themes (Yasser, 27 December 2026: "add music to the themes… can be turned on or off, and the volume
-// up or down"). Loops of our own (composed in scripts/music; Christmas plays two old carols that belong to everyone) and the anthem of Iraq without singing, a recording by
-// the United States Navy Band that is in the public domain (so it needs
-// no credit on the page). The files are in public/music.
+// up or down"), two for each theme to choose from ("for each theme give it two music… and we can choose between them").
+// Loops of our own (composed in scripts/music; Christmas plays old carols that belong to everyone) and the anthem of Iraq
+// without singing, a recording by the United States Navy Band that is in the public domain (so it needs no credit on the
+// page). The files are in public/music.
 import type { Look } from "@/shared/lib/look";
 
 export interface Piece {
+  /** Its name in the person's choice, and its file's. */
+  id: string;
   src: string;
   ar: string;
   en: string;
@@ -16,18 +19,35 @@ export interface Piece {
     round has no seam, whatever a browser adds at the ends of a file. */
 export const LAP = 0.25;
 
-const PIECES: Partial<Record<Look, Piece>> = {
-  babylon: { src: "/music/babylon.m4a", ar: "ليلة عند بوابة عشتار", en: "A night at the Ishtar Gate", secs: (64 * 60) / 72 },
-  christmas: { src: "/music/christmas.m4a", ar: "ليلة الميلاد", en: "Silent night", secs: 45 + (48 * 60) / 138 },
-  halloween: { src: "/music/halloween.m4a", ar: "صندوق الموسيقى القديم", en: "The old music box", secs: 60 },
-  cyberpunk: { src: "/music/cyberpunk.m4a", ar: "مدينة النيون", en: "Neon city", secs: 57.6 },
-  iraq: {
-    src: "/music/iraq.m4a",
-    ar: "موطني، النشيد الوطني العراقي",
-    en: "Mawtini, the anthem of Iraq",
-    secs: 5076785 / 48000,
-  },
-};
+const piece = (id: string, ar: string, en: string, secs: number): Piece => ({ id, src: `/music/${id}.m4a`, ar, en, secs });
 
-/** The piece of a theme; most themes have none. */
-export const pieceOf = (look: Look): Piece | null => PIECES[look] ?? null;
+/** The first is what a theme plays until the person chooses the other. */
+const PIECES: Partial<Record<Look, readonly Piece[]>> = {
+  babylon: [
+    piece("babylon", "ليلة عند بوابة عشتار", "A night at the Ishtar Gate", (64 * 60) / 72),
+    piece("babylon-procession", "موكب بابل", "The procession of Babylon", (96 * 60) / 100),
+  ],
+  christmas: [
+    piece("christmas", "ليلة الميلاد", "Silent night", 45 + (48 * 60) / 138),
+    piece("christmas-sleigh", "أجراس العربة", "Jingle bells", (192 * 60) / 176),
+  ],
+  halloween: [
+    piece("halloween", "صندوق الموسيقى القديم", "The old music box", 60),
+    piece("halloween-bones", "رقصة العظام", "The bones dance", (128 * 60) / 126),
+  ],
+  cyberpunk: [
+    piece("cyberpunk", "مدينة النيون", "Neon city", 57.6),
+    piece("cyberpunk-rain", "مطر على الأسلاك", "Rain on the wires", (80 * 60) / 72),
+  ],
+  iraq: [
+    piece("iraq", "موطني، النشيد الوطني العراقي", "Mawtini, the anthem of Iraq", 5076785 / 48000),
+    piece("iraq-jurjina", "فرحة على إيقاع الجورجينا", "A joyful jurjina", 320 * 0.19),
+  ],
+};
+const NONE: readonly Piece[] = [];
+
+/** The pieces of a theme; the colours have none. */
+export const piecesOf = (look: Look): readonly Piece[] => PIECES[look] ?? NONE;
+
+/** Which of them plays: the chosen one, or the first. */
+export const pieceOf = (look: Look, chosen?: string): Piece | null => piecesOf(look).find((p) => p.id === chosen) ?? piecesOf(look)[0] ?? null;

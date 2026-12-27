@@ -1,7 +1,8 @@
-// Is the music on, and how loud: the person's choice, kept in this browser and the same in all its tabs.
+// Is the music on, how loud, and which piece in each theme: the person's choice, kept in this browser and the same in all
+// its tabs.
 import { useSyncExternalStore } from "react";
 import type { Look } from "@/shared/lib/look";
-import { pieceOf } from "./pieces";
+import { pieceOf, piecesOf } from "./pieces";
 
 export const MUSIC_KEY = "p3.music";
 /** Soft: it is under the work, not over it. */
@@ -11,18 +12,24 @@ export interface MusicChoice {
   on: boolean;
   /** 0 to 1. */
   volume: number;
+  /** The piece chosen in a theme, by its id; a theme that is not here plays its first. */
+  pieces: Partial<Record<Look, string>>;
   /** The person has chosen something. Until then nothing plays by itself. */
   asked: boolean;
 }
 
-const NOT_ASKED: MusicChoice = { on: false, volume: SOFT, asked: false };
+const NOT_ASKED: MusicChoice = { on: false, volume: SOFT, pieces: {}, asked: false };
+
+/** Only pieces that exist, each in its own theme. */
+const known = (stored: unknown): MusicChoice["pieces"] =>
+  stored && typeof stored === "object" ? Object.fromEntries(Object.entries(stored).filter(([look, id]) => piecesOf(look as Look).some((p) => p.id === id))) : {};
 
 /** What was stored, or "nothing was chosen" for anything else. */
 export function readChoice(text: string | null): MusicChoice {
   try {
-    const { on, volume } = JSON.parse(text ?? "") as { on?: unknown; volume?: unknown };
+    const { on, volume, pieces } = JSON.parse(text ?? "") as { on?: unknown; volume?: unknown; pieces?: unknown };
     if (typeof on !== "boolean") return NOT_ASKED;
-    return { on, volume: typeof volume === "number" && volume >= 0 && volume <= 1 ? volume : SOFT, asked: true };
+    return { on, volume: typeof volume === "number" && volume >= 0 && volume <= 1 ? volume : SOFT, pieces: known(pieces), asked: true };
   } catch {
     return NOT_ASKED;
   }
@@ -48,15 +55,21 @@ export function musicNow(): MusicChoice {
   return last.choice;
 }
 
-export function setMusic(change: Partial<Pick<MusicChoice, "on" | "volume">>) {
-  const { on, volume } = { ...musicNow(), ...change };
-  unsaved = JSON.stringify({ on, volume });
+export function setMusic(change: Partial<Omit<MusicChoice, "asked">>) {
+  const { on, volume, pieces } = { ...musicNow(), ...change };
+  unsaved = JSON.stringify({ on, volume, pieces });
   try {
     localStorage.setItem(MUSIC_KEY, unsaved);
   } catch {
     // As above.
   }
   tell();
+}
+
+/** This piece, from now on, in this theme. Whoever picks one wants to hear it. */
+export function pickPiece(look: Look, id: string) {
+  const { volume, pieces } = musicNow();
+  setMusic({ on: true, volume: volume || SOFT, pieces: { ...pieces, [look]: id } });
 }
 
 export function pickedTheme(look: Look) {

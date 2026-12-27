@@ -19,10 +19,10 @@ export function dice(seed) {
 }
 
 const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-/** "Eb4" → 63 */
+/** "Eb4" → 63, and "Ed4" → 63.5: the E between the two, half flat, that most of the Arabic scales have. */
 export function midi(name) {
-  const [, letter, sign, octave] = /^([A-G])([#b]?)(-?\d)$/.exec(name);
-  return LETTERS[letter] + (sign === "#" ? 1 : sign === "b" ? -1 : 0) + (Number(octave) + 1) * 12;
+  const [, letter, sign, octave] = /^([A-G])([#bd]?)(-?\d)$/.exec(name);
+  return LETTERS[letter] + ({ "#": 1, b: -1, d: -0.5 }[sign] ?? 0) + (Number(octave) + 1) * 12;
 }
 
 /**
@@ -36,7 +36,7 @@ export function line(text, from = 0) {
     .trim()
     .split(/\s+/)
     .flatMap((word) => {
-      const [, name, long, marks] = /^(-|[A-G][#b]?-?\d)\/([\d.]+)([!,~^]*)$/.exec(word) ?? (() => { throw new Error(`not a note: ${word}`); })();
+      const [, name, long, marks] = /^(-|[A-G][#bd]?-?\d)\/([\d.]+)([!,~^]*)$/.exec(word) ?? (() => { throw new Error(`not a note: ${word}`); })();
       const beat = at;
       at += Number(long);
       if (name === "-") return [];

@@ -4,17 +4,30 @@ import { createPortal } from "react-dom";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLook } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
-import { setMusic, SOFT, useMusic } from "./choice";
-import { pieceOf } from "./pieces";
+import { pickPiece, setMusic, SOFT, useMusic } from "./choice";
+import { pieceOf, piecesOf } from "./pieces";
 import { sound } from "./press";
 import { setPress, usePress } from "./press-choice";
 import { pressSoundOf } from "./press-notes";
 
-/** On or off, how loud, and what is playing. Nothing for a theme without music. */
+/** Its bars stand for the music: they move beside the piece that is heard. */
+const Bars = () => (
+  <span className="music-bars" aria-hidden="true">
+    <i />
+    <i />
+    <i />
+  </span>
+);
+
+/** How long a piece is, as on a record: 1:46. */
+const clock = (secs: number) => `${Math.floor(Math.round(secs) / 60)}:${String(Math.round(secs) % 60).padStart(2, "0")}`;
+
+/** On or off, which of the theme's two pieces, and how loud. Nothing for a theme without music. */
 export function MusicControl({ className }: { className?: string }) {
   const { tr } = useFmt();
-  const piece = pieceOf(useLook());
-  const { on, volume } = useMusic();
+  const look = useLook();
+  const { on, volume, pieces } = useMusic();
+  const piece = pieceOf(look, pieces[look]);
   const id = useId();
   if (!piece) return null;
   const percent = Math.round(volume * 100);
@@ -22,12 +35,19 @@ export function MusicControl({ className }: { className?: string }) {
   return (
     <div role="group" aria-label={tr("موسيقى الثيم", "The theme's music")} className={cn("music", className)}>
       <label className="music-switch">
-        <span>
-          <b>{tr("موسيقى الثيم", "The theme's music")}</b>
-          <span id={`${id}-piece`}>{tr(piece.ar, piece.en)}</span>
-        </span>
-        <input type="checkbox" role="switch" checked={on} aria-label={tr("موسيقى الثيم", "The theme's music")} aria-describedby={`${id}-piece`} onChange={(e) => setMusic({ on: e.target.checked, ...(e.target.checked && !volume ? { volume: SOFT } : {}) })} className="size-4.5 accent-accent" />
+        <b>{tr("موسيقى الثيم", "The theme's music")}</b>
+        <input type="checkbox" role="switch" checked={on} aria-label={tr("موسيقى الثيم", "The theme's music")} onChange={(e) => setMusic({ on: e.target.checked, ...(e.target.checked && !volume ? { volume: SOFT } : {}) })} className="size-4.5 accent-accent" />
       </label>
+      <div role="radiogroup" aria-label={tr("المقطوعة", "The piece")} className={cn("music-pieces", (!on || !percent) && "is-off")}>
+        {piecesOf(look).map((p) => (
+          <label key={p.id}>
+            <input type="radio" name={`${id}-piece`} checked={p.id === piece.id} onChange={() => pickPiece(look, p.id)} onClick={() => p.id === piece.id && !on && pickPiece(look, p.id)} className="sr-only" />
+            <Bars />
+            <span>{tr(p.ar, p.en)}</span>
+            <span className="num">{clock(p.secs)}</span>
+          </label>
+        ))}
+      </div>
       <div className={cn("music-volume", !on && "is-off")}>
         <Loud size={18} aria-hidden="true" />
         <input
