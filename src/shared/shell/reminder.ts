@@ -12,12 +12,24 @@ export const REMINDER_KEY = "p3.theme-reminder";
 export type Part = "waiting" | "shown" | "leaving" | "gone";
 export const partOf = (left: number): Part => (left > SECONDS ? "waiting" : left > 0 ? "shown" : left === 0 ? "leaving" : "gone");
 
+export interface Visit {
+  /** The person asked not to be reminded. */
+  off: boolean;
+  /** The page before this one: document.referrer, or what it was before the site itself sent them to the sign-in page. */
+  from: string;
+  /** location.origin */
+  site: string;
+  /** The page was loaded again (F5). */
+  again: boolean;
+}
+
 /**
  * Is this somebody opening the site? Not when the person asked for no reminder, and not in a tab they opened from a page
  * of the site itself (a task in a new tab): they were here already.
  */
-export function isOpening({ off, from, site }: { off: boolean; /** document.referrer */ from: string; /** location.origin */ site: string }) {
+export function isOpening({ off, from, site, again }: Visit) {
   if (off) return false;
+  if (again) return true;
   return !from || !URL.canParse(from) || new URL(from).origin !== site;
 }
 

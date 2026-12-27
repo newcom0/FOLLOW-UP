@@ -15,6 +15,9 @@ export const STILL_KEY = "p3.look-still";
 export const DESIGN_KEY = "p3.design.";
 /** The signed-in person (shared/lib/session.ts). */
 export const SESSION_KEY = "p3.session";
+/** For this tab: where the person came from, when the script below sent them on to the sign-in page. The browser itself
+    then says "from this site" (shared/shell/theme-reminder.tsx wants to know who is only opening it). */
+export const FROM_KEY = "p3.from";
 
 /**
  * Runs in <head> before anything is drawn: sets <html lang dir>, the design and the look from the saved choices.
@@ -47,7 +50,7 @@ export const BOOT_SCRIPT = `(function () {
     }
     // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same
     // address RequireAuth would send to, only about 1.3 MB sooner).
-    if (!signedIn && p !== "/login" && p !== "/login/" && p !== "/offline.html") { location.replace("/login?next=" + encodeURIComponent(p)); return; }
+    if (!signedIn && p !== "/login" && p !== "/login/" && p !== "/offline.html") { try { sessionStorage.setItem("${FROM_KEY}", document.referrer); } catch (e) {} location.replace("/login?next=" + encodeURIComponent(p)); return; }
     if ((p === "/login" || p === "/login/") && (l === "en" || signedIn)) d.setAttribute("data-hold", "");
   } catch (e) {}
 })();`;

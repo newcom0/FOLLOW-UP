@@ -1,6 +1,7 @@
 import { Palette, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { FROM_KEY } from "@/shared/lib/boot";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLook } from "@/shared/lib/look";
 import { Button } from "@/shared/ui";
@@ -10,6 +11,21 @@ import { isOpening, partOf, REMINDER_KEY, SECONDS, themesToShow, WAIT } from "./
 /** Seen, closed or used since the site was opened: it doesn't come again on the next page. */
 let done = false;
 
+/** Read once, and taken away: it is about this page only. The sign-in page asks, and then the site itself. */
+let cameFrom: string | undefined;
+function pageBefore() {
+  if (cameFrom !== undefined) return cameFrom;
+  cameFrom = document.referrer;
+  try {
+    cameFrom = sessionStorage.getItem(FROM_KEY) ?? cameFrom;
+    sessionStorage.removeItem(FROM_KEY);
+  } catch {
+    // Storage turned off: what the browser says.
+  }
+  return cameFrom;
+}
+const loadedAgain = () => performance.getEntriesByType("navigation").some((n) => (n as PerformanceNavigationTiming).type === "reload");
+
 function starts() {
   if (done || typeof window === "undefined") return -1;
   let off = false;
@@ -18,7 +34,7 @@ function starts() {
   } catch {
     // Storage turned off: nothing could be asked for.
   }
-  return isOpening({ off, from: document.referrer, site: location.origin }) ? SECONDS + WAIT : -1;
+  return isOpening({ off, from: pageBefore(), site: location.origin, again: loadedAgain() }) ? SECONDS + WAIT : -1;
 }
 
 /** Something else has the person's eyes: a window, a menu, the welcome. The count stands still behind it. */

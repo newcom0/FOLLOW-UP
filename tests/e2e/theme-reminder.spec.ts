@@ -34,6 +34,37 @@ test("on the sign-in page: it counts, waits under the mouse, and its button open
   await expect(page.locator("html")).toHaveAttribute("data-look", "babylon");
 });
 
+// Yasser, 27 December 2026: "I opened the site but the pop up for changing the theme didn't show". Signed out, the site's
+// address sends to the sign-in page by itself; that is still somebody opening the site.
+test("it comes for somebody who opens the site's own address, signed out, and again inside after signing in", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login\/?\?next=/);
+  await expect(tip(page)).toBeVisible();
+  await page.getByRole("button", { name: /مريم العبيدي/ }).click();
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 20_000 });
+  await expect(tip(page)).toBeVisible({ timeout: 20_000 });
+  await tip(page).getByRole("button", { name: "إغلاق" }).click();
+  await expect(tip(page)).toBeHidden();
+  await page.reload();
+  await expect(tip(page)).toBeVisible({ timeout: 20_000 });
+});
+
+test("a page opened in a new tab from inside the site is quiet, also when it leads to the sign-in page", async ({ page, context }) => {
+  await page.goto("/login");
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    page.evaluate(() => {
+      const a = Object.assign(document.createElement("a"), { href: "/projects", target: "_blank", rel: "opener" });
+      document.body.append(a);
+      a.click();
+    }),
+  ]);
+  await expect(tab).toHaveURL(/\/login\/?\?next=/);
+  await tab.bringToFront();
+  await tab.waitForTimeout(4500);
+  await expect(tip(tab)).toBeHidden();
+});
+
 test("it leaves by itself when its seconds are over, and comes again the next time the site is opened", async ({ page }) => {
   await page.clock.install();
   await page.goto("/login");

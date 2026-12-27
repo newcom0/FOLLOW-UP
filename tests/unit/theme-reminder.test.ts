@@ -10,9 +10,11 @@ describe("is somebody opening the site?", () => {
     ["from another site", "https://mail.example.com/inbox", true],
     ["in a new tab, from a page of the site", `${site}/projects/8`, false],
     ["from an address nobody can read", "about:blank#blocked", true],
-  ])("%s", (_, from, yes) => expect(isOpening({ off: false, from, site })).toBe(yes));
+  ])("%s", (_, from, yes) => expect(isOpening({ off: false, from, site, again: false })).toBe(yes));
 
-  it("never for somebody who asked not to be reminded", () => expect(isOpening({ off: true, from: "", site })).toBe(false));
+  it("a page loaded again is an opening, whatever the browser says about the page before it", () => expect(isOpening({ off: false, from: `${site}/`, site, again: true })).toBe(true));
+
+  it("never for somebody who asked not to be reminded", () => expect(isOpening({ off: true, from: "", site, again: true })).toBe(false));
 });
 
 it("it waits a moment, counts its seconds, leaves and is gone", () => {
