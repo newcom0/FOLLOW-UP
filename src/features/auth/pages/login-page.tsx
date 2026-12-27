@@ -8,6 +8,7 @@ import { openMapFirst } from "@/shared/lib/map-first";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { setSession, useSession } from "@/shared/lib/session";
 import { useReleaseHold } from "@/shared/lib/started";
+import { MusicButton } from "@/shared/music";
 import { InstallButton } from "@/shared/pwa";
 import { LookScene } from "@/shared/scenes";
 import { Logo, LookButton, playWelcomeNext } from "@/shared/shell";
@@ -123,6 +124,7 @@ export function LoginPage() {
       </div>
 
       <footer className="door-foot">
+        <MusicButton />
         {moves && (
           <button type="button" onClick={() => setStill(playing)} aria-label={playing ? tr("أوقف الحركة", "Stop the motion") : tr("شغّل الحركة", "Play the motion")}>
             {playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}

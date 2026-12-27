@@ -11,6 +11,7 @@
 //   the language and the demo data live in the browser's storage, which the server can't read.
 import { useEffect } from "react";
 import { LangSync } from "@/shared/lib/lang-sync";
+import { Music } from "@/shared/music";
 import { PwaSupport } from "@/shared/pwa";
 import { SelectMenus, ToastProvider } from "@/shared/ui";
 
@@ -25,6 +26,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <>
       <LangSync />
+      <Music />
       <ToastProvider>
         {children}
         <PwaSupport />

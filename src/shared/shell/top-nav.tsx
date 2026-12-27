@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { User } from "@/shared/api/types";
 import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
+import { MusicButton } from "@/shared/music";
 import { NodesMark } from "@/shared/ui";
 import { AccountMenu, type ProfileSlot } from "./account-menu";
 import { DesignButton } from "./design-switch";
@@ -48,6 +49,7 @@ export function TopNav({
       </div>
       <div className="nd-controls">
         <span className="me-2 hidden text-[13px] text-muted lg:block">{today}</span>
+        <MusicButton />
         <DesignButton />
         {actions}
         <AccountMenu user={user} profile={profile} switches={switches} badge={badge} />

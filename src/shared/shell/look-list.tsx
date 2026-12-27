@@ -3,6 +3,7 @@ import { useId } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
+import { MusicControl, pickedTheme } from "@/shared/music";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
@@ -21,6 +22,11 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
   const look = useLook();
   const still = useStill();
   const id = useId();
+  const pick = (key: LookInfo["key"], shut: boolean) => {
+    if (shut) return;
+    setLook(key);
+    pickedTheme(key);
+  };
   return (
     <div className="flex flex-col gap-5">
       {PARTS.map((part) => {
@@ -37,7 +43,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
               {rows.map((row) => (
                 <div key={row[0].key} className={cn("look-list", isWorld(row[0].key) && "is-wide", isWorld(row[0].key) && row.length === 1 && "is-one")}>
                   {row.map((l) => (
-                    <button key={l.key} type="button" role="radio" aria-checked={look === l.key} aria-disabled={shut || undefined} onClick={() => !shut && setLook(l.key)} className="look-pick">
+                    <button key={l.key} type="button" role="radio" aria-checked={look === l.key} aria-disabled={shut || undefined} onClick={() => pick(l.key, shut)} className="look-pick">
                       <LookPicture look={l} wide={row.length === 1} />
                       <span>
                         {look === l.key && <Check size={14} aria-hidden="true" />}
@@ -59,6 +65,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
           <input type="checkbox" role="switch" checked={!still} onChange={(e) => setStill(!e.target.checked)} className="size-4.5 accent-accent" />
         </label>
       )}
+      <MusicControl />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import "@fontsource-variable/readex-pro"; // the font (board D), served from our own files, Arabic and Latin
 import "./styles.css";
 import "./nodes.css";
+import "./windows.css";
 import "./nodes-dashboard.css";
 import "./front-door.css";
 import "./worlds.css";
@@ -11,6 +12,7 @@ import "./world-christmas.css";
 import "./world-halloween.css";
 import "./world-iraq.css";
 import "./world-cyberpunk.css";
+import "./music.css";
 import type { Metadata, Viewport } from "next";
 import { BOOT_SCRIPT } from "@/shared/lib/boot";
 import { BRAND } from "@/shared/lib/brand";
