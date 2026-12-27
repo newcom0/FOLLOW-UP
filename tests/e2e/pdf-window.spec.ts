@@ -36,9 +36,12 @@ test("a PDF in the chat opens in the window, from the message and from the chat'
   const row = info.getByRole("list", { name: "الملفات" }).getByRole("link", { name: /عقد-المشروع\.pdf/ });
   await row.click();
   const again = await pdfWindow(page, "عقد-المشروع.pdf");
-  await again.getByRole("button", { name: "نزّل", exact: true }).focus();
-  await page.keyboard.press("Escape");
-  await expect(again).toHaveCount(0);
+  // (Chrome's viewer takes the keyboard for a moment when it is ready, and gives it back.)
+  await expect(async () => {
+    await again.getByRole("button", { name: "نزّل", exact: true }).focus({ timeout: 1000 });
+    await page.keyboard.press("Escape");
+    await expect(again).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   await expect(info).toBeVisible();
   await expect(row).toBeFocused();
 });
