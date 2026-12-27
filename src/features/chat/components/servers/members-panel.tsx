@@ -52,7 +52,7 @@ export function MembersPanel({ ids, server, people, className }: { ids: number[]
             <ul className="flex flex-col gap-0.5">
               {g.shown.map((u) => (
                 <li key={u.id} className="relative flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-chip/60">
-                  <Avatar user={u} size="md" />
+                  <Avatar user={u} size="md" presence />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex min-w-0 items-center gap-1 text-sm font-medium" style={{ color: memberColor(server.roles, server.member_roles[u.id]) }}>
                       <span className="truncate">

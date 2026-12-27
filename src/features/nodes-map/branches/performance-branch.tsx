@@ -133,7 +133,7 @@ function People({ node }: BranchProps) {
 
     const nodes: MapNode[] = many ? groups.map((g) => g.node) : workers(everyone);
     // Their own numbers: not one of the people they follow.
-    if (takesWork(me) && me.role !== "ceo") nodes.push({ key: `u${me.id}`, label: tr("أدائي", "My performance"), href: inPeriod(here, `${HOME}/${me.id}`), weight: 0.35, face: personFace(me, f.lang), photo: true, keep: true });
+    if (takesWork(me) && me.role !== "ceo") nodes.push({ key: `u${me.id}`, label: tr("أدائي", "My performance"), href: inPeriod(here, `${HOME}/${me.id}`), weight: 0.35, face: personFace(me, f.lang), photo: true, person: me.id, keep: true });
     const sorted: MapNode = { key: "teams", label: tr("حسب الفريق", "By team"), href: inPeriod(here, HOME, { sky: "teams" }), weight: 0.3, face: <Users />, keep: true };
     if (!many && groups.some((g) => g.key !== NO_TEAM)) nodes.push(sorted);
     const chosen = periodKeyOf(period, today);

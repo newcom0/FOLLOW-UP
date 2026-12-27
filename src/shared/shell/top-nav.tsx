@@ -5,7 +5,7 @@ import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
 import { MusicButton } from "@/shared/music";
 import { NodesMark } from "@/shared/ui";
-import { AccountMenu, type ProfileSlot } from "./account-menu";
+import { AccountMenu, type ProfileSlot, type StatusSlot } from "./account-menu";
 import { DesignButton } from "./design-switch";
 import { HistoryButtons } from "./history-buttons";
 
@@ -19,6 +19,7 @@ export function TopNav({
   search,
   actions,
   profile,
+  status,
   switches,
   badge,
 }: {
@@ -28,6 +29,7 @@ export function TopNav({
   search?: React.ReactNode;
   actions?: React.ReactNode;
   profile?: ProfileSlot;
+  status?: StatusSlot;
   switches?: React.ReactNode;
   /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
   badge?: React.ReactNode;
@@ -52,7 +54,7 @@ export function TopNav({
         <MusicButton />
         <DesignButton />
         {actions}
-        <AccountMenu user={user} profile={profile} switches={switches} badge={badge} />
+        <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />
       </div>
     </header>
   );

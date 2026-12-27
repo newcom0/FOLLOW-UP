@@ -52,7 +52,7 @@ export function NewDirectDialog({ open, onClose, people, me }: { open: boolean; 
           {shown.map((u) => (
             <li key={u.id}>
               <button type="button" disabled={busy} onClick={() => start(u)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-start hover:bg-chip disabled:opacity-60">
-                <Avatar user={u} />
+                <Avatar user={u} presence />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">{lang === "en" && u.name_en ? u.name_en : u.name}</span>
                   <span className="truncate text-xs text-muted" dir="ltr">

@@ -1,0 +1,124 @@
+import { FolderCheck } from "lucide-react";
+import { useState } from "react";
+import { projectsApi, type ProjectSummary } from "@/features/projects";
+import { useFmt } from "@/shared/lib/i18n";
+import { arN, enN, W } from "@/shared/lib/count-words";
+import { setPresence, usePresence } from "@/shared/lib/presence";
+import { useUser } from "@/shared/lib/session";
+import { useLoad } from "@/shared/lib/use-load";
+import { Button, Dialog, errorText, usePaged, useToast, WindowFoot } from "@/shared/ui";
+import { presenceApi } from "../api";
+import { mayWorkOn, saysToday } from "../rules";
+import { closeToday, openToday, useTodayOpen } from "../today-window";
+
+/**
+ * "What projects are you working on today" (Yasser, 27 December 2026): a button of the top bar, for everyone who is given
+ * work. What they tick is on their profile card, on the project, and on the overview; it is asked anew every day.
+ */
+export function TodayProjects() {
+  const { tr } = useFmt();
+  const me = useUser();
+  const now = usePresence();
+  const open = useTodayOpen();
+  if (!now || !saysToday(me)) return null;
+  const count = now.me.project_ids?.length;
+  const name = tr("مشاريعي اليوم", "My projects today");
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" aria-label={count === undefined ? name : `${name}: ${count}`} title={tr("اختر المشاريع التي تعمل عليها اليوم", "Choose the projects you work on today")} onClick={openToday} className="design-open pm-today">
+        <FolderCheck size={17} aria-hidden="true" />
+        <span aria-hidden="true">{name}</span>
+        {count !== undefined && (
+          <b aria-hidden="true" className="num">
+            {count}
+          </b>
+        )}
+      </button>
+      <Dialog open={open} onClose={closeToday} title={tr("على ماذا تعمل اليوم؟", "What are you working on today?")}>
+        {open && <TodayForm chosen={now.me.project_ids} onDone={closeToday} />}
+      </Dialog>
+    </>
+  );
+}
+
+function TodayForm({ chosen, onDone }: { chosen: number[] | null; onDone: () => void }) {
+  const { tr, lang } = useFmt();
+  const me = useUser();
+  const toast = useToast();
+  const { state, reload } = useLoad(() => projectsApi.projects());
+  const [picked, setPicked] = useState(() => new Set(chosen ?? []));
+  const [busy, setBusy] = useState(false);
+  const mine = state.status === "ready" ? state.data.filter((p) => mayWorkOn(me, p)) : [];
+  const { items, pager, top } = usePaged(mine, { size: 8, param: null, label: tr("صفحات مشاريعي", "My projects pages") });
+  const nameOf = (p: ProjectSummary) => (lang === "en" && p.name_en ? p.name_en : p.name);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      // A project that ended since is no longer there to choose.
+      setPresence(await presenceApi.setToday(mine.filter((p) => picked.has(p.id)).map((p) => p.id)));
+      toast(tr("حُفظت مشاريعك لهذا اليوم", "Your projects for today are saved"));
+      onDone();
+    } catch (e) {
+      toast(errorText(e, tr), "danger");
+      setBusy(false);
+    }
+  };
+
+  if (state.status === "loading") return <p className="py-6 text-center text-sm text-muted">{tr("تُحمَّل مشاريعك…", "Loading your projects…")}</p>;
+  if (state.status === "error")
+    return (
+      <div className="flex flex-col items-center gap-3 py-6 text-sm">
+        <p className="text-danger">{errorText(state.error, tr)}</p>
+        <Button variant="secondary" onClick={reload}>
+          {tr("أعد المحاولة", "Try again")}
+        </Button>
+      </div>
+    );
+  if (!mine.length) return <p className="py-6 text-center text-sm text-muted">{tr("لست في مشروع مفتوح بعد. حين تُضاف إلى مشروع يظهر هنا.", "You are not in an open project yet. When you are added to one, it shows here.")}</p>;
+
+  return (
+    <form
+      id="today-projects"
+      className="win-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <p className="text-sm text-muted">{tr("يراها فريقك وإدارتك، وتبدأ من جديد كل يوم.", "Your team and your managers see it, and it starts again every day.")}</p>
+      <fieldset>
+        <legend className="sr-only">{tr("مشاريعي المفتوحة", "My open projects")}</legend>
+        <ul ref={top} className="pm-picks">
+          {items.map((p) => (
+            <li key={p.id}>
+              <label>
+                <input
+                  type="checkbox"
+                  className="size-5 accent-(--accent)"
+                  checked={picked.has(p.id)}
+                  onChange={(e) => {
+                    const next = new Set(picked);
+                    if (e.target.checked) next.add(p.id);
+                    else next.delete(p.id);
+                    setPicked(next);
+                  }}
+                />
+                <span dir="auto" className="min-w-0 flex-1 font-medium">
+                  {nameOf(p)}
+                </span>
+                <span className="text-xs text-muted">{tr(`${arN(p.tasks_total - p.tasks_done, W.task)} مفتوحة`, `${enN(p.tasks_total - p.tasks_done, W.task)} open`)}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      {pager}
+      <WindowFoot>
+        <Button type="submit" form="today-projects" disabled={busy}>
+          {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ", "Save")}
+        </Button>
+      </WindowFoot>
+    </form>
+  );
+}

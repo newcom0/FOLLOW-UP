@@ -132,7 +132,7 @@ export function ChatInfo({
               return (
                 // The whole row opens the person's page (when the reader may see it).
                 <li key={u.id} className="relative flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 hover:bg-card-2">
-                  <Avatar user={u} />
+                  <Avatar user={u} presence />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex items-center gap-2 truncate text-sm font-medium">
                       <MaybeLink href={href} cover>

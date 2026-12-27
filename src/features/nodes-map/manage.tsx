@@ -141,6 +141,7 @@ export function accountNode(u: AdminUser, teams: Team[], href: string, now: Date
     weight: u.active ? 0.6 : 0.4,
     face: personFace(u, f.lang),
     photo: true,
+    person: u.id,
     alert: locked,
     more: [
       { label: f.tr("آخر دخول", "Last sign-in"), value: u.last_login_at ? f.ago(u.last_login_at, now) : f.tr("لم يدخل بعد", "never") },

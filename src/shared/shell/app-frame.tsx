@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
-import type { ProfileSlot } from "./account-menu";
+import type { ProfileSlot, StatusSlot } from "./account-menu";
 import { DesignChoice } from "./design-choice";
 import { WelcomeSplash } from "./welcome-splash";
 
@@ -15,6 +15,8 @@ export interface FrameProps {
   search?: React.ReactNode;
   actions?: React.ReactNode;
   profile?: ProfileSlot;
+  /** My own status, in the account menu. */
+  status?: StatusSlot;
   switches?: React.ReactNode;
   /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
   badge?: React.ReactNode;

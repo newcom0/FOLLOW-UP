@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { arCountWords } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { PresenceMark } from "../presence-mark";
 import { MapEngine, SHEET_W, TONES, type Role, type Twig } from "./engine";
 
 /** One node: a page, a project, a track, a task, a person… */
@@ -24,6 +25,8 @@ export interface MapNode {
   /** What its circle holds: an icon, a number, or (`photo`) a person's round picture. */
   face?: React.ReactNode;
   photo?: boolean;
+  /** Whose circle it is: whether they are online stands on its edge. */
+  person?: number;
   /** A ring inside its edge, filled this far (0–1). */
   ring?: number;
   /** Something in it is late or stopped: a red point on its edge. */
@@ -39,6 +42,8 @@ export interface MapNode {
   keep?: boolean;
   /** Extra words for screen readers. */
   hint?: string;
+  /** At home, where there is room: a main circle of its own beside the ring, with these round it. Else one like the others. */
+  second?: MapNode[];
 }
 
 /** An open node and what it holds. */
@@ -59,6 +64,8 @@ const NODES = { one: "دائرة واحدة", two: "دائرتان", few: "دو�
 const WIDE = `(min-width: ${SHEET_W}px)`;
 /** A window stands beside its node: on a computer, and on a phone that lies on its side (engine.ts, sheet()). */
 const BESIDE = `${WIDE}, (max-height: 543px)`;
+/** Room for a second main circle beside the ring of the home. */
+const TWO = "(min-width: 1180px) and (min-height: 480px)";
 const useMedia = (query: string) =>
   useSyncExternalStore(
     (cb) => {
@@ -132,6 +139,7 @@ export function NodeMap({
   const [pages, setPages] = useState<Record<string, number>>({});
   const full = useMedia(WIDE) ? FULL.wide : FULL.small;
   const beside = useMedia(BESIDE);
+  const two = useMedia(TWO);
 
   // The open path, and what is in sight at each of its nodes.
   const steps = useMemo(() => {
@@ -156,14 +164,16 @@ export function NodeMap({
       const role: Role = i === last ? "hub" : "past";
       // The open node keeps its place among the others beside it, and its colour.
       const at = all.findIndex((t) => t.path === s.path);
-      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", tone: at >= 0 ? all[at].tone : i ? 0 : undefined };
+      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", tone: at >= 0 ? all[at].tone : i ? 0 : undefined, second: !!s.level.node.second };
       if (at >= 0) all[at] = own;
       else all.push(own);
-      s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink" }));
+      s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", second: !!n.second }));
+      // Alone at home: the second main circle has its own round it already.
+      if (!last && two) for (const n of s.nodes) n.second?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: x.weight ?? 0.5, arm: "ink" }));
     });
     // A page's window hides what its node holds.
     return panel === "page" ? all.filter((t) => t.role !== "leaf") : all;
-  }, [steps, last, panel]);
+  }, [steps, last, panel, two]);
 
   useLayoutEffect(() => {
     if (!box.current || !world.current || !canvas.current) return;
@@ -204,11 +214,11 @@ export function NodeMap({
 
   const tones = useMemo(() => new Map(twigs.map((t) => [t.path, t.tone])), [twigs]);
 
-  const twig = (path: string, node: MapNode, role: Role, depth: number, inner?: React.ReactNode) => (
+  const twig = (path: string, node: MapNode, role: Role, depth: number, inner?: React.ReactNode, second = false) => (
     <li
       key={node.key}
       data-path={path}
-      data-role={role}
+      data-role={second ? "second" : role}
       data-tone={tones.get(path)}
       ref={(el) => {
         if (el) els.current.set(path, el);
@@ -220,6 +230,7 @@ export function NodeMap({
       <Circle
         node={node}
         role={role}
+        second={second}
         root={depth === 0}
         // Only the open node, what it holds and the way back are stops of the Tab key.
         reach={role === "hub" || role === "leaf" || (role === "past" && depth === last - 1)}
@@ -233,6 +244,9 @@ export function NodeMap({
       {inner}
     </li>
   );
+
+  const secondOf = (at: string, node: MapNode) =>
+    twig(`${at}/${node.key}`, node, "leaf", 1, <ul aria-label={node.label}>{node.second!.map((n) => twig(`${at}/${node.key}/${n.key}`, n, "leaf", 2))}</ul>, true);
 
   const branch = (i: number): React.ReactNode => {
     const s = steps[i];
@@ -260,7 +274,7 @@ export function NodeMap({
           </div>
         )}
         {s.nodes.length > 0 && !(role === "hub" && panel === "page") && (
-          <ul aria-label={level.node.label} inert={covered}>{s.nodes.map((n) => (next && n.key === next.level.node.key ? branch(i + 1) : twig(`${s.path}/${n.key}`, n, role === "hub" ? "leaf" : "dot", i + 1)))}</ul>
+          <ul aria-label={level.node.label} inert={covered}>{s.nodes.map((n) => (next && n.key === next.level.node.key ? branch(i + 1) : !last && two && n.second ? secondOf(s.path, n) : twig(`${s.path}/${n.key}`, n, role === "hub" ? "leaf" : "dot", i + 1)))}</ul>
         )}
       </>,
     );
@@ -292,8 +306,9 @@ export function NodeMap({
   );
 }
 
-function Circle({ node, role, root, reach, onGrow, onPress }: { node: MapNode; role: Role; root: boolean; reach: boolean; onGrow: (on: boolean) => void; onPress: () => void }) {
-  const big = role === "hub";
+function Circle({ node, role, second, root, reach, onGrow, onPress }: { node: MapNode; role: Role; second: boolean; root: boolean; reach: boolean; onGrow: (on: boolean) => void; onPress: () => void }) {
+  const open = role === "hub";
+  const big = open || second;
   const face = node.look === "add" && node.face === undefined ? <Plus /> : (node.look === "todo" || node.look === "done") && node.checked !== undefined ? node.checked && <Check /> : node.face;
   const inside = (
     <>
@@ -320,6 +335,7 @@ function Circle({ node, role, root, reach, onGrow, onPress }: { node: MapNode; r
           )
         )}
         {node.alert && role !== "dot" && <i aria-hidden="true" className="nd-alert" />}
+        {node.person !== undefined && !big && role !== "dot" && <PresenceMark id={node.person} className="nd-presence" />}
       </span>
       {!big && (
         <span className="nd-words">
@@ -364,7 +380,7 @@ function Circle({ node, role, root, reach, onGrow, onPress }: { node: MapNode; r
         {...shared}
         href={node.href}
         prefetch={false}
-        aria-current={big ? "page" : undefined}
+        aria-current={open ? "page" : undefined}
         aria-expanded={big || role === "past"}
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;

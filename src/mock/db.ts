@@ -6,10 +6,11 @@ import { currentLocale } from "@/shared/lib/boot";
 import { dataChanged } from "@/shared/lib/live";
 import { getToken } from "@/shared/lib/session";
 import { readOnlyPage } from "@/shared/lib/site";
+import { clearPresence } from "./presence";
 import { seed, type MockDb } from "./seed";
 
 const KEY = "p3.mock.db";
-const DB_VERSION = 50;
+const DB_VERSION = 51;
 
 let db: MockDb | null = null;
 /** The data as last saved, to drop a change the read-only mode refuses. */
@@ -91,6 +92,7 @@ export function commit(opts?: { own?: boolean; chat?: boolean }) {
 
 /** Start the demo again from the seed (the account menu, demo build only). */
 export function resetDb() {
+  clearPresence(getDb().users.map((u) => u.id));
   db = seed();
   commit({ own: true });
 }

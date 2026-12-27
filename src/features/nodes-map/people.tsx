@@ -87,6 +87,7 @@ export function memberNode(u: User, team: Team, now: PersonPerf | undefined, rat
     weight: lead ? 0.95 : 0.6,
     face: personFace(u, f.lang),
     photo: true,
+    person: u.id,
     alert: red,
     more: [
       ...(now
@@ -118,6 +119,7 @@ export function workerNode(u: User, perf: PersonPerf | undefined, now: PersonPer
     weight: Math.min(1, 0.5 + Math.min(perf?.assigned ?? 0, 20) / 60 + (late + blocked ? 0.15 : 0)),
     face: personFace(u, f.lang),
     photo: true,
+    person: u.id,
     ring: had ? perf.completion : undefined,
     alert: late + blocked > 0,
     more: had
@@ -196,7 +198,7 @@ export function openTaskNodes(items: { project: Project; task: Task }[], who: Us
 export function rateNode(who: { user: User } | { team: Team }, ratings: RatingSummary | null, now: Date, press: () => void, f: Fmt): MapNode {
   const last = ratings?.last?.created_at;
   const waiting = waits(last, now);
-  const base = "user" in who ? { key: `u${who.user.id}`, label: nameOf(who.user, f.lang), face: personFace(who.user, f.lang), photo: true } : { key: `t${who.team.id}`, label: nameOf(who.team, f.lang), face: stars(ratings) ?? <Users /> };
+  const base = "user" in who ? { key: `u${who.user.id}`, label: nameOf(who.user, f.lang), face: personFace(who.user, f.lang), photo: true, person: who.user.id } : { key: `t${who.team.id}`, label: nameOf(who.team, f.lang), face: stars(ratings) ?? <Users /> };
   return {
     ...base,
     press,

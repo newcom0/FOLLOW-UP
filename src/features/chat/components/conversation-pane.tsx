@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
-import { AvatarStack, IconButton } from "@/shared/ui";
+import { AvatarStack, IconButton, PresenceLine } from "@/shared/ui";
 import { canDeleteForEveryone, canPinMessages, canPostInBroadcast, chatTitle, serverCan } from "../rules";
 import type { ChatKind, Conversation, Server } from "../types";
 import { BroadcastActions, BroadcastReadOnlyBar } from "./broadcasts/broadcast-bar";
@@ -65,7 +65,7 @@ export function ConversationPane({ chat, server, people, me }: { chat: Conversat
           aria-label={tr(`معلومات المحادثة وأعضاؤها: ${title}`, `About this chat and its members: ${title}`)}
           className="me-auto flex min-h-10 min-w-0 items-center gap-2 rounded-full px-2 text-start text-[13px] text-muted transition-colors hover:bg-chip hover:text-text"
         >
-          {!other && <AvatarStack users={members} max={3} />}
+          {other ? <PresenceLine id={other.id} className="shrink-0" /> : <AvatarStack users={members} max={3} />}
           <span dir="auto" className="min-w-0 truncate">
             {other ? (other.title ?? kind) : channel ? channel.topic || count : `${kind} · ${count}`}
           </span>

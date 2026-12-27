@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { cn, initialOf } from "@/shared/lib/utils";
+import { PresenceMark } from "./presence-mark";
 import { avatarClass } from "./tones";
 
 const SIZE = {
@@ -19,8 +20,19 @@ type Person = Pick<User, "id" | "name"> & { avatar_url?: string };
 /**
  * A person's picture, or their first letter in their own colour when they have none (or it fails to load). The full
  * name is the tooltip and what screen readers hear; the picture itself has an empty alt, because the name is said once.
+ * `presence`: whether they are online, on its corner (shared/lib/presence.ts).
  */
-export function Avatar({ user, size = "md", className }: { user: Person; size?: keyof typeof SIZE; className?: string }) {
+export function Avatar({ presence, ...o }: { user: Person; size?: keyof typeof SIZE; className?: string; presence?: boolean }) {
+  if (!presence) return <Picture {...o} />;
+  return (
+    <span className="pm-box" data-size={o.size ?? "md"}>
+      <Picture {...o} />
+      <PresenceMark id={o.user.id} />
+    </span>
+  );
+}
+
+function Picture({ user, size = "md", className }: { user: Person; size?: keyof typeof SIZE; className?: string }) {
   // A picture that fails to load (an old link) falls back to the letter. Keyed by the address, so a new one is tried.
   const [broken, setBroken] = useState<string | null>(null);
   const src = user.avatar_url && user.avatar_url !== broken ? user.avatar_url : null;

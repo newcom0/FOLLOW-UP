@@ -9,7 +9,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, LoadingBlock, PageHead, PrintButton, ProgressBar, Skeleton, Stat } from "@/shared/ui";
+import { Avatar, Button, Empty, ErrorBox, LoadingBlock, PageHead, PresenceLine, PrintButton, ProgressBar, Skeleton, Stat } from "@/shared/ui";
 import { performanceApi } from "../api";
 import { presetPeriods } from "../metrics";
 import { stepPeriod } from "../person-health";
@@ -60,12 +60,13 @@ export function PersonView({ userId, me }: { userId: number; me: User }) {
     <div className="flex flex-col gap-5">
       <PageHead
         back={me.id === userId && !canSeePeoplePerf(me) ? undefined : { label: tr("الأداء", "Performance"), href: "/performance" }}
-        icon={subject && <Avatar user={subject} size="lg" />}
+        icon={subject && <Avatar user={subject} size="lg" presence />}
         title={userId === me.id ? tr("أدائي", "My performance") : nameOf(subject)}
         note={
           subject && (
             <span className="flex flex-wrap items-center gap-x-2">
               {subject.title}
+              <PresenceLine id={subject.id} />
               {/* Their team opens (when this viewer may see it). */}
               {subject.team_id && canSeeTeam(me, { id: subject.team_id }) && (
                 <Link href={`/teams/${subject.team_id}`} className="inline-flex items-center gap-1 hover:text-text hover:underline">

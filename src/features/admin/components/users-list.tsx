@@ -52,7 +52,7 @@ export function UsersList({ onOpen }: { onOpen?: (user: AdminUser) => void } = {
 
   const row = (u: AdminUser) => (
     <>
-      <Avatar user={u} />
+      <Avatar user={u} presence />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium">{lang === "en" && u.name_en ? u.name_en : u.name}</span>
         <span dir="ltr" className="truncate text-xs text-muted">
@@ -80,7 +80,7 @@ export function UsersList({ onOpen }: { onOpen?: (user: AdminUser) => void } = {
   // On the map: the name, then what tells two people apart, in a narrow window.
   const mapRow = (u: AdminUser) => (
     <>
-      <Avatar user={u} />
+      <Avatar user={u} presence />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium">{lang === "en" && u.name_en ? u.name_en : u.name}</span>
         <span className="truncate text-xs text-muted">{[roleName(u, lang), u.team_id && teamName(u.team_id)].filter(Boolean).join(tr("، ", ", "))}</span>

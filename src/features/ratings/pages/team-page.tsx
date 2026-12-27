@@ -120,7 +120,7 @@ export function TeamPage() {
             {shownMembers.map((m) => (
               // The whole card opens the person's performance, when this viewer may open it.
               <li key={m.id} className="relative flex items-center gap-3 rounded-xl border border-line bg-card px-3.5 py-3 transition-colors focus-within:border-accent hover:border-accent">
-                <Avatar user={m} size="lg" />
+                <Avatar user={m} size="lg" presence />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <PersonName person={m} cover className="truncate font-medium" />
                   {/* The CEO and the monitor change the member's job here (never to CEO); others see the title or the job. */}

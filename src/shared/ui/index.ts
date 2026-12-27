@@ -11,6 +11,8 @@ export { useToast } from "./use-toast";
 export { CopyText } from "./copy-text";
 export { Pill, StatusPill, PriorityPill } from "./badges";
 export { Avatar, AvatarStack } from "./avatar";
+export { PRESENCE, PresenceMark, PresenceShape } from "./presence-mark";
+export { PeopleRow, PresenceLine, TodayLine } from "./presence-line";
 export { PeoplePicker } from "./people-picker";
 export { Skeleton, LoadingBlock, Empty, ErrorBox } from "./feedback";
 export { errorText } from "./error-text";

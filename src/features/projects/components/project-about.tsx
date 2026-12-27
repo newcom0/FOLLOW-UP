@@ -1,8 +1,9 @@
 import { Settings2 } from "lucide-react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { useWorkingOn } from "@/shared/lib/presence";
 import { today } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, CopyText, PersonName, Pill, PriorityPill, Facts, WindowActions, WindowFoot, WindowLead } from "@/shared/ui";
+import { Avatar, ButtonLink, CopyText, PeopleRow, PersonName, Pill, PriorityPill, Facts, WindowActions, WindowFoot, WindowLead } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import { canManageProject } from "../rules";
 import type { Project } from "../types";
@@ -25,6 +26,8 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
   const { tr, day, num } = useFmt();
   const state = PROJECT_STATE[project.state];
   const leader = users.find((u) => u.id === project.pm_id);
+  const here = useWorkingOn(project.id);
+  const working = users.filter((u) => here.has(u.id));
   const over = !!project.end && project.state !== "done" && project.end < today();
 
   return (
@@ -57,6 +60,7 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
               "-"
             ),
           },
+          working.length > 0 && { label: tr("يعمل عليه اليوم", "Working on it today"), value: <PeopleRow people={working} />, wide: true },
           total > 0 && { label: tr("المهام المكتملة", "Tasks done"), value: tr(`${num(done)} من ${num(total)}`, `${num(done)} of ${num(total)}`) },
           { label: tr("البدء", "Start"), value: day(project.start) },
           { label: tr("التسليم", "Due"), value: project.end ? `${day(project.end)}${over ? tr(" (فات موعده)", " (overdue)") : ""}` : tr("بلا موعد", "No deadline"), bad: over },

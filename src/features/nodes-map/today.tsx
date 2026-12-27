@@ -139,6 +139,7 @@ export function todayGroups(d: TodayData, f: Fmt, today: string, now = new Date(
     weight: days === 0 ? 0.7 : days <= SOON_DAYS ? 0.5 : 0.35,
     face: personFace(person, f.lang),
     photo: true,
+    person: person.id,
     hint: days ? f.due(days) : undefined,
   }));
 

@@ -138,6 +138,7 @@ export function isOwnBookkeeping(url: string) {
   const p = url.replace(/\?.*$/, "").replace(/\/+$/, "");
   return (
     ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/special", "/me/banner", "/me/push-subscriptions"].includes(p) ||
+    p.startsWith("/presence/") ||
     (p.startsWith("/notifications/") && p.endsWith("/read")) ||
     (p.startsWith("/chats/") && p.endsWith("/read")) ||
     (p.startsWith("/announcements/") && p.endsWith("/seen")) ||

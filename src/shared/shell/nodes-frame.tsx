@@ -20,7 +20,7 @@ export const NODES_HOME = "/?at=home";
  * feature (features/nodes-map, passed in by app/), because it holds every other feature; the site's page at this address
  * is handed to it, and only a node whose tool is a whole page shows it, in a window.
  */
-export function NodesFrame({ children, search, actions, profile, switches, badge, map, setMap, nodesMap, invites }: FrameProps) {
+export function NodesFrame({ children, search, actions, profile, status, switches, badge, map, setMap, nodesMap, invites }: FrameProps) {
   const { tr } = useFmt();
   const user = useUser();
   const path = usePathname();
@@ -43,7 +43,7 @@ export function NodesFrame({ children, search, actions, profile, switches, badge
           <MusicButton />
           <DesignButton />
           {actions}
-          <AccountMenu user={user} profile={profile} switches={switches} badge={badge} />
+          <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />
         </div>
       </header>
       <SiteNotices user={user} />

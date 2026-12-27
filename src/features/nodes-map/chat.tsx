@@ -45,6 +45,7 @@ export function chatNode(c: Conversation, people: Map<number, User>, me: number,
     weight: unread ? 0.85 : muted ? 0.25 : last ? 0.5 : 0.3,
     face: other ? personFace(other, f.lang) : SIGN[c.kind],
     photo: !!other,
+    person: other?.id,
     badge: unread || undefined,
     // One line under the name: a second would push the name of the highest node out of sight.
     more: said ? [{ label: by, value: short(said, Math.max(10, 17 - by.length)) }] : undefined,

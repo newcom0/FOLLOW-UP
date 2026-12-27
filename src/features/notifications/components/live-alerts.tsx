@@ -6,6 +6,7 @@ import { BRAND } from "@/shared/lib/brand";
 import { currentLocale } from "@/shared/lib/boot";
 import { makeFmt } from "@/shared/lib/format";
 import { dataChanged, onDataChange } from "@/shared/lib/live";
+import { doNotDisturb } from "@/shared/lib/presence";
 import { useUser } from "@/shared/lib/session";
 import { claimAlerts, notificationPermission, playChime, showSystemNotification, type SystemNotice } from "@/shared/pwa";
 import { notificationsApi } from "../api";
@@ -127,6 +128,8 @@ export function LiveAlerts() {
         if (!newAlerts(before, list, convs, { ...ctx, prefs: {} }).length) return;
         // Something new from the server: every open screen (the bell, the chat list) shows it too.
         if (fromServer) dataChanged();
+        // They asked not to be disturbed: the bell counts it, and nothing rings.
+        if (doNotDisturb()) return;
         // The kinds the person turned off make no sound (asked only when something is new).
         const prefs: NotificationPrefs = await notificationsApi.prefs().catch(() => ({}));
         const alerts = newAlerts(before, list, convs, { ...ctx, prefs });

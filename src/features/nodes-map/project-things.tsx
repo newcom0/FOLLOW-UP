@@ -169,6 +169,7 @@ export function projectMemberNode(project: Project, { user, open }: { user: User
     weight: leads ? 0.8 : 0.4 + Math.min(open, 6) / 15,
     face: personFace(user, f.lang),
     photo: true,
+    person: user.id,
     more: [{ label: f.tr("مهام مفتوحة", "Open tasks"), value: String(open) }],
     hint: hear(f, jobOf(user, f.lang), leads && work),
   };

@@ -11,7 +11,7 @@ import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge } from "@/shared/ui";
+import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, PresenceLine, Skeleton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
 import { BroadcastActions, BroadcastReadOnlyBar } from "../components/broadcasts/broadcast-bar";
 import { CreateBroadcastDialog } from "../components/broadcasts/broadcast-dialog";
@@ -262,8 +262,13 @@ export function ChatPage() {
             </span>
             <span className="truncate text-xs text-muted">
               {/* A private chat: what the other person does. */}
-              {open.kind === "direct" && other?.title ? (
-                <span dir="auto">{other.title}</span>
+              {open.kind === "direct" && other ? (
+                <span className="flex min-w-0 items-center gap-x-2">
+                  <PresenceLine id={other.id} className="shrink-0 text-xs" />
+                  <span dir="auto" className="truncate">
+                    {other.title ?? KIND.direct}
+                  </span>
+                </span>
               ) : (
                 <>
                   {/* A broadcast channel on a phone: its number of subscribers, which says what it is too. */}

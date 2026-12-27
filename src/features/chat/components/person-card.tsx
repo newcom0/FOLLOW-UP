@@ -9,7 +9,7 @@ import { useManagedProjects } from "@/shared/lib/managed-projects";
 import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
 import { isSpecial } from "@/shared/lib/special";
-import { Avatar, CopyPictureButton, Emoji, ProfileBanner, SpecialBadge } from "@/shared/ui";
+import { Avatar, CopyPictureButton, Emoji, PresenceLine, ProfileBanner, SpecialBadge, TodayLine } from "@/shared/ui";
 
 type Open = (person: User, from: HTMLElement) => void;
 
@@ -125,7 +125,7 @@ function PersonCard({
       <div className="relative px-4 pb-4">
         <div className="-mt-9 flex items-end justify-between">
           <div className="group relative">
-            <Avatar user={person} size="xl" className="size-[72px] text-2xl ring-[5px] ring-card" />
+            <Avatar user={person} size="xl" className="size-[72px] text-2xl ring-[5px] ring-card" presence />
             {/* Their picture can be copied (19 December 2026: pictures can be copied everywhere). */}
             {person.avatar_url && (
               <CopyPictureButton url={person.avatar_url} name={tr(`صورة ${person.name}`, `${person.name_en ?? person.name}'s picture`)} className="absolute -end-1 -bottom-1 size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" />
@@ -150,6 +150,8 @@ function PersonCard({
               {person.title}
             </p>
           )}
+          <PresenceLine id={person.id} className="mt-1" />
+          <TodayLine id={person.id} className="mt-1" />
           <p className="mt-2 border-t border-line pt-2 text-xs">
             <span className="font-semibold text-muted">{tr("الدور", "Role")}</span>
             <span className="ms-2 inline-flex rounded-md bg-chip px-1.5 py-0.5 font-medium">{roleName(person, lang)}</span>

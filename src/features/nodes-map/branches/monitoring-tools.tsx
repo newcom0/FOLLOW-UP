@@ -45,7 +45,7 @@ export function NumbersReport({ node }: BranchProps) {
   const things = useMemo<Record<About, MapNode[]>>(
     () => ({
       team: (data?.teams ?? []).map((t) => ({ key: `team${t.id}`, label: nameOf(t, lang), href: reportOn("team", t.id), weight: 0.6, face: <UsersRound /> })),
-      person: (data?.users ?? []).filter((u) => u.active && u.role !== "admin").map((u) => ({ key: `person${u.id}`, label: nameOf(u, lang), href: reportOn("person", u.id), weight: 0.5, face: personFace(u, lang), photo: true })),
+      person: (data?.users ?? []).filter((u) => u.active && u.role !== "admin").map((u) => ({ key: `person${u.id}`, label: nameOf(u, lang), href: reportOn("person", u.id), weight: 0.5, face: personFace(u, lang), photo: true, person: u.id })),
       // The running ones first: the finished are seldom asked about.
       project: [...(data?.projects ?? [])].sort((a, b) => Number(a.state === "done") - Number(b.state === "done")).map((p) => ({ key: `project${p.id}`, label: nameOf(p, lang), href: reportOn("project", p.id), weight: p.state === "done" ? 0.3 : 0.55, face: <PageIcon k="projects" /> })),
     }),

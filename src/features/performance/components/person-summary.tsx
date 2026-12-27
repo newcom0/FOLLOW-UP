@@ -5,7 +5,7 @@ import { ScoreBars, type Rating } from "@/features/ratings";
 import type { User } from "@/shared/api/types";
 import { arN, enN, G, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
-import { Avatar, Button, PrintButton, usePaged, Facts, WindowFoot, WindowPart } from "@/shared/ui";
+import { Avatar, Button, Facts, PresenceLine, PrintButton, TodayLine, usePaged, WindowFoot, WindowPart } from "@/shared/ui";
 import { healthMetrics } from "../person-health";
 import type { Period, PersonDetail, PersonPerf, Review } from "../types";
 import { PeriodPicker } from "./period-picker";
@@ -67,7 +67,7 @@ export function PersonSummary({
       {/* The window has their name; the paper needs it too. */}
       <h2 className="hidden text-xl font-semibold print:block">{lang === "en" && person.name_en ? person.name_en : person.name}</h2>
       <div className="flex items-center gap-3">
-        <Avatar user={person} size="xl" />
+        <Avatar user={person} size="xl" presence />
         <div className="flex min-w-0 flex-col gap-1">
           {person.title && (
             <span className="font-medium">
@@ -75,6 +75,8 @@ export function PersonSummary({
             </span>
           )}
           <span className="text-muted">{job}</span>
+          <PresenceLine id={person.id} />
+          <TodayLine id={person.id} />
           <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
             {teamHref && (
               <Link href={teamHref} className="inline-flex items-center gap-1 underline-offset-4 hover:text-text hover:underline">

@@ -23,6 +23,9 @@ import { InstallMenuItem } from "@/shared/pwa";
  */
 export type ProfileSlot = (o: { start: "view" | "pick"; onClose: () => void }) => React.ReactNode;
 
+/** My own status (online, do not disturb…), drawn by the presence feature under my name. `close` closes the menu. */
+export type StatusSlot = (o: { close: () => void }) => React.ReactNode;
+
 // Hover shows only under a pointer, and the focus ring only from the keyboard (:focus-visible), so nothing looks
 // chosen when the menu opens.
 const rowClass =
@@ -44,6 +47,10 @@ function SettingsIcon({ navKey }: { navKey: string }) {
 /** Draws the profile window that app/ passed in. */
 function SlotHost({ slot, ...o }: { slot: ProfileSlot; start: "view" | "pick"; onClose: () => void }) {
   return slot(o);
+}
+
+function StatusHost({ slot, close }: { slot: StatusSlot; close: () => void }) {
+  return slot({ close });
 }
 
 // Every setting of the menu the same way (Yasser, 19 December 2026: "not aligned"): its label, then its choices the
@@ -100,11 +107,13 @@ export function MenuSwitch({ icon, label, options }: { icon: React.ReactNode; la
 export function AccountMenu({
   user,
   profile,
+  status,
   switches,
   badge,
 }: {
   user: User;
   profile?: ProfileSlot;
+  status?: StatusSlot;
   /** More switches under Theme and Language (from app/). */
   switches?: React.ReactNode;
   /** A small button sitting on the avatar's lower corner (the special membership badge, from app/). */
@@ -217,7 +226,7 @@ export function AccountMenu({
        
         className="flex rounded-full transition-shadow hover:ring-4 hover:ring-accent-soft"
       >
-        <Avatar user={user} size="lg" />
+        <Avatar user={user} size="lg" presence />
       </button>
       {/* TSK-1142 (17 December 2026): "merge the badge circle with the picture, smaller, at the bottom right": one circle
           less in the bar. A sibling of the avatar button (a button can't hold another), placed on its corner, far enough out
@@ -271,8 +280,10 @@ export function AccountMenu({
             </p>
           </div>
 
+          {status && <StatusHost slot={status} close={() => setOpen(false)} />}
+
           {/* Quick settings: two small switches, not rows. */}
-          <div className="flex flex-col gap-2 px-4 py-3">
+          <div className="flex flex-col gap-2 border-t border-line px-4 py-3">
             {/* Appearance: a button into the looks (the client, 7 December 2026), showing the one in use. */}
             <button
               type="button"

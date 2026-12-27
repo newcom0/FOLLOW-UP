@@ -58,7 +58,7 @@ export function ConversationList({ list, people, me, active, onOpen }: { list: C
                 {other ? (
                   // The name is already the row's text: the picture is only for the eye.
                   <span aria-hidden="true">
-                    <Avatar user={other} size="lg" />
+                    <Avatar user={other} size="lg" presence />
                   </span>
                 ) : c.kind === "broadcast" ? (
                   // A broadcast channel: a rounded square (not a circle), like a channel's badge, with a megaphone.
