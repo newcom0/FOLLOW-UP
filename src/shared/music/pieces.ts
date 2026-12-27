@@ -1,6 +1,7 @@
 // The music of the themes (Yasser, 27 December 2026: "add music to the themes… can be turned on or off, and the volume
 // up or down"). Three loops of our own (composed in scripts/music) and the anthem of Iraq without singing, a recording by
-// the United States Navy Band that is in the public domain. The files are in public/music.
+// the United States Navy Band that is in the public domain (so it needs
+// no credit on the page). The files are in public/music.
 import type { Look } from "@/shared/lib/look";
 
 export interface Piece {
@@ -9,9 +10,6 @@ export interface Piece {
   en: string;
   /** How long one round is, in seconds. */
   secs: number;
-  /** Who plays it, when it is a recording. */
-  byAr?: string;
-  byEn?: string;
 }
 
 /** A file has this much of its end before the round and of its beginning after it (scripts/music/make.mjs), so that the
@@ -27,8 +25,6 @@ const PIECES: Partial<Record<Look, Piece>> = {
     ar: "موطني، النشيد الوطني العراقي",
     en: "Mawtini, the anthem of Iraq",
     secs: 5076785 / 48000,
-    byAr: "عزف فرقة البحرية الأمريكية (United States Navy Band)",
-    byEn: "Played by the United States Navy Band",
   },
 };
 

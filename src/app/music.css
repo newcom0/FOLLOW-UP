@@ -27,10 +27,6 @@
 .music-switch > span > span {
   color: var(--muted);
 }
-.music-switch small {
-  font-size: 11.5px;
-  color: var(--muted);
-}
 .music-switch input {
   flex: none;
   cursor: pointer;

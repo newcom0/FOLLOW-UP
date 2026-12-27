@@ -29,10 +29,6 @@ describe("the music of the themes", () => {
     }
   });
 
-  it("the recording says who plays it", () => {
-    expect(pieceOf("iraq")?.byEn).toContain("United States Navy Band");
-  });
-
   it("the tunes stay in their scales and fill their bars", () => {
     const round = { babylon: 64, halloween: 96, cyberpunk: 80 };
     for (const tune of [babylon, cyberpunk, halloween]) {

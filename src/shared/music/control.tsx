@@ -14,7 +14,6 @@ export function MusicControl({ className }: { className?: string }) {
   const { on, volume } = useMusic();
   const id = useId();
   if (!piece) return null;
-  const by = tr(piece.byAr ?? "", piece.byEn ?? "");
   const percent = Math.round(volume * 100);
   const Loud = !on || !percent ? VolumeX : percent < 50 ? Volume1 : Volume2;
   return (
@@ -23,7 +22,6 @@ export function MusicControl({ className }: { className?: string }) {
         <span>
           <b>{tr("موسيقى الثيم", "The theme's music")}</b>
           <span id={`${id}-piece`}>{tr(piece.ar, piece.en)}</span>
-          {by && <small>{by}</small>}
         </span>
         <input type="checkbox" role="switch" checked={on} aria-label={tr("موسيقى الثيم", "The theme's music")} aria-describedby={`${id}-piece`} onChange={(e) => setMusic({ on: e.target.checked, ...(e.target.checked && !volume ? { volume: SOFT } : {}) })} className="size-4.5 accent-accent" />
       </label>
