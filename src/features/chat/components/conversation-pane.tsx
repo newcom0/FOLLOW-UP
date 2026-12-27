@@ -1,15 +1,16 @@
 "use client";
 
-import { Pin, Settings } from "lucide-react";
+import { Pin, Search, Settings } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@/shared/api/types";
-import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
-import { AvatarStack, IconButton, PresenceLine } from "@/shared/ui";
+import { IconButton } from "@/shared/ui";
 import { canDeleteForEveryone, canPinMessages, canPostInBroadcast, chatTitle, serverCan } from "../rules";
-import type { ChatKind, Conversation, Server } from "../types";
+import type { Conversation, Server } from "../types";
 import { BroadcastActions, BroadcastReadOnlyBar } from "./broadcasts/broadcast-bar";
+import { ChatFace } from "./chat-face";
 import { ChatInfo } from "./chat-info";
+import { ChatStatus, KIND } from "./chat-status";
 import { ServerEmojiProvider } from "./custom-emoji";
 import { GroupActions } from "./group-actions";
 import { MuteButton } from "./mute-button";
@@ -19,16 +20,6 @@ import { rememberChannel } from "./servers/server-rail";
 import { Thread } from "./thread";
 
 const nothing = () => {};
-
-/** The words for each kind of chat, as its header says them. */
-const KIND: Record<ChatKind, [string, string]> = {
-  project: ["محادثة المشروع", "Project chat"],
-  team: ["محادثة الفريق", "Team chat"],
-  direct: ["محادثة خاصة", "Private chat"],
-  group: ["مجموعة", "Group chat"],
-  channel: ["قناة", "Channel"],
-  broadcast: ["قناة بث", "Broadcast channel"],
-};
 
 /**
  * One whole conversation in a window that already says its name (the Nodes map): who is in it, its tools (pins, mute,
@@ -40,14 +31,13 @@ export function ConversationPane({ chat, server, people, me }: { chat: Conversat
   const { tr, lang, num } = useFmt();
   const [info, setInfo] = useState<{ tab?: "members" | "media"; from?: number } | null>(null);
   const [pinsOpen, setPinsOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [editing, setEditing] = useState(false);
   const channel = server?.channels.find((c) => c.key === chat.key);
   const title = chatTitle(chat, people, me.id, lang);
   const users = [...people.values()];
   const members = chat.member_ids.flatMap((id) => people.get(id) ?? []);
-  const other = chat.kind === "direct" ? members.find((u) => u.id !== me.id) : undefined;
   const kind = tr(...KIND[chat.kind]);
-  const count = chat.kind === "broadcast" ? tr(arN(members.length, W.subscriber), enN(members.length, W.subscriber)) : tr(arN(members.length, W.member), `${num(members.length)} members`);
 
   const serverId = server?.id;
   useEffect(() => {
@@ -65,11 +55,14 @@ export function ConversationPane({ chat, server, people, me }: { chat: Conversat
           aria-label={tr(`معلومات المحادثة وأعضاؤها: ${title}`, `About this chat and its members: ${title}`)}
           className="me-auto flex min-h-10 min-w-0 items-center gap-2 rounded-full px-2 text-start text-[13px] text-muted transition-colors hover:bg-chip hover:text-text"
         >
-          {other ? <PresenceLine id={other.id} className="shrink-0" /> : <AvatarStack users={members} max={3} />}
-          <span dir="auto" className="min-w-0 truncate">
-            {other ? (other.title ?? kind) : channel ? channel.topic || count : `${kind} · ${count}`}
-          </span>
+          <ChatFace chat={chat} people={people} me={me.id} className="size-9" />
+          <span className="min-w-0 truncate">{channel?.topic ? <bdi>{channel.topic}</bdi> : <ChatStatus chat={chat} people={people} me={me.id} />}</span>
         </button>
+        {chat.can?.includes("search") && (
+          <IconButton label={tr("ابحث في المحادثة", "Search in the chat")} aria-pressed={searching} onClick={() => setSearching(!searching)} className="bg-transparent">
+            <Search size={18} aria-hidden="true" />
+          </IconButton>
+        )}
         {/* Only when the server can pin: it then sends the number, 0 included. */}
         {chat.pins !== undefined && (
           <IconButton label={chat.pins ? tr(`الرسائل المثبّتة: ${num(chat.pins)}`, `Pinned messages: ${chat.pins}`) : tr("الرسائل المثبّتة", "Pinned messages")} onClick={() => setPinsOpen(true)} className="bg-transparent">
@@ -93,7 +86,9 @@ export function ConversationPane({ chat, server, people, me }: { chat: Conversat
             people={people}
             members={members}
             me={me}
-            keepDraft
+            unread={chat.unread}
+            can={chat.can}
+            search={chat.can?.includes("search") ? { open: searching, setOpen: setSearching } : undefined}
             canDeleteAll={server ? serverCan(server, "manage_messages") : canDeleteForEveryone(me, chat)}
             onShowFrom={(id) => setInfo({ tab: "media", from: id })}
             placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : chat.kind === "broadcast" ? tr(`انشر في ${title}`, `Post in ${title}`) : undefined}
@@ -101,7 +96,7 @@ export function ConversationPane({ chat, server, people, me }: { chat: Conversat
             pins={
               chat.pins === undefined
                 ? undefined
-                : { can: server ? serverCan(server, "manage_messages") : canPinMessages(me, chat), open: pinsOpen, setOpen: setPinsOpen, onChanged: nothing }
+                : { count: chat.pins, can: server ? serverCan(server, "manage_messages") : canPinMessages(me, chat), open: pinsOpen, setOpen: setPinsOpen, onChanged: nothing }
             }
             readOnlyBar={chat.kind === "broadcast" && !canPostInBroadcast(me, chat) ? <BroadcastReadOnlyBar channel={chat} onChanged={nothing} /> : undefined}
           />

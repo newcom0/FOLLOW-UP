@@ -1,5 +1,4 @@
-import { arN, enN, W } from "@/shared/lib/count-words";
-import { ArrowRight, Megaphone, MessageSquarePlus, MessagesSquare, Pin, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
+import { ArrowRight, MessageSquarePlus, MessagesSquare, Pin, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
@@ -11,12 +10,15 @@ import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, PresenceLine, Skeleton, SpecialBadge } from "@/shared/ui";
+import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
 import { BroadcastActions, BroadcastReadOnlyBar } from "../components/broadcasts/broadcast-bar";
 import { CreateBroadcastDialog } from "../components/broadcasts/broadcast-dialog";
 import { BroadcastExploreDialog } from "../components/broadcasts/broadcast-explore";
+import { ChatFace } from "../components/chat-face";
+import { ChatFolders, type Folder, inFolder } from "../components/chat-folders";
 import { ChatInfo } from "../components/chat-info";
+import { ChatStatus, KIND } from "../components/chat-status";
 import { MuteButton } from "../components/mute-button";
 import { ConversationList } from "../components/conversation-list";
 import { GroupActions } from "../components/group-actions";
@@ -36,9 +38,9 @@ import { ServerSettings } from "../components/servers/server-settings";
 import { ServerSidebar } from "../components/servers/server-sidebar";
 import { ServerWelcome } from "../components/servers/server-welcome";
 import { canCreateBroadcast, canPostInBroadcast, canUseBroadcasts } from "../rules";
-import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, canPinMessages, chatMatches, chatTitle, serverCan, serverOf, serverWithoutDeleted, withoutDeleted } from "../rules";
+import { canCreateGroupChat, canCreateServer, canDeleteForEveryone, canOpenServerSettings, canPinMessages, chatTitle, serverCan, serverOf, serverWithoutDeleted, withoutDeleted } from "../rules";
 import { channelChat } from "../servers";
-import type { Channel, ChatKind, Conversation, Server } from "../types";
+import type { Channel, Conversation, Server } from "../types";
 
 /**
  * The internal chat, laid out like Discord (Yasser, 14 December 2026). On a computer, side by side: the servers (with
@@ -61,17 +63,11 @@ export function ChatPage() {
   const [info, setInfo] = useState<{ tab?: "members" | "media"; from?: number } | null>(null);
   // The chat whose pinned messages are open (section 11g).
   const [pinsOf, setPinsOf] = useState<string>();
+  // The chat being searched (section 11h).
+  const [searchOf, setSearchOf] = useState<string>();
   // The list's search box and kind filter: with many chats, one is found by its name, a member's name, or its kind.
   const [search, setSearch] = useState("");
-  const [only, setOnly] = useState<ChatKind | "all">("all");
-  const KIND: Record<ChatKind, string> = {
-    project: tr("محادثة المشروع", "Project chat"),
-    team: tr("محادثة الفريق", "Team chat"),
-    direct: tr("محادثة خاصة", "Private chat"),
-    group: tr("مجموعة", "Group chat"),
-    channel: tr("قناة", "Channel"),
-    broadcast: tr("قناة بث", "Broadcast channel"),
-  };
+  const [only, setOnly] = useState<Folder>("all");
   // The servers' windows: a new server, inviting people, the settings, a new or changed channel.
   const [creating, setCreating] = useState(false);
   const [exploring, setExploring] = useState(false);
@@ -104,6 +100,7 @@ export function ChatPage() {
   if (made && list?.some((c) => c.key === made.key)) setMade(undefined); // the list has it now
   // Left with its pinned messages open (Back): they don't open by themselves the next time.
   if (pinsOf && pinsOf !== key) setPinsOf(undefined);
+  if (searchOf && searchOf !== key) setSearchOf(undefined);
   const open = inServer ? (server && channel ? channelChat(server, channel) : undefined) : (list?.find((c) => c.key === key) ?? (list && made?.key === key ? made : undefined));
   // Going back to a server opens the channel last read there.
   useEffect(() => {
@@ -111,76 +108,44 @@ export function ChatPage() {
   }, [server, channel]);
   const title = open ? chatTitle(open, people, me.id, lang) : undefined;
   const other = open?.kind === "direct" ? people.get(open.member_ids.find((id) => id !== me.id) ?? me.id) : undefined;
-  const FILTERS: { kind: ChatKind | "all"; label: string }[] = [
-    { kind: "all", label: tr("الكل", "All") },
-    { kind: "group", label: tr("المجموعات", "Groups") },
-    { kind: "team", label: tr("الفرق", "Teams") },
-    { kind: "project", label: tr("المشاريع", "Projects") },
-    { kind: "direct", label: tr("الخاصة", "Private") },
-    { kind: "broadcast", label: tr("القنوات", "Channels") },
-  ];
-  // Only the kinds this person has chats of.
-  const filters = FILTERS.filter((f) => f.kind === "all" || list?.some((c) => c.kind === f.kind));
-  const shownList = list?.filter((c) => (only === "all" || c.kind === only) && chatMatches(c, search, people, me.id));
+  const shownList = list && inFolder(list, only, search, people, me.id);
   const searching = !!search.trim() || only !== "all";
   usePageTitle(channel ? `#${channel.name} · ${server!.name}` : server ? server.name : (title ?? tr("المحادثات", "Chats")));
   const manage = !!server && serverCan(server, "manage_channels");
-  // The list's tools: how many, new chats, the search and the kind filter.
+  // The list's tools, like Telegram's: the search and what can be started, then the folders.
   const tools = (
     <>
-  <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-    <span className="flex-1 text-sm font-medium text-muted">{list ? tr(`${num(list.length)} محادثة`, `${num(list.length)} chats`) : " "}</span>
-    {canCreateGroupChat(me) && featureOn(live, "group_chats", me.role) && roleAllows(live, me, "create_group_chat") && (
-      <IconButton label={tr("مجموعة جديدة", "New group")} onClick={() => setGrouping(true)} className="bg-transparent">
-        <UsersRound size={18} aria-hidden="true" />
-      </IconButton>
-    )}
-    <IconButton label={tr("محادثة خاصة جديدة", "New private chat")} onClick={() => setStarting(true)} className="bg-transparent">
-      <MessageSquarePlus size={18} aria-hidden="true" />
-    </IconButton>
-    {broadcasts && (
-      <IconButton label={tr("قنوات البث", "Broadcast channels")} onClick={() => setFindingBroadcasts(true)} className="bg-transparent">
-        <Radio size={18} aria-hidden="true" />
-      </IconButton>
-    )}
-  </div>
-  {list && list.length > 0 && (
-    <div className="flex flex-col gap-2 border-b border-line px-3 py-2.5">
-      <label className="relative block">
-        <span className="sr-only">{tr("ابحث في المحادثات", "Search the chats")}</span>
-        <Search size={15} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
-        <input
-          type="search"
-          dir="auto"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setSearch("");
-          }}
-          placeholder={tr("ابحث في المحادثات", "Search the chats")}
-          className="h-9 w-full rounded-lg border border-line bg-card-2 ps-9 pe-3 text-sm outline-none placeholder:text-faint focus:border-accent focus:bg-card focus:ring-2 focus:ring-accent-soft"
-        />
-      </label>
-      {filters.length > 2 && (
-        <div role="group" aria-label={tr("نوع المحادثة", "Kind of chat")} className="-mx-1 flex gap-1 overflow-x-auto px-1">
-          {filters.map((f) => (
-            <button
-              key={f.kind}
-              type="button"
-              aria-pressed={only === f.kind}
-              onClick={() => setOnly(f.kind)}
-              className={cn(
-                "shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                only === f.kind ? "bg-text text-card" : "text-muted hover:bg-chip hover:text-text",
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )}
+      <div className="flex items-center gap-0.5 px-2.5 pt-2.5 pb-1.5">
+        <label className="relative me-1 min-w-0 flex-1">
+          <span className="sr-only">{tr("ابحث في المحادثات", "Search the chats")}</span>
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            dir="auto"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSearch("");
+            }}
+            placeholder={tr("بحث", "Search")}
+            className="h-10 w-full rounded-full bg-chip ps-9 pe-3 text-sm outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-search-cancel-button]:hidden"
+          />
+        </label>
+        {canCreateGroupChat(me) && featureOn(live, "group_chats", me.role) && roleAllows(live, me, "create_group_chat") && (
+          <IconButton label={tr("مجموعة جديدة", "New group")} onClick={() => setGrouping(true)} className="shrink-0 bg-transparent">
+            <UsersRound size={19} aria-hidden="true" />
+          </IconButton>
+        )}
+        <IconButton label={tr("محادثة خاصة جديدة", "New private chat")} onClick={() => setStarting(true)} className="shrink-0 bg-transparent">
+          <MessageSquarePlus size={19} aria-hidden="true" />
+        </IconButton>
+        {broadcasts && (
+          <IconButton label={tr("قنوات البث", "Broadcast channels")} onClick={() => setFindingBroadcasts(true)} className="shrink-0 bg-transparent">
+            <Radio size={19} aria-hidden="true" />
+          </IconButton>
+        )}
+      </div>
+      {list && list.length > 0 && <ChatFolders list={list} value={only} onChange={setOnly} />}
     </>
   );
   // What the chat's part shows: a server's welcome, a hint, the open chat with its header, or that it was not found.
@@ -245,54 +210,35 @@ export function ChatPage() {
           type="button"
           onClick={() => setInfo({})}
           aria-label={tr(`معلومات المحادثة وأعضاؤها: ${title}`, `About this chat and its members: ${title}`)}
-          className="@container -my-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
+          className="@container -my-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
         >
-          {open.kind === "broadcast" && (
-            // A broadcast channel's own round picture, like Telegram's channel header.
-            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm max-sm:hidden">
-              <Megaphone size={19} className="rtl:-scale-x-100" />
-            </span>
-          )}
+          <ChatFace chat={open} people={people} me={me.id} className="size-10" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+            <span className="flex min-w-0 items-center gap-1.5 leading-5 font-semibold">
               <span dir="auto" className="truncate">
                 {title}
               </span>
               {other && <SpecialBadge person={other} />}
             </span>
-            <span className="truncate text-xs text-muted">
-              {/* A private chat: what the other person does. */}
-              {open.kind === "direct" && other ? (
-                <span className="flex min-w-0 items-center gap-x-2">
-                  <PresenceLine id={other.id} className="shrink-0 text-xs" />
-                  <span dir="auto" className="truncate">
-                    {other.title ?? KIND.direct}
-                  </span>
-                </span>
-              ) : (
-                <>
-                  {/* A broadcast channel on a phone: its number of subscribers, which says what it is too. */}
-                  <span className={cn(open.kind === "broadcast" && "max-sm:hidden")}>
-                    {KIND[open.kind]}
-                    {" · "}
-                  </span>
-                  {/* A broadcast channel counts subscribers, like Telegram. */}
-                  {open.kind === "broadcast"
-                    ? tr(arN(open.member_ids.length, W.subscriber), enN(open.member_ids.length, W.subscriber))
-                    : tr(`${arN(open.member_ids.length, W.member)}`, `${num(open.member_ids.length)} members`)}
-                </>
-              )}
+            <span className="min-w-0 text-xs leading-5 text-muted">
+              <ChatStatus chat={open} people={people} me={me.id} />
             </span>
           </span>
           {/* Where this button itself is wide enough, whatever the window's width: the name comes first. */}
-          <span className={cn("hidden", open.kind !== "broadcast" && "@sm:block")}>
+          <span className={cn("hidden", open.kind !== "broadcast" && open.kind !== "direct" && "@lg:block")}>
             <AvatarStack users={open.member_ids.flatMap((id) => people.get(id) ?? [])} max={4} />
           </span>
         </button>
         )}
-        {/* Only when the server can pin: it then sends the number, 0 included. */}
+        {open.can?.includes("search") && (
+          <IconButton label={tr("ابحث في المحادثة", "Search in the chat")} aria-pressed={searchOf === open.key} onClick={() => setSearchOf(searchOf === open.key ? undefined : open.key)} className="bg-transparent">
+            <Search size={18} aria-hidden="true" />
+          </IconButton>
+        )}
+        {/* Only when the server can pin: it then sends the number, 0 included. On a phone the bar of the pinned message
+            opens the same list, and the chat's name needs the room. */}
         {open.pins !== undefined && (
-          <IconButton label={open.pins ? tr(`الرسائل المثبّتة: ${num(open.pins)}`, `Pinned messages: ${open.pins}`) : tr("الرسائل المثبّتة", "Pinned messages")} onClick={() => setPinsOf(open.key)} className="bg-transparent">
+          <IconButton label={open.pins ? tr(`الرسائل المثبّتة: ${num(open.pins)}`, `Pinned messages: ${open.pins}`) : tr("الرسائل المثبّتة", "Pinned messages")} onClick={() => setPinsOf(open.key)} className="bg-transparent max-sm:hidden">
             <Pin size={18} aria-hidden="true" />
           </IconButton>
         )}
@@ -315,7 +261,7 @@ export function ChatPage() {
           </IconButton>
         )}
       </header>
-      {info && <ChatInfo key={`info-${open.key}`} start={info} onClose={() => setInfo(null)} chat={open} title={title ?? ""} kindLabel={KIND[open.kind]} people={people} me={me} />}
+      {info && <ChatInfo key={`info-${open.key}`} start={info} onClose={() => setInfo(null)} chat={open} title={title ?? ""} kindLabel={tr(...KIND[open.kind])} people={people} me={me} />}
       {/* A name or picture in the messages or the member list opens the person's card (Discord). */}
       <PersonCardProvider onShowFrom={(id) => setInfo({ tab: "media", from: id })}>
         <div className="flex min-h-0 flex-1">
@@ -327,6 +273,8 @@ export function ChatPage() {
               people={people}
               members={open.member_ids.flatMap((id) => people.get(id) ?? [])}
               me={me}
+              unread={open.unread}
+              can={open.can}
               canDeleteAll={server ? serverCan(server, "manage_messages") : canDeleteForEveryone(me, open)}
               onShowFrom={(id) => setInfo({ tab: "media", from: id })}
               placeholder={channel ? tr(`اكتب في #${channel.name}`, `Message #${channel.name}`) : open.kind === "broadcast" ? tr(`انشر في ${title}`, `Post in ${title}`) : undefined}
@@ -335,12 +283,14 @@ export function ChatPage() {
                 open.pins === undefined
                   ? undefined
                   : {
+                      count: open.pins,
                       can: server ? serverCan(server, "manage_messages") : canPinMessages(me, open),
                       open: pinsOf === open.key,
                       setOpen: (on) => setPinsOf(on ? open.key : undefined),
                       onChanged: load.reload,
                     }
               }
+              search={open.can?.includes("search") ? { open: searchOf === open.key, setOpen: (on) => setSearchOf(on ? open.key : undefined) } : undefined}
               readOnlyBar={open.kind === "broadcast" && !canPostInBroadcast(me, open) ? <BroadcastReadOnlyBar channel={open} onChanged={load.reload} /> : undefined}
             />
           </ServerEmojiProvider>
@@ -365,7 +315,7 @@ export function ChatPage() {
     {!list && (
       <LoadingBlock className="flex flex-col gap-2 p-2">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-14 rounded-xl" />
+          <Skeleton key={i} className="h-16 rounded-xl" />
         ))}
       </LoadingBlock>
     )}
@@ -402,7 +352,7 @@ export function ChatPage() {
         <div className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card">
           {/* The servers' column and, beside it, Home's chats or the open server's channels: always on a computer; on
               a phone only when no chat or channel is open. min-w-0: on a phone its chip row scrolls instead of widening the page. */}
-          <div className={cn("flex min-h-0 min-w-0 shrink-0 border-line bg-card-2 max-md:flex-1 md:w-[calc(4.5rem+17rem)] md:border-e", !listOnPhone && "max-md:hidden")}>
+          <div className={cn("flex min-h-0 min-w-0 shrink-0 border-line bg-card-2 max-md:flex-1 md:w-[calc(4.5rem+17rem)] md:border-e xl:w-[calc(4.5rem+19.5rem)]", !listOnPhone && "max-md:hidden")}>
             <ServerRail servers={servers ?? []} active={server?.id} home={!inServer} onAdd={canCreateServer(me) ? () => setCreating(true) : undefined} onNewBroadcast={canCreateBroadcast(me) ? () => setNewBroadcast(true) : undefined} onExplore={() => setExploring(true)} />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-ss-2xl border-s border-t border-line bg-card max-md:rounded-ss-none max-md:border-t-0">
           {inServer && server && (

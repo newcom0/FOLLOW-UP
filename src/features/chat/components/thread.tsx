@@ -2,21 +2,26 @@ import { ArrowDown } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { User } from "@/shared/api/types";
-import { cn } from "@/shared/lib/utils";
+import { withinEditWindow } from "@/shared/lib/edit-window";
 import { useFmt } from "@/shared/lib/i18n";
-import { isSpecial } from "@/shared/lib/special";
 import { usePoll } from "@/shared/lib/poll";
+import { isSpecial } from "@/shared/lib/special";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, ErrorBox, errorText, Field, LoadingBlock, Skeleton, Textarea } from "@/shared/ui";
-import { editMinutesLeft, withinEditWindow } from "@/shared/lib/edit-window";
+import { cn } from "@/shared/lib/utils";
+import { ErrorBox, errorText, LoadingBlock, Skeleton, useToast } from "@/shared/ui";
 import { chatApi } from "../api";
-import type { ChatKey, Message } from "../types";
-import { CHAT_LIMITS, canWriteInDirect, localDay, sameRun, seenBy, startsDay, timeBreak } from "../rules";
+import { canWriteInDirect, CHAT_LIMITS, firstUnread, sameRun, seenBy, startsDay } from "../rules";
+import type { ChatKey, Conversation, Message } from "../types";
+import { messageSummary } from "../voice";
+import { dayName } from "../when";
 import { Composer } from "./composer";
+import { ForwardDialog } from "./forward-dialog";
+import { DeleteDialog, PinDialog } from "./message-dialogs";
 import { MessageItem } from "./message-item";
+import { type MessageActions, SelectBar } from "./message-menu";
 import { PinNotice } from "./pin-notice";
 import { PinsDialog } from "./pins-dialog";
-import { messageSummary } from "../voice";
+import { PinnedBar, SearchBar } from "./thread-bars";
 
 /** How many messages a chat opens with. */
 export const PAGE = 30;
@@ -25,6 +30,8 @@ export const OLDER = 10;
 const POLL_MS = 3000;
 /** Pages to load at most when a reply points to an older message (30 × 20 = the 600 messages before the shown ones). */
 const MAX_JUMP_PAGES = 20;
+/** The day stays at the top this long after the list stops moving. */
+const DAY_STAYS_MS = 1200;
 
 /**
  * What the box to write tells the list while a message is on its way, so it shows at once as sent (the client,
@@ -49,32 +56,39 @@ function merge(older: Message[], latest: Message[]) {
 
 /**
  * One chat's messages, the oldest at the top and the box to write at the bottom.
- * - It opens with the newest messages only; scrolling to the top loads the older ones, a page at a time, and the
- *   message you were reading stays where it was.
+ * - It opens with the newest messages only, at the first one not read yet; scrolling to the top loads the older ones, a
+ *   page at a time, and the message you were reading stays where it was.
  * - Other people's messages appear by themselves: the chat asks the server for the newest page every few seconds while
  *   it is shown.
  * - A new message brings the list to the bottom when you are already there (or wrote it); while you read older ones it
- *   waits under a "new messages" button.
+ *   waits under a round button with how many there are.
  * - Only this list scrolls, never the page around it (sending a message used to move the whole page).
  * - Opening the chat (and every new message while it is open) marks it as read.
+ * - Several messages can be chosen, to copy, pass on or delete together; the words of the chat can be searched.
  */
 export function Thread({
   chatKey,
   people,
   members,
   me,
+  unread = 0,
+  can,
   canDeleteAll = false,
   onShowFrom,
   placeholder,
   readOnlyBar,
   posts = false,
   pins,
-  keepDraft,
+  search,
 }: {
   chatKey: ChatKey;
   people: Map<number, User>;
   members: User[];
   me: User;
+  /** How many of the others' messages waited when the chat was opened (later changes are not looked at). */
+  unread?: number;
+  /** What the server can do here besides (docs/backend.md section 11h). */
+  can?: Conversation["can"];
   /** This person manages the group: they may delete any message for everyone. */
   canDeleteAll?: boolean;
   /** Show what a person shared in this chat (their picture in a message). */
@@ -86,17 +100,18 @@ export function Thread({
    * place, and messages can't be answered or edited.
    */
   readOnlyBar?: React.ReactNode;
-  /** A broadcast channel: its messages show as posts, like a Telegram channel, with a date above each day's first. */
+  /** A broadcast channel: its messages show as posts, like a Telegram channel. */
   posts?: boolean;
   /**
-   * Pinned messages (docs/backend.md section 11g), when the server has them: whether this person may pin, and the window
-   * with the list, which the chat's header opens too. `onChanged`: the number of pins changed.
+   * Pinned messages (docs/backend.md section 11g), when the server has them: how many, whether this person may pin, and
+   * the window with the list, which the chat's header opens too. `onChanged`: the number of pins changed.
    */
-  pins?: { can: boolean; open: boolean; setOpen: (open: boolean) => void; onChanged: () => void };
-  /** Text not sent yet stays when the chat is closed and opened again (a window on the Nodes map). */
-  keepDraft?: boolean;
+  pins?: { count: number; can: boolean; open: boolean; setOpen: (open: boolean) => void; onChanged: () => void };
+  /** Searching in the chat, opened by a button in its header or Ctrl+F. */
+  search?: { open: boolean; setOpen: (open: boolean) => void };
 }) {
-  const { tr, lang, day, dateTime } = useFmt();
+  const { tr, lang } = useFmt();
+  const toast = useToast();
   const load = useLoad(() => chatApi.messages(chatKey, { limit: PAGE }), [chatKey]);
   usePoll(load.reload, POLL_MS);
   // A special member sees who has seen their messages (docs/backend.md section 11e): asked with the messages.
@@ -115,8 +130,14 @@ export function Thread({
   const [sent, setSent] = useState<Message[]>([]);
   // A sent message keeps the key it was shown with, so it isn't drawn again when the real one arrives.
   const [shownAs, setShownAs] = useState<Record<number, number>>({});
+  // The first message not read yet when the chat was opened (null: none). Answering takes its line away.
+  const [unreadAtOpen] = useState(unread);
+  const [firstNew, setFirstNew] = useState<number | null>();
   const outbox: Outbox = {
-    add: (m) => setPending((list) => [...list, m]),
+    add: (m) => {
+      setPending((list) => [...list, m]);
+      setFirstNew(null);
+    },
     done: (temp, real) => {
       if (temp !== null) setShownAs((keys) => ({ ...keys, [real.id]: temp }));
       setSent((list) => [...list.filter((m) => m.id !== real.id), real]);
@@ -132,11 +153,16 @@ export function Thread({
   const [patched, setPatched] = useState<Record<number, { m: Message; done: boolean }>>({});
   // Deleted for me: gone from this list at once.
   const [gone, setGone] = useState<number[]>([]);
-  const [deleting, setDeleting] = useState<Message | null>(null);
-  const [editing, setEditing] = useState<{ m: Message; text: string; error?: string } | null>(null);
+  const [deleting, setDeleting] = useState<Message[] | null>(null);
+  const [pinning, setPinning] = useState<Message | null>(null);
+  const [forwarding, setForwarding] = useState<Message[] | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
+  // Choosing messages: their ids, or null when not choosing.
+  const [picked, setPicked] = useState<number[] | null>(null);
   // My own message within the hour after sending it: I may edit it, and delete it for everyone (14 December 2026).
   const ownInHour = (m: Message) => m.author_id === me.id && m.id > 0 && !m.deleted && withinEditWindow(m.created_at);
-  const mayDeleteAll = (m: Message) => canDeleteAll || ownInHour(m);
+  const mayEdit = (m: Message) => ownInHour(m) && !!m.body && !m.forwarded && !readOnlyBar;
+  const mayDeleteAll = (m: Message) => (canDeleteAll || ownInHour(m)) && !m.deleted;
   const [problem, setProblem] = useState<string>();
   const latest = load.data;
   const [seenLatest, setSeenLatest] = useState(latest);
@@ -175,36 +201,30 @@ export function Thread({
       setProblem(errorText(e, tr));
     }
   };
-  const hideForMe = async (m: Message) => {
+  const hideForMe = async (list: Message[]) => {
     setDeleting(null);
-    setGone((list) => [...list, m.id]);
-    try {
-      await chatApi.hideMessage(m.id);
-    } catch (e) {
-      setGone((list) => list.filter((id) => id !== m.id));
-      setProblem(errorText(e, tr));
+    setPicked(null);
+    setGone((ids) => [...ids, ...list.map((m) => m.id)]);
+    for (const m of list) {
+      try {
+        await chatApi.hideMessage(m.id);
+      } catch (e) {
+        setGone((ids) => ids.filter((id) => id !== m.id));
+        setProblem(errorText(e, tr));
+      }
     }
   };
-  const saveEdit = async () => {
-    if (!editing) return;
-    if (!editing.text.trim()) return setEditing({ ...editing, error: tr("اكتب نص الرسالة.", "Write the message.") });
-    try {
-      put(await chatApi.editMessage(editing.m.id, editing.text));
-      setEditing(null);
-    } catch (e) {
-      setEditing({ ...editing, error: errorText(e, tr) });
-    }
-  };
-  const deleteForAll = async (m: Message) => {
+  const deleteForAll = async (list: Message[]) => {
     setDeleting(null);
-    try {
-      put(await chatApi.deleteMessage(m.id));
-    } catch (e) {
-      setProblem(errorText(e, tr));
+    setPicked(null);
+    for (const m of list) {
+      try {
+        put(await chatApi.deleteMessage(m.id));
+      } catch (e) {
+        setProblem(errorText(e, tr));
+      }
     }
   };
-  // Pinning asks first (everyone in the chat sees a line about it); unpinning is quiet and easy to undo, so it doesn't.
-  const [pinning, setPinning] = useState<Message | null>(null);
   const setPin = async (m: Message, on: boolean) => {
     setPinning(null);
     setProblem(undefined);
@@ -223,51 +243,75 @@ export function Thread({
     ? [...merge(older, [...sent.filter(here), ...latest]), ...pending.filter(here)].filter((m) => !gone.includes(m.id)).map((m) => patched[m.id]?.m ?? m)
     : undefined;
   const loaded = messages !== undefined;
+  if (messages && firstNew === undefined) setFirstNew(firstUnread(messages, unreadAtOpen, me.id) ?? null);
   const hasOlder = !!latest && !noOlder && (older.length > 0 || latest.length >= PAGE);
   const lastId = messages?.at(-1)?.id;
   // A line about a pin is not a message: the list stays where the reader is.
   // The last thing someone wrote: a pin's line after it isn't a new message, and doesn't hide one.
-  const lastWritten = messages?.findLast((m) => !m.notice)?.id;
-  const lastNotice = !!messages?.at(-1)?.notice;
-  const lastMine = messages?.at(-1)?.author_id === me.id && !lastNotice;
+  const written = messages?.findLast((m) => !m.notice);
+  const lastWritten = written?.id;
+  const calledMe = !!written && written.author_id !== me.id && written.mentions.includes(me.id);
+  const lastMine = messages?.at(-1)?.author_id === me.id && !messages?.at(-1)?.notice;
   const hasList = !!messages?.length;
 
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
+  const dayNow = useRef<HTMLDivElement>(null);
+  const dayGoes = useRef<number | undefined>(undefined);
   const atBottom = useRef(true);
   const shownFor = useRef<string | null>(null);
   const seenLast = useRef<number | undefined>(undefined);
   // Where the reader was before older messages were added on top: put back after they are drawn.
   const keepPlace = useRef<{ height: number; top: number } | null>(null);
   const [unseen, setUnseen] = useState(0);
+  // Scrolled up from the last message: the round button that goes back to it shows.
+  const [away, setAway] = useState(false);
+  // New messages below that call me by name, the first one first.
+  const [calls, setCalls] = useState<number[]>([]);
 
-  const scrollToBottom = (smooth = false) => {
+  const scrollToBottom = () => {
     const el = box.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     atBottom.current = true;
     setUnseen(0);
+    setCalls([]);
   };
 
-  // Another chat, or a new message: go to the bottom (when you are there, or it is yours) and mark it read.
+  // Another chat, or a new message: go to the bottom (when you are there, or it is yours) and mark it read. A chat with
+  // new messages opens at the first of them.
+  const newHere = messages?.filter((m) => firstNew && m.id >= firstNew && m.author_id !== me.id && m.mentions.includes(me.id)).map((m) => m.id);
+  const opening = useRef({ unread: unreadAtOpen, calls: newHere });
+  useEffect(() => {
+    opening.current.calls = newHere;
+  });
   useEffect(() => {
     if (!loaded) return;
     const fresh = shownFor.current !== chatKey;
     const before = seenLast.current;
     shownFor.current = chatKey;
     seenLast.current = lastWritten;
-    if (fresh || atBottom.current || lastMine) {
-      const el = box.current;
+    const el = box.current;
+    const line = fresh ? el?.querySelector<HTMLElement>("[data-new-line]") : null;
+    if (el && line && el.scrollHeight - line.offsetTop > el.clientHeight) {
+      el.scrollTop = line.offsetTop - 44;
+      atBottom.current = false;
+      setAway(true);
+      setUnseen(opening.current.unread);
+      setCalls(opening.current.calls ?? []);
+    } else if (fresh || atBottom.current || lastMine) {
       if (el) el.scrollTop = el.scrollHeight;
       atBottom.current = true;
       setUnseen(0);
     } else if (lastWritten !== before) {
       setUnseen((n) => n + 1);
+      if (calledMe && lastWritten) setCalls((ids) => [...ids, lastWritten]);
     }
     chatApi.markRead(chatKey).catch(() => {});
-  }, [chatKey, lastId, lastWritten, loaded, lastMine]);
+  }, [chatKey, lastId, lastWritten, loaded, lastMine, calledMe]);
 
-  // Pictures and voice messages get their height a moment later: stay at the bottom if that is where you were.
+  // Pictures and voice messages get their height a moment later, and the room shrinks when a phone's keyboard comes up:
+  // stay at the bottom if that is where you were.
   useEffect(() => {
     const el = box.current;
     const ol = list.current;
@@ -276,11 +320,11 @@ export function Thread({
       if (atBottom.current && !keepPlace.current) el.scrollTop = el.scrollHeight;
     });
     watch.observe(ol);
-    // In a window of the map the room itself shrinks, when a phone's keyboard comes up.
-    if (keepDraft) watch.observe(el);
+    watch.observe(el);
     return () => watch.disconnect();
     // The list exists once there is a first message.
-  }, [hasList, keepDraft]);
+  }, [hasList]);
+  useEffect(() => () => window.clearTimeout(dayGoes.current), []);
 
   // Older messages were added above: keep the one you were reading in the same place.
   useLayoutEffect(() => {
@@ -290,6 +334,27 @@ export function Thread({
     el.scrollTop = el.scrollHeight - place.height + place.top;
     keepPlace.current = null;
   }, [older]);
+
+  /** The day being read, at the top while the list moves. Written on the page itself, so scrolling draws nothing again. */
+  const tellDay = (el: HTMLElement) => {
+    const pill = dayNow.current;
+    if (!pill) return;
+    let now: HTMLElement | undefined;
+    let next: HTMLElement | undefined;
+    for (const d of list.current?.querySelectorAll<HTMLElement>(":scope > [data-day]") ?? []) {
+      if (d.offsetTop <= el.scrollTop + 4) now = d;
+      else {
+        next = d;
+        break;
+      }
+    }
+    // Not over the day's own line, nor over the next one coming up.
+    const clear = !!now && now.offsetTop + 8 < el.scrollTop && (!next || next.offsetTop - el.scrollTop > 40);
+    if (clear) pill.firstElementChild!.textContent = now!.dataset.day!;
+    pill.toggleAttribute("data-on", clear);
+    window.clearTimeout(dayGoes.current);
+    dayGoes.current = window.setTimeout(() => pill.removeAttribute("data-on"), DAY_STAYS_MS);
+  };
 
   /** One more page of older messages. Resolves with what came (an empty list when there are no more). */
   const loadOlder = async (): Promise<Message[]> => {
@@ -353,83 +418,182 @@ export function Thread({
     return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-";
   };
 
+  // What can be answered here, for the keys of the writing box.
+  const answerable = messages?.filter((m) => !m.notice && !m.deleted && m.id > 0) ?? [];
+  /** Answer the message before the one being answered (from the last one up), or the one after it. */
+  const stepReply = (by: -1 | 1) => {
+    const at = replyTo ? answerable.findIndex((m) => m.id === replyTo.id) : answerable.length;
+    const next = answerable[at + by];
+    setReplyTo(next);
+    if (next) void jumpTo(next.id);
+  };
+  const startReply = (m: Message) => {
+    setEditing(null);
+    setReplyTo(m);
+  };
+  const startEdit = (m: Message) => {
+    setReplyTo(undefined);
+    setEditing(m);
+  };
+  const chosen = picked && messages ? messages.filter((m) => picked.includes(m.id)) : [];
+  const copyChosen = () => {
+    const writers = new Set(chosen.map((m) => m.author_id)).size;
+    const text = chosen.map((m) => (writers > 1 ? `${nameOf(m.author_id)}: ${messageSummary(m, tr)}` : messageSummary(m, tr))).join("\n");
+    navigator.clipboard?.writeText(text).then(
+      () => toast(tr("نُسخت الرسائل المحدّدة", "Selected messages copied")),
+      () => {},
+    );
+    setPicked(null);
+  };
+  /** What this person may do with a message, as its menu shows it (one on its way: nothing yet). */
+  const actionsOf = (m: Message): MessageActions =>
+    m.id < 0
+      ? {}
+      : {
+          reply: readOnlyBar || readOnly ? undefined : startReply,
+          react,
+          edit: mayEdit(m) ? startEdit : undefined,
+          pin: pins?.can ? (x) => (x.pinned ? void setPin(x, false) : setPinning(x)) : undefined,
+          forward: can?.includes("forward") ? (x) => setForwarding([x]) : undefined,
+          select: (x) => setPicked([x.id]),
+          remove: (x) => setDeleting([x]),
+        };
+
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <div
-        ref={box}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-          if (atBottom.current && unseen) setUnseen(0);
-          // Near the top: the next 10 older messages come in.
-          if (el.scrollTop < 160 && hasOlder && !loadingOlder) void loadOlder();
-        }}
-        className={cn("relative min-h-0 flex-1 overflow-y-auto overscroll-contain", posts ? "channel-wall py-2" : "px-2 py-3")}
-      >
-        {load.state.status === "loading" && (
-          <LoadingBlock className="flex flex-col gap-3 p-2">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-14 rounded-lg" />
-            ))}
-          </LoadingBlock>
-        )}
-        {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} backHref="/chat" />}
-        {messages && messages.length === 0 && (
-          <p className="p-6 text-center text-sm text-muted">{readOnlyBar ? tr("لم يُنشر شيء هنا بعد.", "Nothing has been posted here yet.") : tr("لا رسائل بعد. ابدأ المحادثة.", "No messages yet. Start the conversation.")}</p>
-        )}
-        {hasOlder && (
-          // Loads by itself near the top; the button is there for the keyboard and when the list is short.
-          <div className="flex justify-center pb-2">
-            <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="rounded-full border border-line bg-card px-3 py-1 text-xs text-muted hover:text-text disabled:opacity-60">
-              {loadingOlder ? tr("جارٍ تحميل الرسائل الأقدم…", "Loading older messages…") : tr("اعرض الرسائل الأقدم", "Show older messages")}
+    // Keys that work wherever the cursor is in the chat; the boxes and buttons in it are the real controls.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      className="relative flex min-h-0 flex-1 flex-col"
+      onKeyDown={(e) => {
+        if (search && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyF" && !search.open) {
+          e.preventDefault();
+          search.setOpen(true);
+        } else if (e.key === "Escape" && picked && !e.defaultPrevented) {
+          e.preventDefault();
+          setPicked(null);
+        }
+      }}
+    >
+      {search?.open ? (
+        <SearchBar chatKey={chatKey} onJump={jumpTo} onClose={() => search.setOpen(false)} />
+      ) : (
+        !!pins?.count && <PinnedBar chatKey={chatKey} count={pins.count} people={people} onJump={jumpTo} onList={() => pins.setOpen(true)} />
+      )}
+      <div className="cm-room flex min-h-0 flex-1 flex-col">
+        <div ref={dayNow} aria-hidden="true" className="cm-day-now">
+          <span className="cm-pill" />
+        </div>
+        <div
+          ref={box}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const below = el.scrollHeight - el.scrollTop - el.clientHeight;
+            atBottom.current = below < 120;
+            if (away !== below > 240) setAway(below > 240);
+            if (atBottom.current && unseen) setUnseen(0);
+            if (atBottom.current && calls.length) setCalls([]);
+            // Near the top: the next 10 older messages come in.
+            if (el.scrollTop < 160 && hasOlder && !loadingOlder) void loadOlder();
+            tellDay(el);
+          }}
+          className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain *:shrink-0"
+        >
+          {load.state.status === "loading" && (
+            <LoadingBlock className="mt-auto flex flex-col gap-2 p-4">
+              {["w-52", "w-72 self-end", "w-64", "w-44 self-end"].map((w) => (
+                <Skeleton key={w} className={cn("h-11 max-w-[75%] rounded-2xl", w)} />
+              ))}
+            </LoadingBlock>
+          )}
+          {load.state.status === "error" && <ErrorBox error={load.state.error} onRetry={load.reload} backHref="/chat" />}
+          {messages && messages.length === 0 && (
+            <p className="cm-pill m-auto max-w-72 px-4! py-2!">{readOnlyBar ? tr("لم يُنشر شيء هنا بعد.", "Nothing has been posted here yet.") : tr("لا رسائل بعد. ابدأ المحادثة.", "No messages yet. Start the conversation.")}</p>
+          )}
+          {hasOlder && (
+            // Loads by itself near the top; the button is there for the keyboard and when the list is short.
+            <div className="flex justify-center pt-3">
+              <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="cm-pill hover:underline disabled:opacity-60">
+                {loadingOlder ? tr("جارٍ تحميل الرسائل الأقدم…", "Loading older messages…") : tr("اعرض الرسائل الأقدم", "Show older messages")}
+              </button>
+            </div>
+          )}
+          {messages && messages.length > 0 && (
+            // A short chat stands on the writing box, not at the top of an empty room.
+            <ol ref={list} aria-label={tr("الرسائل", "Messages")} className="cm-list mt-auto">
+              {messages.map((m, i) => {
+                const before = messages[i - 1];
+                const after = messages[i + 1];
+                const newDay = startsDay(before, m);
+                const joins = (a: Message | undefined, b: Message | undefined) => !!a && !!b && !a.notice && !b.notice && sameRun(a, b) && !startsDay(a, b) && b.id !== firstNew;
+                return (
+                  <Fragment key={shownAs[m.id] ?? m.id}>
+                    {newDay && (
+                      <li data-day={dayName(m.created_at, lang)} className="cm-line">
+                        <time dateTime={m.created_at.slice(0, 10)} className="cm-pill">
+                          {dayName(m.created_at, lang)}
+                        </time>
+                      </li>
+                    )}
+                    {firstNew === m.id && (
+                      <li data-new-line="" className="cm-line is-new">
+                        <p>{tr("رسائل غير مقروءة", "Unread messages")}</p>
+                      </li>
+                    )}
+                    {m.notice ? (
+                      <PinNotice m={m} people={people} onJump={jumpTo} onShowPins={pins && (() => pins.setOpen(true))} />
+                    ) : (
+                      <MessageItem
+                        m={m}
+                        replied={m.reply_to ? byId.get(m.reply_to) : undefined}
+                        people={people}
+                        me={me.id}
+                        act={actionsOf(m)}
+                        post={posts}
+                        grouped={joins(before, m)}
+                        last={!joins(m, after)}
+                        names={!chatKey.startsWith("d-")}
+                        flash={flash === m.id}
+                        seen={readers && m.author_id === me.id && m.id > 0 && !m.deleted ? seenBy(readers, m.id) : undefined}
+                        checked={picked && m.id > 0 ? picked.includes(m.id) : undefined}
+                        onCheck={() => setPicked((ids) => (ids?.includes(m.id) ? ids.filter((id) => id !== m.id) : [...(ids ?? []), m.id]))}
+                        onJump={jumpTo}
+                        onShowFrom={onShowFrom}
+                      />
+                    )}
+                  </Fragment>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+        {(away || unseen > 0) && (
+          <div className="cm-jumps">
+            {calls.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  void jumpTo(calls[0]);
+                  setCalls((ids) => ids.slice(1));
+                }}
+                aria-label={tr(`رسائل تذكرك: ${calls.length}`, `${calls.length} messages mention you`)}
+                title={tr("رسالة تذكرك", "A message that mentions you")}
+              >
+                <span aria-hidden="true" className="text-lg font-semibold">
+                  @
+                </span>
+                <b aria-hidden="true">{calls.length}</b>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={scrollToBottom}
+              aria-label={unseen === 1 ? tr("رسالة جديدة", "1 new message") : unseen ? tr(`رسائل جديدة: ${unseen}`, `${unseen} new messages`) : tr("إلى آخر الرسائل", "To the last message")}
+              title={tr("إلى آخر الرسائل", "To the last message")}
+            >
+              <ArrowDown size={20} aria-hidden="true" />
+              {unseen > 0 && <b aria-hidden="true">{unseen}</b>}
             </button>
           </div>
-        )}
-        {messages && messages.length > 0 && (
-          <ol ref={list} aria-label={tr("الرسائل", "Messages")} className="flex flex-col">
-            {messages.map((m, i) => (
-              <Fragment key={shownAs[m.id] ?? m.id}>
-              {posts && startsDay(messages[i - 1], m) && (
-                // The day, like Telegram's channels: a small pill that stays at the top while its posts scroll by.
-                <li className="pointer-events-none sticky top-2 z-[2] flex justify-center py-2">
-                  <span className="rounded-full bg-card px-3 py-1 text-xs font-medium text-muted shadow-sm ring-1 ring-line">{day(localDay(m.created_at))}</span>
-                </li>
-              )}
-              {!posts && !m.notice && timeBreak(messages[i - 1], m) && (
-                // The time in the middle, after a pause in the talk, like Instagram. A pin's line says its own time.
-                <li className="flex justify-center pt-4 pb-1">
-                  <time dateTime={m.created_at} className="text-[11px] font-medium text-faint tabular-nums">
-                    {dateTime(m.created_at)}
-                  </time>
-                </li>
-              )}
-              {m.notice ? (
-              <PinNotice m={m} people={people} onJump={jumpTo} onShowPins={pins && (() => pins.setOpen(true))} />
-              ) : (
-              <MessageItem
-                post={posts}
-                grouped={!messages[i - 1]?.notice && sameRun(messages[i - 1], m) && (posts || !timeBreak(messages[i - 1], m))}
-                last={!messages[i + 1] || !!messages[i + 1].notice || !sameRun(m, messages[i + 1]) || (!posts && timeBreak(m, messages[i + 1]))}
-                names={!chatKey.startsWith("d-")}
-                m={m}
-                replied={m.reply_to ? byId.get(m.reply_to) : undefined}
-                people={people}
-                mine={m.author_id === me.id}
-                me={me.id}
-                onReply={m.id > 0 && !readOnlyBar ? setReplyTo : undefined}
-                onReact={m.id > 0 ? react : undefined}
-                onDelete={m.id > 0 ? setDeleting : undefined}
-                onEdit={ownInHour(m) && m.body && !readOnlyBar ? (x) => setEditing({ m: x, text: x.body }) : undefined}
-                onPin={pins?.can && m.id > 0 ? (x) => (x.pinned ? void setPin(x, false) : setPinning(x)) : undefined}
-                onShowFrom={onShowFrom}
-                seen={readers && m.author_id === me.id && m.id > 0 && !m.deleted ? seenBy(readers, m.id) : undefined}
-                onJump={jumpTo}
-                flash={flash === m.id}
-              />
-              )}
-              </Fragment>
-            ))}
-          </ol>
         )}
       </div>
       {problem && (
@@ -440,67 +604,21 @@ export function Thread({
           </button>
         </p>
       )}
-      {/* Delete: for me (it stays for the others), or, for the group's manager, for everyone (it shows as deleted). */}
-      <Dialog
-        open={!!deleting}
-        onClose={() => setDeleting(null)}
-        title={tr("حذف الرسالة", "Delete the message")}
-        footer={
-          deleting && (
-            <>
-              <Button variant="ghost" onClick={() => setDeleting(null)}>
-                {tr("إلغاء", "Cancel")}
-              </Button>
-              <Button variant="secondary" onClick={() => hideForMe(deleting)}>
-                {tr("احذف عندي", "Delete for me")}
-              </Button>
-              {mayDeleteAll(deleting) && !deleting.deleted && (
-                <Button onClick={() => deleteForAll(deleting)} className="bg-danger text-white hover:bg-danger/90">
-                  {tr("احذف للجميع", "Delete for everyone")}
-                </Button>
-              )}
-            </>
-          )
-        }
-      >
-        <p className="text-sm leading-relaxed text-muted">
-          {deleting && mayDeleteAll(deleting) && !deleting.deleted
-            ? tr(
-                "«احذف عندي» يخفيها من محادثتك فقط. «احذف للجميع» يحذف نصها وملفاتها عند كل الأعضاء، وتبقى مكانها عبارة «حُذفت»، ولا يمكن التراجع عن ذلك.",
-                "Delete for me hides it from your chat only. Delete for everyone removes its text and files for every member, leaving \"deleted\" in its place, and can't be undone.",
-              )
-            : tr("ستختفي الرسالة من محادثتك فقط، وتبقى عند الآخرين.", "The message goes from your chat only; the others still see it.")}
-        </p>
-      </Dialog>
-      <Dialog
-        open={!!pinning}
-        onClose={() => setPinning(null)}
-        title={tr("تثبيت الرسالة", "Pin the message")}
-        footer={
-          pinning && (
-            <>
-              <Button variant="ghost" onClick={() => setPinning(null)}>
-                {tr("إلغاء", "Cancel")}
-              </Button>
-              <Button onClick={() => setPin(pinning, true)}>{tr("ثبّتها", "Pin it")}</Button>
-            </>
-          )
-        }
-      >
-        {pinning && (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm leading-relaxed text-muted">
-              {tr("ستظهر في قائمة الرسائل المثبّتة عند الجميع في هذه المحادثة، ويظهر سطر بأنك ثبّتها.", "It shows in the pinned messages for everyone in this chat, with a line saying you pinned it.")}
-            </p>
-            <blockquote className="rounded-xl border border-line bg-card-2 p-3 text-sm">
-              <b className="font-semibold">{nameOf(pinning.author_id)}</b>
-              <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
-                {messageSummary(pinning, tr)}
-              </p>
-            </blockquote>
-          </div>
-        )}
-      </Dialog>
+      {deleting && <DeleteDialog list={deleting} forAll={deleting.every(mayDeleteAll)} onClose={() => setDeleting(null)} onHide={() => void hideForMe(deleting)} onDelete={() => void deleteForAll(deleting)} />}
+      {pinning && <PinDialog m={pinning} people={people} onClose={() => setPinning(null)} onPin={() => void setPin(pinning, true)} />}
+      {forwarding && (
+        <ForwardDialog
+          list={forwarding}
+          people={people}
+          me={me}
+          onClose={() => setForwarding(null)}
+          onDone={() => {
+            setForwarding(null);
+            setPicked(null);
+            load.reload();
+          }}
+        />
+      )}
       {pins?.open && (
         <PinsDialog
           chatKey={chatKey}
@@ -517,64 +635,49 @@ export function Thread({
           }}
         />
       )}
-      {/* Edit my own message: within the hour after sending it. */}
-      <Dialog
-        open={!!editing}
-        onClose={() => setEditing(null)}
-        title={tr("تعديل الرسالة", "Edit the message")}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setEditing(null)}>
-              {tr("إلغاء", "Cancel")}
-            </Button>
-            <Button onClick={saveEdit}>{tr("احفظ", "Save")}</Button>
-          </>
-        }
-      >
-        {editing && (
-          <Field
-            label={tr("النص", "Text")}
-            htmlFor="edit-message"
-            error={editing.error}
-            hint={tr(`يمكنك تعديلها ${editMinutesLeft(editing.m.created_at)} دقيقة أخرى. يرى الأعضاء أنها عُدّلت.`, `You can change it for ${editMinutesLeft(editing.m.created_at)} more minutes. Members see that it was edited.`)}
-          >
-            <Textarea
-              id="edit-message"
-              dir="auto"
-              rows={4}
-              maxLength={CHAT_LIMITS.body}
-              value={editing.text}
-              onChange={(e) => setEditing({ ...editing, text: e.target.value, error: undefined })}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-                  e.preventDefault();
-                  saveEdit();
-                }
-              }}
-            />
-          </Field>
-        )}
-      </Dialog>
-      {unseen > 0 && (
-        <button
-          type="button"
-          onClick={() => scrollToBottom(true)}
-          className="absolute bottom-20 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-sm font-medium text-on-accent shadow-card"
-        >
-          <ArrowDown size={15} aria-hidden="true" />
-          {unseen === 1 ? tr("رسالة جديدة", "1 new message") : tr(`رسائل جديدة: ${unseen}`, `${unseen} new messages`)}
-        </button>
+      {picked && (
+        <SelectBar
+          count={chosen.length}
+          onCancel={() => setPicked(null)}
+          onCopy={copyChosen}
+          onForward={can?.includes("forward") && chosen.length <= CHAT_LIMITS.forward && chosen.every((m) => !m.deleted) ? () => setForwarding(chosen) : undefined}
+          onDelete={() => setDeleting(chosen)}
+        />
       )}
-      {readOnlyBar ?? (readOnly ? (
-        <p className="border-t border-line bg-card-2 px-4 py-3 text-sm text-muted">
-          {tr("لا يُراسَل المدير التنفيذي مباشرةً. ", "You don't message the CEO directly. ")}
-          <Link href="/requests" className="font-medium text-accent-ink underline">
-            {tr("أرسل طلباً بدلاً من ذلك", "Send a request instead")}
-          </Link>
-        </p>
-      ) : (
-        <Composer chatKey={chatKey} members={members} me={me} outbox={outbox} replyTo={replyTo} replyName={replyTo && nameOf(replyTo.author_id)} onCancelReply={() => setReplyTo(undefined)} placeholder={placeholder} keepDraft={keepDraft} />
-      ))}
+      {/* Behind the bar of the chosen messages the box stays as it was, with what is written in it. */}
+      <div className={cn("contents", picked && "[&>*]:hidden")}>
+        {readOnlyBar ??
+          (readOnly ? (
+            <p className="border-t border-line bg-card-2 px-4 py-3 text-sm text-muted">
+              {tr("لا يُراسَل المدير التنفيذي مباشرةً. ", "You don't message the CEO directly. ")}
+              <Link href="/requests" className="font-medium text-accent-ink underline">
+                {tr("أرسل طلباً بدلاً من ذلك", "Send a request instead")}
+              </Link>
+            </p>
+          ) : (
+            <Composer
+              chatKey={chatKey}
+              members={members}
+              me={me}
+              outbox={outbox}
+              replyTo={replyTo}
+              replyName={replyTo && nameOf(replyTo.author_id)}
+              onCancelReply={() => setReplyTo(undefined)}
+              editing={editing ?? undefined}
+              onEdit={async (body) => {
+                put(await chatApi.editMessage(editing!.id, body));
+                setEditing(null);
+              }}
+              onCancelEdit={() => setEditing(null)}
+              onEditLast={() => {
+                const mine = answerable.findLast((m) => m.author_id === me.id);
+                if (mine && mayEdit(mine)) startEdit(mine);
+              }}
+              onStepReply={stepReply}
+              placeholder={placeholder}
+            />
+          ))}
+      </div>
     </div>
   );
 }

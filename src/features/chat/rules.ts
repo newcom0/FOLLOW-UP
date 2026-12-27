@@ -2,15 +2,16 @@
 // Pure functions, tested in Node.
 import type { Role, User } from "@/shared/api/types";
 import { isCeo, isViewer } from "@/shared/lib/access";
-import { matches } from "@/shared/lib/utils";
-import type { ChatKey, ChatKind, Conversation, MuteFor, PresetRoleColor, RoleColor, Server, ServerAuditAction, ServerPermission } from "./types";
+import { daysBetween, matches } from "@/shared/lib/utils";
+import type { ChatKey, ChatKind, Conversation, Message, MuteFor, PresetRoleColor, RoleColor, Server, ServerAuditAction, ServerPermission } from "./types";
 
 /**
  * `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker.
  * `asFile`: a text longer than this is sent as a file, message.txt, like Discord (Ali, 7 December 2026).
- * `pins`: the most pinned messages in one chat (Discord's number).
+ * `pins`: the most pinned messages in one chat (Discord's number). `forward`: the most messages passed on at once
+ * (Telegram's number).
  */
-export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2, asFile: 1000, pins: 50 };
+export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2, asFile: 1000, pins: 50, forward: 100 };
 
 /** A text too long for a message (over `asFile` letters), as the file it is sent as. */
 export const longTextFile = (text: string) => new File([text], "message.txt", { type: "text/plain" });
@@ -173,13 +174,33 @@ export function startsDay(before: { created_at: string } | undefined, m: { creat
   return !before || localDay(before.created_at) !== localDay(m.created_at);
 }
 
-/** A pause in the talk this long or more shows the time in the middle of the chat, like Instagram. */
-export const BREAK_MS = 60 * 60 * 1000;
+/** Whole days between the day this was sent and today: 0 today, 1 yesterday. */
+export const daysAgo = (iso: string, now = new Date()) => daysBetween(localDay(iso), localDay(now.toISOString()));
 
-/** The time goes above this message: the first one, after an hour's pause, or on a new day. */
-export function timeBreak(before: { created_at: string } | undefined, m: { created_at: string }) {
-  if (!before) return true;
-  return new Date(m.created_at).getTime() - new Date(before.created_at).getTime() >= BREAK_MS || startsDay(before, m);
+/**
+ * The first of the new messages when a chat is opened, like Telegram: a line above it says so. `unread` counts the
+ * others' messages; when more of them wait than are loaded, the first isn't here, and the chat opens at its end.
+ */
+export function firstUnread(messages: Pick<Message, "id" | "author_id" | "notice">[], unread: number, me: number): number | undefined {
+  if (unread <= 0) return undefined;
+  const theirs = messages.filter((m) => !m.notice && m.author_id !== me && m.id > 0);
+  return theirs.at(-unread)?.id;
+}
+
+/** The chats this person put on top come first, in the order they were put there; the rest keep their order. */
+export function onTop<T extends { key: string }>(list: T[], top: readonly string[]): T[] {
+  if (!top.length) return list;
+  const first = top.flatMap((k) => list.find((c) => c.key === k) ?? []);
+  return [...first, ...list.filter((c) => !top.includes(c.key))];
+}
+
+/** Whether this person may pass a message on to this chat: one they may write in. */
+export function canForwardTo(me: Pick<User, "id" | "role">, c: Conversation, people: Map<number, User>) {
+  if (c.kind === "broadcast") return canPostInBroadcast(me, c);
+  if (c.kind !== "direct") return true;
+  const other = people.get(c.member_ids.find((id) => id !== me.id) ?? me.id);
+  // Nobody writes to the CEO before the CEO does, so any message in it means they did.
+  return !!other && !other.deleted_at && canWriteInDirect(me, other, !!c.last_message);
 }
 
 // ───────────── Servers (docs/backend.md section 11b) ─────────────

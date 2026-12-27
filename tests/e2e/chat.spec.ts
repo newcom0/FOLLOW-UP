@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs, menuLink, toThePage } from "./helpers";
+import { menuLink, messageMenu, reactTo, signInAs, toThePage } from "./helpers";
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -15,7 +15,7 @@ test("Ahmed answers a message and mentions Sara; Sara is notified and the link o
   await expect(page).toHaveURL(/\/chat\/p-1$/);
 
   const messages = page.getByRole("list", { name: "الرسائل" });
-  await messages.getByRole("button", { name: "ردّ على رسالة علي حسين" }).click();
+  await (await messageMenu(messages.getByRole("listitem").filter({ hasText: "نقطة الاتصال جاهزة على بيئة التجربة" }))).getByRole("menuitem", { name: "ردّ", exact: true }).click();
   await expect(page.getByText(/ردّ على علي حسين/)).toBeVisible();
 
   const box = page.getByLabel("اكتب رسالة");
@@ -199,7 +199,7 @@ test("a long chat opens with the newest messages; scrolling up loads the older o
   await addMessages(page, "p-1", 45);
   const list = page.getByRole("list", { name: "الرسائل" });
   await expect(list.getByText("رسالة قديمة 45", { exact: true })).toBeVisible();
-  // Only the newest 30 at first (the messages' own rows: a time between them after a pause has its row too).
+  // Only the newest 30 at first (the messages' own rows: the days between them have rows too).
   const messageRows = list.locator(':scope > li[id^="msg-"]');
   await expect(messageRows).toHaveCount(30);
   await expect(list.getByText("رسالة قديمة 10", { exact: true })).toHaveCount(0);
@@ -250,7 +250,7 @@ test("a sent message shows at once, before the server answers, and stays when th
   // After the answer and the next refresh: still there, once.
   await page.waitForTimeout(4500);
   await expect(sent).toHaveCount(1);
-  await expect(sent.getByRole("button", { name: /ردّ على رسالة أحمد كريم/ })).toBeVisible();
+  await expect((await messageMenu(sent)).getByRole("menuitem", { name: "ردّ", exact: true })).toBeVisible();
 });
 
 test("a message that couldn't be sent goes away, and its text comes back in the box with the reason", async ({ page }) => {
@@ -422,14 +422,13 @@ test("reactions: six quick emoji or any other, one per person, pressing yours ta
   await page.goto("/chat/p-1");
   const messages = page.getByRole("list", { name: "الرسائل" });
   const msg = messages.getByRole("listitem").filter({ hasText: "صباح الخير. الأولوية هذا الأسبوع" });
-  await msg.getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
-  await msg.getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();
+  await reactTo(msg, "👍");
   const mine = msg.getByRole("list", { name: "التفاعلات" }).getByRole("button", { name: /^👍 (1|١): أنت$/ });
   await expect(mine).toHaveAttribute("aria-pressed", "true");
 
   // Another emoji replaces it (one per person), from the full list.
-  await msg.getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
-  await msg.getByRole("button", { name: "رمز آخر" }).click();
+  await messageMenu(msg);
+  await page.getByRole("button", { name: "رمز آخر" }).click();
   const all = page.getByRole("dialog", { name: "تفاعل برمز" });
   await all.getByRole("tab", { name: "قلوب ورموز" }).click();
   await all.getByRole("button", { name: "🔥", exact: true }).click();
@@ -450,7 +449,7 @@ test("delete: anyone for themself only; the group's manager (and the CEO) also f
   const messages = page.getByRole("list", { name: "الرسائل" });
   const text = "تمام. سأراجع نقاط الاتصال مع علي قبل الظهر.";
   // The first one: the reply under it quotes the same text.
-  await messages.getByRole("listitem").filter({ hasText: text }).first().getByRole("button", { name: "خيارات الرسالة" }).click();
+  await messageMenu(messages.getByRole("listitem").filter({ hasText: text }).first());
   await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
   const ask = page.getByRole("dialog", { name: "حذف الرسالة" });
   await expect(ask.getByRole("button", { name: "احذف للجميع" })).toHaveCount(0);
@@ -465,7 +464,7 @@ test("delete: anyone for themself only; the group's manager (and the CEO) also f
   await signInAs(page, /هدى ناصر/);
   await page.goto("/chat/g-1");
   const groupText = "أنهى الفريق نقاط الاتصال، وبقيت التجربة على الهاتف.";
-  await page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: groupText }).getByRole("button", { name: "خيارات الرسالة" }).click();
+  await messageMenu(page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: groupText }));
   await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
   await page.getByRole("dialog", { name: "حذف الرسالة" }).getByRole("button", { name: "احذف للجميع" }).click();
   await expect(page.getByRole("list", { name: "الرسائل" }).getByText(groupText)).toHaveCount(0);
@@ -476,7 +475,7 @@ test("delete: anyone for themself only; the group's manager (and the CEO) also f
   await signInAs(page, /أحمد كريم/);
   await page.goto("/chat/g-1");
   await expect(page.getByRole("list", { name: "الرسائل" }).getByText("حُذفت هذه الرسالة")).toBeVisible();
-  await page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "جيد. أريد ملخصاً" }).getByRole("button", { name: "خيارات الرسالة" }).click();
+  await messageMenu(page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "جيد. أريد ملخصاً" }));
   await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
   await expect(page.getByRole("dialog", { name: "حذف الرسالة" }).getByRole("button", { name: "احذف للجميع" })).toHaveCount(0);
 });
@@ -551,10 +550,7 @@ test("mute a chat for a while or always: the bell in its header says so, the lis
 
 test("who reacted: the mouse resting on an emoji, or a long press on a phone, shows each person's picture and name", async ({ page, isMobile }) => {
   const msgOf = () => page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "صباح الخير. الأولوية هذا الأسبوع" });
-  const reactWith = async () => {
-    await msgOf().getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
-    await msgOf().getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();
-  };
+  const reactWith = () => reactTo(msgOf(), "👍");
   await signInAs(page, /سارة علي/);
   await page.goto("/chat/p-1");
   await reactWith();

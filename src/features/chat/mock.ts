@@ -43,6 +43,30 @@ function visible(key: ChatKey, userId: number) {
 /** The messages of a chat that count: not the lines the server adds ("Ahmed pinned a message"). */
 const written = (list: Omit<Message, "files">[]) => list.filter((m) => !m.notice);
 
+/** This person may write in this chat: a member of it, who may post there, and not to the CEO before the CEO wrote. */
+function mayWrite(user: User, key: ChatKey) {
+  requireFeature(user, "chat");
+  const members = membersFor(user, key);
+  // A broadcast channel: only its owner and admins post (with replies, files and voice notes); the others react.
+  requirePoster(user, key);
+  // An employee answers the CEO in a private chat only once the CEO has written there (they send requests instead).
+  if (key.startsWith("d-")) {
+    const other = getDb().users.find((u) => u.id !== user.id && members.includes(u.id));
+    const otherHasWritten = !!other && getDb().messages.some((m) => m.chat === key && m.author_id === other.id);
+    if (other && !canWriteInDirect(user, other, otherHasWritten)) {
+      return fail(403, "FORBIDDEN", "لا تُبدأ محادثة مع المدير التنفيذي: أرسل طلباً من صفحة «طلباتي»، أو انتظر حتى يكتب إليك.", "You can't start a chat with the CEO: send a request from My requests, or wait until the CEO writes to you.");
+    }
+  }
+  return members;
+}
+
+/** This person has read everything in the chat up to this message. */
+function readUpTo(key: ChatKey, userId: number, lastId: number) {
+  const db = getDb();
+  db.chat_reads = db.chat_reads.filter((r) => !(r.chat === key && r.user_id === userId));
+  db.chat_reads.push({ chat: key, user_id: userId, last_id: lastId });
+}
+
 /** A chat's pinned messages this person sees, the last pinned first (section 11g). */
 const pinnedIn = (key: ChatKey, userId: number) =>
   visible(key, userId)
@@ -118,6 +142,7 @@ function conversation(key: ChatKey, userId: number): Conversation {
     last_message: last && withFiles(last),
     unread: written(messages).filter((m) => m.id > lastRead && m.author_id !== userId).length,
     pins: messages.filter((m) => m.pinned).length,
+    can: ["forward", "search"],
   };
 }
 
@@ -218,6 +243,7 @@ function channelView(c: ReturnType<typeof getDb>["channels"][number], userId: nu
     key,
     unread: written(visible(key, userId)).filter((m) => m.id > lastRead && m.author_id !== userId).length,
     pins: pinnedIn(key, userId).length,
+    can: ["forward", "search"],
   };
 }
 
@@ -332,18 +358,7 @@ export const chatMock: ChatApi = {
       throw new ApiError(NETWORK_ERROR, "", undefined, "NETWORK");
     }
     const user = currentUser();
-    requireFeature(user, "chat");
-    const members = membersFor(user, key);
-    // A broadcast channel: only its owner and admins post (with replies, files and voice notes); the others react.
-    requirePoster(user, key);
-    // An employee answers the CEO in a private chat only once the CEO has written there (they send requests instead).
-    if (key.startsWith("d-")) {
-      const other = getDb().users.find((u) => u.id !== user.id && members.includes(u.id));
-      const otherHasWritten = !!other && getDb().messages.some((m) => m.chat === key && m.author_id === other.id);
-      if (other && !canWriteInDirect(user, other, otherHasWritten)) {
-        return fail(403, "FORBIDDEN", "لا تُبدأ محادثة مع المدير التنفيذي: أرسل طلباً من صفحة «طلباتي»، أو انتظر حتى يكتب إليك.", "You can't start a chat with the CEO: send a request from My requests, or wait until the CEO writes to you.");
-      }
-    }
+    const members = mayWrite(user, key);
     const body = input.body.trim();
     if (body.length > L.body) invalid("body", "الرسالة أطول من المسموح.", "The message is too long.");
     // An empty text is allowed only for a message that will carry a file (the page sends the file right after).
@@ -356,8 +371,7 @@ export const chatMock: ChatApi = {
     const message = { id: ++db.seq.message, chat: key, author_id: user.id, body, reply_to: input.reply_to, mentions, created_at: nowIso() };
     db.messages.push(message);
     // The writer has read their own message.
-    db.chat_reads = db.chat_reads.filter((r) => !(r.chat === key && r.user_id === user.id));
-    db.chat_reads.push({ chat: key, user_id: user.id, last_id: message.id });
+    readUpTo(key, user.id, message.id);
     // The brief: a person called by name gets a direct notification.
     notify(mentions, "chat_mention", { actor_id: user.id, chat_key: key, data: { note: body.slice(0, 120) } });
     commit({ chat: true });
@@ -487,6 +501,7 @@ export const chatMock: ChatApi = {
     const m = messageFor(user, messageId);
     if (m.author_id !== user.id || m.deleted) return fail(403, "FORBIDDEN", "يعدّل الرسالة كاتبها فقط.", "Only its writer edits a message.");
     requirePoster(user, m.chat);
+    if (m.forwarded) return fail(403, "FORBIDDEN", "الرسالة المحوّلة لا تُعدَّل.", "A forwarded message can't be edited.");
     if (!withinEditWindow(m.created_at)) return fail(403, "FORBIDDEN", `مضت أكثر من ${EDIT_WINDOW_MINUTES} دقيقة على إرسالها: لم يعد يمكن تعديلها.`, `More than ${EDIT_WINDOW_MINUTES} minutes have passed: it can't be edited any more.`);
     const text = body.trim();
     if (!text) return invalid("body", "اكتب نص الرسالة.", "Write the message.");
@@ -510,6 +525,42 @@ export const chatMock: ChatApi = {
       .filter((id) => kind === "direct" || !db.users.find((u) => u.id === id)?.deleted_at)
       .map((id) => ({ user_id: id, last_id: db.chat_reads.find((x) => x.chat === key && x.user_id === id)?.last_id ?? 0 }));
     return wait(reads);
+  },
+
+  async search(key, q) {
+    const user = currentUser();
+    membersFor(user, key);
+    if (!q.trim()) return wait([]);
+    const found = written(visible(key, user.id))
+      .filter((m) => !m.deleted)
+      .map(withFiles)
+      .filter((m) => matches(q, m.body, ...m.files.filter((f) => !f.voice).map((f) => f.name)));
+    return wait(found.reverse().slice(0, 100));
+  },
+
+  async forward(messageIds, to) {
+    const user = currentUser();
+    mayWrite(user, to);
+    const ids = [...new Set(messageIds)].sort((a, b) => a - b);
+    if (!ids.length || ids.length > L.forward) return invalid("message_ids", `اختر من رسالة واحدة إلى ${L.forward}.`, `Choose from 1 to ${L.forward} messages.`);
+    const db = getDb();
+    // Every one is checked before any is copied: all of them go, or none.
+    const list = ids.map((id) => {
+      const m = messageFor(user, id);
+      if (m.deleted || m.notice) return invalid("message_ids", "لا تُحوَّل هذه الرسالة.", "This message can't be forwarded.");
+      return m;
+    });
+    const made = list.map((m) => {
+      const copy = { id: ++db.seq.message, chat: to, author_id: user.id, body: m.body, mentions: [], created_at: nowIso(), forwarded: { author_id: m.forwarded?.author_id ?? m.author_id } };
+      db.messages.push(copy);
+      for (const f of db.attachments.filter((a) => a.owner_type === "message" && a.owner_id === m.id)) {
+        db.attachments.push({ ...f, id: ++db.seq.attachment, owner_id: copy.id, uploaded_by: user.id, at: nowIso() });
+      }
+      return copy;
+    });
+    readUpTo(to, user.id, made.at(-1)!.id);
+    commit({ chat: true });
+    return wait(made.map(withFiles));
   },
 
   async pins(key) {

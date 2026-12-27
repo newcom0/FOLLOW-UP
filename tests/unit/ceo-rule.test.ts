@@ -65,6 +65,7 @@ const CHECKS: Record<string, () => boolean> = {
   canStartDirect: () => chat.canStartDirect(ceo, someone),
   canWriteInDirect: () => chat.canWriteInDirect(ceo, someone, false),
   canManageGroupChat: () => chat.canManageGroupChat(ceo, { created_by: 7 }),
+  canForwardTo: () => chat.canForwardTo(ceo, { key: "d-9", kind: "direct", title: "", member_ids: [ceo.id, someone.id], unread: 0 }, new Map([[someone.id, someone]])),
   canCreateServer: () => chat.canCreateServer(ceo),
   canManageServer: () => chat.canManageServer(ceo, { owner_id: 7 }),
   canAppointAdmins: () => chat.canAppointAdmins(ceo, { owner_id: 7 }),

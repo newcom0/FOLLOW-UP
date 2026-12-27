@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { messageMenu, signInAs } from "./helpers";
 
 // A server's own emoji, like Discord's (docs/backend.md section 11d).
 test.skip(({ isMobile }) => isMobile, "checked on a computer; the phone shares the same parts");
@@ -46,8 +46,8 @@ test("Sara reacts with the server's coffee emoji from the emoji panel", async ({
   await signInAs(page, /سارة علي/);
   await page.goto("/chat/c-1");
   const msg = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "أهلاً بالجميع في خادم المنصة" });
-  await msg.getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
-  await msg.getByRole("button", { name: "رمز آخر" }).click();
+  await messageMenu(msg);
+  await page.getByRole("button", { name: "رمز آخر" }).click();
   const all = page.getByRole("dialog", { name: "تفاعل برمز" });
   await all.getByRole("tab", { name: "استوديو منصة الحجز" }).click();
   await all.getByRole("button", { name: ":قهوة:" }).click();

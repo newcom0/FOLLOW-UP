@@ -64,6 +64,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **New, 23 December 2026:** pinned messages in the chat, like Discord (TSK-1241) | `GET /chats/:key/pins`, `PUT`/`DELETE /messages/:id/pin`, `Message.pinned`, `Message.notice`, and `pins` on `Conversation` and `Channel` (the site shows nothing about pins until `pins` is there) | 11g |
+| **New, 27 December 2026:** forwarding messages and searching in one chat, like Telegram (TSK-1463) | `POST /chats/:key/forward`, `GET /chats/:key/search`, `Message.forwarded`, and `can` on `Conversation` and `Channel` (the site shows neither button until `can` names it) | 11h |
 | **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
 | **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
 | **24 December 2026:** PDF files open inside the site, with a Download button | nothing new: the CORS header that pictures already have, on every file address | 8 |
@@ -188,6 +189,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 11 | `PATCH` | `/messages/:id` | its writer, within 60 minutes | Edit my message (`edited_at`) |
 | 11g | `GET` | `/chats/:key/pins` | its members | The pinned messages, the last pinned first |
 | 11g | `PUT`, `DELETE` | `/messages/:id/pin` | its members; a channel's admins; a broadcast's owner and admins | Pin a message, unpin it |
+| 11h | `POST` | `/chats/:key/forward` | whoever may write in that chat | Pass messages on to it |
+| 11h | `GET` | `/chats/:key/search?q=` | its members | Messages of one chat that have these words |
 | 11f | `POST` | `/broadcasts` | signed in (not admin) | Make a broadcast channel |
 | 11f | `GET` | `/broadcasts/discover` | signed in (not admin) | Channels I'm not in, most members first |
 | 11f | `POST` | `/broadcasts/:id/join` | signed in (not admin) | Join (all old posts count as read) |
@@ -1477,6 +1480,40 @@ the demo backend (`pins`, `pin`, `unpin` in `src/features/chat/mock.ts`) is the 
 Stored: three nullable columns on `messages` are enough: `pinned_at`, `pinned_by` and `notice_message_id` (the last one
 makes the row a line: `notice_message_id IS NULL` in the `unread` and `last_message` queries), with an index on
 `(chat_key, pinned_at)`.
+
+## 11h. Forwarding messages and searching in one chat (like Telegram, 27 December 2026, TSK-1463)
+
+Two calls the chat's new window uses, in **every** kind of chat (`p-`, `t-`, `d-`, `g-`, `c-`, `b-`). Shapes:
+`src/features/chat/types.ts`; the rules `canForwardTo` and `CHAT_LIMITS.forward`: `src/features/chat/rules.ts`; the demo
+backend (`forward`, `search` in `src/features/chat/mock.ts`) is the reference.
+
+| Call | Body | Answer | Who |
+|---|---|---|---|
+| `POST /chats/:key/forward` | `{ "message_ids": [41, 42] }` | the new `Message[]` in the chat `:key`, oldest first | whoever may write in `:key` **and** may read each message |
+| `GET /chats/:key/search?q=…` | | `Message[]`, **newest first**, at most 100, with `files` like `GET /chats/:key/messages` | the chat's members (404 otherwise) |
+
+**New fields:**
+- `Conversation.can?: ("forward" | "search")[]` (`GET /chats`) and `Channel.can` (`GET /servers`): what the server has of
+  this section. The site shows each button **only when its word is there**, so nothing breaks before the server has the
+  calls, and they can come one at a time.
+- `Message.forwarded?: { "author_id": 4 }`: who wrote the message first; left out when it wasn't forwarded. On every call
+  that sends messages.
+
+**Rules:**
+- Forwarding makes a **new message by the person who forwards** (`author_id` = them, a new `id` and `created_at`), with
+  the same `body` and its own copies of the `files` (so deleting the first one leaves the copy whole). Not copied:
+  `reply_to`, `mentions` (nobody is called again), `reactions`, `pinned`, `edited_at`.
+- A forwarded message that is forwarded again keeps the **first** writer in `forwarded`.
+- All or nothing: every message is checked first. At most **100** at a time, none deleted, none that is only a line about
+  a pin (422 on `message_ids`); one the person can't read → 404; no right to write in `:key` → 403 (the same rules as
+  `POST /chats/:key/messages`: a broadcast channel's admins, a private chat with the `ceo` once the `ceo` wrote there).
+- A forwarded message can't be edited, only deleted.
+- It counts in `unread`, is `last_message`, sends the push and `chat_message {chat}` (section 25) like any new message.
+- Searching looks in `body` and in the files' names, without minding capitals or the Arabic letter forms ("احمد" finds
+  "أحمد"), like the site's other searches. Left out: deleted messages, lines about pins, and what the person hid for
+  themself. An empty `q` answers `[]`.
+
+Stored: one nullable column, `messages.forwarded_from` (the first writer's id).
 
 ## 12. Dashboard and reports
 

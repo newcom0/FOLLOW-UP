@@ -47,13 +47,13 @@ export function GifPicker({ onPick, onDevice, busy }: { onPick: (gif: GifItem) =
 
   return (
     <div ref={button} className="shrink-0">
-      <IconButton label={tr("أضف صورة GIF متحركة", "Add an animated GIF")} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className={cn("size-10 bg-transparent", open && "bg-chip text-accent")}>
+      <IconButton label={tr("أضف صورة GIF متحركة", "Add an animated GIF")} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className={cn("size-11 bg-transparent", open && "text-accent")}>
         <span aria-hidden="true" className="rounded-[5px] border-[1.5px] border-current px-1 text-[10px] leading-[14px] font-bold tracking-wide">
           GIF
         </span>
       </IconButton>
       {open && (
-        <div ref={panel} id={id} role="dialog" aria-label={tr("صور GIF", "GIFs")} className="absolute start-0 bottom-full z-20 mb-2 flex w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-pop shadow-xl">
+        <div ref={panel} id={id} role="dialog" aria-label={tr("صور GIF", "GIFs")} className="absolute end-0 bottom-full z-20 mb-2 flex w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-pop shadow-xl">
           <GifResults
             busy={busy}
             onPick={(g) => {

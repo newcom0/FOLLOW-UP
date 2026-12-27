@@ -1,589 +1,385 @@
-import { Ban, Copy, Eye, FileText, MoreHorizontal, Pin, PinOff, Plus, Reply, SmilePlus, PencilLine, Trash2 } from "lucide-react";
-import { stableUrl } from "@/shared/lib/stable-url";
-import { copyImage } from "@/shared/lib/clipboard";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { FileLink, ImageViewer, isImage } from "@/features/attachments";
-import { CodeLink } from "@/features/search";
-import { splitCodes } from "@/shared/lib/codes";
+import { Ban, Check, Eye, Forward, MoreHorizontal, Pin, Reply, SmilePlus } from "lucide-react";
+import { useState } from "react";
+import { ImageViewer } from "@/features/attachments";
 import type { User } from "@/shared/api/types";
+import { readableName } from "@/shared/lib/file-name";
 import { useFmt } from "@/shared/lib/i18n";
+import { stableUrl } from "@/shared/lib/stable-url";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, Emoji, PersonName, Mention, SpecialBadge } from "@/shared/ui";
-import { PersonCardButton } from "./person-card";
-import { isTextFile, onlyEmojiWith, QUICK_REACTIONS, splitLinks, splitMentions } from "../rules";
-import { RichEmojiText, useServerEmoji } from "./custom-emoji";
-import { TextFilePreview } from "./text-file-preview";
+import { Avatar, Dialog, PersonName, SpecialBadge } from "@/shared/ui";
+import { onlyEmojiWith } from "../rules";
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
+import { clockOf } from "../when";
+import { spotAt, spotUnder } from "./chat-menu";
+import { useServerEmoji } from "./custom-emoji";
 import { EmojiPanel } from "./emoji-picker";
-import { popupPlace } from "./popup-place";
+import { filesOf, MessageFiles, MessagePictures } from "./message-files";
+import { type MessageActions, MessageMenu, type Pressed } from "./message-menu";
+import { MessageText } from "./message-text";
+import { PersonCardButton } from "./person-card";
 import { ReactionChip } from "./reaction-chip";
-import { SeenMark } from "./seen-mark";
+import { type Seen, SeenDialog, Ticks } from "./seen-mark";
+import { TextFilePreview } from "./text-file-preview";
+import { usePull } from "./use-pull";
 import { VoiceNote } from "./voice-note";
-import { readableName } from "@/shared/lib/file-name";
 
 const NO_NAMES = new Set<string>();
+/** Pressing one of these does its own thing, not the message's. */
+const OWN_PRESS = "a, button, input, audio, [role=slider], dialog, .cm-out";
 
-/** Closes a small menu on a press outside it or on Escape (the focus goes back to the button that opened it). */
-function useDismiss(open: boolean, close: () => void, box: React.RefObject<HTMLElement | null>) {
-  const done = useRef(close);
-  useEffect(() => {
-    done.current = close;
-  });
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) done.current();
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      done.current();
-      box.current?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open, box]);
-}
-
-const actionBtn = "flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted hover:bg-chip hover:text-text focus-visible:opacity-100 pointer-coarse:h-10 pointer-coarse:min-w-10 pointer-coarse:justify-center";
-const menuItem = "flex items-center gap-2 rounded-lg px-2.5 py-2 pointer-coarse:py-2.5 text-start text-sm";
-/** The small picture is easy to hit with a finger too. */
-const pictureBtn = "relative shrink-0 rounded-full transition-transform hover:scale-105 pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5";
+/** A press by a finger (a click says so itself in most browsers). */
+const byFinger = (e: React.MouseEvent) => {
+  const kind = (e.nativeEvent as PointerEvent).pointerType;
+  return kind ? kind === "touch" : matchMedia("(pointer: coarse)").matches;
+};
 
 /**
- * One message, as a row like Discord's: the picture and the name on the first message of a run, then only the text
- * (the time shows beside it when the mouse is on it). The parts: who wrote it and when, the message it answers (a click jumps to it), the text with @mentions in colour,
- * its voice recording (a player), its images and files, and the emoji people reacted with. Beside it: react (six quick
- * emoji, or any), "رد" to answer it, and more (copy the text, delete). The author's picture shows what they shared.
+ * One message, a bubble like Telegram's (27 December 2026): mine on the right in the look's own colour, the others' on
+ * the left, in Arabic and English alike. One bubble holds everything: the writer's name (a group), the message it
+ * answers (a press goes to it), the pictures from edge to edge, the text, and the time with its ticks at the end of the
+ * last line. The bubbles of a run join, and the last one has a tail.
+ *
+ * Its menu opens with the right button, the ⋯ button, or a tap on a phone. Double-clicking beside the text answers it,
+ * and so does pulling it to the left with a finger. A broadcast channel's `post` is the same, on a wide card.
  */
 export function MessageItem({
   m,
   replied,
   people,
-  mine,
   me,
-  onReply,
-  onJump,
-  flash,
-  onReact,
-  onDelete,
-  onEdit,
-  onPin,
-  onShowFrom,
-  seen,
+  act,
   grouped,
   last = true,
   names = false,
   post = false,
+  flash,
+  seen,
+  checked,
+  onCheck,
+  onJump,
+  onShowFrom,
 }: {
   m: Message;
-  /**
-   * A broadcast channel's post, like Telegram's channels (Yasser, 15 December 2026): a card in a calm column, the
-   * picture on top, the writer's name, the views and the time at its foot. No picture or name row beside it.
-   */
-  post?: boolean;
-  /** The same person's message just before, a short while ago: no name again, and the bubbles join (a run). */
-  grouped?: boolean;
-  /** The last message of its run: someone else's carries their small picture, like Instagram. */
-  last?: boolean;
-  /** A group chat: the others' runs start with their name (a chat of two doesn't need it). */
-  names?: boolean;
+  /** The message this one answers, when it is loaded. */
   replied?: Message;
   people: Map<number, User>;
-  mine: boolean;
-  /** The person reading, for the "not listened yet" mark of voice messages from others. */
+  /** The person reading. */
   me: number;
-  /** Show another message of this chat (a reply's original), loading older ones when needed. */
-  onJump?: (id: number) => void;
+  act: MessageActions;
+  /** The same person wrote the message just before, a short while ago: no name again, and the bubbles join (a run). */
+  grouped?: boolean;
+  /** The last message of its run: it has the tail, and the writer's picture beside it. */
+  last?: boolean;
+  /** Several people write here: the others' runs start with their name, and show their picture. */
+  names?: boolean;
+  /** A broadcast channel's post, like Telegram's channels (Yasser, 15 December 2026): a card in a calm column. */
+  post?: boolean;
   /** Lit for a moment after a jump to it. */
   flash?: boolean;
-  /** Missing while the message is still on its way: it can be answered once the server has it. */
-  onReply?: (m: Message) => void;
-  /** React with an emoji, or null to take one's reaction away (missing while the message is on its way). */
-  onReact?: (m: Message, emoji: string | null) => void;
-  /** Ask how to delete it: for me, or for everyone (missing while the message is on its way). */
-  onDelete?: (m: Message) => void;
-  /** Change its text: only on my own message, within the hour after sending it. */
-  onEdit?: (m: Message) => void;
-  /** Pin it, or unpin a pinned one (missing for whoever may not pin here). */
-  onPin?: (m: Message) => void;
+  /** A special member's own message: who of the chat has seen it, and who hasn't yet. */
+  seen?: Seen;
+  /** While messages are being chosen: whether this one is. Pressing anywhere on the row changes it. */
+  checked?: boolean;
+  onCheck?: () => void;
+  /** Show another message of this chat (a reply's original), loading older ones when needed. */
+  onJump?: (id: number) => void;
   /** Show the pictures, files and links this person sent in the chat. */
   onShowFrom?: (authorId: number) => void;
-  /** A special member's own message: who of the chat has seen it, and who hasn't yet. */
-  seen?: { seen: number[]; waiting: number[] };
 }) {
-  const { tr, lang, dateTime } = useFmt();
-  // The page's direction, given back to a chat message's parts (the row itself is laid out left to right).
+  const { tr, lang, dateTime, num } = useFmt();
+  // The page's direction, given back to the bubble (the row itself is laid out left to right).
   const pageDir = lang === "ar" ? "rtl" : "ltr";
-  const clock = (iso: string) => new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-  const [reacting, setReacting] = useState(false);
+  const mine = m.author_id === me;
+  const choosing = checked !== undefined;
+  const [menu, setMenu] = useState<Pressed | null>(null);
   const [allEmoji, setAllEmoji] = useState(false);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const [whoSaw, setWhoSaw] = useState(false);
+  const pull = usePull(act.reply && !choosing && !m.deleted ? () => act.reply!(m) : undefined);
   // In a server's channel: its own emoji (":lgtm:") are drawn too.
   const shelf = useServerEmoji();
   const big = !!m.body && onlyEmojiWith(m.body, shelf?.byName ?? NO_NAMES);
-  const [menu, setMenu] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const actions = useRef<HTMLDivElement>(null);
-  // The bar and the menu open above the message, or where the list has room for all of it (popup-place.ts).
-  const [spot, setSpot] = useState({ below: false, lift: 0 });
-  // Measured from its real height as it opens (before it is painted): the menu has more rows for some people than others.
-  // From the top of what it is placed on: the whole row of a chat message, or a post's own bar.
-  const place = (popup: HTMLDivElement | null) => {
-    const on = popup?.offsetParent;
-    const list = on?.closest(".overflow-y-auto");
-    if (!popup || !on || !list) return;
-    const at = popupPlace(on.getBoundingClientRect(), list.getBoundingClientRect(), popup.offsetHeight);
-    setSpot((was) => (was.below === at.below && was.lift === at.lift ? was : at));
-  };
-  const popupSide = spot.below ? "top-full mt-1" : "bottom-full mb-1";
-  const popupLift = spot.lift ? { transform: `translateY(${-spot.lift}px)` } : undefined;
-  useDismiss(reacting || menu, () => {
-    setReacting(false);
-    setMenu(false);
-  }, actions);
-  const react = (emoji: string | null) => {
-    setReacting(false);
-    setAllEmoji(false);
-    onReact?.(m, emoji);
-  };
-  const myReaction = m.reactions?.find((x) => x.user_ids.includes(me))?.emoji;
+  const { voices, pictures, texts, others } = filesOf(m);
+  const author = people.get(m.author_id);
   const nameOf = (id: number) => {
     const u = people.get(id);
     return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-";
   };
-  const author = people.get(m.author_id);
-  // Mentions are written with the Arabic name (as they were typed), so both names are looked for.
-  const mentionNames = m.mentions.flatMap((id) => [people.get(id)?.name ?? "", people.get(id)?.name_en ?? ""]);
-  const voices = m.files.filter((f) => f.voice);
-  const texts = m.files.filter((f) => !f.voice && !isImage(f.mime) && isTextFile(f.name));
-  const files = m.files.filter((f) => !f.voice && !isImage(f.mime) && !isTextFile(f.name));
-  // Pictures show as a preview and open in the viewer (not a download).
-  const pictures = m.files.filter((f) => !f.voice && isImage(f.mime));
-  const [viewing, setViewing] = useState<number | null>(null);
+  const name = nameOf(m.author_id);
+  const reacted = !!m.reactions?.length;
+  const words = m.deleted || (!!m.body && !big);
+  // Only a few emoji, large and with no bubble; only pictures, with the time written on them.
+  const bare = big && !m.files.length && !m.reply_to && !m.forwarded && !post;
+  const onlyPictures = pictures.length > 0 && pictures.length === m.files.length && !m.body && !reacted && !post;
+  // The time stands at the end of the last line of words; with nothing written, or under reactions, on a line of its own.
+  const inline = words && !reacted && !post;
+
+  const openMenu = (e: React.MouseEvent) => {
+    const el = e.target as Element;
+    if (choosing || el.closest("dialog, .cm-out")) return;
+    // A finger held on words chooses them, on a picture or a link shows the phone's own menu; a tap opens this one.
+    if (e.type === "contextmenu" && byFinger(e)) return;
+    e.preventDefault();
+    const chosen = window.getSelection();
+    setMenu({
+      spot: spotAt(e),
+      link: el.closest<HTMLAnchorElement>("a[href^='http']")?.href,
+      picture: el.closest(".cm-pics button")?.querySelector("img")?.src,
+      words: chosen && !chosen.isCollapsed && e.currentTarget.contains(chosen.anchorNode) ? chosen.toString().trim() : undefined,
+    });
+  };
+
+  const meta = (
+    // The outer one stands at the end of the words, whichever way they run; the inner one reads as the page does.
+    <span title={dateTime(m.created_at)} className="cm-meta">
+      <span dir={pageDir}>
+        {m.pinned && (
+          <span title={tr("مثبّتة", "Pinned")}>
+            <Pin size={11} aria-hidden="true" />
+            <span className="sr-only">{tr("مثبّتة", "Pinned")}</span>
+          </span>
+        )}
+        {m.edited_at && !m.deleted && <span title={dateTime(m.edited_at)}>{tr("عُدّلت", "edited")}</span>}
+        <time dateTime={m.created_at}>{clockOf(m.created_at, lang)}</time>
+        {mine && !m.deleted && !post && <Ticks pending={m.id < 0} seen={seen} onOpen={() => setWhoSaw(true)} />}
+      </span>
+    </span>
+  );
 
   return (
+    // Everything a press on the row does is also on a real button: the ⋯ and reply buttons beside the bubble.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <li
       id={`msg-${m.id}`}
-      // A chat message like Instagram's (Yasser, 19 December 2026: "the sender always from the right and the other
-      // person from the left"): in Arabic and English alike, so the row is laid out left to right and its parts take
-      // the page's direction back. Mine: a coloured bubble on the right. Theirs: a grey one on the left, with their
-      // small picture beside the last of a run.
-      dir={post ? undefined : "ltr"}
-      className={cn(
-        "group relative flex transition-colors duration-700",
-        post ? "gap-3 px-3 py-1.5 md:px-6" : cn("items-end gap-2 px-3 md:px-5", mine && "flex-row-reverse"),
-        !post && (grouped ? "mt-0.5" : "mt-3"),
-        flash && !post && "bg-accent-soft",
-      )}
+      // Laid out left to right in both languages, so my bubbles are always on the right (Yasser, 19 December 2026: "the
+      // sender always from the right and the other person from the left").
+      dir="ltr"
+      // The site's own right-click menu leaves this one to its own (shared/shell/site-menu.tsx).
+      data-own-menu=""
+      data-side={post ? "post" : mine ? "mine" : "theirs"}
+      data-first={!grouped || undefined}
+      data-last={last || undefined}
+      data-flash={flash || undefined}
+      data-choosing={choosing || undefined}
+      data-checked={checked || undefined}
+      data-open={!!menu || undefined}
+      className="cm-row"
+      {...pull}
+      onContextMenu={openMenu}
+      onClick={(e) => {
+        const el = e.target as Element;
+        if (!byFinger(e) || el.closest(OWN_PRESS) || !el.closest(".cm-bubble") || !window.getSelection()?.isCollapsed) return;
+        openMenu(e);
+      }}
+      onDoubleClick={(e) => {
+        const el = e.target as Element;
+        // On the words it chooses a word, as anywhere.
+        if (choosing || m.deleted || !act.reply || byFinger(e) || el.closest(`${OWN_PRESS}, .cm-text, pre`)) return;
+        window.getSelection()?.removeAllRanges();
+        act.reply(m);
+      }}
     >
-      {post || mine ? null : !last || !author ? (
-        // The picture's place in a run: only its last message shows it.
-        <span aria-hidden="true" className="w-7 shrink-0" />
-      ) : (
-        // The picture opens the person's card, like Discord (in the chat page); the card leads to what they shared here.
-        // Outside it, the picture opens what they shared, like WhatsApp and Telegram.
-        <PersonCardButton
-          person={author}
-          className={cn(pictureBtn, "mb-0.5")}
-          fallback={
-            onShowFrom ? (
-              <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${nameOf(m.author_id)} في المحادثة`, `What ${nameOf(m.author_id)} shared in this chat`)} className={pictureBtn}>
-                <Avatar user={author} size="sm" className="size-7" />
-              </button>
-            ) : (
-              <Avatar user={author} size="sm" className="size-7 shrink-0" />
-            )
-          }
-        >
-          <Avatar user={author} size="sm" className="size-7" />
-        </PersonCardButton>
+      {choosing && (
+        <button type="button" role="checkbox" aria-checked={checked} aria-label={tr(`حدّد رسالة ${name}: ${messageSummary(m, tr)}`, `Select ${name}'s message: ${messageSummary(m, tr)}`)} onClick={onCheck} className="cm-check">
+          <span aria-hidden="true">
+            <Check size={14} strokeWidth={3} />
+          </span>
+        </button>
       )}
-      <div className={cn(post ? "relative mx-auto flex w-full max-w-2xl items-start gap-2" : "contents")}>
-      <div
-        dir={post ? undefined : pageDir}
-        className={cn(
-          "flex min-w-0 flex-col gap-1",
-          post && "flex-1",
-          // The bubbles keep to their side: right for mine, left for the others' (in either language).
-          !post && "max-w-[min(78%,36rem)]",
-          // Shown from a pin or a reply: an edge round it, since the row's soft colour is hard to see on a light page.
-          !post && flash && "rounded-[1.3rem] outline-2 outline-offset-2 outline-accent",
-          !post && (mine === (pageDir === "rtl") ? "items-start" : "items-end"),
-          post && "post-card gap-2 rounded-2xl rounded-es-md border border-line bg-card px-3.5 pt-3 pb-2 shadow-sm transition-[box-shadow,border-color] duration-700",
-          // The side windows of the Nodes map take the box off cards (nodes.css): a post is a message, and keeps its own.
-          post && "[.nd-win_&]:rounded-2xl! [.nd-win_&]:rounded-es-md! [.nd-win_&]:border! [.nd-win_&]:px-3.5!",
-          post && flash && "border-accent shadow-[0_0_0_3px_var(--accent-soft)]",
-        )}
-      >
-        <p className={cn("flex flex-wrap items-baseline gap-x-2", post ? "text-sm" : "px-3 text-xs text-muted", (grouped || post || mine || !names) && "sr-only")}>
-          <b className={cn("inline-flex items-baseline gap-1 font-semibold", mine && "text-accent")}>
-            {author ? (
-              <PersonCardButton person={author} label={nameOf(m.author_id)} className="font-semibold hover:underline" fallback={<PersonName person={author} />}>
-                {nameOf(m.author_id)}
-              </PersonCardButton>
-            ) : (
-              nameOf(m.author_id)
+
+      {names && !mine && !post && (
+        // The writer's picture beside the last message of a run; it opens their card, like Discord (in the chat page),
+        // or what they shared here.
+        <span className="cm-face">
+          {last && author && (
+            <PersonCardButton
+              person={author}
+              className="cm-face-button"
+              fallback={
+                onShowFrom ? (
+                  <button type="button" onClick={() => onShowFrom(m.author_id)} aria-label={tr(`مشاركات ${name} في المحادثة`, `What ${name} shared in this chat`)} className="cm-face-button">
+                    <Avatar user={author} size="sm" className="size-8" />
+                  </button>
+                ) : (
+                  <Avatar user={author} size="sm" className="size-8" />
+                )
+              }
+            >
+              <Avatar user={author} size="sm" className="size-8" />
+            </PersonCardButton>
+          )}
+        </span>
+      )}
+
+      <div className="cm-wrap">
+        <div dir={pageDir} data-bare={bare || undefined} data-pictures={pictures.length > 0 || undefined} className={cn("cm-bubble", post && "post-card")}>
+          <p className={cn("cm-name", (grouped || post || mine || !names) && "sr-only")}>
+            <b>
+              {author ? (
+                <PersonCardButton person={author} label={name} className="font-semibold hover:underline" fallback={<PersonName person={author} />}>
+                  {name}
+                </PersonCardButton>
+              ) : (
+                name
+              )}
+              {author && <SpecialBadge person={author} />}
+            </b>
+            {/* What the person does (Yasser, 14 December 2026: "so I know what they are"): in their card for the eye. */}
+            {author?.title && (
+              <span dir="auto" className="sr-only">
+                {author.title}
+              </span>
             )}
-            {author && <SpecialBadge person={author} />}
-          </b>
-          {/* What the person does, next to their name (Yasser, 14 December 2026: "so I know what they are"). */}
-          {author?.title && (
-            <span dir="auto" className={cn("text-xs text-muted", !post && "sr-only")}>
-              {author.title}
-            </span>
-          )}
-          <time dateTime={m.created_at} className={cn("text-xs text-faint", !post && "sr-only")}>
-            {dateTime(m.created_at)}
-          </time>
-          {m.edited_at && !m.deleted && (
-            <span title={dateTime(m.edited_at)} className={cn("text-xs text-faint", !post && "sr-only")}>
-              {tr("(عُدّلت)", "(edited)")}
-            </span>
-          )}
-        </p>
-        {m.pinned && (
-          <p className={cn("flex items-center gap-1 text-[11px] leading-4 text-muted", !post && "px-3")}>
-            <Pin size={11} aria-hidden="true" />
-            {tr("مثبّتة", "Pinned")}
           </p>
-        )}
-        {/* The quote of the message this one answers: pressing it shows that message (older ones load first). Only the
-            list scrolls, not the page. */}
-        {m.reply_to && (
-          <button
-            type="button"
-            onClick={() => onJump?.(m.reply_to!)}
-            className="flex max-w-full items-center gap-1.5 truncate rounded-md border-s-2 border-accent bg-chip px-2 py-1 text-start text-xs text-muted hover:text-text pointer-coarse:min-h-10"
-          >
-            <Reply size={12} aria-hidden="true" className="shrink-0 rtl:-scale-x-100" />
-            <span className="truncate">
+
+          {m.forwarded && !m.deleted && (
+            <p className="cm-forwarded">
+              <Forward size={13} aria-hidden="true" className="shrink-0 rtl:-scale-x-100" />
+              <span className="truncate">
+                {tr("محوّلة من ", "Forwarded from ")}
+                <bdi className="font-semibold">{nameOf(m.forwarded.author_id)}</bdi>
+              </span>
+            </p>
+          )}
+
+          {/* The message this one answers: a press shows it (older ones load first). */}
+          {m.reply_to && (
+            <button type="button" onClick={() => onJump?.(m.reply_to!)} aria-label={replied && `${nameOf(replied.author_id)}: ${messageSummary(replied, tr)}`} className="cm-quote">
               {replied ? (
                 <>
-                  <b className="font-medium">{nameOf(replied.author_id)}:</b> <bdi>{messageSummary(replied, tr)}</bdi>
+                  <b>{nameOf(replied.author_id)}</b>
+                  <bdi>{messageSummary(replied, tr)}</bdi>
                 </>
               ) : (
-                tr("ردّ على رسالة أقدم، اضغط لعرضها", "A reply to an older message: press to show it")
+                <span>{tr("ردّ على رسالة أقدم، اضغط لعرضها", "A reply to an older message: press to show it")}</span>
               )}
-            </span>
-          </button>
-        )}
-        {m.deleted && (
-          <p className={cn("flex items-center gap-1.5 text-sm text-muted italic", !post && "rounded-[1.3rem] border border-line px-3.5 py-2")}>
-            <Ban size={14} aria-hidden="true" />
-            {tr("حُذفت هذه الرسالة", "This message was deleted")}
-          </p>
-        )}
-        {m.body && (
-          // A message of one to three emoji only is shown large, like in other chat apps.
-          // Only emoji: no letters to take a direction from, so it follows the page (on the right in Arabic).
-          <p
-            dir={big ? undefined : "auto"}
-            title={post ? undefined : dateTime(m.created_at)}
-            className={cn(
-              "break-words whitespace-pre-wrap select-text",
-              big
-                ? "text-4xl leading-tight"
-                : post
-                  ? "text-[15px] leading-7"
-                  : cn(
-                      "rounded-[1.3rem] px-3.5 py-2 text-[15px] leading-relaxed",
-                      mine ? "chat-mine" : "bg-chip text-text",
-                      // A run's bubbles join on the sender's side, like Instagram.
-                      mine ? [grouped && "rounded-tr-md", !last && "rounded-br-md"] : [grouped && "rounded-tl-md", !last && "rounded-bl-md"],
-                    ),
-            )}
-          >
-            {splitMentions(m.body, mentionNames).map((part, i) =>
-              typeof part === "string" ? (
-                // Web addresses open in a new tab; the chat stays where it was.
-                <Fragment key={i}>
-                  {splitLinks(part).map((bit, j) =>
-                  typeof bit === "string" ? (
-                    // "TSK-104", "BUG-3", "PRJ-1" in the text open what they name.
-                    splitCodes(bit).map((c, k) => (typeof c === "string" ? <RichEmojiText key={`t-${i}-${j}-${k}`} text={c} /> : <CodeLink key={`${i}-${j}-${k}`} {...c} />))
-                  ) : (
-                    <a key={`${i}-${j}`} href={bit.href} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="font-medium break-all text-accent-ink underline decoration-accent/40 underline-offset-2 hover:decoration-accent">
-                      {bit.link}
-                    </a>
-                  ),
+            </button>
+          )}
+
+          {pictures.length > 0 && <MessagePictures pictures={pictures} onView={setViewing} />}
+          {voices.map((f) => (
+            <VoiceNote
+              key={f.id}
+              id={f.id}
+              src={stableUrl(f.url)}
+              duration={f.voice!.duration_s}
+              peaks={f.voice!.peaks}
+              tone="bubble"
+              heardBy={mine ? undefined : me}
+              download={{ name: f.name, size: f.size }}
+            />
+          ))}
+          {texts.map((f) => (
+            <TextFilePreview key={f.id} file={f} url={stableUrl(f.url)} />
+          ))}
+          {others.length > 0 && <MessageFiles files={others} />}
+
+          {m.deleted ? (
+            <div className="cm-text is-deleted">
+              <p>
+                <Ban size={14} aria-hidden="true" className="me-1.5 inline align-[-0.15em]" />
+                {tr("حُذفت هذه الرسالة", "This message was deleted")}
+              </p>
+              {inline && meta}
+            </div>
+          ) : big ? (
+            // One to three emoji and nothing else: large. No letters to take a direction from, so it follows the page.
+            <p className="text-4xl leading-tight">
+              <MessageText m={m} people={people} />
+            </p>
+          ) : m.body ? (
+            // The words' own direction (an English message in the Arabic site), which the time at their end follows.
+            <div dir="auto" className="cm-text">
+              <p>
+                <MessageText m={m} people={people} />
+              </p>
+              {inline && meta}
+            </div>
+          ) : null}
+
+          {(reacted || post || !inline) && (
+            <div className={cn("cm-foot", onlyPictures && "is-over", voices.length > 0 && !words && !reacted && "is-beside")}>
+              {reacted && (
+                <ul aria-label={tr("التفاعلات", "Reactions")} className="flex flex-wrap gap-1">
+                  {m.reactions!.map((x) => (
+                    <ReactionChip key={x.emoji} reaction={x} me={me} people={people} faces={names && !post} disabled={!act.react} onToggle={() => act.react?.(m, x.user_ids.includes(me) ? null : x.emoji)} />
+                  ))}
+                </ul>
+              )}
+              {post ? (
+                // The foot of a post, like Telegram's: who wrote it, how many have seen it (only special members get the
+                // count, docs/backend.md 11e), and the time.
+                <span className="flex min-w-0 flex-1 basis-40 items-center justify-end gap-2.5">
+                  <span dir="auto" className="me-auto min-w-0 truncate text-xs text-muted">
+                    {name}
+                  </span>
+                  {seen && seen.seen.length + seen.waiting.length > 0 && (
+                    <span className="cm-meta" title={tr("المشاهدات", "Views")}>
+                      <Eye size={13} aria-hidden="true" />
+                      <span className="sr-only">{tr("المشاهدات:", "Views:")}</span>
+                      {num(seen.seen.length)}
+                    </span>
                   )}
-                </Fragment>
+                  {meta}
+                </span>
               ) : (
-                <Mention key={i} name={part.mention} people={people} />
-              ),
+                meta
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* On a computer, beside the bubble while the mouse is on the row. On a phone a tap opens the menu, which has all
+            of this, so they are there for a screen reader only. */}
+        {!choosing && (
+          <div dir={pageDir} className="cm-tools">
+            {!m.deleted && act.react && (
+              <button type="button" onClick={(e) => setMenu({ spot: spotUnder(e.currentTarget), only: "react" })} aria-expanded={menu?.only === "react"} aria-label={tr(`تفاعل مع رسالة ${name}`, `React to ${name}'s message`)} title={tr("تفاعل", "React")}>
+                <SmilePlus size={16} aria-hidden="true" />
+              </button>
             )}
-          </p>
+            {!m.deleted && act.reply && (
+              <button type="button" onClick={() => act.reply!(m)} aria-label={tr(`ردّ على رسالة ${name}`, `Reply to ${name}`)} title={tr("ردّ", "Reply")}>
+                <Reply size={16} aria-hidden="true" className="rtl:-scale-x-100" />
+              </button>
+            )}
+            {act.remove && (
+              <button type="button" onClick={(e) => setMenu({ spot: spotUnder(e.currentTarget) })} aria-haspopup="menu" aria-expanded={!!menu && !menu.only} aria-label={tr("خيارات الرسالة", "Message options")} title={tr("خيارات الرسالة", "Message options")}>
+                <MoreHorizontal size={16} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         )}
-        {voices.map((f) => (
-          <VoiceNote
-            key={f.id}
-            id={f.id}
-            src={stableUrl(f.url)}
-            duration={f.voice!.duration_s}
-            peaks={f.voice!.peaks}
-            tone={mine ? "mine" : "theirs"}
-            heardBy={mine ? undefined : me}
-            download={{ name: f.name, size: f.size }}
-          />
-        ))}
-        {pictures.length > 0 && (
-          <ul className={cn("flex flex-wrap gap-2", post && "-mx-1.5 gap-1 [&>li]:min-w-[30%] [&>li]:flex-1", post && m.body && "order-first", post && m.body && "-mt-1.5")} aria-label={tr("صور", "Pictures")}>
-            {pictures.map((f, i) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  onClick={() => setViewing(i)}
-                  // Ctrl+C on a focused picture copies it, ready to paste with Ctrl+V.
-                  onKeyDown={(e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
-                      e.preventDefault();
-                      copyImage(stableUrl(f.url)).catch(() => {});
-                    }
-                  }}
-                  aria-label={tr(`اعرض الصورة ${readableName(f.name)}`, `View the picture ${readableName(f.name)}`)}
-                  className={cn("group block overflow-hidden border-line bg-card-2 transition-colors hover:border-accent", post ? "w-full rounded-xl border-0" : "rounded-xl border")}
-                >
-                  {/* A user's file (a data: link in the demo, a short-lived link later): next/image can't optimise those. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={stableUrl(f.url)}
-                    alt=""
-                    loading="lazy"
-                    className={cn(
-                      "block object-cover transition-transform duration-300 group-hover:scale-[1.02]",
-                      post ? (pictures.length === 1 ? "max-h-[26rem] w-full" : "h-40 w-full") : pictures.length === 1 ? "max-h-72 w-auto max-w-[min(18rem,70vw)]" : "size-32",
-                    )}
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+      </div>
+
+      {/* Shows as the message is pulled to the left with a finger. */}
+      <span aria-hidden="true" className="cm-pull">
+        <Reply size={17} className="-scale-x-100" />
+      </span>
+
+      {menu && <MessageMenu m={m} me={me} act={act} at={menu} onClose={() => setMenu(null)} onOtherEmoji={() => setAllEmoji(true)} />}
+      {allEmoji && (
+        <Dialog open onClose={() => setAllEmoji(false)} title={tr("تفاعل برمز", "React with an emoji")}>
+          <div className="-mx-1 overflow-hidden rounded-xl border border-line">
+            <EmojiPanel
+              onPick={(e) => {
+                setAllEmoji(false);
+                act.react?.(m, e);
+              }}
+            />
+          </div>
+        </Dialog>
+      )}
+      {whoSaw && seen && <SeenDialog seen={seen} people={people} onClose={() => setWhoSaw(false)} />}
+      {pictures.length > 0 && (
         <ImageViewer
-          images={pictures.map((f) => ({ id: f.id, url: stableUrl(f.url), name: f.name, size: f.size, caption: `${author ? (lang === "en" && author.name_en ? author.name_en : author.name) : nameOf(m.author_id)} · ${dateTime(m.created_at)}` }))}
+          images={pictures.map((f) => ({ id: f.id, url: stableUrl(f.url), name: readableName(f.name), size: f.size, caption: `${name} · ${dateTime(m.created_at)}` }))}
           index={viewing}
           onIndex={setViewing}
           onClose={() => setViewing(null)}
         />
-        {texts.map((f) => (
-          <TextFilePreview key={f.id} file={f} url={stableUrl(f.url)} />
-        ))}
-        {files.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
-            {files.map((f) => (
-              <li key={f.id}>
-                <FileLink file={f} url={stableUrl(f.url)} name={readableName(f.name)} className="flex items-center gap-2 rounded-lg border border-line bg-card p-1.5 pe-3 text-xs hover:border-accent">
-                  <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-md bg-chip text-muted">
-                    <FileText size={16} />
-                  </span>
-                  <span dir="auto" className="max-w-40 truncate">
-                    {readableName(f.name)}
-                  </span>
-                </FileLink>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!!m.reactions?.length && (
-          <ul aria-label={tr("التفاعلات", "Reactions")} className={cn("flex flex-wrap gap-1", !post && "relative z-[1] -mt-2.5 px-2")}>
-            {m.reactions.map((x) => (
-              <ReactionChip key={x.emoji} reaction={x} me={me} people={people} disabled={!onReact} onToggle={() => react(x.user_ids.includes(me) ? null : x.emoji)} />
-            ))}
-          </ul>
-        )}
-        {post ? (
-          // The foot of a post, like Telegram: who wrote it, how many have seen it (only special members get the
-          // count, docs/backend.md 11e), whether it was edited, and the time.
-          <p className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[11px] leading-4 text-faint">
-            <span dir="auto" className="me-auto truncate">
-              {nameOf(m.author_id)}
-            </span>
-            {seen && seen.seen.length + seen.waiting.length > 0 && (
-              <span className="inline-flex items-center gap-1 tabular-nums" title={tr("المشاهدات", "Views")}>
-                <Eye size={12} aria-hidden="true" />
-                <span className="sr-only">{tr("المشاهدات:", "Views:")}</span>
-                {seen.seen.length}
-              </span>
-            )}
-            {m.edited_at && !m.deleted && <span title={dateTime(m.edited_at)}>{tr("عُدّلت", "edited")}</span>}
-            <time dateTime={m.created_at} title={dateTime(m.created_at)} className="tabular-nums">
-              {clock(m.created_at)}
-            </time>
-          </p>
-        ) : (
-          <>
-            {m.edited_at && !m.deleted && (
-              <span aria-hidden="true" title={dateTime(m.edited_at)} className="px-3 text-[11px] text-faint">
-                {tr("عُدّلت", "Edited")}
-              </span>
-            )}
-            {seen && <SeenMark seen={seen} people={people} />}
-          </>
-        )}
-      </div>
-      {/* React, reply and more: on a computer a small bar on the message's corner when the mouse is on it, like Discord;
-          on a phone always beside it. */}
-      <div
-        ref={actions}
-        dir={post ? undefined : pageDir}
-        className={cn(
-          post
-            ? [
-                "relative flex shrink-0 items-start gap-0.5 self-start",
-                "md:absolute md:z-10 md:rounded-lg md:border md:border-line md:bg-pop md:p-0.5 md:shadow-sm md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
-                "md:-top-3 md:end-3",
-              ]
-            : // Beside the bubble, towards the middle, when the mouse is on it (like Instagram); on a phone always there.
-              // Not "relative": its small menus are placed on the message's row, so they never leave the screen.
-              "flex shrink-0 items-center gap-0.5 self-center transition-opacity pointer-coarse:-mx-2 pointer-coarse:gap-0 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100",
-          // In a narrow window of the Nodes map on a computer: only with the mouse on the message, as in the wide chat.
-          "[.nd-win_&]:pointer-fine:opacity-0 [.nd-win_&]:pointer-fine:group-hover:opacity-100 [.nd-win_&]:pointer-fine:group-focus-within:opacity-100",
-          // An open menu sits above the next message's bar too (in the narrow chat window it reaches over it).
-          (reacting || menu) && "z-30 md:z-30 md:opacity-100 [.nd-win_&]:pointer-fine:opacity-100",
-        )}
-      >
-        {!m.deleted && (
-          <button
-            type="button"
-            onClick={() => {
-              setMenu(false);
-              setReacting(!reacting);
-            }}
-            disabled={!onReact}
-            aria-expanded={reacting}
-            aria-label={tr(`تفاعل مع رسالة ${nameOf(m.author_id)}`, `React to ${nameOf(m.author_id)}'s message`)}
-            className={cn(actionBtn, !onReact && "invisible")}
-          >
-            <SmilePlus size={14} aria-hidden="true" />
-          </button>
-        )}
-        {reacting && (
-          <div ref={place} style={popupLift} role="group" aria-label={tr("اختر تفاعلاً", "Pick a reaction")} className={cn("absolute z-20", post ? "end-0" : mine ? "right-3 md:right-5" : "left-12 md:left-14", " flex items-center gap-0.5 rounded-full border border-line bg-pop p-1 shadow-xl pointer-coarse:gap-0", popupSide)}>
-            {QUICK_REACTIONS.map((e) => (
-              <button
-                key={e}
-                type="button"
-                onClick={() => react(myReaction === e ? null : e)}
-                aria-label={e}
-                aria-pressed={myReaction === e}
-                className={cn("flex size-9 items-center justify-center rounded-full text-xl transition-colors hover:bg-chip pointer-coarse:size-10", myReaction === e && "bg-accent-soft")}
-              >
-                <Emoji emoji={e} className="size-6 align-baseline" />
-              </button>
-            ))}
-            <button type="button" onClick={() => setAllEmoji(true)} aria-label={tr("رمز آخر", "Another emoji")} className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-chip hover:text-text pointer-coarse:size-10">
-              <Plus size={17} aria-hidden="true" />
-            </button>
-          </div>
-        )}
-        {allEmoji && (
-          <Dialog open onClose={() => setAllEmoji(false)} title={tr("تفاعل برمز", "React with an emoji")}>
-            <div className="-mx-1 overflow-hidden rounded-xl border border-line">
-              <EmojiPanel onPick={(e) => react(e)} />
-            </div>
-          </Dialog>
-        )}
-        {!m.deleted && (
-          <button
-            type="button"
-            onClick={() => onReply?.(m)}
-            // Kept in place while the message is on its way, so nothing moves when it arrives.
-            disabled={!onReply}
-            aria-label={tr(`ردّ على رسالة ${nameOf(m.author_id)}`, `Reply to ${nameOf(m.author_id)}`)}
-            className={cn(actionBtn, "px-2", !onReply && "invisible")}
-          >
-            <Reply size={13} aria-hidden="true" className="rtl:-scale-x-100" />
-            <span className="max-sm:sr-only md:sr-only">{tr("رد", "Reply")}</span>
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            setReacting(false);
-            setMenu(!menu);
-          }}
-          disabled={!onDelete}
-          aria-expanded={menu}
-          aria-haspopup="menu"
-          aria-label={tr("خيارات الرسالة", "Message options")}
-          className={cn(actionBtn, !onDelete && "invisible")}
-        >
-          <MoreHorizontal size={15} aria-hidden="true" />
-        </button>
-        {menu && (
-          <div ref={place} style={popupLift} role="menu" aria-label={tr("خيارات الرسالة", "Message options")} className={cn("absolute z-20", post ? "end-0" : mine ? "right-3 md:right-5" : "left-12 md:left-14", " flex w-44 flex-col rounded-xl border border-line bg-pop p-1 shadow-xl", popupSide)}>
-            {m.body && !m.deleted && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  navigator.clipboard?.writeText(m.body).then(
-                    () => {
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 1500);
-                    },
-                    () => {},
-                  );
-                  setMenu(false);
-                }}
-                className={cn(menuItem, "hover:bg-chip")}
-              >
-                <Copy size={15} aria-hidden="true" className="text-muted" />
-                {tr("انسخ النص", "Copy the text")}
-              </button>
-            )}
-            {onEdit && m.body && !m.deleted && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenu(false);
-                  onEdit(m);
-                }}
-                className={cn(menuItem, "hover:bg-chip")}
-              >
-                <PencilLine size={15} aria-hidden="true" className="text-muted" />
-                {tr("عدّل الرسالة…", "Edit the message…")}
-              </button>
-            )}
-            {onPin && !m.deleted && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenu(false);
-                  onPin(m);
-                }}
-                className={cn(menuItem, "hover:bg-chip")}
-              >
-                {m.pinned ? <PinOff size={15} aria-hidden="true" className="text-muted" /> : <Pin size={15} aria-hidden="true" className="text-muted" />}
-                {m.pinned ? tr("ألغِ التثبيت", "Unpin") : tr("ثبّت الرسالة…", "Pin the message…")}
-              </button>
-            )}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMenu(false);
-                onDelete?.(m);
-              }}
-              className={cn(menuItem, "text-danger hover:bg-danger/10")}
-            >
-              <Trash2 size={15} aria-hidden="true" />
-              {tr("احذف الرسالة…", "Delete the message…")}
-            </button>
-          </div>
-        )}
-        <span role="status" className="sr-only">
-          {copied ? tr("نُسخ النص", "Text copied") : ""}
-        </span>
-      </div>
-      </div>
+      )}
     </li>
   );
 }

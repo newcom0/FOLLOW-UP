@@ -44,6 +44,27 @@ export async function menuLink(page: Page, name: string) {
   return page.getByRole("dialog", { name: /^(كل الصفحات|All pages)$/ }).getByRole("link", { name, exact: true });
 }
 
+/**
+ * Opens a message's menu as a person does: the right button on a computer, a tap on a phone. `row` is its list item.
+ */
+export async function messageMenu(row: Locator) {
+  const page = row.page();
+  const bubble = row.locator(".cm-bubble").first();
+  await bubble.scrollIntoViewIfNeeded();
+  // Its lower edge: over a message's text there can be a quote, a link or a picture, which a press opens.
+  const { width, height } = (await bubble.boundingBox())!;
+  const position = { x: width * 0.6, y: height - 3 };
+  if (await page.evaluate(() => matchMedia("(hover: none)").matches)) await bubble.tap({ position });
+  else await bubble.click({ button: "right", position });
+  return page.getByRole("menu", { name: /^(خيارات الرسالة|Message options)$/ });
+}
+
+/** Reacts to a message with one of the quick emoji. */
+export async function reactTo(row: Locator, emoji: string) {
+  await messageMenu(row);
+  await row.page().getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: emoji, exact: true }).click();
+}
+
 /** Waits until the page has landed: its parts come in when it opens, so measure after that. */
 export async function settled(page: Page) {
   await page.waitForFunction(() =>

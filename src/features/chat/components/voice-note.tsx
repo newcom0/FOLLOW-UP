@@ -7,7 +7,8 @@ import { cn } from "@/shared/lib/utils";
 import { clock, nextSpeed, seekRatio, spokenDuration } from "../voice";
 import { claimPlayback, isHeard, markHeard, PLAY_NEXT, playNextAfter, releasePlayback } from "./voice-playback";
 
-type Tone = "mine" | "theirs" | "preview";
+/** In a message's bubble, which gives it its colours, or on its own before it is sent. */
+type Tone = "bubble" | "preview";
 
 /**
  * A voice message's player, like a voice note in WhatsApp or Telegram: the play button, the bars (drawn from the
@@ -142,10 +143,9 @@ export function VoiceNote({
       data-voice-note=""
       data-unheard={unheard ? "true" : "false"}
       className={cn(
-        "flex w-full max-w-[19rem] items-center gap-2.5 rounded-2xl py-2 ps-2 pe-1.5",
-        tone === "mine" && "rounded-ss-md bg-accent-soft",
-        tone === "theirs" && "rounded-ss-md border border-line bg-card",
-        tone === "preview" && "max-w-none bg-card-2",
+        "flex w-full items-center gap-2.5",
+        tone === "bubble" && "w-[17.5rem] max-w-full pt-1",
+        tone === "preview" && "rounded-2xl bg-card-2 py-2 ps-2 pe-1.5",
       )}
     >
       {/* A recorded voice has no written version to caption; the length and the controls are read out instead. */}
@@ -230,14 +230,14 @@ export function VoiceNote({
               key={i}
               aria-hidden="true"
               style={{ height: `${Math.round(3 + (Math.min(100, Math.max(0, p)) / 100) * 21)}px` }}
-              className={cn("min-w-0 flex-1 rounded-full transition-colors", (i + 0.5) / all.length <= progress ? "bg-accent" : tone === "mine" ? "bg-accent/30" : "bg-line-strong/70")}
+              className={cn("min-w-0 flex-1 rounded-full transition-colors", (i + 0.5) / all.length <= progress ? "bg-accent" : "bg-text/30")}
             />
           ))}
           {/* The knob at the place being played, like a voice note's dot. */}
           <span
             aria-hidden="true"
             style={{ insetInlineStart: `calc(${progress * 100}% - 6px)` }}
-            className={cn("pointer-events-none absolute top-1/2 size-3 -translate-y-1/2 rounded-full bg-accent shadow-sm ring-2", tone === "mine" ? "ring-accent-soft" : "ring-card")}
+            className={cn("pointer-events-none absolute top-1/2 size-3 -translate-y-1/2 rounded-full bg-accent ring-2", tone === "bubble" ? "ring-(--cm-on)" : "ring-card-2")}
           />
         </div>
         <div className="flex items-center gap-2 text-[11px] leading-4 text-muted">
@@ -315,7 +315,7 @@ function DownloadMenu({ src, name, size }: { src: string; name: string; size: nu
         <EllipsisVertical size={15} aria-hidden="true" />
       </button>
       {open && (
-        <div id={menuId} role="menu" className="absolute end-0 top-full z-20 mt-1 w-max min-w-52 rounded-xl border border-line bg-pop p-1 shadow-lg">
+        <div id={menuId} role="menu" className="cm-out absolute end-0 top-full z-20 mt-1 w-max min-w-52 rounded-xl border border-line bg-pop p-1 shadow-lg">
           <a
             ref={item}
             role="menuitem"

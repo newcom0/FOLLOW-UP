@@ -11,6 +11,7 @@ const pair = (one: string, two: string, few: string, many: string, en: readonly 
 /** The forms on their own (a label, the subject of a sentence). */
 export const W = {
   member: pair("عضو واحد", "عضوان", "أعضاء", "عضواً", ["person", "people"]),
+  online: pair("متصل واحد", "متصلان", "متصلون", "متصلاً", ["online", "online"]),
   subscriber: pair("مشترك واحد", "مشتركان", "مشتركين", "مشتركاً", ["subscriber", "subscribers"]),
   person: pair("شخص واحد", "شخصان", "أشخاص", "شخصاً", ["person", "people"]),
   otherPerson: pair("شخص آخر", "شخصان آخران", "أشخاص آخرون", "شخصاً آخر", ["other person", "other people"]),
@@ -31,6 +32,7 @@ export const W = {
   report: pair("تقرير واحد", "تقريران", "تقارير", "تقريراً", ["report", "reports"]),
   update: pair("تحديث واحد", "تحديثان", "تحديثات", "تحديثاً", ["update", "updates"]),
   chat: pair("محادثة واحدة", "محادثتان", "محادثات", "محادثة", ["chat", "chats"]),
+  message: pair("رسالة واحدة", "رسالتان", "رسائل", "رسالة", ["message", "messages"]),
   server: pair("خادم واحد", "خادمان", "خوادم", "خادماً", ["server", "servers"]),
   channel: pair("قناة واحدة", "قناتان", "قنوات", "قناة", ["channel", "channels"]),
   line: pair("سطر واحد", "سطران", "أسطر", "سطراً", ["line", "lines"]),

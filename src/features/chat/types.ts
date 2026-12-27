@@ -38,6 +38,11 @@ export interface Conversation {
    * pin yet, and the site then shows nothing about pins.
    */
   pins?: number;
+  /**
+   * What else this server can do in a chat (docs/backend.md section 11h): forward messages to other chats, search in it.
+   * Missing: it can't yet, and the site shows no button for it.
+   */
+  can?: ("forward" | "search")[];
   /** This person muted the chat: no sound, no alert and no push for its messages until `until` (missing = always). */
   muted?: { until?: string };
 }
@@ -63,6 +68,8 @@ export interface Message {
   deleted?: boolean;
   /** When its writer last changed its text (within the hour after sending it, 14 December 2026). */
   edited_at?: string;
+  /** Passed on from another chat: who wrote it first (section 11h). */
+  forwarded?: { author_id: number };
   /** Pinned in its chat: who pinned it, and when (section 11g). Missing when it isn't. */
   pinned?: { by: number; at: string };
   /**
@@ -320,6 +327,8 @@ export interface Channel {
   unread: number;
   /** How many messages are pinned in it, as in the other chats (missing: the server can't pin yet). */
   pins?: number;
+  /** What else the server can do in it, as in the other chats (section 11h). */
+  can?: Conversation["can"];
   /** The chat key of its messages: "c-12". */
   key: ChatKey;
 }

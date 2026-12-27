@@ -55,11 +55,11 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
   return (
     // The panel is placed against the message row (the nearest positioned box), so it fits on a phone too.
     <div ref={button} className="shrink-0">
-      <IconButton label={tr("أضف رمزاً تعبيرياً", "Add an emoji")} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className={cn("size-10 bg-transparent", open && "bg-chip text-accent")}>
-        <Smile size={19} aria-hidden="true" />
+      <IconButton label={tr("أضف رمزاً تعبيرياً", "Add an emoji")} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className={cn("size-11 bg-transparent", open && "text-accent")}>
+        <Smile size={21} aria-hidden="true" />
       </IconButton>
       {open && (
-        <div ref={panel} id={id} role="dialog" aria-label={tr("الرموز التعبيرية", "Emoji")} className="absolute start-0 bottom-full z-20 mb-2 w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-pop shadow-xl">
+        <div ref={panel} id={id} role="dialog" aria-label={tr("الرموز التعبيرية", "Emoji")} className="absolute end-0 bottom-full z-20 mb-2 w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-pop shadow-xl">
           <EmojiPanel onPick={onPick} />
         </div>
       )}

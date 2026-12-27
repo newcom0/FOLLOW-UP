@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { messageMenu, signInAs } from "./helpers";
 
 // Pinned messages (TSK-1241) and deleted accounts (TSK-1240) on the Nodes map. The dashboard has chat-pins.spec.ts and
 // deleted-members.spec.ts.
@@ -19,16 +19,9 @@ for (const design of ["nodes"] as const) {
       await page.goto("/chat/g-1");
       await expect(page.locator("html")).toHaveAttribute("data-design", design);
       const row = messages(page).getByRole("listitem").filter({ hasText: "شكراً هدى. العمل يسير كما خططنا" });
-      await row.hover();
-      await row.getByRole("button", { name: "خيارات الرسالة" }).click();
-      // The whole menu is inside the list of messages, also where the list is short (a phone).
-      const inside = () =>
-        page.getByRole("menu", { name: "خيارات الرسالة" }).evaluate((menu) => {
-          const list = menu.closest(".overflow-y-auto")!.getBoundingClientRect();
-          const box = menu.getBoundingClientRect();
-          return box.top >= list.top && box.bottom <= list.bottom && box.left >= list.left && box.right <= list.right;
-        });
-      await expect.poll(inside).toBe(true);
+      const menu = await messageMenu(row);
+      // The whole menu is on the screen, over the window it belongs to.
+      await expect(menu).toBeInViewport({ ratio: 1 });
       await page.getByRole("menuitem", { name: /ثبّت الرسالة/ }).click();
       await page.getByRole("dialog", { name: "تثبيت الرسالة" }).getByRole("button", { name: "ثبّتها" }).click();
       await expect(row.getByText("مثبّتة")).toBeVisible();

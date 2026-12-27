@@ -14,6 +14,10 @@ export interface ChatApi {
    */
   messages(key: ChatKey, page?: MessagePage): Promise<Message[]>;
   send(key: ChatKey, input: MessageInput): Promise<Message>;
+  /** The messages of a chat with these words in their text or their files' names, the newest first (at most 100, section 11h). */
+  search(key: ChatKey, q: string): Promise<Message[]>;
+  /** Copies of these messages, with their files, in another chat this person may write in (section 11h). */
+  forward(messageIds: number[], to: ChatKey): Promise<Message[]>;
   /** This person has read everything in the chat so far. */
   markRead(key: ChatKey): Promise<void>;
   /** The private chat with this person: the existing one, or a new one. */
@@ -135,6 +139,8 @@ export const chatHttp: ChatApi = {
   hideMessage: (id) => data(http.post<void>(`/messages/${id}/hide`)),
   deleteMessage: (id) => data(http.delete<Message>(`/messages/${id}`)),
   editMessage: (id, body) => data(http.patch<Message>(`/messages/${id}`, { body })),
+  search: (key, q) => data(http.get<Message[]>(`/chats/${key}/search`, { params: { q } })),
+  forward: (message_ids, to) => data(http.post<Message[]>(`/chats/${to}/forward`, { message_ids })),
   pins: (key) => data(http.get<Message[]>(`/chats/${key}/pins`)),
   pin: (id) => data(http.put<Message>(`/messages/${id}/pin`)),
   unpin: (id) => data(http.delete<Message>(`/messages/${id}/pin`)),

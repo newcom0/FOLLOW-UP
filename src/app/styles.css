@@ -589,14 +589,6 @@ form.file-drop[data-dropping] {
   border-radius: 12px;
 }
 
-/* A broadcast channel's wall, like Telegram's channels (15 December 2026): a quiet dotted ground under the post cards,
-   tinted with the theme's accent, so the cards stand out on it. Drawn once by the browser, it does not move. */
-.channel-wall {
-  background-color: color-mix(in oklab, var(--bg) 86%, var(--accent));
-  background-image: radial-gradient(color-mix(in oklab, var(--bg) 70%, var(--accent)) 1.1px, transparent 1.6px);
-  background-size: 18px 18px;
-}
-
 /* Writing direction follows the writing (the CEO, 15 December 2026, TSK-1062: "the direction of writing in any text or
    rich text must change by itself with the language"): every text box, text area and editable area takes each
    paragraph's direction from its first letter, so English typed on the Arabic site runs left to right and Arabic on the
@@ -2805,21 +2797,6 @@ a.gx-row:focus-visible,
   }
 }
 
-/* My chat bubble, like Instagram's (19 December 2026): the theme's colours in a soft run from top to bottom, fixed to
-   the window, so the bubbles change colour slightly as they move up the chat. Its links and @names keep its ink. */
-.chat-mine {
-  color: var(--on-accent);
-  background-color: var(--accent);
-  background: var(--accent);
-  background-attachment: fixed;
-}
-.chat-mine :where(a, b, span, button) {
-  color: inherit;
-}
-.chat-mine a {
-  text-decoration-color: currentColor;
-}
-
 /* ── The CEO's dashboard (features/reports/components/ceo-board.tsx): big words, nodes on a line, plain edges ── */
 .cb-pill {
   display: inline-flex;
@@ -2974,12 +2951,6 @@ a.cb-card:hover {
   letter-spacing: 0;
   text-shadow: none;
 }
-/* An @name inside my own bubble: a light chip on the coloured bubble, in the bubble's ink. */
-.chat-mine .bg-accent-soft {
-  background: color-mix(in srgb, var(--on-accent) 14%, transparent);
-  font-weight: 700;
-}
-
 /* ── The project's tracks (محاور, the epics; features/tasks/components/epic-sky.tsx, epic-stage.tsx) ──────────────
    Track → task → sub-task (Yasser, 19 December 2026). The project (or the entered track) is the orb in the middle; its
    tracks (or its tasks) are circles round it on a dotted line, each with a ring of how much is done; a task's sub-tasks
