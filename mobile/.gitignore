@@ -42,3 +42,6 @@ yarn-error.*
 
 # env files: never commit real values (the template .env.example is kept)
 .env
+
+# the test bench: pages only for trying a part on the test phone (scripts/lab.mjs)
+/src/lab/

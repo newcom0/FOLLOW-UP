@@ -1,58 +1,29 @@
-// Metro (the app's bundler): Expo's setup, plus how the app reuses the website's code (../src). See the README,
-// "Sharing code with the website".
-//
-// 1. "@/x" means the website's src/x (the app's own code is "~/x").
-// 2. A package the website's files import (react, ...) is found in the app's own node_modules, so there is one React
-//    and the website's node_modules don't have to be installed.
-// 3. A few website files are browser-only. When any website file imports one of them, it gets the phone's version
-//    from src/shared/web-bridge instead (the list below).
-// 4. In a real build (EXPO_PUBLIC_USE_MOCK is not "true"), the website's demo backend is left out entirely.
+// Metro (the app's bundler): Expo's setup, plus the rule that joins the website's code and the app's
+// (scripts/overlay.js, explained there and in the README).
 const path = require("path");
 const { getDefaultConfig } = require("expo/metro-config");
+const { app, web, PACKAGES, inside, find, isDemo } = require("./scripts/overlay");
 
 const config = getDefaultConfig(__dirname);
-const webSrc = path.resolve(__dirname, "../src");
-const bridge = path.resolve(__dirname, "src/shared/web-bridge");
 const useMock = process.env.EXPO_PUBLIC_USE_MOCK === "true";
 
-/** Website file (path inside ../src) → the phone's version of it. */
-const REPLACE = {
-  "shared/api/axios.ts": "http.ts",
-  "shared/pwa/index.ts": "pwa.ts",
-};
-// Each feature's front door also lists web screens: the phone gets it without them (made by scripts/make-bridge.mjs).
-for (const file of require("fs").readdirSync(path.join(bridge, "features"))) {
-  REPLACE[`features/${path.basename(file, ".ts")}/index.ts`] = `features/${file}`;
-}
-/** Packages only the website's CSS helper uses. */
-const STUB_PACKAGES = { clsx: "no-css.js", "tailwind-merge": "no-css.js" };
+// The website's code, and its pictures and music.
+config.watchFolders = [...(config.watchFolders ?? []), web, ...["../public", "../node_modules/clsx", "../node_modules/tailwind-merge"].map((p) => path.resolve(__dirname, p))];
 
-const inside = (dir, file) => !path.relative(dir, file).startsWith("..") && !path.isAbsolute(path.relative(dir, file));
-const webPath = (file) => path.relative(webSrc, file).split(path.sep).join("/");
-
-config.watchFolders = [...(config.watchFolders ?? []), webSrc];
-
-const resolveNext = config.resolver.resolveRequest;
+const next = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, name, platform) => {
-  const resolve = resolveNext ?? context.resolveRequest;
-  const fromWeb = inside(webSrc, context.originModulePath);
-  const fromBridge = inside(bridge, context.originModulePath);
-  let target = name.startsWith("@/") ? path.join(webSrc, name.slice(2)) : name;
-  let ctx = context;
+  const resolve = next ?? context.resolveRequest;
+  const from = context.originModulePath;
+  const ours = inside(app, from) !== null || inside(web, from) !== null;
+  // The website's pictures: what the packer writes round each one asks for a part of React Native, from the app's.
+  if (!ours && inside(__dirname, from) === null && !name.startsWith(".") && !path.isAbsolute(name)) return resolve({ ...context, originModulePath: path.join(__dirname, "package.json") }, name, platform);
+  if (!ours) return resolve(context, name, platform);
 
-  if (fromWeb) {
-    if (STUB_PACKAGES[name]) return { type: "sourceFile", filePath: path.join(bridge, STUB_PACKAGES[name]) };
-    // A package (not a path): look for it from the app's folder.
-    if (!target.startsWith(".") && !path.isAbsolute(target)) ctx = { ...context, originModulePath: path.join(__dirname, "package.json") };
-  }
-
-  const result = resolve(ctx, target, platform);
-  if (result.type !== "sourceFile" || !inside(webSrc, result.filePath)) return result;
-
-  const file = webPath(result.filePath);
-  if (!fromBridge && REPLACE[file]) return { type: "sourceFile", filePath: path.join(bridge, REPLACE[file]) };
-  if (!useMock && (file.startsWith("mock/") || /(^|\/)mock\.ts$/.test(file))) return { type: "empty" };
-  return result;
+  const file = find(name, from);
+  if (file) return !useMock && isDemo(file) ? { type: "empty" } : { type: "sourceFile", filePath: file };
+  // A package: from the app's own node_modules, also for the website's files, so that there is one React.
+  if (!name.startsWith(".") && !path.isAbsolute(name)) return resolve({ ...context, originModulePath: path.join(__dirname, "package.json") }, PACKAGES[name] ?? name, platform);
+  return resolve(context, name, platform);
 };
 
 module.exports = config;

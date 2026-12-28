@@ -1,0 +1,66 @@
+// `<img>` on the phone. Where a picture comes from (the app's own files, the server, one the person just chose) is
+// answered by the app: givePictures().
+import { use, useState } from "react";
+import { Image, Pressable, unstable_NativeView as NativeView, type ImageSourcePropType } from "react-native";
+import { SvgXml } from "react-native-svg";
+import type { Style } from "./css/compute";
+import { HereCtx, nativeProps } from "./element";
+import { click, makeEvent } from "./events";
+import { kindOf, type Props } from "./kinds";
+
+let sourceOf: (src: string) => ImageSourcePropType | null = (src) => ({ uri: src });
+export const givePictures = (f: typeof sourceOf) => void (sourceOf = f);
+export const pictureOf = (src: string) => sourceOf(src);
+
+const drawings = new Map<string, string>();
+function drawingIn(src: string) {
+  let xml = drawings.get(src);
+  if (xml === undefined) {
+    const at = src.indexOf(",");
+    xml = src.slice(0, at).includes(";base64") ? atob(src.slice(at + 1)) : decodeURIComponent(src.slice(at + 1));
+    if (drawings.size > 100) drawings.clear();
+    drawings.set(src, xml);
+  }
+  return xml;
+}
+
+const FIT: Record<string, "cover" | "contain" | "stretch" | "center"> = { cover: "cover", contain: "contain", fill: "stretch", none: "center", "scale-down": "contain" };
+export function Picture(props: Props) {
+  const here = use(HereCtx), k = kindOf(here.kind, "img", props), src = props.src as string | undefined;
+  const [ratio, setRatio] = useState<number | null>(null);
+  if (k.layout === "none" || !src) return null;
+  const source = sourceOf(src);
+  if (!source) return null;
+  const box: Style = { ...k.box };
+  if (here.cell?.w !== undefined && box.width === undefined) box.width = here.cell.w;
+  if (box.width === undefined && box.height === undefined && props.width) box.width = Number(props.width);
+  if (box.height === undefined && box.width === undefined && props.height) box.height = Number(props.height);
+  if ((box.width === undefined || box.height === undefined) && box.aspectRatio === undefined) {
+    const known = props.width && props.height ? Number(props.width) / Number(props.height) : ratio;
+    if (known) box.aspectRatio = known;
+    if (box.width === undefined && box.height === undefined) box.width = "100%";
+  }
+  // A drawing in the address itself: the phone's pictures are dots only, so it is drawn.
+  if (src.startsWith("data:image/svg")) {
+    const drawing = <SvgXml xml={drawingIn(src)} width="100%" height="100%" preserveAspectRatio={k.raw.objectFit === "cover" ? "xMidYMid slice" : "xMidYMid meet"} />;
+    const more = { ...(nativeProps("img", props) as object), ref: props.ref as never, style: { overflow: "hidden", aspectRatio: box.width !== undefined && box.height !== undefined ? undefined : 1, ...box } as object };
+    return props.onClick ? <Pressable {...more} onPress={(e) => void click(e.currentTarget)}>{drawing}</Pressable> : <NativeView {...more}>{drawing}</NativeView>;
+  }
+  return (
+    <Image
+      {...(nativeProps("img", props) as object)}
+      ref={props.ref as never}
+      source={source}
+      style={box as object}
+      resizeMode={FIT[k.raw.objectFit ?? "fill"] ?? "cover"}
+      fadeDuration={0}
+      onLoad={(e) => {
+        const { width, height } = e.nativeEvent.source ?? {};
+        if (width && height && box.aspectRatio === undefined) setRatio(width / height);
+        (props.onLoad as ((e: unknown) => void) | undefined)?.(makeEvent("load", { naturalWidth: width, naturalHeight: height, width, height }));
+      }}
+      onError={() => (props.onError as ((e: unknown) => void) | undefined)?.(makeEvent("error", { src }))}
+      onTouchEnd={props.onClick ? (e) => void click(e.currentTarget) : undefined}
+    />
+  );
+}

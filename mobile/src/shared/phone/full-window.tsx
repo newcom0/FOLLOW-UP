@@ -1,0 +1,72 @@
+// The browser's `<dialog>`, where the website writes one itself (the picture viewer, a celebration, a server's
+// settings): a window over the whole screen. `showModal()` and `close()` are the browser's; the phone's Back is Escape.
+import { use, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { Modal, StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { boxHere, draw, HereCtx, Over } from "@/html";
+import { makeEvent } from "@/html/events";
+import type { Props } from "@/html/kinds";
+import { backIn } from "./back";
+import { LayerHost, useLayer } from "./layers";
+
+type Told = ((e: unknown) => void) | undefined;
+
+export function FullWindow(props: Props) {
+  const { ref, children, ...rest } = props as Props & { ref?: Ref<unknown>; children?: ReactNode };
+  const here = use(HereCtx), [open, setOpen] = useState(false);
+  const state = useRef({ open: false, el: null as object | null, now: props });
+  useLayoutEffect(() => {
+    state.current.now = props;
+  });
+  // The element that the website holds is there also while the window is closed: it opens itself.
+  const own = useMemo(() => {
+    const s = state;
+    const turn = (to: boolean) => {
+      if (s.current.open === to) return;
+      s.current.open = to;
+      setOpen(to);
+      if (!to) (s.current.now.onClose as Told)?.(makeEvent("close", element));
+    };
+    const parts: Record<string, unknown> = { showModal: () => turn(true), show: () => turn(true), close: () => turn(false), returnValue: "" };
+    const element: object = new Proxy({}, {
+      get(_, name) {
+        if (name === "open") return s.current.open;
+        if (typeof name === "string" && name in parts) return parts[name];
+        const el = s.current.el as Record<PropertyKey, unknown> | null, v = el?.[name];
+        if (typeof v === "function") return (v as (...a: unknown[]) => unknown).bind(el);
+        // Asked while it is closed: nothing is in it.
+        return el ? v : name === "querySelector" ? () => null : name === "querySelectorAll" ? () => [] : name === "contains" ? () => false : /^(focus|blur|addEventListener|removeEventListener)$/.test(String(name)) ? () => {} : undefined;
+      },
+      set: () => true,
+    });
+    return element;
+  }, []);
+  useImperativeHandle(ref, () => own, [own]);
+  const layer = useLayer(open);
+  if (!open) return null;
+  const leave = () => {
+    const e = makeEvent("cancel", own);
+    (props.onCancel as Told)?.(e);
+    if (!e.defaultPrevented) (own as { close: () => void }).close();
+  };
+  return (
+    <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={backIn(leave)}>
+      <GestureHandlerRootView style={styles.fill}>
+        <View style={[styles.fill, styles.middle, { direction: here.kind.dir as "rtl" | "ltr" }]}>
+          <View style={[StyleSheet.absoluteFill, styles.behind]} />
+          <HereCtx value={boxHere(here.kind)}>
+            <Over>
+              <Inside {...rest} open ref={(el: object | null) => void (state.current.el = el)}>
+                {children}
+              </Inside>
+            </Over>
+          </HereCtx>
+        </View>
+        <LayerHost layer={layer} />
+      </GestureHandlerRootView>
+    </Modal>
+  );
+}
+const Inside = (props: Props) => draw("dialog", props);
+
+const styles = StyleSheet.create({ fill: { flex: 1 }, middle: { alignItems: "center", justifyContent: "center" }, behind: { backgroundColor: "rgba(0, 0, 0, 0.4)" } });

@@ -1,0 +1,294 @@
+// What the website's code asks of an element that React Native's elements don't have: closest(), matches(),
+// querySelector(), dataset, scrollIntoView()… (They have the rest: getBoundingClientRect, parentElement, children,
+// contains, offsetTop, focus.) `ready(el)` is called once with the first element on the screen (./page.tsx).
+import { TextInput } from "react-native";
+import type { Subject } from "./css/select";
+import { matches, readSelector, split, type Selector } from "./css/select";
+import { click, controlOf, lookOf, propsOf, tagOf, type El } from "./events";
+import { fill } from "./css/value";
+import { kindOf, wordsOf, type Kind, type Props } from "./kinds";
+import { submit } from "./controls";
+
+const lists = new Map<string, Selector[]>();
+const listOf = (text: string) => {
+  let l = lists.get(text);
+  if (!l) lists.set(text, (l = split(text, ",").map((s) => readSelector(s.trim())?.sel).filter((s) => !!s) as Selector[]));
+  return l;
+};
+const attrName = (n: string) => (n === "htmlFor" ? "for" : n === "className" ? "class" : n.toLowerCase());
+function attrsOf(props: Props): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const n in props) {
+    const v = props[n];
+    if (v === undefined || v === null || typeof v === "object" || typeof v === "function") continue;
+    if (v === false && !/^(aria|data)-/.test(n)) continue;
+    out[attrName(n)] = v === true && !/^(aria|data)-/.test(n) ? "" : String(v);
+  }
+  return out;
+}
+/** The element as the selectors see it. */
+function subject(el: El | null): Subject | null {
+  if (!el) return null;
+  const tag = tagOf(el);
+  if (!tag) return subject(el.parentElement as El | null);
+  const props = propsOf(el)!, states: string[] = [];
+  if (props.disabled) states.push("disabled");
+  if (props.checked) states.push("checked");
+  let up: Subject | null | undefined;
+  return {
+    tag, id: (props.id as string) ?? "", classes: wordsOf(props.className), attrs: attrsOf(props), states, dir: document.documentElement.dir, lang: document.documentElement.lang, at: 0, of: 0, before: null,
+    get parent() {
+      return up === undefined ? (up = subject(el.parentElement as El | null)) : up;
+    },
+  };
+}
+const is = (el: El, text: string) => {
+  const s = tagOf(el) ? subject(el) : null;
+  return !!s && listOf(text).some((sel) => matches(sel, s));
+};
+function* inside(el: { children: Iterable<Element> }): Generator<El> {
+  for (const c of el.children) {
+    if (tagOf(c)) yield c as El;
+    yield* inside(c as unknown as { children: Iterable<Element> });
+  }
+}
+const find = (el: { children: Iterable<Element> }, text: string) => {
+  for (const c of inside(el)) if (is(c, text)) return c;
+  return null;
+};
+
+type Write = (name: string, value: string | null) => void;
+interface Scroller {
+  scrollTo(to: { x?: number; y?: number; animated?: boolean }): void;
+}
+/** The ScrollView whose element this is (it answers to scrollTo itself). */
+const scrollerOf = (el: El): Scroller | null => {
+  const r = el as unknown as { getScrollResponder?: () => Scroller | null; scrollTo?: unknown };
+  return r.getScrollResponder?.() ?? null;
+};
+const scrolls = (el: El) => {
+  const o = el as unknown as { scrollHeight: number; clientHeight: number; scrollWidth: number; clientWidth: number };
+  return !!scrollerOf(el) && (o.scrollHeight > o.clientHeight + 1 || o.scrollWidth > o.clientWidth + 1);
+};
+/** `el.style`: what the code writes on an element is worked out with its look and put on it at once. */
+const written = new WeakMap<object, Record<string, string>>();
+function styleOf(el: El) {
+  const own = written.get(el) ?? {};
+  written.set(el, own);
+  const put = () => {
+    const k = lookOf(el), tag = tagOf(el), props = propsOf(el);
+    if (!k?.parent || !tag || !props) return;
+    const now = kindOf(k.parent, tag, { ...props, style: { ...(props.style as object), ...own } } as Props);
+    (el as unknown as { setNativeProps(p: object): void }).setNativeProps({ style: now.box });
+  };
+  const set = (name: string, value: unknown) => {
+    if (value === "" || value === null || value === undefined) delete own[name];
+    else own[name] = String(value);
+    put();
+  };
+  return new Proxy({} as Record<string, unknown>, {
+    get(_, name) {
+      if (name === "setProperty") return set;
+      if (name === "removeProperty") return (n: string) => set(n, "");
+      if (name === "getPropertyValue") return (n: string) => own[n] ?? "";
+      return own[String(name)] ?? "";
+    },
+    set: (_, name, value) => (set(String(name), value), true),
+  });
+}
+let first: El | null = null;
+/** The page's own elements, for document.querySelector(). */
+export const top = () => first;
+
+export function ready(el: unknown) {
+  if (first) return;
+  first = el as El;
+  const proto = Object.getPrototypeOf(el) as object;
+  const add = (all: Record<string, PropertyDescriptor>) => {
+    for (const name in all) if (!(name in proto)) Object.defineProperty(proto, name, { configurable: true, ...all[name] });
+  };
+  const has = (name: string) => Object.getOwnPropertyDescriptor(findOwner(proto, name) ?? {}, name);
+  const topOf = has("scrollTop"), leftOf = has("scrollLeft");
+  Object.defineProperty(proto, "scrollTop", { configurable: true, get: topOf?.get, set(this: El, y: number) { scrollerOf(this)?.scrollTo({ y, animated: false }); } });
+  // In Arabic a browser counts it from the right end, down from 0; the phone from the left, up.
+  const restOf = (el: El) => (lookOf(el)?.dir === "rtl" ? Math.max(0, el.scrollWidth - el.clientWidth) : 0);
+  Object.defineProperty(proto, "scrollLeft", { configurable: true, get(this: El) { return (leftOf?.get?.call(this) ?? 0) - restOf(this); }, set(this: El, x: number) { scrollerOf(this)?.scrollTo({ x: x + restOf(this), animated: false }); } });
+  const method = (value: (this: El, ...a: never[]) => unknown) => ({ value, writable: true });
+  add({
+    closest: method(function (this: El, text: string) {
+      for (let e: El | null = this; e; e = e.parentElement as El | null) if (tagOf(e) && is(e, text)) return e;
+      return null;
+    }),
+    matches: method(function (this: El, text: string) {
+      return is(this, text);
+    }),
+    querySelector: method(function (this: El, text: string) {
+      return find(this as unknown as { children: Iterable<Element> }, text);
+    }),
+    querySelectorAll: method(function (this: El, text: string) {
+      return [...inside(this as unknown as { children: Iterable<Element> })].filter((c) => is(c, text));
+    }),
+    getAttribute: method(function (this: El, name: string) {
+      return attrsOf(propsOf(this) ?? {})[name] ?? null;
+    }),
+    hasAttribute: method(function (this: El, name: string) {
+      return name in attrsOf(propsOf(this) ?? {});
+    }),
+    // Only what was made to be written on hears it (a `control` with `write`).
+    setAttribute: method(function (this: El, name: string, value: string) {
+      (controlOf(this)?.write as Write | undefined)?.(name, value);
+    }),
+    removeAttribute: method(function (this: El, name: string) {
+      (controlOf(this)?.write as Write | undefined)?.(name, null);
+    }),
+    toggleAttribute: method(function (this: El, name: string, on = !this.hasAttribute(name)) {
+      (controlOf(this)?.write as Write | undefined)?.(name, on ? "" : null);
+      return on;
+    }),
+    addEventListener: method(() => {}),
+    removeEventListener: method(() => {}),
+    dispatchEvent: method(() => true),
+    getAnimations: method(() => []),
+    animate: method(() => ({ cancel() {}, finish() {}, play() {}, pause() {}, finished: Promise.resolve(), onfinish: null, addEventListener() {} })),
+    setPointerCapture: method(() => {}),
+    releasePointerCapture: method(() => {}),
+    hasPointerCapture: method(() => false),
+    click: method(function (this: El) {
+      const c = controlOf(this);
+      if (c) c.activate();
+      else click(this);
+    }),
+    requestSubmit: method(function (this: El) {
+      submit(this);
+    }),
+    scrollTo: method(function (this: El, to: ScrollToOptions | number, y?: number) {
+      const o = typeof to === "number" ? { left: to, top: y } : to;
+      scrollerOf(this)?.scrollTo({ x: (o.left ?? this.scrollLeft) + restOf(this), y: o.top ?? this.scrollTop, animated: (o as ScrollToOptions).behavior === "smooth" });
+    }),
+    scrollBy: method(function (this: El, to: ScrollToOptions | number, y?: number) {
+      const o = typeof to === "number" ? { left: to, top: y } : to;
+      scrollerOf(this)?.scrollTo({ x: this.scrollLeft + (o.left ?? 0) + restOf(this), y: this.scrollTop + (o.top ?? 0), animated: (o as ScrollToOptions).behavior === "smooth" });
+    }),
+    scrollIntoView: method(function (this: El, how?: ScrollIntoViewOptions | boolean) {
+      const o = typeof how === "object" ? how : { block: how === false ? ("end" as const) : ("start" as const) };
+      for (let up = this.parentElement as El | null; up; up = up.parentElement as El | null) {
+        if (!scrolls(up)) continue;
+        const me = this.getBoundingClientRect(), box = up.getBoundingClientRect(), to: { x?: number; y?: number } = {};
+        const place = (at: number, size: number, from: number, room: number, want?: string) => {
+          if (want === "center") return at - from - (room - size) / 2;
+          if (want === "end") return at + size - from - room;
+          if (want === "nearest" || want === undefined) return at < from ? at - from - 8 : at + size > from + room ? at + size - from - room + 8 : 0;
+          return at - from;
+        };
+        const across = up.scrollWidth > up.clientWidth + 1;
+        const dy = place(me.top, me.height, box.top, box.height, o.block ?? "start"), dx = place(me.left, me.width, box.left, box.width, o.inline ?? "nearest");
+        to.y = Math.max(0, up.scrollTop + dy);
+        if (across) to.x = Math.max(0, up.scrollLeft + restOf(up) + dx);
+        scrollerOf(up)?.scrollTo({ ...to, animated: o.behavior === "smooth" });
+        return;
+      }
+    }),
+    dataset: {
+      get(this: El) {
+        const all = attrsOf(propsOf(this) ?? {}), out: Record<string, string> = {};
+        for (const n in all) if (n.startsWith("data-")) out[n.slice(5).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] = all[n];
+        return out;
+      },
+    },
+    classList: {
+      get(this: El) {
+        const own = wordsOf(propsOf(this)?.className);
+        return { contains: (n: string) => own.includes(n), add() {}, remove() {}, toggle: () => false, [Symbol.iterator]: () => own[Symbol.iterator]() };
+      },
+    },
+    className: { get(this: El) { return (propsOf(this)?.className as string) ?? ""; } },
+    style: { get(this: El) { return styleOf(this); }, set() {} },
+    isContentEditable: { get: () => false },
+    innerText: { get(this: El) { return this.textContent; } },
+    title: { get(this: El) { return (propsOf(this)?.title as string) ?? ""; } },
+    href: { get(this: El) { return (propsOf(this)?.href as string) ?? ""; } },
+    hidden: { get(this: El) { return !!propsOf(this)?.hidden; } },
+    value: { get(this: El) { return propsOf(this)?.value; } },
+  });
+  // The names people type in selectors, not the phone's ("RN:View").
+  Object.defineProperty(proto, "tagName", { configurable: true, get(this: El) { return (tagOf(this) ?? "div").toUpperCase(); } });
+  Object.defineProperty(proto, "localName", { configurable: true, get(this: El) { return tagOf(this) ?? "div"; } });
+  const doc = document as unknown as Record<string, unknown>;
+  doc.querySelector = (text: string) => find(first as unknown as { children: Iterable<Element> }, text);
+  doc.querySelectorAll = (text: string) => [...inside(first as unknown as { children: Iterable<Element> })].filter((c) => is(c, text));
+  doc.getElementById = (id: string) => {
+    for (const c of inside(first as unknown as { children: Iterable<Element> })) if (propsOf(c)?.id === id) return c;
+    return null;
+  };
+  doc.body = first;
+  // The field that is being written in; else the page itself, as in a browser.
+  Object.defineProperty(doc, "activeElement", { configurable: true, get: () => TextInput.State.currentlyFocusedInput() ?? first });
+}
+function findOwner(from: object, name: string): object | null {
+  for (let o: object | null = from; o; o = Object.getPrototypeOf(o) as object | null) if (Object.prototype.hasOwnProperty.call(o, name)) return o;
+  return null;
+}
+
+/** A colour or a size that the look has a name for ("--accent"). */
+const valueOf = (k: Kind | undefined, name: string) => (k ? (fill(`var(${name})`, k.scope) ?? "") : "");
+
+/* ── Who watches sizes ── */
+type Seen = { el: El; w: number; h: number; tell: (e: unknown[]) => void };
+let watched: Seen[] = [], clock: ReturnType<typeof setInterval> | null = null;
+const measure = () => {
+  for (const s of watched) {
+    const { width, height } = s.el.getBoundingClientRect();
+    if (Math.abs(width - s.w) < 0.5 && Math.abs(height - s.h) < 0.5) continue;
+    s.w = width;
+    s.h = height;
+    s.tell([{ target: s.el, contentRect: { width, height }, borderBoxSize: [{ inlineSize: width, blockSize: height }], contentBoxSize: [{ inlineSize: width, blockSize: height }] }]);
+  }
+};
+class Sizes {
+  constructor(private tell: (e: unknown[], me: unknown) => void) {}
+  observe(el: El) {
+    if (!el || watched.some((s) => s.el === el && s.tell === this.own)) return;
+    watched.push({ el, w: -1, h: -1, tell: this.own });
+    requestAnimationFrame(measure);
+    clock ??= setInterval(measure, 240);
+  }
+  private own = (e: unknown[]) => this.tell(e, this);
+  unobserve(el: El) {
+    watched = watched.filter((s) => s.el !== el || s.tell !== this.own);
+    this.rest();
+  }
+  disconnect() {
+    watched = watched.filter((s) => s.tell !== this.own);
+    this.rest();
+  }
+  private rest() {
+    if (watched.length || !clock) return;
+    clearInterval(clock);
+    clock = null;
+  }
+}
+/** Everything is "on the screen" for who asks. */
+class Shown {
+  constructor(private tell: (e: unknown[], me: unknown) => void) {}
+  observe(el: El) {
+    requestAnimationFrame(() => this.tell([{ target: el, isIntersecting: true, intersectionRatio: 1 }], this));
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+class Nothing {
+  observe() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+const all = globalThis as Record<string, unknown>;
+all.ResizeObserver = Sizes;
+all.IntersectionObserver = Shown;
+all.MutationObserver = Nothing;
+all.CSS ??= { escape: (s: string) => s.replace(/[^\w-]/g, "\\$&"), supports: () => false };
+all.getComputedStyle ??= (el: El) => ({ getPropertyValue: (name: string) => (name.startsWith("--") ? valueOf(lookOf(el), name) : String((lookOf(el)?.raw as Record<string, unknown> | undefined)?.[name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] ?? "")), ...(lookOf(el)?.raw ?? {}) });
