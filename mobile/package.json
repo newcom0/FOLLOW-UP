@@ -43,7 +43,10 @@
     "apk": "node scripts/build-android.mjs release",
     "typecheck": "node scripts/typecheck.mjs",
     "missing": "node scripts/missing.mjs",
+    "test": "node --test scripts/nodes.test.mjs",
+    "styles": "node --no-warnings scripts/make-styles.mjs",
     "looks": "node scripts/make-looks.mjs",
+    "sounds": "node scripts/make-press-sounds.mjs",
     "icons": "node scripts/make-icons.mjs",
     "doctor": "npx expo-doctor"
   },

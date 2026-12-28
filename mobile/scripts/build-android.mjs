@@ -32,6 +32,8 @@ const copy = (from, dest, { without = [], how = "/MIR" } = {}) => {
 if (!existsSync(path.join(mobile, "android"))) {
   if (run(process.execPath, [path.join(mobile, "node_modules/expo/bin/cli"), "prebuild", "--platform", "android", "--no-install"], mobile)) process.exit(1);
 }
+// The website's styles as they are now.
+if (run(process.execPath, ["--no-warnings", path.join(mobile, "scripts/make-styles.mjs")], mobile)) process.exit(1);
 console.log(`Copying to ${to}`);
 mkdirSync(to, { recursive: true });
 copy(path.join(root, "src"), path.join(to, "src"));

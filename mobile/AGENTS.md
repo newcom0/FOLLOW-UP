@@ -15,19 +15,19 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
+npm run typecheck           # typecheck (never plain tsc: see README.md, "Two folders read as one")
+npm run styles              # after a change in the website's styles or in src/html/phone.css
+npm test                    # the map's sums, without a phone
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run the typecheck before declaring any task done, and look at the result on the test phone.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- There is no Expo Router. The website's screens ask `next/navigation` and `next/link`; here those are `src/stand-ins/`, on top of `src/shared/phone/address.ts`.
+- Which address shows which page: `src/app/pages.tsx`. Keep other code (components, hooks, utils) outside `src/app/`.
 
 ## Building with EAS
 
