@@ -1,14 +1,14 @@
 import { Bug, CornerDownLeft, FolderKanban, LayoutGrid, Megaphone, Search, SquareCheckBig, User as UserIcon, UsersRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { navFor, navName, personHref } from "@/shared/lib/access";
+import { navFor, navName } from "@/shared/lib/access";
 import { useDesign } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { cn, matches } from "@/shared/lib/utils";
 import { searchApi } from "../api";
 import type { SearchHit, SearchKind } from "../types";
-import { useManagedProjects } from "@/shared/lib/managed-projects";
+import { openProfile, profileHref } from "@/shared/lib/people";
 
 interface Row {
   key: string;
@@ -17,6 +17,8 @@ interface Row {
   code?: string;
   context?: string;
   href: string;
+  /** It is a person, by their id. */
+  person?: number;
 }
 
 const ICON = { page: LayoutGrid, project: FolderKanban, task: SquareCheckBig, bug: Bug, announcement: Megaphone, person: UserIcon, team: UsersRound };
@@ -38,7 +40,6 @@ const HREF: Record<Exclude<SearchKind, "person">, string> = { project: "/project
 export function QuickSearch() {
   const { tr, lang } = useFmt();
   const user = useUser();
-  const managed = useManagedProjects();
   const router = useRouter();
   const design = useDesign();
   const [open, setOpen] = useState(false);
@@ -106,11 +107,10 @@ export function QuickSearch() {
     .filter((n) => n.ready && !n.insideProjects && matches(q, n.ar, n.en, n.name.ar, n.name.en))
     .slice(0, q ? 5 : 8)
     .map((n) => ({ key: `page-${n.key}`, group: "page", title: tr(n.name.ar, n.name.en), href: n.href }));
-  const found: Row[] = (q.trim().length >= 2 ? hits : []).flatMap((h): Row[] => {
-    const href = h.kind === "person" ? personHref(user, { id: h.id, role: h.role, team_id: h.team_id }, managed) : HREF[h.kind] + h.id;
-    if (!href) return []; // A person whose work this viewer may not open.
+  const found: Row[] = (q.trim().length >= 2 ? hits : []).map((h): Row => {
+    const href = h.kind === "person" ? profileHref(h.id) : HREF[h.kind] + h.id;
     const context = lang === "en" && h.context_en ? h.context_en : h.context;
-    return [{ key: `${h.kind}-${h.id}`, group: h.kind, title: name(h), code: h.code, context, href }];
+    return { key: `${h.kind}-${h.id}`, group: h.kind, title: name(h), code: h.code, context, href, person: h.kind === "person" ? h.id : undefined };
   });
   const rows = [...pages, ...found];
   const pick = Math.min(active, Math.max(0, rows.length - 1));
@@ -118,7 +118,9 @@ export function QuickSearch() {
   const go = (row: Row | undefined) => {
     if (!row) return;
     close();
-    router.push(row.href);
+    // A person opens as a window over this page, like their name anywhere.
+    if (row.person) openProfile(row.person);
+    else router.push(row.href);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {

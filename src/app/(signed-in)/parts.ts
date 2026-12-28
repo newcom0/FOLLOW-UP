@@ -8,4 +8,6 @@ import { lazyPart } from "@/shared/lib/lazy-part";
 export const Background = lazyPart(() => import("./background").then((m) => m.Background));
 /** What the account menu opens. */
 export const ProfileDialog = lazyPart(() => import("@/features/profile").then((m) => m.ProfileDialog));
+/** Anyone's profile, over the page one is on. */
+export const MemberWindow = lazyPart(() => import("@/features/profile").then((m) => m.MemberWindow));
 export const StatusMenu = lazyPart(() => import("@/features/presence").then((m) => m.StatusMenu));

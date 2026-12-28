@@ -4,11 +4,11 @@ import Link from "next/link";
 import { announcementsApi } from "@/features/announcements";
 import { authApi } from "@/features/auth";
 import { monitoringApi } from "@/features/monitoring";
-import { PROJECT_STATE, projectsApi } from "@/features/projects";
+import { PROJECT_STATE } from "@/features/projects";
 import { TeamsToRate } from "@/features/ratings";
-import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
+import { profileHref } from "@/shared/lib/people";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
@@ -37,8 +37,6 @@ export function DashboardPage() {
             reportsApi.overview(),
             authApi.users(),
             announcementsApi.announcements(),
-            // A PM's person links need the projects they run (personHref).
-            user.role === "pm" ? projectsApi.projects() : Promise.resolve([]),
             // The CEO: what waits in the inbox (requests, reports, problems) shows at the top.
             user.role === "ceo" ? monitoringApi.inbox().catch(() => []) : Promise.resolve([]),
           ]) : Promise.resolve(null)),
@@ -62,7 +60,7 @@ export function DashboardPage() {
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   if (!load.data) return null;
 
-  const [o, users, announcements, projectsForLinks, inbox] = load.data;
+  const [o, users, announcements, inbox] = load.data;
   const waiting = inbox.filter((n) => n.ceo_state === "new");
   const requests = waiting.filter((n) => n.kind === "request").length;
   const t = totals(o);
@@ -237,10 +235,10 @@ export function DashboardPage() {
             {o.people.slice(0, 6).map((r) => {
               const u = people.get(r.user_id);
               return (
-                // The whole row opens the person's performance, when this viewer may open it.
+                // The whole row opens the person's profile.
                 <li key={r.user_id} className="gx-row relative flex items-center gap-2.5 px-2 py-2.5 text-sm">
                   {u && <Avatar user={u} size="sm" />}
-                  <MaybeLink href={u && personHref(user, u, projectsForLinks)} cover className="min-w-0 flex-1 truncate">
+                  <MaybeLink href={u && profileHref(u.id)} cover className="min-w-0 flex-1 truncate">
                     {nameOf(r.user_id)}
                   </MaybeLink>
                   <span className="text-xs text-muted">{tr(`مفتوحة ${num(r.open)} · منجزة ${num(r.done)}`, `${r.open} open · ${r.done} done`)}</span>
@@ -276,7 +274,7 @@ export function DashboardPage() {
             </ul>
           )}
         </section>
-        {birthdays && <UpcomingBirthdays viewer={user} people={users} today={o.today} />}
+        {birthdays && <UpcomingBirthdays people={users} today={o.today} />}
       </div>
 
       <p className="text-xs text-faint">

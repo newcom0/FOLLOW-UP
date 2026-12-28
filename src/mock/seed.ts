@@ -13,12 +13,14 @@ import type { AuditEntry, SessionRecord, Settings } from "@/features/admin";
 import type { GithubItem, GithubSettings } from "@/features/github";
 import type { MonitorNote } from "@/features/monitoring";
 import type { Notification, NotificationPrefs } from "@/features/notifications";
+import type { AboutMe } from "@/features/profile";
 import type { Project, ProjectEvent, ProjectNote } from "@/features/projects";
 import type { Rating } from "@/features/ratings";
 import type { Epic, Subtask, Task, TaskComment, TaskEvent } from "@/features/tasks";
 import type { Priority, TaskStatus, Team, User } from "@/shared/api/types";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { daysBetween, today } from "@/shared/lib/utils";
+import { ABOUT_PEOPLE, PHONES } from "./seed-about";
 
 /** The demo password of every demo account. Only the demo build has it. */
 export const DEMO_PASSWORD = "123456";
@@ -104,6 +106,8 @@ export function demoAccounts() {
 
 export interface MockDb {
   users: User[];
+  /** What each person wrote about themself in their profile, by their id. */
+  about: Record<number, AboutMe>;
   projects: Project[];
   tasks: Task[];
   /** Each project's tracks (محاور, the epics) and every task's sub-tasks. */
@@ -234,7 +238,10 @@ export function seed(now = new Date()): MockDb {
     8: bornOn(d(200), 36),
     9: bornOn(d(250), 27),
   };
-  for (const u of users) u.birth_date = BIRTH[u.id];
+  for (const u of users) {
+    u.birth_date = BIRTH[u.id];
+    if (PHONES[u.id]) u.phone = PHONES[u.id];
+  }
 
   // A non-software project with its own status (the brief: projects may add statuses).
   const campaignStatuses: TaskStatus[] = [
@@ -851,7 +858,7 @@ export function seed(now = new Date()): MockDb {
   return {
     report_archive,
     monitor_notes, ratings,
-    users, projects, tasks, epics, subtasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
+    users, about: structuredClone(ABOUT_PEOPLE), projects, tasks, epics, subtasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
     announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],

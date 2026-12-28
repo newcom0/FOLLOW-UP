@@ -263,8 +263,8 @@ export function History({
                 {shown && (
                   <div id={detailsId} className="flex flex-col gap-1 pb-3 text-sm">
                     <p>
-                      <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b>{" "}
-                      <EventLine e={e} text={taskEventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks)} project={project} />
+                      <b className="font-semibold">{actor ? <PersonName person={actor} /> : name}</b>{" "}
+                      <EventLine e={e} text={taskEventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks)} />
                     </p>
                     {e.note && <p className="text-[13px] text-muted">«{e.note}»</p>}
                     <p className="text-xs text-faint">
@@ -294,7 +294,7 @@ export function History({
  * The line's words, with the part it points at as a link: the person's name, or the last «…» / task code in the
  * sentence. When nothing can be linked, the words as they are.
  */
-function EventLine({ e, text, target, project }: { e: TaskEvent; text: string; target?: { person?: User; href?: string }; project: Project }) {
+function EventLine({ e, text, target }: { e: TaskEvent; text: string; target?: { person?: User; href?: string } }) {
   if (!target) return <>{text}</>;
   if (target.person) {
     const { name, name_en } = target.person;
@@ -308,7 +308,7 @@ function EventLine({ e, text, target, project }: { e: TaskEvent; text: string; t
     return (
       <>
         {text.slice(0, at)}
-        <PersonName person={target.person} projects={[project]} className="font-medium">
+        <PersonName person={target.person} className="font-medium">
           {shown}
         </PersonName>
         {text.slice(at + shown.length)}

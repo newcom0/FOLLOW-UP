@@ -15,13 +15,24 @@ import { projectsApi } from "@/features/projects";
 import { MembershipButton } from "@/features/ratings";
 import { QuickSearch } from "@/features/search";
 import { registerProjectsLoader } from "@/shared/lib/managed-projects";
+import { useOpenProfile, useProfilePresses } from "@/shared/lib/people";
 import { Later } from "@/shared/lib/started";
 import { InstallHint } from "@/shared/pwa";
 import { AppFrame } from "@/shared/shell";
-import { Background, ProfileDialog, StatusMenu } from "./parts";
+import { Background, MemberWindow, ProfileDialog, StatusMenu } from "./parts";
 
 // A department manager's projects, so a person's name opens their page anywhere on the site (shared/lib/managed-projects.ts).
 registerProjectsLoader(() => projectsApi.projects());
+
+/** Anyone's name opens their profile over the page, from the first moment; the window itself comes when it is needed. */
+function Profiles() {
+  useProfilePresses();
+  return useOpenProfile() === null ? null : (
+    <Suspense>
+      <MemberWindow />
+    </Suspense>
+  );
+}
 
 export function Site({ children }: { children: React.ReactNode }) {
   return (
@@ -33,6 +44,7 @@ export function Site({ children }: { children: React.ReactNode }) {
           <Background />
         </Suspense>
       </Later>
+      <Profiles />
       <AppFrame
         search={<QuickSearch />}
         actions={
@@ -47,7 +59,8 @@ export function Site({ children }: { children: React.ReactNode }) {
           </Suspense>
         )}
         status={(o) => (
-          <Suspense>
+          // Its room is kept while it comes, so nothing in the menu moves.
+          <Suspense fallback={<div className="h-[53px] border-t border-line max-md:h-[89px]" />}>
             <StatusMenu onLeave={o.close} />
           </Suspense>
         )}

@@ -2,8 +2,8 @@ import { Download } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { authApi } from "@/features/auth";
-import { PROJECT_STATE, projectsApi } from "@/features/projects";
-import { personHref } from "@/shared/lib/access";
+import { PROJECT_STATE } from "@/features/projects";
+import { profileHref } from "@/shared/lib/people";
 import { downloadCsv } from "@/shared/lib/csv";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -38,7 +38,7 @@ export function ReportsPage() {
   usePageTitle(tr("التقارير", "Reports"));
   const user = useUser();
   const allowed = canSeeReports(user);
-  const load = useLoad(() => (allowed ? Promise.all([reportsApi.overview(), authApi.users(), user.role === "pm" ? projectsApi.projects() : Promise.resolve([])]) : Promise.resolve(null)), [allowed]);
+  const load = useLoad(() => (allowed ? Promise.all([reportsApi.overview(), authApi.users()]) : Promise.resolve(null)), [allowed]);
   // In the address, so a link can open a tab already set: /reports?tab=people&team=1.
   const [tab, setTab] = useQueryParam<Tab>("tab", "projects", TAB_KEYS);
   const [team, setTeam] = useQueryParam<string>("team", "");
@@ -233,10 +233,10 @@ export function ReportsPage() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {peopleItems.map((r) => (
-                    // The whole row opens the person's performance, when this viewer may open it.
+                    // The whole row opens the person's profile.
                     <tr key={r.user_id} className="relative hover:bg-card-2">
                       <td className={cn(td, "font-medium")}>
-                        <MaybeLink href={people.get(r.user_id) && personHref(user, people.get(r.user_id)!, load.data?.[2])} cover>
+                        <MaybeLink href={people.has(r.user_id) ? profileHref(r.user_id) : undefined} cover>
                           {nameOf(r.user_id)}
                         </MaybeLink>
                       </td>

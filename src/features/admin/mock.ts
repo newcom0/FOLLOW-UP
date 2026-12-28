@@ -6,14 +6,14 @@ import { browserSessionId, currentUser, fail, invalid, nowIso, passwordMin, wait
 import { notify } from "@/mock/notify";
 import type { Team, User } from "@/shared/api/types";
 import { canMarkTrial } from "@/shared/lib/access";
-import { birthDateProblem, birthdayView } from "@/shared/lib/birthday";
+import { BIRTH_DATE_ERRORS, birthDateProblem, birthdayView } from "@/shared/lib/birthday";
 import { passwordProblem } from "@/shared/lib/password";
 import { matches, today } from "@/shared/lib/utils";
 import type { AdminApi } from "./api";
 import { deviceWords, ipMatches, parseUserAgent, searchText, shortSession } from "./audit-detail";
 import { ACTION_KIND, actionWords } from "./audit-words";
 import { checkImportRows, IMPORT_LIMIT, roleFromText, teamFromText } from "./csv-import";
-import { ADMIN_LIMITS as L, BIRTH_DATE_ERRORS, canAddUsers, canAdminister, canChangeAccount, canManageSessions, canManageTeams, canDeleteUser, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem, MEMBER_JOBS } from "./rules";
+import { ADMIN_LIMITS as L, canAddUsers, canAdminister, canChangeAccount, canManageSessions, canManageTeams, canDeleteUser, canStopUser, canSeeAudit, isEmail, isLocked, RELATED_LIMIT, ROLE_KEYS, rolesToGive, settingsProblem, MEMBER_JOBS } from "./rules";
 import { TEAM_JOBS } from "./health";
 import { teamMoves } from "./team-members";
 import { activeSessions, endSessionProblem, securitySummary, sessionsToEnd, type SessionRecord } from "./security";

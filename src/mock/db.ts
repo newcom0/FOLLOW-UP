@@ -10,7 +10,7 @@ import { clearPresence } from "./presence";
 import { seed, type MockDb } from "./seed";
 
 const KEY = "p3.mock.db";
-const DB_VERSION = 53;
+const DB_VERSION = 54;
 
 let db: MockDb | null = null;
 /** The data as last saved, to drop a change the read-only mode refuses. */

@@ -3,9 +3,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ROLES } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
+import { openProfile } from "@/shared/lib/people";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, CopyPictureButton, Dialog, errorText, ProfileBanner, SpecialBadge, useToast, CopyText } from "@/shared/ui";
+import { ChangeAbout } from "./change-about";
 import { ChangeName } from "./change-name";
 import { ChangePassword } from "./change-password";
 import { profileApi } from "../api";
@@ -165,17 +167,28 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
                 <p className="mt-1 max-w-full text-sm text-muted">
                   <CopyText value={user.email} dir="ltr" />
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    openProfile(user.id);
+                  }}
+                  className="text-sm font-medium underline underline-offset-4"
+                >
+                  {tr("اعرض ملفي", "See my profile")}
+                </button>
                 {/* Your own birth date, with the year: only you, the admin and the CEO see the year. */}
                 {user.birth_date && (
                   <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted sm:justify-start">
                     <Cake size={13} aria-hidden="true" className="text-accent" />
                     {new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${user.birth_date}T00:00:00`))}
-                    <span className="text-faint">· {tr("يرى زملاؤك اليوم والشهر فقط", "Colleagues see only the day and month")}</span>
+                    <span className="text-faint">{tr("يرى زملاؤك اليوم والشهر فقط", "Colleagues see only the day and month")}</span>
                   </p>
                 )}
                 </div>
               </div>
             </div>
+            <ChangeAbout open={start === "about"} />
             <SpecialSection />
             <section aria-labelledby={`${fileId}-h`} className="rounded-xl border border-line bg-card-2 p-4">
               <h3 id={`${fileId}-h`} className="font-medium">

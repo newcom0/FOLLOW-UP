@@ -6,10 +6,15 @@ import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, passwordMin, wait } from "@/mock/helpers";
 import { DEMO_PASSWORD } from "@/mock/seed";
 import { specialOf, withSpecial } from "@/mock/special";
+import { canSeePhone, canSeeProject } from "@/shared/lib/access";
+import { birthdayView } from "@/shared/lib/birthday";
 import { BANNER_PICTURE, isBannerKey, SPECIAL_BADGES } from "@/shared/lib/special";
 import { passwordProblem } from "@/shared/lib/password";
+import { today } from "@/shared/lib/utils";
+import { aboutProblems, keptAbout } from "./about";
 import type { ProfileApi } from "./api";
 import { canRemovePicture, nameProblems, PICTURE, pictureKind, uploadProblem } from "./rules";
+import type { Profile } from "./types";
 
 /** The bytes as base64 text, in pieces (a long picture would be too many arguments at once). */
 function base64(bytes: Uint8Array) {
@@ -28,7 +33,47 @@ function member() {
   return stored(me.id)!;
 }
 
+/** Someone's profile, as the signed-in person may see it. */
+function profileOf(id: number): Profile {
+  const db = getDb();
+  const viewer = currentUser();
+  const user = stored(id);
+  if (!user || user.deleted_at) return fail(404, "NOT_FOUND", "لم نجد هذا الشخص.", "This person was not found.");
+  const about = db.about[id] ?? {};
+  const team = db.teams.find((t) => t.id === user.team_id);
+  const { phone, ...person } = withSpecial(birthdayView(viewer, user));
+  return {
+    ...about,
+    person: { ...person, ...(phone && canSeePhone(viewer, user, about.show_phone) && { phone }) },
+    ...(team && { team: { id: team.id, name: team.name, name_en: team.name_en, leads: team.lead_id === id } }),
+    // Only what the viewer sees too: a profile never tells of a project they were not told about.
+    projects: db.projects
+      .filter((p) => (p.pm_id === id || p.member_ids.includes(id)) && canSeeProject(viewer, p))
+      .map((p) => ({ id: p.id, name: p.name, name_en: p.name_en, leads: p.pm_id === id, done: p.state === "done" }))
+      .sort((a, b) => Number(a.done) - Number(b.done)),
+  };
+}
+
 export const profileMock: ProfileApi = {
+  async profile(userId) {
+    return wait(profileOf(userId));
+  },
+
+  async updateMyAbout(change) {
+    const db = getDb();
+    const me = stored(currentUser().id)!;
+    for (const [field, p] of Object.entries(aboutProblems(change, today()))) invalid(field, p.ar, p.en);
+    db.about[me.id] = keptAbout({ ...db.about[me.id], ...change });
+    if (change.birth_date !== undefined && (change.birth_date || undefined) !== me.birth_date) {
+      me.birth_date = change.birth_date || undefined;
+      // The log says that it changed, never the date (section 20).
+      audit(me.id, "user_changed", { type: "user", id: me.id, label: me.name }, [{ field: "birth_date" }]);
+    }
+    // One's own words about oneself: allowed in read-only mode, like the picture.
+    commit({ own: true });
+    return wait(profileOf(me.id));
+  },
+
   async updateMyName(change) {
     const me = currentUser();
     const name = String(change?.name ?? "");

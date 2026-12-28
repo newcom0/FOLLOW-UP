@@ -131,6 +131,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 19 | `PUT` | `/me/avatar` | signed in (only yourself) | Set or replace my picture (`multipart/form-data`, field `file`) → the updated `User` |
 | 19 | `DELETE` | `/me/avatar` | signed in (only yourself) | Remove my picture → the updated `User` |
 | 19 | `DELETE` | `/users/:id/avatar` | admin, ceo | Remove someone's picture that is not appropriate → that `User` |
+| 32 | `GET` | `/users/:id/profile` | signed in | Someone's profile: what they wrote about themself, their team, and their projects that this viewer sees too |
+| 32 | `PATCH` | `/me/profile` | signed in (only yourself) | Change what I wrote: a few words, city, skills, links, birth date, whether colleagues see my phone |
 | 5 | `GET` | `/projects` | see §2 | Projects this person may see, with counts |
 | 5 | `GET` | `/projects/:id` | see §2 | One project with its statuses, phases, members |
 | 6 | `POST` | `/projects` | ceo, pm, monitor | Create a project (a pm becomes its manager; the ceo and the monitor pick one) |
@@ -552,6 +554,7 @@ Every change updates the task's `updated_at`.
 | `POST /auth/login` | anyone | `Session` |
 | `GET /me` | signed in | `User` |
 | `GET /users` | signed in | `User[]` |
+| `GET /users/:id/profile`, `PATCH /me/profile` | signed in; the change: their own only | `Profile` (section 32) |
 | `PUT /me/avatar`, `DELETE /me/avatar`, `DELETE /users/:id/avatar` | yourself; removing someone's: `admin`, `ceo` | `User` (section 19) |
 | `GET /projects` | signed in (filtered) | `ProjectSummary[]`, with `tasks_total`, `tasks_done`, `tasks_late`, `tasks_blocked` |
 | `GET /projects/:id` | can see it | `Project` |
@@ -2260,14 +2263,14 @@ the tests: `tests/unit/birthdays.test.ts` and `tests/e2e/birthdays.spec.ts`.
 
 **The field.** `User` gets **`birth_date?: "YYYY-MM-DD"`** (the full date) and **`birthday?: "MM-DD"`** (the day and
 month only). The admin and the CEO set it with `POST /admin/users` and `PATCH /admin/users/:id` (`birth_date`; `null`
-clears it). Nobody else can change it, not even the person (as with the name and the job).
+clears it). Since 28 December 2026 a person also sets their own, in their profile (`PATCH /me/profile`, section 32).
 
 - **Optional, but asked for** *(our choice, to confirm with the client)*: the accounts already on the server have none,
   and a required field would block every change to them until someone knows the date. The admin's form suggests it,
   and the admin's list marks the active accounts without one, with a filter to find them. No date: no reminders.
 - **Checks (422 on `birth_date`, in the request's language):** a real day written `YYYY-MM-DD` (not 2026-02-30), not
   after today, and an age **from 16 to 80** on today (the company's time zone). The check: `birthDateProblem`; the
-  messages: `BIRTH_DATE_ERRORS` in `src/features/admin/rules.ts`.
+  messages: `BIRTH_DATE_ERRORS`, both in `src/shared/lib/birthday.ts`.
 - The audit log's `user_changed` line names the field (`birth_date`) but **writes neither the old nor the new date**.
 
 **Privacy (birthdays are personal).** Only the person themself, the `admin` and the `ceo` see the year (and so the age):
@@ -2279,7 +2282,7 @@ clears it). Nobody else can change it, not even the person (as with the name and
 | `/users` asked by the admin or the ceo | yes, everyone's | yes |
 | `/users` asked by anyone else | **only their own** | yes, everyone's who has a date |
 
-No other call returns either field, and no notification or export carries a year of birth (the reminders carry only the
+`GET /users/:id/profile` (section 32) follows the same table. No other call returns either field, and no notification or export carries a year of birth (the reminders carry only the
 day of that year's birthday).
 
 **The reminders.** Two kinds, **not required** (each person may turn them off; the CEO's notification table, section 17,
@@ -2845,3 +2848,46 @@ and on what comes from §30, the rest from one call.
 - `doing`: the tasks of the open projects whose status has the tone `progress`.
 - **403** for everyone but the CEO, the monitor and the system admin.
 - A custom role (§17.1) that is based on one of these jobs may have the page hidden: its key is `overview`.
+
+## 32. Everyone's profile (28 December 2026)
+
+Yasser: "I want there to be profiles for every member when we click on one, with bio and birthdate and stuff". Every
+person's name on the site now opens their profile, for everyone who signs in; their work in numbers (section 13) stays a
+page of its own, for who may see it. The front end is `features/profile` (types: `types.ts`; limits: `about.ts`, pure,
+tested in `tests/unit/member-profile.test.ts`; the demo backend, the reference: `mock.ts`).
+
+**New for a person** (everything optional; an empty one is not kept): `bio` (300 letters), `city` (60), `skills` (12, each
+30 letters), `links` (4 addresses, each 200 letters) and `show_phone` (yes or no, no at first).
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /users/:id/profile` | signed in | `Profile`; 404 when there is no such person, or the account was deleted |
+| `PATCH /me/profile` | signed in, their own only (the view-only employee too; also in read-only mode) | my `Profile`; 422 per field |
+
+```json
+{
+  "person": { "id": 5, "name": "سارة علي", "role": "employee", "birthday": "01-04", "…": "as in GET /users" },
+  "bio": "…", "city": "كربلاء", "skills": ["React", "CSS"], "links": ["https://example.com/sara"], "show_phone": true,
+  "team": { "id": 1, "name": "فريق التطوير", "name_en": "Development team", "leads": false },
+  "projects": [{ "id": 1, "name": "منصة الحجز الإلكتروني", "name_en": "Booking platform", "leads": false, "done": false }]
+}
+```
+
+**What each viewer gets**
+
+- `person` follows the same rules as `GET /users`: colleagues get `birthday` (month and day), and only the person, the
+  admin and the CEO get `birth_date` with its year (section 20).
+- **The phone changes in `GET /users` too:** `phone` is sent only to the person, the admin (and the monitor, who has the
+  admin's rights), the CEO, and to everyone when its owner set `show_phone`. Before, everyone got it.
+- `projects`: the projects this person leads or is in, **that the viewer sees too**, the running ones first. A project
+  the viewer may not see is left out silently: the profile must not tell that it exists.
+
+**`PATCH /me/profile`** takes any of `bio`, `city`, `skills`, `links`, `show_phone` and `birth_date` (`"YYYY-MM-DD"` or
+`null`). Only what is sent changes; an empty text or list takes it away.
+
+- `links`: `http` and `https` only. Refuse every other kind (`javascript:`, `data:`…) with 422: a link like that would run
+  in the browser of whoever presses it. `github.com/sara` is accepted and kept as `https://github.com/sara`.
+- `birth_date`: the same check as section 20 (a real day, not in the future, 16 to 80 years). **New: a person may now set
+  their own**; before, only the admin and the CEO could. The audit log gets a `user_changed` line that says the field
+  `birth_date` changed, never the date.
+- The email, the phone, the job and the team are not changed here: they stay with the admin.

@@ -32,7 +32,7 @@ export function viewerMay(url: string) {
     /^\/(chats|messages|servers|broadcasts|channels|categories|emoji|roles)(\/|$)/.test(p) ||
     /^\/requests\/\d+\/(accept|deny)$/.test(p) ||
     p.startsWith("/presence/") ||
-    ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/banner", "/me/special", "/me/push-subscriptions", "/me/password"].includes(p) ||
+    ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/banner", "/me/special", "/me/profile", "/me/push-subscriptions", "/me/password"].includes(p) ||
     (p.startsWith("/notifications/") && p.endsWith("/read")) ||
     (p.startsWith("/announcements/") && p.endsWith("/seen"))
   );
@@ -101,6 +101,18 @@ export function canTakePart(user: Pick<User, "id" | "role">, project: Members) {
  */
 export function canSeeBirthDate(viewer: Pick<User, "id" | "role">, person: Pick<User, "id">) {
   return isCeo(viewer) || hasAdminRights(viewer) || viewer.id === person.id;
+}
+
+/**
+ * Start a private chat with someone. Only the monitoring officer talks to the CEO directly (the client, 22 November 2026:
+ * "only the monitor can speak directly with the CEO in the chat"); everyone else sends a request (/requests), which
+ * reaches the monitoring officer first. The CEO may start a chat with anyone, and that person may then answer.
+ */
+export const canStartDirect = (user: Pick<User, "role">, other: Pick<User, "role">) => isCeo(user) || !isCeo(other) || user.role === "monitor";
+
+/** A phone number: its owner, the admin and the CEO; colleagues only when its owner shows it in their profile (section 32). */
+export function canSeePhone(viewer: Pick<User, "id" | "role">, person: Pick<User, "id">, shown = false) {
+  return isCeo(viewer) || hasAdminRights(viewer) || viewer.id === person.id || shown;
 }
 
 export const ROLES: Record<Role, { ar: string; en: string }> = {

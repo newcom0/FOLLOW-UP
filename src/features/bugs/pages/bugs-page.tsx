@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { personHref } from "@/shared/lib/access";
 import { authApi } from "@/features/auth";
 import { projectsApi, type ProjectSummary } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
+import { profileHref } from "@/shared/lib/people";
 import { useQueryParam } from "@/shared/lib/query-param";
-import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
 import { Empty, ErrorBox, LoadingBlock, MaybeLink, PAGE_SIZE, Skeleton, Stat, usePaged } from "@/shared/ui";
@@ -55,7 +54,6 @@ function Loaded() {
 
 function Overview({ bugs, projects, people }: { bugs: Bug[]; projects: ProjectSummary[]; people: User[] }) {
   const { tr, lang, num } = useFmt();
-  const user = useUser();
   const day = todayIso();
   // In the address, so the dashboards' links open it already on the late (or open) ones.
   const [show, setShow] = useQueryParam<BugShow>("show", "open", BUG_SHOWS);
@@ -153,10 +151,10 @@ function Overview({ bugs, projects, people }: { bugs: Bug[]; projects: ProjectSu
             </thead>
             <tbody>
               {developerItems.map((r) => (
-                // The whole row opens the developer's performance (when this viewer may open it).
+                // The whole row opens the developer's profile.
                 <tr key={r.id} className="relative border-t border-line hover:bg-card-2">
                   <td className="py-2">
-                    <MaybeLink href={r.id ? personHref(user, personOf.get(r.id) ?? { id: r.id }, projects) : undefined} cover className="[overflow-wrap:anywhere]">
+                    <MaybeLink href={r.id ? profileHref(r.id) : undefined} cover className="[overflow-wrap:anywhere]">
                       {r.name}
                     </MaybeLink>
                   </td>

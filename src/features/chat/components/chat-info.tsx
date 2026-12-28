@@ -2,16 +2,15 @@ import { FolderKanban, MessagesSquare, UserRound, UsersRound } from "lucide-reac
 import Link from "next/link";
 import { useState } from "react";
 import type { Role, User } from "@/shared/api/types";
-import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { roleName } from "@/shared/lib/site";
-import { Avatar, Dialog, errorText, MaybeLink, tabPanel, usePaged, useToast, WindowFoot, WindowLead, WindowTabs, type WindowTab } from "@/shared/ui";
+import { Avatar, Dialog, errorText, PersonName, tabPanel, usePaged, useToast, WindowFoot, WindowLead, WindowTabs, type WindowTab } from "@/shared/ui";
 import { chatApi } from "../api";
 import { ChatShared, type SharedKind } from "./chat-shared";
 import { canStartDirect, parseKey } from "../rules";
 import type { Conversation } from "../types";
 import { useOpenChat } from "./open-chat";
-import { useManagedProjects } from "@/shared/lib/managed-projects";
+import { profileHref } from "@/shared/lib/people";
 
 type Tab = "members" | SharedKind;
 
@@ -43,7 +42,6 @@ export function ChatInfo({
   start?: { tab?: Tab; from?: number };
 }) {
   const { tr, lang } = useFmt();
-  const managed = useManagedProjects();
   const openChat = useOpenChat();
   const toast = useToast();
   // "Message": opens (or starts) the private chat with a member, from a group's member list.
@@ -75,14 +73,13 @@ export function ChatInfo({
   const { items: pageMembers, page, pager, top } = usePaged(members, { label: tr("صفحات الأعضاء", "Member pages"), param: null, size: 20 });
   const id = parseKey(chat.key)?.id;
   const other = chat.kind === "direct" ? members.find((u) => u.id !== me.id) : undefined;
-  const otherHref = other ? personHref(me, other, managed) : undefined;
   const place =
     chat.kind === "project" && id
       ? { href: `/projects/${id}`, label: tr("افتح المشروع", "Open the project"), icon: FolderKanban }
       : chat.kind === "team" && id
         ? { href: `/teams/${id}`, label: tr("صفحة الفريق", "The team's page"), icon: UsersRound }
-        : other && otherHref
-          ? { href: otherHref, label: tr("صفحة الشخص", "Their page"), icon: UserRound }
+        : other
+          ? { href: profileHref(other.id), label: tr("الملف الشخصي", "Their profile"), icon: UserRound }
           : null;
 
   return (
@@ -128,16 +125,13 @@ export function ChatInfo({
           <ul key={page} ref={top} className="flex max-h-[50vh] flex-col overflow-y-auto rounded-xl border border-line">
             {pageMembers.map((u) => {
               const name = lang === "en" && u.name_en ? u.name_en : u.name;
-              const href = personHref(me, u, managed);
               return (
-                // The whole row opens the person's page (when the reader may see it).
+                // The whole row opens the person's profile.
                 <li key={u.id} className="relative flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 hover:bg-card-2">
                   <Avatar user={u} presence />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex items-center gap-2 truncate text-sm font-medium">
-                      <MaybeLink href={href} cover>
-                        {name}
-                      </MaybeLink>
+                      <PersonName person={u} cover />
                       {u.id === me.id && <span className="text-xs font-normal text-muted">{tr("(أنت)", "(you)")}</span>}
                     </span>
                     <span className="truncate text-xs text-muted">

@@ -38,6 +38,7 @@ const CHECKS: Record<string, () => boolean> = {
   canManageProjectSetup: () => access.canManageProjectSetup(ceo, project),
   canTakePart: () => access.canTakePart(ceo, project),
   canSeeBirthDate: () => access.canSeeBirthDate(ceo, someone),
+  canSeePhone: () => access.canSeePhone(ceo, someone),
   canMarkTrial: () => access.canMarkTrial(ceo),
   // admin
   canAdminister: () => admin.canAdminister(ceo),

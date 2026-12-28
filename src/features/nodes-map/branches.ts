@@ -15,6 +15,7 @@ export const BRANCHES: Record<string, LazyPart<BranchProps>> = {
   announcements: lazyPart(() => import("./branches/announcements-branch").then((m) => m.AnnouncementsBranch)),
   notifications: lazyPart(() => import("./branches/notifications-branch").then((m) => m.NotificationsBranch)),
   teams: lazyPart(() => import("./branches/teams-branch").then((m) => m.TeamsBranch)),
+  people: lazyPart(() => import("./branches/people-branch").then((m) => m.PeopleBranch)),
   performance: lazyPart(() => import("./branches/performance-branch").then((m) => m.PerformanceBranch)),
   ratings: lazyPart(() => import("./branches/ratings-branch").then((m) => m.RatingsBranch)),
   reports: lazyPart(() => import("./branches/reports-branch").then((m) => m.ReportsBranch)),

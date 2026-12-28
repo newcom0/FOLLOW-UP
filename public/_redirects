@@ -23,6 +23,9 @@
 /announcements/:id/*          /announcements/_/:splat           200
 /announcements/:id.txt        /announcements/_.txt              200
 /announcements/:id            /announcements/_                  200
+/people/:id/*                 /people/_/:splat                  200
+/people/:id.txt               /people/_.txt                     200
+/people/:id                   /people/_                         200
 /performance/:id/*            /performance/_/:splat             200
 /performance/:id.txt          /performance/_.txt                200
 /performance/:id              /performance/_                    200

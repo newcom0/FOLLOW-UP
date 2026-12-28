@@ -56,6 +56,7 @@ export const AnnouncementPage = page(/^\/announcements\/[^/]+$/, () => import("@
 export const PerformancePage = page(/^\/performance$/, () => import("@/features/performance").then((m) => m.PerformancePage));
 export const CriteriaPage = page(/^\/performance\/criteria$/, () => import("@/features/performance").then((m) => m.CriteriaPage));
 export const PersonPage = page(/^\/performance\/[^/]+$/, () => import("@/features/performance").then((m) => m.PersonPage));
+export const MemberPage = page(/^\/people\/[^/]+$/, () => import("@/features/profile").then((m) => m.MemberPage));
 export const RatingsPage = page(/^\/ratings$/, () => import("@/features/ratings").then((m) => m.RatingsPage));
 export const TeamsPage = page(/^\/teams$/, () => import("@/features/ratings").then((m) => m.TeamsPage));
 export const TeamPage = page(/^\/teams\/[^/]+$/, () => import("@/features/ratings").then((m) => m.TeamPage));

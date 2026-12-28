@@ -1,0 +1,162 @@
+/* Someone's profile (features/profile, member-profile.tsx): they are one circle, and what is known about them hangs from
+   it on one line, each thing a circle of its own. In a window, on the map and on its own page. */
+.pf {
+  /* What it stands on: the line and the circles are cut out of it. */
+  --pf-paper: var(--card);
+  /* The middle of the picture (96px wide), where the line hangs. */
+  --pf-line: 3rem;
+  isolation: isolate;
+  font-size: 0.875rem;
+}
+.page-col > .pf {
+  max-inline-size: 46rem;
+  margin-block-start: 1.25rem;
+}
+/* An address or a number is read from the left; its copy mark waits at the end of the line, not before the text. */
+html[dir="rtl"] .pf-value button[dir="ltr"] {
+  flex-direction: row-reverse;
+}
+.pf-top {
+  display: flex;
+  gap: 1rem;
+}
+.pf-face {
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: -2.75rem;
+  border-radius: 50%;
+  background: var(--pf-paper);
+  box-shadow: 0 0 0 5px var(--pf-paper);
+}
+.pf-name {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-block-start: 0.65rem;
+}
+.pf-name h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.pf-name p {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  color: var(--muted);
+}
+.pf-name p > :first-child:not(:last-child) {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.pf-thread {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-block-start: 1.25rem;
+}
+/* Up behind the picture, and down to the last circle. */
+.pf-thread::before {
+  position: absolute;
+  z-index: -1;
+  inset-block: -4rem 1.5rem;
+  inset-inline-start: calc(var(--pf-line) - 1px);
+  inline-size: 2px;
+  background: var(--line-strong);
+  content: "";
+}
+.pf-thread > li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  column-gap: 0.9rem;
+  align-items: start;
+  padding-inline-start: calc(var(--pf-line) - 1.25rem);
+  animation: pf-in 0.45s calc(var(--i) * 45ms) cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+@keyframes pf-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.9rem) scale(0.96);
+  }
+}
+.pf-dot {
+  display: grid;
+  place-items: center;
+  block-size: 2.5rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--pf-paper);
+  color: var(--text);
+}
+.pf-thread > li[data-lit] > .pf-dot {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--pf-paper);
+}
+.pf-thread h4 {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.pf-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.6rem;
+  font-weight: 500;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pf-value .text-muted {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+/* Their own words: read before the rest, beside a point of the line. */
+.pf-thread > .pf-bio {
+  display: block;
+  position: relative;
+  padding-inline-start: calc(var(--pf-line) + 2.15rem);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.pf-bio::before {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-start: calc(var(--pf-line) - 5px);
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 4px var(--pf-paper);
+  content: "";
+}
+.pf-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-block-start: 0.2rem;
+}
+.pf-skills > li {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+}
+/* On its own page: what can be done from here, under it all. */
+.pf > .win-foot {
+  margin-block-start: 1.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-thread > li {
+    animation: none;
+  }
+}

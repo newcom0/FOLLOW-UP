@@ -1,4 +1,4 @@
-import { BarChart3, Images } from "lucide-react";
+import { BarChart3, Images, UserRound } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -6,6 +6,7 @@ import type { User } from "@/shared/api/types";
 import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useManagedProjects } from "@/shared/lib/managed-projects";
+import { profileHref } from "@/shared/lib/people";
 import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
 import { isSpecial } from "@/shared/lib/special";
@@ -23,7 +24,7 @@ const WIDTH = 300;
 /**
  * Like Discord: pressing a person's name or picture in the chat opens their card next to it (Yasser, 14 December
  * 2026): a special member's banner and badge, their job and role, and what to do next: what they shared in this chat,
- * and their performance page (when you may open it). Escape, a click outside, or scrolling closes it; focus goes back.
+ * their full profile, and their performance page (when you may open it). Escape, a click outside, or scrolling closes it; focus goes back.
  */
 export function PersonCardProvider({ onShowFrom, children }: { onShowFrom?: (id: number) => void; children: React.ReactNode }) {
   const [card, setCard] = useState<{ person: User; from: HTMLElement } | null>(null);
@@ -169,6 +170,12 @@ function PersonCard({
                 <Images size={15} aria-hidden="true" className="text-muted" />
                 {tr("ما شاركه في هذه المحادثة", "What they shared in this chat")}
               </button>
+            )}
+            {!person.deleted_at && (
+              <Link href={profileHref(person.id)} onClick={() => onClose(false)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors hover:bg-chip">
+                <UserRound size={15} aria-hidden="true" className="text-muted" />
+                {tr("الملف الشخصي كاملاً", "Full profile")}
+              </Link>
             )}
             {href && (
               <Link href={href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors hover:bg-chip">

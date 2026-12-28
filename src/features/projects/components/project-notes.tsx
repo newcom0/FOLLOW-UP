@@ -74,7 +74,7 @@ export function ProjectNotes({ project, user, people, inWindow }: { project: Pic
                 {author && <Avatar user={author} size="sm" className="mt-0.5" />}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                    <b className="font-semibold">{author ? <PersonName person={author} projects={[project]} /> : "-"}</b>
+                    <b className="font-semibold">{author ? <PersonName person={author} /> : "-"}</b>
                     <time dateTime={n.created_at} title={dateTime(n.created_at)} className="text-xs text-faint">
                       {ago(n.created_at)}
                     </time>

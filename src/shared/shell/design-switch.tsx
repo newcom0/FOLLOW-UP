@@ -24,7 +24,9 @@ export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; 
 
 // The window with the two designs, opened from the top bar or the account menu. It is drawn once, by the frame that both
 // share (app-frame.tsx), so it is kept here and not in the button.
-export const { open: openDesigns, close: closeDesigns, useOpen: useDesignsAsked } = opened();
+const designs = opened();
+export const openDesigns = () => designs.open(true);
+export const { close: closeDesigns, useOpen: useDesignsAsked } = designs;
 
 /**
  * The design's button in the top bar: it opens the same window as the first sign-in, each design drawn small with what it

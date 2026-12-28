@@ -74,6 +74,7 @@ test("the account menu: keyboard, Escape gives the focus back, and it fits the s
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu", { name: "حسابي" });
   await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: /^حالتي/ })).toBeVisible();
   // From the keyboard, the first item (the picture) takes the focus; the arrows move on.
   await expect(menu.getByRole("menuitem", { name: "غيّر صورتك الشخصية" })).toBeFocused();
   await page.keyboard.press("ArrowDown");

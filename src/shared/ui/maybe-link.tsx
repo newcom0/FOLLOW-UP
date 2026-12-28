@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fetchAhead } from "@/shared/lib/people";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -8,7 +9,7 @@ import { cn } from "@/shared/lib/utils";
 export function MaybeLink({ href, cover, className, children }: { href?: string; cover?: boolean; className?: string; children: React.ReactNode }) {
   if (!href) return <span className={className}>{children}</span>;
   return (
-    <Link href={href} className={cn("hover:underline", cover && "after:absolute after:inset-0", className)}>
+    <Link href={href} prefetch={fetchAhead(href)} className={cn("hover:underline", cover && "after:absolute after:inset-0", className)}>
       {children}
     </Link>
   );

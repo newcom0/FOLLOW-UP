@@ -7,7 +7,7 @@ import { isFinished, keysOfTone, lateDays, type ProjectSummary } from "@/feature
 import type { TeamListRow } from "@/features/ratings";
 import { canApprove, type Task } from "@/features/tasks";
 import type { User } from "@/shared/api/types";
-import { personHref } from "@/shared/lib/access";
+import { profileHref } from "@/shared/lib/people";
 import { upcomingBirthdays } from "@/shared/lib/birthday";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
@@ -133,7 +133,7 @@ export function todayGroups(d: TodayData, f: Fmt, today: string, now = new Date(
   const birthdays = born.map(({ person, date, days }): MapNode => ({
     key: `u${person.id}`,
     label: nameOf(person, f.lang),
-    href: personHref(me, person, d.projects),
+    href: profileHref(person.id),
     // The day and the month only: never the year or the age.
     note: days === 0 ? tr("عيد ميلاد اليوم", "Birthday today") : `${f.day(date)}`,
     weight: days === 0 ? 0.7 : days <= SOON_DAYS ? 0.5 : 0.35,

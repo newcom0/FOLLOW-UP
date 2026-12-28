@@ -49,8 +49,8 @@ test("the monitoring officer hears of today's birthday and next week's, and sees
   const panel = page.getByRole("dialog", { name: "آخر الإشعارات" });
   await expect(panel.getByRole("link", { name: /عيد ميلاد مصطفى جواد بعد أسبوع/ })).toContainText(arDay(7));
   await panel.getByRole("link", { name: /اليوم عيد ميلاد سارة علي/ }).click();
-  // She may open anyone's performance page: the reminder opens Sara's.
-  await expect(page).toHaveURL(/\/performance\/5$/);
+  // The reminder opens Sara's profile, over the page she is on.
+  await expect(page.getByRole("dialog", { name: "ملف العضو" })).toContainText("اليوم عيد الميلاد!");
 
   await page.goto("/dashboard");
   const card = page.getByRole("region", { name: "أعياد الميلاد القادمة" });

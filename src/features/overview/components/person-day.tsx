@@ -3,6 +3,7 @@ import { saysToday } from "@/features/presence";
 import type { User } from "@/shared/api/types";
 import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
+import { profileHref } from "@/shared/lib/people";
 import { usePresenceOf } from "@/shared/lib/presence";
 import { useUser } from "@/shared/lib/session";
 import { useRoleName } from "@/shared/lib/site";
@@ -45,13 +46,16 @@ export function PersonDay({ person, data }: { person: User; data: OverviewData }
           <Happenings list={list} projects={projects} people={people} of="person" resetOn={period} empty={period === "today" ? tr("لم يُسجَّل له شيء اليوم.", "Nothing from them today.") : tr("لم يُسجَّل له شيء.", "Nothing from them.")} />
         </WindowPart>
       </div>
-      {performance && (
-        <WindowFoot>
+      <WindowFoot>
+        <ButtonLink href={profileHref(person.id)} variant="secondary">
+          {tr("الملف الشخصي", "Profile")}
+        </ButtonLink>
+        {performance && (
           <ButtonLink href={performance} variant="secondary">
             {tr("الأداء بالتفصيل", "Full performance")}
           </ButtonLink>
-        </WindowFoot>
-      )}
+        )}
+      </WindowFoot>
     </>
   );
 }

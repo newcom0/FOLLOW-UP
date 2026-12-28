@@ -1,9 +1,10 @@
 "use client";
 
-import { ChartGantt, Files, GitBranch, History, Info, ListChecks, Milestone, NotebookPen, Settings, UserRound, Users } from "lucide-react";
-import { useMemo } from "react";
+import { ChartGantt, Files, GitBranch, History, Info, ListChecks, Milestone, NotebookPen, Settings, TrendingUp, Users } from "lucide-react";
+import { useMemo, useState } from "react";
 import { AttachmentsPanel } from "@/features/attachments";
 import { GithubSettingsTab } from "@/features/github";
+import { MemberProfile } from "@/features/profile";
 import {
   canAddClosingNotes,
   canManageProject,
@@ -75,6 +76,8 @@ export function ProjectTools({
 
   const [writing, setWriting] = useAsked<Writing>();
   const person = tool === "members" ? people.get(Number(here.query.get("person"))) : undefined;
+  // The open member whose window was closed: their tasks stay round them, a press on them brings it back.
+  const [shut, setShut] = useState<number>();
   const hasGithub = featureOn(live, "github", user.role);
   const part = tool === "settings" && manage ? partOf(here.query.get("part"), hasGithub) : null;
 
@@ -120,8 +123,8 @@ export function ProjectTools({
       if (who) {
         const own = withFind(taskNodes(project, tasksFor(project, tasks, who.user.id), people, f, today));
         const file = personHref(user, who.user, [project]);
-        if (file) own.push({ key: "person-file", label: tr("ملفه كاملاً", "Full profile"), note: tr("أداؤه وتقييماته", "Work and ratings"), href: file, weight: 0.3, face: <UserRound />, keep: true });
-        put({ node: projectMemberNode(project, who, f), nodes: own, empty: tr("لا مهام مفتوحة له في هذا المشروع.", "No open tasks in this project.") });
+        if (file) own.push({ key: "person-file", label: tr("أداؤه", "Performance"), note: tr("عمله وتقييماته", "Work and ratings"), href: file, weight: 0.3, face: <TrendingUp />, keep: true });
+        put({ node: projectMemberNode(project, who, f), nodes: own, empty: tr("لا مهام مفتوحة له في هذا المشروع.", "No open tasks in this project."), again: () => setShut(undefined) });
       }
     } else if (tool === "settings") {
       const nodes = settingsNodes({ base, tr, members: members.length, project, github: hasGithub });
@@ -142,6 +145,11 @@ export function ProjectTools({
       {tool === "info" && (
         <MapWindow title={nameOf(project, lang)} onClose={() => go(up)}>
           <ProjectAbout project={project} user={user} users={users} done={tasks.filter((t) => isFinished(project, t)).length} total={tasks.length} />
+        </MapWindow>
+      )}
+      {person && shut !== person.id && !writing && (
+        <MapWindow title={nameOf(person, lang)} onClose={() => setShut(person.id)}>
+          <MemberProfile key={person.id} id={person.id} />
         </MapWindow>
       )}
       {openTool === "files" && (

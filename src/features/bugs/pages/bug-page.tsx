@@ -149,7 +149,7 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
               {actor && <Avatar user={actor} size="sm" />}
               <div className="flex flex-col gap-0.5">
                 <p className="text-sm">
-                  <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : nameOf(e.actor_id)}</b> {bugEventText(e, fmt, peopleById)}
+                  <b className="font-semibold">{actor ? <PersonName person={actor} /> : nameOf(e.actor_id)}</b> {bugEventText(e, fmt, peopleById)}
                 </p>
                 {e.note && (
                   <p className="text-[13px] text-muted">
@@ -223,7 +223,7 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
     const u = id ? peopleById.get(id) : undefined;
     return u ? (
       <>
-        <Avatar user={u} size="sm" /> <PersonName person={u} projects={[project]} />
+        <Avatar user={u} size="sm" /> <PersonName person={u} />
       </>
     ) : (
       nameOf(id)

@@ -3,6 +3,7 @@
 import { ClipboardCheck, Star } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { performanceApi, PersonSummary, ReviewDialog, ReviewsPanel, stepPeriod, type Period, type Review, type TroubledTask } from "@/features/performance";
+import { MemberProfile } from "@/features/profile";
 import { isFinished, lateDays, projectsApi } from "@/features/projects";
 import { RatingDialog, ratingsApi, RatingsPanel, summarize, type RatingTarget } from "@/features/ratings";
 import { tasksApi } from "@/features/tasks";
@@ -13,7 +14,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
-import { LoadingBlock, MapWindow, NearNode, Skeleton, type MapLevel, type MapNode } from "@/shared/ui";
+import { LoadingBlock, MapWindow, NearNode, Skeleton, tabPanel, WindowTabs, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf } from "../faces";
 import { orNothing } from "../failed";
 import { useAsked, useLevels, useMap } from "../map-context";
@@ -32,7 +33,7 @@ async function openTasksOf(id: number) {
 
 /**
  * One person, wherever they hang (their team, the performance): their open tasks are the nodes round them, and the window
- * beside them says how their work goes. Their ratings and their periodic reviews are nodes with a window of their own
+ * beside them has their profile and how their work goes. Their ratings and their periodic reviews are nodes with a window of their own
  * (`?open=ratings`, `?open=reviews`); rating them and writing a review are forms beside their "+" nodes.
  */
 export function PersonPart({
@@ -46,6 +47,7 @@ export function PersonPart({
   onPeriod,
   job,
   inTeam,
+  profile,
   own = NONE,
 }: {
   depth: number;
@@ -63,6 +65,8 @@ export function PersonPart({
   job: React.ReactNode;
   /** Opened from their team: no way to it again. */
   inTeam?: boolean;
+  /** Their window opens on their profile; in the performance it opens on how their work goes. */
+  profile?: boolean;
   /** More nodes round them. */
   own?: MapNode[];
 }) {
@@ -79,6 +83,7 @@ export function PersonPart({
   );
   const rest = useLoad(() => Promise.all([orNothing(ratingsApi.ratings({ type: "person", id }), null), openTasksOf(id)]), [id]);
   const [shut, setShut] = useState(false);
+  const [tab, setTab] = useState<"profile" | "work">(profile ? "profile" : "work");
   const [writing, setWriting] = useAsked<"rating" | "review">();
   // The unfinished review to go on with; a new one starts empty.
   const [draft, setDraft] = useState<Review>();
@@ -167,6 +172,8 @@ export function PersonPart({
   const target: RatingTarget = { subject: { type: "person", id }, name, memberIds: [id] };
   const close = () => setWriting(null);
   const loaded = work.data && rest.data;
+  // Whoever may not follow their work has their profile here.
+  const shown = loaded && !detail && !rated ? "profile" : tab;
   return (
     <>
       <NearNode node="rate">{writing === "rating" && <RatingDialog target={target} onClose={close} />}</NearNode>
@@ -189,7 +196,24 @@ export function PersonPart({
         work.state.status !== "error" &&
         rest.state.status !== "error" && (
           <MapWindow title={id === me.id ? tr("أدائي", "My performance") : name} onClose={() => (back && !levels[0].nodes.length ? go(back) : setShut(true))}>
-            {loaded ? (
+            {loaded && (detail || rated) && (
+              <WindowTabs
+                id="person"
+                label={tr("أقسام الشخص", "About this person")}
+                tabs={[
+                  { key: "profile", label: tr("الملف", "Profile") },
+                  { key: "work", label: tr("العمل", "Work") },
+                ]}
+                value={shown}
+                onChange={setTab}
+              />
+            )}
+            {shown === "profile" ? (
+              <div {...tabPanel("person", "profile")}>
+                <MemberProfile id={id} alone={false} />
+              </div>
+            ) : loaded ? (
+              <div {...tabPanel("person", "work")}>
               <PersonSummary
                 person={person}
                 job={job}
@@ -207,6 +231,7 @@ export function PersonPart({
                 onRate={rated?.can_rate ? () => setWriting("rating") : undefined}
                 onReview={mayReview ? () => writeReview() : undefined}
               />
+              </div>
             ) : (
               <LoadingBlock className="flex flex-col gap-4 pt-1">
                 <Skeleton className="h-14 w-3/4" />

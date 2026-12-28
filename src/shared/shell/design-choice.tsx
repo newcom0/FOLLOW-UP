@@ -18,7 +18,7 @@ export function DesignChoice({ ready, home }: { ready: boolean; /** The dashboar
   const user = useUser();
   const router = useRouter();
   const chosen = useChosenDesign();
-  const asked = useDesignsAsked();
+  const asked = !!useDesignsAsked();
   const first = chosen === null;
   const open = ready && (first || asked);
   // Downloaded before the press, so it opens at once.

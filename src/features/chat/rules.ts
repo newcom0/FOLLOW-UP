@@ -1,7 +1,7 @@
 // The chat's small rules: keys, limits, who may make and manage group chats, and finding @mentions in a message.
 // Pure functions, tested in Node.
 import type { Role, User } from "@/shared/api/types";
-import { isCeo, isViewer } from "@/shared/lib/access";
+import { canStartDirect, isCeo, isViewer } from "@/shared/lib/access";
 import { daysBetween, matches } from "@/shared/lib/utils";
 import type { ChatKey, ChatKind, Conversation, Message, MuteFor, PresetRoleColor, RoleColor, Server, ServerAuditAction, ServerPermission } from "./types";
 
@@ -27,17 +27,12 @@ export const chatKey = (kind: ChatKind, id: number): ChatKey => `${PREFIX[kind]}
 /** The jobs that may make group chats: the monitoring officer (the client asked for her), PMs and team leaders. */
 const GROUP_MAKERS: Role[] = ["monitor", "pm", "lead"];
 
-/** Who may make a group chat. */
-/**
- * Start a private chat with someone. Only the monitoring officer talks to the CEO directly (the client, 22 November 2026:
- * "only the monitor can speak directly with the CEO in the chat"); everyone else sends a request (/requests), which
- * reaches the monitoring officer first. The CEO may start a chat with anyone, and that person may then answer.
- */
-export const canStartDirect = (user: Pick<User, "role">, other: Pick<User, "role">) => isCeo(user) || !isCeo(other) || user.role === "monitor";
+export { canStartDirect };
 
 /** Write in a private chat: always, except with the CEO, where you may answer only once the CEO has written. */
 export const canWriteInDirect = (user: Pick<User, "role">, other: Pick<User, "role">, otherHasWritten: boolean) => canStartDirect(user, other) || otherHasWritten;
 
+/** Who may make a group chat. */
 export function canCreateGroupChat(user: Pick<User, "role">) {
   return isCeo(user) || GROUP_MAKERS.includes(user.role);
 }

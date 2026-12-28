@@ -54,7 +54,7 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
             value: leader ? (
               <>
                 <Avatar user={leader} size="sm" />
-                <PersonName person={leader} projects={[project]} />
+                <PersonName person={leader} />
               </>
             ) : (
               "-"

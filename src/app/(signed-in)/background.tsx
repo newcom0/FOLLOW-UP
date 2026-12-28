@@ -8,14 +8,15 @@ import { LiveAlerts } from "@/features/notifications";
 import { LivePresence } from "@/features/presence";
 import { LiveSocket } from "@/shared/lib/socket";
 import { AfterDesignChoice, SiteMenu } from "@/shared/shell";
-import { ProfileDialog, StatusMenu } from "./parts";
+import { MemberWindow, ProfileDialog, StatusMenu } from "./parts";
 import { WarmLinks } from "./warm";
 
 export function Background() {
-  // The account menu's windows, so they open at once.
+  // The account menu's windows and anyone's profile, so they open at once.
   useEffect(() => {
     void StatusMenu.warm();
     void ProfileDialog.warm();
+    void MemberWindow.warm();
   }, []);
   return (
     <>

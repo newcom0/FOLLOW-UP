@@ -52,7 +52,7 @@ for (const lang of ["ar", "en"] as const) {
 // card under the banner hid her name). Real names, teams and titles can be long words with no space; the demo's are
 // short. Here every name and title gets a long word added, and the pages that list them must still fit 320 and 360 px.
 const LONG_PAGES: Record<string, string[]> = {
-  ceo: ["/dashboard", "/bugs", "/projects/1/bugs", "/teams/1", "/performance/3", "/tasks/1", "/projects/1", "/announcements/1"],
+  ceo: ["/dashboard", "/bugs", "/projects/1/bugs", "/teams/1", "/performance/3", "/people/5", "/tasks/1", "/projects/1", "/announcements/1"],
   monitor: ["/dashboard", "/monitoring"],
 };
 

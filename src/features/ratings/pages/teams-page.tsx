@@ -8,7 +8,6 @@ import { CelebrateButton } from "@/features/celebrations";
 import { TrialMark } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
-import { personHref } from "@/shared/lib/access";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
@@ -19,7 +18,7 @@ import { ratingsApi } from "../api";
 import { AverageMark, RateButton } from "../components/rate-button";
 import { reasonWords, SCORE_WORDS, trendOf } from "../rules";
 import type { TeamListRow } from "../types";
-import { useManagedProjects } from "@/shared/lib/managed-projects";
+import { profileHref } from "@/shared/lib/people";
 
 /** A team "waits for a rating" when nobody rated it in the last 30 days. */
 const WAIT_DAYS = 30;
@@ -39,7 +38,6 @@ export function TeamsPage() {
   const { tr, lang, num, ago } = useFmt();
   usePageTitle(tr("الفرق", "Teams"));
   const me = useUser();
-  const managed = useManagedProjects();
   const load = useLoad(() => Promise.all([ratingsApi.teams(), authApi.users()]));
   const [show, setShow] = useQueryParam<"all" | "waiting">("show", "all", ["all", "waiting"]);
   const [editing, setEditing] = useState<{ team?: Team } | null>(null);
@@ -155,7 +153,7 @@ export function TeamsPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  {members.length > 0 && <AvatarStack users={members} max={4} hrefOf={(u) => personHref(me, u, managed)} />}
+                  {members.length > 0 && <AvatarStack users={members} max={4} hrefOf={(u) => profileHref(u.id)} />}
                   <span className="text-xs text-muted">{tr(`${arN(row.member_count, W.member)}`, `${row.member_count} people`)}</span>
                 </div>
                 <div className="flex items-center gap-2 justify-self-end md:justify-self-start">

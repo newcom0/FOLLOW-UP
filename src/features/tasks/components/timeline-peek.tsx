@@ -187,7 +187,7 @@ export function TimelinePeek({
             ) : assignee ? (
               <span className="flex items-center gap-2">
                 <Avatar user={assignee} size="sm" />
-                <PersonName person={assignee} projects={[project]} />
+                <PersonName person={assignee} />
               </span>
             ) : (
               <span className="text-faint">{tr("غير مُسندة", "Unassigned")}</span>
@@ -200,7 +200,7 @@ export function TimelinePeek({
                 {helpers.map((u) => (
                   <li key={u.id} className="flex items-center gap-2">
                     <Avatar user={u} size="sm" />
-                    <PersonName person={u} projects={[project]} />
+                    <PersonName person={u} />
                   </li>
                 ))}
               </ul>

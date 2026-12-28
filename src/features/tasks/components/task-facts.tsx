@@ -17,7 +17,7 @@ export function useTaskFacts({ task, project, people, epics, late, onLog }: { ta
   const { tr, lang, day, dateTime, ago } = useFmt();
   const person = (u: User) => (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <Avatar user={u} size="sm" /> <PersonName person={u} projects={[project]} />
+      <Avatar user={u} size="sm" /> <PersonName person={u} />
     </span>
   );
   const creator = task.created_by ? people.get(task.created_by) : undefined;

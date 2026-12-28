@@ -117,6 +117,7 @@ export function TeamPart({ id, node, users, now }: { id: number; /** Its node am
           onPeriod={(p) => go(withQuery(here, periodQuery(p, today)))}
           job={canChangeMemberJob(me, person) ? <MemberJob member={person} label={roleName(person)} onChanged={() => {}} /> : roleName(person)}
           inTeam
+          profile
         />
       )}
     </>

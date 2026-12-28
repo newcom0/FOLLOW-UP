@@ -6,6 +6,7 @@ import "./start.css";
 import "./nodes.css";
 import "./windows.css";
 import "./presence.css";
+import "./profile.css";
 import "./overview.css";
 import "./chat.css";
 import "./nodes-dashboard.css";

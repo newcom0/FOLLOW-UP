@@ -9,7 +9,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, LoadingBlock, PageHead, PresenceLine, PrintButton, ProgressBar, Skeleton, Stat } from "@/shared/ui";
+import { Avatar, Button, Empty, ErrorBox, LoadingBlock, PageHead, PersonName, PresenceLine, PrintButton, ProgressBar, Skeleton, Stat } from "@/shared/ui";
 import { performanceApi } from "../api";
 import { presetPeriods } from "../metrics";
 import { stepPeriod } from "../person-health";
@@ -61,7 +61,7 @@ export function PersonView({ userId, me }: { userId: number; me: User }) {
       <PageHead
         back={me.id === userId && !canSeePeoplePerf(me) ? undefined : { label: tr("الأداء", "Performance"), href: "/performance" }}
         icon={subject && <Avatar user={subject} size="lg" presence />}
-        title={userId === me.id ? tr("أدائي", "My performance") : nameOf(subject)}
+        title={userId === me.id ? tr("أدائي", "My performance") : subject ? <PersonName person={subject} /> : nameOf(subject)}
         note={
           subject && (
             <span className="flex flex-wrap items-center gap-x-2">

@@ -9,7 +9,7 @@ import { ThemeReminder } from "./theme-reminder";
 
 const looks = opened();
 /** Opens the window with every theme, from anywhere (the account menu has it too). */
-export const openLooks = looks.open;
+export const openLooks = () => looks.open(true);
 
 /**
  * The themes' round button in the top row, beside the music (Yasser, 28 December 2026: "put the themes button here"). It
@@ -18,7 +18,7 @@ export const openLooks = looks.open;
 export function ThemesButton() {
   const { tr } = useFmt();
   const user = useUser();
-  const open = looks.useOpen();
+  const open = !!looks.useOpen();
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => looks.close, []);
   const name = tr("المظهر: اختر ثيماً", "Appearance: choose a theme");
@@ -30,7 +30,7 @@ export function ThemesButton() {
         aria-haspopup="dialog"
         aria-label={name}
         title={name}
-        onClick={looks.open}
+        onClick={openLooks}
         className="relative flex size-10 flex-none items-center justify-center rounded-full text-muted transition-colors before:absolute before:-inset-0.5 hover:bg-chip hover:text-text"
       >
         <Palette size={18} aria-hidden="true" />
@@ -43,7 +43,7 @@ export function ThemesButton() {
         found={open}
         onOpen={() => {
           button.current?.focus(); // the window gives the focus back here, not to the reminder that is gone
-          looks.open();
+          openLooks();
         }}
       />
     </>
