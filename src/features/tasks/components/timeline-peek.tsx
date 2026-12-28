@@ -7,7 +7,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useMay } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, errorText, Input, PersonName, PriorityPill, Select, StatusPill, TONE_CLASS, useToast } from "@/shared/ui";
+import { Avatar, errorText, Input, LinkedText, PersonName, PriorityPill, Select, StatusPill, TONE_CLASS, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { canEditTask, canMoveTask, openDependencies, statusOf, waitingOn } from "../rules";
 import type { Task, TaskPatch } from "../types";
@@ -268,7 +268,7 @@ export function TimelinePeek({
           <section className="flex flex-col gap-1.5">
             <h3 className="text-xs font-semibold text-muted">{tr("الوصف", "Description")}</h3>
             <p dir="auto" className="line-clamp-6 text-sm leading-relaxed whitespace-pre-wrap">
-              {task.description}
+              <LinkedText text={task.description} />
             </p>
           </section>
         )}

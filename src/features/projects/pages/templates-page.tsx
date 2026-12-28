@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, Empty, ErrorBox, IconButton, LoadingBlock, Pill, Skeleton, usePaged } from "@/shared/ui";
+import { Button, Dialog, Empty, ErrorBox, IconButton, LinkedText, LoadingBlock, Pill, Skeleton, usePaged } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { useSave } from "../hooks/use-save";
 import { canRemoveTemplate, canUseTemplates } from "../rules";
@@ -74,7 +74,7 @@ export function TemplatesPage() {
                   </h2>
                   {x.description && (
                     <p dir="auto" className="text-sm text-muted">
-                      {x.description}
+                      <LinkedText text={x.description} />
                     </p>
                   )}
                 </div>

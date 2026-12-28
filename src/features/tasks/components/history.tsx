@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Avatar, PRIORITY, PersonName, StatusPill, TONE_CLASS, usePaged } from "@/shared/ui";
+import { Avatar, LinkedText, PRIORITY, PersonName, StatusPill, TONE_CLASS, usePaged } from "@/shared/ui";
 import type { Project, Sprint } from "@/features/projects";
 import { boardHref } from "@/shared/lib/board-link";
 import type { Priority, StatusTone, User } from "@/shared/api/types";
@@ -280,7 +280,7 @@ export function History({
                       <b className="font-semibold">{actor ? <PersonName person={actor} projects={[project]} /> : name}</b>{" "}
                       <EventLine e={e} text={eventText(e, fmt, project, people)} target={eventTarget(e, project, people, tasks, sprints)} project={project} />
                     </p>
-                    {e.note && <p className="text-[13px] text-muted">«{e.note}»</p>}
+                    {e.note && <p className="text-[13px] text-muted">«<LinkedText text={e.note} />»</p>}
                     <p className="text-xs text-faint">
                       <time dateTime={e.at} className="num">
                         {fmt.dateTime(e.at)}

@@ -5,7 +5,19 @@ import { downloadFrom, pdfWindow, signInAs } from "./helpers";
 // site, with a button that downloads it, wherever files are listed. The reports archive has its own tests, with the
 // exported PDF (report-archive.spec.ts).
 
-const PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
+/** A proper PDF with one empty page. (On a damaged one Chrome's viewer shows an error and takes the keyboard, Escape too.) */
+function onePage() {
+  const parts = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] >>"];
+  let text = "%PDF-1.4\n";
+  const starts = parts.map((part, i) => {
+    const at = text.length;
+    text += `${i + 1} 0 obj\n${part}\nendobj\n`;
+    return `${String(at).padStart(10, "0")} 00000 n \n`;
+  });
+  const table = text.length;
+  return Buffer.from(`${text}xref\n0 4\n0000000000 65535 f \n${starts.join("")}trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${table}\n%%EOF\n`);
+}
+const PDF = onePage();
 const pdf = (name: string) => ({ name, mimeType: "application/pdf", buffer: PDF });
 
 async function openTask(page: Page) {

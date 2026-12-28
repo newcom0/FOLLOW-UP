@@ -14,7 +14,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, Dialog, ErrorBox, Field, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName } from "@/shared/ui";
+import { Avatar, Button, Dialog, ErrorBox, Field, LinkedText, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BugEditDialog } from "../components/bug-edit-dialog";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
@@ -145,7 +145,7 @@ function BugView({ bug, project, task, people, history }: Loaded) {
         </nav>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 dir="auto" className="max-w-3xl text-2xl leading-snug font-semibold">
-            {bug.title}
+            <LinkedText text={bug.title} />
           </h1>
           {canManageBugs(user, project) && (
             <Button variant="secondary" onClick={() => setEditing(true)}>
@@ -187,7 +187,7 @@ function BugView({ bug, project, task, people, history }: Loaded) {
             </h2>
             {bug.description ? (
               <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
-                {bug.description}
+                <LinkedText text={bug.description} />
               </p>
             ) : (
               <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>
@@ -217,7 +217,9 @@ function BugView({ bug, project, task, people, history }: Loaded) {
                       {e.note && (
                         <p className="text-[13px] text-muted">
                           {tr("السبب: ", "Reason: ")}
-                          <bdi>{e.note}</bdi>
+                          <bdi>
+                            <LinkedText text={e.note} />
+                          </bdi>
                         </p>
                       )}
                       <time dateTime={e.at} className="text-xs text-faint">

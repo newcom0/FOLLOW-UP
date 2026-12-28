@@ -9,7 +9,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { BASE_JOBS, ENFORCED_ACTIONS, ROLE_COLORS, type BaseJob } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Dialog, Field, Input, Pill, Select, Textarea, TONE_CLASS, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, Field, Input, LinkedText, Pill, Select, Textarea, TONE_CLASS, errorText, useToast } from "@/shared/ui";
 import { ACTION_GROUPS, ACTIONS, baseDoes, basePages, checkRoles, duplicateRole, LIMITS, newRole, ownPages, peopleWithRole, withPageAccess, type ActionGroup } from "../rules";
 import type { CustomRole } from "../types";
 import { type Ctx, Note, Part } from "./controls";
@@ -83,14 +83,14 @@ export function RolesPart(c: Ctx) {
                 return (
                   <li key={role.key} className={cn("relative flex flex-col gap-2 rounded-xl border bg-card p-4 transition-colors hover:border-accent", errs ? "border-danger" : "border-line")}>
                     {/* The whole card opens the role (click anywhere); the small buttons sit above it. */}
-                    <button type="button" onClick={() => setEditing({ role, isNew: false })} className="flex flex-col items-start gap-1 text-start after:absolute after:inset-0 after:content-['']" aria-label={tr(`عدّل الدور ${role.name}`, `Edit the role ${role.name_en || role.name}`)}>
+                    <button type="button" onClick={() => setEditing({ role, isNew: false })} className="self-start text-start after:absolute after:inset-0 after:content-['']" aria-label={tr(`عدّل الدور ${role.name}`, `Edit the role ${role.name_en || role.name}`)}>
                       <RoleBadge role={role} />
-                      {role.description && (
-                        <span dir="auto" className="mt-1 line-clamp-2 text-[13px] text-muted">
-                          {role.description}
-                        </span>
-                      )}
                     </button>
+                    {role.description && (
+                      <p dir="auto" className="line-clamp-2 text-[13px] text-muted">
+                        <LinkedText text={role.description} linkClassName="relative z-10" />
+                      </p>
+                    )}
                     <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                       <span>{tr(`يبدأ مثل: ${jobName(role.base, tr)}`, `Starts like: ${jobName(role.base, tr)}`)}</span>
                       <span>{tr(`أعمال: ${role.actions.length}`, `Actions: ${role.actions.length}`)}</span>

@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, errorText, PersonName, Skeleton, Textarea, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Button, errorText, LinkedText, PersonName, Skeleton, Textarea, usePaged, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { canAddClosingNotes, canDeleteClosingNote } from "../rules";
 import type { Project } from "../types";
@@ -82,7 +82,7 @@ export function ProjectNotes({ project, user, people }: { project: Pick<Project,
                     )}
                   </p>
                   <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap">
-                    {n.body}
+                    <LinkedText text={n.body} />
                   </p>
                 </div>
               </li>

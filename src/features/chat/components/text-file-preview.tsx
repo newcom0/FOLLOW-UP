@@ -1,7 +1,7 @@
 import { Check, Copy, Download, FileText, Maximize2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { sizeText, type Attachment } from "@/features/attachments";
-import { Dialog } from "@/shared/ui";
+import { Dialog, LinkedText } from "@/shared/ui";
 import { useFmt } from "@/shared/lib/i18n";
 
 /** Lines shown in the message. */
@@ -162,7 +162,8 @@ function TextFileWindow({
       }
     >
       <pre dir="auto" style={MONO} className="rounded-lg bg-card-2 p-4 text-[13px] leading-7 break-words whitespace-pre-wrap select-text">
-        {text}
+        {/* The file as it is: only its web addresses become links. */}
+        <LinkedText text={text} rest={(t) => t} />
         {cut && "\n…"}
       </pre>
       {cut && (
