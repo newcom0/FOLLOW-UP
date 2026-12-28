@@ -4,6 +4,15 @@
 # "200" = show that file at the same address (no redirect). The first rule that matches wins.
 # Only used by the plain-files build; the Node server (npm run start) ignores this file.
 
+# The rules come before the files: without these, the small data files of a page that has pages with ids under it
+# (/chat/__next._tree.txt) would look like an id ("/chat/:key.txt") and answer with a whole page. Next.js can't use that,
+# and asked for it again and again.
+/announcements/__next.*       /announcements/__next.:splat      200
+/bugs/__next.*                /bugs/__next.:splat               200
+/chat/__next.*                /chat/__next.:splat               200
+/performance/__next.*         /performance/__next.:splat        200
+/teams/__next.*               /teams/__next.:splat              200
+
 # A real page that would otherwise look like an id.
 /performance/criteria         /performance/criteria             200
 /performance/criteria.txt     /performance/criteria.txt         200

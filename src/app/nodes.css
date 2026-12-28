@@ -283,7 +283,12 @@ html[data-look="aurora"] {
 }
 /* Small, over a phone's open window: its name is in the path, and as the window's title. */
 .nd-map[data-over] .nd-node[data-role="hub"] > .nd-circle .nd-hub[data-faced] > :not(.nd-face) {
-  display: none;
+  /* Out of sight, and still the name a screen reader says. */
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
 }
 .nd-hub .nd-face {
   font-size: calc(var(--r, 60px) * 0.3);
