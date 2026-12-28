@@ -12,8 +12,9 @@ const looks = opened();
 export const openLooks = () => looks.open(true);
 
 /**
- * The themes' round button in the top row, beside the music (Yasser, 28 December 2026: "put the themes button here"). It
- * draws the window with the themes, and the reminder that there are some hangs from it.
+ * The themes' round button in the top row (Yasser, 28 December 2026: "put the themes button here"). It draws the window
+ * with the themes, and the reminder that there are some hangs from it. The music and the sound of the circles are in that
+ * window too, so the row has no button of their own for them.
  */
 export function ThemesButton() {
   const { tr } = useFmt();

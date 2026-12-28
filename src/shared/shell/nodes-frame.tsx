@@ -2,7 +2,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { startTransition, useCallback, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
-import { MusicButton } from "@/shared/music";
 import { LookScene } from "@/shared/scenes";
 import { NodesMark } from "@/shared/ui";
 import { AccountMenu } from "./account-menu";
@@ -43,7 +42,6 @@ export function NodesFrame({ children, search, actions, profile, status, switche
         <div className="nd-controls">
           <HistoryButtons className="hidden md:flex" />
           {search}
-          <MusicButton press />
           <ThemesButton />
           <DesignButton />
           {actions}

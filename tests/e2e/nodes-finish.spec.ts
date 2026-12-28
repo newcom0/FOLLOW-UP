@@ -78,13 +78,32 @@ test("a circle says what it is with the mouse on it, and to a keyboard", async (
 
 test("the sound of a press is on, and its switch keeps what was chosen", async ({ page }) => {
   await enter(page, /مريم العبيدي/, "nodes");
-  await page.getByRole("button", { name: "صوت الضغط على الدوائر: يعمل" }).click();
+  // In the themes' window, with the music: the top row has no button of its own for them.
+  const themes = page.getByRole("button", { name: "المظهر: اختر ثيماً" });
   const box = page.getByRole("switch", { name: "صوت الضغط على الدوائر" });
+  await themes.click();
   await expect(box).toBeChecked();
   await box.uncheck();
   await page.reload();
-  await expect(page.getByRole("button", { name: "صوت الضغط على الدوائر: متوقف" })).toBeVisible();
+  await themes.click();
+  await expect(box).not.toBeChecked();
 });
+
+for (const design of ["nodes", "dashboard"] as const)
+  test(`the music is in the themes' window, not in the top row (${design})`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("p3.look", "babylon"));
+    await enter(page, /مريم العبيدي/, design);
+    const themes = page.getByRole("button", { name: "المظهر: اختر ثيماً" });
+    await expect(themes).toBeVisible();
+    await expect(page.locator("header .music-open")).toHaveCount(0);
+    await themes.click();
+    const music = page.getByRole("switch", { name: "موسيقى الثيم" });
+    const first = page.waitForResponse((r) => r.url().endsWith("/music/babylon.m4a") && r.ok());
+    await music.setChecked(false);
+    await music.setChecked(true);
+    await first;
+    await expect(page.getByRole("slider", { name: "مستوى الصوت" })).toBeVisible();
+  });
 
 test("the menu's mark goes to the page that was pressed, there and back", async ({ page, isMobile }) => {
   test.skip(isMobile, "the side menu is on a computer");
