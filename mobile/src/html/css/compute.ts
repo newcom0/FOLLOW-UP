@@ -512,6 +512,8 @@ function finish(k: Kind) {
   const bg = paint(raw.backgroundColor, k);
   if (bg && bg !== "#00000000" && !/^#[0-9a-f]{6}00$/.test(bg)) box.backgroundColor = bg;
   k.skin = dress(raw, box, k.scroll !== "", { colors: (text) => colorsIn(text, k), length: (text) => measure(text, place(k)), snap: (v) => Math.max(1, Math.round(v * env.dots)) / env.dots });
+  // What is drawn under its content (skin.tsx) fills this box, and not one further up.
+  if (k.skin && box.position === "static") box.position = "relative";
   if (raw.isolation === "isolate") box.isolation = "isolate";
   if (raw.boxShadow && raw.boxShadow !== "none") shadows(raw.boxShadow, k, box);
   if (raw.outlineStyle && raw.outlineStyle !== "none") {
@@ -524,6 +526,8 @@ function finish(k: Kind) {
       if (o) box.outlineOffset = o;
     }
   }
+  // A cut shape cuts its shadow and its ring away too.
+  if (k.skin?.cut) for (const n of ["boxShadow", "outlineWidth", "outlineStyle", "outlineColor", "outlineOffset"]) delete box[n];
   const alpha = raw.opacity === undefined ? 1 : raw.opacity.endsWith("%") ? parseFloat(raw.opacity) / 100 : Number(raw.opacity);
   if (alpha !== 1 && Number.isFinite(alpha)) box.opacity = alpha;
   if (k.hidden) box.opacity = 0;

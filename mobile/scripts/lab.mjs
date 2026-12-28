@@ -99,20 +99,27 @@ async function awake() {
   await sleep(6);
   sh("wm size reset; wm density reset");
 }
+/** Who opens it, in what theme, and where (src/lab/as.ts). */
+const as = steps.find((s) => s.startsWith("as:"));
+function openAs(step) {
+  const o = Object.fromEntries(step.slice(3).split(",").map((p) => [p.slice(0, p.indexOf("=")), p.slice(p.indexOf("=") + 1)]));
+  // Git Bash turns "/tasks/1" into a Windows path: turned back.
+  if (o.path) o.path = o.path.replace(/^[A-Z]:\/Program Files\/Git/i, "") || "/";
+  sh(`run-as ${APP} sh -c 'echo ${Buffer.from(JSON.stringify(o)).toString("base64")} | base64 -d > files/lab-as.json'`);
+}
+const starts = () => (log().match(/Running "main"/g) ?? []).length;
+async function start(times = 1) {
+  sh(`am start -W -n ${APP}/.MainActivity`);
+  for (let i = 0; i < 25 && starts() < times; i++) await sleep(1);
+  await sleep(1.2);
+}
 try {
   await awake();
   const keep = steps.includes("keep");
   if (!keep) {
     if (steps.includes("clear")) sh(`run-as ${APP} sh -c "rm -rf files/kept files/kept-next cache/* shared_prefs/SecureStore.xml shared_prefs/*ecure*"`);
     sh(`cmd statusbar collapse; am force-stop ${APP}`);
-    // Who opens it, in what theme, and where (src/lab/as.ts).
-    const as = steps.find((s) => s.startsWith("as:"));
-    if (as) {
-      const o = Object.fromEntries(as.slice(3).split(",").map((p) => [p.slice(0, p.indexOf("=")), p.slice(p.indexOf("=") + 1)]));
-      // Git Bash turns "/tasks/1" into a Windows path: turned back.
-      if (o.path) o.path = o.path.replace(/^[A-Z]:\/Program Files\/Git/i, "") || "/";
-      sh(`run-as ${APP} sh -c 'echo ${Buffer.from(JSON.stringify(o)).toString("base64")} | base64 -d > files/lab-as.json'`);
-    }
+    if (as) openAs(as);
     // "prod": the code as the finished app runs it, without React's own checks: for measuring how fast it is.
     dev(!prod);
     adb("reverse", "tcp:8081", "tcp:8081");
@@ -134,14 +141,18 @@ try {
       process.exit(2);
     }
     console.log(`code: ${(code.length / 1048576).toFixed(1)} MB in ${((Date.now() - from) / 1000).toFixed(1)} s`);
-    sh(`am start -W -n ${APP}/.MainActivity`);
-    for (let i = 0; i < 25 && !/Running "main"/.test(log()); i++) await sleep(1);
-    await sleep(1.2);
+    await start();
   }
   for (const step of steps) {
     const at = step.indexOf(":"), what = at < 0 ? step : step.slice(0, at), with_ = at < 0 ? "" : step.slice(at + 1);
     const n = with_.split(",").map(Number);
     if (what === "wait") await sleep(Number(with_));
+    // Again from the beginning, as somebody else or in another theme.
+    else if (what === "as" && step !== as) {
+      sh(`am force-stop ${APP}`);
+      openAs(step);
+      await start(starts() + 1);
+    }
     else if (what === "tap") sh(`input tap ${n[0]} ${n[1]}`);
     // Another measure, while the phone is held: "run:<a command of this computer>".
     else if (what === "run") console.log(execFileSync("bash", ["-c", with_]).toString());

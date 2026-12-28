@@ -8,7 +8,7 @@ import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-c
 import { Site } from "@web/app/(signed-in)/site";
 import { Providers } from "@web/app/providers";
 import { LoginPage } from "@/features/auth";
-import { Body, drawsClass, drawsWords, giveHost, giveLinks, givePickers, givePictures, useBody } from "@/html";
+import { Body, colorOf, drawsClass, drawsWords, giveHost, giveLinks, givePickers, givePictures, useBody } from "@/html";
 import { readColor } from "@/html/css/color";
 import { currentLocale } from "@/shared/lib/boot";
 import { designNow } from "@/shared/lib/design";
@@ -73,7 +73,7 @@ function Page() {
 }
 /** The phone's clock and battery, readable on the theme's paper. */
 function Bar({ calm }: { calm: boolean }) {
-  const [r, g, b] = readColor(String(useBody(calm).box.backgroundColor)) ?? [255, 255, 255];
+  const [r, g, b] = readColor(colorOf(useBody(calm), "var(--bg)") ?? "") ?? [255, 255, 255];
   return <StatusBar style={r * 0.3 + g * 0.6 + b * 0.1 < 128 ? "light" : "dark"} />;
 }
 export function Root() {
