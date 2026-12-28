@@ -106,7 +106,7 @@ export function MapWindow({
 
   if (map?.behind) return null;
   return (
-    <section ref={box} role="dialog" aria-modal="false" aria-labelledby={id} tabIndex={-1} data-map-window={size} data-low={low || undefined} className={cn("nd-win", className)}>
+    <section ref={box} role="dialog" aria-modal="false" aria-labelledby={id} tabIndex={-1} data-map-window={size} data-low={low || undefined} data-bare={bare || undefined} className={cn("nd-win", className)}>
       <header
         className="nd-win-head"
         onPointerDown={(e) => {

@@ -1,5 +1,5 @@
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useCallback, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { MusicButton } from "@/shared/music";
@@ -10,6 +10,7 @@ import type { FrameProps } from "./app-frame";
 import { DesignButton } from "./design-switch";
 import { HistoryButtons } from "./history-buttons";
 import { SiteNotices } from "./site-notices";
+import { ThemesButton } from "./themes-button";
 
 /** The address of the Nodes design's home: only the person and the site's sections. */
 export const NODES_HOME = "/?at=home";
@@ -26,6 +27,8 @@ export function NodesFrame({ children, search, actions, profile, status, switche
   const path = usePathname();
   const home = useSearchParams().get("at") === "home";
   const [row, setRow] = useState<HTMLElement | null>(null);
+  // First this row, then the map, which writes the open path in it: on a phone together they are one long step.
+  const keepRow = useCallback((el: HTMLElement | null) => startTransition(() => setRow(el)), []);
 
   return (
     <div data-home={home || undefined} className="site-panel nodes-panel relative flex flex-col">
@@ -36,18 +39,19 @@ export function NodesFrame({ children, search, actions, profile, status, switche
           <NodesMark size={46} />
           <span className="sr-only">{tr("البداية: كل الأقسام", "Home: all sections")}</span>
         </a>
-        <div ref={setRow} className="nd-row" />
+        <div ref={keepRow} className="nd-row" />
         <div className="nd-controls">
           <HistoryButtons className="hidden md:flex" />
           {search}
           <MusicButton press />
+          <ThemesButton />
           <DesignButton />
           {actions}
           <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />
         </div>
       </header>
       <SiteNotices user={user} />
-      {nodesMap?.({ page: children, row, map, setMap })}
+      {row && nodesMap?.({ page: children, row, map, setMap })}
       {invites && <div className="nd-invites empty:hidden">{invites}</div>}
     </div>
   );

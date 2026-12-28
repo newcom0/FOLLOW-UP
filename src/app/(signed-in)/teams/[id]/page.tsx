@@ -1,6 +1,4 @@
 "use client";
 
-// app/ only routes: the page itself lives in its feature.
-import { TeamPage } from "@/features/ratings";
-
-export default TeamPage;
+// app/ only routes: the page itself lives in its feature (../../pages.tsx says which).
+export { TeamPage as default } from "../../pages";

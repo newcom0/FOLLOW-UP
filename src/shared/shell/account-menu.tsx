@@ -13,8 +13,7 @@ import { setLang, useFmt } from "@/shared/lib/i18n";
 import { isSpecialLook, LOOKS, setLook, useLook } from "@/shared/lib/look";
 import { isSpecial, keepMemberHere } from "@/shared/lib/special";
 import { DesignMenuItem } from "./design-switch";
-import { LookDialog } from "./look-dialog";
-import { ThemeReminder } from "./theme-reminder";
+import { openLooks } from "./themes-button";
 import { cn } from "@/shared/lib/utils";
 import { InstallMenuItem } from "@/shared/pwa";
 
@@ -128,7 +127,6 @@ export function AccountMenu({
     if (isSpecialLook(lookKey) && !isSpecial(user)) setLook("ink");
   }, [lookKey, user]);
   const look = LOOKS.find((l) => l.key === lookKey) ?? LOOKS[0];
-  const [looksOpen, setLooksOpen] = useState(false);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [profileStart, setProfileStart] = useState<"view" | "pick" | null>(null);
@@ -190,12 +188,6 @@ export function AccountMenu({
   const openProfile = (start: "view" | "pick") => {
     setOpen(false);
     setProfileStart(start);
-  };
-
-  /** The looks window closed: the focus goes back to the avatar button. */
-  const closeLooks = () => {
-    setLooksOpen(false);
-    button.current?.focus();
   };
 
   /** The profile window closed: the focus goes back to the avatar button. */
@@ -293,8 +285,10 @@ export function AccountMenu({
               tabIndex={-1}
               aria-haspopup="dialog"
               onClick={() => {
+                // The window gives the focus back to what had it: the avatar, since the menu is gone.
                 setOpen(false);
-                setLooksOpen(true);
+                button.current?.focus();
+                openLooks();
               }}
               className="-mx-1.5 flex items-center gap-2 rounded-xl px-1.5 py-1.5 text-[13px] transition-colors hover:bg-chip/60 focus-visible:bg-chip/60"
             >
@@ -326,7 +320,7 @@ export function AccountMenu({
             </div>
             <DesignMenuItem
               onOpen={() => {
-                // The window gives the focus back to what had it: the avatar, since the menu is gone.
+                // The focus goes back to the avatar, as above.
                 setOpen(false);
                 button.current?.focus();
               }}
@@ -394,14 +388,6 @@ export function AccountMenu({
         </div>
       )}
       {profileStart && profile && <SlotHost slot={profile} start={profileStart} onClose={closeProfile} />}
-      <LookDialog open={looksOpen} onClose={closeLooks} />
-      <ThemeReminder
-        from={button}
-        where={tr("تجدها دائماً في صورتك، ثم «المظهر».", "Find them any time: your picture, then “Appearance”.")}
-        member={isSpecial(user)}
-        found={looksOpen}
-        onOpen={() => setLooksOpen(true)}
-      />
     </div>
   );
 }

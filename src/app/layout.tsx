@@ -2,6 +2,7 @@
 // writes the page's frame: language, direction, the title, the font and styles, and the start-up script.
 import "@fontsource-variable/readex-pro"; // the font (board D), served from our own files, Arabic and Latin
 import "./styles.css";
+import "./start.css";
 import "./nodes.css";
 import "./windows.css";
 import "./presence.css";

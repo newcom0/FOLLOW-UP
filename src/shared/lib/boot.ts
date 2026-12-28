@@ -26,7 +26,8 @@ export const FROM_KEY = "p3.from";
  * script has loaded. One more thing is decided here for it, before the first paint:
  * - `data-hold`: that first HTML would be wrong for this visit (English is chosen, or the person is already signed in
  *   and is about to be sent on), so it stays hidden until the app has drawn the right thing (app/providers.tsx lifts
- *   it). Those visits see what they saw before: an empty page for a moment, never the wrong one.
+ *   it). Those visits see what they saw before: an empty page for a moment, never the wrong one. The same for someone
+ *   who is signed out and on the way to the sign-in page: not the start of the site first.
  */
 export const BOOT_SCRIPT = `(function () {
   try {
@@ -50,7 +51,7 @@ export const BOOT_SCRIPT = `(function () {
     }
     // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same
     // address RequireAuth would send to, only about 1.3 MB sooner).
-    if (!signedIn && p !== "/login" && p !== "/login/" && p !== "/offline.html") { try { sessionStorage.setItem("${FROM_KEY}", document.referrer); } catch (e) {} location.replace("/login?next=" + encodeURIComponent(p)); return; }
+    if (!signedIn && p !== "/login" && p !== "/login/" && p !== "/offline.html") { d.setAttribute("data-hold", ""); try { sessionStorage.setItem("${FROM_KEY}", document.referrer); } catch (e) {} location.replace("/login?next=" + encodeURIComponent(p)); return; }
     if ((p === "/login" || p === "/login/") && (l === "en" || signedIn)) d.setAttribute("data-hold", "");
   } catch (e) {}
 })();`;

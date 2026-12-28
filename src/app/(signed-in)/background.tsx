@@ -1,0 +1,34 @@
+// What a signed-in page has a moment after it is there. LiveAlerts rings and shows a system notification when something
+// new arrives; LiveCelebrations shows, once, a team celebrated by the monitoring officer and the birthday moments.
+// LiveSocket keeps the server's live updates open when the build has a WebSocket address (docs/backend.md section 25).
+// LivePresence says that this tab is open and hears who else is online (section 30).
+import { useEffect } from "react";
+import { LiveCelebrations } from "@/features/celebrations";
+import { LiveAlerts } from "@/features/notifications";
+import { LivePresence } from "@/features/presence";
+import { LiveSocket } from "@/shared/lib/socket";
+import { AfterDesignChoice, SiteMenu } from "@/shared/shell";
+import { ProfileDialog, StatusMenu } from "./parts";
+import { WarmLinks } from "./warm";
+
+export function Background() {
+  // The account menu's windows, so they open at once.
+  useEffect(() => {
+    void StatusMenu.warm();
+    void ProfileDialog.warm();
+  }, []);
+  return (
+    <>
+      {/* The site's own right-click menu, and links without the browser's address box (shared/shell/site-menu.tsx). */}
+      <SiteMenu />
+      <WarmLinks />
+      <LiveSocket />
+      <LivePresence />
+      <LiveAlerts />
+      {/* Never on top of the first sign-in's question. */}
+      <AfterDesignChoice>
+        <LiveCelebrations />
+      </AfterDesignChoice>
+    </>
+  );
+}

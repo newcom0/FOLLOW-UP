@@ -17,6 +17,8 @@ export interface Fmt {
   due: (days: number) => string;
   /** "20 تشرين الثاني، 10:30" */
   dateTime: (iso: string | undefined) => string;
+  /** The day's name and the date, for the top of a page. */
+  weekday: (at: Date) => string;
   /** How long ago: "الآن", "قبل 5 دقائق", "قبل ساعتين", "أمس", then the date. */
   ago: (iso: string | undefined, now?: Date) => string;
 }
@@ -62,25 +64,43 @@ export function arDays(n: number) {
   return `${n} يوماً`;
 }
 
+/** Made when it is first used: the browser needs some milliseconds for each of its date formatters. */
+function once<T>(make: () => T): () => T {
+  let made: T | undefined;
+  return () => (made ??= make());
+}
+const LOCALE: Record<Lang, string> = { ar: "ar-IQ-u-nu-latn", en: "en-GB" };
+const made = new Map<Lang, Fmt>();
+
+/** One for each language: every part of a page asks for it, and they all get the same. */
 export function makeFmt(lang: Lang): Fmt {
+  const was = made.get(lang);
+  if (was) return was;
+  const fmt = newFmt(lang);
+  made.set(lang, fmt);
+  return fmt;
+}
+
+function newFmt(lang: Lang): Fmt {
   const tr: Tr = (ar, en) => (lang === "ar" ? ar : en);
-  const nf = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-  const locale = lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB";
-  const dayF = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
-  const dtF = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const nf = once(() => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }));
+  const dayF = once(() => new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: "long" }));
+  const dtF = once(() => new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }));
+  const todayF = once(() => new Intl.DateTimeFormat(LOCALE[lang], { weekday: "long", day: "numeric", month: "long" }));
   return {
     lang,
     tr,
-    num: (n) => (n === undefined || n === null ? "-" : nf.format(n)),
+    num: (n) => (n === undefined || n === null ? "-" : nf().format(n)),
     pct: (ratio) => `${Math.round(ratio * 100)}%`,
-    day: (iso) => (iso ? dayF.format(new Date(iso.slice(0, 10) + "T00:00:00")) : "-"),
+    day: (iso) => (iso ? dayF().format(new Date(iso.slice(0, 10) + "T00:00:00")) : "-"),
     due: (days) => {
       if (days === 0) return tr("اليوم", "today");
       if (days === 1) return tr("غداً", "tomorrow");
       if (days < 0) return tr(`متأخرة ${arDays(-days)}`, `${-days} day${days === -1 ? "" : "s"} late`);
       return tr(`بعد ${arDays(days)}`, `in ${days} days`);
     },
-    dateTime: (iso) => (iso ? dtF.format(new Date(iso)) : "-"),
+    dateTime: (iso) => (iso ? dtF().format(new Date(iso)) : "-"),
+    weekday: (at) => todayF().format(at),
     ago: (iso, now = new Date()) => {
       if (!iso) return "-";
       const s = Math.round((now.getTime() - new Date(iso).getTime()) / 1000);
@@ -93,7 +113,7 @@ export function makeFmt(lang: Lang): Fmt {
       const d = daysBetween(today(0, new Date(iso)), today(0, now));
       if (d <= 1) return tr("أمس", "yesterday");
       if (d < 7) return tr(`قبل ${arDays(d)}`, `${d} days ago`);
-      return dayF.format(new Date(iso));
+      return dayF().format(new Date(iso));
     },
   };
 }

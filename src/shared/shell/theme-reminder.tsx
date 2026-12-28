@@ -43,7 +43,7 @@ const elsewhere = () => document.hidden || !!document.querySelector('dialog[open
 /**
  * "The site has themes" (Yasser, 27 December 2026: "when someone opens the site, a reminder with timer pops up with a
  * button to tell and direct them to change the theme"). A small window that hangs by a thread from the button the themes
- * are behind (`from`: the person's picture, or the sign-in page's palette), so it also shows where to find them later.
+ * are behind (`from`: the palette in the top row, or on the sign-in page), so it also shows where to find them later.
  * It counts its seconds in a ring and leaves by itself; the count waits while the mouse or the keyboard is on it.
  * `found`: the themes are open, there is nothing left to say.
  */
@@ -97,9 +97,14 @@ export function ThemeReminder({ from, where, member, found, onOpen }: { from: Re
       box.current.style.setProperty("--y", `${Math.round(at.bottom)}px`);
       box.current.style.setProperty("--thread", `${Math.round(middle - x)}px`);
     };
-    put();
+    // Told by the browser once it has laid the page out, still before it is painted.
+    const placed = new ResizeObserver(put);
+    placed.observe(box.current!);
     window.addEventListener("resize", put);
-    return () => window.removeEventListener("resize", put);
+    return () => {
+      placed.disconnect();
+      window.removeEventListener("resize", put);
+    };
   }, [seen, from]);
 
   if (!seen) return null;

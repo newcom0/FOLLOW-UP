@@ -100,6 +100,8 @@ const SWIPE = 0.5;
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const between = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+/** Only what changed: writing the same again makes the browser work its styles out again. */
+const mark = (el: HTMLElement | undefined, name: "kid" | "up", value: string) => el && el.dataset[name] !== value && (el.dataset[name] = value);
 
 export class MapEngine {
   private bodies = new Map<string, Body>();
@@ -109,6 +111,9 @@ export class MapEngine {
   private base = { x: 0, y: 0, z: 1 };
   private user = { x: 0, y: 0, z: 1 };
   private size = { w: 0, h: 0 };
+  /** How large the map's box is, told by the browser when it changes: asking for it just after React has written the
+      page makes the browser lay the whole page out at once, and again after the circles are placed. */
+  private room_: { w: number; h: number } | null = null;
   private ring = 0;
   /** The second main circle at home: its path, and its ring (its middle is where that circle is now). */
   private second: { path: string; r: number } | null = null;
@@ -163,7 +168,15 @@ export class MapEngine {
     private onStop: (path: string | null) => void = () => {},
   ) {
     this.sized = new ResizeObserver(() => {
-      if (this.scene && (box.clientWidth !== this.size.w || box.clientHeight !== this.size.h)) this.show(this.scene);
+      const first = !this.room_;
+      this.room_ = { w: box.clientWidth, h: box.clientHeight };
+      const place = () => {
+        if (this.scene && !this.stop.signal.aborted && (this.room_!.w !== this.size.w || this.room_!.h !== this.size.h)) this.show(this.scene);
+      };
+      // The browser has just laid the new map out: its circles are placed in the next picture, or a phone would do both
+      // in one long step. Until then they are not seen (app/nodes.css).
+      if (first) requestAnimationFrame(place);
+      else place();
     });
     this.sized.observe(box);
     // Another theme was chosen.
@@ -197,8 +210,9 @@ export class MapEngine {
   /** Finds every circle's size and place for what is open now, and where the camera belongs. */
   show(scene: Scene) {
     this.scene = scene;
-    const w = this.box.clientWidth;
-    const h = this.box.clientHeight;
+    // Its size comes from the browser (`sized`): asking for it here would make the browser lay out the whole page at once.
+    if (!this.room_) return;
+    const { w, h } = this.room_;
     if (!w || !h) return;
     // The same circles again (a list was asked for once more in the background): nothing moves.
     const same = JSON.stringify([w, h, scene]);
@@ -289,7 +303,7 @@ export class MapEngine {
         stand.forEach((p, k) => {
           target.set(all[k].path, p);
           const el = this.el(all[k].path);
-          if (el) el.dataset.kid = down ? "round" : way;
+          mark(el, "kid", down ? "round" : way);
         });
       });
       const top = Math.min(-shape.hub, ...places.map((p) => topOf(p, shape))), bottom = Math.max(shape.hub, ...places.map((p) => bottomOf(p, shape)));
@@ -337,7 +351,7 @@ export class MapEngine {
       const old = this.bodies.get(twig.path);
       const el = this.el(twig.path);
       el?.style.setProperty("--r", `${at.r}px`);
-      if (el) el.dataset.up = String(at.up);
+      mark(el, "up", String(at.up));
       if (old) {
         const m = old.m;
         // Its size goes from what it is to what it will be.

@@ -4,7 +4,19 @@ import type { Lang } from "@/shared/lib/format";
 import { daysAgo } from "./rules";
 
 const LOCALE: Record<Lang, string> = { ar: "ar-IQ-u-nu-latn", en: "en-GB" };
-const make = (o: Intl.DateTimeFormatOptions) => ({ ar: new Intl.DateTimeFormat(LOCALE.ar, o), en: new Intl.DateTimeFormat(LOCALE.en, o) });
+/** Each is made when it is first used: the browser needs some milliseconds for one. */
+function make(o: Intl.DateTimeFormatOptions): Record<Lang, Intl.DateTimeFormat> {
+  const made: Partial<Record<Lang, Intl.DateTimeFormat>> = {};
+  const of = (lang: Lang) => (made[lang] ??= new Intl.DateTimeFormat(LOCALE[lang], o));
+  return {
+    get ar() {
+      return of("ar");
+    },
+    get en() {
+      return of("en");
+    },
+  };
+}
 const CLOCK = make({ hour: "2-digit", minute: "2-digit" });
 const WEEKDAY = make({ weekday: "long" });
 const DAY = make({ day: "numeric", month: "long" });

@@ -1,0 +1,51 @@
+import { Palette } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { useFmt } from "@/shared/lib/i18n";
+import { opened } from "@/shared/lib/opened";
+import { useUser } from "@/shared/lib/session";
+import { isSpecial } from "@/shared/lib/special";
+import { LookDialog } from "./look-dialog";
+import { ThemeReminder } from "./theme-reminder";
+
+const looks = opened();
+/** Opens the window with every theme, from anywhere (the account menu has it too). */
+export const openLooks = looks.open;
+
+/**
+ * The themes' round button in the top row, beside the music (Yasser, 28 December 2026: "put the themes button here"). It
+ * draws the window with the themes, and the reminder that there are some hangs from it.
+ */
+export function ThemesButton() {
+  const { tr } = useFmt();
+  const user = useUser();
+  const open = looks.useOpen();
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => looks.close, []);
+  const name = tr("المظهر: اختر ثيماً", "Appearance: choose a theme");
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={name}
+        title={name}
+        onClick={looks.open}
+        className="relative flex size-10 flex-none items-center justify-center rounded-full text-muted transition-colors before:absolute before:-inset-0.5 hover:bg-chip hover:text-text"
+      >
+        <Palette size={18} aria-hidden="true" />
+      </button>
+      <LookDialog open={open} onClose={looks.close} />
+      <ThemeReminder
+        from={button}
+        where={tr("تجدها دائماً في هذا الزر.", "Find them any time behind this button.")}
+        member={isSpecial(user)}
+        found={open}
+        onOpen={() => {
+          button.current?.focus(); // the window gives the focus back here, not to the reminder that is gone
+          looks.open();
+        }}
+      />
+    </>
+  );
+}

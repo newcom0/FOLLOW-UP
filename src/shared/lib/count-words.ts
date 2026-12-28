@@ -45,10 +45,12 @@ const genitive = ([ar, en]: Pair): Pair => [{ ...ar, two: ar.two.replace(/ان(?
 
 export const G = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, genitive(v)])) as Record<Words, Pair>;
 
-const nf = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+// Made when the first number is written: making one takes a phone a few milliseconds.
+let nf: Intl.NumberFormat | undefined;
+const num = (n: number) => (nf ??= new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })).format(n);
 
 /** The Arabic words for n of these ("5 أعضاء"، "عضوان"). */
-export const arN = (n: number, [ar]: Pair) => arCountWords(n, ar, (x) => nf.format(x));
+export const arN = (n: number, [ar]: Pair) => arCountWords(n, ar, num);
 
 /** The English words for n of these ("1 person", "5 people"). */
-export const enN = (n: number, [, en]: Pair) => `${nf.format(n)} ${n === 1 ? en[0] : en[1]}`;
+export const enN = (n: number, [, en]: Pair) => `${num(n)} ${n === 1 ? en[0] : en[1]}`;

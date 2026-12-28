@@ -1,6 +1,4 @@
 "use client";
 
-// app/ only routes: the page itself lives in its feature.
-import { OverviewPage } from "@/features/overview";
-
-export default OverviewPage;
+// app/ only routes: the page itself lives in its feature (../pages.tsx says which).
+export { OverviewPage as default } from "../pages";

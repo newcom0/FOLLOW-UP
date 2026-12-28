@@ -17,15 +17,16 @@ const nameOf = (u: User, lang: string) => (lang === "en" && u.name_en ? u.name_e
  */
 export function TeamFilter({ members, assignee, onChange, settingsHref }: { members: User[]; assignee: number; onChange: (id: number) => void; settingsHref?: string }) {
   const { tr, lang } = useFmt();
-  const label = <span className="hidden sm:inline">{tr("الفريق", "Team")}</span>;
+  // Not on a phone: the faces say it, and a link there would have no words.
+  const label = tr("الفريق", "Team");
   return (
     <div className="flex items-center gap-2 text-[13px] text-muted">
       {settingsHref ? (
-        <Link href={settingsHref} className="rounded-md hover:text-text hover:underline">
+        <Link href={settingsHref} className="hidden rounded-md hover:text-text hover:underline sm:inline">
           {label}
         </Link>
       ) : (
-        label
+        <span className="hidden sm:inline">{label}</span>
       )}
       <div role="group" aria-label={tr("عرض مهام شخص", "Show a person's tasks")} className="flex items-center">
         {members.map((u) => {

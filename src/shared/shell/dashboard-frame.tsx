@@ -1,5 +1,5 @@
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { Suspense, useLayoutEffect, useMemo } from "react";
 import { activeNavKey, inAccountMenu, navFor } from "@/shared/lib/access";
 import { useUser } from "@/shared/lib/session";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
@@ -19,6 +19,12 @@ export function DashboardFrame({ children, search, actions, profile, status, swi
   const live = useSiteLive();
   const path = usePathname();
   const [small, setSmall] = useSmallMenu();
+  // How wide the menu is, for all that stands beside it (app/nodes-dashboard.css).
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.menu = small ? "small" : "wide";
+    return () => void delete root.dataset.menu;
+  }, [small]);
 
   // A feature the CEO switched off leaves the menu; the account menu's own pages and the bugs (opened from inside a
   // project) are not in it.
@@ -40,10 +46,13 @@ export function DashboardFrame({ children, search, actions, profile, status, swi
         <TopNav user={user} home={home} search={search} actions={actions} profile={profile} status={status} switches={switches} badge={badge} />
         <SiteNotices user={user} />
         <main id="main" className="nb-sheet flex min-h-0 flex-1 flex-col">
-          <div key={part} className="page-in flex min-h-0 flex-1 flex-col">
-            {invites}
-            {children}
-          </div>
+          {/* One wait round all of them: the page that is open stays until the next one is here. */}
+          <Suspense>
+            <div key={part} className="page-in flex min-h-0 flex-1 flex-col">
+              {invites}
+              {children}
+            </div>
+          </Suspense>
           {/* What the theme draws over the page while it comes in (app/page-in.css). */}
           <span key={`${part}-over`} aria-hidden="true" className="page-over">
             <i />

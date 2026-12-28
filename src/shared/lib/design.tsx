@@ -8,7 +8,7 @@
 // yet is asked once after signing in (shared/shell/design-choice.tsx) and sees the map until then.
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { DESIGN_KEY } from "./boot";
-import { useSession } from "./session";
+import { getSessionUser, useSession } from "./session";
 import { wearLook } from "./look";
 
 export type Design = "nodes" | "dashboard";
@@ -62,6 +62,12 @@ export function useChosenDesign(): Design | null {
     () => (id === undefined ? null : chosenDesign(id)),
     () => null,
   );
+}
+
+/** The same outside React, for the signed-in person; null when nobody is. */
+export function designNow(): Design | null {
+  const user = getSessionUser();
+  return user && (chosenDesign(user.id) ?? RECOMMENDED);
 }
 
 /** The design to draw: the person's choice, else the one we suggest. */

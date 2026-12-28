@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 
@@ -21,6 +21,15 @@ export function useWindowSlots() {
   const [tabs, setTabs] = useState<HTMLElement | null>(null);
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   const value = useMemo(() => ({ lead, tabs, foot }), [lead, tabs, foot]);
+  // Is there something to do at the foot? (A form that waits in it, closed, is not.) Said on it for app/windows.css.
+  useLayoutEffect(() => {
+    if (!foot) return;
+    const look = () => foot.toggleAttribute("data-full", [...foot.children].some((c) => c.tagName !== "DIALOG"));
+    look();
+    const changes = new MutationObserver(look);
+    changes.observe(foot, { childList: true });
+    return () => changes.disconnect();
+  }, [foot]);
   return [value, setLead, setTabs, setFoot] as const;
 }
 export const WindowSlotsProvider = SlotsContext.Provider;

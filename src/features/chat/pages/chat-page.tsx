@@ -1,5 +1,5 @@
 import { ArrowRight, MessageSquarePlus, MessagesSquare, Pin, Radio, Search, Settings, Users, UsersRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
 import { useFmt } from "@/shared/lib/i18n";
@@ -341,6 +341,13 @@ export function ChatPage() {
     </p>
   </div>
   );
+
+  // The frame makes room for a chat (app/styles.css): the page says that it is here, and whether a chat is open.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.chat = listOnPhone ? "list" : "open";
+    return () => void delete root.dataset.chat;
+  }, [listOnPhone]);
 
   return (
     <div data-open={!listOnPhone || undefined} className="chat-page mx-auto flex w-full flex-col gap-3">

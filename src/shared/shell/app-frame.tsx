@@ -1,13 +1,15 @@
 import { usePathname, useRouter } from "next/navigation";
-import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { Suspense, useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { navFor } from "@/shared/lib/access";
-import { useDesign, useDesignOnPage } from "@/shared/lib/design";
+import { type Design, useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
+import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import type { ProfileSlot, StatusSlot } from "./account-menu";
 import { DesignChoice } from "./design-choice";
+import { StartScreen } from "./start-screen";
 import { WelcomeSplash } from "./welcome-splash";
 
 export interface FrameProps {
@@ -35,15 +37,19 @@ export interface NodesMapProps {
   /** The site's page at this address. */
   page: React.ReactNode;
   /** Where the open path is written, in the top row. */
-  row: HTMLElement | null;
+  row: HTMLElement;
   /** Open on its home now (right after signing in, or after changing to this design). */
   map: boolean;
   setMap: (open: boolean) => void;
 }
 
 // Each downloaded only by people who chose it.
-const DashboardFrame = lazy(() => import("./dashboard-frame").then((m) => ({ default: m.DashboardFrame })));
-const NodesFrame = lazy(() => import("./nodes-frame").then((m) => ({ default: m.NodesFrame })));
+const FRAMES: Record<Design, LazyPart<FrameProps>> = {
+  dashboard: lazyPart(() => import("./dashboard-frame").then((m) => m.DashboardFrame)),
+  nodes: lazyPart(() => import("./nodes-frame").then((m) => m.NodesFrame)),
+};
+/** Downloads a design's frame before it is drawn. */
+export const warmFrame = (design: Design) => FRAMES[design].warm();
 
 /** This tab was on the map: its history has addresses whose page was never asked for. */
 const MAPPED = "p3.mapped";
@@ -103,7 +109,7 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   const splash = featureOn(live, "welcome", user.role) && design !== "nodes";
   const [splashGone, setSplashGone] = useState(false);
   const onSplashGone = useCallback(() => setSplashGone(true), []);
-  const Frame = design === "nodes" ? NodesFrame : DashboardFrame;
+  const Frame = FRAMES[design];
 
   return (
     <div className="flex min-h-dvh flex-col print:p-0">
@@ -111,7 +117,7 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
         {tr("تخطَّ إلى المحتوى", "Skip to content")}
       </a>
       {splash && <WelcomeSplash onGone={onSplashGone} />}
-      <Suspense>
+      <Suspense fallback={<StartScreen />}>
         <Frame {...props} home={home} map={map} setMap={setMap}>
           {turning || (arriving && path !== home) ? null : props.children}
         </Frame>

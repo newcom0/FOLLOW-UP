@@ -77,7 +77,7 @@ test("it leaves by itself when its seconds are over, and comes again the next ti
   await expect(tip(page)).toBeVisible();
 });
 
-test("inside the site it hangs from the person's picture, once, and opens Appearance", async ({ page }) => {
+test("inside the site it hangs from the themes' button, once, and opens Appearance", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /مريم العبيدي/ }).click();
   await expect(page).not.toHaveURL(/\/login/, { timeout: 20_000 });

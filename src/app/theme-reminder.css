@@ -14,8 +14,11 @@
     opacity: 0;
     transform: translateY(-1rem) rotate(-5deg);
   }
-  55% {
+  /* Its words are never half there: they can be read as soon as it moves. */
+  6% {
     opacity: 1;
+  }
+  55% {
     transform: rotate(1.6deg);
   }
 }

@@ -324,7 +324,7 @@ html[data-look="galaxy"] .nd-node[data-kid] .nd-name {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-html[data-look="galaxy"] .nd-node[data-kid] .nd-disc:not([data-photo]):has(> .nd-face) {
+html[data-look="galaxy"] .nd-node[data-kid] .nd-disc:not([data-photo])[data-faced] {
   background: radial-gradient(circle, rgb(9 6 32 / 0.42) 0 22%, transparent 66%);
 }
 html[data-look="galaxy"] .nd-node[data-kid] .nd-face svg {
@@ -487,7 +487,7 @@ html[data-look="galaxy"] .nd-map[data-panel="side"] .nd-way {
 html[data-look="galaxy"] .nd-map[data-over] .nd-way {
   display: none;
 }
-html[data-look="galaxy"] .nd-map:has(> .nd-way) ~ .nd-invites,
+html[data-look="galaxy"] .nd-map[data-way] ~ .nd-invites,
 html[data-look="galaxy"] .nd-invites {
   inset-block-end: 5.6rem;
 }

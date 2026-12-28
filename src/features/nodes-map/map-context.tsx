@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useId, useLayoutEffect, useState } from "react";
+import { createContext, startTransition, useCallback, useContext, useId, useLayoutEffect, useState } from "react";
 import type { MapLevel } from "@/shared/ui";
 import { addressOf, type Here } from "./place";
 
@@ -29,9 +29,9 @@ export function useMap(): MapState {
 export function useLevels(depth: number, levels: MapLevel[]) {
   const { put } = useMap();
   const owner = useId();
-  // Before the browser paints, so the old and the new never show together.
-  useLayoutEffect(() => put(owner, depth, levels), [put, owner, depth, levels]);
-  useLayoutEffect(() => () => put(owner, 0, null), [put, owner]);
+  // As a transition: React draws the new circles in small pieces, and the page answers the person between them.
+  useLayoutEffect(() => startTransition(() => put(owner, depth, levels)), [put, owner, depth, levels]);
+  useLayoutEffect(() => () => startTransition(() => put(owner, 0, null)), [put, owner]);
 }
 
 /**

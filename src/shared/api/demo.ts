@@ -15,12 +15,18 @@
  */
 export function lazyApi<T extends object>(load: () => Promise<T>): T {
   let loaded: Promise<T> | null = null;
+  asleep.push(() => void (loaded ??= load()).catch(() => (loaded = null)));
   return new Proxy({} as T, {
     get: (_target, key) =>
       (...args: unknown[]) =>
         (loaded ??= load()).then((api) => (api[key as keyof T] as (...a: unknown[]) => Promise<unknown>)(...args)),
   });
 }
+
+/** The demo backends of the features that are here and that nobody has called yet. */
+const asleep: (() => void)[] = [];
+/** Downloads them together before the first page asks for its data, not one after the other while it is being drawn. */
+export const warmDemo = () => asleep.splice(0).forEach((wake) => wake());
 
 /** Starts the demo data again (the account menu, demo build only). */
 export const resetDemoData = () =>

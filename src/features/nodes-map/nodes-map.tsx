@@ -3,10 +3,11 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isBirthday } from "@/shared/lib/birthday";
 import { useFmt } from "@/shared/lib/i18n";
+import { lazyPart } from "@/shared/lib/lazy-part";
 import { useLook } from "@/shared/lib/look";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
@@ -18,13 +19,12 @@ import { jobOf } from "./faces";
 import type { News } from "./home-news";
 import { hashPart, useHashPart } from "./hash";
 import { MapStateContext, type MapState } from "./map-context";
-import { OVERVIEW } from "./overview";
-import { addressOf, HOME_HREF, hereOf, sectionOf, WHOLE } from "./place";
-import { Branch, isPart, useMyPages, useOtherSection, useSections } from "./sections";
+import { HomeNews, isPart } from "./branches";
+import { addressOf, HOME_HREF, hereOf, OVERVIEW, sectionOf, WHOLE } from "./place";
+import { Branch, useMyPages, useOtherSection, useSections } from "./sections";
 import { wholeOf, withWholes } from "./whole";
 
-const WholeWindow = lazy(() => import("./whole-window").then((m) => ({ default: m.WholeWindow })));
-const HomeNews = lazy(() => import("./home-news").then((m) => ({ default: m.HomeNews })));
+const WholeWindow = lazyPart(() => import("./whole-window").then((m) => m.WholeWindow));
 
 const TIP = "p3.nodes-tip";
 const tipSeen = () => {
@@ -186,6 +186,10 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
   const top = levels[levels.length - 1];
   const above = levels.length > 1 ? levels[levels.length - 2].node.href : undefined;
 
+  // On a phone the open path takes a line of its own under the buttons (app/nodes.css).
+  const deep = levels.length > 1;
+  useLayoutEffect(() => void row.toggleAttribute("data-full", deep), [row, deep]);
+
   const [panel, setPanel] = useState<MapPanel | null>(null);
   const [form, setForm] = useState<Element | null>(null);
   const engine = useRef<MapEngine | null>(null);
@@ -240,7 +244,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
   return (
     <MapStateContext value={state}>
       <MapContext value={api}>
-        {row && createPortal(<Path levels={levels} onGo={go} onBack={(href) => leave(() => go(href))} />, row)}
+        {createPortal(<Path levels={levels} onGo={go} onBack={(href) => leave(() => go(href))} />, row)}
         <main id="main" className="contents">
           {/* What is open, for screen readers; a page of the site in a window has a title of its own. */}
           {!panel?.ownTitle && <h1 className="sr-only">{node ? top.node.label : tr("الرئيسية", "Home")}</h1>}
@@ -281,15 +285,21 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
 
 /** The open path as small nodes on one line, in the top row: a press goes back to any of them. */
 function Path({ levels, onGo, onBack }: { levels: MapLevel[]; onGo: (href: string) => void; onBack: (href: string) => void }) {
-  const { tr, lang } = useFmt();
+  const { tr, weekday } = useFmt();
   const end = useRef<HTMLLIElement>(null);
-  const today = useMemo(() => new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date()), [lang]);
+  const today = useMemo(() => weekday(new Date()), [weekday]);
   useEffect(() => {
     const li = end.current;
     const all = li?.closest("ol");
     if (!li || !all) return;
-    const a = li.getBoundingClientRect(), b = all.getBoundingClientRect();
-    all.scrollBy({ left: document.documentElement.dir === "rtl" ? Math.min(0, a.left - b.left) : Math.max(0, a.right - b.right) });
+    // The browser calls this once it has laid the page out: asking before that would make it do so twice.
+    const placed = new ResizeObserver(() => {
+      placed.disconnect();
+      const a = li.getBoundingClientRect(), b = all.getBoundingClientRect();
+      all.scrollBy({ left: document.documentElement.dir === "rtl" ? Math.min(0, a.left - b.left) : Math.max(0, a.right - b.right) });
+    });
+    placed.observe(li);
+    return () => placed.disconnect();
   }, [levels]);
   if (levels.length < 2) return <p className="nd-today">{today}</p>;
   const press = (e: React.MouseEvent, href: string, to = onGo) => {

@@ -7,7 +7,7 @@ html[data-design="dashboard"] {
   /* Where the line runs: the middle of the circles, from the menu's edge. */
   --menu-x: 2.6rem;
 }
-html[data-design="dashboard"]:has(.nb-menu.is-small) {
+html[data-design="dashboard"][data-menu="small"] {
   --menu-w: 5.2rem;
 }
 .page-node {
@@ -367,11 +367,11 @@ html[data-world] .nb-nav:not([data-running="ink"]) .nb-run-fx {
   margin: 0 0 1.25rem 1.25rem;
 }
 /* A chat fills the sheet, and only its own parts scroll. */
-.nb-panel:has(.chat-page) .nb-sheet {
+[data-chat] .nb-panel .nb-sheet {
   overflow: hidden;
   padding: 0;
 }
-.nb-panel:has(.chat-page) .page-in > :not(.chat-page) {
+[data-chat] .nb-panel .page-in > :not(.chat-page) {
   /* As wide as what the margins leave (they are 100% wide on the other pages, and ran off a phone's edge here). */
   inline-size: auto;
   max-inline-size: none;
@@ -462,7 +462,7 @@ dialog .nb-tab {
     border-radius: 28px 28px 0 0;
   }
   /* An open chat needs the whole screen: its message box is where the bar would be. */
-  html:has(.chat-page[data-open]) .nb-bar {
+  html[data-design][data-chat="open"] .nb-bar {
     display: none;
   }
 }

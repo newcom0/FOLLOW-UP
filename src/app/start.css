@@ -1,0 +1,83 @@
+/* What a signed-in page shows before its scripts are here (shared/shell/start-screen.tsx). Only colours and places that
+   the first HTML knows, and one thing that moves, by turning it: it costs the phone nothing while the site loads. */
+
+/* The site's font for these words alone, never put in late: when it is not here at once (a first visit) they stay in the
+   one that stands in for it, so nothing on the page jumps. The files are the ones the site loads anyway. */
+@font-face {
+  font-family: "Readex Pro Start";
+  font-display: optional;
+  font-weight: 160 700;
+  src: url("@fontsource-variable/readex-pro/files/readex-pro-arabic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0600-06FF;
+}
+@font-face {
+  font-family: "Readex Pro Start";
+  font-display: optional;
+  font-weight: 160 700;
+  src: url("@fontsource-variable/readex-pro/files/readex-pro-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF;
+}
+
+.start {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+.start-ring {
+  position: relative;
+  display: grid;
+  inline-size: min(80vw, 25rem, 80dvh);
+  block-size: min(80vw, 25rem, 80dvh);
+  place-items: center;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+}
+/* The name in large letters, one word on each line. */
+.start-ring > p {
+  inline-size: min-content;
+  font-family: "Readex Pro Start", "Readex Pro Fallback", system-ui, sans-serif;
+  font-size: min(3.5rem, 13vw, 13dvh);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: normal;
+  text-align: center;
+}
+html:not([lang="en"]) .start-ring > [lang="en"],
+html[lang="en"] .start-ring > [lang="ar"] {
+  display: none;
+}
+.start-ring > i {
+  position: absolute;
+  inset: -2px;
+  animation: start-round 1.8s linear infinite;
+}
+.start-ring > i::before {
+  position: absolute;
+  inset-block-start: -0.55rem;
+  inset-inline-start: calc(50% - 0.55rem);
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-radius: 50%;
+  background: currentcolor;
+  content: "";
+}
+@keyframes start-round {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-ring > i {
+    animation: none;
+  }
+}
+@media print {
+  .start {
+    display: none;
+  }
+}

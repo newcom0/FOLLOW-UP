@@ -1,7 +1,7 @@
 // Loads data for a screen and loads it again when the data changes anywhere (this screen, another screen,
 // another tab; see live.ts). Old data stays on screen while new data loads,
 // and a refresh that fails in the background keeps it too (a short network cut doesn't empty the page).
-import { useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { onDataChange } from "./live";
 
 export type Load<T> = { status: "loading" } | { status: "error"; error: unknown } | { status: "ready"; data: T };
@@ -24,7 +24,8 @@ export function useLoad<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
       (data) => {
         if (!alive) return;
         shownFor.current = key;
-        setState({ status: "ready", data });
+        // As a transition: a long list is drawn in small pieces, and a press in between is answered at once.
+        startTransition(() => setState({ status: "ready", data }));
       },
       (error) => {
         if (!alive || shownFor.current === key) return;

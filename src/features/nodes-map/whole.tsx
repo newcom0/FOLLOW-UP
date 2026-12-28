@@ -1,10 +1,10 @@
 "use client";
 
 import { BarChart3, Bug as BugIcon, ChartSpline, ClipboardList, Columns3, FileBarChart, Gauge, LayoutDashboard, List, MessagesSquare, Printer, Search, Table2, Trophy, Zap } from "lucide-react";
-import { lazy } from "react";
 import type { User } from "@/shared/api/types";
 import { isCeo, navFor } from "@/shared/lib/access";
 import type { Fmt } from "@/shared/lib/format";
+import { lazyPart } from "@/shared/lib/lazy-part";
 import type { MapLevel, MapNode } from "@/shared/ui";
 import { hereOf, MANAGE, WHOLE, type Here } from "./place";
 
@@ -43,7 +43,6 @@ export interface Whole {
 /** Who follows the work of others: the same people who have "Today". */
 const follows = (user: User) => navFor(user.role).some((n) => n.key === "dashboard");
 
-const page = (load: () => Promise<React.ComponentType>) => lazy(() => load().then((Page) => ({ default: Page })));
 
 const WHOLES: Whole[] = [
   {
@@ -56,7 +55,7 @@ const WHOLES: Whole[] = [
     en: "Projects list",
     note: ["الحالة والمسؤول والموعد", "State, leader and date"],
     face: <List />,
-    Page: page(() => import("@/features/projects").then((m) => m.ProjectsPage)),
+    Page: lazyPart(() => import("@/features/projects").then((m) => m.ProjectsPage)),
   },
   {
     key: "board",
@@ -70,7 +69,7 @@ const WHOLES: Whole[] = [
     weight: 0.45,
     first: true,
     // The project's Bugs button comes from the bugs feature, as on the page itself (app/).
-    Page: page(() =>
+    Page: lazyPart(() =>
       Promise.all([import("@/features/tasks"), import("@/features/bugs")]).then(
         ([{ BoardPage }, { ProjectBugsButton }]) =>
           function Board() {
@@ -87,7 +86,7 @@ const WHOLES: Whole[] = [
     en: "Bugs list",
     note: ["المفتوحة والمغلقة", "Open and closed"],
     face: <BugIcon />,
-    Page: page(() => import("@/features/bugs").then((m) => m.BugsPage)),
+    Page: lazyPart(() => import("@/features/bugs").then((m) => m.BugsPage)),
   },
   {
     key: "my-tasks",
@@ -97,7 +96,7 @@ const WHOLES: Whole[] = [
     en: "My numbers",
     note: ["ما أنجزته وما بقي", "What is done and what is left"],
     face: <Gauge />,
-    Page: page(() => import("@/features/tasks").then((m) => m.MyTasksPage)),
+    Page: lazyPart(() => import("@/features/tasks").then((m) => m.MyTasksPage)),
     may: (user) => !isCeo(user),
   },
   {
@@ -109,7 +108,7 @@ const WHOLES: Whole[] = [
     note: ["كل المشاريع والفرق", "Every project and team"],
     face: <LayoutDashboard />,
     weight: 0.45,
-    Page: page(() => import("@/features/reports").then((m) => m.DashboardPage)),
+    Page: lazyPart(() => import("@/features/reports").then((m) => m.DashboardPage)),
     may: follows,
   },
   {
@@ -120,7 +119,7 @@ const WHOLES: Whole[] = [
     en: "All in a table",
     note: ["الأشخاص والمشاريع معاً", "People and projects together"],
     face: <Table2 />,
-    Page: page(() => import("@/features/overview").then((m) => m.OverviewPage)),
+    Page: lazyPart(() => import("@/features/overview").then((m) => m.OverviewPage)),
     may: (_, pages) => pages.includes("overview"),
   },
   {
@@ -131,7 +130,7 @@ const WHOLES: Whole[] = [
     en: "People table",
     note: ["الإنجاز والتأخير لكل شخص", "Done and late, by person"],
     face: <Table2 />,
-    Page: page(() => import("@/features/performance").then((m) => m.PerformancePage)),
+    Page: lazyPart(() => import("@/features/performance").then((m) => m.PerformancePage)),
     may: follows,
   },
   {
@@ -143,7 +142,7 @@ const WHOLES: Whole[] = [
     en: "My charts",
     note: ["فترة بعد فترة", "Period by period"],
     face: <ChartSpline />,
-    Page: page(() => import("@/features/performance").then((m) => m.PerformancePage)),
+    Page: lazyPart(() => import("@/features/performance").then((m) => m.PerformancePage)),
     may: (user) => !follows(user) && user.role !== "admin",
     filled: true,
   },
@@ -155,7 +154,7 @@ const WHOLES: Whole[] = [
     en: "Charts",
     note: ["فترة بعد فترة", "Period by period"],
     face: <ChartSpline />,
-    Page: page(() => import("@/features/performance").then((m) => m.PersonPage)),
+    Page: lazyPart(() => import("@/features/performance").then((m) => m.PersonPage)),
     may: follows,
   },
   {
@@ -166,7 +165,7 @@ const WHOLES: Whole[] = [
     en: "Teams list",
     note: ["القائد والتقييم والتغيّر", "Leader, rating and change"],
     face: <List />,
-    Page: page(() => import("@/features/ratings").then((m) => m.TeamsPage)),
+    Page: lazyPart(() => import("@/features/ratings").then((m) => m.TeamsPage)),
   },
   {
     key: "team",
@@ -176,7 +175,7 @@ const WHOLES: Whole[] = [
     en: "Team numbers",
     note: ["المهام والأعضاء", "Tasks and people"],
     face: <BarChart3 />,
-    Page: page(() => import("@/features/ratings").then((m) => m.TeamPage)),
+    Page: lazyPart(() => import("@/features/ratings").then((m) => m.TeamPage)),
     filled: true,
   },
   {
@@ -187,7 +186,7 @@ const WHOLES: Whole[] = [
     en: "Rating stage",
     note: ["الأوائل والبحث والسجل", "The top three, search and log"],
     face: <Trophy />,
-    Page: page(() => import("@/features/ratings").then((m) => m.RatingsPage)),
+    Page: lazyPart(() => import("@/features/ratings").then((m) => m.RatingsPage)),
     may: (_, pages) => pages.includes("ratings"),
   },
   {
@@ -198,7 +197,7 @@ const WHOLES: Whole[] = [
     en: "Reports as tables",
     note: ["للطباعة والتصدير", "To print and export"],
     face: <FileBarChart />,
-    Page: page(() => import("@/features/reports").then((m) => m.ReportsPage)),
+    Page: lazyPart(() => import("@/features/reports").then((m) => m.ReportsPage)),
     may: (_, pages) => pages.includes("reports"),
   },
   {
@@ -209,7 +208,7 @@ const WHOLES: Whole[] = [
     en: "Notes list",
     note: ["اقرأها واطبعها معاً", "Read and print them together"],
     face: <Printer />,
-    Page: page(() => import("@/features/monitoring").then((m) => m.MonitoringPage)),
+    Page: lazyPart(() => import("@/features/monitoring").then((m) => m.MonitoringPage)),
     may: (_, pages) => pages.includes("monitoring"),
   },
   {
@@ -220,7 +219,7 @@ const WHOLES: Whole[] = [
     en: "Requests list",
     note: ["كل مرحلة وعددها", "Each stage and its number"],
     face: <ClipboardList />,
-    Page: page(() => import("@/features/monitoring").then((m) => m.RequestTrackingPage)),
+    Page: lazyPart(() => import("@/features/monitoring").then((m) => m.RequestTrackingPage)),
   },
   {
     key: "quick-list",
@@ -230,7 +229,7 @@ const WHOLES: Whole[] = [
     en: "As one list",
     note: ["غيّرها كلها هنا", "Change them all here"],
     face: <Zap />,
-    Page: page(() => import("@/features/bugs").then((m) => m.QuickActionsPage)),
+    Page: lazyPart(() => import("@/features/bugs").then((m) => m.QuickActionsPage)),
   },
   {
     key: "inbox-list",
@@ -240,7 +239,7 @@ const WHOLES: Whole[] = [
     en: "List to print",
     note: ["كل ما وصل، بالترتيب", "All that arrived, in order"],
     face: <Printer />,
-    Page: page(() => import("@/features/monitoring").then((m) => m.CeoInboxPage)),
+    Page: lazyPart(() => import("@/features/monitoring").then((m) => m.CeoInboxPage)),
     may: (user) => isCeo(user),
   },
   {
@@ -253,7 +252,7 @@ const WHOLES: Whole[] = [
     en: "Chat window",
     note: ["القنوات والأعضاء معاً", "Channels and members together"],
     face: <MessagesSquare />,
-    Page: page(() => import("@/features/chat").then((m) => m.ChatPage)),
+    Page: lazyPart(() => import("@/features/chat").then((m) => m.ChatPage)),
     bare: true,
   },
   {
@@ -266,7 +265,7 @@ const WHOLES: Whole[] = [
     en: "Site numbers",
     note: ["الحسابات والفرق والجلسات", "Accounts, teams and sessions"],
     face: <LayoutDashboard />,
-    Page: page(() => import("@/features/admin").then((m) => m.AdminPage)),
+    Page: lazyPart(() => import("@/features/admin").then((m) => m.AdminPage)),
     may: (_, pages) => pages.includes("admin"),
   },
   {
@@ -277,7 +276,7 @@ const WHOLES: Whole[] = [
     en: "Find a setting",
     note: ["كلها في مكان واحد", "All in one place"],
     face: <Search />,
-    Page: page(() => import("@/features/advanced").then((m) => m.AdvancedPage)),
+    Page: lazyPart(() => import("@/features/advanced").then((m) => m.AdvancedPage)),
   },
 ];
 

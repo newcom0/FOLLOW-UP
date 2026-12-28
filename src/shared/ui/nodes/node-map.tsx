@@ -243,8 +243,11 @@ export function NodeMap({
   }, [onEngine]);
   const loading = levels[last]?.state === "loading";
   const plain = steps[last]?.nodes.every((n) => n.face === undefined) ?? false;
+  // With the next picture and not at once: when several answers of the server come together, the places are found once,
+  // and it is not one long step with React's own work.
   useLayoutEffect(() => {
-    engine.current?.show({ twigs, panel, low, form, loading, mirror: lang === "ar", plain });
+    const id = requestAnimationFrame(() => engine.current?.show({ twigs, panel, low, form, loading, mirror: lang === "ar", plain }));
+    return () => cancelAnimationFrame(id);
   }, [twigs, panel, low, form, loading, lang, plain]);
 
   // The arrow keys go to the nearest node on that side.
@@ -367,8 +370,11 @@ export function NodeMap({
   const many = now?.level.nodes.filter((n) => n.look !== "add").length ?? 0;
   const told = !now ? "" : now.level.state === "loading" ? tr("يُحمَّل…", "Loading…") : now.level.state === "error" ? "" : many ? tr(`${now.level.node.label}: ${arCountWords(many, NODES)}`, `${now.level.node.label}: ${many} ${many === 1 ? "circle" : "circles"}`) : (now.level.empty ?? now.level.node.label);
 
+  // In the galaxy: every planet by its name, at the foot of the map.
+  const way = free && panel !== "page" ? twigs.filter((t) => t.role === "hub" || (t.role === "leaf" && !t.kid && t.parent === steps[last].path)).map((t) => ({ path: t.path, name: (t.role === "hub" ? steps[last].level.node : steps[last].nodes.find((n) => `${steps[last].path}/${n.key}` === t.path))?.label ?? "" })) : [];
+
   return (
-    <div ref={box} className="nd-map" data-panel={panel ?? undefined} onPointerDown={() => point(null, 0)} onWheel={() => point(null, 0)}>
+    <div ref={box} className="nd-map" data-panel={panel ?? undefined} data-way={way.length > 1 || undefined} onPointerDown={() => point(null, 0)} onWheel={() => point(null, 0)}>
       <p role="status" className="sr-only">
         {told}
       </p>
@@ -378,7 +384,7 @@ export function NodeMap({
           <ul>{steps.length > 0 && branch(0)}</ul>
         </div>
       </nav>
-      {free && panel !== "page" && <Way stops={twigs.filter((t) => t.role === "hub" || (t.role === "leaf" && !t.kid && t.parent === steps[last].path)).map((t) => ({ path: t.path, name: (t.role === "hub" ? steps[last].level.node : steps[last].nodes.find((n) => `${steps[last].path}/${n.key}` === t.path))?.label ?? "" }))} at={stop} onGo={(path) => engine.current?.go(path)} />}
+      {way.length > 1 && <Way stops={way} at={stop ?? ""} onGo={(path) => engine.current?.go(path)} />}
       {away && (
         <button type="button" onClick={() => engine.current?.centre()} className="nd-centre">
           {tr("أعدها إلى الوسط", "Back to the middle")}
@@ -393,7 +399,6 @@ export function NodeMap({
 /** The way through space at the foot of the galaxy: every planet by its name, a light that goes along with the camera, and how far we are. */
 function Way({ stops, at, onGo }: { stops: { path: string; name: string }[]; at: string; onGo: (path: string) => void }) {
   const now = stops.findIndex((s) => s.path === at);
-  if (stops.length < 2) return null;
   // Only for the mouse and the finger: the planets themselves are the links that the keyboard and screen readers follow.
   return (
     <div className="nd-way" aria-hidden="true">
@@ -453,9 +458,10 @@ function Circle({ node, role, second, root, free, reach, said, onGrow, onReach, 
   const open = role === "hub";
   const big = open || second;
   const face = node.look === "add" && node.face === undefined ? <Plus /> : (node.look === "todo" || node.look === "done") && node.checked !== undefined ? node.checked && <Check /> : node.face;
+  const faced = face !== undefined && face !== false;
   const inside = (
     <>
-      <span className="nd-disc" data-photo={(node.photo && !big) || undefined} data-look={big ? undefined : node.look}>
+      <span className="nd-disc" data-photo={(node.photo && !big) || undefined} data-look={big ? undefined : node.look} data-faced={(!free && !big && faced) || undefined} data-root={(!free && big && root) || undefined}>
         {node.ring !== undefined && (
           <svg aria-hidden="true" viewBox="0 0 100 100" className="nd-ring">
             <circle cx="50" cy="50" r="46" />
@@ -463,15 +469,14 @@ function Circle({ node, role, second, root, free, reach, said, onGrow, onReach, 
           </svg>
         )}
         {free ? null : big ? (
-          <span className={cn("nd-hub", root && "is-root")}>
-            {root ? <span className="nd-hub-hello">{node.note}</span> : face !== undefined && face !== false && <span aria-hidden="true" className="nd-face num">{face}</span>}
+          <span className={cn("nd-hub", root && "is-root")} data-faced={(!root && faced) || undefined}>
+            {root ? <span className="nd-hub-hello">{node.note}</span> : faced && <span aria-hidden="true" className="nd-face num">{face}</span>}
             <span dir="auto" className="nd-hub-name">
               {node.label}
             </span>
           </span>
         ) : (
-          face !== undefined &&
-          face !== false && (
+          faced && (
             <span aria-hidden="true" className="nd-face num">
               {face}
             </span>

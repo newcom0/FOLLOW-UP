@@ -7,6 +7,8 @@ export const HOME = "home";
 export const HOME_HREF = `/?at=${HOME}`;
 /** The site's own tools (accounts, the log, settings, permissions) are together under one node when there are several. */
 export const MANAGE = "manage";
+/** The second main circle: who is online, who works on what (overview.tsx). */
+export const OVERVIEW = "overview";
 export const MANAGE_KEYS = ["admin", "audit", "users", "advanced", "permissions"];
 /** What the monitoring officer works with is together too. */
 export const MONITOR_KEYS = ["monitoring", "request-tracking", "quick-actions"];

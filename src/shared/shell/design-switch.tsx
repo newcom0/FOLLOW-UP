@@ -1,7 +1,7 @@
 import { ChevronLeft, LayoutDashboard, type LucideIcon, Waypoints } from "lucide-react";
-import { useSyncExternalStore } from "react";
 import { useDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
+import { opened } from "@/shared/lib/opened";
 
 /** Each design's name, and in two short sentences what it looks like and who it suits (design-choice.tsx). */
 export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; aboutEn: string; icon: LucideIcon }> = {
@@ -24,23 +24,7 @@ export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; 
 
 // The window with the two designs, opened from the top bar or the account menu. It is drawn once, by the frame that both
 // share (app-frame.tsx), so it is kept here and not in the button.
-let asked = false;
-const listeners = new Set<() => void>();
-function ask(open: boolean) {
-  asked = open;
-  listeners.forEach((l) => l());
-}
-export const openDesigns = () => ask(true);
-export const closeDesigns = () => ask(false);
-export const useDesignsAsked = () =>
-  useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => asked,
-    () => false,
-  );
+export const { open: openDesigns, close: closeDesigns, useOpen: useDesignsAsked } = opened();
 
 /**
  * The design's button in the top bar: it opens the same window as the first sign-in, each design drawn small with what it

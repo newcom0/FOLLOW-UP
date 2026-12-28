@@ -238,16 +238,19 @@ export function plan(weights: number[], space: { w: number; h: number }, s: Shap
   return best!;
 }
 
-/** Does the arm to `p` run into `q`: 2 = its circle, 1 = only its words (under it, a phone's are always there). */
-function meets(p: Place, q: Place, s: Shape): 0 | 1 | 2 {
-  const len = Math.hypot(p.x, p.y) || 1;
-  const along = (q.x * p.x + q.y * p.y) / len;
-  if (along > 0 && along < len && Math.abs(q.x * p.y - q.y * p.x) / len < q.r + (q.rim ?? 0) + 7) return 2;
-  const top = q.y + q.r;
-  const from = Math.max(Math.min(0, p.y), top), to = Math.min(Math.max(0, p.y), top + s.labelH);
-  if (from > to || !p.y) return 0;
-  const a = (from / p.y) * p.x, b = (to / p.y) * p.x, half = s.labelW * 0.48;
-  return Math.max(a, b) > q.x - half && Math.min(a, b) < q.x + half ? 1 : 0;
+/**
+ * Does the arm to a node at (px, py) run into the one at (qx, qy): 2 = its circle, 1 = only its words (under it, a
+ * phone's are always there). Numbers and not places: hang() asks this many thousand times for one picture.
+ */
+function meets(px: number, py: number, qx: number, qy: number, qr: number, qrim: number, s: Shape): 0 | 1 | 2 {
+  const len = Math.sqrt(px * px + py * py) || 1;
+  const along = (qx * px + qy * py) / len;
+  if (along > 0 && along < len && Math.abs(qx * py - qy * px) / len < qr + qrim + 7) return 2;
+  const top = qy + qr;
+  const from = Math.max(Math.min(0, py), top), to = Math.min(Math.max(0, py), top + s.labelH);
+  if (from > to || !py) return 0;
+  const a = (from / py) * px, b = (to / py) * px, half = s.labelW * 0.48;
+  return Math.max(a, b) > qx - half && Math.min(a, b) < qx + half ? 1 : 0;
 }
 
 // The ways hang() tries: from which node on the middle may be used, how much the sides are liked, and which side is first.
@@ -258,6 +261,20 @@ const TRIES = [[0, 0, 1], [5, 0, 1], [0, 0.15, 1], [5, 0.15, 1], [3, 0, 1], [4, 
  * through no other node, and through no words as long as there is such a spot. The best of a few ways of filling it.
  */
 function hang(weights: number[], w: number, s: Shape, side: 1 | -1, kids: number[]): Place[] | null {
+  // Only their sizes count: news about a node that keeps its size (a number, a name) finds the places already here.
+  const sizes = weights.map((weight, i) => [Math.round(s.base * (0.86 + 0.3 * Math.min(1, Math.max(0, weight)))), kids[i] ? RIM + KID.rim * 2 : 0] as const);
+  const key = JSON.stringify([sizes, w, s, side]);
+  let found = HUNG.get(key);
+  if (found === undefined) {
+    found = findSpots(sizes, w, s, side);
+    if (HUNG.size >= 40) HUNG.clear();
+    HUNG.set(key, found);
+  }
+  return found && found.map((p) => ({ ...p }));
+}
+const HUNG = new Map<string, Place[] | null>();
+
+function findSpots(sizes: (readonly [r: number, rim: number])[], w: number, s: Shape, side: 1 | -1): Place[] | null {
   const COLS = 11, half = s.labelW / 2, edge = w / 2 - half - 8;
   /** Its words would stand on the hub (most words are narrower than their room). */
   const onHub = (x: number, y: number, r: number) => Math.hypot(Math.max(0, Math.abs(x) - half * 0.9), Math.max(0, y + r)) < s.hub + 6;
@@ -265,32 +282,37 @@ function hang(weights: number[], w: number, s: Shape, side: 1 | -1, kids: number
   for (const [middleFrom, pull, first] of TRIES) {
     const all: Place[] = [];
     let low = 0, crossed = 0;
-    for (const [i, weight] of weights.entries()) {
-      const r = Math.round(s.base * (0.86 + 0.3 * Math.min(1, Math.max(0, weight))));
-      const rim = kids[i] ? RIM + KID.rim * 2 : 0;
+    for (const [i, [r, rim]] of sizes.entries()) {
       const liked = side * first * (i % 2 ? -1 : 1);
+      const wide = Math.max(r + rim, half), away = s.hub + s.arm + r + rim;
       let spot: Place | null = null, cost = Infinity, over = 0;
       for (let y = r + rim - s.hub + 4; y < Math.min(1000, cost); y += 7)
         for (let c = 0; c < COLS; c++) {
           const x = -edge + (2 * edge * c) / (COLS - 1);
           const k = y + (edge - Math.abs(x)) * pull + (Math.sign(x) === liked ? 0 : 14);
-          if (k >= cost || (i < middleFrom && Math.abs(x) < edge * 0.5) || Math.hypot(x, y) < s.hub + s.arm + r + rim || onHub(x, y, r)) continue;
-          const p: Place = rim ? { x, y, r, up: false, rim } : { x, y, r, up: false };
-          let words = 0;
-          const free = all.every((q) => {
-            if (into(p, q, s, s.gap)) return false;
-            const a = meets(p, q, s), b = meets(q, p, s);
-            words += Number(a === 1) + Number(b === 1);
-            return a < 2 && b < 2 && k + words * 160 < cost;
-          });
-          if (free) [spot, cost, over] = [p, k + words * 160, words];
+          if (k >= cost || (i < middleFrom && Math.abs(x) < edge * 0.5) || x * x + y * y < away * away || onHub(x, y, r)) continue;
+          let words = 0, free = true;
+          for (const q of all) {
+            const qrim = q.rim ?? 0;
+            // Their boxes, words included, are apart; then neither arm runs through the other's circle.
+            const apart = Math.abs(x - q.x) >= wide + Math.max(q.r + qrim, half) + s.gap || y - r - rim >= q.y + q.r + s.labelH + s.gap || q.y - q.r - qrim >= y + r + s.labelH + s.gap;
+            const a = apart ? meets(x, y, q.x, q.y, q.r, qrim, s) : 2;
+            const b = a < 2 ? meets(q.x, q.y, x, y, r, rim, s) : 2;
+            words += (a === 1 ? 1 : 0) + (b === 1 ? 1 : 0);
+            free = b < 2 && k + words * 160 < cost;
+            if (!free) break;
+          }
+          if (!free) continue;
+          spot = rim ? { x, y, r, up: false, rim } : { x, y, r, up: false };
+          cost = k + words * 160;
+          over = words;
         }
       crossed += over;
       if (spot) low = Math.max(low, bottomOf(spot, s));
       if (!spot || low + crossed * 90 >= least) break;
       all.push(spot);
     }
-    if (all.length === weights.length) [best, least] = [all, low + crossed * 90];
+    if (all.length === sizes.length) [best, least] = [all, low + crossed * 90];
   }
   return best;
 }

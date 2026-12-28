@@ -29,15 +29,19 @@ function buildName() {
 }
 process.env.P3_APP_BUILD ||= buildName();
 
+const demo = process.env.NEXT_PUBLIC_USE_MOCK === "true";
+
 const nextConfig: NextConfig = {
   ...(staticExport ? { output: "export" } : {}),
   // Don't tell visitors which framework serves the site.
   poweredByHeader: false,
+  // The demo never calls a server: it goes without the code that would (shared/api/no-server.ts).
+  ...(demo ? { turbopack: { resolveAlias: { axios: "./src/shared/api/no-server.ts" } } } : {}),
   env: {
     // Always a definite "true" or "false", written into the code when it builds. When the setting is missing (a real
     // build with no .env), Next.js would leave it unknown, the build couldn't drop the demo branches, and the demo
     // accounts would reach the real site. `npm run check:no-demo` and the clean copy check prove it.
-    NEXT_PUBLIC_USE_MOCK: process.env.NEXT_PUBLIC_USE_MOCK === "true" ? "true" : "false",
+    NEXT_PUBLIC_USE_MOCK: demo ? "true" : "false",
     NEXT_PUBLIC_APP_BUILD: process.env.P3_APP_BUILD,
     NEXT_PUBLIC_APP_VERSION: version,
   },

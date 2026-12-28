@@ -12,7 +12,6 @@ import { PRESENCE, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "./faces";
 import { withQuery, type Here } from "./place";
 
-export const OVERVIEW = "overview";
 export const PARTS = ["online", "work", "did", "updates"] as const;
 export type Part = (typeof PARTS)[number];
 /** Under "who works on what": the ones who have not said yet. */

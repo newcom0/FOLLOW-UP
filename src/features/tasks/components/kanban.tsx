@@ -33,6 +33,7 @@ const byColumn: KeyboardCoordinateGetter = (event, { currentCoordinates }) => {
 function Column({ status, count, children }: { status: TaskStatus; count: number; children: React.ReactNode }) {
   const { tr } = useFmt();
   const { setNodeRef, isOver } = useDroppable({ id: status.key });
+  // A column that is out of sight is not laid out until it comes near (content-visibility): its size is the board's.
   // The lane is lit by its status's colour (its cards carry the same colour along their side).
   const lane = { "--lane": `var(--st-${status.tone}-ink)` } as React.CSSProperties;
   return (
@@ -40,7 +41,7 @@ function Column({ status, count, children }: { status: TaskStatus; count: number
       ref={setNodeRef}
       aria-label={tr(`عمود ${status.name}`, `${status.name_en} column`)}
       style={lane}
-      className={cn("gx-lane flex min-h-0 w-[260px] shrink-0 flex-col gap-2 p-1.5 transition-colors", isOver && "bg-accent-soft/60 ring-2 ring-accent")}
+      className={cn("gx-lane flex min-h-0 w-[260px] shrink-0 flex-col gap-2 p-1.5 transition-colors [content-visibility:auto]", isOver && "bg-accent-soft/60 ring-2 ring-accent")}
     >
       <div className="flex items-center justify-between px-1 pt-1">
         <h2 className="gx-lane-name">{tr(status.name, status.name_en)}</h2>
@@ -74,7 +75,7 @@ function useSideBar() {
       setWidth(el.scrollWidth);
       setWide(el.scrollWidth > el.clientWidth + 1);
     };
-    measure();
+    // Its first call comes by itself, once the browser has laid the board out.
     const seen = new ResizeObserver(measure);
     seen.observe(el);
     if (el.firstElementChild) seen.observe(el.firstElementChild);
@@ -106,9 +107,8 @@ function useFillHeight(board: React.RefObject<HTMLDivElement | null>, wide: bool
       const next = Math.max(416, Math.round(window.innerHeight - top - below));
       setHeight((h) => (h === next ? h : next));
     };
-    measure();
     window.addEventListener("resize", measure);
-    // Filters opening or a banner above the board move it down.
+    // Filters opening or a banner above the board move it down. The first call comes by itself, after the first layout.
     const seen = new ResizeObserver(measure);
     if (el.parentElement) seen.observe(el.parentElement);
     seen.observe(document.body);

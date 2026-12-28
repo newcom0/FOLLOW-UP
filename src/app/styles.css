@@ -721,7 +721,7 @@ form.file-drop[data-dropping] {
 }
 
 /* An open chat needs the whole screen: its message box is where the bar would be. */
-html:has(.chat-page[data-open]) .site-panel > main {
+html[data-design][data-chat="open"] .site-panel > main {
   padding-bottom: 0.75rem;
 }
 
@@ -729,8 +729,9 @@ html:has(.chat-page[data-open]) .site-panel > main {
 /* ── The chat page (features/chat/pages/chat-page.tsx) ── */
 /* The chat fills the screen under the top controls, its message box on screen, and
    the page itself never scrolls (TSK-1138), whatever shows above the chat (the alerts offer, a notice): the frame is
-   one screen tall and the chat takes what is left of it. */
-.site-panel:has(.chat-page) {
+   one screen tall and the chat takes what is left of it. The chat page says on <html> that it is here ("list", or "open"
+   with a chat open): asking with :has() made the browser look through every part of every page. */
+[data-chat] .site-panel {
   height: 100dvh;
 }
 .site-panel .chat-page {
@@ -739,7 +740,7 @@ html:has(.chat-page[data-open]) .site-panel > main {
   min-height: 22rem;
 }
 @media (min-width: 768px) {
-  .site-panel:has(.chat-page) > main {
+  [data-chat] .site-panel > main {
     padding-bottom: 1.25rem;
   }
 }

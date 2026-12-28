@@ -1,6 +1,4 @@
 "use client";
 
-// app/ only routes: the page itself lives in its feature.
-import { RequestsPage } from "@/features/monitoring";
-
-export default RequestsPage;
+// app/ only routes: the page itself lives in its feature (../pages.tsx says which).
+export { RequestsPage as default } from "../pages";

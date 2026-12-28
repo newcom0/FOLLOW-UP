@@ -115,6 +115,7 @@ function KeyboardRoom({ className, children }: { className: string; children: Re
   useEffect(() => {
     const seen = window.visualViewport;
     if (!seen) return;
+    const window_ = box.current?.closest("[data-map-window]");
     const put = () => {
       const el = box.current;
       if (!el) return;
@@ -122,6 +123,8 @@ function KeyboardRoom({ className, children }: { className: string; children: Re
       const covered = seen.scale > 1.05 ? 0 : window.innerHeight - seen.height - seen.offsetTop;
       el.style.paddingBlockEnd = covered > 80 ? `${Math.round(covered)}px` : "";
       el.toggleAttribute("data-typing", covered > 80);
+      // The window it is in on the map takes the whole height then (app/nodes.css).
+      el.closest("[data-map-window]")?.toggleAttribute("data-keys", covered > 80);
     };
     put();
     seen.addEventListener("resize", put);
@@ -129,6 +132,7 @@ function KeyboardRoom({ className, children }: { className: string; children: Re
     return () => {
       seen.removeEventListener("resize", put);
       seen.removeEventListener("scroll", put);
+      window_?.removeAttribute("data-keys");
     };
   }, []);
   return (

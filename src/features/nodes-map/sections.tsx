@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, useMemo } from "react";
+import { useMemo } from "react";
 import { inAccountMenu, NAV, navFor, navName } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePresence } from "@/shared/lib/presence";
@@ -10,8 +10,9 @@ import { PageIcon, type MapNode } from "@/shared/ui";
 import type { BranchProps } from "./map-context";
 import type { News } from "./home-news";
 import { countsOf } from "@/features/overview";
-import { OVERVIEW, overviewParts } from "./overview";
-import { MANAGE, MANAGE_KEYS, MONITOR_KEYS } from "./place";
+import { BRANCHES, PageBranch } from "./branches";
+import { overviewParts } from "./overview";
+import { MANAGE, MANAGE_KEYS, MONITOR_KEYS, OVERVIEW } from "./place";
 
 /** How big a section's node is beside the others: what people open many times a day is bigger. */
 const WEIGHT: Record<string, number> = { projects: 1, "my-tasks": 0.9, chat: 0.9, dashboard: 0.75, performance: 0.6, announcements: 0.55, inbox: 0.55, teams: 0.5, reports: 0.45 };
@@ -66,31 +67,8 @@ export function useOtherSection(key: string | null): MapNode | null {
   }, [key, tr]);
 }
 
-// Each part is downloaded when its node is first opened.
-const PageBranch = lazy(() => import("./branches/page-branch").then((m) => ({ default: m.PageBranch })));
-const BRANCHES: Record<string, React.ComponentType<BranchProps>> = {
-  projects: lazy(() => import("./branches/projects-branch").then((m) => ({ default: m.ProjectsBranch }))),
-  "my-tasks": lazy(() => import("./branches/my-tasks-branch").then((m) => ({ default: m.MyTasksBranch }))),
-  dashboard: lazy(() => import("./branches/today-branch").then((m) => ({ default: m.TodayBranch }))),
-  chat: lazy(() => import("./branches/chat-branch").then((m) => ({ default: m.ChatBranch }))),
-  announcements: lazy(() => import("./branches/announcements-branch").then((m) => ({ default: m.AnnouncementsBranch }))),
-  notifications: lazy(() => import("./branches/notifications-branch").then((m) => ({ default: m.NotificationsBranch }))),
-  teams: lazy(() => import("./branches/teams-branch").then((m) => ({ default: m.TeamsBranch }))),
-  performance: lazy(() => import("./branches/performance-branch").then((m) => ({ default: m.PerformanceBranch }))),
-  ratings: lazy(() => import("./branches/ratings-branch").then((m) => ({ default: m.RatingsBranch }))),
-  reports: lazy(() => import("./branches/reports-branch").then((m) => ({ default: m.ReportsBranch }))),
-  monitoring: lazy(() => import("./branches/monitoring-branch").then((m) => ({ default: m.MonitoringBranch }))),
-  [OVERVIEW]: lazy(() => import("./branches/overview-branch").then((m) => ({ default: m.OverviewBranch }))),
-  inbox: lazy(() => import("./branches/inbox-branch").then((m) => ({ default: m.InboxBranch }))),
-  requests: lazy(() => import("./branches/requests-branch").then((m) => ({ default: m.RequestsBranch }))),
-  [MANAGE]: lazy(() => import("./branches/manage-branch").then((m) => ({ default: m.ManageBranch }))),
-};
-
 /** What an open section holds: its own part of the map, or (until it has one) its page in a window. */
 export function Branch({ section, node }: { section: string } & BranchProps) {
   const Part = BRANCHES[section] ?? PageBranch;
   return <Part node={node} />;
 }
-
-/** Does this section draw itself on the map? Then nothing has to be asked of the site when it opens. */
-export const isPart = (section: string | null) => section === null || section in BRANCHES;
