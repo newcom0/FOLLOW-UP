@@ -68,7 +68,7 @@ function AnnouncementView({ a, users }: { a: Announcement; users: User[] }) {
           )}
           {/* dir="auto": text people write takes its own direction, so Arabic reads right in the English site too. */}
           <h1 dir="auto" className="text-2xl leading-snug font-semibold">
-            {a.title}
+            <LinkedText text={a.title} />
           </h1>
           <p className="flex items-center gap-2 text-sm text-muted">
             {author && <Avatar user={author} size="sm" />}

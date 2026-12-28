@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, errorText, useToast } from "@/shared/ui";
+import { Button, LinkedText, errorText, useToast } from "@/shared/ui";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { tasksApi } from "../api";
@@ -46,7 +46,7 @@ export function ApprovalBanner({ task, people, canDecide, onDone }: { task: Task
           <b>{tr("أُرجعت المهمة:", "Sent back:")}</b> {tr(`لم يعتمد ${nameOf(a.decided_by)} إكمالها`, `${nameOf(a.decided_by)} did not approve it`)}{" "}
           <span className="text-muted">({ago(a.decided_at)})</span>
         </p>
-        {a.note && <p className="mt-1 text-muted">«{a.note}»</p>}
+        {a.note && <p className="mt-1 text-muted">«<LinkedText text={a.note} />»</p>}
       </div>
     );
   }

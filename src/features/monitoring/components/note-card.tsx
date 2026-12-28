@@ -164,7 +164,7 @@ export function NoteCard({
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           {note.subject && (
             <span>
-              {tr("الموضوع", "Subject")}: <b dir="auto" className="font-medium text-text">{note.subject}</b>
+              {tr("الموضوع", "Subject")}: <b dir="auto" className="font-medium text-text"><LinkedText text={note.subject} linkClassName={inner} /></b>
             </span>
           )}
           {!!note.people?.length && (

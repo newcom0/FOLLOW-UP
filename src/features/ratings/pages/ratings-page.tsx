@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, Empty, ErrorBox, Input, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
+import { Avatar, Empty, ErrorBox, Input, LinkedText, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { RatingDialog, type RatingTarget } from "../components/rating-dialog";
 import { ScoreBars, ScoreMark } from "../components/score-scale";
@@ -432,7 +432,7 @@ function RatingsLog({ log, subjectOf, raterOf, resetOn }: { log: Rating[]; subje
                     })}
                   </p>
                   <p dir="auto" className="line-clamp-2 text-[13px] text-text/85 select-text">
-                    {r.reason}
+                    <LinkedText text={r.reason} />
                   </p>
                   <p className="text-xs text-faint">
                     {tr(`المقيِّم: ${name(rater)}`, `By ${name(rater)}`)} · <time dateTime={r.created_at} title={dateTime(r.created_at)}>{ago(r.created_at)}</time>

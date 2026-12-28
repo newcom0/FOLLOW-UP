@@ -8,7 +8,7 @@ import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { roleName } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Dialog, errorText, MaybeLink, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Dialog, errorText, LinkedText, MaybeLink, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../api";
 import { ChatShared, type SharedKind } from "./chat-shared";
 import { canStartDirect, parseKey } from "../rules";
@@ -113,7 +113,7 @@ export function ChatInfo({
 
         {chat.kind === "broadcast" && chat.description && (
           <p dir="auto" className="-mt-2 text-sm leading-relaxed text-muted">
-            {chat.description}
+            <LinkedText text={chat.description} />
           </p>
         )}
 

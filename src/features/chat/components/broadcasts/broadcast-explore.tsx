@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, Dialog, ErrorBox, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Button, Dialog, ErrorBox, LinkedText, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../../api";
 import type { Conversation } from "../../types";
 
@@ -104,7 +104,7 @@ export function BroadcastExploreDialog({
                     </span>
                     {b.description && (
                       <span dir="auto" className="line-clamp-2 text-xs text-muted">
-                        {b.description}
+                        <LinkedText text={b.description} linkClassName="relative z-10" />
                       </span>
                     )}
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">

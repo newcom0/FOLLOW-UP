@@ -7,7 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { isSpecial } from "@/shared/lib/special";
 import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, ErrorBox, errorText, Field, LoadingBlock, Skeleton, Textarea } from "@/shared/ui";
+import { Button, Dialog, ErrorBox, errorText, Field, LinkedText, LoadingBlock, Skeleton, Textarea } from "@/shared/ui";
 import { editMinutesLeft, withinEditWindow } from "@/shared/lib/edit-window";
 import { chatApi } from "../api";
 import type { ChatKey, Message } from "../types";
@@ -462,7 +462,7 @@ export function Thread({
             <blockquote className="rounded-xl border border-line bg-card-2 p-3 text-sm">
               <b className="font-semibold">{nameOf(pinning.author_id)}</b>
               <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
-                {messageSummary(pinning, tr)}
+                <LinkedText text={messageSummary(pinning, tr)} />
               </p>
             </blockquote>
           </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { cn } from "@/shared/lib/utils";
+import { LinkedText } from "@/shared/ui";
 import { type Effect, startEffect } from "../effects";
 import { Art, Balloon } from "./art";
 
@@ -94,12 +95,12 @@ export function CelebrationOverlay({ moment, onClose }: { moment: Moment; onClos
         </h2>
         {moment.quote && (
           <blockquote dir="auto" className="cel-up mt-1 rounded-2xl border border-[#f2dace]/12 bg-white/4 px-4 py-3 text-[15px] leading-relaxed text-[#f2dace]" style={{ animationDelay: "0.45s" }}>
-            «{moment.quote}»
+            «<LinkedText text={moment.quote} linkClassName="text-inherit decoration-current/50 hover:decoration-current" />»
           </blockquote>
         )}
         {moment.body && (
           <p dir="auto" className="cel-up text-[15px] leading-relaxed text-[#e6d3da]" style={{ animationDelay: "0.45s" }}>
-            {moment.body}
+            <LinkedText text={moment.body} linkClassName="text-inherit decoration-current/50 hover:decoration-current" />
           </p>
         )}
         {moment.from && (

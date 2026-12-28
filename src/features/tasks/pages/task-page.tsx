@@ -12,7 +12,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, ErrorBox, Field, LoadingBlock, PriorityPill, Select, Skeleton, StatusPill, PersonName, CopyText } from "@/shared/ui";
+import { Avatar, Button, ErrorBox, Field, LinkedText, LoadingBlock, PriorityPill, Select, Skeleton, StatusPill, PersonName, CopyText } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { ApprovalBanner } from "../components/approval-banner";
 import { Comments } from "../components/comments";
@@ -115,7 +115,9 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
           <CopyText value={task.code} dir="ltr" />
         </nav>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="max-w-3xl text-2xl leading-snug font-semibold">{task.title}</h1>
+          <h1 className="max-w-3xl text-2xl leading-snug font-semibold">
+            <LinkedText text={task.title} />
+          </h1>
           {canEditTask(user, project, task) && (
             <Button variant="secondary" onClick={() => setEditing(true)}>
               <Pencil size={15} aria-hidden="true" />
@@ -143,7 +145,9 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
               {tr("الوصف والمطلوب", "Description")}
             </h2>
             {task.description ? (
-              <p dir="auto" className="leading-relaxed whitespace-pre-wrap select-text">{task.description}</p>
+              <p dir="auto" className="leading-relaxed whitespace-pre-wrap select-text">
+                <LinkedText text={task.description} />
+              </p>
             ) : (
               <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>
             )}
