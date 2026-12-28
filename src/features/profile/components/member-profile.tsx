@@ -27,12 +27,15 @@ export function MemberProfile({
   id,
   onLeave,
   alone = true,
+  page = false,
 }: {
   id: number;
   /** In a window: something here opens another place. */
   onLeave?: () => void;
   /** Their work in numbers is not beside it already (on the map it is a tab of the same window). */
   alone?: boolean;
+  /** On its own page, right under the page's title: its headings are one level higher than in a window. */
+  page?: boolean;
 }) {
   const load = useLoad(() => profileApi.profile(id), [id]);
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
@@ -44,15 +47,16 @@ export function MemberProfile({
         <Skeleton className="h-40" />
       </LoadingBlock>
     );
-  return <Known profile={load.data} onLeave={onLeave} alone={alone} />;
+  return <Known profile={load.data} onLeave={onLeave} alone={alone} page={page} />;
 }
 
-function Known({ profile, onLeave, alone }: { profile: Profile; onLeave?: () => void; alone: boolean }) {
+function Known({ profile, onLeave, alone, page }: { profile: Profile; onLeave?: () => void; alone: boolean; page: boolean }) {
   const { tr, lang } = useFmt();
   const me = useUser();
   const { person } = profile;
   const mine = person.id === me.id;
   const [editing, setEditing] = useState<"about" | "view" | null>(null);
+  const Name = page ? "h2" : "h3";
   const nameOf = (x: { name: string; name_en?: string }) => (lang === "en" && x.name_en ? x.name_en : x.name);
   return (
     <div className="pf">
@@ -65,10 +69,10 @@ function Known({ profile, onLeave, alone }: { profile: Profile; onLeave?: () => 
           )}
         </div>
         <div className="pf-name">
-          <h3>
+          <Name>
             <bdi>{nameOf(person)}</bdi>
             <SpecialBadge person={person} />
-          </h3>
+          </Name>
           <p>
             {person.title && person.title !== roleName(person, lang) && <span dir="auto">{person.title}</span>}
             <span>{roleName(person, lang)}</span>
@@ -77,7 +81,7 @@ function Known({ profile, onLeave, alone }: { profile: Profile; onLeave?: () => 
         </div>
       </div>
       {!person.active && <p className="mt-3 text-sm text-muted">{tr("هذا الحساب موقوف: عمله القديم باقٍ، ولا يدخل صاحبه الآن.", "This account is stopped: the old work stays, and its owner can't sign in now.")}</p>}
-      <Thread profile={profile} mine={mine} onWrite={() => setEditing("about")} />
+      <Thread profile={profile} mine={mine} label={page ? "h3" : "h4"} onWrite={() => setEditing("about")} />
       <Doing profile={profile} mine={mine} alone={alone} onEdit={() => setEditing("about")} onSettings={() => setEditing("view")} onLeave={onLeave} />
       {editing && <ProfileDialog start={editing} onClose={() => setEditing(null)} />}
     </div>
@@ -85,7 +89,7 @@ function Known({ profile, onLeave, alone }: { profile: Profile; onLeave?: () => 
 }
 
 /** What is known about them, one circle under the other on the line that starts at their picture. */
-function Thread({ profile, mine, onWrite }: { profile: Profile; mine: boolean; onWrite: () => void }) {
+function Thread({ profile, mine, label: Label, onWrite }: { profile: Profile; mine: boolean; label: "h3" | "h4"; onWrite: () => void }) {
   const { tr, lang, day, due } = useFmt();
   const me = useUser();
   const { person, bio, city, skills, links, team } = profile;
@@ -101,7 +105,7 @@ function Thread({ profile, mine, onWrite }: { profile: Profile; mine: boolean; o
         <Icon size={17} />
       </span>
       <div>
-        <h4>{label}</h4>
+        <Label>{label}</Label>
         <div className="pf-value">{value}</div>
       </div>
     </li>

@@ -13,7 +13,7 @@ export function MemberPage() {
   return (
     <div className="page-col max-w-2xl">
       <PageHead title={title} />
-      {id ? <MemberProfile key={id} id={id} /> : <Empty title={tr("لم نجد هذا الشخص.", "This person was not found.")} />}
+      {id ? <MemberProfile key={id} id={id} page /> : <Empty title={tr("لم نجد هذا الشخص.", "This person was not found.")} />}
     </div>
   );
 }
