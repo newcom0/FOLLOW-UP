@@ -50,6 +50,8 @@ for (;;) {
       if (Date.now() - statSync(lock).mtimeMs > 4 * 60_000) rmSync(lock, { recursive: true, force: true });
     } catch {}
     if (Date.now() > until) throw new Error("The test phone stayed busy for 15 minutes.");
+    // Still waiting: still first.
+    if (mine) writeFileSync(first, String(process.pid));
     await sleep(1.5);
   }
 }
@@ -79,7 +81,8 @@ async function placed(lines) {
 }
 let failed = false;
 const prod = steps.includes("prod");
-const dev = (on) => sh(`am force-stop ${APP}; run-as ${APP} sh -c "echo '${on ? "<map />" : "<map><boolean name=\\\"js_dev_mode_debug\\\" value=\\\"false\\\" /></map>"}' > shared_prefs/${APP}_preferences.xml"`);
+// (Never changed by a file that is saved while it runs: half a change would look like a mistake.)
+const dev = (on) => sh(`am force-stop ${APP}; run-as ${APP} sh -c "echo '<map><boolean name=\\\"${on ? "hot_module_replacement" : "js_dev_mode_debug"}\\\" value=\\\"false\\\" /></map>' > shared_prefs/${APP}_preferences.xml"`);
 /** The test phone may be starting (it sometimes starts itself again): waited for, and its size put right. */
 async function awake() {
   const up = () => {
@@ -111,7 +114,7 @@ try {
       sh(`run-as ${APP} sh -c 'echo ${Buffer.from(JSON.stringify(o)).toString("base64")} | base64 -d > files/lab-as.json'`);
     }
     // "prod": the code as the finished app runs it, without React's own checks: for measuring how fast it is.
-    if (prod) dev(false);
+    dev(!prod);
     adb("reverse", "tcp:8081", "tcp:8081");
     sh("logcat -c");
     const page = name === "app" ? "" : name;

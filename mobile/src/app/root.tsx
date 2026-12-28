@@ -8,15 +8,22 @@ import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-c
 import { Site } from "@web/app/(signed-in)/site";
 import { Providers } from "@web/app/providers";
 import { LoginPage } from "@/features/auth";
-import { Body, drawsClass, giveHost, giveLinks, givePickers, givePictures, useBody, usePage } from "@/html";
+import { Body, drawsClass, drawsWords, giveHost, giveLinks, givePickers, givePictures, useBody } from "@/html";
+import { readColor } from "@/html/css/color";
 import { currentLocale } from "@/shared/lib/boot";
 import { designNow } from "@/shared/lib/design";
 import { wearLook } from "@/shared/lib/look";
 import { getSessionUser } from "@/shared/lib/session";
+import { circlePressed } from "@/shared/music";
 import { homeNow } from "@/shared/shell/app-frame";
 import { follow, restart, root, usePlace } from "@/shared/phone/address";
+import { AudioElement } from "@/shared/phone/audio-element";
 import "@/shared/phone/back";
+import { useCalm } from "@/shared/phone/calm";
+import { CanvasHost } from "@/shared/phone/canvas/host";
 import { FullWindow } from "@/shared/phone/full-window";
+import { EmojiText } from "@/shared/ui/emoji-text";
+import { onCircleTouch } from "@/shared/ui/nodes/node-map";
 import { Stat } from "@/shared/ui/stat";
 import { installFiles } from "@/shared/phone/install-files";
 import { fieldPickers, Pickers } from "@/shared/phone/pickers";
@@ -31,8 +38,14 @@ installFiles();
 givePictures((src) => (src.startsWith("/") ? publicFile(src) : { uri: src }));
 givePickers(fieldPickers);
 giveHost("dialog", FullWindow);
+giveHost("audio", (props) => <AudioElement {...props} />);
+giveHost("canvas", (props) => <CanvasHost {...props} />);
+// A touched circle of the map has the sound of its theme.
+onCircleTouch(circlePressed);
 // A grid that holds these lays them side by side as circles (`:has(> .gx-stat)` in the styles).
 drawsClass(Stat, "gx-stat");
+// Words with small pictures in them: part of the line they stand in, from the first time they are drawn.
+drawsWords(EmojiText);
 // A page of the bar at the bottom is another part of the app, not a step on: Back goes to the first page from there.
 giveLinks((href, props) => (/(^| )nb-tab( |$)/.test(String(props.className)) ? root(href, homeNow()) : follow(href)));
 // What the website's first script does before anything is drawn: the language, the design and the theme.
@@ -59,20 +72,20 @@ function Page() {
   );
 }
 /** The phone's clock and battery, readable on the theme's paper. */
-function Bar() {
-  const paper = String(useBody(false).box.backgroundColor ?? "#ffffff"), dark = usePage().classes.includes("dark") || "data-world" in usePage().attrs;
-  void paper;
-  return <StatusBar style={dark ? "light" : "dark"} />;
+function Bar({ calm }: { calm: boolean }) {
+  const [r, g, b] = readColor(String(useBody(calm).box.backgroundColor)) ?? [255, 255, 255];
+  return <StatusBar style={r * 0.3 + g * 0.6 + b * 0.1 < 128 ? "light" : "dark"} />;
 }
 export function Root() {
+  const calm = useCalm();
   useEffect(() => void SplashScreen.hideAsync(), []);
   return (
     <GestureHandlerRootView style={{ flex: 1 }} {...touches}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-        <Bar />
+        <Bar calm={calm} />
         {/* Boxes are laid out by the web's own rules, not by React Native's older ones. */}
         <LayoutConformance mode="strict">
-          <Body>
+          <Body calm={calm}>
             <Providers>
               <Suspense>
                 <Page />

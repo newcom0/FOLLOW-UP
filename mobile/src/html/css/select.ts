@@ -36,6 +36,9 @@ export interface Subject {
   of: number;
   /** The brothers before it, the nearest last. */
   before: readonly Subject[] | null;
+  /** The page it stands on (<html>), which remembers what was asked about it. */
+  top?: Subject;
+  knows?: Map<Compound, boolean>;
 }
 
 const LEGACY = new Set(["before", "after", "first-line", "first-letter"]);
@@ -181,7 +184,7 @@ export function split(text: string, by: string): string[] {
 
 const nth = (at: number, a: number, b: number) => (a === 0 ? at === b : (at - b) / a >= 0 && (at - b) % a === 0);
 
-function matchesOne(c: Compound, el: Subject): boolean {
+export function matchesOne(c: Compound, el: Subject): boolean {
   if (c.t !== undefined && c.t !== el.tag) return false;
   if (c.c) for (const name of c.c) if (!el.classes.includes(name)) return false;
   if (c.i !== undefined && c.i !== el.id) return false;
@@ -211,11 +214,22 @@ function matchesOne(c: Compound, el: Subject): boolean {
 }
 
 export function matches(sel: Selector, el: Subject, from = 0): boolean {
-  if (!matchesOne(sel[from] as Compound, el)) return false;
-  if (from + 1 >= sel.length) return true;
+  return matchesOne(sel[from] as Compound, el) && (from + 1 >= sel.length || around(sel, el, from));
+}
+/** The rest of the selector: about its parents, or its brothers. */
+export function around(sel: Selector, el: Subject, from = 0): boolean {
   const how = sel[from + 1], next = from + 2;
   if (how === ">") return !!el.parent && matches(sel, el.parent, next);
   if (how === " ") {
+    const last = next + 1 === sel.length ? (sel[next] as Compound) : null;
+    // "html[data-look=…] …": the page itself, asked once for all that stand on it.
+    if (last?.t === "html" && el.top) {
+      if (el === el.top) return false;
+      const knows = (el.top.knows ??= new Map());
+      let yes = knows.get(last);
+      if (yes === undefined) knows.set(last, (yes = matchesOne(last, el.top)));
+      return yes;
+    }
     for (let up = el.parent; up; up = up.parent) if (matches(sel, up, next)) return true;
     return false;
   }

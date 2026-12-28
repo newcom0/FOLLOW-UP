@@ -41,7 +41,7 @@ export async function makeStyles({ say = console.log } = {}) {
       } else if (a.name === "media" || a.name === "container") {
         if (a.name === "media" && /print|hover: hover|hover:hover|pointer: fine|pointer:fine|prefers-contrast|forced-colors|prefers-color-scheme/.test(p)) return null;
         if (p.includes(",")) return null;
-        const name = a.name === "container" ? (/^([\w-]+)\s/.exec(p)?.[1] ?? "") : "";
+        const name = a.name === "container" ? (/^(?!not\b)([\w-]+)\s/.exec(p)?.[1] ?? "") : "";
         const isNot = /\bnot\b/.test(p);
         if (/prefers-reduced-motion/.test(p)) all.push(["calm", "", /reduce/.test(p) !== isNot ? 1 : 0, 0]);
         for (const [, side, what, v, u] of p.matchAll(/\((min|max)-(width|height):\s*([\d.]+)(px|rem|em)\)/g)) {
@@ -157,11 +157,14 @@ export async function makeStyles({ say = console.log } = {}) {
   const loose = [];
   for (const f of found) {
     walk(f.s.sel, null, null);
+    // ":where(.divide-y > *)" and nothing else: what is in it, so that the phone sees which parent it is about.
+    let { sel } = f.s;
+    while (sel.length === 1 && Object.keys(sel[0]).join() === "is" && sel[0].is.length === 1 && sel[0].is[0].length === 1) sel = sel[0].is[0][0];
     const block = idOf(blockIds, sheet.blocks, f.lines);
     const cond = f.cond.length ? idOf(condIds, sheet.conds, f.cond) : -1;
     const at = sheet.rules.length;
-    sheet.rules.push([f.s.sel, block, ["", "before", "after", "placeholder"].indexOf(f.s.pseudo), cond]);
-    for (const [k, v] of keysOf(f.s.sel[0])) {
+    sheet.rules.push([sel, block, ["", "before", "after", "placeholder"].indexOf(f.s.pseudo), cond]);
+    for (const [k, v] of keysOf(sel[0])) {
       if (k === "u") {
         sheet.by.u.push(at);
         loose.push(JSON.stringify(f.s.sel).slice(0, 120));

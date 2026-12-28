@@ -13,7 +13,8 @@
 import { useWindowDimensions, type ImageStyle, type TextStyle, type ViewStyle } from "react-native";
 import { fade, useTheme, type Colors, type Theme } from "./theme";
 
-export type AnyStyle = ViewStyle & TextStyle & Pick<ImageStyle, "resizeMode">;
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
+export type AnyStyle = Writable<ViewStyle & TextStyle & Pick<ImageStyle, "resizeMode">>;
 /** `lines`: the most lines of a text. `gone`: not drawn at all. */
 export interface Styled {
   style: AnyStyle;

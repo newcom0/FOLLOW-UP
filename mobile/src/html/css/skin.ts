@@ -11,6 +11,8 @@ export interface Skin {
   cut?: { d?: string; points?: [x: Side, y: Side][]; color?: string; images: string[]; w?: number; h?: number };
   /** A drawing (the text of an <svg>), side by side, in one colour. */
   tile?: { svg: string; w: number; h: number; color: string };
+  /** Rays from the middle, like a sun's: each `wide` degrees, one every `step`; from `near` to `far` they fade away. */
+  rays?: { color: string; from: number; wide: number; step: number; near: number; far: number };
 }
 export interface Side {
   pct: number;
@@ -68,6 +70,11 @@ export function dress(raw: Record<string, string>, box: Style, scrolls: boolean,
     const framed = on.includes("border") && SIDES.some((s) => num(box[`border${s}Width`] ?? box.borderWidth) > 0);
     split(raw.backgroundImage, ",").forEach((one, i) => {
       let image = one.trim(), size = at(sizes, i, "auto");
+      const ray = /^repeating-conic-gradient\((?:from ([\d.]+)deg, *)?(#\w+) 0(?:deg)? ([\d.]+)deg, *#\w{6}00 [\d.]+deg ([\d.]+)deg\)$/.exec(image.startsWith("repeating-conic") ? t.colors(image) : "");
+      if (ray) {
+        const [near = "100", far = "100"] = [...(raw.mask ?? "").matchAll(/ ([\d.]+)%/g)].map((m) => m[1]);
+        skin.rays = { color: ray[2], from: Number(ray[1] ?? 0), wide: Number(ray[3]), step: Number(ray[4]), near: Number(near) / 100, far: Number(far) / 100 };
+      }
       if (/^url\(|^repeating-(conic|radial)/.test(image)) return;
       if (image.startsWith("repeating-")) {
         const s = stripes(t.colors(image), t.snap);
@@ -116,5 +123,5 @@ export function dress(raw: Record<string, string>, box: Style, scrolls: boolean,
       delete box.backgroundColor;
     }
   }
-  return skin.fill || skin.cut || skin.tile ? skin : undefined;
+  return skin.fill || skin.cut || skin.tile || skin.rays ? skin : undefined;
 }

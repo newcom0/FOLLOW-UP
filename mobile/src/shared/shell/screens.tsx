@@ -7,6 +7,7 @@ import { StyleSheet } from "react-native";
 import { Screen, ScreenStack } from "react-native-screens";
 import { useBody, colorOf } from "@/html";
 import { back, PlaceContext, useTrail, type Place } from "@/shared/phone/address";
+import { useCalm } from "@/shared/phone/calm";
 
 /** A tab or a filter changes the address, but it is the same page: steps with one path are one screen. */
 function pagesOf(trail: Place[]) {
@@ -24,7 +25,7 @@ const KEPT = 4;
 export function Screens({ draw }: { draw: (place: Place) => ReactNode }) {
   const trail = useTrail();
   const pages = useMemo(() => pagesOf(trail).slice(-KEPT), [trail]);
-  const body = useBody(false), paper = colorOf(body, "var(--bg)") ?? "transparent";
+  const calm = useCalm(), body = useBody(calm), paper = colorOf(body, "var(--bg)") ?? "transparent";
   return (
     <ScreenStack style={styles.fill}>
       {pages.map((p, i) => (
@@ -35,7 +36,7 @@ export function Screens({ draw }: { draw: (place: Place) => ReactNode }) {
           // The one right under is seen while the open one is pulled away; those further down rest.
           freezeOnBlur
           shouldFreeze={i < pages.length - 2}
-          stackAnimation={p.how === "root" || i === 0 ? "fade" : body.dir === "rtl" ? "slide_from_left" : "slide_from_right"}
+          stackAnimation={calm ? "none" : p.how === "root" || i === 0 ? "fade" : body.dir === "rtl" ? "slide_from_left" : "slide_from_right"}
           transitionDuration={260}
           gestureEnabled={i > 0}
           onDismissed={() => back()}

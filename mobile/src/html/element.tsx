@@ -230,7 +230,10 @@ const seenAs = new WeakMap<object, Map<string, DrawsAs>>();
 const isPart = (n: unknown): n is El => isValidElement(n) && typeof (n as El).type !== "string" && (n as El).type !== Fragment && !((n as El).type as Partial<Tagged>).tag;
 // (In a row each thing is a box, a link too: kept apart from what it is in a line of words.)
 const nameOf = (props: Props | null | undefined, flex: boolean) => `${flex ? "|" : ""}${String(props?.className ?? "")}`;
-const drawsAs = (n: unknown, flex: boolean): DrawsAs | undefined => (isPart(n) ? seenAs.get(n.type as unknown as object)?.get(nameOf(n.props, flex)) : undefined);
+/** Known before they draw for the first time: components that are only words, wherever they stand (../app/root.tsx). */
+const wordy = new WeakSet<object>();
+export const drawsWords = (part: object) => void wordy.add(part);
+const drawsAs = (n: unknown, flex: boolean): DrawsAs | undefined => (!isPart(n) ? undefined : wordy.has(n.type as unknown as object) ? "bare" : seenAs.get(n.type as unknown as object)?.get(nameOf(n.props, flex)));
 /** Looks once at what its components drew; where they belong in one line, it is drawn again as a line. */
 class Learn extends Component<{ kind: Kind; flex: boolean; mixed: boolean; again: (inner: ReactNode) => ReactNode; children: ReactNode }, { seen: boolean }> {
   state = { seen: false };

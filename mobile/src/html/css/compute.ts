@@ -5,7 +5,7 @@
 // kind is worked out once and kept (`kind()`), so drawing a row again costs one look into a table.
 import { colorText, readColor } from "./color.ts";
 import { expand } from "./expand.ts";
-import { matches, split, type Selector, type Subject } from "./select.ts";
+import { matches, matchesOne, split, type Compound, type Selector, type Subject } from "./select.ts";
 import { dress, type Skin } from "./skin.ts";
 import { fill, measure, setFirst, type Bounded, type Place, type Scope } from "./value.ts";
 
@@ -74,6 +74,8 @@ export interface Kind extends Subject {
   parent: Kind | null;
   env: Env;
   kids: Map<string, Kind>;
+  /** The rules for whatever stands in it (rulesOf). */
+  within?: number[];
   /** What the lines said, one thing each. */
   raw: Record<string, string>;
   /** What is handed down: colour, letters. */
@@ -149,22 +151,38 @@ export function colorOf(k: Kind, text: string): string | undefined {
   return full === null ? undefined : paint(full, k);
 }
 
-/** The rules about it, from the weakest to the strongest. */
-function rulesOf(k: Kind, pseudo: number): number[] {
+/** The rules for whatever stands in this one (".divide-y > *"): the few whose words about the parents are true here. */
+const within = (k: Kind): number[] => (k.within ??= sheet.by.u.filter((i) => {
+  const sel = sheet.rules[i][0];
+  if (sel[1] === ">") return matches(sel, k, 2);
+  if (sel[1] !== " ") return true;
+  for (let up: Kind | null = k; up; up = up.parent) if (matches(sel, up, 2)) return true;
+  return false;
+}));
+const weaker = (a: number, b: number) => a - b;
+/** The rules about it, about what stands before and after its words, and about its hint; each from the weakest to the strongest. */
+function rulesOf(k: Kind): number[][] {
   const { by, rules } = sheet;
-  const seen: number[] = [];
+  const found: number[][] = [[], [], [], []];
   const look = (list: number[] | undefined) => {
     if (!list) return;
     for (const i of list) {
-      const r = rules[i];
-      if (r[2] === pseudo && !seen.includes(i) && passes(r[3], k) && matches(r[0], k)) seen.push(i);
+      const r = rules[i], own = found[r[2]];
+      if (!own.includes(i) && passes(r[3], k) && matches(r[0], k)) own.push(i);
     }
   };
   for (const c of k.classes) look(by.c[c]);
   if (k.attrs) for (const a in k.attrs) look(by.a[a]);
   look(by.t[k.tag]);
-  look(by.u);
-  return seen.sort((a, b) => a - b);
+  if (!k.parent) look(by.u);
+  else
+    for (const i of within(k.parent)) {
+      const [sel, , pseudo, cond] = rules[i], near = sel[1];
+      // About its parents it was asked above.
+      if (passes(cond, k) && (near === ">" || near === " " ? matchesOne(sel[0] as Compound, k) : matches(sel, k))) found[pseudo].push(i);
+    }
+  for (const own of found) if (own.length > 1) own.sort(weaker);
+  return found;
 }
 
 const place = (k: Kind, box?: number): Place => ({ em: k.em, vw: k.env.vw, vh: k.env.vh, box: box ?? k.parent?.room ?? k.env.vw, safe: k.env.safe });
@@ -202,10 +220,12 @@ export function makeKind(parent: Kind | null, env: Env, s: { key: string; tag: s
     key: s.key, tag: s.tag, id: s.id ?? "", classes: s.classes, attrs: s.attrs, states: s.states, parent, env, dir, lang: s.lang ?? parent?.lang ?? "ar",
     at: s.at ?? 0, of: s.of ?? 0, before: s.before ?? null, kids: new Map(), pseudo: {}, content: "", hidden: false, lines: 0, order: 0, scroll: "",
   } as unknown as Kind;
-  cascade(k, rulesOf(k, 0), s.inline ?? null);
+  k.top = parent?.top ?? k;
+  const rules = rulesOf(k);
+  cascade(k, rules[0], s.inline ?? null);
   finish(k);
   for (const p of [1, 2, 3]) {
-    const own = rulesOf(k, p);
+    const own = rules[p];
     if (!own.length) continue;
     const q = { key: `${k.key}::${PSEUDO[p]}`, tag: "", id: "", classes: [], attrs: null, states: [], parent: k, env, dir: k.dir, lang: k.lang, at: 0, of: 0, before: null, kids: new Map(), pseudo: {}, content: "", hidden: false, lines: 0, order: 0, scroll: "" } as unknown as Kind;
     cascade(q, own, null);
@@ -268,6 +288,12 @@ function cascade(k: Kind, rules: number[], inline: Record<string, string> | null
 const KEYWORD: Record<string, string> = { start: "flex-start", end: "flex-end", left: "flex-start", right: "flex-end", normal: "stretch", "self-start": "flex-start", "self-end": "flex-end", "first baseline": "baseline", "last baseline": "baseline", "safe center": "center" };
 const align = (v: string | undefined) => (v === undefined || v === "auto" ? undefined : (KEYWORD[v] ?? v));
 const unitless = (v: string) => /^[\d.]+$/.test(v) || (/^calc\(/.test(v) && !/[a-z%]/i.test(v.replace(/calc/g, "")));
+
+// The names of the four sides and corners, put together once and not for every element.
+const SIDES = ["Top", "Right", "Bottom", "Left"], AT = ["top", "right", "bottom", "left"];
+const EDGES = SIDES.map((s) => [`margin${s}`, `padding${s}`, `border${s}Width`, `border${s}Style`, `border${s}Color`] as const);
+const ROUNDS = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"].map((s) => `border${s}Radius`);
+const EQUAL: [string, string[]][] = [["borderRadius", ROUNDS], ["borderWidth", EDGES.map((e) => e[2])], ["borderColor", EDGES.map((e) => e[4])], ["padding", EDGES.map((e) => e[1])]];
 
 function finish(k: Kind) {
   const { raw, parent: up, env } = k;
@@ -342,30 +368,29 @@ function finish(k: Kind) {
     if (v.least !== undefined && low) box[low] = v.least;
   };
 
-  for (const s of ["Top", "Right", "Bottom", "Left"]) {
-    const m = raw["margin" + s], p = raw["padding" + s], w = raw[`border${s}Width`], st = raw[`border${s}Style`];
+  for (const [margin, padding, wide, how, ink] of EDGES) {
+    const m = raw[margin], p = raw[padding], w = raw[wide], st = raw[how];
     if (m !== undefined) {
-      if (m === "auto") box["margin" + s] = "auto";
-      else put("margin" + s, size(m, k));
+      if (m === "auto") box[margin] = "auto";
+      else put(margin, size(m, k));
     }
-    if (p !== undefined) put("padding" + s, size(p, k));
+    if (p !== undefined) put(padding, size(p, k));
     if (st && st !== "none" && st !== "hidden") {
       const n = w === undefined ? 0 : px(w, k);
       if (n) {
-        box[`border${s}Width`] = n;
-        box[`border${s}Color`] = paint(raw[`border${s}Color`] ?? "currentcolor", k) ?? k.color;
+        box[wide] = n;
+        box[ink] = paint(raw[ink] ?? "currentcolor", k) ?? k.color;
         if (st !== "solid") box.borderStyle = st === "dotted" ? "dotted" : "dashed";
       }
     }
   }
-  for (const s of ["top", "right", "bottom", "left"]) if (raw[s] !== undefined && raw.position && raw.position !== "static" && raw.position !== "sticky") put(s, size(raw[s], k));
-  for (const s of ["TopLeft", "TopRight", "BottomLeft", "BottomRight"]) {
-    const v = size(raw[`border${s}Radius`], k);
-    if (v && (v.px || v.pct)) box[`border${s}Radius`] = v.pct && !v.px ? `${v.pct}%` : Math.min(v.px, 9999);
+  if (raw.position && raw.position !== "static" && raw.position !== "sticky") for (const s of AT) if (raw[s] !== undefined) put(s, size(raw[s], k));
+  for (const n of ROUNDS) {
+    const v = size(raw[n], k);
+    if (v && (v.px || v.pct)) box[n] = v.pct && !v.px ? `${v.pct}%` : Math.min(v.px, 9999);
   }
   // One number for four equal sides: less to send.
-  for (const [a, all] of [["border*Radius", "borderRadius"], ["border*Width", "borderWidth"], ["border*Color", "borderColor"], ["padding*", "padding"]] as const) {
-    const names = (a === "border*Radius" ? ["TopLeft", "TopRight", "BottomLeft", "BottomRight"] : ["Top", "Right", "Bottom", "Left"]).map((s) => a.replace("*", s));
+  for (const [all, names] of EQUAL) {
     const v = box[names[0]];
     if (v !== undefined && names.every((n) => box[n] === v)) {
       for (const n of names) delete box[n];
@@ -454,9 +479,6 @@ function finish(k: Kind) {
     if (wrap !== "column") box.flexDirection = wrap;
     if (raw.flexWrap && raw.flexWrap !== "nowrap") {
       box.flexWrap = raw.flexWrap;
-      // The phone rounds the width of words up: things that just fit beside each other would go to the next line for a hair.
-      const end = k.dir === "rtl" ? "marginLeft" : "marginRight";
-      if (raw.flexWrap === "wrap" && k.layout === "row" && !row && !fixed && box.width === undefined && box[end] === undefined && !box.backgroundColor && !box.borderWidth) box[end] = -1;
     }
     const items = align(raw.alignItems), content = align(raw.justifyContent);
     if (items && items !== "stretch") box.alignItems = items;
@@ -473,7 +495,8 @@ function finish(k: Kind) {
   } else if (k.layout === "block" && k.tag === "button") box.justifyContent = "center";
   const rg = size(raw.rowGap, k), cg = size(raw.columnGap, k);
   if (rg?.px) box.rowGap = rg.px;
-  if (cg?.px) box.columnGap = cg.px;
+  // The phone rounds the width of words up: things that just fit beside each other would go to the next line for a hair.
+  if (cg?.px) box.columnGap = raw.flexWrap === "wrap" && k.layout === "row" ? round(cg.px - Math.min(2, cg.px * 0.12)) : cg.px;
   if (box.rowGap !== undefined && box.rowGap === box.columnGap) {
     box.gap = box.rowGap;
     delete box.rowGap;
@@ -527,10 +550,14 @@ function finish(k: Kind) {
   k.boxes = raw.containerName || raw.containerType ? { name: raw.containerName ?? "", width: k.room, up: up?.boxes ?? null } : (up?.boxes ?? null);
 
   // ── Its letters ──
-  k.text = letters(k);
   const before = up?.text;
   const word: Style = {};
-  for (const n in k.text) if (!before || before[n] !== k.text[n]) word[n] = k.text[n];
+  // Nothing about letters is said here: they are its parent's.
+  if (up && down === up.down && k.em === up.em && k.dir === up.dir && !raw.textDecorationLine && !up.raw.textDecorationLine) k.text = up.text;
+  else {
+    k.text = letters(k);
+    for (const n in k.text) if (!before || before[n] !== k.text[n]) word[n] = k.text[n];
+  }
   delete word.textAlign;
   if (box.backgroundColor) word.backgroundColor = box.backgroundColor;
   k.word = word;

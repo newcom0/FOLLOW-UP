@@ -352,8 +352,14 @@ function optionsIn(n: ReactNode, out: Option[], group?: string): Option[] {
   return out;
 }
 
-/** The box of a field that opens something: its words, and a small arrow. */
-function Opens({ tag, props, words, faint, open, own, arrow = true, kindStates = [] }: { tag: string; props: Props; words: string; faint?: boolean; open: (api: () => Record<string, unknown>, el: unknown) => void; own: PropertyDescriptorMap; arrow?: boolean; kindStates?: string[] }) {
+/** What the small mark at the end of such a field says that it opens: a list, a calendar, a clock. */
+const MARKS = {
+  list: "m6 9 6 6 6-6",
+  day: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z",
+  time: "M12 6v6l4 2M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z",
+};
+/** The box of a field that opens something: its words, and that mark. */
+function Opens({ tag, props, words, faint, open, own, mark, kindStates = [] }: { tag: string; props: Props; words: string; faint?: boolean; open: (api: () => Record<string, unknown>, el: unknown) => void; own: PropertyDescriptorMap; mark: keyof typeof MARKS; kindStates?: string[] }) {
   const { kind, here } = useKind(tag, props, kindStates);
   const field = useField(props, { ...own, showPicker: { get: () => () => open(field.api, field.el.current) } }, () => !props.disabled && open(field.api, field.el.current));
   if (unseen(kind)) return null;
@@ -364,11 +370,9 @@ function Opens({ tag, props, words, faint, open, own, arrow = true, kindStates =
       <NativeText numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15} style={{ ...kind.text, writingDirection: kind.dir as "rtl", flexShrink: 1, flexGrow: 1, ...(faint ? { color: colorOf(kind, "var(--faint)") } : null) }}>
         {words || " "}
       </NativeText>
-      {arrow && (
-        <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={kind.color} strokeOpacity={0.55} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" style={{ marginEnd: -4 }}>
-          <Path d="m6 9 6 6 6-6" />
-        </Svg>
-      )}
+      <Svg width={mark === "list" ? 14 : 16} height={mark === "list" ? 14 : 16} viewBox="0 0 24 24" fill="none" stroke={kind.color} strokeOpacity={0.55} strokeWidth={mark === "list" ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round" style={{ marginEnd: -4 }}>
+        <Path d={MARKS[mark]} />
+      </Svg>
     </Pressable>
   );
 }
@@ -390,7 +394,7 @@ export function Select(props: Props) {
     if (props.value === undefined) setFree(to);
     send(el, "onChange", makeEvent("change", api()));
   };
-  return <Opens tag="select" props={props} words={chosen?.label ?? ""} open={open} own={{ value: { get: () => now.current, set: setFree }, selectedOptions: { get: () => list.filter((o) => o.value === now.current).map((o) => ({ ...o, textContent: o.label })) }, name: { get: () => props.name ?? "" } }} />;
+  return <Opens tag="select" props={props} words={chosen?.label ?? ""} mark="list" open={open} own={{ value: { get: () => now.current, set: setFree }, selectedOptions: { get: () => list.filter((o) => o.value === now.current).map((o) => ({ ...o, textContent: o.label })) }, name: { get: () => props.name ?? "" } }} />;
 }
 
 function Day({ props, type }: { props: Props; type: string }) {
@@ -407,7 +411,7 @@ function Day({ props, type }: { props: Props; type: string }) {
     send(el, "onChange", makeEvent("change", api()));
   };
   const words = value ? pickers.dateWords(type, value, here.kind.lang) : pickers.dateHint(type, here.kind.lang);
-  return <Opens tag="input" props={props} words={words} faint={!value} arrow={false} open={open} own={{ value: { get: () => now.current, set: setFree }, type: { get: () => type }, valueAsDate: { get: () => (now.current ? new Date(now.current) : null) } }} />;
+  return <Opens tag="input" props={props} words={words} faint={!value} mark={type === "time" ? "time" : "day"} open={open} own={{ value: { get: () => now.current, set: setFree }, type: { get: () => type }, valueAsDate: { get: () => (now.current ? new Date(now.current) : null) } }} />;
 }
 
 function Colour({ props }: { props: Props }) {

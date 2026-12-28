@@ -1,6 +1,6 @@
 // The website's screens on the phone. See ./element.tsx for how, and the README for the whole picture.
 export { colorOf, type Style } from "./css/compute";
-export { boxHere, draw, drawsClass, HereCtx, type Here } from "./element";
+export { boxHere, draw, drawsClass, drawsWords, HereCtx, type Here } from "./element";
 export { click, makeEvent, send, type PhoneEvent } from "./events";
 export { giveHost, giveLinks, hostOf } from "./hosts";
 export { icon } from "./icon";

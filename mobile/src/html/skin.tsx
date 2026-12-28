@@ -2,7 +2,7 @@
 // a shape cut out of the box, a small drawing laid side by side (./css/skin.ts says which box has one).
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { StyleSheet, unstable_NativeView as NativeView, type LayoutChangeEvent, type ViewStyle } from "react-native";
-import Svg, { Defs, LinearGradient, Path, Pattern, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import { split } from "./css/select";
 import type { Side, Skin } from "./css/skin";
 
@@ -12,6 +12,7 @@ export function Under({ skin }: { skin: Skin }) {
       {skin.fill && <NativeView pointerEvents="none" style={skin.fill as ViewStyle} />}
       {skin.cut && <Cut cut={skin.cut} />}
       {skin.tile && <Tiles tile={skin.tile} />}
+      {skin.rays && <Rays rays={skin.rays} />}
     </>
   );
 }
@@ -66,6 +67,23 @@ function Across({ id, image, h }: { id: string; image: string; h: number }) {
     <LinearGradient id={id} x1={0.5 - x} y1={0.5 - y} x2={0.5 + x} y2={0.5 + y}>
       {stops.map((s, i) => <Stop key={i} offset={s.at!} stopColor={s.color.slice(0, 7)} stopOpacity={s.color.length === 9 ? parseInt(s.color.slice(7), 16) / 255 : 1} />)}
     </LinearGradient>
+  );
+}
+
+function Rays({ rays: { color, from, wide, step, near, far } }: { rays: NonNullable<Skin["rays"]> }) {
+  const id = nameFrom(useId()), solid = color.slice(0, 7), seen = color.length === 9 ? parseInt(color.slice(7), 16) / 255 : 1;
+  const tip = (deg: number) => `${(50 * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(-50 * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
+  const d = Array.from({ length: Math.round(360 / step) }, (_, i) => `M0 0L${tip(from + i * step)}L${tip(from + i * step + wide)}Z`).join("");
+  return (
+    <Svg style={StyleSheet.absoluteFill} pointerEvents="none" viewBox="-50 -50 100 100">
+      <Defs>
+        <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={50}>
+          <Stop offset={near} stopColor={solid} stopOpacity={seen} />
+          <Stop offset={far} stopColor={solid} stopOpacity={far > near ? 0 : seen} />
+        </RadialGradient>
+      </Defs>
+      <Path d={d} fill={`url(#${id})`} />
+    </Svg>
   );
 }
 
