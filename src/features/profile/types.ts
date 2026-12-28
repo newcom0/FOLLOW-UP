@@ -1,8 +1,8 @@
 // The data shapes of the profile. The person is the shared `User` (src/shared/api/types.ts, with `avatar_url`).
 import type { User } from "@/shared/api/types";
 
-/** Where my own profile window opens: the profile itself, on what I write about myself, or straight on choosing a picture. */
-export type ProfileStart = "view" | "about" | "pick";
+/** Where my own profile window opens: the profile itself, or straight on choosing a picture. */
+export type ProfileStart = "view" | "pick";
 
 /** A picture the person picked, read by the browser, waiting to be cropped. */
 export interface PickedPicture {

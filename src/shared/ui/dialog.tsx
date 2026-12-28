@@ -20,6 +20,7 @@ export function Dialog({
   footer,
   className,
   kept = false,
+  unsaved = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -29,6 +30,8 @@ export function Dialog({
   className?: string;
   /** What is written in it is still there when it opens again: closing it asks nothing. */
   kept?: boolean;
+  /** Something in it is not saved yet: closing it asks first, wherever it was opened (on the map a window sees that itself). */
+  unsaved?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -91,8 +94,9 @@ export function Dialog({
     if (open) written.current.clear();
   }, [open]);
   const holdsText = () => [...written.current].some((el) => el.isConnected && !!el.value.trim());
+  const wouldLose = () => !kept && (unsaved || (!!near && holdsText()));
   const leave = () => {
-    if (near && !kept && !asks && holdsText()) setAsks(true);
+    if (!asks && wouldLose()) setAsks(true);
     else onClose();
   };
   // Taken off the page while open: close it first, so the keyboard goes back to the button that opened it.
@@ -118,7 +122,9 @@ export function Dialog({
       }}
       // A click on the dark area around the window (the <dialog> itself, not its content) closes it.
       onClick={(e) => {
-        if (e.target === e.currentTarget && (kept || !(near && holdsText()))) onClose();
+        if (e.target !== e.currentTarget) return;
+        if (!wouldLose()) onClose();
+        else if (unsaved) setAsks(true);
       }}
       onInput={(e) => {
         const el = e.target;

@@ -168,9 +168,12 @@ Between features: `bugs` uses `tasks`, `attachments`, `projects` and `auth`; `ta
   gives them to accounts (`User.custom_role`), and `roleName()` in `src/shared/lib/site.ts` shows their name everywhere. What every
   page obeys (features switched off, the banner, read-only mode) reaches the frame through `src/shared/lib/site.ts`;
   docs/backend.md section 17 says what is enforced now and what is saved for later.
-- **The account menu** (`src/shared/shell/account-menu.tsx`): the avatar at the end of the top bar opens a card with the
-  person's picture (its camera changes it), name, job and email, two small switches for day/night and the language,
-  "My profile", "My performance" (not for the CEO and the admin), and signing out. It opens with a short fade and grow.
+- **The account menu** (`src/shared/shell/account-menu.tsx`, `src/app/account.css`): the avatar at the end of the top bar
+  opens a card with the person at its top (their picture, whose camera changes it, name, job and email), and everything
+  else on one line of circles that starts at the picture. Every row is the same one (`MenuRow`, `src/shared/ui/menu-row.tsx`;
+  `MenuSwitch` for on/off): the status, the person's own pages, the settings of the site, and signing out at the end.
+- **"My profile"** (`src/features/profile/components/profile-dialog.tsx`): the same top as the account menu (`MeHead`),
+  always in sight, and under it one part at a time: my details, the badge and banner, the password.
 - **Profile pictures** (`src/features/profile`): every job sets, changes and removes their own picture from "My profile":
   pick a JPEG, PNG or WebP (or drop it on the window), drag and zoom it in a round crop, and the browser sends a small
   256×256 WebP. It shows wherever the person's avatar shows (`Avatar`, `src/shared/ui/avatar.tsx`; their first letter

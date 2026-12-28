@@ -61,10 +61,12 @@ test("a person sets their picture: it shows in the top bar at once and after a r
   // Removing it asks first, then the initial is back.
   await accountButton(page).click();
   await page.getByRole("menuitem", { name: "ملفي الشخصي" }).click();
-  const profile = page.getByRole("dialog", { name: "ملفي الشخصي" });
-  await profile.getByRole("button", { name: "أزل الصورة" }).click();
-  await profile.getByRole("button", { name: "نعم، أزِلها" }).click();
+  await page.getByRole("dialog", { name: "ملفي الشخصي" }).getByRole("button", { name: "غيّر صورتك الشخصية" }).click();
+  await dialog.getByRole("button", { name: "أزل الصورة" }).click();
+  await dialog.getByRole("button", { name: "نعم، أزِلها" }).click();
   await expect(page.getByText("أُزيلت صورتك.")).toBeVisible();
+  // Back in the profile, as before.
+  await expect(page.getByRole("dialog", { name: "ملفي الشخصي" })).toBeVisible();
   await expect(accountButton(page).locator("img")).toHaveCount(0);
 });
 
@@ -79,10 +81,10 @@ test("the account menu: keyboard, Escape gives the focus back, and it fits the s
   await expect(menu.getByRole("menuitem", { name: "غيّر صورتك الشخصية" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: /^حالتي/ })).toBeFocused();
-  // On to the themes: a phone has "My projects today" between them, a computer has it in its top bar.
+  // On to my own pages: a phone has "My projects today" between them, a computer has it in its top bar.
   if (page.viewportSize()!.width < 768) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
-  await expect(menu.getByRole("menuitem", { name: /^المظهر/ })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: "ملفي الشخصي" })).toBeFocused();
   await page.keyboard.press("End");
   await expect(menu.getByRole("menuitem", { name: "تسجيل الخروج" })).toBeFocused();
 
@@ -90,6 +92,10 @@ test("the account menu: keyboard, Escape gives the focus back, and it fits the s
   const width = page.viewportSize()!.width;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(width);
+  // Every row the same: the circles in one line at one edge, what each is set to at the other.
+  const edges = await menu.locator(".am-list .am-row:visible, .am-foot .am-row").evaluateAll((rows) => rows.map((r) => r.querySelector(".am-dot")!.getBoundingClientRect()).map((r) => Math.round(r.left + r.width / 2)));
+  expect(new Set(edges).size).toBe(1);
+  expect(edges.length).toBeGreaterThan(8);
 
   // An employee has "My performance"; it opens their own page.
   await expect(menu.getByRole("menuitem", { name: "أدائي" })).toBeVisible();
@@ -132,7 +138,7 @@ test("anyone changes their own password from their profile; the new one signs in
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "ملفي الشخصي" }).click();
   const dialog = page.getByRole("dialog", { name: "ملفي الشخصي" });
-  await dialog.getByRole("button", { name: /غيّر كلمة المرور/ }).click();
+  await dialog.getByRole("tab", { name: "كلمة المرور" }).click();
   await dialog.getByLabel("كلمة المرور الحالية").fill("wrong-one");
   await dialog.getByLabel("كلمة المرور الجديدة", { exact: true }).fill("Sara-Mine-2026");
   await dialog.getByLabel("تأكيد كلمة المرور الجديدة").fill("Sara-Mine-2026");
@@ -156,13 +162,29 @@ test("anyone changes their own name from their profile; the top bar shows the ne
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "ملفي الشخصي" }).click();
   const dialog = page.getByRole("dialog", { name: "ملفي الشخصي" });
-  await dialog.getByRole("button", { name: /غيّر اسمك/ }).click();
   await dialog.getByLabel("الاسم", { exact: true }).fill("");
-  await dialog.getByRole("button", { name: "احفظ الاسم" }).click();
+  await dialog.getByRole("button", { name: "احفظ", exact: true }).click();
   await expect(dialog.getByText("اكتب اسمك.")).toBeVisible();
   await dialog.getByLabel("الاسم", { exact: true }).fill("سارة علي حسن");
   await dialog.getByLabel("الاسم بالإنجليزية").fill("Sara Ali Hasan");
-  await dialog.getByRole("button", { name: "احفظ الاسم" }).click();
-  await expect(page.getByText("تغيّر اسمك.")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: /غيّر اسمك/ })).toContainText("سارة علي حسن · Sara Ali Hasan");
+  // What is written stays while another part is looked at.
+  await dialog.getByRole("tab", { name: "كلمة المرور" }).click();
+  await expect(dialog.getByLabel("كلمة المرور الحالية")).toBeVisible();
+  await dialog.getByRole("tab", { name: "بياناتي" }).click();
+  // Nor is it lost in the picture's step, or by Escape, which asks first.
+  await dialog.getByRole("button", { name: "غيّر صورتك الشخصية" }).click();
+  await page.getByRole("dialog", { name: "صورتي الشخصية" }).getByRole("button", { name: "إلغاء" }).click();
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByRole("alert")).toContainText("لم يُحفظ ما كتبته");
+  await dialog.getByRole("button", { name: "أكمل الكتابة" }).click();
+  await expect(dialog.getByRole("button", { name: "اعرض ملفي" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "احفظ", exact: true }).click();
+  await expect(page.getByText("حُفظ ملفك.")).toBeVisible();
+  await expect(dialog.getByLabel("الاسم", { exact: true })).toHaveValue("سارة علي حسن");
+  await expect(dialog.getByLabel("الاسم بالإنجليزية")).toHaveValue("Sara Ali Hasan");
+  await expect(dialog.getByRole("button", { name: "اعرض ملفي" })).toBeVisible();
+  // At the top of the window, and in the top bar.
+  await expect(dialog.locator(".me-head")).toContainText("سارة علي حسن");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /حسابي: سارة علي حسن/ })).toBeVisible();
 });

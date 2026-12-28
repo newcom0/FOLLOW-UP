@@ -87,9 +87,10 @@ test("celebrations can be turned off in the account menu", async ({ page }) => {
   await turnOn(page);
   await signInAs(page, /مصطفى جواد/);
   await page.getByRole("button", { name: /حسابي/ }).click();
-  const group = page.getByRole("group", { name: "الاحتفالات" });
-  await group.getByRole("menuitemradio", { name: "إيقاف" }).click();
-  await expect(group.getByRole("menuitemradio", { name: "إيقاف" })).toHaveAttribute("aria-checked", "true");
+  const celebrations = page.getByRole("menuitemcheckbox", { name: "الاحتفالات" });
+  await expect(celebrations).toBeChecked();
+  await celebrations.click();
+  await expect(celebrations).not.toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem("p3.celebrations"))).toBe("off");
 });
 

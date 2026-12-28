@@ -55,7 +55,7 @@ function Known({ profile, onLeave, alone, page }: { profile: Profile; onLeave?: 
   const me = useUser();
   const { person } = profile;
   const mine = person.id === me.id;
-  const [editing, setEditing] = useState<"about" | "view" | null>(null);
+  const [editing, setEditing] = useState(false);
   const Name = page ? "h2" : "h3";
   const nameOf = (x: { name: string; name_en?: string }) => (lang === "en" && x.name_en ? x.name_en : x.name);
   return (
@@ -81,9 +81,9 @@ function Known({ profile, onLeave, alone, page }: { profile: Profile; onLeave?: 
         </div>
       </div>
       {!person.active && <p className="mt-3 text-sm text-muted">{tr("هذا الحساب موقوف: عمله القديم باقٍ، ولا يدخل صاحبه الآن.", "This account is stopped: the old work stays, and its owner can't sign in now.")}</p>}
-      <Thread profile={profile} mine={mine} label={page ? "h3" : "h4"} onWrite={() => setEditing("about")} />
-      <Doing profile={profile} mine={mine} alone={alone} onEdit={() => setEditing("about")} onSettings={() => setEditing("view")} onLeave={onLeave} />
-      {editing && <ProfileDialog start={editing} onClose={() => setEditing(null)} />}
+      <Thread profile={profile} mine={mine} label={page ? "h3" : "h4"} onWrite={() => setEditing(true)} />
+      <Doing profile={profile} mine={mine} alone={alone} onEdit={() => setEditing(true)} onLeave={onLeave} />
+      {editing && <ProfileDialog onClose={() => setEditing(false)} />}
     </div>
   );
 }
@@ -226,7 +226,7 @@ function Projects({ list, nameOf }: { list: Profile["projects"]; nameOf: (x: { n
 }
 
 /** What can be done from here: write to them, see their work in numbers, or (on one's own) change it. */
-function Doing({ profile, mine, alone, onEdit, onSettings, onLeave }: { profile: Profile; mine: boolean; alone: boolean; onEdit: () => void; onSettings: () => void; onLeave?: () => void }) {
+function Doing({ profile, mine, alone, onEdit, onLeave }: { profile: Profile; mine: boolean; alone: boolean; onEdit: () => void; onLeave?: () => void }) {
   const { tr } = useFmt();
   const toast = useToast();
   const router = useRouter();
@@ -256,15 +256,10 @@ function Doing({ profile, mine, alone, onEdit, onSettings, onLeave }: { profile:
   return (
     <WindowFoot>
       {mine && (
-        <>
-          <Button onClick={onEdit}>
-            <Pencil size={15} aria-hidden="true" />
-            {tr("عدّل ملفي", "Edit my profile")}
-          </Button>
-          <Button variant="secondary" onClick={onSettings}>
-            {tr("الصورة والاسم", "Picture and name")}
-          </Button>
-        </>
+        <Button onClick={onEdit}>
+          <Pencil size={15} aria-hidden="true" />
+          {tr("عدّل ملفي", "Edit my profile")}
+        </Button>
       )}
       {writes && (
         <Button onClick={() => void message()} disabled={busy}>

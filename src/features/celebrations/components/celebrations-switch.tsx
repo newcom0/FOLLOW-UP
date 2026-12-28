@@ -1,7 +1,7 @@
 import { PartyPopper } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useFmt } from "@/shared/lib/i18n";
-import { MenuSwitch } from "@/shared/shell";
+import { MenuSwitch } from "@/shared/ui";
 
 // Celebrations on this device: on unless turned off (some people prefer a quiet screen). Kept in this browser only.
 // Turned off, nothing is shown, and the team celebrations wait (they show when turned on again, within their 7 days).
@@ -42,14 +42,5 @@ function turn(on: boolean) {
 export function CelebrationsSwitch() {
   const { tr } = useFmt();
   const on = useCelebrationsOn();
-  return (
-    <MenuSwitch
-      icon={<PartyPopper size={14} aria-hidden="true" />}
-      label={tr("الاحتفالات", "Celebrations")}
-      options={[
-        { key: "on", on, label: tr("تشغيل", "On"), onPick: () => turn(true) },
-        { key: "off", on: !on, label: tr("إيقاف", "Off"), onPick: () => turn(false) },
-      ]}
-    />
-  );
+  return <MenuSwitch icon={<PartyPopper />} label={tr("الاحتفالات", "Celebrations")} on={on} onChange={turn} />;
 }

@@ -1,7 +1,8 @@
-import { ChevronLeft, LayoutDashboard, type LucideIcon, Waypoints } from "lucide-react";
+import { LayoutDashboard, type LucideIcon, Waypoints } from "lucide-react";
 import { useDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { opened } from "@/shared/lib/opened";
+import { MenuRow } from "@/shared/ui";
 
 /** Each design's name, and in two short sentences what it looks like and who it suits (design-choice.tsx). */
 export const DESIGNS: Record<Design, { ar: string; en: string; aboutAr: string; aboutEn: string; icon: LucideIcon }> = {
@@ -45,30 +46,15 @@ export function DesignButton() {
   );
 }
 
-/** The same in the account menu, on every screen. `onOpen` closes the menu first. */
-export function DesignMenuItem({ onOpen }: { onOpen: () => void }) {
+/** The same in the account menu, on every screen. `onOpen` closes the menu, then opens the window it is given. */
+export function DesignMenuItem({ onOpen }: { onOpen: (openWindow: () => void) => void }) {
   const { tr } = useFmt();
   const { ar, en, icon: Icon } = DESIGNS[useDesign()];
   return (
-    <button
-      type="button"
-      role="menuitem"
-      tabIndex={-1}
-      aria-haspopup="dialog"
-      onClick={() => {
-        onOpen();
-        openDesigns();
-      }}
-      className="-mx-1.5 flex items-center gap-2 rounded-xl px-1.5 py-1.5 text-[13px] transition-colors hover:bg-chip/60 focus-visible:bg-chip/60"
-    >
-      <span className="flex items-center gap-2 text-muted">
-        <Icon size={14} aria-hidden="true" />
+    <button type="button" role="menuitem" tabIndex={-1} aria-haspopup="dialog" onClick={() => onOpen(openDesigns)} className="am-row">
+      <MenuRow icon={<Icon />} value={tr(ar, en)} opens>
         {tr("التصميم", "Design")}
-      </span>
-      <span className="ms-auto flex items-center gap-1.5 font-medium">
-        {tr(ar, en)}
-        <ChevronLeft size={15} aria-hidden="true" className="text-muted ltr:rotate-180" />
-      </span>
+      </MenuRow>
     </button>
   );
 }

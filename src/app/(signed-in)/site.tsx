@@ -60,7 +60,7 @@ export function Site({ children }: { children: React.ReactNode }) {
         )}
         status={(o) => (
           // Its room is kept while it comes, so nothing in the menu moves.
-          <Suspense fallback={<div className="h-[53px] border-t border-line max-md:h-[89px]" />}>
+          <Suspense fallback={<div className="am-group"><div className="am-row" /><div className="am-row is-phone" /></div>}>
             <StatusMenu onLeave={o.close} />
           </Suspense>
         )}

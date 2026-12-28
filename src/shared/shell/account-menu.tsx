@@ -1,10 +1,10 @@
-import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Palette, RotateCcw, SlidersHorizontal, TrendingUp, UserRound, UsersRound, ShieldCheck, type LucideIcon, ScrollText, ServerCog } from "lucide-react";
+import { Languages, LogOut, RotateCcw, ScrollText, ServerCog, ShieldCheck, SlidersHorizontal, TrendingUp, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { Avatar } from "@/shared/ui";
+import { Avatar, MeHead, MenuChoice, MenuRow } from "@/shared/ui";
 import { inAccountMenu, navFor } from "@/shared/lib/access";
-import { hiddenNavKeys, roleName, useSiteLive } from "@/shared/lib/site";
+import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { resetDemoData } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { signOut as endSession } from "@/shared/lib/session";
@@ -13,8 +13,8 @@ import { setLang, useFmt } from "@/shared/lib/i18n";
 import { isSpecialLook, LOOKS, setLook, useLook } from "@/shared/lib/look";
 import { isSpecial, keepMemberHere } from "@/shared/lib/special";
 import { DesignMenuItem } from "./design-switch";
+import { LookPicture } from "./look-picture";
 import { openLooks } from "./themes-button";
-import { cn } from "@/shared/lib/utils";
 import { InstallMenuItem } from "@/shared/pwa";
 
 /**
@@ -26,12 +26,6 @@ export type ProfileSlot = (o: { start: "view" | "pick"; onClose: () => void }) =
 /** My own status (online, do not disturb…), drawn by the presence feature under my name. `close` closes the menu. */
 export type StatusSlot = (o: { close: () => void }) => React.ReactNode;
 
-// Hover shows only under a pointer, and the focus ring only from the keyboard (:focus-visible), so nothing looks
-// chosen when the menu opens.
-const rowClass =
-  "group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start text-sm transition-colors hover:bg-chip/60 focus-visible:bg-chip/60";
-const iconBox = "flex size-8 shrink-0 items-center justify-center rounded-lg";
-
 /** The icons of the pages that open from this menu. */
 const PAGE_ICONS: Record<string, LucideIcon> = {
   users: UsersRound,
@@ -39,10 +33,6 @@ const PAGE_ICONS: Record<string, LucideIcon> = {
   admin: ServerCog,
   audit: ScrollText,
 };
-function SettingsIcon({ navKey }: { navKey: string }) {
-  const Icon = PAGE_ICONS[navKey] ?? SlidersHorizontal;
-  return <Icon size={16} aria-hidden="true" />;
-}
 
 /** Draws the profile window that app/ passed in. */
 function SlotHost({ slot, ...o }: { slot: ProfileSlot; start: "view" | "pick"; onClose: () => void }) {
@@ -53,55 +43,10 @@ function StatusHost({ slot, close }: { slot: StatusSlot; close: () => void }) {
   return slot({ close });
 }
 
-// Every setting of the menu the same way (Yasser, 19 December 2026: "not aligned"): its label, then its choices the
-// full width under it, so the switches line up at both edges whatever the number of choices.
-const settingRow = "flex flex-col gap-1.5";
-const settingControl = "flex w-full rounded-full bg-chip/70 p-0.5 dark:bg-chip";
-
-/** One half of a two-way switch (day / night, Arabic / English). */
-function Segment({ on, label, onPick, children, lang }: { on: boolean; label?: string; onPick: () => void; children: React.ReactNode; lang?: string }) {
-  return (
-    <button
-      type="button"
-      role="menuitemradio"
-      aria-checked={on}
-      aria-label={label}
-      lang={lang}
-      tabIndex={-1}
-      onClick={onPick}
-      className={cn(
-        "inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[13px] whitespace-nowrap transition-colors",
-        on ? "bg-card font-medium text-text shadow-[0_1px_3px_rgb(60_10_35/0.14)] dark:bg-accent-soft dark:text-accent-ink" : "text-muted hover:text-text",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** One labelled two-way switch of the account menu (Theme, Language, and the ones app/ passes in, like Notifications). */
-export function MenuSwitch({ icon, label, options }: { icon: React.ReactNode; label: string; options: { key: string; on: boolean; label: string; onPick: () => void }[] }) {
-  const id = useId();
-  return (
-    <div className={settingRow}>
-      <span id={id} className="flex items-center gap-2 text-[13px] text-muted">
-        {icon}
-        {label}
-      </span>
-      <div role="group" aria-labelledby={id} className={settingControl}>
-        {options.map((o) => (
-          <Segment key={o.key} on={o.on} onPick={o.onPick}>
-            {o.label}
-          </Segment>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
- * The avatar at the end of the top bar opens the account card: who is signed in (the camera on the picture changes it),
- * the look and the language as two small switches, the profile and "my performance", and signing out. A menu
+ * The avatar at the end of the top bar opens my account (Yasser, 28 December 2026: its layout, one kind of row
+ * for everything). I am the circle at its top (the camera on it changes my picture), and everything hangs from it on one line,
+ * every row the same: my status, my pages, then the site as I like it, and the way out at the end of the line. A menu
  * (role="menu"): the arrows move between its items, Escape closes it and gives the focus back to the avatar.
  */
 export function AccountMenu({
@@ -114,7 +59,7 @@ export function AccountMenu({
   user: User;
   profile?: ProfileSlot;
   status?: StatusSlot;
-  /** More switches under Theme and Language (from app/). */
+  /** More settings under the language (from app/). */
   switches?: React.ReactNode;
   /** A small button sitting on the avatar's lower corner (the special membership badge, from app/). */
   badge?: React.ReactNode;
@@ -136,7 +81,6 @@ export function AccountMenu({
   /** Opened from the keyboard: the first item takes the focus (from a mouse, nothing looks chosen). */
   const fromKeyboard = useRef(false);
   const menuId = useId();
-  const langId = useId();
 
   // Closes on a click outside it, and on Escape (focus goes back to the avatar button).
   useEffect(() => {
@@ -185,6 +129,13 @@ export function AccountMenu({
     router.replace("/login");
   };
 
+  /** Closes the menu and opens a window: that gives the focus back to what had it, the avatar, since the menu is gone. */
+  const leaveFor = (openWindow: () => void) => {
+    setOpen(false);
+    button.current?.focus();
+    openWindow();
+  };
+
   const openProfile = (start: "view" | "pick") => {
     setOpen(false);
     setProfileStart(start);
@@ -196,8 +147,6 @@ export function AccountMenu({
     button.current?.focus();
   };
 
-  const name = lang === "en" && user.name_en ? user.name_en : user.name;
-  const role = roleName(user, lang);
   // "My performance": the jobs whose own work is counted (not the CEO, not the system admin).
   const hasOwnPerformance = user.role !== "ceo" && user.role !== "admin";
   // Pages that open from here instead of the top bar (the CEO's advanced settings).
@@ -217,7 +166,6 @@ export function AccountMenu({
           fromKeyboard.current = e.detail === 0;
           setOpen((o) => !o);
         }}
-       
         className="flex rounded-full transition-shadow hover:ring-4 hover:ring-accent-soft"
       >
         <Avatar user={user} size="lg" presence />
@@ -235,154 +183,84 @@ export function AccountMenu({
           tabIndex={-1}
           aria-label={tr("حسابي", "My account")}
           onKeyDown={onMenuKey}
-          className="menu-pop absolute end-0 top-[calc(100%+0.6rem)] z-40 max-h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))] md:max-h-[calc(100dvh-6rem)] w-[min(20rem,calc(100vw-2.5rem))] origin-top-right overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card account-card shadow-[0_18px_44px_-14px_rgb(70_12_40/0.3),0_2px_8px_rgb(70_12_40/0.06)] outline-none rtl:origin-top-left dark:shadow-[0_18px_44px_-10px_rgb(0_0_0/0.7)]"
+          className="am menu-pop account-card absolute end-0 top-[calc(100%+0.6rem)] z-40 origin-top-right rounded-2xl border border-line bg-card rtl:origin-top-left"
         >
-          {/* Who is signed in, on a soft wine wash. */}
-          <div className="relative bg-linear-to-b from-accent-soft/80 to-card px-4 pt-4 pb-3">
-            <div className="flex items-center gap-3">
-              {profile ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  aria-label={tr("غيّر صورتك الشخصية", "Change your picture")}
-                  title={tr("غيّر صورتك الشخصية", "Change your picture")}
-                  onClick={() => openProfile("pick")}
-                  className="group relative shrink-0 rounded-full"
-                >
-                  <Avatar user={user} size="xl" className="ring-2 ring-card" />
-                  <span
-                    aria-hidden="true"
-                    className="absolute -end-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full bg-accent text-on-accent ring-2 ring-card transition-transform group-hover:scale-110"
-                  >
-                    <Camera size={13} />
-                  </span>
-                </button>
-              ) : (
-                <Avatar user={user} size="xl" className="ring-2 ring-card" />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{name}</p>
-                {user.title && <p className="truncate text-[13px] text-muted">{user.title}</p>}
-                <span className="mt-1 inline-flex max-w-full truncate rounded-full bg-card/80 px-2 py-0.5 text-[11px] font-medium text-accent-ink ring-1 ring-accent-soft dark:bg-accent-soft">
-                  {role}
-                </span>
-              </div>
-            </div>
-            <p className="mt-2.5 truncate text-xs text-muted">
-              <bdi dir="ltr">{user.email}</bdi>
-            </p>
+          <div className="am-top">
+            <MeHead user={user} inMenu onPicture={profile && (() => openProfile("pick"))} />
           </div>
 
-          {status && <StatusHost slot={status} close={() => setOpen(false)} />}
+          <div className="am-list">
+            {status && <StatusHost slot={status} close={() => setOpen(false)} />}
 
-          {/* Quick settings: two small switches, not rows. */}
-          <div className="flex flex-col gap-2 border-t border-line px-4 py-3">
-            {/* Appearance: a button into the looks (the client, 7 December 2026), showing the one in use. */}
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              aria-haspopup="dialog"
-              onClick={() => {
-                // The window gives the focus back to what had it: the avatar, since the menu is gone.
-                setOpen(false);
-                button.current?.focus();
-                openLooks();
-              }}
-              className="-mx-1.5 flex items-center gap-2 rounded-xl px-1.5 py-1.5 text-[13px] transition-colors hover:bg-chip/60 focus-visible:bg-chip/60"
-            >
-              <span className="flex items-center gap-2 text-muted">
-                <Palette size={14} aria-hidden="true" />
-                {tr("المظهر", "Appearance")}
-              </span>
-              <span className="ms-auto flex items-center gap-1.5 font-medium">
-                {tr(look.ar, look.en)}
-                <span aria-hidden="true" className="flex overflow-hidden rounded-full ring-1 ring-line">
-                  <span className="size-3" style={{ background: look.ink }} />
-                </span>
-                <ChevronLeft size={15} aria-hidden="true" className="text-muted ltr:rotate-180" />
-              </span>
-            </button>
-            <div className={settingRow}>
-              <span id={langId} className="flex items-center gap-2 text-[13px] text-muted">
-                <Languages size={14} aria-hidden="true" />
-                {tr("اللغة", "Language")}
-              </span>
-              <div role="group" aria-labelledby={langId} className={settingControl}>
-                <Segment on={lang === "ar"} lang="ar" onPick={() => setLang("ar")}>
-                  العربية
-                </Segment>
-                <Segment on={lang === "en"} lang="en" onPick={() => setLang("en")}>
-                  English
-                </Segment>
+            {(profile || hasOwnPerformance || settings.length > 0) && (
+              <div role="group" aria-label={tr("صفحاتي", "My pages")} className="am-group">
+                {profile && (
+                  <button type="button" role="menuitem" tabIndex={-1} aria-haspopup="dialog" className="am-row" onClick={() => openProfile("view")}>
+                    <MenuRow icon={<UserRound />} opens>
+                      {tr("ملفي الشخصي", "My profile")}
+                    </MenuRow>
+                  </button>
+                )}
+                {hasOwnPerformance && (
+                  <Link href={`/performance/${user.id}`} role="menuitem" tabIndex={-1} className="am-row" onClick={() => setOpen(false)}>
+                    <MenuRow icon={<TrendingUp />} opens>
+                      {tr("أدائي", "My performance")}
+                    </MenuRow>
+                  </Link>
+                )}
+                {settings.map((n) => {
+                  const Icon = PAGE_ICONS[n.key] ?? SlidersHorizontal;
+                  return (
+                    <Link key={n.key} href={n.href} role="menuitem" tabIndex={-1} className="am-row" onClick={() => setOpen(false)}>
+                      <MenuRow icon={<Icon />} opens>
+                        {tr(n.ar, n.en)}
+                      </MenuRow>
+                    </Link>
+                  );
+                })}
               </div>
+            )}
+
+            <div role="group" aria-label={tr("الموقع كما أحبه", "The site, my way")} className="am-group">
+              {/* Appearance: a button into the looks (the client, 7 December 2026), its circle the one in use. */}
+              <button type="button" role="menuitem" tabIndex={-1} aria-haspopup="dialog" className="am-row" onClick={() => leaveFor(openLooks)}>
+                <MenuRow icon={<LookPicture look={look} />} picture value={tr(look.ar, look.en)} opens>
+                  {tr("المظهر", "Appearance")}
+                </MenuRow>
+              </button>
+              <DesignMenuItem onOpen={leaveFor} />
+              <MenuChoice
+                icon={<Languages />}
+                label={tr("اللغة", "Language")}
+                options={[
+                  { key: "ar", on: lang === "ar", lang: "ar", label: "العربية", onPick: () => setLang("ar") },
+                  { key: "en", on: lang === "en", lang: "en", label: "English", onPick: () => setLang("en") },
+                ]}
+              />
+              {switches}
+              <InstallMenuItem onPick={() => setOpen(false)} />
             </div>
-            <DesignMenuItem
-              onOpen={() => {
-                // The focus goes back to the avatar, as above.
-                setOpen(false);
-                button.current?.focus();
-              }}
-            />
-            {switches}
           </div>
 
-          {/* My own pages. */}
-          {(profile || hasOwnPerformance || settings.length > 0) && (
-            <div className="flex flex-col gap-0.5 border-t border-line px-2 py-2">
-              {profile && (
-                <button type="button" role="menuitem" tabIndex={-1} className={rowClass} onClick={() => openProfile("view")}>
-                  <span className={cn(iconBox, "bg-accent-soft text-accent-ink")}>
-                    <UserRound size={16} aria-hidden="true" />
-                  </span>
-                  <span className="flex-1">{tr("ملفي الشخصي", "My profile")}</span>
-                  <ChevronRight size={16} aria-hidden="true" className="text-faint rtl:-scale-x-100" />
-                </button>
-              )}
-              {hasOwnPerformance && (
-                <Link href={`/performance/${user.id}`} role="menuitem" tabIndex={-1} className={rowClass} onClick={() => setOpen(false)}>
-                  <span className={cn(iconBox, "bg-(--st-done) text-(--st-done-ink)")}>
-                    <TrendingUp size={16} aria-hidden="true" />
-                  </span>
-                  <span className="flex-1">{tr("أدائي", "My performance")}</span>
-                  <ChevronRight size={16} aria-hidden="true" className="text-faint rtl:-scale-x-100" />
-                </Link>
-              )}
-              {settings.map((n) => (
-                <Link key={n.key} href={n.href} role="menuitem" tabIndex={-1} className={rowClass} onClick={() => setOpen(false)}>
-                  <span className={cn(iconBox, "bg-chip text-text")}>
-                    <SettingsIcon navKey={n.key} />
-                  </span>
-                  <span className="flex-1">{tr(n.ar, n.en)}</span>
-                  <ChevronRight size={16} aria-hidden="true" className="text-faint rtl:-scale-x-100" />
-                </Link>
-              ))}
-            </div>
-          )}
-
-          <div className="flex flex-col gap-0.5 border-t border-line px-2 py-2">
+          <div className="am-foot">
             {USE_MOCK && (
               <button
                 type="button"
                 role="menuitem"
                 tabIndex={-1}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-start text-xs text-muted transition-colors hover:bg-chip/60 hover:text-text focus-visible:bg-chip/60"
+                className="am-reset"
+                title={tr("إعادة ضبط البيانات التجريبية", "Reset demo data")}
                 onClick={() => {
                   setOpen(false);
                   resetDemoData();
                 }}
               >
                 <RotateCcw size={13} aria-hidden="true" />
-                {tr("إعادة ضبط البيانات التجريبية", "Reset demo data")}
+                {tr("إعادة ضبط البيانات", "Reset demo data")}
               </button>
             )}
-            <InstallMenuItem className={rowClass} iconClassName={cn(iconBox, "bg-accent-soft text-accent-ink")} onPick={() => setOpen(false)} />
-            <button type="button" role="menuitem" tabIndex={-1} className={cn(rowClass, "text-danger hover:bg-danger-soft focus-visible:bg-danger-soft")} onClick={signOut}>
-              <span className={cn(iconBox, "bg-danger-soft")}>
-                <LogOut size={16} aria-hidden="true" className="rtl:-scale-x-100" />
-              </span>
-              {tr("تسجيل الخروج", "Sign out")}
+            <button type="button" role="menuitem" tabIndex={-1} className="am-row" onClick={signOut}>
+              <MenuRow icon={<LogOut className="rtl:-scale-x-100" />}>{tr("تسجيل الخروج", "Sign out")}</MenuRow>
             </button>
           </div>
         </div>

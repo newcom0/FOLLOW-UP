@@ -126,7 +126,9 @@ test("Sara picks her badge and banner in her profile; they stay after a reload",
   const openProfile = async () => {
     await page.getByRole("button", { name: /حسابي/ }).click();
     await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
-    return page.getByRole("dialog", { name: "ملفي الشخصي" });
+    const dialog = page.getByRole("dialog", { name: "ملفي الشخصي" });
+    await dialog.getByRole("tab", { name: "الشارة والبانر" }).click();
+    return dialog;
   };
   let profile = await openProfile();
   await profile.getByRole("radio", { name: "الشارة 👑" }).click();
@@ -144,6 +146,7 @@ test("a coloured scorpion is a badge too: it shows on the picture's corner and s
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
   const profile = page.getByRole("dialog", { name: "ملفي الشخصي" });
+  await profile.getByRole("tab", { name: "الشارة والبانر" }).click();
   await expect(profile.getByRole("radio", { name: /^الشارة عقرب/ })).toHaveCount(6);
   await profile.getByRole("radio", { name: "الشارة عقرب ذهبي" }).click();
   await expect(page.getByText("حُفظت الشارة.")).toBeVisible();
@@ -159,6 +162,7 @@ test("Zainab's profile says the badge and banner are for members", async ({ page
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
   const profile = page.getByRole("dialog", { name: "ملفي الشخصي" });
+  await profile.getByRole("tab", { name: "الشارة والبانر" }).click();
   await expect(profile.getByRole("heading", { name: "الشارة والبانر" })).toBeVisible();
   await expect(profile.getByRole("radio", { name: /الشارة/ })).toHaveCount(0);
 });

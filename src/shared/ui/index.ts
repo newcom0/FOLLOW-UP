@@ -35,6 +35,8 @@ export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
 export { MapContext, MapWindow, NearNode, NodeMap, NodesMark, type MapApi, type MapEngine, type MapLevel, type MapNode, type MapPanel, TONES } from "./nodes";
 export { PageIcon, PageNode } from "./page-icon";
+export { MenuChoice, MenuRow, MenuSwitch } from "./menu-row";
+export { MeHead } from "./me-head";
 export { PAGE_SIZE, usePaged } from "./use-paged";
 export { PasteButton } from "./paste-button";
 export { copyOnKey, CopyPictureButton } from "./copy-picture";
