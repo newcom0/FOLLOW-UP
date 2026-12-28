@@ -1663,8 +1663,8 @@ The site: her account menu has «إدارة النظام» and «سجل العم
 ### 14.0.1 The system admin's rights added to one person's job (27 December 2026)
 
 Two people (Yasser and Ali) need the system admin's work **and** their own. Giving them the job `admin` would take away
-their projects, tasks and chats, so the rights are **added** to the account and the job stays. **Not on the server yet:
-please add.** The site shows nothing of this until the server sends the field.
+their projects, tasks and chats, so the rights are **added** to the account and the job stays. **On the server since
+27 December 2026.** The site shows nothing of this on a server that doesn't send the field.
 
 **The field:** a new `users` column `admin_rights` (boolean, default false), the same way as `can_post_announcements`.
 
