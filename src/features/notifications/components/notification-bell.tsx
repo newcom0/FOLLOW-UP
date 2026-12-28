@@ -90,20 +90,20 @@ export function NotificationBell() {
           aria-label={tr("آخر الإشعارات", "Latest notifications")}
           // On a phone the panel spans the screen under the top bar (from the bell it would run off the edge);
           // on wider screens it hangs from the bell.
-          className="fixed inset-x-3 top-[calc(5rem+env(safe-area-inset-top))] z-40 flex flex-col rounded-xl border border-line bg-card shadow-lg sm:absolute sm:inset-x-auto sm:end-0 sm:top-12 sm:w-96"
+          className="win-pop fixed inset-x-3 top-[calc(5rem+env(safe-area-inset-top))] z-40 flex flex-col rounded-xl border border-line bg-card shadow-lg sm:absolute sm:inset-x-auto sm:end-0 sm:top-12 sm:w-96"
         >
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-            <h2 className="font-semibold">{tr("الإشعارات", "Notifications")}</h2>
+            <h2 className="win-name text-[15px]">{tr("الإشعارات", "Notifications")}</h2>
             {unreadNotes > 0 && (
               <button type="button" onClick={() => notificationsApi.markAllRead()} className="relative text-[13px] font-medium text-accent hover:underline pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5">
                 {tr("علّم الكل مقروءاً", "Mark all read")}
               </button>
             )}
           </div>
-          <div className="flex max-h-[60dvh] flex-col gap-0.5 overflow-y-auto p-1.5">
+          <div className="flex max-h-[60dvh] flex-col gap-0.5 overflow-y-auto p-1.5 [--word-in:0.75rem]">
             <UnreadChats convs={chats} people={people} me={me} onOpen={() => setOpen(false)} headingId={`${panelId}-chats`} />
             {chats.length > 0 && list.length > 0 && (
-              <h3 className="px-3 pt-2.5 pb-1 text-xs font-semibold text-muted">{tr("آخر الإشعارات", "Latest notifications")}</h3>
+              <h3>{tr("آخر الإشعارات", "Latest notifications")}</h3>
             )}
             {list.length === 0 && chats.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-muted">{tr("لا توجد إشعارات.", "No notifications.")}</p>

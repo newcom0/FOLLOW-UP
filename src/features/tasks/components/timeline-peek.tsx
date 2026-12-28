@@ -111,7 +111,7 @@ export function TimelinePeek({
       role="dialog"
       aria-modal="false"
       aria-labelledby="peek-title"
-      className="fixed inset-y-0 end-0 z-50 flex w-full max-w-[26rem] flex-col border-s border-line bg-card shadow-2xl sm:top-3 sm:end-3 sm:bottom-3 sm:rounded-2xl sm:border"
+      className="win-pop fixed inset-y-0 end-0 z-50 flex w-full max-w-[26rem] flex-col border-s border-line bg-card shadow-2xl sm:top-3 sm:end-3 sm:bottom-3 sm:rounded-2xl sm:border"
     >
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
         <span aria-hidden="true" className={cn("size-2.5 rounded-full", TONE_CLASS[status?.tone ?? "new"].bar)} />
@@ -128,7 +128,7 @@ export function TimelinePeek({
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
-        <h2 id="peek-title" tabIndex={-1} dir="auto" className="text-lg leading-snug font-semibold outline-none">
+        <h2 id="peek-title" tabIndex={-1} dir="auto" className="win-name text-lg leading-snug outline-none">
           {task.title}
         </h2>
         <div className="flex flex-wrap items-center gap-2">

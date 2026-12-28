@@ -74,10 +74,8 @@ body:has(:is([role="menu"], .look-panel[role="dialog"])) > .theme-tip {
   gap: 0.35rem;
 }
 .theme-tip-head > h2 {
-  flex: 1;
   min-inline-size: 0;
   font-size: 1.0625rem;
-  font-weight: 650;
 }
 .theme-tip-time {
   position: relative;
