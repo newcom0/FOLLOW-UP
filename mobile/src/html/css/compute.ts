@@ -588,7 +588,8 @@ function finish(k: Kind) {
   if (k.hidden) box.opacity = 0;
   else if (up?.hidden && raw.visibility === "visible") delete box.opacity;
   if (down.pointerEvents === "none") box.pointerEvents = "none";
-  else if (raw.pointerEvents === "auto") box.pointerEvents = "auto";
+  // (A drawing always says one of the two: react-native-svg stops the whole app when "none" is taken back to nothing.)
+  else if (raw.pointerEvents === "auto" || k.tag === "svg") box.pointerEvents = "auto";
   if (raw.filter && raw.filter !== "none") {
     const f = raw.filter.trim();
     if (f) box.filter = colorsIn(f, k);
