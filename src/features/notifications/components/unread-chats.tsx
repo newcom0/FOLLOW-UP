@@ -1,6 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { chatTitle, type Conversation } from "@/features/chat";
+import { chatTitle, messageSummary, type Conversation } from "@/features/chat";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { Avatar } from "@/shared/ui";
@@ -50,7 +50,7 @@ export function UnreadChats({ convs, people, me, onOpen, headingId, go }: { conv
               {last && (
                 <span className="truncate text-[13px] text-muted">
                   {c.kind !== "direct" && senderName && <span className="font-medium text-text">{senderName}: </span>}
-                  <bdi>{last.body.trim() ? preview(last.body, 80) : tr("ملف مرفق", "A file")}</bdi>
+                  <bdi>{last.body.trim() ? preview(messageSummary(last, tr), 80) : tr("ملف مرفق", "A file")}</bdi>
                 </span>
               )}
               {last && (

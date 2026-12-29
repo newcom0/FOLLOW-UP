@@ -10,6 +10,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { ErrorBox, errorText, LoadingBlock, Skeleton, useToast } from "@/shared/ui";
 import { chatApi } from "../api";
+import { nudgeOf } from "../nudge";
 import { canWriteInDirect, CHAT_LIMITS, firstUnread, sameRun, seenBy, startsDay } from "../rules";
 import type { ChatKey, Conversation, Message } from "../types";
 import { messageSummary } from "../voice";
@@ -161,7 +162,7 @@ export function Thread({
   const [picked, setPicked] = useState<number[] | null>(null);
   // My own message within the hour after sending it: I may edit it, and delete it for everyone (14 December 2026).
   const ownInHour = (m: Message) => m.author_id === me.id && m.id > 0 && !m.deleted && withinEditWindow(m.created_at);
-  const mayEdit = (m: Message) => ownInHour(m) && !!m.body && !m.forwarded && !readOnlyBar;
+  const mayEdit = (m: Message) => ownInHour(m) && !!m.body && !m.forwarded && !readOnlyBar && !nudgeOf(m);
   const mayDeleteAll = (m: Message) => (canDeleteAll || ownInHour(m)) && !m.deleted;
   const [problem, setProblem] = useState<string>();
   const latest = load.data;

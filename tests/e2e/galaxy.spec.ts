@@ -4,6 +4,10 @@ import { signInAs } from "./helpers";
 // The galaxy (Yasser, 27 December 2026: "a new theme and a new category of themes… even the nodes show it like travelling
 // between planets… make it so advanced, real and realistic").
 
+// A journey between planets takes its seconds, and a computer without a free graphics card draws them slowly: alone these
+// tests need up to 20 seconds, beside others more than the usual 30.
+test.describe.configure({ timeout: 90_000 });
+
 const galaxy = (page: Page, design: "nodes" | "dashboard") =>
   page.addInitScript((d) => {
     if (!localStorage.getItem("p3.look")) localStorage.setItem("p3.look", "galaxy");

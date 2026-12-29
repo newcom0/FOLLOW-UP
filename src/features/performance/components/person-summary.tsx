@@ -26,6 +26,7 @@ export interface TroubledTask {
 export function PersonSummary({
   person,
   job,
+  write,
   teamHref,
   detail,
   before,
@@ -43,6 +44,8 @@ export function PersonSummary({
   person: User;
   /** Their job in words, or the menu that changes it. */
   job: React.ReactNode;
+  /** The buttons to talk to them. */
+  write?: React.ReactNode;
   teamHref?: string;
   /** null: this viewer may not see their numbers. */
   detail: PersonDetail | null;
@@ -93,6 +96,7 @@ export function PersonSummary({
           </span>
         </div>
       </div>
+      {write}
 
       <WindowFoot>
         {onRate && (

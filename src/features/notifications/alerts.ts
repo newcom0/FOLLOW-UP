@@ -1,7 +1,7 @@
 // The rules of the alerts (a sound and a system notification when something new arrives while the platform is open),
 // and of the unread-chat reminders in the bell. Pure functions, no React and no browser, so they are easy to test
 // (tests/unit/alerts.test.ts). components/live-alerts.tsx runs them.
-import { isMuted, type Conversation } from "@/features/chat";
+import { isMuted, nudgeOf, type Conversation, type Message } from "@/features/chat";
 import { REQUIRED_NOTIFICATIONS } from "@/shared/api/notification-kinds";
 import type { Lang } from "@/shared/lib/i18n";
 import type { Notification, NotificationPrefs } from "./types";
@@ -53,6 +53,8 @@ export function seenNow(prev: Seen | null, list: Notification[] | null, convs: C
 
 export type Alert =
   | { type: "chat"; id: string; tag: string; chat: Conversation; count: number }
+  /** Someone nudged me ("look, I am talking to you"): the message, and its emoji. */
+  | { type: "nudge"; id: string; tag: string; chat: Conversation; message: Message; emoji: string }
   | { type: "notification"; id: string; tag: string; n: Notification }
   | { type: "batch"; id: string; tag: string; count: number };
 
@@ -71,25 +73,29 @@ export const BATCH_FROM = 4;
  * - A notification: newer than the newest seen, unread, not caused by me, and a kind I didn't turn off.
  * - A chat: its newest message is newer than seen, not mine, still unread, I am not looking at that chat right now
  *   (`viewing`), and chat alerts are on.
+ * - A nudge: the same, but in the chat I am looking at too (it is read as it comes, and shakes the page all the same).
+ *   `rings` says whether it is to be felt now (chat/nudge.ts); one that isn't is a message like the others.
  */
 export function newAlerts(
   prev: Seen | null,
   list: Notification[] | null,
   convs: Conversation[] | null,
-  ctx: { me: number; viewing?: string | null; prefs: NotificationPrefs; device: DevicePrefs },
+  ctx: { me: number; viewing?: string | null; prefs: NotificationPrefs; device: DevicePrefs; rings?: (m: Message) => boolean },
 ): Alert[] {
   if (!prev || !ctx.device.on) return [];
   // Chat messages: not when this device or the person turned them off, and never for a muted chat.
   const chats: Alert[] = !ctx.device.chat || ctx.prefs.chat_message === false
     ? []
-    : (convs ?? [])
-        .filter((c) => {
-          const last = c.last_message;
-          return !!last && last.id > (prev.chats[c.key] ?? 0) && last.author_id !== ctx.me && c.unread > 0 && c.key !== ctx.viewing && !isMuted(c);
-        })
-        .map((c): Alert => ({ type: "chat", id: `c:${c.key}:${c.last_message!.id}`, tag: chatTag(c.key), chat: c, count: c.unread }));
+    : (convs ?? []).flatMap((c): Alert[] => {
+        const last = c.last_message;
+        if (!last || last.id <= (prev.chats[c.key] ?? 0) || last.author_id === ctx.me || isMuted(c)) return [];
+        const id = `c:${c.key}:${last.id}`;
+        const emoji = nudgeOf(last);
+        if (emoji && (c.unread > 0 || c.key === ctx.viewing) && ctx.rings?.(last)) return [{ type: "nudge", id, tag: chatTag(c.key), chat: c, message: last, emoji }];
+        return c.unread > 0 && c.key !== ctx.viewing ? [{ type: "chat", id, tag: chatTag(c.key), chat: c, count: c.unread }] : [];
+      });
 
-  const chatKeys = new Set(chats.map((a) => (a.type === "chat" ? a.chat.key : "")));
+  const chatKeys = new Set(chats.map((a) => ("chat" in a ? a.chat.key : "")));
   const notes = (list ?? []).filter(
     (n) =>
       n.id > prev.notif &&
@@ -106,10 +112,11 @@ export function newAlerts(
   return [...noteAlerts, ...chats];
 }
 
-/** Which chime, if any: a notification's (clearer) wins over a message's when both arrive together. */
-export function chimeFor(alerts: Alert[], device: DevicePrefs): "notification" | "chat" | null {
+/** Which chime, if any: a nudge's wins over all, then a notification's (clearer) over a message's. */
+export function chimeFor(alerts: Alert[], device: DevicePrefs): "nudge" | "notification" | "chat" | null {
   if (!device.sound || !alerts.length) return null;
-  if (device.notifSound && alerts.some((a) => a.type !== "chat")) return "notification";
+  if (device.chatSound && alerts.some((a) => a.type === "nudge")) return "nudge";
+  if (device.notifSound && alerts.some((a) => a.type === "notification" || a.type === "batch")) return "notification";
   if (device.chatSound && alerts.some((a) => a.type === "chat")) return "chat";
   return null;
 }

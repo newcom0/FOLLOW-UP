@@ -3,6 +3,7 @@ import { CodeLink } from "@/features/search";
 import type { User } from "@/shared/api/types";
 import { splitCodes } from "@/shared/lib/codes";
 import { Mention } from "@/shared/ui";
+import { withoutMark } from "../nudge";
 import { splitLinks, splitMentions } from "../rules";
 import type { Message } from "../types";
 import { RichEmojiText } from "./custom-emoji";
@@ -14,7 +15,7 @@ import { RichEmojiText } from "./custom-emoji";
 export function MessageText({ m, people }: { m: Pick<Message, "body" | "mentions">; people: Map<number, User> }) {
   // Mentions are written with the Arabic name (as they were typed), so both names are looked for.
   const names = m.mentions.flatMap((id) => [people.get(id)?.name ?? "", people.get(id)?.name_en ?? ""]);
-  return splitMentions(m.body, names).map((part, i) =>
+  return splitMentions(withoutMark(m.body), names).map((part, i) =>
     typeof part === "string" ? (
       <Fragment key={i}>
         {splitLinks(part).map((bit, j) =>

@@ -1,6 +1,11 @@
 // Where the nodes stand (the Nodes design; node-map.tsx draws them). Plain numbers in, plain numbers out, so it is
 // tested on its own (tests/unit/nodes.test.ts). Everything is measured from the hub, the big circle in the middle.
 
+/** Narrower than this, a window comes up from the bottom instead of standing beside its node (a phone on its side is too low for that). */
+export const SHEET_W = 860;
+/** The question a page asks the screen for that: is there room beside the nodes, so also for the names of small circles? */
+export const MAP_WIDE = `(min-width: ${SHEET_W}px)`;
+
 /** One node: its circle and the box of words beside it (above it in the upper half, so its arm never crosses them). */
 export interface Place {
   x: number;
@@ -15,7 +20,7 @@ export interface Place {
 }
 
 /** The small circles a node shows beside it (who works on a project): their size, how far apart, and the room for a name. */
-export const KID = { r: 16, pitch: 40, words: 126, rim: 10 };
+export const KID = { r: 16, pitch: 40, words: 148, rim: 10 };
 
 export interface Shape {
   /** The hub's radius, and a usual node's. */
@@ -354,15 +359,21 @@ export function round(n: number, at: Pick<Place, "x" | "y" | "r">): Place[] {
   return turns.filter((t) => off(t, line) > apart * 0.8).slice(0, n).map((t) => ({ x: Math.cos(t) * far, y: Math.sin(t) * far, r: KID.rim, up: false }));
 }
 
-/** The first places of nodes with small circles beside them: one under the other, each with the height it needs. */
-function stack(weights: number[], kids: number[], s: Shape, f: Field, side: 1 | -1): Place[] {
+/**
+ * The first places of nodes with small circles beside them: one under the other, each with the height it needs.
+ * `loose`: the ones without any stand nearer, between the arms of the others, so many of them fit; of several such in a
+ * row, every other one.
+ */
+function stack(weights: number[], kids: number[], s: Shape, f: Field, side: 1 | -1, loose: boolean): Place[] {
   const all = weights.map((weight, i): Place => {
     const r = Math.round(s.base * (0.86 + 0.3 * Math.min(1, Math.max(0, weight))));
     const small = beside(kids[i], r, s, side);
     const kin = small.length ? { side, out: Math.max(...small.map((p) => Math.abs(p.x))) + KID.r + 8 + KID.words, half: Math.max(...small.map((p) => p.y)) + KID.r + 3 } : undefined;
     return { x: 0, y: 0, r, up: false, ...(kin && { kin }) };
   });
-  const highs = all.map((p) => bottomOf(p, s) - topOf(p, s));
+  const near = kids.map(() => false);
+  if (loose) kids.forEach((n, i) => (near[i] = !n && !near[i - 1]));
+  const highs = all.map((p, i) => (bottomOf(p, s) - topOf(p, s)) * (near[i] ? 0.55 : 1));
   const sum = highs.reduce((a, b) => a + b, 0);
   const space = Math.min(44, Math.max(s.gap, (f.y1 - f.y0 - sum) / (all.length + 1)));
   const total = sum + space * (all.length - 1);
@@ -370,8 +381,8 @@ function stack(weights: number[], kids: number[], s: Shape, f: Field, side: 1 | 
   let from = -total / 2;
   all.forEach((p, i) => {
     p.up = from + highs[i] / 2 < -s.hub * 0.5;
-    p.y = from - topOf(p, s);
-    p.x = side * far * (1 - 0.13 * Math.min(1, Math.abs((2 * p.y) / total)) ** 2);
+    p.y = near[i] ? from + highs[i] / 2 : from - topOf(p, s);
+    p.x = side * far * (1 - 0.13 * Math.min(1, Math.abs((2 * p.y) / total)) ** 2) * (near[i] ? 0.58 : 1);
     from += highs[i] + space;
   });
   return all;
@@ -382,9 +393,9 @@ function stack(weights: number[], kids: number[], s: Shape, f: Field, side: 1 | 
  * at the reading side). Too many for the field: it grows, and the camera steps back. `lane`: a window stands on the
  * far side, so the line to it stays free. `kids`: how many small circles each of them shows (beside(), round()).
  * `top`: so many of the first ones belong together (a person's priorities): on a computer they stand in one straight row
- * along the top, one size, and the others spread out under them.
+ * along the top, one size, and the others spread out under them. `loose`: see stack().
  */
-export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirror = false, lane = false, kids = [], top = 0 }: { mirror?: boolean; lane?: boolean; kids?: number[]; top?: number } = {}): { places: Place[]; field: Field } {
+export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirror = false, lane = false, kids = [], top = 0, loose = false }: { mirror?: boolean; lane?: boolean; kids?: number[]; top?: number; loose?: boolean } = {}): { places: Place[]; field: Field } {
   const n = weights.length;
   const lengths = LENGTHS(n);
   const down = way === "down";
@@ -416,7 +427,7 @@ export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirro
     const few = s.hub + s.arm + s.base * 2 + 36 + n * 30 + s.labelW * 0.4;
     const along = Math.min((down ? f.y1 - s.labelH : side > 0 ? f.x1 - s.labelW / 2 : -f.x0 - s.labelW / 2) - s.base * 0.4, down ? few * 1.1 : few);
     const across = (down ? Math.min(f.x1, -f.x0) - s.labelW / 2 : Math.min(f.y1, -f.y0) - s.base - s.labelH) - 8;
-    const places = !down && kids.some(Boolean) ? stack(weights, kids, s, f, side) : weights.map((weight, i): Place => {
+    const places = !down && kids.some(Boolean) ? stack(weights, kids, s, f, side, loose) : weights.map((weight, i): Place => {
       if (i < row) {
         const r = Math.round(s.base * 1.12);
         return { x: side * i * step, y: -across + (r - s.base) + EXTRA, r, up: true, rim: EXTRA, fixed: true };

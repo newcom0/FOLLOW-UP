@@ -41,7 +41,7 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
   const user = useUser();
   const today = todayIso();
   const bugsOn = useBugsOn(user);
-  const live = useSiteLive();
+  const chatOn = featureOn(useSiteLive(), "chat", user.role);
   const load = useLoad(async () => {
     const [project, users, tasks, tracks, steps, bugs] = await Promise.all([
       projectsApi.project(id),
@@ -114,6 +114,8 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
     const doneTracks = completedNode("track", over.length, `${projectHref(id)}?done=1`, f);
     const nodes = open.map((g) => g.node);
     if (all.length && !finished) nodes.push(doneTracks);
+    // Beside the project itself, not behind its tools: the CEO looked for it here (TSK-1501, 29 December 2026).
+    if (canTakePart(user, project) && chatOn) nodes.push({ key: "chat", label: tr("محادثة المشروع", "Project chat"), note: tr("مع كل الفريق", "With the whole team"), href: `/chat/p-${id}`, weight: 0.6, face: <MessagesSquare />, keep: true });
     nodes.push(about);
     if (mayTrack && tracks.length < LIMITS.epics) nodes.push({ key: "new-track", label: tr("محور جديد", "New track"), weight: 0.3, look: "add", keep: true, press: () => setWriting("track") });
     // Nothing in it yet: the first task has no track to be written in.
@@ -172,17 +174,14 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
 
     if (taskId && !task) levels.push({ node: { key: `k${taskId}`, label: tr("مهمة", "Task"), weight: 0.6 }, nodes: [], state: finding ? "loading" : "ready", empty: tr("هذه المهمة لم تعد في المشروع.", "This task is no longer in the project.") });
     return levels;
-  }, [id, data, summary, load.state, load.reload, lang, tr, f, user, people, today, tool, filter, asked, several, ofTrack, showDone, taskId, task, about, finding, setWriting, drop, marks]);
+  }, [id, data, summary, load.state, load.reload, lang, tr, f, user, people, today, tool, filter, asked, several, ofTrack, showDone, taskId, task, about, finding, setWriting, drop, marks, chatOn]);
   useLevels(depth, levels);
 
   // What the project has beside its tracks, behind its tools (project-tools.tsx puts them on the map).
   const more = useMemo<MapNode[]>(() => {
     if (!data) return [];
-    const nodes: MapNode[] = [];
-    if (canTakePart(user, data.project) && featureOn(live, "chat", user.role)) nodes.push({ key: "chat", label: tr("محادثة المشروع", "Project chat"), href: `/chat/p-${id}`, weight: 0.4, face: <MessagesSquare /> });
-    if (bugs) nodes.push(bugs);
-    return [...nodes, ...showNodes(data.project, data.tasks, f, today)];
-  }, [data, user, live, tr, id, bugs, f, today]);
+    return [...(bugs ? [bugs] : []), ...showNodes(data.project, data.tasks, f, today)];
+  }, [data, bugs, f, today]);
   const found = useMemo<MapLevel | undefined>(() => {
     if (!data || !filter || tool) return undefined;
     const nodes = taskNodes(data.project, data.tasks.filter(filter.keep), people, f, today);

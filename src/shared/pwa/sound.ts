@@ -1,11 +1,11 @@
 // The alert sounds, made in the browser with the Web Audio API (no sound file to download): a soft two-note chime,
-// clearer for a notification, quieter and shorter for a chat message.
+// clearer for a notification, quieter and shorter for a chat message; and a knock, twice, for a nudge.
 //
 // Browsers play sound only after the person has touched the page (a click, a tap, a key). The sound is "unlocked" on
 // the first one; before that a chime is skipped silently (playChime answers false, and the system notification may
 // make its own sound instead).
 
-export type ChimeKind = "chat" | "notification";
+export type ChimeKind = "chat" | "notification" | "nudge";
 
 /** The notes (Hz), when each starts (s), how long it rings (s) and how loud (0–1). */
 const CHIMES: Record<ChimeKind, { notes: [number, number][]; ring: number; peak: number }> = {
@@ -13,6 +13,8 @@ const CHIMES: Record<ChimeKind, { notes: [number, number][]; ring: number; peak:
   notification: { notes: [[784, 0], [1047, 0.14]], ring: 0.6, peak: 0.14 },
   // E5 then A5, close together and softer: a light "pop" for messages.
   chat: { notes: [[659, 0], [880, 0.08]], ring: 0.32, peak: 0.08 },
+  // Quick low knocks, three and three: someone at the door.
+  nudge: { notes: [[392, 0], [392, 0.09], [523, 0.18], [392, 0.45], [392, 0.54], [523, 0.63]], ring: 0.22, peak: 0.2 },
 };
 
 let ctx: AudioContext | null = null;

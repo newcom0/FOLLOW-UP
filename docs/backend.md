@@ -64,6 +64,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **New, 23 December 2026:** pinned messages in the chat, like Discord (TSK-1241) | `GET /chats/:key/pins`, `PUT`/`DELETE /messages/:id/pin`, `Message.pinned`, `Message.notice`, and `pins` on `Conversation` and `Channel` (the site shows nothing about pins until `pins` is there) | 11g |
+| **New, 29 December 2026:** a nudge in a private chat: the other person's screen shakes and shows an emoji (TSK-1507) | nothing required: it is an ordinary `POST /chats/:key/messages` whose body is one emoji and an unseen mark. Welcome: a limit on how often, and a longer `vibrate` in its push | 11i |
 | **New, 27 December 2026:** forwarding messages and searching in one chat, like Telegram (TSK-1463) | `POST /chats/:key/forward`, `GET /chats/:key/search`, `Message.forwarded`, and `can` on `Conversation` and `Channel` (the site shows neither button until `can` names it) | 11h |
 | **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
 | **New, 27 December 2026:** the system admin's rights added to one person's own job | `users.admin_rights` (default false), on `PATCH /admin/users/:id`, `GET /admin/users`, `GET /me`, the sign-in answer and `me` in `GET /site/live`; whoever has it passes every check the `admin` passes and keeps their own job | 14.0.1 |
@@ -1527,6 +1528,38 @@ backend (`forward`, `search` in `src/features/chat/mock.ts`) is the reference.
   themself. An empty `q` answers `[]`.
 
 Stored: one nullable column, `messages.forwarded_from` (the first writer's id).
+
+
+## 11i. A nudge in a private chat (29 December 2026, TSK-1507)
+
+"I am talking to you": in a private chat, or from someone's profile, a person sends one emoji (attention, hello, a
+question, urgent, a call, important, please, well done, or any other). On the other side the page shakes, a sound plays,
+a phone vibrates, and the emoji comes down from the top of the screen with the sender's name and a button that opens the
+chat.
+
+**Nothing new is needed.** A nudge is an ordinary message:
+
+```
+POST /chats/d-7/messages   { "body": "⚠️\u2063" }
+```
+
+- The body is **one emoji, then the character U+2063** (INVISIBLE SEPARATOR, three bytes in UTF-8: `E2 81 A3`). It has no
+  width, so any client that doesn't know nudges shows a message with one emoji.
+- **Keep the body exactly as it came**, in the message, in `last_message`, on the socket and in the push payload. Go's
+  `strings.TrimSpace` leaves U+2063 alone, so today's code is right; a stricter clean-up of messages must leave it too.
+- It counts only in a private chat (`d-…`), from someone who may write there (11, 16), and not in a forwarded message. The
+  site takes the mark off everything else people type.
+- The person who gets it is asked first, on their side: nothing rings or shakes in a muted chat, in "do not disturb"
+  (30), or with chat messages turned off (7); then it is an unread message like any other. One older than ten minutes
+  doesn't ring either.
+- The site waits 10 seconds between two nudges to the same person, on both sides.
+
+**Welcome, when there is time** (the site works without them):
+
+1. The same 10 seconds on the server: a second nudge from one person in one chat within 10 seconds → **429** with
+   `message_ar` / `message_en`. The site shows the message and gives the button back.
+2. In the push payload of a nudge (22), `vibrate: [200, 80, 200, 80, 400]` for the phone app; the site's own worker does
+   this already.
 
 ## 12. Dashboard and reports
 

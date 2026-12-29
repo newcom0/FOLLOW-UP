@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { authApi } from "@/features/auth";
-import { chatApi, chatTitle } from "@/features/chat";
+import { chatApi, chatTitle, NudgePop, nudgeRings, nudgeWord, withoutMark, type Message, type Nudged } from "@/features/chat";
 import type { User } from "@/shared/api/types";
 import { BRAND } from "@/shared/lib/brand";
 import { currentLocale } from "@/shared/lib/boot";
@@ -9,6 +10,7 @@ import { dataChanged, onDataChange } from "@/shared/lib/live";
 import { doNotDisturb } from "@/shared/lib/presence";
 import { useUser } from "@/shared/lib/session";
 import { claimAlerts, notificationPermission, playChime, showSystemNotification, type SystemNotice } from "@/shared/pwa";
+import { leaveWindows } from "@/shared/ui";
 import { notificationsApi } from "../api";
 import { chimeFor, newAlerts, preview, seenNow, type Alert, type Seen } from "../alerts";
 import { readDevicePrefs } from "../device-prefs";
@@ -60,13 +62,17 @@ function noticeFor(a: Alert, people: Map<number, User>, me: number, silent: bool
   const { tr } = fmt;
   const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : tr("أحدهم", "Someone"));
   const brand = tr(BRAND.ar, BRAND.en);
+  if (a.type === "nudge") {
+    const from = people.get(a.message.author_id);
+    return { title: tr(`تنبيه من ${nameOf(from)}`, `A nudge from ${nameOf(from)}`), body: `${a.emoji} ${nudgeWord(a.emoji, tr)}`, icon: from?.avatar_url, tag: a.tag, url: `/chat/${a.chat.key}`, silent, lang, buzz: true };
+  }
   if (a.type === "chat") {
     const last = a.chat.last_message!;
     const sender = people.get(last.author_id);
     const where = a.chat.kind === "direct" ? "" : ` · ${chatTitle(a.chat, people, me, lang)}`;
     return {
       title: `${nameOf(sender)}${where}${a.count > 1 ? ` (${fmt.num(a.count)})` : ""}`,
-      body: last.body.trim() ? preview(last.body) : tr("أرسل ملفاً", "Sent a file"),
+      body: last.body.trim() ? preview(withoutMark(last.body)) : tr("أرسل ملفاً", "Sent a file"),
       icon: sender?.avatar_url,
       tag: a.tag,
       url: `/chat/${a.chat.key}`,
@@ -101,14 +107,21 @@ function noticeFor(a: Alert, people: Map<number, User>, me: number, silent: bool
  * a short chime and shows a system notification (if the person allowed them), like a messaging app. Nothing alerts
  * when the app opens or reloads (the first look only learns what is there), for what the person did, for the chat they
  * are looking at, or for a kind they turned off. With several tabs open, one tab alerts (src/shared/pwa/claim.ts).
- * News arrives when anything changes in this browser (live.ts) and every 30 seconds from the server. Draws nothing.
+ * News arrives when anything changes in this browser (live.ts) and every 30 seconds from the server. Draws nothing but a
+ * nudge (someone in a private chat calls for them), which shakes the page.
  */
 export function LiveAlerts() {
   const me = useUser().id;
+  const router = useRouter();
+  const [nudge, setNudge] = useState<Nudged | null>(null);
+  const closeNudge = useCallback(() => setNudge(null), []);
 
   useEffect(() => {
     let alive = true;
     let seen: Seen | null = null;
+    // When each chat last shook this page: not again right after.
+    const shook = new Map<string, number>();
+    const rings = (m: Message) => nudgeRings(m, Date.now(), shook.get(m.chat));
     let busy = false;
     let again = false;
 
@@ -124,7 +137,7 @@ export function LiveAlerts() {
         const before = seen;
         seen = seenNow(before, list, convs);
         const device = readDevicePrefs(me);
-        const ctx = { me, viewing: viewingChat(), device };
+        const ctx = { me, viewing: viewingChat(), device, rings };
         if (!newAlerts(before, list, convs, { ...ctx, prefs: {} }).length) return;
         // Something new from the server: every open screen (the bell, the chat list) shows it too.
         if (fromServer) dataChanged();
@@ -138,10 +151,19 @@ export function LiveAlerts() {
         if (!alive || !mine.length) return;
         const chime = chimeFor(mine, device);
         const rang = chime ? playChime(chime) : false;
-        if (!device.system || notificationPermission() !== "granted") return;
+        const nudged = mine.findLast((a) => a.type === "nudge");
+        const system = device.system && notificationPermission() === "granted";
+        if (!nudged && !system) return;
         const people = new Map((await authApi.users().catch(() => [] as User[])).map((u) => [u.id, u]));
-        // The system's own sound only when the app's chime didn't ring and the person wants sound.
-        for (const a of mine) await showSystemNotification(noticeFor(a, people, me, rang || !device.sound));
+        const from = nudged && people.get(nudged.message.author_id);
+        if (alive && nudged && from) {
+          shook.set(nudged.chat.key, Date.now());
+          setNudge({ id: nudged.message.id, chat: nudged.chat.key, from, emoji: nudged.emoji, here: ctx.viewing === nudged.chat.key });
+        }
+        if (!system) return;
+        // The system's own sound only when the app's chime didn't ring and the person wants sound. Nothing from the
+        // system for a nudge in the chat they have open.
+        for (const a of mine) if (a !== nudged || ctx.viewing !== nudged.chat.key) await showSystemNotification(noticeFor(a, people, me, rang || !device.sound));
       } finally {
         busy = false;
         if (again && alive) {
@@ -180,5 +202,17 @@ export function LiveAlerts() {
     };
   }, [me]);
 
-  return null;
+  return nudge ? (
+    <NudgePop
+      key={nudge.id}
+      nudge={nudge}
+      onClose={closeNudge}
+      onOpen={async () => {
+        // They may have a window open: the chat would open behind it. The nudge waits if that window has a question first.
+        if (!(await leaveWindows())) return;
+        closeNudge();
+        router.push(`/chat/${nudge.chat}`);
+      }}
+    />
+  ) : null;
 }

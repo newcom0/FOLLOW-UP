@@ -1,9 +1,9 @@
-import { BarChart3, Images, UserRound } from "lucide-react";
+import { BarChart3, Images, MessagesSquare, UserRound } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { User } from "@/shared/api/types";
-import { personHref } from "@/shared/lib/access";
+import { canStartDirect, personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useManagedProjects } from "@/shared/lib/managed-projects";
 import { profileHref } from "@/shared/lib/people";
@@ -11,6 +11,7 @@ import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
 import { isSpecial } from "@/shared/lib/special";
 import { Avatar, CopyPictureButton, Emoji, PresenceLine, ProfileBanner, SpecialBadge, TodayLine } from "@/shared/ui";
+import { useStartDirect } from "./use-start-direct";
 
 type Open = (person: User, from: HTMLElement) => void;
 
@@ -23,10 +24,11 @@ const WIDTH = 300;
 
 /**
  * Like Discord: pressing a person's name or picture in the chat opens their card next to it (Yasser, 14 December
- * 2026): a special member's banner and badge, their job and role, and what to do next: what they shared in this chat,
- * their full profile, and their performance page (when you may open it). Escape, a click outside, or scrolling closes it; focus goes back.
+ * 2026): a special member's banner and badge, their job and role, and what to do next: a private chat with them, what
+ * they shared in this chat, their full profile, and their performance page (when you may open it). Escape, a click
+ * outside, or scrolling closes it; focus goes back. `direct`: this is the private chat with them already.
  */
-export function PersonCardProvider({ onShowFrom, children }: { onShowFrom?: (id: number) => void; children: React.ReactNode }) {
+export function PersonCardProvider({ onShowFrom, direct, children }: { onShowFrom?: (id: number) => void; direct?: boolean; children: React.ReactNode }) {
   const [card, setCard] = useState<{ person: User; from: HTMLElement } | null>(null);
   const open = useCallback<Open>((person, from) => setCard((c) => (c?.person.id === person.id && c.from === from ? null : { person, from })), []);
   const close = useCallback((focusBack: boolean) => {
@@ -38,7 +40,7 @@ export function PersonCardProvider({ onShowFrom, children }: { onShowFrom?: (id:
   return (
     <CardContext.Provider value={open}>
       {children}
-      {card && <PersonCard key={card.person.id} person={card.person} from={card.from} onShowFrom={onShowFrom} onClose={close} />}
+      {card && <PersonCard key={card.person.id} person={card.person} from={card.from} direct={direct} onShowFrom={onShowFrom} onClose={close} />}
     </CardContext.Provider>
   );
 }
@@ -46,11 +48,13 @@ export function PersonCardProvider({ onShowFrom, children }: { onShowFrom?: (id:
 function PersonCard({
   person,
   from,
+  direct,
   onShowFrom,
   onClose,
 }: {
   person: User;
   from: HTMLElement;
+  direct?: boolean;
   onShowFrom?: (id: number) => void;
   onClose: (focusBack: boolean) => void;
 }) {
@@ -63,6 +67,8 @@ function PersonCard({
   const name = lang === "en" && person.name_en ? person.name_en : person.name;
   const href = personHref(viewer, person, managed);
   const special = isSpecial(person);
+  const { start, busy } = useStartDirect(() => onClose(false));
+  const writes = !direct && person.id !== viewer.id && person.active && canStartDirect(viewer, person);
 
   // Next to what was pressed: below it (above when there is no room), on its reading side, kept inside the window.
   const put = useCallback(() => {
@@ -158,6 +164,12 @@ function PersonCard({
             <span className="ms-2 inline-flex rounded-md bg-chip px-1.5 py-0.5 font-medium">{roleName(person, lang)}</span>
           </p>
           <div className="mt-3 flex flex-col gap-1.5">
+            {writes && (
+              <button type="button" disabled={busy !== undefined} onClick={() => void start(person.id)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-start text-sm font-medium transition-colors hover:bg-chip disabled:opacity-60">
+                <MessagesSquare size={15} aria-hidden="true" className="text-muted" />
+                {tr("محادثة خاصة", "Private chat")}
+              </button>
+            )}
             {onShowFrom && (
               <button
                 type="button"

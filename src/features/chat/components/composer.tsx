@@ -9,6 +9,8 @@ import { cn, matches } from "@/shared/lib/utils";
 import { Avatar, emptyBoxProps, errorText, IconButton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
 import { draftOf, keepDraft } from "../drafts";
+import { nudgeBody, withoutMark } from "../nudge";
+import { startWait } from "../nudge-wait";
 import { CHAT_LIMITS as L, emojiChoices, emojiQuery, longTextFile, mentionQuery } from "../rules";
 import type { ServerEmoji } from "../types";
 import { CustomEmoji, useServerEmoji } from "./custom-emoji";
@@ -20,6 +22,7 @@ import { useVoiceRecorder } from "./use-voice-recorder";
 import { micProblemText, MicButton, PreviewBar, RecordingBar } from "./voice-recorder";
 import { EmojiPicker } from "./emoji-picker";
 import { GifPicker } from "./gif-picker";
+import { NudgeButton } from "./nudge-button";
 
 /**
  * Writing a message. Enter sends (Shift+Enter makes a new line). Typing "@" shows the chat's members: picking one writes
@@ -272,7 +275,8 @@ export function Composer({
 
   const send = async () => {
     if (editing) return saveEdit();
-    const typed = text.trim();
+    // Pasted from a nudge: only its emoji. A nudge is sent by its own button, which waits between two.
+    const typed = withoutMark(text).trim();
     if ((!typed && attached.length === 0) || busy) return;
     // A text longer than L.asFile goes as a file, message.txt, like Discord: the message itself is then empty.
     const long = typed.length > L.asFile;
@@ -324,6 +328,27 @@ export function Composer({
       setBusy(false);
       box.current?.focus({ preventScroll: true });
     }
+  };
+
+  // A private chat: the other person can be nudged (nudge.ts). It shows in the chat at once, like a text.
+  const other = chatKey.startsWith("d-") ? members.find((u) => u.id !== me.id && u.active) : undefined;
+  const nudge = (emoji: string) => {
+    if (!other || !outbox) return;
+    const temp = --nextTemp;
+    const body = nudgeBody(emoji);
+    const takeBack = startWait(other.id);
+    outbox.add({ id: temp, chat: chatKey, author_id: me.id, body, mentions: [], created_at: new Date().toISOString(), files: [] });
+    setError(undefined);
+    box.current?.focus({ preventScroll: true });
+    queue.current = queue.current.then(async () => {
+      try {
+        outbox.done(temp, await chatApi.send(chatKey, { body }));
+      } catch (e) {
+        outbox.drop(temp);
+        takeBack();
+        setError(errorText(e, tr));
+      }
+    });
   };
 
   /** A voice message: an empty message (with the reply, if any), then its recording as the message's file. */
@@ -507,7 +532,7 @@ export function Composer({
               rows={1}
               maxLength={L.body}
               value={text}
-              placeholder={placeholder ?? tr("اكتب رسالة…", "Write a message…")}
+              placeholder={placeholder ?? tr("اكتب رسالة…", "Message…")}
               onChange={(e) => {
                 setText(e.target.value);
                 rec.clearProblem();
@@ -557,10 +582,12 @@ export function Composer({
                 }
               }}
               className={cn(
-                "max-h-[min(24rem,45vh)] min-h-11 min-w-0 resize-none bg-transparent field-sizing-content px-2.5 py-2.5 text-[15px] leading-6 outline-none placeholder:text-muted",
+                "max-h-[min(24rem,45vh)] min-h-11 min-w-0 resize-none bg-transparent field-sizing-content px-2.5 py-2.5 max-sm:px-2 text-[15px] leading-6 outline-none placeholder:text-muted",
                 tall ? "order-first basis-full pb-0.5" : "flex-1",
               )}
             />
+            {/* Only while nothing is written: then the words have its room. */}
+            {other && !editing && !text && attached.length === 0 && <NudgeButton person={other} onPick={nudge} />}
             <span className={cn("flex", editing && "[&>:not(:first-child)]:hidden")}>
             <EmojiPicker onPick={insertText} />
             {gifsOn ? (

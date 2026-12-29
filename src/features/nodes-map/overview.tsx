@@ -11,6 +11,7 @@ import type { PresenceNow } from "@/shared/lib/presence";
 import { PRESENCE, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "./faces";
 import { withQuery, type Here } from "./place";
+import { projectHref } from "./work";
 
 export const PARTS = ["online", "work", "did", "updates"] as const;
 export type Part = (typeof PARTS)[number];
@@ -68,23 +69,29 @@ const farRows = (p: OverviewProject, f: Fmt): NonNullable<MapNode["more"]> => [
 
 const personNode = (u: User, href: string, note: string, f: Fmt, more: Partial<MapNode> = {}): MapNode => ({ key: `u${u.id}`, label: nameOf(u, f.lang), href, note, face: personFace(u, f.lang), photo: true, person: u.id, weight: 0.5, ...more });
 
-/** What someone works on today, in a few words. */
-const worksOn = (presence: PresenceNow | null, u: User, f: Fmt) => {
+/** What someone works on today, in a few words. `count`: only how many. */
+const worksOn = (presence: PresenceNow | null, u: User, f: Fmt, count: boolean) => {
   const all = of(presence, u.id)?.projects ?? [];
   if (!all.length) return saysToday(u) ? f.tr("لم يحدد مشاريعه", "No project chosen") : "";
-  return all.length === 1 ? nameOf(all[0], f.lang) : f.tr(arN(all.length, W.project), enN(all.length, W.project));
+  return all.length === 1 && !count ? nameOf(all[0], f.lang) : f.tr(arN(all.length, W.project), enN(all.length, W.project));
 };
 
 /** The last things done today, for the details of the circles that hold them all. */
 export const lastToday = (k: Pick<Known, "data" | "f">) => linesOf(within(k.data.happenings, "today"), k, true);
 
-/** Who is here, and one circle for the others. */
-export function onlineNodes({ data, presence, f }: Known): MapNode[] {
+/** The projects someone works on today, as small circles beside them (Yasser, 29 December 2026). One opens the project. */
+const projectsOf = (presence: PresenceNow | null, u: User, f: Fmt): MapNode[] => (of(presence, u.id)?.projects ?? []).map((p) => ({ key: `p${p.id}`, label: nameOf(p, f.lang), href: projectHref(p.id), weight: 0.2, face: <FolderKanban /> }));
+
+/**
+ * Who is here, each with their projects of today, and one circle for the others. `named`: the small circles have their
+ * names beside them (not on a phone), so under the person it says only how many.
+ */
+export function onlineNodes({ data, presence, f }: Known, named = true): MapNode[] {
   const all = presentFirst(data.users, presence);
   const away = (u: User) => (of(presence, u.id)?.status ?? "offline") === "offline";
   const gone = all.filter(away).length;
   return [
-    ...all.filter((u) => !away(u)).map((u) => personNode(u, overviewHref({ see: "online", person: u.id }), worksOn(presence, u, f), f, { hint: f.tr(PRESENCE[of(presence, u.id)!.status].ar, PRESENCE[of(presence, u.id)!.status].en), more: dayRows({ data, presence, f }, u) })),
+    ...all.filter((u) => !away(u)).map((u) => personNode(u, overviewHref({ see: "online", person: u.id }), worksOn(presence, u, f, named), f, { kids: projectsOf(presence, u, f), hint: f.tr(PRESENCE[of(presence, u.id)!.status].ar, PRESENCE[of(presence, u.id)!.status].en), more: dayRows({ data, presence, f }, u) })),
     ...(gone ? [{ key: "offline", label: f.tr("غير المتصلين", "Offline"), href: overviewHref({ see: "offline" }), note: people(gone, f), weight: 0.4, look: "done" as const, face: gone, keep: true }] : []),
   ];
 }

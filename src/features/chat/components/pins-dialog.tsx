@@ -8,6 +8,7 @@ import { stableUrl } from "@/shared/lib/stable-url";
 import { useLoad } from "@/shared/lib/use-load";
 import { Avatar, CopyPictureButton, Dialog, Empty, ErrorBox, errorText, IconButton, LinkedText, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
 import { chatApi } from "../api";
+import { withoutMark } from "../nudge";
 import type { ChatKey, Message } from "../types";
 import { RichEmojiText } from "./custom-emoji";
 
@@ -101,7 +102,7 @@ export function PinsDialog({
                     {m.body && (
                       <p dir="auto" className="line-clamp-5 text-sm leading-relaxed break-words whitespace-pre-wrap">
                         {/* Above the card's own button, which shows the message in the chat. */}
-                        <LinkedText text={m.body} linkClassName="relative z-10" rest={(t) => <RichEmojiText text={t} />} />
+                        <LinkedText text={withoutMark(m.body)} linkClassName="relative z-10" rest={(t) => <RichEmojiText text={t} />} />
                       </p>
                     )}
                     {pictures.length > 0 && (

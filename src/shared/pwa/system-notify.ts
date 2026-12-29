@@ -62,19 +62,23 @@ export interface SystemNotice {
   url: string;
   /** No sound from the system (the app played its own chime, or the person turned sound off). */
   silent: boolean;
+  /** A phone shakes for it, longer than for a message (a nudge in the chat). */
+  buzz?: boolean;
   lang: "ar" | "en";
 }
 
 /** Shows a system notification. False when it isn't allowed or the browser can't. */
 export async function showSystemNotification(n: SystemNotice): Promise<boolean> {
   if (notificationPermission() !== "granted") return false;
-  const options: NotificationOptions & { renotify?: boolean } = {
+  const options: NotificationOptions & { renotify?: boolean; vibrate?: number[] } = {
     body: n.body,
     icon: n.icon ?? iconFile("icons/icon-192.png"),
     badge: iconFile("icons/badge-96.png"),
     tag: n.tag,
     renotify: true,
     silent: n.silent,
+    // A silent one may not have it (the browser refuses the two together).
+    ...(n.buzz && !n.silent && { vibrate: [200, 80, 200, 80, 400] }),
     lang: n.lang,
     dir: n.lang === "ar" ? "rtl" : "ltr",
     data: { url: n.url },

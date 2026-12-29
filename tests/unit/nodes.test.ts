@@ -137,6 +137,20 @@ describe("what an opened node holds", () => {
       }
   });
 
+  it("with their own small circles (who is online, with their projects): apart, and the ones without any nearer", () => {
+    for (const [name, way, field, w] of rooms.slice(0, 2))
+      for (const kids of [[4, 0, 1, 1, 2, 0, 1, 0], [1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 0, 1, 0, 0, 0, 0], [3, 0], [1, 2, 0]]) {
+        const s = shapeFor(kids.length, w, false);
+        const made = fan(weights(kids.length), field, s, way, { kids, loose: true });
+        const boxes = made.places.map((p) => box(p, s));
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(Math.min(a.r - b.l, b.r - a.l, a.b - b.t, b.b - a.t), `${kids} on ${name}`).toBeLessThanOrEqual(0)));
+        // The first one without any stands between the hub and the others.
+        const far = (i: number) => Math.abs(made.places[i].x);
+        const without = kids.findIndex((n) => !n), withSome = kids.findIndex((n) => n);
+        expect(far(without)).toBeLessThan(far(withSome));
+      }
+  });
+
   it("stand on the side away from where it came from, the first on top", () => {
     const s = shapeFor(5, 1366, false);
     const right = fan(weights(5), rooms[0][2], s, "right").places;

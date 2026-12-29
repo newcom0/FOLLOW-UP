@@ -4,6 +4,7 @@ export { profileApi, type ProfileApi } from "./api";
 export { MemberProfile } from "./components/member-profile";
 export { MemberWindow } from "./components/member-window";
 export { ProfileDialog } from "./components/profile-dialog";
+export { WriteTo } from "./components/write-to";
 export { MemberPage } from "./pages/member-page";
 export { canRemovePicture, PICTURE } from "./rules";
 export type * from "./types";

@@ -30,6 +30,7 @@ import { Stat } from "@/shared/ui/stat";
 import { installFiles } from "@/shared/phone/install-files";
 import { fieldPickers, Pickers } from "@/shared/phone/pickers";
 import { publicFile } from "@/shared/phone/public";
+import { Shaken } from "@/shared/phone/shake";
 import { touches } from "@/shared/phone/touches";
 import { WithBehind } from "@/shared/scenes/behind";
 import { hearLinks } from "./links";
@@ -77,9 +78,11 @@ function Page() {
       </WithBehind>
     );
   return (
-    <Site>
-      <PageHere />
-    </Site>
+    <Shaken>
+      <Site>
+        <PageHere />
+      </Site>
+    </Shaken>
   );
 }
 /** The phone's clock and battery, readable on the theme's paper. */

@@ -7,6 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Dialog, PersonName, SpecialBadge } from "@/shared/ui";
+import { nudgeOf, nudgeWord, withoutMark } from "../nudge";
 import { onlyEmojiWith } from "../rules";
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
@@ -17,6 +18,7 @@ import { EmojiPanel } from "./emoji-picker";
 import { filesOf, MessageFiles, MessagePictures } from "./message-files";
 import { type MessageActions, MessageMenu, type Pressed } from "./message-menu";
 import { MessageText } from "./message-text";
+import { NudgeRing } from "./nudge-ring";
 import { PersonCardButton } from "./person-card";
 import { ReactionChip } from "./reaction-chip";
 import { type Seen, SeenDialog, Ticks } from "./seen-mark";
@@ -99,7 +101,8 @@ export function MessageItem({
   const pull = usePull(act.reply && !choosing && !m.deleted ? () => act.reply!(m) : undefined);
   // In a server's channel: its own emoji (":lgtm:") are drawn too.
   const shelf = useServerEmoji();
-  const big = !!m.body && onlyEmojiWith(m.body, shelf?.byName ?? NO_NAMES);
+  const nudge = nudgeOf(m);
+  const big = !!m.body && !nudge && onlyEmojiWith(withoutMark(m.body), shelf?.byName ?? NO_NAMES);
   const { voices, pictures, texts, others } = filesOf(m);
   const author = people.get(m.author_id);
   const nameOf = (id: number) => {
@@ -108,7 +111,7 @@ export function MessageItem({
   };
   const name = nameOf(m.author_id);
   const reacted = !!m.reactions?.length;
-  const words = m.deleted || (!!m.body && !big);
+  const words = m.deleted || (!!m.body && !big && !nudge);
   // Only a few emoji, large and with no bubble; only pictures, with the time written on them.
   const bare = big && !m.files.length && !m.reply_to && !m.forwarded && !post;
   const onlyPictures = pictures.length > 0 && pictures.length === m.files.length && !m.body && !reacted && !post;
@@ -282,6 +285,15 @@ export function MessageItem({
                 {tr("حُذفت هذه الرسالة", "This message was deleted")}
               </p>
               {inline && meta}
+            </div>
+          ) : nudge ? (
+            // "Look, I am talking to you": the emoji shakes in its ring, and its word is under it (nudge.ts).
+            <div className="cm-nudge">
+              <NudgeRing emoji={nudge} />
+              <p>
+                <span className="sr-only">{mine ? tr("تنبيه منك: ", "Your nudge: ") : tr("تنبيه لك: ", "A nudge for you: ")}</span>
+                {nudgeWord(nudge, tr)}
+              </p>
             </div>
           ) : big ? (
             // One to three emoji and nothing else: large. No letters to take a direction from, so it follows the page.

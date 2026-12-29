@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { saysToday } from "@/features/presence";
+import { WriteTo } from "@/features/profile";
 import type { User } from "@/shared/api/types";
 import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
@@ -33,6 +34,7 @@ export function PersonDay({ person, data }: { person: User; data: OverviewData }
       <WindowLead>
         <PresenceLine id={person.id} />
         <span className="text-[13px] text-muted">{jobIn(person, roleName(person), f)}</span>
+        <WriteTo person={person} className="basis-full pt-1" />
       </WindowLead>
       <WindowTabs id="ov-person" label={tr("الفترة", "Period")} tabs={PERIODS.map((p) => ({ key: p, label: periodName(p, f), count: within(own, p).length }))} value={period} onChange={setPeriod} />
       <div {...tabPanel("ov-person", period)} className="win-stack">

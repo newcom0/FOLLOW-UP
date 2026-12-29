@@ -34,8 +34,8 @@ export type { MapLevel, MapNode };
 
 /** How many nodes stand round one hub at a time, by the free height, with the ones always there; the rest are behind "more". */
 const FULL: [least: number, count: number][] = [[600, 10], [470, 8], [0, 7]];
-/** Fewer when they show small circles round them; and how many of those one shows, the rest behind "+3". */
-const FULL_KIN = 6, SMALL = 4;
+/** Fewer when they show small circles round them (one more where many show none); and how many of those one shows, the rest behind "+3". */
+const FULL_KIN = 6, FULL_LOOSE = 7, SMALL = 4;
 const NODES = { one: "دائرة واحدة", two: "دائرتان", few: "دوائر", many: "دائرة" };
 /** So much lower than its middle the words of that line end: under them the map begins to be seen. */
 const FEET = 14;
@@ -120,7 +120,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
         const next = levels[i + 1]?.node, here = levels.slice(0, i + 1).map((l) => l.node.key).join("/");
         const kin = i > 0 && level.nodes.some((n) => n.kids?.length);
         // At home all of them are in sight, and an open one that is not in the person's menu (their alerts, a link) too.
-        const seen = i === 0 ? { nodes: !next || level.nodes.some((n) => n.key === next.key) ? level.nodes : [...level.nodes, next], from: 1, to: level.nodes.length, all: level.nodes.length, page: 0, pages: 1 } : inSight(level, next?.key, pages[here] ?? 0, kin ? FULL_KIN : most, next);
+        const seen = i === 0 ? { nodes: !next || level.nodes.some((n) => n.key === next.key) ? level.nodes : [...level.nodes, next], from: 1, to: level.nodes.length, all: level.nodes.length, page: 0, pages: 1 } : inSight(level, next?.key, pages[here] ?? 0, !kin ? most : level.loose ? FULL_LOOSE : FULL_KIN, next);
         const turn = (key: string, name: string, by: number, face: string): MapNode => ({ key, label: name, note: tr(`تراها ${seen.from}–${seen.to} من ${seen.all}`, `Showing ${seen.from}–${seen.to} of ${seen.all}`), weight: 0.3, look: "add", face, press: () => setPages((p) => ({ ...p, [here]: seen.page + by })) });
         const more: MapNode[] = next ? [] : [...(seen.page > 0 ? [turn("~before", tr("السابق", "Previous"), -1, "‹")] : []), ...(seen.page < seen.pages - 1 ? [turn("~more", tr("المزيد", "More"), 1, "…")] : [])];
         // Behind the open node only what is there: nothing to make.

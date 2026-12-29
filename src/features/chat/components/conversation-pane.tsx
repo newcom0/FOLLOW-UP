@@ -79,7 +79,7 @@ export function ConversationPane({ chat, server, people, me }: { chat: Conversat
         )}
       </div>
 
-      <PersonCardProvider onShowFrom={(id) => setInfo({ tab: "media", from: id })}>
+      <PersonCardProvider direct={chat.kind === "direct"} onShowFrom={(id) => setInfo({ tab: "media", from: id })}>
         <ServerEmojiProvider server={server}>
           <Thread
             chatKey={chat.key}

@@ -125,6 +125,14 @@ export function chatMatches(c: Conversation, q: string, people: Map<number, User
   return matches(q, c.title, c.title_en, ...(c.kind === "group" ? names(c.member_ids) : []));
 }
 
+/** Whoever of this name can be written to and has no private chat with me yet. Nobody while nothing is typed. */
+export function peopleToWrite(q: string, list: Conversation[], people: Map<number, User>, me: number): User[] {
+  const self = people.get(me);
+  if (!q.trim() || !self) return [];
+  const have = new Set(list.filter((c) => c.kind === "direct").flatMap((c) => c.member_ids));
+  return [...people.values()].filter((u) => u.active && !u.deleted_at && u.id !== me && !have.has(u.id) && canStartDirect(self, u) && matches(q, u.name, u.name_en));
+}
+
 /** Whether a chat is muted now (a mute with an end in the past is over). */
 export function isMuted(c: { muted?: { until?: string } }, now = new Date()) {
   if (!c.muted) return false;

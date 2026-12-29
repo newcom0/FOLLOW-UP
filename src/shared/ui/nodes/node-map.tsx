@@ -2,13 +2,15 @@
 
 import { Check, Plus, Star } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { arCountWords } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
+import { useMedia } from "@/shared/lib/use-media";
 import { cn } from "@/shared/lib/utils";
 import { PresenceMark } from "../presence-mark";
 import { Details } from "./details";
-import { MapEngine, SHEET_W, TONES, type Role, type Twig } from "./engine";
+import { MapEngine, TONES, type Role, type Twig } from "./engine";
+import { MAP_WIDE } from "./layout";
 
 /** One node: a page, a project, a track, a task, a person… */
 export interface MapNode {
@@ -68,6 +70,8 @@ export interface MapNode {
 export interface MapLevel {
   node: MapNode;
   nodes: MapNode[];
+  /** Most of them show a few small circles or none, so more of them fit: who is online, each with their projects. */
+  loose?: boolean;
   state: "loading" | "ready" | "error";
   /** What to say when it holds nothing. */
   empty?: string;
@@ -79,24 +83,13 @@ export interface MapLevel {
 /** How many nodes stand round one hub at a time, with the ones always there; the rest are behind "more". */
 const FULL = { wide: 13, small: 7 };
 /** Fewer when they show small circles beside them; and how many of those one shows, the rest behind "+3". */
-const FULL_KIN = 6;
+const FULL_KIN = 6, FULL_LOOSE = 8;
 const KIN = { most: 7, least: 4, rows: 20, small: 4 };
 const NODES = { one: "دائرة واحدة", two: "دائرتان", few: "دوائر", many: "دائرة" };
-const WIDE = `(min-width: ${SHEET_W}px)`;
 /** A window stands beside its node: on a computer, and on a phone that lies on its side (engine.ts, sheet()). */
-const BESIDE = `${WIDE}, (max-height: 543px)`;
+const BESIDE = `${MAP_WIDE}, (max-height: 543px)`;
 /** Room for a second main circle beside the ring of the home. */
 const TWO = "(min-width: 1180px) and (min-height: 480px)";
-const useMedia = (query: string) =>
-  useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(query);
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(query).matches,
-    () => true,
-  );
 
 /** The nodes of a level that are in sight: a page of them, "more" for the next page, and the ones always there. */
 function inSight(level: MapLevel, openKey: string | undefined, page: number, most: number, open: MapNode | undefined): { nodes: MapNode[]; from: number; to: number; all: number; page: number; pages: number } {
@@ -169,7 +162,7 @@ export function NodeMap({
   const [stop, setStop] = useState<string | null>(null);
   const free = stop !== null;
   const [pages, setPages] = useState<Record<string, number>>({});
-  const wide = useMedia(WIDE);
+  const wide = useMedia(MAP_WIDE);
   const beside = useMedia(BESIDE);
   const two = useMedia(TWO);
 
@@ -179,7 +172,7 @@ export function NodeMap({
       const next = levels[i + 1]?.node;
       const here = levels.slice(0, i + 1).map((l) => l.node.key).join("/");
       const kin = i > 0 && level.nodes.some((n) => n.kids?.length);
-      const full = kin ? FULL_KIN : wide ? FULL.wide : FULL.small;
+      const full = kin ? (!level.loose ? FULL_KIN : wide ? FULL_LOOSE : FULL.small) : wide ? FULL.wide : FULL.small;
       // At home all of them are in sight, and an open one that is not in the person's menu (their alerts, a link) too.
       const seen = i === 0 ? { nodes: !next || level.nodes.some((n) => n.key === next.key) ? level.nodes : [...level.nodes, next], from: 1, to: level.nodes.length, all: level.nodes.length, page: 0, pages: 1 } : inSight(level, next?.key, pages[here] ?? 0, full, next);
       const turn = (key: string, name: string, by: number, face: string): MapNode => ({ key, label: name, note: tr(`تراها ${seen.from}–${seen.to} من ${seen.all}`, `Showing ${seen.from}–${seen.to} of ${seen.all}`), weight: 0.3, look: "add", face: <span aria-hidden="true">{face}</span>, press: () => setPages((p) => ({ ...p, [here]: seen.page + by })) });
@@ -251,12 +244,13 @@ export function NodeMap({
   }, [onEngine]);
   const loading = levels[last]?.state === "loading";
   const plain = steps[last]?.nodes.every((n) => n.face === undefined) ?? false;
+  const loose = !!steps[last]?.level.loose;
   // With the next picture and not at once: when several answers of the server come together, the places are found once,
   // and it is not one long step with React's own work.
   useLayoutEffect(() => {
-    const id = requestAnimationFrame(() => engine.current?.show({ twigs, panel, low, form, loading, mirror: lang === "ar", plain }));
+    const id = requestAnimationFrame(() => engine.current?.show({ twigs, panel, low, form, loading, mirror: lang === "ar", plain, loose }));
     return () => cancelAnimationFrame(id);
-  }, [twigs, panel, low, form, loading, lang, plain]);
+  }, [twigs, panel, low, form, loading, lang, plain, loose]);
 
   // The arrow keys go to the nearest node on that side.
   useEffect(() => {

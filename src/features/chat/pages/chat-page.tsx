@@ -32,6 +32,7 @@ import { CreateServerDialog } from "../components/servers/create-server-dialog";
 import { ExploreDialog } from "../components/servers/explore-dialog";
 import { InviteDialog } from "../components/servers/invite-dialog";
 import { MembersPanel } from "../components/servers/members-panel";
+import { PeopleFound } from "../components/people-found";
 import { PersonCardProvider } from "../components/person-card";
 import { rememberChannel, ServerRail } from "../components/servers/server-rail";
 import { ServerSettings } from "../components/servers/server-settings";
@@ -266,7 +267,7 @@ export function ChatPage() {
       </header>
       {info && <ChatInfo key={`info-${open.key}`} start={info} onClose={() => setInfo(null)} chat={open} title={title ?? ""} kindLabel={tr(...KIND[open.kind])} people={people} me={me} />}
       {/* A name or picture in the messages or the member list opens the person's card (Discord). */}
-      <PersonCardProvider onShowFrom={(id) => setInfo({ tab: "media", from: id })}>
+      <PersonCardProvider direct={open.kind === "direct"} onShowFrom={(id) => setInfo({ tab: "media", from: id })}>
         <div className="flex min-h-0 flex-1">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <ServerEmojiProvider server={server}>
@@ -339,6 +340,7 @@ export function ChatPage() {
         </button>
       </div>
     )}
+    {list && (only === "all" || only === "direct") && <PeopleFound key={search} q={search} list={list} people={people} me={me.id} onOpened={() => setSearch("")} />}
     <p role="status" className="sr-only">
       {searching && shownList ? tr(`النتائج: ${num(shownList.length)}`, `${shownList.length} results`) : ""}
     </p>

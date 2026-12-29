@@ -35,7 +35,7 @@ test("a name opens the person over the page; a private message starts from there
   await expect(page).toHaveURL(/\/teams\/1$/);
 
   await page.getByRole("link", { name: "مصطفى جواد" }).first().click();
-  await win.getByRole("button", { name: "رسالة خاصة" }).click();
+  await win.getByRole("button", { name: "محادثة", exact: true }).click();
   await expect(page).toHaveURL(/\/chat\/d-/);
   await expect(win).toBeHidden();
 });
@@ -48,7 +48,7 @@ test("it has an address of its own, and one that is wrong says so", async ({ pag
   // The CEO is not written to directly.
   await page.goto("/people/1");
   await expect(page.getByRole("heading", { name: "مريم العبيدي" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "رسالة خاصة" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "محادثة", exact: true })).toHaveCount(0);
   await page.goto("/people/999");
   await expect(page.getByText("لم نجد هذا الشخص.")).toBeVisible();
 });
