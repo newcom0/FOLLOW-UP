@@ -44,6 +44,8 @@ export function Picture(props: Props) {
   if ((box.width === undefined || box.height === undefined) && box.aspectRatio === undefined) {
     const known = props.width && props.height ? Number(props.width) / Number(props.height) : ratio;
     if (known) box.aspectRatio = known;
+    // At its greatest height a browser keeps the width it was given and cuts the picture; the phone would make it narrower.
+    if (known && box.width !== undefined && box.maxHeight !== undefined) box.minWidth = box.width;
     if (box.width === undefined && box.height === undefined) box.width = "100%";
   }
   // A drawing in the address itself: the phone's pictures are dots only, so it is drawn.
