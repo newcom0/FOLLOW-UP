@@ -4,7 +4,7 @@
 // a colour, a paint or a box is made once and used again, and a paint is told only what has changed.
 import { BlendMode, ClipOp, FillType, FilterMode, MipmapMode, PaintStyle, Skia, StrokeCap, StrokeJoin, TileMode, type SkCanvas, type SkImage, type SkImageFilter, type SkPaint, type SkPath, type SkPathEffect, type SkShader } from "@shopify/react-native-skia";
 import { BLACK, inkOf, whole, type Ink } from "./color";
-import { BOX, CIRCLE, LINE, MANY, NONE, OVAL, Pen, type PhonePath } from "./path";
+import { BOX, CIRCLE, LINE, NONE, OVAL, Pen, type PhonePath } from "./path";
 import { fontOf, lineUnder, PLAIN, widthOf, wordsOf, type Font } from "./text";
 
 /** What has a picture in it that can be drawn: a canvas, an image, a bitmap. */

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Platform } from "react-native";
 import { MAX_VOICE_SECONDS } from "@/features/attachments";
 import { hush } from "@/shared/music";
+import { useOnTop } from "@/shared/phone/address";
 import { ask, said } from "@/shared/phone/ask";
 import { fileFromUri } from "@/shared/phone/files";
 import { takeSound, type Turn } from "@/shared/phone/sound-mode";
@@ -229,6 +230,14 @@ export function useVoiceRecorder() {
     document.addEventListener("visibilitychange", away);
     return () => document.removeEventListener("visibilitychange", away);
   }, [stop]);
+
+  // The same when another page opened over the chat, which stays there under it. One that was only being asked for doesn't begin.
+  const top = useOnTop();
+  useEffect(() => {
+    if (top) return;
+    if (asking.current && asking.current === attempt.current) cancel();
+    else stop();
+  }, [top, stop, cancel]);
 
   // Leaving the chat while recording lets the microphone go.
   useEffect(

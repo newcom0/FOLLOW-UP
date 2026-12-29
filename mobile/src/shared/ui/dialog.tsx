@@ -2,9 +2,11 @@
 // order (title, lead, tabs, what is in it, its buttons at the foot with the main one first). It closes when it is pulled
 // down, by its ✕, by a press beside it, and by the phone's Back. What was written in it is not thrown away without asking.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { propsOf } from "@/html/events";
+import { useOnTop } from "@/shared/phone/address";
 import { useFmt } from "@/shared/lib/i18n";
+import { Text } from "@/shared/theme/text";
 import { themeOf, type Theme } from "@/shared/theme/theme";
 import { useLook } from "@/shared/lib/look";
 import { DialogAnchorContext } from "./dialog-anchor";
@@ -44,7 +46,9 @@ export function Dialog({
   const s = stylesOf(theme);
   const slots = useWindowSlots("dlg");
   const [asks, setAsks] = useState(false);
-  if (asks && !open) setAsks(false);
+  // Under another page it is taken down, with what was typed in it: when it comes back there is nothing to ask about.
+  const seen = useOnTop();
+  if (asks && !(open && seen)) setAsks(false);
 
   /* ── What was written ── */
   // The lines somebody typed in, with their text then. (What the code put in one is not lost.)
@@ -55,7 +59,8 @@ export function Dialog({
     setWas(open);
     if (open) setHolds(false);
   }
-  useEffect(() => lines.current.clear(), [open]);
+  if (holds && !seen) setHolds(false);
+  useEffect(() => lines.current.clear(), [open, seen]);
   /** Is there text in one of them now? One that was emptied after it was sent has none. */
   const look = () => {
     const some = [...lines.current].some(([el, then]) => {
@@ -92,6 +97,7 @@ export function Dialog({
       guard={!kept && !asks && (unsaved || holds)}
       handle={sheet}
       widest={wide}
+      className={className}
       label={typeof title === "string" ? title : undefined}
       pad={hasTabs ? { ...PAD.dlg, top: 16 } : PAD.dlg}
       hasFoot={asks || !!footer || hasFoot}

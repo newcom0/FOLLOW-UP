@@ -613,6 +613,12 @@ export function play(stage: Stage, plan: Plan) {
   const next: Ball[] = [];
   const byPath: Record<string, Ball> = {}, old: Record<string, Ball> = {};
   for (const b of was) old[b.cast.path] = b;
+  // New data can come while a circle is in the hand, or lies on the one that takes it while its question is open: it stays there.
+  const { hand, dropped } = stage, on = dropped ? plan.casts.find((c) => c.path === dropped.on && c.takes) : undefined;
+  if (hand.mode === "pull" && !plan.casts.some((c) => c.path === hand.path && c.role === "leaf")) {
+    hand.mode = "none";
+    hand.onto = "";
+  }
   for (const cast of plan.casts) {
     const parent = cast.parent === null ? null : (byPath[cast.parent] ?? null);
     const b = old[cast.path];
@@ -620,11 +626,16 @@ export function play(stage: Stage, plan: Plan) {
       const m = b.m;
       // Its size goes from what it is to what it will be.
       if (m.r !== cast.r) m.g = (m.g * m.r) / cast.r;
-      m.hx = cast.x;
-      m.hy = cast.y;
+      const lies = on && dropped && dropped.path === cast.path && !b.ends ? on : null;
+      m.hx = (lies ?? cast).x;
+      m.hy = (lies ?? cast).y;
       m.r = cast.r;
-      m.held = false;
-      if (b.ends > 0 || b.cast.role !== cast.role || (m.goal !== 1 && stage.hand.path !== cast.path)) m.goal = 1;
+      m.held = hand.mode === "pull" && hand.path === cast.path;
+      if (lies && dropped) {
+        // Its own place, for when the answer is no.
+        dropped.x = cast.x;
+        dropped.y = cast.y;
+      } else if (b.ends > 0 || b.cast.role !== cast.role || (m.goal !== 1 && hand.path !== cast.path && hand.onto !== cast.path)) m.goal = 1;
       if (b.ends > 0) m.wait = 0;
       if (b.cast.role !== cast.role) b.bend = -1;
       if (b.cast.x !== cast.x || b.cast.y !== cast.y) b.bend = -1;
@@ -655,7 +666,7 @@ export function play(stage: Stage, plan: Plan) {
       next.push(b);
     }
   stage.balls = next;
-  if (stage.dropped && !byPath[stage.dropped.path]) stage.dropped = null;
+  if (dropped && (!on || !byPath[dropped.path])) stage.dropped = null;
   stage.plan = plan;
   if (!before || before.key !== plan.key) {
     stage.user = { x: 0, y: 0, z: 1 };

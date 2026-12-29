@@ -3,15 +3,16 @@
 // It stands over whatever is open (./layers.tsx, by the <Pickers/> at the root of the app).
 import type { LucideIcon } from "lucide-react-native";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { currentLocale } from "@/shared/lib/boot";
+import { Text } from "@/shared/theme/text";
 import { fade, useStyles, useTheme, type Theme } from "@/shared/theme/theme";
 import { Sheet } from "@/shared/ui/sheet";
 import { showToast } from "@/shared/ui/toast";
 import { WindowHead, WORDS } from "@/shared/ui/window-bits";
 import { PAD } from "@/shared/ui/window-places";
 import { pick } from "./haptics";
-import { drawOver } from "./layers";
+import { drawOver, useLeft } from "./layers";
 
 export interface Choice {
   key: string;
@@ -42,11 +43,12 @@ export function ask(question: Question): Promise<string | null | undefined> {
 }
 function Asked({ title, note, choices, onPick, onGone }: Question & { onPick: (key: string) => void; onGone: () => void }) {
   const s = useStyles(make), { c } = useTheme();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(true), left = useLeft();
   const sheet = useRef<{ leave: () => void }>(null);
   return (
     <Sheet
-      open={open}
+      own
+      open={open && !left}
       onClose={() => setOpen(false)}
       onGone={onGone}
       handle={sheet}
@@ -105,8 +107,8 @@ export function working(title: string, note: string | undefined, stop?: () => vo
     close();
     stop?.();
   };
-  // Quick things are done before anybody could read it.
-  const later = setTimeout(() => !over && drawOver((done) => <Working title={title} note={note} store={store} onLeave={leave} onGone={done} />, leave), 350);
+  // Quick things are done before anybody could read it. (With its page out of sight, the work goes on without a window.)
+  const later = setTimeout(() => !over && drawOver((done) => <Working title={title} note={note} store={store} onLeave={leave} onGone={done} />, (gone) => gone && leave()), 350);
   return {
     at: (part: number) => {
       far = part;
@@ -123,7 +125,7 @@ function Working({ title, note, store, onLeave, onGone }: { title: string; note?
   const far = useSyncExternalStore(store.subscribe, store.far), over = useSyncExternalStore(store.subscribe, store.over);
   const sheet = useRef<{ leave: () => void }>(null);
   return (
-    <Sheet open={!over} onClose={onLeave} onGone={onGone} handle={sheet} widest={480} label={title} hasFoot={false} pad={PAD.dlg} head={<WindowHead title={title} side={PAD.dlg.side} onClose={() => sheet.current?.leave()} />}>
+    <Sheet own open={!over} onClose={onLeave} onGone={onGone} handle={sheet} widest={480} label={title} hasFoot={false} pad={PAD.dlg} head={<WindowHead title={title} side={PAD.dlg.side} onClose={() => sheet.current?.leave()} />}>
       {!!note && (
         <Text numberOfLines={2} style={s.note}>
           {note}

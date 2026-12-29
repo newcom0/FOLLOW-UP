@@ -2,9 +2,10 @@
 // the finger has left, until the next touch. It stands where it covers the least of the others (layout.ts, cardSpot()),
 // and a line goes from it to its circle.
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
+import { Text } from "@/shared/theme/text";
 import { mix, themeOf, type Theme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import { cardSpot, type Rect } from "./layout";

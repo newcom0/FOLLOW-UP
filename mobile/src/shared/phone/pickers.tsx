@@ -3,9 +3,10 @@
 // it was closed without choosing, and "" when the choice was taken away. They stand over what is open at that moment.
 import { Check, ChevronLeft, ChevronRight, Search, type LucideIcon } from "lucide-react-native";
 import { createElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useFmt } from "@/shared/lib/i18n";
 import { matches, today } from "@/shared/lib/utils";
+import { Text } from "@/shared/theme/text";
 import { FONT } from "@/shared/theme/tw";
 import { useStyles, useTheme, type Theme } from "@/shared/theme/theme";
 import { ColorPicker, HEX_COLOR } from "@/shared/ui/color-picker";
@@ -14,8 +15,8 @@ import { FootButton, WindowHead, Words, WORDS } from "@/shared/ui/window-bits";
 import { FootPlace, PAD } from "@/shared/ui/window-places";
 import { Calendar, isoMonth, monthOf, MonthWheels, two } from "./calendar";
 import { pick } from "./haptics";
-import { drawOver, GROUND, LayerHost } from "./layers";
-import { Wheel } from "./wheel";
+import { drawOver, GROUND, LayerHost, useLeft } from "./layers";
+import { LARGEST, Wheel } from "./wheel";
 
 /** Once, beside the app's screens. (Every window over them has a place for these of its own.) */
 export const Pickers = () => <LayerHost layer={GROUND} />;
@@ -33,7 +34,7 @@ function ask<T>(draw: (a: Asking<T>) => ReactElement, late = false): Promise<T |
   });
 }
 function Asked<T>({ draw: Draw, late, end, done }: { draw: (a: Asking<T>) => ReactElement; late: boolean; end: (v: T | null) => void; done: () => void }) {
-  const [open, setOpen] = useState(true);
+  const [waits, setWaits] = useState(true), left = useLeft(), open = waits && !left;
   const said = useRef<T | null>(null);
   // Heard while the window goes down; `late`, when it is gone (another window may come up then).
   useEffect(() => {
@@ -45,7 +46,7 @@ function Asked<T>({ draw: Draw, late, end, done }: { draw: (a: Asking<T>) => Rea
       answer={(v) => {
         if (!open) return;
         said.current = v;
-        setOpen(false);
+        setWaits(false);
       }}
       gone={() => {
         done();
@@ -63,6 +64,7 @@ function Window<T, R = never>({ asking, title, foot, ...p }: { asking: Asking<T>
     <Sheet<R>
       pad={PAD.dlg}
       {...p}
+      own
       open={asking.open}
       onClose={() => asking.answer(null)}
       onGone={asking.gone}
@@ -119,10 +121,17 @@ function ListWindow({ asking, title, options, value }: { asking: Asking<string>;
       pad={{ side: 10, top: search ? 6 : 0, bottom: 12 }}
       top={
         search && (
-          <View style={s.search}>
-            <Search size={17} color={c.muted} />
-            <TextInput value={q} onChangeText={setQ} placeholder={tr("ابحث", "Search")} accessibilityLabel={tr("ابحث", "Search")} placeholderTextColor={c.faint} autoCorrect={false} returnKeyType="search" style={s.searchWords} />
-          </View>
+          <>
+            <View style={s.search}>
+              <Search size={17} color={c.muted} />
+              <TextInput value={q} onChangeText={setQ} placeholder={tr("ابحث", "Search")} accessibilityLabel={tr("ابحث", "Search")} placeholderTextColor={c.faint} autoCorrect={false} returnKeyType="search" style={s.searchWords} />
+            </View>
+            {!rows.length && (
+              <Text accessibilityLiveRegion="polite" style={[s.note, s.nothing]}>
+                {tr("لا نتائج", "No results")}
+              </Text>
+            )}
+          </>
         )
       }
       list={{
@@ -133,7 +142,7 @@ function ListWindow({ asking, title, options, value }: { asking: Asking<string>;
         at: !q && at > 5 ? at - 4 : undefined,
         row: ({ item: r }) =>
           "name" in r ? (
-            <Text accessibilityRole="header" numberOfLines={1} style={[s.group, { height: highOf(r) }]}>
+            <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={LARGEST} style={[s.group, { height: highOf(r) }]}>
               {r.name}
             </Text>
           ) : (
@@ -148,11 +157,11 @@ function ListWindow({ asking, title, options, value }: { asking: Asking<string>;
               style={({ pressed }) => [s.option, { height: highOf(r) }, pressed && { backgroundColor: c.chip }]}
             >
               <View style={s.optionWords}>
-                <Text numberOfLines={2} style={[s.label, r.o.value === value && s.chosen, r.o.disabled && s.faint]}>
+                <Text numberOfLines={2} maxFontSizeMultiplier={LARGEST} style={[s.label, r.o.value === value && s.chosen, r.o.disabled && s.faint]}>
                   {r.o.label}
                 </Text>
                 {!!r.o.note && (
-                  <Text numberOfLines={1} style={s.note}>
+                  <Text numberOfLines={1} maxFontSizeMultiplier={LARGEST} style={s.note}>
                     {r.o.note}
                   </Text>
                 )}
@@ -383,6 +392,14 @@ function ColorWindow({ asking, title, value }: { asking: Asking<string>; title?:
 
 /* ── For the website's fields (html/pickers.ts): `givePickers(fieldPickers)` ── */
 const BY_TYPE: Record<string, (p: Limits) => Promise<string | null>> = { date: pickDate, month: pickMonth, time: pickTime, "datetime-local": pickDateTime };
+/** Each field of a page asks for its words whenever it is drawn, and making one of these takes the phone a moment. */
+const formats = new Map<string, Intl.DateTimeFormat>();
+function formatOf(locale: string, month: boolean) {
+  const key = `${locale} ${month}`;
+  let f = formats.get(key);
+  if (!f) formats.set(key, (f = new Intl.DateTimeFormat(locale, { day: month ? undefined : "numeric", month: "long", year: "numeric" })));
+  return f;
+}
 /** There null takes the day away, and undefined is "closed without a choice"; here null is that, and "" takes it away. */
 const orNothing = (v: string | null) => v ?? undefined;
 export const fieldPickers = {
@@ -395,7 +412,7 @@ export const fieldPickers = {
     if (type === "time") return timeWords(value, ar);
     const day = new Date(`${value.slice(0, 7)}-${type === "month" ? "01" : value.slice(8, 10)}T00:00:00`);
     if (Number.isNaN(day.getTime())) return value;
-    const words = new Intl.DateTimeFormat(locale, { day: type === "month" ? undefined : "numeric", month: "long", year: "numeric" }).format(day);
+    const words = formatOf(locale, type === "month").format(day);
     return type === "datetime-local" ? `${words}${ar ? "،" : ","} ${timeWords(value.slice(11, 16), ar)}` : words;
   },
   dateHint: (type: string, lang: string) => (lang === "ar" ? { time: "اختر الوقت", month: "اختر شهراً" }[type] ?? "اختر يوماً" : { time: "Choose a time", month: "Choose a month" }[type] ?? "Choose a day"),
@@ -475,6 +492,7 @@ const make = ({ c }: Theme) =>
     chosen: { fontWeight: "600", color: c.accentInk },
     faint: { color: c.faint },
     note: { ...WORDS, fontSize: 12, lineHeight: 18, color: c.muted },
+    nothing: { fontSize: 13.5, lineHeight: 21, textAlign: "center", paddingVertical: 18 },
     time: { flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "center", gap: 10, paddingBottom: 6 },
     colon: { ...WORDS, fontWeight: "600", fontSize: 20, lineHeight: 30, color: c.text },
     timeRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 52, marginTop: 8, marginHorizontal: -10, paddingHorizontal: 10, borderTopWidth: 1, borderColor: c.line },

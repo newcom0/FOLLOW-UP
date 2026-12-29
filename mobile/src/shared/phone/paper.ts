@@ -57,20 +57,31 @@ function readyForPicture(el: Drawn): () => void {
 
 /** An A4 page standing, with a margin of 12 mm: what is on it is this much higher than wide. */
 const PAGE = { width: 1240, height: 1754, margin: 71 };
-/** The last row of dots up to `to` where nothing is drawn (every dot of it the same), or `to`. */
-function calmRow(image: SkImage, to: number, from: number) {
-  const width = image.width(), rows = to - from;
-  const info = { width, height: rows, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Unpremul };
-  const dots = image.readPixels(0, from, info) as Uint8Array | null;
-  if (!dots) return to;
-  const all = new Uint32Array(dots.buffer, dots.byteOffset, width * rows);
-  for (let y = rows - 1; y >= 0; y--) {
-    const at = y * width;
+/** Whether nothing is drawn in a row of dots (every dot of it the same), for the rows `from` to `to`; null: not readable. */
+function calmRows(image: SkImage, from: number, to: number): ((row: number) => boolean) | null {
+  const width = image.width();
+  const dots = image.readPixels(0, from, { width, height: to - from, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Unpremul }) as Uint8Array | null;
+  if (!dots) return null;
+  const all = new Uint32Array(dots.buffer, dots.byteOffset, width * (to - from));
+  return (row) => {
+    const at = (row - from) * width;
     let x = 1;
     while (x < width && all[at + x] === all[at]) x++;
-    if (x === width) return from + y;
-  }
+    return x === width;
+  };
+}
+/** Where a page may end: the last empty row before `to`, or `to`. */
+function endBefore(image: SkImage, to: number, from: number) {
+  const calm = calmRows(image, from, to);
+  for (let y = to - 1; calm && y >= from; y--) if (calm(y)) return y;
   return to;
+}
+/** Where the first page starts: a little above the first row with something in it (buttons left off the paper leave a gap). */
+function startOf(image: SkImage, within: number) {
+  const calm = calmRows(image, 0, within);
+  let y = 0;
+  while (calm && y < within && calm(y)) y++;
+  return y < within ? Math.max(0, y - 8) : 0;
 }
 
 /** The pages of a picture, each a JPEG; `ground` is the paper's colour. */
@@ -79,9 +90,9 @@ export function pagesOfPicture(image: SkImage, ground: string): PdfPicture[] {
   const most = Math.floor((height - 2 * margin) / scale), pages: PdfPicture[] = [];
   const surface = Skia.Surface.MakeOffscreen(width, height) ?? Skia.Surface.Make(width, height)!;
   const paint = Skia.Paint(), canvas = surface.getCanvas();
-  for (let at = 0; at < image.height(); ) {
+  for (let at = startOf(image, Math.min(most, image.height())); at < image.height(); ) {
     let end = Math.min(image.height(), at + most);
-    if (end < image.height()) end = calmRow(image, end, end - Math.floor(most * 0.3));
+    if (end < image.height()) end = endBefore(image, end, end - Math.floor(most * 0.3));
     canvas.clear(Skia.Color(ground));
     const part = Skia.XYWHRect(0, at, image.width(), end - at);
     canvas.drawImageRect(image, part, Skia.XYWHRect((width - image.width() * scale) / 2, margin, part.width * scale, part.height * scale), paint);

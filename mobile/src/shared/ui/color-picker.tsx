@@ -19,6 +19,9 @@ const part = (at: number, all: number) => {
   return clamp(at / Math.max(1, all));
 };
 
+/** What a finger does on the square in two directions, a screen reader does by the name of a step: how much stronger, how much lighter. */
+const STEPS: Record<string, [strength: number, light: number]> = { increment: [0.1, 0], decrement: [-0.1, 0], lighter: [0, 0.1], darker: [0, -0.1] };
+
 export function ColorPicker({ value, onChange, disabled, label, wide }: { value: string; onChange: (hex: string) => void; disabled?: boolean; label: string; wide?: boolean }) {
   const { tr } = useFmt();
   const hsv = hexToHsv(HEX_COLOR.test(value) ? value : "#8a8f98");
@@ -64,7 +67,10 @@ export function ColorPicker({ value, onChange, disabled, label, wide }: { value:
       "worklet";
       scheduleOnRN(turn, part(e.x, bar));
     });
-  const step = (by: number) => onChange(hsvToHex(hue, clamp(s + by), v));
+  const step = (name: string) => {
+    const [by, up] = STEPS[name] ?? [0, 0];
+    onChange(hsvToHex(hue, clamp(s + by), clamp(v + up)));
+  };
 
   return (
     <View style={[styles.all, !wide && styles.small, disabled && styles.off]}>
@@ -75,8 +81,8 @@ export function ColorPicker({ value, onChange, disabled, label, wide }: { value:
           accessibilityRole="adjustable"
           accessibilityLabel={label}
           accessibilityValue={{ text: tr(`${value}، القوة ${Math.round(s * 100)}٪، الإضاءة ${Math.round(v * 100)}٪`, `${value}, strength ${Math.round(s * 100)}%, brightness ${Math.round(v * 100)}%`) }}
-          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-          onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 0.1 : -0.1)}
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }, { name: "lighter", label: tr("أفتح", "Lighter") }, { name: "darker", label: tr("أغمق", "Darker") }]}
+          onAccessibilityAction={(e) => step(e.nativeEvent.actionName)}
           onLayout={(e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
           style={[styles.square, wide && styles.high, { backgroundImage: `linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, ${hsvToHex(hue, 1, 1)})` }]}
         >

@@ -20,6 +20,8 @@ import { follow, restart, root, usePlace } from "@/shared/phone/address";
 import { AudioElement } from "@/shared/phone/audio-element";
 import "@/shared/phone/back";
 import { useCalm } from "@/shared/phone/calm";
+import { useKeyboard } from "@/shared/phone/keyboard";
+import { GROUND, topLayer } from "@/shared/phone/layers";
 import { CanvasHost } from "@/shared/phone/canvas/host";
 import { FullWindow } from "@/shared/phone/full-window";
 import { EmojiText } from "@/shared/ui/emoji-text";
@@ -29,8 +31,10 @@ import { installFiles } from "@/shared/phone/install-files";
 import { fieldPickers, Pickers } from "@/shared/phone/pickers";
 import { publicFile } from "@/shared/phone/public";
 import { touches } from "@/shared/phone/touches";
+import { WithBehind } from "@/shared/scenes/behind";
 import { hearLinks } from "./links";
-import { PageHere } from "./pages";
+import { isPage, PageHere } from "./pages";
+import { Safe } from "@/shared/shell/safe";
 
 void SplashScreen.preventAutoHideAsync();
 installFiles();
@@ -57,13 +61,18 @@ wearLook();
 if (!getSessionUser()) restart("/login");
 hearLinks();
 
+/** The page moved in its list: the ink and the scene behind it look again where its words are. */
+const scrolled = () => void window.dispatchEvent({ type: "scroll" } as Event);
 function Page() {
-  const { path } = usePlace();
-  if (path === "/login")
+  const { path } = usePlace(), keys = useKeyboard(() => topLayer() === GROUND);
+  // These two stand alone, without the bars of the signed-in site.
+  if (path === "/login" || !isPage(path))
     return (
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <LoginPage />
-      </ScrollView>
+      <WithBehind>
+        <ScrollView style={{ flex: 1, marginBottom: keys }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" onScroll={scrolled} scrollEventThrottle={16}>
+          {path === "/login" ? <LoginPage /> : <PageHere />}
+        </ScrollView>
+      </WithBehind>
     );
   return (
     <Site>
@@ -78,7 +87,12 @@ function Bar({ calm }: { calm: boolean }) {
 }
 export function Root() {
   const calm = useCalm();
-  useEffect(() => void SplashScreen.hideAsync(), []);
+  useEffect(() => {
+    void SplashScreen.hideAsync();
+    // From now on a mistake in a press or a timer is written down and the page goes on, as in a browser. (React Native
+    // closes the finished app for it.) What goes wrong while drawing is for <Safe>.
+    if (!__DEV__) ErrorUtils.setGlobalHandler((wrong) => console.warn(wrong));
+  }, []);
   return (
     <GestureHandlerRootView style={{ flex: 1 }} {...touches}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
@@ -88,7 +102,9 @@ export function Root() {
           <Body calm={calm}>
             <Providers>
               <Suspense>
-                <Page />
+                <Safe>
+                  <Page />
+                </Safe>
               </Suspense>
             </Providers>
           </Body>

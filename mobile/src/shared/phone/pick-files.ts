@@ -1,11 +1,13 @@
-// What <input type="file"> does on a phone: a small sheet asks where the file is (the camera, the photos, the files), by what
-// the input accepts, and the chosen ones come back as the website's own Files. Nobody chose: an empty list, and no message,
+// What <input type="file"> does on a phone: a small sheet asks where the file is (the camera, the photos, the files, a picture
+// that was copied: a phone has no Ctrl+V), by what the input accepts, and the chosen ones come back as the website's own Files. Nobody chose: an empty list, and no message,
 // as in the browser. Whether a file is allowed (its kind, its size) is said by the page that asked, in its own words.
 import * as Documents from "expo-document-picker";
 import * as Pictures from "expo-image-picker";
-import { Camera, FolderOpen, Images, Settings, Video } from "lucide-react-native";
+import { Camera, ClipboardPaste, FolderOpen, Images, Settings, Video } from "lucide-react-native";
 import { Linking } from "react-native";
+import { readClipboardPictures } from "@/shared/lib/paste-files";
 import { ask, done, said, type Choice } from "./ask";
+import { clipboard } from "./clipboard-pictures";
 import { endingOf, fileFromUri, typeOfName } from "./files";
 
 export interface PickOptions {
@@ -77,7 +79,9 @@ async function fromFiles(kinds: ReturnType<typeof kindsOf>, multiple: boolean): 
 /** Asks for files, and gives them; an empty list when nothing was chosen. */
 export async function pickFiles({ accept, multiple = false, capture }: PickOptions = {}): Promise<File[]> {
   const kinds = kindsOf(accept);
+  const copied = kinds.photos && !capture && (await clipboard.hasPicture().catch(() => false));
   const choices: Choice[] = [
+    ...(copied ? [{ key: "paste", icon: ClipboardPaste, label: said("الصق الصورة المنسوخة", "Paste the copied picture") }] : []),
     ...(kinds.photos ? [{ key: "photo", icon: Camera, label: said("التقط صورة", "Take a photo") }] : []),
     ...(kinds.videos && !kinds.any ? [{ key: "video", icon: Video, label: said("صوّر فيديو", "Record a video") }] : []),
     ...(kinds.pictures || kinds.videos
@@ -93,6 +97,7 @@ export async function pickFiles({ accept, multiple = false, capture }: PickOptio
   }
   try {
     if (from === "photo" || from === "video") return await fromCamera(from);
+    if (from === "paste") return await readClipboardPictures();
     if (from === "photos") return await fromPhotos(kinds, multiple);
     if (from === "file") return await fromFiles(kinds, multiple);
   } catch {

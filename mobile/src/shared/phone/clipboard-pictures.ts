@@ -20,6 +20,8 @@ export class PictureItem {
 
 const noPicture = () => new DOMException("The clipboard can't take this.", "NotAllowedError");
 export const clipboard = {
+  /** Whether a picture was copied (./pick-files.ts offers it). Its kind only is asked: the phone tells the person when an app reads what is in it. */
+  hasPicture: () => Clipboard.hasImageAsync(),
   writeText: async (text: string) => void (await Clipboard.setStringAsync(String(text))),
   readText: () => Clipboard.getStringAsync(),
   async write(items: PictureItem[]) {
@@ -38,7 +40,7 @@ export const clipboard = {
 };
 
 async function picturePng(): Promise<Blob | null> {
-  if (!(await Clipboard.hasImageAsync())) return null;
+  if (!(await clipboard.hasPicture())) return null;
   const it = await Clipboard.getImageAsync({ format: "png" });
   return it && new PhoneBlob([bytesOf(it.data.slice(it.data.indexOf(",") + 1))], { type: "image/png" });
 }

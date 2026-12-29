@@ -4,17 +4,20 @@
 //
 // Three things the browser does and React Native doesn't are done here: words among boxes are gathered into lines of text,
 // `display: grid` becomes rows with widths, and what scrolls becomes a ScrollView.
-import { Children, Component, Fragment, createContext, isValidElement, use, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type Context, type ReactElement, type ReactNode, type Ref } from "react";
-import { Pressable, ScrollView, Text, unstable_NativeText as NativeText, unstable_NativeView as NativeView, type LayoutChangeEvent } from "react-native";
+import { Children, Component, Fragment, createContext, isValidElement, use, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type Context, type ReactElement, type ReactNode, type Ref } from "react";
+import { AccessibilityInfo, PixelRatio, Pressable, ScrollView, Text, unstable_NativeText as NativeText, unstable_NativeView as NativeView, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import TextAncestor from "react-native/Libraries/Text/TextAncestorContext";
 import Animated from "react-native-reanimated";
 import type { Style, Track } from "./css/compute";
 import { theSheet } from "./css/compute";
 import { Beside } from "./beside";
-import { click, longPress, makeEvent, send, touchAt } from "./events";
+import { click, elementAt, longPress, makeEvent, movedSince, send, touchAt } from "./events";
+import { footed } from "./css/feet";
 import { asksPlace, kindOf, wordsOf, type Extra, type Kind, type Props } from "./kinds";
 import { motionOf } from "./motion";
 import { Under } from "./skin";
+import { Follow, ScrollsCtx, useScrolls, useSticky } from "./sticky";
+import { asWide, isPlace, isWide, slopOf, wideIn } from "./wide";
 import { onScrollHeld, scrollIsHeld } from "@/shared/phone/touches";
 
 export interface Cell {
@@ -41,7 +44,7 @@ export interface Here {
 export const HereCtx = createContext<Here>(null as unknown as Here);
 const InText = TextAncestor as unknown as Context<boolean>;
 
-type Memo = Kind & { asBox?: Here; asText?: Here; asks?: Map<string, number>; line?: Style; both?: Style; anon?: Style; outer?: Style; inner?: Style; cells?: Map<string, Style>; inText?: Style; inWords?: Style; free?: boolean; parts?: Map<unknown, Kind> };
+type Memo = Kind & { asBox?: Here; asText?: Here; asks?: Map<string, number>; line?: Style; both?: Style; anon?: Style; outer?: Style; inner?: Style; cells?: Map<string, Style>; inText?: Style; inWords?: Style; free?: boolean; parts?: Map<unknown, Kind>; wide?: object };
 export const boxHere = (k: Kind): Here => ((k as Memo).asBox ??= { kind: k, text: false });
 const textHere = (k: Kind): Here => ((k as Memo).asText ??= { kind: k, text: true });
 
@@ -320,6 +323,8 @@ const onlyStrings = (n: unknown): boolean => typeof n !== "object" || n === null
 
 const lineStyle = (k: Kind): Style => ((k as Memo).line ??= { ...k.text, writingDirection: k.dir });
 const SCALE = 1.15;
+/** Each look with room for the feet of its letters (./css/feet.ts). */
+const feet = new WeakMap<Style, Style>();
 
 /** A line (or more) of text. */
 /** Joined letters are never spaced, as in Chrome (and the phone measures them wrong when they are). */
@@ -360,7 +365,9 @@ function turned(body: ReactNode, k: Kind): ReactNode {
 function lines(k: Kind, look: Style, children: ReactNode, more?: Record<string, unknown>, key?: string) {
   const said = clean(children, k), body = turned(said, k), spaced = look.letterSpacing as number | undefined;
   // (And letters drawn closer are measured a hair too narrow: a number that may not break would lose its end.)
-  const style = spaced && (hasJoined(said) || (spaced < 0 && k.lines === 1)) ? { ...look, letterSpacing: 0 } : look;
+  let stands = feet.get(look);
+  if (!stands) feet.set(look, (stands = footed(look, PixelRatio.get())));
+  const style = spaced && (hasJoined(said) || (spaced < 0 && k.lines === 1)) ? { ...stands, letterSpacing: 0 } : stands;
   const { userSelect, ...rest } = style;
   const el = (
     <NativeText key={key} {...more} style={userSelect ? rest : style} selectable={userSelect ? true : undefined} accessible={false} allowFontScaling maxFontSizeMultiplier={SCALE} numberOfLines={k.lines || undefined} ellipsizeMode="tail">
@@ -438,7 +445,7 @@ export function nativeProps(tag: string, props: Props): Record<string, unknown> 
   // (`collapsable={false}` keeps it too, but then what is in it can no longer stand over or under what is beside it.)
   const n: Record<string, unknown> = { __t: tag, __p: props, testID: "b" };
   if (props.id) n.nativeID = props.id;
-  const label = props["aria-label"] ?? props.alt;
+  const label = props["aria-label"] ?? props.alt ?? (pressable(tag, props) ? named(props) : undefined);
   if (label) n.accessibilityLabel = label;
   if (props.role) n.role = props.role === "alert" ? "alert" : props.role === "presentation" ? "none" : props.role;
   if (props["aria-hidden"] === true || props["aria-hidden"] === "true") {
@@ -454,12 +461,33 @@ export function nativeProps(tag: string, props: Props): Record<string, unknown> 
   if (props.__v) n.__v = props.__v;
   return n;
 }
+let last = { x: 0, y: 0 };
 function finger(pointer: string, touch: string, props: Props) {
   return (native: { currentTarget: unknown; target: unknown; nativeEvent: object }) => {
-    const e = makeEvent(pointer.slice(2).toLowerCase(), native.target, { ...touchAt(native), currentTarget: native.currentTarget, nativeEvent: native.nativeEvent });
+    const at = touchAt(native), x = at.clientX as number, y = at.clientY as number, down = pointer === "onPointerDown";
+    const e = makeEvent(pointer.slice(2).toLowerCase(), elementAt(native.target), { ...at, movementX: down ? 0 : x - last.x, movementY: down ? 0 : y - last.y, currentTarget: native.currentTarget, nativeEvent: native.nativeEvent });
+    last = { x, y };
     for (const h of [props[pointer], props[touch]]) if (typeof h === "function") h(e);
   };
 }
+/** Words that only a screen reader reads (`sr-only`): they are not drawn, so what they name says them itself. */
+const isSaid = (n: unknown) => isValidElement(n) && wordsOf((n as El).props.className).includes("sr-only");
+function wordsIn(node: unknown): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(wordsIn).filter(Boolean).join(" ");
+  return isValidElement(node) ? wordsIn((node as El).props.children) : "";
+}
+const named = (props: Props) => (holds(props.children, isSaid) ? wordsIn(props.children).replace(/\s+/g, " ").trim() : "") || (props.title as string | undefined);
+/** Words that are only said, when they change ("Recording started"). */
+function Said({ words }: { words: string }) {
+  const was = useRef("");
+  useEffect(() => {
+    if (words && words !== was.current) AccessibilityInfo.announceForAccessibility(words);
+    was.current = words;
+  }, [words]);
+  return null;
+}
+
 const pressable = (tag: string, props: Props) => !!(props.onClick || props.onContextMenu || props.onDoubleClick || tag === "button" || tag === "summary" || (tag === "a" && props.href) || (tag === "label" && !props["data-still"]));
 
 /** The style of a box that stands in a column of a grid. */
@@ -503,7 +531,7 @@ const hidden = (k: Kind) => k.layout === "none" || (k.raw.clipPath === "inset(50
 /** The element of this kind, in this place. */
 export function paint(tag: string, props: Props, kind: Kind, here: Here): ReactNode {
   here.tell?.(kind);
-  if (hidden(kind)) return null;
+  if (hidden(kind)) return kind.layout !== "none" && (props.role === "status" || props.role === "alert" || props["aria-live"]) ? <Said words={wordsIn(props.children).trim()} /> : null;
   const { children, ref } = props as { children?: ReactNode; ref?: unknown };
   if (kind.layout === "contents") return <HereCtx value={{ ...boxHere(kind), cell: here.cell, kind: { ...kind, layout: here.kind.layout } }}>{children}</HereCtx>;
   const { before, after } = kind.pseudo;
@@ -519,7 +547,7 @@ export function paint(tag: string, props: Props, kind: Kind, here: Here): ReactN
       if (touch)
         return (
           <HereCtx value={textHere(kind)}>
-            <Text {...nativeProps(tag, props)} ref={ref as never} style={kind.word} onPress={(e) => click(e.currentTarget, touchAt(e))} onLongPress={props.onContextMenu ? (e) => void longPress(e.currentTarget, touchAt(e)) : undefined}>
+            <Text {...nativeProps(tag, props)} {...(isWide(kind) ? WIDE : null)} ref={ref as never} style={kind.word} onPress={(e) => void (movedSince(e) || click(elementAt(e.target), touchAt(e)))} onLongPress={props.onContextMenu ? (e) => void longPress(elementAt(e.target), touchAt(e)) : undefined}>
               {clean(body as ReactNode, kind)}
             </Text>
           </HereCtx>
@@ -604,7 +632,11 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
   const { before, after } = kind.pseudo;
   const native = nativeProps(tag, props);
   native.__k = kind;
+  if (touch && isWide(kind)) native.__w = true;
+  if (!touch && !kind.scroll && isPlace(kind) && style.pointerEvents !== "none") Object.assign(native, ((kind as Memo).wide ??= asWide(kind)));
   if (ref) native.ref = ref;
+  // A layer that lets the finger through, but not where its own buttons are.
+  if (style.pointerEvents === "none" && holds(children, (el) => typeof (el.type as Tagged).tag === "string" && kindOf(kind, (el.type as Tagged).tag, el.props).raw.pointerEvents === "auto", 7)) style = { ...style, pointerEvents: "box-none" };
   const moving = motionOf(kind);
   const flex = kind.layout === "row" || kind.layout === "col" || kind.layout === "grid";
 
@@ -625,7 +657,7 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
   const allWords = simple ? words : !!inside && (inside.words || (LINES.has(tag) && inside.parts > 0 && !flex)) && !inside.boxes && !(flex && inside.parts);
 
   // A line of text can be its own box: one part instead of two.
-  if (allWords && !flex && !before && !after && !under && !kind.scroll && !touch && !moving && kind.layout !== "grid") {
+  if (allWords && !flex && !before && !after && !under && !kind.scroll && !kind.stick && !touch && !moving && kind.layout !== "grid") {
     const both = style === kind.box ? ((kind as Memo).both ??= { ...style, ...lineStyle(kind) }) : { ...style, ...lineStyle(kind) };
     return lines(kind, both, isolate(tag, props, children), native);
   }
@@ -653,7 +685,7 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
 
   const body = under || ((before || after) && !ends) ? [under, ends ? null : pseudo(before, "b"), <Fragment key="in">{inner}</Fragment>, ends ? null : pseudo(after, "a")] : inner;
   const needsHere = inner !== null && inner !== undefined && typeof inner !== "string" && !(allWords && onlyStrings(children));
-  const drawn = kind.scroll ? <Scroll kind={kind} style={style} native={native} props={props}>{body}</Scroll> : touch ? <Press style={style} native={native} moving={moving}>{body}</Press> : moving ? (
+  const drawn = kind.scroll ? <Scroll kind={kind} style={style} native={native} props={props}>{body}</Scroll> : kind.stick ? <Stuck kind={kind} style={style} native={native} touch={touch}>{body}</Stuck> : touch ? <Press style={style} native={native} moving={moving}>{body}</Press> : moving ? (
     <Animated.View {...native} style={[style, moving]}>{body}</Animated.View>
   ) : (
     <NativeView {...native} style={style}>{body}</NativeView>
@@ -690,26 +722,51 @@ function stacked(children: ReactNode, k: Kind) {
 
 /* ── Pressing ── */
 const PRESSED = { opacity: 0.62 };
+const WIDE = { __w: true };
+/** Tags that a screen reader calls a button when they only listen: not a whole window, or it would read nothing in it. */
+const PLAIN = new Set(["dialog", "ul", "ol", "main", "section"]);
+interface Pressed {
+  currentTarget: unknown;
+  target?: unknown;
+  nativeEvent: object;
+}
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 function Press({ style, native, moving, children }: { style: Style; native: Record<string, unknown>; moving: Style | null; children?: ReactNode }) {
   const held = useRef(false);
-  const props = native.__p as Props, tag = native.__t as string;
+  const props = native.__p as Props, tag = native.__t as string, kind = native.__k as Kind | undefined;
+  const press = (e: Pressed) => {
+    if (movedSince(e)) return;
+    // A screen reader presses the whole of a message: that is the way to its menu, for the small buttons are not drawn.
+    const byHand = "touches" in e.nativeEvent;
+    if (!byHand && tag !== "a" && tag !== "button" && props.onContextMenu) return void longPress(e.currentTarget);
+    click((isPlace(kind) && wideIn(e.currentTarget)) || elementAt(e.target ?? e.currentTarget), touchAt(e));
+  };
   const more = {
     ...native,
-    accessibilityRole: native.role ? undefined : tag === "a" ? ("link" as const) : tag === "button" || props.onClick ? ("button" as const) : undefined,
+    hitSlop: slopOf(kind),
+    accessible: PLAIN.has(tag) ? false : undefined,
+    accessibilityRole: native.role || PLAIN.has(tag) ? undefined : tag === "a" ? ("link" as const) : tag === "button" || props.onClick ? ("button" as const) : undefined,
     accessibilityState: props["aria-pressed"] !== undefined || props["aria-selected"] !== undefined || props["aria-expanded"] !== undefined || props["aria-checked"] !== undefined ? { selected: !!(props["aria-pressed"] ?? props["aria-selected"]), expanded: props["aria-expanded"] as boolean, checked: props["aria-checked"] as boolean } : undefined,
-    onPress: (e: { currentTarget: unknown; nativeEvent: object }) => void click(e.currentTarget, touchAt(e)),
-    onLongPress: (e: { currentTarget: unknown; nativeEvent: object }) => {
+    onPress: press,
+    onLongPress: (e: Pressed) => {
       // Nobody wanted it: it was only a slow press.
-      held.current = !longPress(e.currentTarget, touchAt(e));
+      held.current = !longPress(elementAt(e.target ?? e.currentTarget), touchAt(e));
     },
-    onPressOut: (e: { currentTarget: unknown; nativeEvent: object }) => {
-      if (held.current) click(e.currentTarget, touchAt(e));
+    onPressOut: (e: Pressed) => {
+      if (held.current) press(e);
       held.current = false;
     },
   };
   if (moving) return <AnimatedPressable {...(more as object)} style={[style, moving]}>{children}</AnimatedPressable>;
   return <Pressable {...(more as object)} style={({ pressed }) => (pressed ? [style, PRESSED] : style)}>{children}</Pressable>;
+}
+
+/** `position: sticky` (./sticky.tsx). */
+function Stuck({ kind, style, native, touch, children }: { kind: Kind; style: Style; native: Record<string, unknown>; touch: boolean; children?: ReactNode }) {
+  const { style: moved, me, measure } = useSticky(kind.stick!), given = native.ref as Ref<unknown>, own = native.onLayout as ((e: LayoutChangeEvent) => void) | undefined;
+  useImperativeHandle(given, () => me.current, [me]);
+  const more = { ...native, ref: me, onLayout: (e: LayoutChangeEvent) => (own?.(e), measure()) };
+  return touch ? <Press style={style} native={more} moving={moved}>{children}</Press> : <Animated.View {...(more as object)} style={[style, moved]}>{children}</Animated.View>;
 }
 
 /* ── Scrolling ── */
@@ -719,8 +776,15 @@ export const RoomAcross = createContext(0);
 /** Further than any list goes: the phone stops it at the end. */
 const AT_RIGHT = { x: 1e6, y: 0 };
 type ScrollBox = ComponentRef<typeof ScrollView>;
+const GROWS = { flexGrow: 1 };
+/** Something in it is wider than its room: then what scrolls both ways has to go across too. (Else lines may break.) */
+const isWider = (children: ReactNode, k: Kind) =>
+  holds(children, (el) => {
+    const w = typeof (el.type as Tagged).tag === "string" ? kindOf(k, (el.type as Tagged).tag, el.props).box.width : 0;
+    return typeof w === "number" && w > k.room + 1;
+  }, 6);
 function Scroll({ kind, style, native, props, children }: { kind: Kind; style: Style; native: Record<string, unknown>; props: Props; children?: ReactNode }) {
-  const across = kind.scroll === "x";
+  const across = kind.scroll === "x", both = kind.scroll === "xy" && isWider(props.children as ReactNode, kind);
   const [outer, inner] = useMemo(() => {
     const o: Style = { flexGrow: 0, flexShrink: 1 }, i: Style = across ? { flexDirection: kind.layout === "row" ? "row" : "column" } : { flexGrow: 1 };
     for (const n in style) (OUTER.test(n) ? o : i)[n] = style[n];
@@ -733,51 +797,70 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
   // Something is being carried over it: it moves only when it is told to.
   const held = useSyncExternalStore(onScrollHeld, scrollIsHeld);
   // In Arabic a list across the page starts at its right end, and keeps its place from there when it grows.
-  const right = across && kind.dir === "rtl", me = useRef<ScrollBox>(null), at = useRef({ fromRight: 0, all: 0, room: 0, still: 0 });
+  const right = (across || both) && kind.dir === "rtl", me = useRef<ScrollBox>(null), side = useRef<ScrollBox>(null), at = useRef({ fromRight: 0, all: 0, room: 0, still: 0 });
   const [room, setRoom] = useState(0);
   useImperativeHandle(native.ref as Ref<ScrollBox>, () => me.current!, []);
+  // (The phone scrolls one way at a time. What goes both ways is a list across the page in one that goes down.)
+  const sideways = both ? side : me;
+  const { scrolls, many } = useScrolls(() => sideways.current?.getInnerViewRef());
+  const laid = () => scrolls.laid.forEach((l) => l());
   const fromRight = right
     ? {
         contentOffset: AT_RIGHT,
         onContentSizeChange: (all: number) => {
           at.current.all = all;
           at.current.still = performance.now() + 120;
-          me.current?.scrollTo({ x: Math.max(0, all - at.current.room - at.current.fromRight), animated: false });
+          sideways.current?.scrollTo({ x: Math.max(0, all - at.current.room - at.current.fromRight), animated: false });
+          laid();
         },
         onLayout: (e: { nativeEvent: { layout: { width: number } } }) => {
           setRoom((at.current.room = e.nativeEvent.layout.width));
-          if (at.current.all) me.current?.scrollTo({ x: Math.max(0, at.current.all - at.current.room - at.current.fromRight), animated: false });
+          laid();
+          if (at.current.all) sideways.current?.scrollTo({ x: Math.max(0, at.current.all - at.current.room - at.current.fromRight), animated: false });
         },
       }
     : across
       ? { onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setRoom(e.nativeEvent.layout.width) }
-      : null;
+      : { onContentSizeChange: laid, onLayout: laid };
   const onScroll = props.onScroll as ((e: unknown) => void) | undefined;
+  const moved =
+    right || onScroll
+      ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          // (While it is only growing, nobody moved it.)
+          if (right && Math.abs(e.nativeEvent.contentSize.width - at.current.all) < 1 && performance.now() > at.current.still) at.current.fromRight = Math.max(0, e.nativeEvent.contentSize.width - e.nativeEvent.layoutMeasurement.width - e.nativeEvent.contentOffset.x);
+          onScroll?.(makeEvent("scroll", me.current, { currentTarget: me.current, nativeEvent: e.nativeEvent }));
+        }
+      : undefined;
+  const own = (
+    <ScrollsCtx value={scrolls}>
+      {across ? <RoomAcross value={room}>{children}</RoomAcross> : children}
+      {many > 0 && <Follow of={() => me.current} scrolls={scrolls} way={across ? "x" : "y"} />}
+      {many > 0 && both && <Follow of={() => side.current} scrolls={scrolls} way="x" />}
+    </ScrollsCtx>
+  );
   return (
     <ScrollView
       {...native}
-      {...fromRight}
+      {...(both ? { onContentSizeChange: laid, onLayout: laid, __v: { ...(native.__v as object), across: () => side.current } } : fromRight)}
       ref={me}
       horizontal={across}
       scrollEnabled={!held}
       style={outer}
-      contentContainerStyle={inner}
+      contentContainerStyle={both ? GROWS : inner}
       nestedScrollEnabled
       keyboardShouldPersistTaps="handled"
       showsHorizontalScrollIndicator={false}
       showsVerticalScrollIndicator={!across && !/none/.test(kind.raw.scrollbarWidth ?? "")}
       scrollEventThrottle={16}
-      onScroll={
-        right || onScroll
-          ? (e) => {
-              // (While it is only growing, nobody moved it.)
-              if (right && Math.abs(e.nativeEvent.contentSize.width - at.current.all) < 1 && performance.now() > at.current.still) at.current.fromRight = Math.max(0, e.nativeEvent.contentSize.width - e.nativeEvent.layoutMeasurement.width - e.nativeEvent.contentOffset.x);
-              onScroll?.(makeEvent("scroll", e.currentTarget, { currentTarget: e.currentTarget, nativeEvent: e.nativeEvent }));
-            }
-          : undefined
-      }
+      onScroll={both ? onScroll && moved : moved}
     >
-      {across ? <RoomAcross value={room}>{children}</RoomAcross> : children}
+      {both ? (
+        <ScrollView {...({ __k: kind } as object)} {...fromRight} ref={side} horizontal scrollEnabled={!held} contentContainerStyle={inner} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={moved}>
+          {own}
+        </ScrollView>
+      ) : (
+        own
+      )}
     </ScrollView>
   );
 }

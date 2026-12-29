@@ -71,9 +71,10 @@ const PLAIN = { padding: 0, overflow: "visible", flex: "none" }, WHOLE = { flex:
 export function BodyPlace({ as, kind, bare, children }: { as: As[]; kind: WindowKind; bare?: boolean; children: ReactNode }) {
   // How wide it is, said before it is measured: its columns are right from the first moment.
   const side = PAD[kind].side + edgeOf(useTheme()).side, { width } = as[0].style as { width: number };
+  const style = useMemo(() => (bare ? WHOLE : { ...PLAIN, maxWidth: width - 2 * side }), [bare, width, side]);
   return (
     <Stand as={as}>
-      <Div className={kind === "dlg" ? "dlg-body" : bare ? "nd-win-body is-bare" : "nd-win-body"} style={bare ? WHOLE : { ...PLAIN, maxWidth: width - 2 * side }}>
+      <Div className={kind === "dlg" ? "dlg-body" : bare ? "nd-win-body is-bare" : "nd-win-body"} style={style}>
         {children}
       </Div>
     </Stand>

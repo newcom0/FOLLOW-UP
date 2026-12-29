@@ -5,7 +5,7 @@ import { Pressable, TextInput, unstable_NativeText as NativeText, unstable_Nativ
 import Svg, { Path } from "react-native-svg";
 import { colorOf, type Style } from "./css/compute";
 import { boxHere, draw, FocusWithin, HereCtx, nativeProps, statesOf, type Here, type Tagged } from "./element";
-import { click, defaults, makeEvent, send, upFrom, type Control, type PhoneEvent } from "./events";
+import { click, defaults, makeEvent, send, under, upFrom, type Control, type PhoneEvent, type Step } from "./events";
 import { asksPlace, kindOf, type Kind, type Props } from "./kinds";
 import { pickers } from "./pickers";
 
@@ -61,6 +61,25 @@ export function submit(el: unknown, by?: string) {
     }
   return false;
 }
+/**
+ * Enter, or "Done" on the keyboard, in a line to write in: as in a browser it presses the form's own button. Without one
+ * the form is sent only when this is its one line. Answers whether the form had its say.
+ */
+function enter(el: unknown): boolean {
+  let form: { el: unknown; id?: string } | undefined;
+  for (const s of upFrom(el)) if (s.tag === "form") form ??= { el: s.el(), id: s.props.id as string | undefined };
+  if (!form) return false;
+  const sends = (p: Props) => (p.type ?? "submit") === "submit";
+  let button: Step | undefined, lines = 0;
+  for (const s of under(form.el)) {
+    if (s.tag === "button" && sends(s.props)) button ??= s;
+    if (s.tag === "input" && !/^(checkbox|radio|file|hidden|range|color|submit|button)$/.test(String(s.props.type ?? "text"))) lines++;
+  }
+  // (The buttons at the foot of a window stand outside the form, and name it.)
+  if (!button && form.id) for (const s of under(document.body)) if (s.tag === "button" && s.props.form === form.id && sends(s.props)) button ??= s;
+  if (button) return button.props.disabled || click(button.el()), true;
+  return lines < 2 && submit(el);
+}
 defaults.button = (s) => {
   const type = s.props.type ?? "submit";
   if (type === "submit") submit(s.el(), s.props.form as string | undefined);
@@ -93,11 +112,15 @@ function useField(props: Props, own: PropertyDescriptorMap & ThisType<unknown>, 
       const all: PropertyDescriptorMap = {};
       for (const name in live.current.own) all[name] = { configurable: true, enumerable: true, get: () => live.current.own[name].get!.call(null), set: (v) => live.current.own[name].set?.call(null, v) };
       all.click = { value: () => (el.current ? click(el.current) : live.current.activate()) };
+      // (The phone's own ask who `this` is, and know only the drawn one.)
+      const drawn = () => el.current as { focus?(): void; blur?(): void } | null;
+      all.focus = { value: () => drawn()?.focus?.() };
+      all.blur = { value: () => drawn()?.blur?.() };
       return Object.create(el.current ?? {}, all) as Record<string, unknown>;
     },
     [],
   );
-  useImperativeHandle(props.ref as RefObject<unknown> | undefined, api);
+  useImperativeHandle(props.ref as RefObject<unknown> | undefined, api, [api]);
   return { el, api, control: control.current };
 }
 
@@ -125,13 +148,15 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
   useLayoutEffect(() => {
     now.current = value;
   }, [value]);
-  const input = useRef<{ focus(): void; setNativeProps(p: object): void } | null>(null);
+  const input = useRef<{ focus(): void; blur(): void; setNativeProps(p: object): void } | null>(null);
   const change = (text: string) => {
     now.current = text;
     if (props.value === undefined) setFree(text);
     const e = makeEvent("change", field.api());
     send(field.el.current, "onChange", e);
     if (props.onInput) (props.onInput as (e: PhoneEvent) => void)(e);
+    // What stands behind the page (snow, ink) hears that somebody writes.
+    window.dispatchEvent({ type: "input" } as Event);
   };
   const field = useField(
     props,
@@ -213,7 +238,7 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
       submitBehavior={long ? "newline" : "submit"}
       onSubmitEditing={() => {
         if (long) return;
-        if (!key("Enter").defaultPrevented) submit(field.el.current);
+        if (!key("Enter").defaultPrevented && !enter(field.el.current)) input.current?.blur();
       }}
       onKeyPress={(e) => {
         const name = e.nativeEvent.key;
@@ -370,9 +395,10 @@ function Opens({ tag, props, words, faint, open, own, mark, kindStates = [] }: {
       <NativeText numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15} style={{ ...kind.text, writingDirection: kind.dir as "rtl", flexShrink: 1, flexGrow: 1, ...(faint ? { color: colorOf(kind, "var(--faint)") } : null) }}>
         {words || " "}
       </NativeText>
-      <Svg width={mark === "list" ? 14 : 16} height={mark === "list" ? 14 : 16} viewBox="0 0 24 24" fill="none" stroke={kind.color} strokeOpacity={0.55} strokeWidth={mark === "list" ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round" style={{ marginEnd: -4 }}>
+      {/* A list with `appearance: none` has a mark of its own beside it. */}
+      {kind.raw.appearance !== "none" && <Svg width={mark === "list" ? 14 : 16} height={mark === "list" ? 14 : 16} viewBox="0 0 24 24" fill="none" stroke={kind.color} strokeOpacity={0.55} strokeWidth={mark === "list" ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round" style={{ marginEnd: -4 }}>
         <Path d={MARKS[mark]} />
-      </Svg>
+      </Svg>}
     </Pressable>
   );
 }

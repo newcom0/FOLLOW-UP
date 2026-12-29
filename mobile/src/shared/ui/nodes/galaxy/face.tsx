@@ -1,8 +1,9 @@
 // What a circle of the website holds (an icon, a number, a person's picture), over a planet: drawn from what the website
 // says is in it, in the sizes that this theme gives it (app/world-galaxy.css).
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { pictureOf } from "@/html";
+import { Text } from "@/shared/theme/text";
 import { themeOf } from "@/shared/theme/theme";
 import { FONT, styled } from "@/shared/theme/tw";
 

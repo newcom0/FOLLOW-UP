@@ -3,12 +3,13 @@
 // scales it. Fingers are not taken here but on the map (hand.ts); a screen reader finds each circle as a link or a button.
 import { Check, Plus } from "lucide-react";
 import { isValidElement, memo, use, type ReactElement, type ReactNode } from "react";
-import { Image, StyleSheet, Text, View, type AccessibilityActionEvent, type TextStyle } from "react-native";
+import { Image, StyleSheet, View, type AccessibilityActionEvent, type TextStyle } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { boxHere, HereCtx, kindOf, pictureOf } from "@/html";
 import type { Look } from "@/shared/lib/look";
 import { useStatusOf, type PresenceStatus } from "@/shared/lib/presence";
+import { Text } from "@/shared/theme/text";
 import { mix, themeOf, type Theme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";

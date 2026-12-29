@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { RoomBox, useRoomBox } from "@/html";
 import { useFmt } from "@/shared/lib/i18n";
+import { useLook } from "@/shared/lib/look";
 import { useUser } from "@/shared/lib/session";
 import { LookScene } from "@/shared/scenes";
 import { NodesMark } from "@/shared/ui";
@@ -17,12 +18,14 @@ export const NODES_HOME = "/?at=home";
 export function NodesFrame({ children, search, actions, profile, status, switches, badge, map, setMap, nodesMap, invites }: FrameProps) {
   const { tr } = useFmt();
   const user = useUser();
+  // The galaxy's map draws space itself, behind the whole screen (galaxy-map.tsx).
+  const space = useLook() === "galaxy";
   const path = usePathname();
   const home = useSearchParams().get("at") === "home";
   const { el: row, box } = useRoomBox();
   return (
     <div data-home={home || undefined} className="site-panel nodes-panel relative flex flex-1 flex-col">
-      <LookScene place="map" />
+      {!space && <LookScene place="map" />}
       <header className="nd-top">
         <a href={NODES_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} aria-label={tr("البداية: كل الأقسام", "Home: all sections")} className="nd-home">
           <NodesMark size={46} />

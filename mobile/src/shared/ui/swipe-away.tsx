@@ -2,11 +2,12 @@
 // down still scrolls the page. Let go past about a third of its width it slides out, then `onSwipe` runs.
 import { EyeOff } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { pick } from "@/shared/phone/haptics";
+import { Text } from "@/shared/theme/text";
 import { useTw } from "@/shared/theme/tw";
 import { useStyles, useTheme, type Theme } from "@/shared/theme/theme";
 import { WORDS } from "./window-bits";

@@ -13,7 +13,9 @@ function change(node: ReactNode, title: string, props: Partial<Row["props"]>): R
   if (!isValidElement(node)) return node;
   const el = node as Row;
   if (el.props.title === title) return cloneElement(el, props);
-  return typeof el.type === "string" && el.props.children ? cloneElement(el, undefined, Children.map(el.props.children, (c) => change(c, title, props))) : el;
+  // A tag of the website is a component here (html/hosts.tsx), with its name on it.
+  const tag = typeof el.type === "string" || typeof (el.type as { tag?: string }).tag === "string";
+  return tag && el.props.children ? cloneElement(el, undefined, Children.map(el.props.children, (c) => change(c, title, props))) : el;
 }
 
 export function DeviceAlerts() {

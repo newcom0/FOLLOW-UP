@@ -2,8 +2,9 @@
 // (app/windows.css): the words of a title, the round buttons beside it, and the buttons at the foot (button.tsx).
 import { X, type LucideIcon } from "lucide-react-native";
 import { Children, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useFmt } from "@/shared/lib/i18n";
+import { Text } from "@/shared/theme/text";
 import { FONT } from "@/shared/theme/tw";
 import { useStyles, useTheme, type Theme } from "@/shared/theme/theme";
 

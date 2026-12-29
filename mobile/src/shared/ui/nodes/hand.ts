@@ -92,15 +92,32 @@ export function centre(stage: Stage) {
   wake(stage, 0.9);
 }
 
+/** The question was answered with no: the circle goes back to its place. */
+export function back(stage: Stage, path: string) {
+  "worklet";
+  const was = stage.dropped, b = ballOf(stage, path);
+  if (was?.path !== path) return;
+  stage.dropped = null;
+  if (!b || b.ends) return;
+  b.m.hx = was.x;
+  b.m.hy = was.y;
+  b.m.goal = 1;
+  wake(stage, 0.9);
+}
+
 export function down(stage: Stage, all: Finger[]) {
   "worklet";
   const { hand } = stage;
   if (!stage.plan) return;
+  // The question stands before the map: a finger here says that it is over. What still lies there was not taken.
+  if (stage.dropped) back(stage, stage.dropped.path);
   stage.idle = 0;
   stage.glide = null;
   if (all.length >= 2) {
     if (hand.mode === "pull") return;
     if (hand.mode === "press" || hand.mode === "held") swell(ballOf(stage, hand.path), false);
+    // The map moves under it now: a card that stands beside a circle would stay behind.
+    if (hand.mode === "held") scheduleOnRN(stage.tell, "empty", "", "");
     const [a, b] = all;
     hand.mode = "pinch";
     hand.path = "";
@@ -267,19 +284,6 @@ export function zoom(stage: Stage, by: number) {
   const from = aim(stage);
   stage.user.z = Math.min(NEAREST, Math.max(FARTHEST, from.z * by)) / stage.plan.base.z;
   settle(stage);
-}
-
-/** The question was answered with no: the circle goes back to its place. */
-export function back(stage: Stage, path: string) {
-  "worklet";
-  const was = stage.dropped, b = ballOf(stage, path);
-  if (was?.path !== path) return;
-  stage.dropped = null;
-  if (!b || b.ends) return;
-  b.m.hx = was.x;
-  b.m.hy = was.y;
-  b.m.goal = 1;
-  wake(stage, 0.9);
 }
 
 /** Under the keyboard or a screen reader a circle grows like under a finger. */

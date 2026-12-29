@@ -3,12 +3,13 @@
 // website's window is only there while it comes, or to say that it couldn't.
 import { FileText } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PdfWindow as WebWindow, type PdfDocument } from "@web/shared/ui/pdf-window";
 import { useFmt } from "@/shared/lib/i18n";
 import { saveFile } from "@/shared/lib/save-file";
 import { uriOf } from "@/shared/phone/files";
 import { openOrSave } from "@/shared/phone/save";
+import { Text } from "@/shared/theme/text";
 import { useStyles, useTheme, type Theme } from "@/shared/theme/theme";
 import { Sheet } from "./sheet";
 import { FootButton, WindowHead, WORDS } from "./window-bits";
@@ -56,6 +57,7 @@ function Pages({ title, fileName, file, pages, onPrint, onClose }: Props & Requi
   return (
     <Sheet<string>
       open
+      own
       onClose={onClose}
       handle={sheet}
       widest={760}

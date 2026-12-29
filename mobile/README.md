@@ -25,7 +25,7 @@ You need Node and Android Studio (its SDK, one test phone in its Device Manager,
 | `npm run typecheck` | checks the types. Plain `tsc` does not know which file an import means (below) and is wrong here |
 | `npm run styles` | reads the website's styles again; needed after a change in them. The Android build does it by itself |
 | `npm run missing` | lists website files that the app uses and that still ask for something only a browser has |
-| `npm test` | checks the map's sums, without a phone |
+| `npm test` | checks the map's sums and that nothing kept is lost when the app is stopped, without a phone |
 | `npm run apk` | makes the file to send (below) |
 | `npm run icons`, `looks`, `sounds` | make the icon, the themes' colours and the small sounds again from the website's. `looks` reads a built website (`npm run build` in the repository's folder first) |
 
@@ -80,6 +80,6 @@ Measure in the finished app's mode: while developing, everything is several time
 `npm run apk` makes the APK for real phones (64-bit, Android 7 and later) and says where it is. It builds in a short
 folder (`C:/p3m`), because Windows does not allow the long file names of the C++ parts. It is signed with the test key:
 good for trying it, but a store, or updates that people install over it, need a key of the company. Without a word it is
-the **demo** build; for a real server set `EXPO_PUBLIC_USE_MOCK=false` and `EXPO_PUBLIC_API_URL` before the command.
+the **demo** build; for a real server set `EXPO_PUBLIC_USE_MOCK=false`, `EXPO_PUBLIC_API_URL` (https) and, for live updates, `EXPO_PUBLIC_WS_URL` (wss) before the command.
 
 An iPhone needs a Mac or Expo's cloud build, and a paid Apple account. It has not been built or tried yet.

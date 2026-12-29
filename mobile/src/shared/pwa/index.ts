@@ -8,7 +8,7 @@ export const useInstallWay = (): InstallWay => null;
 export const installApp = async () => false;
 export const isStandalone = () => true;
 
-export { PwaSupport } from "./opened";
+export { followOrSignIn, PwaSupport } from "./opened";
 export { playChime, type ChimeKind } from "./sound";
 export { askNotificationPermission, notificationPermission, showSystemNotification, useNotificationPermission, type Permission, type SystemNotice } from "./system-notify";
 export { claimAlerts } from "./claim";

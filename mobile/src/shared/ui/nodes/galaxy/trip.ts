@@ -23,12 +23,22 @@ export interface Told {
   near: string | null;
   flies: boolean;
 }
+/** The planet in the hand, the one that takes it (if any), and whether the hand is over that one now. */
+export interface Carry {
+  path: string;
+  taker: string | null;
+  onto: boolean;
+}
 
 const NOWHERE: Seen = { x: 0, y: 0, r: 0, far: 9, at: [0, 0, -9], ahead: false };
 /** Nobody has touched the map for this long: it stands still until someone does. */
 const LIVELY_MS = 120_000;
 /** While it only swings a little, thirty pictures a second are as smooth. */
 const QUIET_GAP = 28;
+/** In the hand a planet is so large at most: one sees where it goes. */
+const SMALL = 56;
+/** So far the hand has to come before what is under it counts. On a phone the one that takes it may appear right there. */
+const FROM = 36;
 /** One step of what moves, and as much as one picture may make up for (after a stop it does not jump). In seconds. */
 const STEP = 0.05, MOST = 0.35;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -53,12 +63,15 @@ export class Journey {
   private said: Told = { at: "", near: null, flies: true };
   /** Whose places are asked for: what stands on them is drawn by the phone. */
   private asked: readonly string[] = [];
+  /** What is in the hand; where the hand is and where it took hold, from the middle of the map; where the planet belongs; and how far from the hand it still is. */
+  private grip: (Carry & { x: number; y: number; from: [number, number]; home: [number, number]; off: [number, number] }) | null = null;
 
   constructor(
     private places: SharedValue<Places>,
     /** How far along the way, for the row of names. */
     private way: SharedValue<number>,
     private tell: (now: Told) => void,
+    private tellCarry: (now: Carry | null) => void,
     /** The card did not take what it was given. */
     private onBroken: () => void,
   ) {
@@ -83,9 +96,13 @@ export class Journey {
     if (same === this.drawn) return;
     this.drawn = same;
     const { free } = this, still = calm(), flies = free.lay(scene, room, this.bodies, still), next = new Map<string, Body>();
+    // New data can come while one is in the hand: it stays there, as long as we stay before it and it can go where it was going.
+    const { grip } = this, own = grip && scene.twigs.find((t) => t.path === grip.path && t.role === "leaf");
+    if (grip && (flies || !own || (grip.taker && !scene.twigs.some((t) => t.path === grip.taker && t.takes)))) this.letGo();
     for (const twig of scene.twigs) {
       const at = free.rest(twig.path), old = this.bodies.get(twig.path), m = old?.m ?? mover(0, 0, 1, 0);
-      Object.assign(m, { hx: 0, hy: 0, r: at?.r ?? 1, held: false, goal: 1 }, (flies || still || !old) && { x: 0, y: 0, vx: 0, vy: 0, g: 1, gv: 0 });
+      const held = this.grip?.path === twig.path;
+      Object.assign(m, { hx: 0, hy: 0, r: at?.r ?? 1 }, !held && { held: false, goal: 1 }, !held && (flies || still || !old) && { x: 0, y: 0, vx: 0, vy: 0, g: 1, gv: 0 });
       next.set(twig.path, { deep: 1, x: 0, y: 0, size: 0, ...old, twig, m, show: 0 });
     }
     this.bodies = next;
@@ -138,6 +155,59 @@ export class Journey {
     if (!this.raf) this.wake(0);
   };
 
+  /* ── One in the hand ── */
+  /** Takes a planet off its place. It goes where the finger goes (from the middle of the map), and the one that takes it comes into sight. False: this one cannot be moved. */
+  lift(path: string, x: number, y: number): boolean {
+    const b = this.bodies.get(path);
+    if (!b?.seen || b.twig.role !== "leaf") return false;
+    const taker = (b.twig.goes && this.scene?.twigs.find((t) => t.takes && t.parent === b.twig.parent)?.path) || null, home: [number, number] = [b.x - b.m.x, b.y - b.m.y];
+    // It comes under the finger in a moment, without a jump.
+    this.grip = { path, taker, onto: false, x, y, from: [x, y], home, off: calm() ? [0, 0] : [b.x - x, b.y - y] };
+    this.free.carry(taker);
+    this.tellCarry({ path, taker, onto: false });
+    this.pull(x, y);
+    return true;
+  }
+  pull(x: number, y: number) {
+    if (!this.grip) return;
+    Object.assign(this.grip, { x, y });
+    this.touched = performance.now();
+    this.wake(300);
+    this.over();
+  }
+  /** Lets go of it. In space it is a planet again at once: it goes when the question is answered. True: it was over the one that takes it. */
+  letGo(): boolean {
+    const { grip } = this;
+    if (!grip) return false;
+    const m = this.bodies.get(grip.path)?.m, taker = grip.taker && this.bodies.get(grip.taker);
+    if (m) Object.assign(m, { held: false, goal: 1 });
+    if (taker) taker.m.goal = 1;
+    this.grip = null;
+    this.free.carry(null);
+    this.tellCarry(null);
+    this.wake(900);
+    return grip.onto;
+  }
+  /** The one that takes it answers as soon as the finger is on it. */
+  private over() {
+    const { grip } = this, t = grip?.taker ? this.bodies.get(grip.taker) : undefined;
+    if (!grip || !t) return;
+    const onto = t.show > 0.4 && Math.hypot(t.x - grip.x, t.y - grip.y) < t.size && Math.hypot(grip.x - grip.from[0], grip.y - grip.from[1]) > FROM;
+    // Each time: with less motion all of them are put to rest before every picture.
+    t.m.goal = onto ? 1.35 : 1;
+    if (onto === grip.onto) return;
+    grip.onto = onto;
+    this.tellCarry({ path: grip.path, taker: grip.taker, onto });
+  }
+  /** Where the hand has it at this moment. */
+  private grasp(m: Body["m"]) {
+    const grip = this.grip!, near = Math.exp(-this.dt * 14), { off } = grip;
+    off[0] *= near;
+    off[1] *= near;
+    Object.assign(m, { held: true, x: grip.x + off[0] - grip.home[0], y: grip.y + off[1] - grip.home[1], vx: 0, vy: 0, goal: Math.min(1, SMALL / m.r) });
+    if (calm()) Object.assign(m, { g: m.goal, gv: 0 });
+  }
+
   /* ── Time ── */
   play(on: boolean) {
     this.on = on;
@@ -157,7 +227,7 @@ export class Journey {
     if (!this.on || !this.scene) return;
     if (calm()) {
       cancelAnimationFrame(this.raf);
-      rest([...this.bodies.values()].map((b) => b.m));
+      rest([...this.bodies.values()].filter((b) => !b.m.held).map((b) => b.m));
       this.free.step(0, false, true);
       this.dt = 0;
       this.draw();
@@ -198,7 +268,11 @@ export class Journey {
   private draw() {
     const { free, bodies, room } = this;
     if (!free.stops || !room) return;
+    const { grip } = this, held = grip && bodies.get(grip.path);
+    if (held) this.grasp(held.m);
     free.see(bodies.values());
+    if (grip && held?.seen) grip.home = [held.x - held.m.x, held.y - held.m.y];
+    this.over();
     const all: Orb[] = [...free.left()];
     for (const b of bodies.values()) if (b.seen && b.show > 0.004) all.push((b.orb = this.orb(b, b.seen)));
     all.sort((a, b) => b.far - a.far);

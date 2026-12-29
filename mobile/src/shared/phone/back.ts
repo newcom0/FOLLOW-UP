@@ -7,6 +7,9 @@ import { BackHandler } from "react-native";
 import { makeEvent, send } from "@/html/events";
 import { back, closeOver, here, hrefOf } from "./address";
 
+/** The first page of the map, with all its parts round the person ("/" is one of the parts: the projects). */
+const MAP_HOME = "/?at=home";
+
 const escape = (at: object | null) => makeEvent("keydown", at, { key: "Escape", code: "Escape", altKey: false, ctrlKey: false, metaKey: false, shiftKey: false });
 type Hears = { dispatchEvent(e: unknown): boolean; heardBy(type: string): number };
 const page = () => document as unknown as Hears;
@@ -41,7 +44,7 @@ async function goBack() {
     // The map goes up by itself, once it was asked whether something written there may go.
     await soon(60);
     if (hrefOf(here()) !== was || document.querySelector("dialog[open]")) return;
-    if (was !== "/") return void back();
+    if (was !== MAP_HOME && back()) return;
   } else if (back()) return;
   BackHandler.exitApp();
 }

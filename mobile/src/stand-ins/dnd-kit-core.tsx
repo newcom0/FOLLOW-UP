@@ -146,7 +146,9 @@ export function DndContext({ children, ...props }: Props) {
         style={{ flexGrow: 1, flexShrink: 1 }}
         onTouchMove={(e) => me.move(e.nativeEvent.pageX, e.nativeEvent.pageY)}
         onTouchEnd={() => me.leave()}
-        onTouchCancel={() => me.isUp() || me.cancel()}
+        // The phone took the touch away (a call, a pull from the edge): no more of it comes, so a card in the air goes back.
+        onTouchCancel={() => me.cancel()}
+        onResponderTerminate={() => me.cancel()}
         // Once it is lifted the finger is ours: no list under it scrolls and nothing is pressed when it goes up.
         onMoveShouldSetResponderCapture={() => me.isUp()}
         onResponderTerminationRequest={() => false}

@@ -1,8 +1,10 @@
 // The way through space, at the foot of the map: every planet by its name, a light that goes along with the camera, and how
 // far we are. Longer than the screen, it goes along too, and the planet we stand before is in its middle.
 import { memo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { tap } from "@/shared/phone/haptics";
+import { Text } from "@/shared/theme/text";
 import { FONT } from "@/shared/theme/tw";
 
 /** A name needs so much, and the light so much air over it. */
@@ -36,7 +38,17 @@ export const WayRow = memo(function WayRow({ stops, at, part, mirror, wide, bott
             <Animated.View style={[s.row, { width: all }, row]} accessibilityRole="tablist">
               <View style={s.line} />
               {stops.map((x, i) => (
-                <Pressable key={x.path} onPress={() => onGo(x.path)} accessibilityRole="tab" accessibilityLabel={x.name} accessibilityState={{ selected: i === now }} style={[s.name, { width: one, left: mirror ? all - (i + 1) * one : i * one }]}>
+                <Pressable
+                  key={x.path}
+                  onPress={() => {
+                    tap();
+                    onGo(x.path);
+                  }}
+                  accessibilityRole="tab"
+                  accessibilityLabel={x.name}
+                  accessibilityState={{ selected: i === now }}
+                  style={[s.name, { width: one, left: mirror ? all - (i + 1) * one : i * one }]}
+                >
                   <View style={[s.tick, { left: one / 2 }]} />
                   <Text numberOfLines={1} style={[s.word, i === now && s.here]}>
                     {x.name}

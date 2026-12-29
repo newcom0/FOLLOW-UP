@@ -23,3 +23,7 @@
 .drawer-in {
   padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
 }
+/* The scene of a theme goes on behind the first row (there is no blur of the page under it, which would hide it). */
+html[data-world] .nb-top {
+  background: transparent;
+}

@@ -6,8 +6,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { boxHere, draw, HereCtx, Over } from "@/html";
 import { makeEvent } from "@/html/events";
 import type { Props } from "@/html/kinds";
+import { ToastHost } from "@/shared/ui/toast";
+import { useOnTop } from "./address";
 import { backIn } from "./back";
-import { LayerHost, useLayer } from "./layers";
+import { useKeyboard } from "./keyboard";
+import { LayerHost, topLayer, useLayer } from "./layers";
 
 type Told = ((e: unknown) => void) | undefined;
 
@@ -42,15 +45,17 @@ export function FullWindow(props: Props) {
     return element;
   }, []);
   useImperativeHandle(ref, () => own, [own]);
-  const layer = useLayer(open);
-  if (!open) return null;
+  // Under another page it is not there, like every window of a page (ui/sheet.tsx).
+  const seen = useOnTop(), layer = useLayer(open, seen);
+  const keys = useKeyboard(() => topLayer() === layer);
+  if (!open || !seen) return null;
   const leave = () => {
     const e = makeEvent("cancel", own);
     (props.onCancel as Told)?.(e);
     if (!e.defaultPrevented) (own as { close: () => void }).close();
   };
   return (
-    <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={backIn(leave)}>
+    <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "fade"} onRequestClose={backIn(leave)}>
       <GestureHandlerRootView style={styles.fill}>
         <View style={[styles.fill, styles.middle, { direction: here.kind.dir as "rtl" | "ltr" }]}>
           <View style={[StyleSheet.absoluteFill, styles.behind]} />
@@ -63,6 +68,7 @@ export function FullWindow(props: Props) {
           </HereCtx>
         </View>
         <LayerHost layer={layer} />
+        <ToastHost layer={layer} keys={keys} />
       </GestureHandlerRootView>
     </Modal>
   );

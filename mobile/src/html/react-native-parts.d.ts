@@ -8,3 +8,7 @@ declare module "react-native/Libraries/Text/TextAncestorContext" {
 declare module "react-native/Libraries/ReactNative/FabricUIManager" {
   export function getFabricUIManager(): object | null;
 }
+// Which drawn element a part of React's own tree has.
+declare module "react-native/Libraries/ReactNative/RendererProxy" {
+  export function getPublicInstanceFromInternalInstanceHandle(part: never): object | null;
+}

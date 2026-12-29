@@ -99,6 +99,10 @@ export interface Kind extends Subject {
   skin?: Skin;
   grid?: Grid;
   /** Its place in a grid. */
+  /** It is no place for what is placed by itself in it. */
+  stands?: boolean;
+  /** Where it stays in sight while what it stands in scrolls (../sticky.tsx). */
+  stick?: { top?: number; bottom?: number; left?: number; right?: number };
   cell?: { from: number; span: number; row: number; /** The row it says itself. */ at?: number; area?: string; self?: string };
   scroll: "" | "x" | "y" | "xy";
   lines: number;
@@ -385,6 +389,11 @@ function finish(k: Kind) {
     }
   }
   if (raw.position && raw.position !== "static" && raw.position !== "sticky") for (const s of AT) if (raw[s] !== undefined) put(s, size(raw[s], k));
+  if (raw.position === "sticky") {
+    const stick: NonNullable<Kind["stick"]> = {};
+    for (const s of AT) if (raw[s] !== undefined && raw[s] !== "auto") stick[s as "top"] = size(raw[s], k)?.px ?? 0;
+    if (Object.keys(stick).length) k.stick = stick;
+  }
   for (const n of ROUNDS) {
     const v = size(raw[n], k);
     if (v && (v.px || v.pct)) box[n] = v.pct && !v.px ? `${v.pct}%` : Math.min(v.px, 9999);
@@ -422,9 +431,16 @@ function finish(k: Kind) {
   if (raw.boxSizing === "content-box") box.boxSizing = "content-box";
 
   // Where it stands in its parent.
-  if (fixed) box.position = "absolute";
-  else if (!raw.position || raw.position === "static") box.position = raw.transform || raw.translate || raw.scale || raw.rotate ? "relative" : "static";
-  if (raw.zIndex && raw.zIndex !== "auto" && box.position !== "static") box.zIndex = Number(raw.zIndex);
+  // What is placed by itself looks for the nearest box that is a place. On the phone every box is one, unless it says it
+  // is not: said only by those that something in them has to look past. (Said by all, the phone would go through the whole
+  // page again at each small change, and React Native's own check stops the app of a developer.)
+  const turns = !!(raw.transform || raw.translate || raw.scale || raw.rotate);
+  if (fixed) {
+    box.position = "absolute";
+    if (AT.some((s) => box[s] !== undefined || box.start !== undefined || box.end !== undefined))
+      for (let p = k.parent; p?.stands; p = p.parent) p.box.position = "static";
+  } else k.stands = !turns && (!raw.position || raw.position === "static");
+  if (raw.zIndex && raw.zIndex !== "auto" && (fixed || turns || !k.stands)) box.zIndex = Number(raw.zIndex);
   const row = up?.layout === "row", col = up?.layout === "col";
   // A grid that only runs on ("grid-auto-flow: column") with columns that share the room: each takes the same.
   const share = row && !fixed && up?.raw.gridAutoFlow?.startsWith("column") ? /([\d.]+)fr/.exec(up.raw.gridAutoColumns ?? "") : null;
@@ -512,8 +528,12 @@ function finish(k: Kind) {
   const bg = paint(raw.backgroundColor, k);
   if (bg && bg !== "#00000000" && !/^#[0-9a-f]{6}00$/.test(bg)) box.backgroundColor = bg;
   k.skin = dress(raw, box, k.scroll !== "", { colors: (text) => colorsIn(text, k), length: (text) => measure(text, place(k)), snap: (v) => Math.max(1, Math.round(v * env.dots)) / env.dots });
-  // What is drawn under its content (skin.tsx) fills this box, and not one further up.
-  if (k.skin && box.position === "static") box.position = "relative";
+  // What is drawn under its content (skin.tsx) fills this box and not one further up, and stays between its background and
+  // its content: the phone puts a box with a place of its own over the plain ones beside it.
+  if (k.skin) {
+    k.stands = false;
+    box.isolation = "isolate";
+  }
   if (raw.isolation === "isolate") box.isolation = "isolate";
   if (raw.boxShadow && raw.boxShadow !== "none") shadows(raw.boxShadow, k, box);
   if (raw.outlineStyle && raw.outlineStyle !== "none") {

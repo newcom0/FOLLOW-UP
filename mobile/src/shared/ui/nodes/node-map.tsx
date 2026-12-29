@@ -1,15 +1,19 @@
 // The map of the app: the website's node-map.tsx with the same props and the same rules of what is in sight, drawn for a
 // phone. React says once what is open; where it all stands is found here (arrange.ts), and everything that moves moves on
-// the thread that draws (stage.ts, hand.ts): the arms on one canvas, the circles as views over it.
+// the thread that draws (stage.ts, hand.ts): the arms on one canvas, the circles as views over it. The galaxy has a map of
+// its own (galaxy-map.tsx).
 import { SkiaPictureView } from "@shopify/react-native-skia";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { AccessibilityInfo, AppState, Dimensions, PixelRatio, Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { AccessibilityInfo, AppState, Dimensions, PixelRatio, Pressable, StyleSheet, View, type HostInstance } from "react-native";
 import { GestureDetector, GestureStateManager, useManualGesture } from "react-native-gesture-handler";
 import Animated, { FadeIn, FadeOut, useAnimatedStyle } from "react-native-reanimated";
 import { arCountWords } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
-import { useStill } from "@/shared/lib/look";
+import { useLook, useStill } from "@/shared/lib/look";
+import { onBack } from "@/shared/phone/address";
 import { done as felt, pick, tap } from "@/shared/phone/haptics";
+import { giveBoxes } from "@/shared/scenes/boxes";
+import { Text } from "@/shared/theme/text";
 import { useTheme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import type { MapLevel, MapNode } from "@web/shared/ui/nodes/node-map";
@@ -18,11 +22,14 @@ import { arrange, SHEET_W, type Frame } from "./arrange";
 import { Circle, halo, SPAN } from "./circle";
 import { Details } from "./details";
 import { MapEngine, TONES, type Role, type Twig } from "./engine";
+import { GalaxyMap } from "./galaxy-map";
 import { down, moved, up } from "./hand";
+import { circleTouched } from "./heard";
 import type { Rect } from "./layout";
 import { useMapCovered } from "./map-window";
 import type { Told } from "./stage";
 
+export { onCircleTouch } from "./heard";
 export type { MapLevel, MapNode };
 
 /** How many nodes stand round one hub at a time, by the free height, with the ones always there; the rest are behind "more". */
@@ -67,7 +74,24 @@ export interface NodeMapProps {
   bars?: { top: number; bottom: number };
 }
 
-export function NodeMap({ levels, panel, low = false, form = false, label, onOpen, onAgain, onEngine, children, bars }: NodeMapProps) {
+/** Where the map says what it does when the finger touches it, or a window over it. */
+export interface Touched {
+  touched: RefObject<(() => void) | null>;
+}
+/** The map of the theme that is on: planets along a way through space in the galaxy, circles on their arms in all others. */
+export function NodeMap({ children, ...props }: NodeMapProps) {
+  const galaxy = useLook() === "galaxy", mirror = useFmt().lang === "ar", touched = useRef<(() => void) | null>(null);
+  // The windows stand beside the map and not in it: with a theme that brings the other map, an open window stays open.
+  return (
+    // Also a touch on the open window, which the map's own hand never sees, puts a card away.
+    <View pointerEvents="box-none" collapsable={false} onTouchStart={() => touched.current?.()} style={[StyleSheet.absoluteFill, { direction: mirror ? "rtl" : "ltr" }, galaxy ? s.behind : s.cut]}>
+      {galaxy ? <GalaxyMap {...props} touched={touched} /> : <CircleMap {...props} touched={touched} />}
+      {children}
+    </View>
+  );
+}
+
+function CircleMap({ levels, panel, low = false, form = false, label, onOpen, onAgain, onEngine, bars, touched }: Omit<NodeMapProps, "children"> & Touched) {
   const { tr, lang } = useFmt(), mirror = lang === "ar", theme = useTheme(), still = useStill(), { c, look } = theme;
   const edges = useEdges(), covered = useMapCovered();
   const box = useRef<HostInstance>(null), canvas = useRef<SkiaPictureView>(null);
@@ -143,6 +167,12 @@ export function NodeMap({ levels, panel, low = false, form = false, label, onOpe
 
   /* ── The hand, and what it asks ── */
   const [held, setTip] = useState<{ path: string; eye: { x: number; y: number; z: number } } | null>(null), tip = held?.path;
+  // Back closes the card before it moves the map.
+  useEffect(() => (tip ? onBack(() => setTip(null)) : undefined), [tip]);
+  useEffect(() => {
+    touched.current = () => setTip(null);
+    return () => void (touched.current = null);
+  }, [touched]);
   const [lifted, setLifted] = useState<string | null>(null);
   const press = (path: string) => {
     const node = nodes.get(path);
@@ -153,8 +183,9 @@ export function NodeMap({ levels, panel, low = false, form = false, label, onOpe
   const told: Told = (what, path) => {
     if (what === "touch") {
       setTip(null);
+      setLifted(null);
       tap();
-      for (const l of heard) l(path, twigs.findIndex((t) => t.path === path), !twigs.some((t) => t.path === path && t.role === "leaf"));
+      circleTouched(path, twigs.findIndex((t) => t.path === path), !twigs.some((t) => t.path === path && t.role === "leaf"));
     } else if (what === "empty") setTip(null);
     else if (what === "open") press(path);
     else if (what === "hold") {
@@ -171,10 +202,20 @@ export function NodeMap({ levels, panel, low = false, form = false, label, onOpe
       else no();
     } else setAway(what === "away");
   };
-  const now = useRef({ told, press });
+  /** The circles with their name under them, where they are in the window: Christmas lays snow on them. */
+  const snowed = () => {
+    if (!laid) return [];
+    const eye = camera.value;
+    return twigs.flatMap((t) => {
+      const r = t.role === "leaf" && !t.kid && t.path !== lifted && !laid.places.get(t.path)?.up ? engine.rectOf(t.path, eye) : null;
+      return r && r.t > top ? [{ x: r.l, y: r.t + place.y, w: r.r - r.l, h: r.b - r.t }] : [];
+    });
+  };
+  const now = useRef({ told, press, snowed });
   useLayoutEffect(() => {
-    now.current = { told, press };
+    now.current = { told, press, snowed };
   });
+  useEffect(() => giveBoxes(".nd-disc", () => now.current.snowed()), []);
   const onPress = useCallback((path: string) => now.current.press(path), []);
   const onDetails = useCallback((path: string) => setTip({ path, eye: engine.camera.value }), [engine]);
   // Another node was opened: the card belongs to what was there.
@@ -242,6 +283,8 @@ export function NodeMap({ levels, panel, low = false, form = false, label, onOpe
 
   const over = !!panel && !low && place.w < SHEET_W;
   const failed = hub?.level.state === "error", empty = !panel && hub?.level.state === "ready" && !!hub.level.empty && !hub.nodes.some((n) => !n.keep);
+  // While it loads dots fall into the circle; who asked for no movement reads it.
+  const waits = calm && loading && !panel;
   const tipNode = tip ? nodes.get(tip) : undefined, tipTwig = tip ? twigs.find((t) => t.path === tip) : undefined;
   const eye = held?.eye ?? null, me = tip ? engine.rectOf(tip, eye, true) : null;
   const tied = tip && tipTwig && !tipTwig.kid && tipTwig.role !== "dot" ? tip : null;
@@ -279,10 +322,10 @@ export function NodeMap({ levels, panel, low = false, form = false, label, onOpe
           </View>
         </View>
       </GestureDetector>
-      {(empty || failed) && hubAt && (
+      {(empty || failed || waits) && hubAt && (
         <Animated.View entering={calm ? undefined : FadeIn.delay(260).duration(220)} pointerEvents="box-none" style={[s.say, { top: hubAt.b + 18 }]}>
           <Text accessibilityRole={failed ? "alert" : undefined} style={[s.saying, { color: c.muted }, halo(theme)]}>
-            {failed ? tr("تعذّر التحميل.", "It could not be loaded.") : hub.level.empty}
+            {failed ? tr("تعذّر التحميل.", "It could not be loaded.") : waits ? tr("يُحمَّل…", "Loading…") : hub.level.empty}
           </Text>
           {failed && hub.level.retry && <Pill label={tr("أعد المحاولة", "Try again")} onPress={hub.level.retry} />}
         </Animated.View>
@@ -293,7 +336,6 @@ export function NodeMap({ levels, panel, low = false, form = false, label, onOpe
         </Animated.View>
       )}
       {tip && tipNode && me && <Details key={tip} node={tipNode} look={look} me={me} others={twigs.flatMap((t) => (t.path === tip || t.role === "dot" ? [] : (engine.rectOf(t.path, eye, true) ?? [])))} field={{ w: place.w, h: place.h, top, bottom }} calm={calm} onPlace={onPlace} />}
-      {children}
     </View>
   );
 }
@@ -315,15 +357,11 @@ function Pill({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-/** Someone who wants to hear when a circle is touched (the sound of a press): its path, its place among the others, and whether it goes back. */
-type Heard = (path: string, index: number, back: boolean) => void;
-const heard = new Set<Heard>();
-export function onCircleTouch(listener: Heard): () => void {
-  heard.add(listener);
-  return () => void heard.delete(listener);
-}
-
 const s = StyleSheet.create({
+  cut: { overflow: "hidden" },
+  // The galaxy's space goes up behind the app's bar and the notices over the map: they come first in the page, and still
+  // stand before it.
+  behind: { zIndex: -1 },
   under: { position: "absolute", left: 0, right: 0, bottom: 0, overflow: "hidden" },
   world: { position: "absolute", left: 0, top: 0, width: SPAN * 2, height: SPAN * 2, transformOrigin: "0% 0%", direction: "ltr" } satisfies ComponentProps<typeof View>["style"],
   say: { position: "absolute", alignSelf: "center", width: 260, alignItems: "center", gap: 10 },

@@ -4,7 +4,7 @@ import { unstable_NativeView as NativeView, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ready } from "./dom";
 import { boxHere, HereCtx } from "./element";
-import { makeEvent, touchAt } from "./events";
+import { makeEvent, touchAt, touchStarts } from "./events";
 import { bodyKind, markedKind, type Kind, type Page } from "./kinds";
 import { Over } from "./portal";
 
@@ -28,7 +28,10 @@ function read(): Page {
 export const usePage = () => useSyncExternalStore((l) => root().watch(l), read);
 
 /** Every press, told to who closes when it is somewhere else (`document.addEventListener("pointerdown")`). */
-const pressed = (e: { target: unknown; nativeEvent: object }) => void document.dispatchEvent(makeEvent("pointerdown", e.target, { ...touchAt(e), nativeEvent: e.nativeEvent }) as unknown as Event);
+const pressed = (e: { target: unknown; nativeEvent: object }) => {
+  touchStarts(e);
+  void document.dispatchEvent(makeEvent("pointerdown", e.target, { ...touchAt(e), nativeEvent: e.nativeEvent }) as unknown as Event);
+};
 
 /** The kind of <body> now. */
 export function useBody(calm: boolean): Kind {
