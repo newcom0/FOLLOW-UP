@@ -312,4 +312,14 @@ all.ResizeObserver = Sizes;
 all.IntersectionObserver = Shown;
 all.MutationObserver = Nothing;
 all.CSS ??= { escape: (s: string) => s.replace(/[^\w-]/g, "\\$&"), supports: () => false };
-all.getComputedStyle ??= (el: El) => ({ getPropertyValue: (name: string) => (name.startsWith("--") ? valueOf(lookOf(el), name) : String((lookOf(el)?.raw as Record<string, unknown> | undefined)?.[name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] ?? "")), ...(lookOf(el)?.raw ?? {}) });
+/** How far the open page is scrolled (its `<main>` stands in the list that scrolls it; the last one is the page on top). */
+Object.defineProperty((all.window ?? all) as object, "scrollY", {
+  configurable: true,
+  get: () => {
+    for (let el = [...(all.document as Document).querySelectorAll("main")].at(-1) as El | null | undefined; el; el = el.parentElement as El | null) if (scrolls(el)) return el.scrollTop;
+    return 0;
+  },
+});
+/** Sizes come in pixels, as a browser gives them. */
+const inPixels = (k: Kind | undefined) => Object.fromEntries(Object.entries(k?.box ?? {}).flatMap(([n, v]) => (typeof v === "number" && /^(margin|padding)|Width$|Gap$|^fontSize$/.test(n) ? [[n, `${v}px`]] : [])));
+all.getComputedStyle ??= (el: El) => ({ getPropertyValue: (name: string) => (name.startsWith("--") ? valueOf(lookOf(el), name) : String((lookOf(el)?.raw as Record<string, unknown> | undefined)?.[name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] ?? "")), ...(lookOf(el)?.raw ?? {}), ...inPixels(lookOf(el)) });

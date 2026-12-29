@@ -34,6 +34,11 @@ html[data-world] .nb-top {
   background: transparent;
 }
 
+/* The board is moved with the finger: no second bar for it, which would also pull it back while it moves. */
+.gx-side-bar {
+  display: none;
+}
+
 /* A phone has no keys to press. */
 kbd,
 .bc-kbd {
