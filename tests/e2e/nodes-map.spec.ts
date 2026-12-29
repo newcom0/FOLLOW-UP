@@ -148,7 +148,8 @@ test("every level holds only its own things, and has one place for the completed
   await others(/^p\d+$/).toEqual(["about", "done", "new-folder", "new-project"]);
   await page.goto("/projects/1");
   await expect(node(page, "t2")).toBeVisible({ timeout: 20_000 });
-  await others(/^t\d+$/).toEqual(["about", "done", "new-track"]);
+  // Its chat stands beside it too (the CEO, 29 December 2026, TSK-1501).
+  await others(/^t\d+$/).toEqual(["about", "chat", "done", "new-track"]);
   await page.goto("/projects/1?track=2");
   await expect(node(page, "k4")).toBeVisible({ timeout: 20_000 });
   await others(/^k\d+$/).toEqual(["about", "done", "new-task"]);
