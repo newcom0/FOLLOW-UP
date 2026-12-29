@@ -149,6 +149,9 @@ function settle(places: Place[], s: Shape, f: Field, words: boolean, ring?: numb
   return false;
 }
 
+/** What a node of the row on top needs over the others': the second ring round it, and the box round its name. */
+const EXTRA = 16;
+
 /** Half the height of the free line from the hub to its window (`lane`). */
 const LANE = 20;
 
@@ -414,7 +417,10 @@ export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirro
     const along = Math.min((down ? f.y1 - s.labelH : side > 0 ? f.x1 - s.labelW / 2 : -f.x0 - s.labelW / 2) - s.base * 0.4, down ? few * 1.1 : few);
     const across = (down ? Math.min(f.x1, -f.x0) - s.labelW / 2 : Math.min(f.y1, -f.y0) - s.base - s.labelH) - 8;
     const places = !down && kids.some(Boolean) ? stack(weights, kids, s, f, side) : weights.map((weight, i): Place => {
-      if (i < row) return { x: side * i * step, y: -across, r: Math.round(s.base * 1.12), up: true, fixed: true };
+      if (i < row) {
+        const r = Math.round(s.base * 1.12);
+        return { x: side * i * step, y: -across + (r - s.base) + EXTRA, r, up: true, rim: EXTRA, fixed: true };
+      }
       const turn = turnOf(i);
       const far = lengths[i % lengths.length] * (1 + Math.sin(i * 1.7) * 0.04);
       const u = Math.cos(turn) * along * far;

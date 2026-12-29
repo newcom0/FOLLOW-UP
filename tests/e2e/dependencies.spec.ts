@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { openCard, signInAs } from "./helpers";
 
 // Project 1: TSK-092 waits for TSK-109 (not done).
 
@@ -63,7 +63,7 @@ test("pressing a stop reason opens it whole, on the board card and on the task p
   await expect(dialog).toHaveCount(0);
 
   // On the task page, the same.
-  await page.getByRole("link", { name: /TSK-097/ }).click();
+  await openCard(page.getByRole("link", { name: /TSK-097/ }));
   await page.getByRole("button", { name: "سبب التوقف، اقرأه كاملاً" }).click();
   await expect(page.getByRole("dialog", { name: "سبب التوقف · TSK-097" }).getByText("بانتظار صلاحية الوصول إلى المستودع")).toBeVisible();
 });
