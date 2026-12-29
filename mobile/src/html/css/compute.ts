@@ -591,7 +591,8 @@ function finish(k: Kind) {
     box.transform = move;
     if (raw.transformOrigin) box.transformOrigin = turnAt(raw.transformOrigin, k);
   }
-  if (k.attrs?.dir === "ltr" || k.attrs?.dir === "rtl") box.direction = k.attrs.dir;
+  // (`auto`: the words said the other way than the box it is in. The boxes inside, such as a button, start there too.)
+  if (k.attrs?.dir === "ltr" || k.attrs?.dir === "rtl" || (k.attrs?.dir === "auto" && up && k.dir !== up.dir)) box.direction = k.dir;
   k.box = box;
 
   // ── The room inside, for sums ──
@@ -614,12 +615,6 @@ function finish(k: Kind) {
   k.word = word;
 }
 const MARGINS = ["margin", "marginLeft", "marginRight", "marginHorizontal", "marginStart", "marginEnd"];
-/** The way of the box that it stands in: `auto` is only for the words. */
-function boxDir(k: Kind): string {
-  let p = k;
-  while (p.parent && p.attrs?.dir !== "ltr" && p.attrs?.dir !== "rtl") p = p.parent;
-  return p.dir;
-}
 /** What a step of a movement ("50% { opacity: 0 }") says, on this element. */
 const MOVED = ["opacity", "transform", "width", "height", "maxHeight", "left", "right", "top", "bottom", "backgroundColor", "borderRadius"];
 export function frameOf(k: Kind, lines: string[]): Style {
@@ -671,10 +666,10 @@ function letters(k: Kind): Style {
   if (d.textTransform && d.textTransform !== "none") out.textTransform = d.textTransform;
   if (/tabular/.test(d.fontVariantNumeric ?? "")) out.fontVariant = ["tabular-nums"];
   const rtl = k.dir === "rtl", a = d.textAlign, ends = a === "end" || a === (rtl ? "left" : "right");
-  // On Android a Text in a right-to-left box reads "right" as "the end": the start is left unsaid. Words that go the other
-  // way than the page (`dir="auto"`: Arabic in an English page) begin where the page's lines end.
+  // On Android a Text in a right-to-left box reads "right" as "the end": the start is left unsaid. (Its box always goes the
+  // way that its words do: `box.direction`.)
   if (a === "center" || a === "justify") out.textAlign = a;
-  else if (ends === (boxDir(k) === k.dir)) out.textAlign = "right";
+  else if (ends) out.textAlign = "right";
   const line = k.raw.textDecorationLine;
   if (line && line !== "none") {
     out.textDecorationLine = line;

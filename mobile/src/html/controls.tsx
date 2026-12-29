@@ -196,7 +196,7 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
     if (long) {
       // (One line stands in the middle: a hint has no line height on the phone, and would hang at the top.)
       s.textAlignVertical = Number(props.rows) === 1 ? "center" : "top";
-      if (props.rows && s.minHeight === undefined && s.height === undefined) s.minHeight = Number(props.rows) * ((kind.text.lineHeight as number) ?? kind.em * 1.5) + 20;
+      if (props.rows && s.height === undefined && typeof s.minHeight !== "string") s.minHeight = Math.max(Number(s.minHeight) || 0, Number(props.rows) * ((kind.text.lineHeight as number) ?? kind.em * 1.5) + 20);
       if (kind.text.lineHeight) s.lineHeight = kind.text.lineHeight;
     }
     if (s.textAlign === undefined) s.textAlign = says === "rtl" ? "right" : "left";
@@ -455,7 +455,8 @@ function Day({ props, type }: { props: Props; type: string }) {
     if (props.value === undefined) setFree(now.current);
     send(el, "onChange", makeEvent("change", api()));
   };
-  const words = value ? pickers.dateWords(type, value, here.kind.lang) : pickers.dateHint(type, here.kind.lang);
+  const { width } = kindOf(here.kind, "input", props).box, small = typeof width === "number" && width < 170;
+  const words = value ? pickers.dateWords(type, value, here.kind.lang, small) : pickers.dateHint(type, here.kind.lang);
   return <Opens tag="input" props={props} words={words} faint={!value} mark={type === "time" ? "time" : "day"} open={open} own={{ value: { get: () => now.current, set: setFree }, type: { get: () => type }, valueAsDate: { get: () => (now.current ? new Date(now.current) : null) } }} />;
 }
 

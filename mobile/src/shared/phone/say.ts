@@ -27,6 +27,8 @@ const SAYS: [RegExp, string][] = [
   [/^The browser didn't allow /, "The phone didn't allow "],
   [/^أضف مهمة: اكتب عنوانها ثم Enter$/, "أضف مهمة: اكتب عنوانها"],
   [/^Add a task: type its title, then Enter$/, "Add a task: type its title"],
+  [/^إصدار الواجهة$/, "إصدار التطبيق"],
+  [/^Front end version$/, "App version"],
   // The timeline and the galaxy.
   [/^انقر للجدولة$/, "اضغط للجدولة"],
   [/^Click to schedule$/, "Press to schedule"],

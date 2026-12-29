@@ -394,10 +394,10 @@ function ColorWindow({ asking, title, value }: { asking: Asking<string>; title?:
 const BY_TYPE: Record<string, (p: Limits) => Promise<string | null>> = { date: pickDate, month: pickMonth, time: pickTime, "datetime-local": pickDateTime };
 /** Each field of a page asks for its words whenever it is drawn, and making one of these takes the phone a moment. */
 const formats = new Map<string, Intl.DateTimeFormat>();
-function formatOf(locale: string, month: boolean) {
-  const key = `${locale} ${month}`;
+function formatOf(locale: string, month: boolean, small = false, year = true) {
+  const key = `${locale} ${month} ${small} ${year}`;
   let f = formats.get(key);
-  if (!f) formats.set(key, (f = new Intl.DateTimeFormat(locale, { day: month ? undefined : "numeric", month: "long", year: "numeric" })));
+  if (!f) formats.set(key, (f = new Intl.DateTimeFormat(locale, { day: month ? undefined : "numeric", month: small ? "short" : "long", year: year ? "numeric" : undefined })));
   return f;
 }
 /** There null takes the day away, and undefined is "closed without a choice"; here null is that, and "" takes it away. */
@@ -406,13 +406,13 @@ export const fieldPickers = {
   one: (p: { title: string; options: PickOption[]; value: string }) => pickOne(p).then(orNothing),
   date: ({ type, ...p }: { type: string; title: string; value: string; min?: string; max?: string }) => (BY_TYPE[type] ?? pickDate)({ ...p, clearable: true }).then(orNothing),
   color: (p: { value: string }) => pickColor(p).then(orNothing),
-  /** A day as the website writes days, with its year. */
-  dateWords(type: string, value: string, lang: string) {
+  /** A day as the website writes days, with its year. In a small field: its month short, and its year only when it is another. */
+  dateWords(type: string, value: string, lang: string, small = false) {
     const ar = lang === "ar", locale = ar ? "ar-IQ-u-nu-latn" : "en-GB";
     if (type === "time") return timeWords(value, ar);
     const day = new Date(`${value.slice(0, 7)}-${type === "month" ? "01" : value.slice(8, 10)}T00:00:00`);
     if (Number.isNaN(day.getTime())) return value;
-    const words = formatOf(locale, type === "month").format(day);
+    const words = formatOf(locale, type === "month", small, !small || day.getFullYear() !== new Date().getFullYear()).format(day);
     return type === "datetime-local" ? `${words}${ar ? "،" : ","} ${timeWords(value.slice(11, 16), ar)}` : words;
   },
   dateHint: (type: string, lang: string) => (lang === "ar" ? { time: "اختر الوقت", month: "اختر شهراً" }[type] ?? "اختر يوماً" : { time: "Choose a time", month: "Choose a month" }[type] ?? "Choose a day"),

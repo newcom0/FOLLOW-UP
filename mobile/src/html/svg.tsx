@@ -98,6 +98,9 @@ export function part(tag: string) {
       own.fontSize ??= k.em;
       own.fontWeight ??= k.down.fontWeight;
       if (k.down.textAnchor ?? k.raw.textAnchor) own.textAnchor = k.raw.textAnchor;
+      // "86" and "%" are one word: each by itself would be put in the middle.
+      const words = Children.toArray(kids);
+      if (words.length > 1 && words.every((n) => typeof n !== "object")) return <Part {...own}>{words.join("")}</Part>;
     }
     // "So long is it": the phone's drawing only knows how much room is between two letters.
     if (tag === "textPath" && props.textLength !== undefined) {

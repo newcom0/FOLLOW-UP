@@ -3,7 +3,7 @@
 // parts on the screen and no icon file is loaded.
 import { memo, use } from "react";
 import Animated from "react-native-reanimated";
-import Svg, { Path } from "react-native-svg";
+import Svg, { G, Path } from "react-native-svg";
 import { colorOf, type Style } from "./css/compute";
 import { apart, HereCtx, nativeProps } from "./element";
 import { click } from "./events";
@@ -35,10 +35,18 @@ export function icon(name: string, d: string, solid?: string) {
     const line = color ? colorOf(k, color) : k.raw.stroke ? colorOf(k, k.raw.stroke) : k.color;
     const inside = k.raw.fill && k.raw.fill !== "none" ? colorOf(k, k.raw.fill) : fill && fill !== "none" ? colorOf(k, fill) : undefined;
     const moving = motionOf(k), wide = k.raw.strokeWidth ? parseFloat(k.raw.strokeWidth) : Number(strokeWidth ?? 2);
-    const drawing = (
-      <Svg {...(moving ? null : (nativeProps("svg", props) as object))} width={width} height={height} viewBox="0 0 24 24" fill="none" style={moving ? undefined : (own as object)} onPress={props.onClick && !moving ? (e: { currentTarget: unknown }) => void click(e.currentTarget) : undefined}>
+    const paths = (
+      <>
         <Path d={d} stroke={line} strokeWidth={wide} strokeLinecap="round" strokeLinejoin="round" fill={inside ?? "none"} />
         {solid ? <Path d={solid} fill={line} stroke={line} strokeWidth={wide} strokeLinecap="round" strokeLinejoin="round" /> : null}
+      </>
+    );
+    // In a drawing it is one of its shapes, at its own place there.
+    if (here.kind.tag === "svg" || here.kind.tag === "g")
+      return <G transform={[{ translateX: Number(props.x ?? 0) }, { translateY: Number(props.y ?? 0) }, { scale: Number(props.width ?? width) / 24 }] as never}>{paths}</G>;
+    const drawing = (
+      <Svg {...(moving ? null : (nativeProps("svg", props) as object))} width={width} height={height} viewBox="0 0 24 24" fill="none" style={moving ? undefined : (own as object)} onPress={props.onClick && !moving ? (e: { currentTarget: unknown }) => void click(e.currentTarget) : undefined}>
+        {paths}
       </Svg>
     );
     const all = moving ? <Animated.View {...nativeProps("svg", props)} style={[own, moving] as never}>{drawing}</Animated.View> : drawing;

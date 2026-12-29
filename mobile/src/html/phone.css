@@ -68,3 +68,13 @@ kbd,
 .bell-window .dlg-body > a:last-child {
   margin-block-start: 0.5rem;
 }
+
+/* A folder's two lines (features/projects): in half the phone's width the second never fits beside the first. */
+.fd-tile .fd-count {
+  flex-flow: column nowrap;
+}
+
+/* The five numbers of a person's performance: "Completion" stays one word on a phone. */
+.ph-pick {
+  font-size: 11px;
+}

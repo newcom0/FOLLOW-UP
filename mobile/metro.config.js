@@ -6,6 +6,8 @@ const { app, web, PACKAGES, inside, find, isDemo } = require("./scripts/overlay"
 
 const config = getDefaultConfig(__dirname);
 const useMock = process.env.EXPO_PUBLIC_USE_MOCK === "true";
+// "About" on the system's health page.
+process.env.EXPO_PUBLIC_APP_VERSION = require("./app.json").expo.version;
 
 // The website's code, and its pictures and music.
 config.watchFolders = [...(config.watchFolders ?? []), web, ...["../public", "../node_modules/clsx", "../node_modules/tailwind-merge"].map((p) => path.resolve(__dirname, p))];
