@@ -1,7 +1,7 @@
 // Questions and news from plain code, in the app's own windows and messages:
 //     const how = await ask({ title: "…", choices: [{ key: "camera", icon: Camera, label: "…" }] })
 // It stands over whatever is open (./layers.tsx, by the <Pickers/> at the root of the app).
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { currentLocale } from "@/shared/lib/boot";

@@ -3,7 +3,7 @@
 // as in the browser. Whether a file is allowed (its kind, its size) is said by the page that asked, in its own words.
 import * as Documents from "expo-document-picker";
 import * as Pictures from "expo-image-picker";
-import { Camera, ClipboardPaste, FolderOpen, Images, Settings, Video } from "lucide-react-native";
+import { Camera, ClipboardPaste, FolderOpen, Images, Settings, Video } from "lucide-react";
 import { Linking } from "react-native";
 import { readClipboardPictures } from "@/shared/lib/paste-files";
 import { ask, done, said, type Choice } from "./ask";

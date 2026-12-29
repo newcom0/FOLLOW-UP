@@ -59,7 +59,7 @@ mobile/
     shared/      twins of the shared parts (windows, the map, the scenes, music) and phone/ (what a browser would do)
     stand-ins/   small copies of web packages that have no phone version
     lab/         test pages for the test phone (not in Git)
-  modules/       small Android parts of our own (the player for the short press sounds)
+  modules/       small Android parts of our own (the short press sounds; a swipe that starts on a text field)
   scripts/       see the table above
 ```
 

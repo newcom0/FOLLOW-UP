@@ -80,9 +80,12 @@ export function Dialog({
   };
 
   const sheet = useRef<{ leave: () => void }>(null);
+  /** Only its own button answers the question with yes: Back, a pull or a press beside the window go back to the writing. */
+  const sure = useRef(false);
+  useEffect(() => void (sure.current = false), [open]);
   const mayClose = () => {
-    if (asks || kept || !(unsaved || look())) return true;
-    setAsks(true);
+    if (sure.current || kept || !(unsaved || look())) return true;
+    setAsks(!asks);
     return false;
   };
 
@@ -94,7 +97,7 @@ export function Dialog({
       open={open}
       onClose={onClose}
       mayClose={mayClose}
-      guard={!kept && !asks && (unsaved || holds)}
+      guard={!kept && (unsaved || holds)}
       handle={sheet}
       widest={wide}
       className={className}
@@ -120,7 +123,14 @@ export function Dialog({
               <FootButton kind="main" onPress={() => setAsks(false)}>
                 {tr("أكمل الكتابة", "Go on writing")}
               </FootButton>
-              <FootButton onPress={() => sheet.current?.leave()}>{tr("اتركه", "Leave it")}</FootButton>
+              <FootButton
+                onPress={() => {
+                  sure.current = true;
+                  sheet.current?.leave();
+                }}
+              >
+                {tr("اتركه", "Leave it")}
+              </FootButton>
             </View>
           </View>
         ) : (

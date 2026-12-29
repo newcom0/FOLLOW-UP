@@ -35,6 +35,8 @@ export class MapEngine {
   /** The thread that draws keeps everything that moves in here. */
   readonly stage: SharedValue<Stage | null> = makeMutable<Stage | null>(null);
   private spots = new Map<string, SharedValue<Spot>>();
+  /** The open circle, which its window hangs from. */
+  private windowed = "";
   private laid: Laid | null = null;
   private scene: Act | null = null;
   private size = { w: 0, h: 0 };
@@ -111,6 +113,9 @@ export class MapEngine {
     });
     // The window that is open on the circle: a line goes down to it.
     const { panel, low } = scene;
+    // The one that was open before has no window any more (a link opens the project first, then the task in it).
+    if (this.windowed && this.windowed !== open?.path) this.pull(this.windowed, null);
+    this.windowed = open?.path ?? "";
     if (open) this.pull(open.path, panel && !low && frame.w < SHEET_W ? { l: 0, r: frame.w, t: laid.window + 24, b: frame.h } : null);
   }
 

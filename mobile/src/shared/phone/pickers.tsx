@@ -1,7 +1,7 @@
 // What a browser opens by itself (a list to choose from, a day, a time, a colour, a question), as the app's own windows.
 // Each is asked for from anywhere and answers once: `const day = await pickDate({ title, value })`. The answer is null when
 // it was closed without choosing, and "" when the choice was taken away. They stand over what is open at that moment.
-import { Check, ChevronLeft, ChevronRight, Search, type LucideIcon } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, Search, type LucideIcon } from "lucide-react";
 import { createElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useFmt } from "@/shared/lib/i18n";

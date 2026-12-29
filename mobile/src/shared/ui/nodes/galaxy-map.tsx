@@ -11,6 +11,7 @@ import { useSharedValue } from "react-native-reanimated";
 import { arCountWords } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
 import { useStill } from "@/shared/lib/look";
+import { onBack } from "@/shared/phone/address";
 import { done as felt, pick, tap } from "@/shared/phone/haptics";
 import { LookScene } from "@/shared/scenes";
 import { GlassPane } from "@/shared/scenes/glass";
@@ -71,6 +72,9 @@ export function GalaxyMap({ levels, panel, low = false, form = false, label, onO
   const [carry, setCarry] = useState<Carry | null>(null);
   /** The one whose card is open, and where the finger asked for it. */
   const [card, setCard] = useState<{ path: string; x: number; y: number } | null>(null);
+  // Back closes it before it goes up the way.
+  const shows = !!card;
+  useEffect(() => (shows ? onBack(() => setCard(null)) : undefined), [shows]);
   const hand = useRef(false), stood = useRef("");
   /** The finger rests on this one: from now on it takes it along. */
   const rested = useRef<string | null>(null);

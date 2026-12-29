@@ -3,7 +3,7 @@
 // length and its 48 bars.
 import { AudioModule, requestRecordingPermissionsAsync, type AudioRecorder } from "expo-audio";
 import { Directory, File as DiskFile, Paths } from "expo-file-system";
-import { Settings } from "lucide-react-native";
+import { Settings } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Platform } from "react-native";
 import { MAX_VOICE_SECONDS } from "@/features/attachments";

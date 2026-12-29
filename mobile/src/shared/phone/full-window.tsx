@@ -57,8 +57,9 @@ export function FullWindow(props: Props) {
   return (
     <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "fade"} onRequestClose={backIn(leave)}>
       <GestureHandlerRootView style={styles.fill}>
-        <View style={[styles.fill, styles.middle, { direction: here.kind.dir as "rtl" | "ltr" }]}>
-          <View style={[StyleSheet.absoluteFill, styles.behind]} />
+        <View style={[StyleSheet.absoluteFill, styles.behind]} />
+        {/* It stands in the room over the keyboard. */}
+        <View style={[styles.fill, styles.middle, { marginBottom: keys, direction: here.kind.dir as "rtl" | "ltr" }]}>
           <HereCtx value={boxHere(here.kind)}>
             <Over>
               <Inside {...rest} open ref={(el: object | null) => void (state.current.el = el)}>

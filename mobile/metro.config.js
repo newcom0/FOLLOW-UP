@@ -26,4 +26,23 @@ config.resolver.resolveRequest = (context, name, platform) => {
   return resolve(context, name, platform);
 };
 
+// Metro reads what it kept of every file at the same moment, and there are more files than Windows lets a program open at
+// once (8192): they go through in turns.
+const AT_ONCE = 400;
+let busy = 0;
+const waiting = [];
+const inTurn = (run) =>
+  async (...args) => {
+    if (busy >= AT_ONCE) await new Promise((go) => waiting.push(go));
+    else busy++;
+    try {
+      return await run(...args);
+    } finally {
+      // Whoever waits takes this place.
+      if (waiting.length) waiting.shift()();
+      else busy--;
+    }
+  };
+for (const store of Array.isArray(config.cacheStores) ? config.cacheStores : []) for (const what of ["get", "set"]) store[what] = inTurn(store[what].bind(store));
+
 module.exports = config;

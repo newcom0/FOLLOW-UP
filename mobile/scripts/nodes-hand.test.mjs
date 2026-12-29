@@ -136,6 +136,16 @@ test("less motion: everything is in its place at once and nothing runs", () => {
   calm = false;
 });
 
+test("only the open circle is tied to its window: the one that was open before is let go", () => {
+  const map = open();
+  map.show({ ...home, panel: "page" });
+  assert.deepEqual(Object.keys(map.stage().ties), ["me"]);
+  map.show({ ...inside, panel: "page" });
+  assert.deepEqual(Object.keys(map.stage().ties), ["me/one"]);
+  map.show(inside);
+  assert.deepEqual(Object.keys(map.stage().ties), []);
+});
+
 test("a press answers in the next pictures and opens when the finger leaves", () => {
   const map = open();
   map.show(home);

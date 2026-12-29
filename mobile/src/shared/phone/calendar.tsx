@@ -1,6 +1,6 @@
 // A month of days to choose from. A finger moves it to the month before and after, in the way of the language; a press on
 // its name turns it into two wheels, for a day that is years away (a birthday).
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react-native";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
 import { memo, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";

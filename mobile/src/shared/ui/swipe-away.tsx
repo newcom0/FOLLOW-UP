@@ -1,6 +1,6 @@
 // A row a finger can swipe away, to either side: a twin of the website's file, with the row on the drawing thread. Up and
 // down still scrolls the page. Let go past about a third of its width it slides out, then `onSwipe` runs.
-import { EyeOff } from "lucide-react-native";
+import { EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";

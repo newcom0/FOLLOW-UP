@@ -9,6 +9,7 @@ import { click, defaults, makeEvent, send, under, upFrom, type Control, type Pho
 import { asksPlace, kindOf, type Kind, type Props } from "./kinds";
 import { pickers } from "./pickers";
 import { letPageScroll } from "@/shared/phone/field-touch";
+import { askForKeys } from "@/shared/phone/keys-up";
 
 /* ── Labels and forms ── */
 const byId = new Map<string, Control>();
@@ -160,6 +161,7 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
     // What stands behind the page (snow, ink) hears that somebody writes.
     window.dispatchEvent({ type: "input" } as Event);
   };
+  useEffect(() => (props.autoFocus ? askForKeys(() => input.current) : undefined), [props.autoFocus]);
   const field = useField(
     props,
     {
@@ -207,6 +209,14 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
   const setEl = (el: unknown) => {
     field.el.current = el as object;
     input.current = el as typeof input.current;
+    // Whoever goes to it from the code wants the keyboard too.
+    if (el && !Object.hasOwn(el, "focus")) {
+      const own = el as { focus(): void }, focus = own.focus.bind(own);
+      own.focus = () => {
+        focus();
+        askForKeys(() => own);
+      };
+    }
   };
   const key = (name: string) => {
     const e = makeEvent("keydown", field.api(), { key: name, code: name });

@@ -1,7 +1,7 @@
 // A PDF that opens from the site. One the site made shows its pages here, with "Print" and "Download", as on the website.
 // One that somebody uploaded opens in the phone's own app for PDF files (it zooms, searches and prints), and the
 // website's window is only there while it comes, or to say that it couldn't.
-import { FileText } from "lucide-react-native";
+import { FileText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PdfWindow as WebWindow, type PdfDocument } from "@web/shared/ui/pdf-window";

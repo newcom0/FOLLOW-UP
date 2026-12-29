@@ -1,6 +1,6 @@
 // The small parts of the app's own windows (dialog.tsx, nodes/map-window.tsx, phone/pickers.tsx), in the website's sizes
 // (app/windows.css): the words of a title, the round buttons beside it, and the buttons at the foot (button.tsx).
-import { X, type LucideIcon } from "lucide-react-native";
+import { X, type LucideIcon } from "lucide-react";
 import { Children, type ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useFmt } from "@/shared/lib/i18n";
@@ -42,7 +42,7 @@ export function RoundButton({ icon: Icon, label, onPress, size = 18, disabled, f
       accessibilityState={{ disabled, expanded }}
       style={({ pressed }) => [bits.round, pressed && { backgroundColor: c.chip }, disabled && bits.off]}
     >
-      <Icon size={size} color={c.muted} strokeWidth={2} style={flip ? bits.flip : undefined} />
+      <Icon size={size} color={c.muted} strokeWidth={2} style={(flip ? bits.flip : undefined) as never} />
     </Pressable>
   );
 }
