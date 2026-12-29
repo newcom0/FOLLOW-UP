@@ -142,7 +142,7 @@ export function ServerRail({
       {tip && (
         <span
           aria-hidden="true"
-          className="rail-tip pointer-events-none fixed z-50 hidden -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap text-white shadow-lg md:block"
+          className="rail-tip pointer-events-none fixed z-50 hidden -translate-y-1/2 text-sm font-semibold whitespace-nowrap shadow-lg md:block"
           style={{ top: tip.top, ...tip.side }}
         >
           <span dir="auto">{tip.label}</span>

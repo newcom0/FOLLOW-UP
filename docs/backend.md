@@ -671,7 +671,10 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 - `pm_id`: an active user with role `pm` or `lead` (422 on `pm_id`); the site calls it the project lead. A `lead` who runs a project has the same project powers as a `pm` there (everything that checks `pm_id`). `member_ids`: active users, never an `admin`
   (422 on `member_ids`). The PM is always added to `member_ids`.
 - The server makes `code` (`PRJ-…`), starts the project with the seven base statuses and `phases: []`, and sets
-  `state` to `planned` (start in the future) or `active`. Log `created`.
+  `state` to `active`, also when the start is in the future. **There is no `planned`** (Yasser, 29 December 2026: "remove the
+  planned… all old and new projects should be active"): old ones become `active`, and `planned` sent in a change → 422 on
+  `state`. Until the server does this, the site reads `planned` as `active` (`src/features/projects/from-server.ts`) and
+  makes a new project active right after creating it. Log `created`.
 
 **Changing** (`PATCH /projects/:id`, any of the fields above plus `state` and `note`):
 
@@ -799,7 +802,7 @@ completed". A switch on the project's page, **for the person themselves**: anyon
 Yasser: "for anyone in an open project, the site sends them a notification every day at 10 am reminding them to check tasks
 and make new ones; monitor and CEO can turn it off for themselves or change the period".
 
-- **Who:** every active person who is the manager or a member of a project that is not `done` (planned, active or paused),
+- **Who:** every active person who is the manager or a member of a project that is not `done` (active or paused),
   plus every active `monitor` and the `ceo` while any project is open (they follow every project). Never the system admin.
 - **When:** a scheduled job, **once a day at 10:00 Asia/Baghdad**. One `daily_checkin` per person per day; `data.due` = that day,
   `data.note` = how many open projects they are in. It opens `/my-tasks` (the projects page for the monitor and the CEO).
@@ -2221,8 +2224,9 @@ account menu of the CEO, the system admin and the monitor). Three things for the
      `projects`: `/projects/…` and `/tasks/…` (not the bugs); `reports`: `/reports/…`; `teams`: `/teams/…`;
      `ratings`: the ratings calls; `requests`: `/requests/…`; `performance`: `/reviews/…`.
    - Never for the CEO, and never a person's own bookkeeping (the same list as read-only mode: signing out, reading
-     notifications, chats, announcements and notes, notification choices, their picture, banner and phone, following a
-     project: `isOwnBookkeepingRoute` in internal/advanced).
+     notifications, chats, announcements and notes, notification choices, their picture, banner, phone and profile
+     (`/me/profile`), their online status and projects today (`/presence/…`), following a project:
+     `isOwnBookkeepingRoute` in internal/advanced).
 3. **`PATCH /admin/users/:id` from the monitor** also takes `{ custom_role: <key> | null }` **alone**: putting a person
    in a role of their own job, or taking them out. A role of another job → **403** (changing jobs stays the admin's).
    Not on the CEO, an admin or herself (as today). Audit as for the admin.
@@ -2858,7 +2862,7 @@ A tab that was not heard for **90 seconds** is closed (the laptop slept, the net
 | `POST /presence/beat` | `{ "tab": "…", "idle": false }` | This tab is open. Every 25 seconds, and at once when `idle` changes (5 minutes with nothing pressed, typed or moved in any tab). |
 | `POST /presence/leave` | `{ "tab": "…" }` | This tab closes. Sent with `fetch(..., { keepalive: true })` while the page goes away: answer 204 quickly. |
 | `PUT /presence/me` | `{ "choice": "dnd", "minutes": 480 }` | My status. `minutes`: 15, 60, 480, 1440, or `null` = until I change it. Anything else: 422. When the time is over the choice is `online` again. |
-| `PUT /presence/today` | `{ "project_ids": [1, 2] }` | My projects today; `[]` = none of them. 403 for the CEO, the system admin and the view-only employee; 422 for a project that is closed or not theirs. It is asked again every day (the day of the office, Asia/Baghdad). |
+| `PUT /presence/today` | `{ "project_ids": [1, 2] }` | My projects today; `[]` = none of them. 403 for the CEO, the system admin and the view-only employee; 422 for a project that is closed or not theirs. Open is every state but `done`. Theirs: they lead it (`pm_id`) or are in `member_ids`. It is asked again every day (the day of the office, Asia/Baghdad). |
 
 **Rules**
 
@@ -2894,8 +2898,9 @@ and on what comes from §30, the rest from one call.
   of them itself; at most 1000 lines, please.
 - `projects`: all of them. `done`, `total` and `late` count like everywhere else (cancelled tasks don't count).
 - `doing`: the tasks of the open projects whose status has the tone `progress`.
-- **403** for everyone but the CEO, the monitor and the system admin.
-- A custom role (§17.1) that is based on one of these jobs may have the page hidden: its key is `overview`.
+- **403** for everyone but the CEO, the monitor, the system admin and whoever has the admin's rights added (§14.0.1).
+- A custom role (§17.1) that is based on one of these jobs may have the page hidden: its key is `overview` (also in
+  `NavRoles`, internal/advanced, so that `PUT /site/roles` takes it).
 
 ## 32. Everyone's profile (28 December 2026)
 

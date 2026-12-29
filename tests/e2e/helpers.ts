@@ -68,9 +68,16 @@ export async function reactTo(row: Locator, emoji: string) {
 /** Waits until the page has landed: its parts come in when it opens, so measure after that. */
 export async function settled(page: Page) {
   await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+    // One that follows a scroll bar (the fade at the foot of the board's columns) never ends, and moves nothing by itself.
+    document.getAnimations().every((a) => a.playState !== "running" || a.timeline !== document.timeline || a.effect?.getTiming().iterations === Infinity),
   );
 }
+
+/** Opens "More" on a project's page: its settings, its name, its leader, ending it. */
+export const moreTools = (page: Page) => page.getByRole("button", { name: "المزيد", exact: true }).click();
+
+/** Opens a task from its card on the board. Not in its middle: the reason a task stopped may be there, which opens itself. */
+export const openCard = (card: Locator) => card.click({ position: { x: 90, y: 14 } });
 
 /** The window that shows a PDF, called `title`, once the file is in it (a browser with no PDF viewer says so instead). */
 export async function pdfWindow(page: Page, title: string): Promise<Locator> {
@@ -87,4 +94,14 @@ export async function downloadFrom(page: Page, box: Locator) {
   const got = await wait;
   expect(page.url()).toBe(address);
   return { name: got.suggestedFilename(), bytes: readFileSync(await got.path()) };
+}
+
+/** Opens the site's right-click menu on this: it is there a moment after the page itself. */
+export async function openMenu(target: Locator, position?: { x: number; y: number }) {
+  await expect(async () => {
+    // What stands still nowhere (the map) gets the press itself.
+    if (position) await target.click({ button: "right", position });
+    else await target.dispatchEvent("contextmenu", { button: 2, clientX: 300, clientY: 300 });
+    await expect(target.page().getByRole("menu")).toBeVisible({ timeout: 700 });
+  }).toPass({ timeout: 15_000 });
 }

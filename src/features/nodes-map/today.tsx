@@ -40,6 +40,8 @@ export interface TodayData {
   me: User;
   users: User[];
   projects: ProjectSummary[];
+  /** Those this person made a priority. */
+  marks?: readonly number[];
   /** The tasks of the projects this person watches (watchedBy), and their own. */
   work: Work[];
   /** The projects past their day or behind their plan (the reports count them). */
@@ -121,7 +123,7 @@ export function todayGroups(d: TodayData, f: Fmt, today: string, now = new Date(
 
   const projects = d.attention.flatMap((a) => {
     const p = d.projects.find((x) => x.id === a.id);
-    return p ? [{ ...projectNode(p, f, today), note: a.overdue ? tr("تجاوز موعده", "Past its day") : tr("متأخر عن الخطة", "Behind the plan"), alert: true }] : [];
+    return p ? [{ ...projectNode(p, f, today, undefined, d.marks), note: a.overdue ? tr("تجاوز موعده", "Past its day") : tr("متأخر عن الخطة", "Behind the plan"), alert: true }] : [];
   });
   const mine = new Set(watchedBy(me, d.projects).map((p) => p.id));
   const urgent = d.bugs.filter((b) => isOpen(b) && mine.has(b.project_id) && (b.severity === "critical" || bugLateDays(b, today) > 0));

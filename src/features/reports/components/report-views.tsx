@@ -1,7 +1,7 @@
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import { PROJECT_STATE } from "@/features/projects";
+import { PrioritySign, PROJECT_STATE } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { boardHref } from "@/shared/lib/board-link";
 import { downloadCsv } from "@/shared/lib/csv";
@@ -75,7 +75,7 @@ export function ProjectsReport({ overview: o }: { overview: Overview }) {
             <li key={p.id} className={line}>
               <span className="flex items-baseline gap-2 text-sm">
                 <Link href={`/projects/${p.id}`} className={cover}>
-                  <span dir="auto">{name}</span>
+                  <PrioritySign id={p.id} /> <span dir="auto">{name}</span>
                 </Link>
                 <span className="num shrink-0">
                   <b className="font-semibold">{pct(p.ratio)}</b> <span className="text-xs text-muted">{tr(`والخطة ${pct(p.planned_ratio)}`, `plan ${pct(p.planned_ratio)}`)}</span>

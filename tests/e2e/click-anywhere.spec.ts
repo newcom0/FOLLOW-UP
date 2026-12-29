@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { openCard, signInAs } from "./helpers";
 
 // The client, 29 November 2026: "I want to press anything I see and it takes me where it needs."
 // Project 1 has 10 tasks: 2 late (TSK-097, TSK-109), 1 blocked (TSK-097); Sara has TSK-118 and TSK-109.
@@ -31,8 +31,6 @@ test("on the board, the counts, the late tile and the team's faces each show the
   await page.getByRole("button", { name: /^متوقفة/ }).click(); // again: everything
   await expect(board.getByRole("link", { name: /TSK-109/ })).toBeVisible();
 
-  // The "late" tile (the line under the title says to start there).
-  await expect(page.getByText("ابدأ بالمتأخرة: 2 مهام فاتها موعدها.")).toBeVisible();
   await page.getByRole("button", { name: /^متأخرة 2/ }).click();
   await expect(page).toHaveURL(/show=late/);
   await expect(board.getByRole("link", { name: /TSK-104/ })).toHaveCount(0);
@@ -48,7 +46,7 @@ test("on the board, the counts, the late tile and the team's faces each show the
 test("a task's phase opens the board right there", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1?view=all");
-  await page.getByRole("tabpanel").getByRole("link", { name: /TSK-097/ }).click();
+  await openCard(page.getByRole("tabpanel").getByRole("link", { name: /TSK-097/ }));
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
   await page.getByRole("link", { name: "التطوير", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/1\?view=all&phase=2$/);

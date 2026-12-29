@@ -10,6 +10,8 @@ export interface Place {
   /** The room its small circles take: beside it (`out` from its middle, `half` over and under it), or all round it. */
   kin?: { side: 1 | -1; out: number; half: number };
   rim?: number;
+  /** One of the row on top (fan()): the others make room for it. */
+  fixed?: boolean;
 }
 
 /** The small circles a node shows beside it (who works on a project): their size, how far apart, and the room for a name. */
@@ -115,6 +117,9 @@ export function crossings(all: Place[], s: Shape): number {
   return all.reduce((sum, a, i) => sum + all.filter((b, j) => j !== i && through(a, b, s) !== 0).length, 0);
 }
 
+/** How much of a push each of two nodes takes: half each, or all of it by the one that is free when the other stands fixed. */
+const share = (a: Place, b: Place): [number, number] => (a.fixed ? [0, b.fixed ? 0 : 1] : b.fixed ? [1, 0] : [0.5, 0.5]);
+
 /** One round of taking the arms off the words: the node and the arm's own node each go half of the way. */
 function unthread(all: Place[], s: Shape) {
   for (const a of all)
@@ -123,9 +128,10 @@ function unthread(all: Place[], s: Shape) {
       const by = through(a, b, s);
       if (!by) continue;
       const step = Math.sign(by) * Math.min(Math.abs(by), 9);
-      b.y += step * 0.5;
+      const [mine, its] = share(a, b);
+      b.y += step * its;
       // Its end moves more than the place where it passes the words.
-      a.y -= step * 0.5;
+      a.y -= step * mine;
     }
 }
 
@@ -151,7 +157,7 @@ function part(all: Place[], s: Shape, f: Field, ring?: number, lane = 0): boolea
   let clear = true;
   for (let i = 0; i < all.length; i++) {
     const a = all[i];
-    if (lane && a.x * lane > 0) {
+    if (lane && !a.fixed && a.x * lane > 0) {
       const over = Math.min(bottomOf(a, s) + LANE, LANE - topOf(a, s));
       if (over > 0) {
         if (over > 0.5) clear = false;
@@ -161,23 +167,24 @@ function part(all: Place[], s: Shape, f: Field, ring?: number, lane = 0): boolea
     for (let j = i + 1; j < all.length; j++) {
       const b = all[j];
       const over = into(a, b, s, s.gap);
-      if (!over) continue;
+      if (!over || (a.fixed && b.fixed)) continue;
       if (Math.min(over.x, over.y) > 0.5) clear = false;
+      const [mine, its] = share(a, b);
       if (over.x < over.y) {
         const way = a.x === b.x ? (i % 2 ? 1 : -1) : Math.sign(a.x - b.x);
-        a.x += (way * over.x) / 2;
-        b.x -= (way * over.x) / 2;
+        a.x += way * over.x * mine;
+        b.x -= way * over.x * its;
       } else {
         const way = a.y === b.y ? 1 : Math.sign(a.y - b.y);
-        a.y += (way * over.y) / 2;
-        b.y -= (way * over.y) / 2;
+        a.y += way * over.y * mine;
+        b.y -= way * over.y * its;
       }
     }
     // No arm runs over another node.
     const len = Math.hypot(a.x, a.y) || 1;
     for (let j = 0; j < all.length; j++) {
       const b = all[j];
-      if (j === i) continue;
+      if (j === i || (a.fixed && b.fixed)) continue;
       const along = (b.x * a.x + b.y * a.y) / len;
       if (along <= 0 || along >= len) continue;
       const side = (b.x * a.y - b.y * a.x) / len;
@@ -185,11 +192,13 @@ function part(all: Place[], s: Shape, f: Field, ring?: number, lane = 0): boolea
       if (over <= 0) continue;
       if (over > 1) clear = false;
       const way = side < 0 ? -1 : 1;
-      b.x += ((way * a.y) / len) * over * 0.5;
-      b.y -= ((way * a.x) / len) * over * 0.5;
-      a.x -= ((way * a.y) / len) * over * 0.5;
-      a.y += ((way * a.x) / len) * over * 0.5;
+      const [mine, its] = share(a, b);
+      b.x += ((way * a.y) / len) * over * its;
+      b.y -= ((way * a.x) / len) * over * its;
+      a.x -= ((way * a.y) / len) * over * mine;
+      a.y += ((way * a.x) / len) * over * mine;
     }
+    if (a.fixed) continue;
     const d = Math.hypot(a.x, a.y) || 1;
     const near = s.hub + s.arm + a.r - d;
     if (near > 0) {
@@ -369,14 +378,21 @@ function stack(weights: number[], kids: number[], s: Shape, f: Field, side: 1 | 
  * The places of what an opened node holds: spread away from where it came from (`way`), the first on top (on a phone,
  * at the reading side). Too many for the field: it grows, and the camera steps back. `lane`: a window stands on the
  * far side, so the line to it stays free. `kids`: how many small circles each of them shows (beside(), round()).
+ * `top`: so many of the first ones belong together (a person's priorities): on a computer they stand in one straight row
+ * along the top, one size, and the others spread out under them.
  */
-export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirror = false, lane = false, kids = [] }: { mirror?: boolean; lane?: boolean; kids?: number[] } = {}): { places: Place[]; field: Field } {
+export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirror = false, lane = false, kids = [], top = 0 }: { mirror?: boolean; lane?: boolean; kids?: number[]; top?: number } = {}): { places: Place[]; field: Field } {
   const n = weights.length;
   const lengths = LENGTHS(n);
   const down = way === "down";
   const side = way === "left" ? -1 : 1;
   const half = n === 1 ? 0 : n <= 3 ? 0.66 : n <= 6 ? 1.05 : 1.5;
+  // The row on top: from over the hub outwards, as many as fit beside each other.
+  const step = s.labelW + s.gap * 1.6;
+  const row = down || lane || kids.some(Boolean) ? 0 : Math.min(top, n - 1, 1 + Math.floor(((side > 0 ? field.x1 : -field.x0) - s.labelW / 2) / step));
   const turnOf = (i: number) => {
+    // The others under it: from just below the row down to the foot.
+    if (row) return -0.62 + (2.1 * (i - row + 0.5)) / (n - row);
     if (!lane) return n === 1 ? 0 : -half + (2 * half * i) / (n - 1);
     // Over the line and under it, by halves.
     const over = Math.ceil(n / 2);
@@ -398,6 +414,7 @@ export function fan(weights: number[], field: Field, s: Shape, way: Way, { mirro
     const along = Math.min((down ? f.y1 - s.labelH : side > 0 ? f.x1 - s.labelW / 2 : -f.x0 - s.labelW / 2) - s.base * 0.4, down ? few * 1.1 : few);
     const across = (down ? Math.min(f.x1, -f.x0) - s.labelW / 2 : Math.min(f.y1, -f.y0) - s.base - s.labelH) - 8;
     const places = !down && kids.some(Boolean) ? stack(weights, kids, s, f, side) : weights.map((weight, i): Place => {
+      if (i < row) return { x: side * i * step, y: -across, r: Math.round(s.base * 1.12), up: true, fixed: true };
       const turn = turnOf(i);
       const far = lengths[i % lengths.length] * (1 + Math.sin(i * 1.7) * 0.04);
       const u = Math.cos(turn) * along * far;

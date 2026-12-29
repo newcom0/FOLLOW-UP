@@ -11,6 +11,7 @@ import { ratingsApi } from "@/features/ratings";
 import { canSeeReports, reportsApi, totals } from "@/features/reports";
 import { tasksApi, type Task } from "@/features/tasks";
 import { useFmt } from "@/shared/lib/i18n";
+import { useMarkedProjects } from "@/shared/lib/marked-projects";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
@@ -67,7 +68,8 @@ function Today({ node }: BranchProps) {
   }, [user, bugsOn]);
 
   const show = TODAY_KEYS.find((k) => k === here.query.get("show"));
-  const groups = useMemo(() => (load.data ? todayGroups(load.data, f, today) : []), [load.data, f, today]);
+  const marks = useMarkedProjects();
+  const groups = useMemo(() => (load.data ? todayGroups({ ...load.data, marks }, f, today) : []), [load.data, marks, f, today]);
   const levels = useMemo<MapLevel[]>(() => {
     const state = load.state.status;
     const nodes = todayNodes(groups);

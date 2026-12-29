@@ -220,7 +220,7 @@ export function NodesMap({ page, row, map, setMap }: NodesMapProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (document.querySelector("dialog[open], [aria-modal='true'], [role='menu'], [role='listbox'], [popover]:popover-open")) return;
+      if (document.querySelector("dialog[open], [aria-modal='true'], [role='menu'], [role='listbox'], [popover]:not([role='status']):popover-open")) return;
       const at = (e.target instanceof HTMLInputElement && !["checkbox", "radio"].includes(e.target.type)) || e.target instanceof HTMLTextAreaElement ? e.target : null;
       const window = at?.closest<HTMLElement>("[data-map-window]");
       if (window && at?.value.trim()) return window.focus({ preventScroll: true });

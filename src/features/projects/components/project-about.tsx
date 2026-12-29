@@ -9,6 +9,7 @@ import { canManageProject } from "../rules";
 import type { Project } from "../types";
 import { ChangeLeaderButton } from "./change-leader-button";
 import { EndProjectButton } from "./end-project-button";
+import { MarkButton } from "./mark-button";
 import { OverwatchButton } from "./overwatch-button";
 import { ProjectVideoButton } from "./project-video";
 import { RenameProjectButton } from "./rename-project-button";
@@ -73,6 +74,10 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
           <p className="text-xs leading-relaxed text-muted">{tr("إشعار بكل مهمة جديدة وكل مهمة تُنجز هنا.", "A notification for every new and finished task here.")}</p>
         </div>
       )}
+      <div className="flex items-center gap-3">
+        <MarkButton project={project} />
+        <p className="text-xs leading-relaxed text-muted">{tr("يظهر لك أولاً وبشكل بارز. لا يراه غيرك.", "It stands out and comes first, for you only.")}</p>
+      </div>
       <WindowActions>
         <ProjectVideoButton key={project.video?.url ?? ""} project={project} />
         <RenameProjectButton project={project} user={user} onDone={nothing} full />

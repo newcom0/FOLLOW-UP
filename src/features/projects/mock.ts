@@ -151,7 +151,7 @@ export const projectsMock: ProjectsApi = {
       member_ids: withPm(fields.member_ids, fields.pm_id),
       start: fields.start,
       end: fields.end || undefined,
-      state: fields.start > today() ? "planned" : "active",
+      state: "active",
       priority: fields.priority,
       statuses: structuredClone(DEFAULT_STATUSES),
       phases: [],
@@ -243,7 +243,7 @@ export const projectsMock: ProjectsApi = {
     if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangeLeader(user)) {
       return fail(403, "FORBIDDEN", "تغيير مسؤول المشروع من صلاحية المدير التنفيذي ومن أنشأه من المتابعة.", "Only the CEO, or the monitoring officer who created it, can change the project's leader.");
     }
-    if (p.state !== undefined && !["planned", "active", "paused", "done"].includes(p.state)) invalid("state", "حالة غير معروفة.", "Unknown state.");
+    if (p.state !== undefined && !["active", "paused", "done"].includes(p.state)) invalid("state", "حالة غير معروفة.", "Unknown state.");
     // She may choose whoever she could when creating it (the CEO too); everyone else, a department manager or a team leader.
     checkFields(p, project, leaderOnly ? (u) => mayLeadNewProject(u, user) : mayRunProject);
     const note = p.note?.trim() || undefined;

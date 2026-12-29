@@ -41,3 +41,17 @@ export function workerAllowed(protocol: string, hostname: string) {
 
 /** The build a worker was registered for ("/sw.js?v=abc" → "abc"). */
 export const workerBuild = (scriptUrl: string) => new URL(scriptUrl, "http://x").searchParams.get("v");
+
+/** How long the new version may take to take over before the page is loaded anyway. */
+export const TAKE_OVER_MS = 1500;
+/**
+ * "Reload" was pressed: the waiting worker takes over, and the page loads again when it has (controllerchange). It is no
+ * longer waiting when another tab of the site opened meanwhile, and it can be held up by what the old one still sends (a
+ * theme's music): nothing would come then, so the page is loaded without waiting for it. Pages come from the network
+ * first, so that is the new version too.
+ */
+export function takeNewVersion(worker: Pick<ServiceWorker, "state" | "postMessage">, reload: () => void) {
+  if (worker.state !== "installed") return reload();
+  worker.postMessage({ type: "SKIP_WAITING" });
+  setTimeout(reload, TAKE_OVER_MS);
+}

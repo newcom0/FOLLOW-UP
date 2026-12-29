@@ -29,6 +29,6 @@ export const valuesOf = (p?: Project, pmId?: number): ProjectValues => ({
   has_end: !!p?.end,
   end: p?.end ?? "",
   priority: p?.priority ?? "medium",
-  state: p?.state ?? "planned",
+  state: p?.state ?? "active",
   trial: !!p?.trial,
 });

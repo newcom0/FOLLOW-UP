@@ -2,7 +2,7 @@ import { RefreshCw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
-import { workerAllowed, workerBuild } from "./detect";
+import { takeNewVersion, workerAllowed, workerBuild } from "./detect";
 import { IosInstallDialog } from "./ios-install-dialog";
 import { setNotificationOpener } from "./system-notify";
 
@@ -19,6 +19,7 @@ export function PwaSupport() {
   const router = useRouter();
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const reloading = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   // A click on a notification: the app moves to its page (no full reload).
   useEffect(() => {
@@ -83,7 +84,8 @@ export function PwaSupport() {
   const reload = () => {
     if (!waiting) return;
     reloading.current = true;
-    waiting.postMessage({ type: "SKIP_WAITING" });
+    setBusy(true);
+    takeNewVersion(waiting, () => window.location.reload());
   };
 
   return (
@@ -99,8 +101,8 @@ export function PwaSupport() {
               <RefreshCw size={15} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1 text-sm">{tr("نسخة جديدة من المنصة جاهزة.", "A new version of the platform is ready.")}</span>
-            <button type="button" onClick={reload} className="h-9 shrink-0 rounded-xl bg-accent px-3.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover">
-              {tr("أعد التحميل", "Reload")}
+            <button type="button" onClick={reload} disabled={busy} className="h-9 shrink-0 rounded-xl bg-accent px-3.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60">
+              {busy ? tr("جارٍ التحميل…", "Loading…") : tr("أعد التحميل", "Reload")}
             </button>
             <button type="button" onClick={() => setWaiting(null)} aria-label={tr("لاحقاً", "Later")} className="rounded-full p-1.5 text-muted hover:bg-chip hover:text-text">
               <X size={16} aria-hidden="true" />

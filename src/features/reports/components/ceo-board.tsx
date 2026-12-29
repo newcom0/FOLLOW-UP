@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Announcement } from "@/features/announcements";
 import type { MonitorNote } from "@/features/monitoring";
+import { PriorityProjects, PrioritySign } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { arN, enN, G, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
+import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, greetingFor, ProgressBar, usePaged } from "@/shared/ui";
 import { planHealth, podium, rankTeams, workFlow } from "../ceo-board";
@@ -101,6 +103,8 @@ export function CeoBoard({
         )}
       </section>
 
+      <PriorityProjects projects={o.projects} />
+
       {/* ── Four glass cards: what matters today ── */}
       <section aria-labelledby="cb-today" className="flex flex-col gap-10">
         <Opener id="cb-today" pill={tr("اليوم", "Today")} title={tr("أهم ما في الشركة الآن", "What matters in the company now")} line={tr("أربعة أرقام، وكل واحد يفتح ما وراءه.", "Four numbers, each opening what is behind it.")} />
@@ -110,7 +114,7 @@ export function CeoBoard({
             Icon={FolderKanban}
             value={num(t.projects.active)}
             title={tr("مشاريع نشطة", "Active projects")}
-            note={tr(`مكتملة ${num(t.projects.done)} · متوقفة ${num(t.projects.paused)} · مخطط لها ${num(t.projects.planned)}`, `${t.projects.done} done · ${t.projects.paused} paused · ${t.projects.planned} planned`)}
+            note={tr(`مكتملة ${num(t.projects.done)} · متوقفة ${num(t.projects.paused)}`, `${t.projects.done} done · ${t.projects.paused} paused`)}
           />
           <Feature
             href="/?show=attention"
@@ -283,6 +287,7 @@ function Tick({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 function PlanFrame({ o }: { o: Overview }) {
   const { tr, lang, pct } = useFmt();
   const name = (p: { name: string; name_en?: string }) => (lang === "en" && p.name_en ? p.name_en : p.name);
+  const marks = useMarkedProjects();
   return (
     <figure className="cb-frame w-full p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -299,11 +304,14 @@ function PlanFrame({ o }: { o: Overview }) {
         </span>
       </div>
       <ul className="flex flex-col gap-3.5">
-        {o.projects.map((p) => (
+        {markedFirst(o.projects, marks).map((p) => (
           <li key={p.id}>
             <Link href={`/projects/${p.id}`} className="flex flex-col gap-1.5 rounded-lg px-1 py-0.5 hover:bg-text/5">
               <span className="flex items-center justify-between gap-2 text-xs">
-                <bdi className="truncate font-medium">{name(p)}</bdi>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <PrioritySign id={p.id} />
+                  <bdi className="truncate font-medium">{name(p)}</bdi>
+                </span>
                 <span className="shrink-0 text-muted tabular-nums">
                   {pct(p.ratio)} / {pct(p.planned_ratio)}
                 </span>
@@ -320,7 +328,7 @@ function PlanFrame({ o }: { o: Overview }) {
 /** The reference's questions: each project that needs a decision opens to its numbers and the way to its board. */
 function Decisions({ t }: { t: ReturnType<typeof totals> }) {
   const { tr, lang, num, pct, day } = useFmt();
-  const { items, pager, top } = usePaged(t.attention, { size: 5, param: null, label: tr("صفحات المشاريع التي تحتاج إلى قرار", "Pages of projects that need a decision") });
+  const { items, pager, top } = usePaged(markedFirst(t.attention, useMarkedProjects()), { size: 5, param: null, label: tr("صفحات المشاريع التي تحتاج إلى قرار", "Pages of projects that need a decision") });
   const name = (p: { name: string; name_en?: string }) => (lang === "en" && p.name_en ? p.name_en : p.name);
   return (
     <section aria-labelledby="attention-title" className="mx-auto flex w-full max-w-2xl flex-col gap-10">
@@ -332,9 +340,10 @@ function Decisions({ t }: { t: ReturnType<typeof totals> }) {
           <ul ref={top} className="flex flex-col gap-3">
             {items.map((p, i) => (
               <li key={p.id}>
-                <details className="cb-faq group" open={i === 0}>
+                <details className="cb-faq group" open={i === 0} data-project={p.id}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
                     <span className="flex min-w-0 flex-wrap items-center gap-2">
+                      <PrioritySign id={p.id} />
                       <bdi>{name(p)}</bdi>
                       <span className={cn("text-xs font-medium", p.overdue ? "text-danger" : "text-accent-ink")}>
                         {p.overdue ? tr(`تجاوز موعده ${day(p.end)}`, `Past its end, ${day(p.end)}`) : tr("متأخر عن الخطة", "Behind the plan")}

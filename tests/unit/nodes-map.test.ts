@@ -83,7 +83,7 @@ describe("the work as nodes", () => {
   it("the link of another design opens the same projects", () => {
     const p = (state: string, tasks_late = 0) => ({ state, tasks_late, tasks_blocked: 0 }) as ProjectSummary;
     expect([p("active"), p("paused"), p("done", 1), p("active", 2)].map((x) => fits(x, "attention"))).toEqual([false, false, false, true]);
-    expect([fits(p("done"), ""), fits(p("done"), "done"), fits(p("paused"), "paused"), fits(p("planned"), "")]).toEqual([false, true, true, true]);
+    expect([fits(p("done"), ""), fits(p("done"), "done"), fits(p("paused"), "paused")]).toEqual([false, true, true]);
   });
 
   it("a track: its tasks counted, grey once all are finished", () => {

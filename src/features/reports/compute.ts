@@ -100,7 +100,7 @@ export function totals(o: Overview) {
   const total = o.projects.reduce((s, p) => s + p.total, 0);
   const done = o.projects.reduce((s, p) => s + p.done, 0);
   return {
-    projects: { active: by("active"), done: by("done"), paused: by("paused"), planned: by("planned"), all: o.projects.length },
+    projects: { active: by("active"), done: by("done"), paused: by("paused"), all: o.projects.length },
     tasks: { total, done, left: total - done, late: o.projects.reduce((s, p) => s + p.late, 0), blocked: o.projects.reduce((s, p) => s + p.blocked, 0) },
     ratio: total ? done / total : 0,
     attention: o.projects.filter((p) => p.overdue || p.behind),

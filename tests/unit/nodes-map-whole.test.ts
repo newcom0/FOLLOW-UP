@@ -44,7 +44,7 @@ describe("a page in the wide window", () => {
     expect(on("/projects/3", "pm", track)).toEqual(track);
     expect(on("/", "pm", track)).toEqual(track);
     expect(on("/projects/3?track=2&open=tools", "pm", track)).toEqual(track);
-    expect(on("/projects/3?open=about", "pm", [{ key: "files", label: "الملفات" }]).map((n) => [n.key, n.href])).toEqual([["whole-board", "/projects/3?full=1"], ["files", undefined]]);
+    expect(on("/projects/3?open=about", "pm", [{ key: "files", label: "الملفات" }]).map((n) => [n.key, n.href])).toEqual([["whole-board", "/projects/3?view=all&full=1"], ["files", undefined]]);
     expect(on("/?open=tools").map((n) => n.href)).toEqual(["/?full=1"]);
     expect(on("/?at=manage", "admin").map((n) => n.href)).toEqual(["/admin?full=1"]);
     // The people for a chosen period: the page has a period of its own.

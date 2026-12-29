@@ -6,7 +6,7 @@ import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, AvatarStack } from "@/shared/ui";
-import { EPIC_PAGE, epicColor, epicStats, NO_EPIC, planetSize, ratioArc, ringSpots, tasksOf, type EpicStats } from "../epics";
+import { EPIC_PAGE, epicColor, epicTone, epicStats, NO_EPIC, planetSize, ratioArc, ringSpots, tasksOf, type EpicStats } from "../epics";
 import { statusOf } from "../rules";
 import type { Epic, Task } from "../types";
 import { OpenDone } from "./open-done";
@@ -135,6 +135,7 @@ export function EpicSky({
             return (
               <li
                 key={b.key}
+                data-tone={b.epic ? epicTone(b.epic.tone) : undefined}
                 className={cn("ep-body", !b.epic && "is-loose", s.y > 40 && "is-low")}
                 style={{ "--x": `${rtl ? -s.x : s.x}px`, "--y": `${s.y}px`, "--ep": color, "--sz": `${size}px`, "--i": i } as React.CSSProperties}
               >
@@ -142,6 +143,8 @@ export function EpicSky({
                   <span className="ep-ball" aria-hidden="true">
                     <Ring size={size + 18} ratio={b.stats.ratio} color={color} />
                     <i />
+                    {/* Who answers for it, on its edge (Yasser, 29 December 2026); the name is in its card. */}
+                    {owner && <Avatar user={owner} size="sm" className="ep-lead" />}
                   </span>
                   <span className="ep-name" dir="auto">
                     {title}
@@ -257,7 +260,7 @@ export function Ring({ size, ratio, color }: { size: number; ratio: number; colo
   return (
     <svg className="ep-ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
       <circle cx={c} cy={c} r={r} className="ep-ring-track" />
-      {ratio > 0 && <path d={ratioArc(c, r, ratio)} className="ep-ring-done" style={{ stroke: color }} />}
+      {ratio > 0 && <path d={ratioArc(c, r, ratio)} className="ep-ring-done" style={{ stroke: `var(--ep-line, ${color})` }} />}
     </svg>
   );
 }

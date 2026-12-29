@@ -4,7 +4,7 @@ import { signInAs } from "./helpers";
 test("the CEO sees every project; an employee only their own", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
   await expect(page.getByRole("link", { name: /PRJ-/ })).toHaveCount(3);
-  // Planned projects have no filter button of their own (8 December 2026); they are in "All" (PRJ-3 is planned).
+  // No project is "planned" (29 December 2026): one that starts later is active too (PRJ-3 starts in 5 days).
   const choices = page.getByRole("group", { name: "عرض المشاريع" });
   await expect(choices.getByRole("button", { name: /^نشط/ })).toBeVisible();
   await expect(choices.getByRole("button", { name: /مخطط له/ })).toHaveCount(0);

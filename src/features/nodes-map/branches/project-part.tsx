@@ -9,6 +9,7 @@ import { canAddTasks, canManageEpics, EpicForm, LIMITS, NO_EPIC, ProjectTaskList
 import { ApiError } from "@/shared/api";
 import { canTakePart } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
+import { useMarkedProjects } from "@/shared/lib/marked-projects";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, useSiteLive } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
@@ -21,7 +22,7 @@ import { useFinish } from "../finish-dialog";
 import { useAsked, useLevels, useMap } from "../map-context";
 import { withQuery } from "../place";
 import { bugsNode, mayChangeSeveral, severalNode, toolOf } from "../project-things";
-import { completedNode, filterOf, findable, findNode, MANY, projectHref, showNodes, taskHref, taskNodes, toolsNode, trackHref, trackNode, wantsDone } from "../work";
+import { completedNode, filterOf, findable, findNode, MANY, projectHref, showNodes, starOf, taskHref, taskNodes, toolsNode, trackHref, trackNode, wantsDone } from "../work";
 import { ProjectBugs } from "./project-bugs";
 import { ProjectTools } from "./project-tools";
 import { TaskPart } from "./task-part";
@@ -76,6 +77,7 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
   // What is being written (or searched), and beside which node.
   const [writing, setWriting] = useAsked<"task" | "track" | "edit-track" | "find">();
   const { drop, dialog } = useFinish();
+  const marks = useMarkedProjects();
 
   const levels = useMemo<MapLevel[]>(() => {
     const self: MapNode = {
@@ -84,6 +86,8 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
       href: projectHref(id),
       weight: 0.7,
       ...(summary?.tasks_total ? { ring: summary.tasks_done / summary.tasks_total, face: f.pct(summary.tasks_done / summary.tasks_total) } : {}),
+      // Its star is there without a mouse too, now that it is open: a phone highlights it here.
+      mark: (data || summary) && starOf(data?.project ?? summary!, marks, f),
     };
     if (!data) {
       // Refused or gone: trying again gives the same answer.
@@ -168,7 +172,7 @@ export function ProjectPart({ depth, id, summary, taskId, finding }: { /** Where
 
     if (taskId && !task) levels.push({ node: { key: `k${taskId}`, label: tr("مهمة", "Task"), weight: 0.6 }, nodes: [], state: finding ? "loading" : "ready", empty: tr("هذه المهمة لم تعد في المشروع.", "This task is no longer in the project.") });
     return levels;
-  }, [id, data, summary, load.state, load.reload, lang, tr, f, user, people, today, tool, filter, asked, several, ofTrack, showDone, taskId, task, about, finding, setWriting, drop]);
+  }, [id, data, summary, load.state, load.reload, lang, tr, f, user, people, today, tool, filter, asked, several, ofTrack, showDone, taskId, task, about, finding, setWriting, drop, marks]);
   useLevels(depth, levels);
 
   // What the project has beside its tracks, behind its tools (project-tools.tsx puts them on the map).

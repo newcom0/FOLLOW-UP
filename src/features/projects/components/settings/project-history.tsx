@@ -39,7 +39,8 @@ export function projectEventText(e: ProjectEvent, fmt: Fmt, people: Map<number, 
   };
   // Days inside the stored text ("2026-11-01 → 2026-12-20") are shown in the person's language.
   const days = (s?: string) => (s ?? "-").replace(/\d{4}-\d{2}-\d{2}/g, (d) => day(d));
-  const state = (s?: string) => (s && s in PROJECT_STATE ? tr(PROJECT_STATE[s as ProjectState].ar, PROJECT_STATE[s as ProjectState].en) : "-");
+  // "planned" is only in old lines: no project has that state any more.
+  const state = (s?: string) => (s === "planned" ? tr("مخطط له", "Planned") : s && s in PROJECT_STATE ? tr(PROJECT_STATE[s as ProjectState].ar, PROJECT_STATE[s as ProjectState].en) : "-");
 
   switch (e.kind) {
     case "created":

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import type { ProjectSummary } from "@/features/projects";
+import { PrioritySign, type ProjectSummary } from "@/features/projects";
 import { arDays } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
+import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { cn } from "@/shared/lib/utils";
 import { Skeleton } from "@/shared/ui";
 import { byTone, myNumbers, openByProject, WEEK_DAYS } from "../my-summary";
@@ -25,7 +26,7 @@ export type ListPlace = "top" | "late" | "soon" | "done";
 export function MySummary({ tasks, projects, today, onShow }: { tasks: Task[]; projects: ProjectSummary[]; today: string; onShow?: (place: ListPlace) => void }) {
   const { tr, lang, num, pct, due } = useFmt();
   const n = myNumbers(tasks, projects, today);
-  const bars = openByProject(tasks, projects);
+  const bars = markedFirst(openByProject(tasks, projects), useMarkedProjects());
   // Under the gauge: each number as a part of all my tasks (short names: the four share one row).
   const parts = [
     { ar: "مكتملة", en: "Done", value: n.done },
@@ -96,7 +97,7 @@ export function MySummary({ tasks, projects, today, onShow }: { tasks: Task[]; p
                       {/* The tinted part is as long as the count: the project with the most fills its pill. */}
                       <span aria-hidden="true" className="absolute inset-y-0 start-0 rounded-e-xl bg-accent-soft" style={{ width: pct(b.length) }} />
                       <span title={name} className="relative min-w-0 flex-1 truncate text-sm font-medium">
-                        <bdi>{name}</bdi>
+                        <PrioritySign id={b.id} /> <bdi>{name}</bdi>
                       </span>
                       <span className="num relative flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-on-accent">{num(b.open)}</span>
                     </Link>

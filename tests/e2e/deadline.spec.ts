@@ -1,7 +1,7 @@
 // The deadline has a tick box next to it, on tasks and projects; the task board's tab shows how many are open (the client,
 // 14 December 2026).
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { moreTools, signInAs } from "./helpers";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name: `عمود ${name}` });
 
@@ -47,6 +47,7 @@ test("a project can be made without a deadline, and given one later", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: /أرشفة الملفات/ })).toBeVisible();
   await expect(page.getByText("بلا موعد نهائي")).toBeVisible();
 
+  await moreTools(page);
   await page.getByRole("link", { name: "الإعدادات" }).click();
   await page.getByRole("checkbox", { name: "له موعد إنجاز" }).check();
   await page.getByLabel("الإنجاز المتوقع").fill("2027-02-01");

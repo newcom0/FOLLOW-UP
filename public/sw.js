@@ -85,7 +85,11 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (!event.data || event.data.type !== "SKIP_WAITING") return;
+  // Asked by a page that didn't see that this worker took over already (another tab of the site opened after it was
+  // offered): waiting is over, so nothing would happen there. It is loaded again from here (29 December 2026).
+  if (self.registration.active && self.registration.active.scriptURL === self.location.href && event.source && event.source.navigate) event.waitUntil(event.source.navigate(event.source.url).catch(() => {}));
+  else self.skipWaiting();
 });
 
 async function cacheFirst(request) {

@@ -8,6 +8,7 @@ import { canCreateProject, fits, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE,
 import { tasksApi } from "@/features/tasks";
 import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
+import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
@@ -45,6 +46,7 @@ export function ProjectsBranch({ node }: BranchProps) {
   });
   const [making, setMaking] = useAsked<"new">();
   const { drop, dialog } = useFinish();
+  const marks = useMarkedProjects();
   const { path, query } = here;
   const taskId = Number(/^\/tasks\/(\d+)/.exec(path)?.[1]) || null;
   const bugId = Number(/^\/bugs\/(\d+)/.exec(path)?.[1]) || null;
@@ -84,7 +86,7 @@ export function ProjectsBranch({ node }: BranchProps) {
   const levels = useMemo<MapLevel[]>(() => {
     const list = load.data?.projects ?? [];
     const people = new Map((load.data?.users ?? []).map((u) => [u.id, u]));
-    const of = (which: ProjectShow) => attentionFirst(list.filter((p) => fits(p, which))).map((p) => ({ ...projectNode(p, f, today, people), ...(p.state !== "done" && { finish: drop({ what: "project", project: p }) }) }));
+    const of = (which: ProjectShow) => markedFirst(attentionFirst(list.filter((p) => fits(p, which))), marks).map((p) => ({ ...projectNode(p, f, today, people, marks), ...(p.state !== "done" && { finish: drop({ what: "project", project: p }) }) }));
     const nodes = of("");
     const done = of("done");
     const completed = completedNode("project", done.length, "/?show=done", f);
@@ -130,7 +132,7 @@ export function ProjectsBranch({ node }: BranchProps) {
     // A completed project hangs from their place.
     if (finished) return [first, { node: completed, nodes: done, state: "ready" }];
     return [first];
-  }, [finished, query, load.data, load.state.status, load.reload, node, f, tr, canMake, bugsOn, only, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking, drop]);
+  }, [finished, query, load.data, load.state.status, load.reload, node, f, tr, canMake, bugsOn, only, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking, drop, marks]);
   useLevels(1, levels);
 
   const made = { onClose: () => setMaking(null), user, people: load.data?.users ?? [], onCreated: (p: { id: number }) => go(projectHref(p.id)) };

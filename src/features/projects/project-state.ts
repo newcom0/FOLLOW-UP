@@ -7,7 +7,6 @@ import type { ProjectState } from "./types";
  * done"); an active project is "in progress".
  */
 export const PROJECT_STATE: Record<ProjectState, { ar: string; en: string; tone: StatusTone }> = {
-  planned: { ar: "مخطط له", en: "Planned", tone: "todo" },
   active: { ar: "نشط", en: "Active", tone: "progress" },
   paused: { ar: "متوقف", en: "Paused", tone: "blocked" },
   done: { ar: "مكتمل", en: "Done", tone: "done" },

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { announcementsApi } from "@/features/announcements";
 import { authApi } from "@/features/auth";
 import { monitoringApi } from "@/features/monitoring";
-import { PROJECT_STATE } from "@/features/projects";
+import { PriorityProjects, PrioritySign, PROJECT_STATE } from "@/features/projects";
 import { TeamsToRate } from "@/features/ratings";
 import { useFmt } from "@/shared/lib/i18n";
+import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { profileHref } from "@/shared/lib/people";
 import { useUser } from "@/shared/lib/session";
@@ -31,6 +32,7 @@ export function DashboardPage() {
   const { tr, lang, num, pct, day } = useFmt();
   usePageTitle(tr("لوحة التحكم", "Dashboard"));
   const user = useUser();
+  const marks = useMarkedProjects();
   const allowed = canSeeReports(user);
   const load = useLoad(
     () => (allowed ? Promise.all([
@@ -123,7 +125,7 @@ export function DashboardPage() {
                   label: tr("مشاريع نشطة", "Active projects"),
                   value: num(t.projects.active),
                   href: "/?show=active",
-                  note: tr(`مكتملة ${num(t.projects.done)} · متوقفة ${num(t.projects.paused)} · مخطط لها ${num(t.projects.planned)}`, `${t.projects.done} done · ${t.projects.paused} paused · ${t.projects.planned} planned`),
+                  note: tr(`مكتملة ${num(t.projects.done)} · متوقفة ${num(t.projects.paused)}`, `${t.projects.done} done · ${t.projects.paused} paused`),
                 },
                 { label: tr("مهام منجزة", "Tasks done"), value: num(t.tasks.done), href: "/reports", note: tr(`من ${arN(t.tasks.total, G.task)}`, `of ${t.tasks.total} tasks`) },
                 {
@@ -144,6 +146,8 @@ export function DashboardPage() {
         }
         action={{ label: tr("كل التقارير", "All reports"), href: "/reports" }}
       />
+
+      <PriorityProjects projects={o.projects} />
 
       {monitor && <MonitorSummary o={o} />}
 
@@ -175,11 +179,12 @@ export function DashboardPage() {
             <p className="text-sm text-muted">{tr("كل المشاريع في موعدها وعلى خطتها.", "Every project is on time and on plan.")}</p>
           ) : (
             <ul className="gx-rows flex flex-col">
-              {t.attention.map((p) => (
+              {markedFirst(t.attention, marks).map((p) => (
                 <li key={p.id}>
                   {/* The whole row opens the project's board (click anywhere). */}
                   <Link href={`/projects/${p.id}`} className="gx-row flex flex-col gap-2 px-2 py-3 sm:flex-row sm:items-center">
                     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <PrioritySign id={p.id} />
                       <span dir="auto" className="font-medium">
                         {projectName(p)}
                       </span>
@@ -279,7 +284,7 @@ export function DashboardPage() {
 
       <p className="text-xs text-faint">
         {tr(
-          `«متأخر عن الخطة»: مشروع نشط إنجازه أقل من الخطة بأكثر من 15 نقطة (الخطة = الأيام المنقضية من مدته). حالات المشاريع: ${PROJECT_STATE.active.ar}، ${PROJECT_STATE.done.ar}، ${PROJECT_STATE.paused.ar}، ${PROJECT_STATE.planned.ar}.`,
+          `«متأخر عن الخطة»: مشروع نشط إنجازه أقل من الخطة بأكثر من 15 نقطة (الخطة = الأيام المنقضية من مدته). حالات المشاريع: ${PROJECT_STATE.active.ar}، ${PROJECT_STATE.done.ar}، ${PROJECT_STATE.paused.ar}.`,
           '"Behind the plan": an active project more than 15 points behind (the plan = the share of its days gone).',
         )}
       </p>

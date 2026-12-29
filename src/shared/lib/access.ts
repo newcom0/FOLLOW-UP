@@ -118,7 +118,7 @@ export function canSeeBirthDate(viewer: Pick<User, "id" | "role" | "admin_rights
 export const canStartDirect = (user: Pick<User, "role">, other: Pick<User, "role">) => isCeo(user) || !isCeo(other) || user.role === "monitor";
 
 /** A phone number: its owner, the admin and the CEO; colleagues only when its owner shows it in their profile (section 32). */
-export function canSeePhone(viewer: Pick<User, "id" | "role">, person: Pick<User, "id">, shown = false) {
+export function canSeePhone(viewer: Pick<User, "id" | "role" | "admin_rights">, person: Pick<User, "id">, shown = false) {
   return isCeo(viewer) || hasAdminRights(viewer) || viewer.id === person.id || shown;
 }
 

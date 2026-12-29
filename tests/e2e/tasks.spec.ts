@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs, settled } from "./helpers";
+import { openCard, settled, signInAs } from "./helpers";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name: `عمود ${name}` });
 const card = (page: Page, code: string) => page.getByRole("link", { name: new RegExp(code) });
@@ -56,7 +56,7 @@ test.describe("on a computer", () => {
     await drag(page, "TSK-118", "قيد التنفيذ");
     const moved = column(page, "قيد التنفيذ").getByRole("link", { name: /TSK-118/ });
     await expect(moved.getByText("في هذا العمود منذ أقل من دقيقة")).toBeVisible();
-    await expect(moved.getByText("· بواسطة أحمد كريم")).toBeVisible();
+    await expect(moved.locator("time").first()).toHaveAttribute("title", /نقلها أحمد كريم/);
   });
 
   test("a drag still lands on a narrower, scrolled page (the toolbar wraps)", async ({ page }) => {
@@ -158,7 +158,7 @@ test("the PM sends a completion back with a note", async ({ page }) => {
 test("comments are added, and the history says who did what", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1");
-  await card(page, "TSK-097").click();
+  await openCard(card(page, "TSK-097"));
   await expect(page.getByText("سبب التوقف:")).toBeVisible();
   await page.getByLabel("أضف تعليقاً").fill("حصلنا على الصلاحية، أكمل العمل.");
   await page.getByRole("button", { name: "أرسل التعليق" }).click();
@@ -204,7 +204,7 @@ test("a new task can be given to anyone in the company; someone outside the proj
 test("a comment with @: the mentioned person and the project's members get it in the bell, and it opens the task", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1");
-  await card(page, "TSK-097").click();
+  await openCard(card(page, "TSK-097"));
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
   const taskUrl = page.url();
   const box = page.getByLabel("أضف تعليقاً");

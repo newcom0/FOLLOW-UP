@@ -267,7 +267,7 @@ export function seed(now = new Date()): MockDb {
     {
       id: 3, code: "PRJ-3", name: "حملة التسويق الشتوية", name_en: "Winter marketing campaign",
       description: "حملة إعلانية للموسم الشتوي، دون مراحل.",
-      pm_id: 2, member_ids: [2, 7], start: d(5), end: d(45), state: "planned", priority: "low",
+      pm_id: 2, member_ids: [2, 7], start: d(5), end: d(45), state: "active", priority: "low",
       // Created by the monitoring officer (she may change its leader whenever she wants, 8 December 2026).
       statuses: campaignStatuses, phases: [], created_by: 3,
     },

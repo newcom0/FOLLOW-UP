@@ -358,6 +358,26 @@ html[data-look="aurora"] {
   border-radius: 50%;
   background: var(--danger);
 }
+/* Who answers for a track, on its edge: on the side where one begins to read, the red point has the other. */
+.nd-lead {
+  --lead: clamp(24px, calc(var(--r, 28px) * 0.78), 36px);
+  position: absolute;
+  inset-block-start: calc(14.6% - var(--lead) / 2);
+  inset-inline-start: calc(14.6% - var(--lead) / 2);
+  inline-size: var(--lead);
+  block-size: var(--lead);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.nd-lead > .nd-person {
+  inline-size: 100%;
+  block-size: 100%;
+  font-size: 12px;
+  font-weight: 650;
+}
+.nd-node[data-role="past"] > .nd-circle .nd-lead {
+  display: none;
+}
 .nd-badge {
   position: absolute;
   top: calc(var(--r, 28px) * -0.15);

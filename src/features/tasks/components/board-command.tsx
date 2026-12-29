@@ -1,7 +1,7 @@
-import { Plus, Rows3, Rows4, Search, UserRound, X } from "lucide-react";
+import { CalendarClock, Rows3, Rows4, Search, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
-import { cn } from "@/shared/lib/utils";
+import { QUICK_ADD } from "./quick-add";
 import type { ListGroup } from "./task-list";
 
 export type Density = "comfortable" | "compact";
@@ -23,6 +23,23 @@ export function useDensity() {
   return [density, setDensity] as const;
 }
 
+const DETAILS_KEY = "board-details";
+
+/** Do the board's cards also say who moved them, and when they were made and moved? Kept on this device; off until it is asked for. */
+export function useDetails() {
+  const [details, setShown] = useState(false);
+  useEffect(() => {
+    // Read once after the first paint, as above.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (window.localStorage.getItem(DETAILS_KEY) === "1") setShown(true);
+  }, []);
+  const setDetails = (on: boolean) => {
+    setShown(on);
+    window.localStorage.setItem(DETAILS_KEY, on ? "1" : "0");
+  };
+  return [details, setDetails] as const;
+}
+
 /** A key typed while writing in a field, or with a modifier, or while a window is open, is not a shortcut. */
 function isTyping(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
@@ -34,9 +51,9 @@ function isTyping(e: KeyboardEvent) {
 }
 
 /**
- * The board's command line (the Stratify reference's search bar, in our night): find a task as you type, only mine,
- * how the list is grouped, compact or comfortable, and a quick add — type a title and press Enter, the task window
- * opens with it written. Keys: "F" goes to the search ("/" is the whole site's search), "n" to the quick add, Escape empties the search.
+ * One row that narrows the tasks: find one as you type, a person, only mine, a track or a phase (`children`), how the
+ * list is grouped, how close its rows are, and on the board whether the cards say all their times. Keys: "F" goes to the
+ * search ("/" is the whole site's search), "N" writes a new task, Escape empties the search.
  */
 export function BoardCommand({
   q,
@@ -47,9 +64,12 @@ export function BoardCommand({
   onGroup,
   density,
   onDensity,
-  onAdd,
+  details,
+  onDetails,
+  onNew,
   shown,
   total,
+  children,
 }: {
   q: string;
   onQ: (q: string) => void;
@@ -58,17 +78,21 @@ export function BoardCommand({
   /** Only on the list view. */
   group?: ListGroup;
   onGroup?: (g: ListGroup) => void;
-  density: Density;
+  /** Not on the board. */
+  density?: Density;
   onDensity: (d: Density) => void;
-  /** Absent for someone who may not add tasks. */
-  onAdd?: (title: string) => void;
+  /** Only on the board. */
+  details?: boolean;
+  onDetails: (on: boolean) => void;
+  /** Opens the new-task window. Absent for someone who may not add tasks. */
+  onNew?: () => void;
   shown: number;
   total: number;
+  /** The people, tracks and phases to choose from. */
+  children?: React.ReactNode;
 }) {
   const { tr, num } = useFmt();
   const search = useRef<HTMLInputElement>(null);
-  const add = useRef<HTMLInputElement>(null);
-  const [title, setTitle] = useState("");
   // The search is typed here and written to the address a moment later, so typing stays smooth.
   const [text, setText] = useState(q);
   const [lastQ, setLastQ] = useState(q);
@@ -82,15 +106,23 @@ export function BoardCommand({
     return () => window.clearTimeout(id);
   }, [text, q, onQ]);
 
+  // The newest one, for a listener that is added once.
+  const newTask = useRef(onNew);
+  useEffect(() => {
+    newTask.current = onNew;
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e)) return;
       if (e.key === "f" || e.key === "F") {
         e.preventDefault();
         search.current?.focus();
-      } else if ((e.key === "n" || e.key === "N") && add.current) {
+      } else if ((e.key === "n" || e.key === "N") && newTask.current) {
         e.preventDefault();
-        add.current.focus();
+        // The board has a field for it at the top of its first column.
+        const field = document.getElementById(QUICK_ADD);
+        if (field) field.focus();
+        else newTask.current();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -161,6 +193,7 @@ export function BoardCommand({
       )}
 
       <div className="bc-tools">
+        {children}
         <button
           type="button"
           aria-pressed={mine}
@@ -193,7 +226,14 @@ export function BoardCommand({
           </div>
         )}
 
-        <div
+        {details !== undefined && (
+          <button type="button" aria-pressed={details} onClick={() => onDetails(!details)} title={tr("من نقل كل مهمة، ومتى أُنشئت ونُقلت", "Who moved each task, and when it was made and moved")} className="bc-chip">
+            <CalendarClock size={14} aria-hidden="true" />
+            {tr("التواريخ", "Dates")}
+          </button>
+        )}
+
+        {density && <div
           role="group"
           aria-label={tr("كثافة العرض", "Density")}
           className="bc-seg"
@@ -216,44 +256,8 @@ export function BoardCommand({
             <Rows4 size={15} aria-hidden="true" />
             <span className="sr-only">{tr("مضغوط", "Compact")}</span>
           </button>
-        </div>
+        </div>}
       </div>
-
-      {onAdd && (
-        <form
-          className={cn("bc-add", title && "is-typing")}
-          onSubmit={(e) => {
-            e.preventDefault();
-            onAdd(title.trim());
-            setTitle("");
-          }}
-        >
-          <Plus size={16} aria-hidden="true" className="shrink-0" />
-          <label className="sr-only" htmlFor="bc-add-title">
-            {tr(
-              "أضف مهمة: اكتب عنوانها ثم Enter",
-              "Add a task: type its title, then Enter",
-            )}
-          </label>
-          <input
-            id="bc-add-title"
-            ref={add}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                setTitle("");
-                e.currentTarget.blur();
-              }
-            }}
-            placeholder={tr("أضف مهمة…", "Add a task…")}
-            autoComplete="off"
-          />
-          <kbd className="bc-kbd" aria-hidden="true">
-            {title ? "↵" : "N"}
-          </kbd>
-        </form>
-      )}
     </div>
   );
 }
