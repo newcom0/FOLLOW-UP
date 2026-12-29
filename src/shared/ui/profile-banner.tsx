@@ -27,10 +27,8 @@ export function ProfileBanner({ person, className, copyable }: { person: Pick<Us
       {/* A plain <img>: the picture is already small (960×320) and may be a "data:" link in the demo. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {picture && <img src={picture} alt="" className="absolute inset-0 size-full object-cover" />}
-      {/* A soft light from one corner and a fine sheen, so a design reads as a surface and not a flat colour. */}
-      {special && !picture && (
-        <span className="absolute inset-0 bg-[radial-gradient(120%_90%_at_85%_0%,rgba(255,255,255,0.28),transparent_55%),repeating-linear-gradient(115deg,rgba(255,255,255,0.05)_0_2px,transparent_2px_9px)]" />
-      )}
+      {/* In a theme: a soft light from one corner and a fine sheen. The plain looks are flat. */}
+      {special && !picture && <span className="pf-shine" />}
     </div>
   );
   if (!copyable || !picture) return band;
