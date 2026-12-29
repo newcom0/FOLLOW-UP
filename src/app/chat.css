@@ -88,6 +88,11 @@ html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-wor
   max-inline-size: min(34rem, calc(100% - 8.25rem));
   transform: translateX(var(--pull, 0));
 }
+/* A message with pictures is narrower. The limit is on what is around the bubble: on the bubble alone, long words left an
+   empty space beside my own picture (Ali, 29 December 2026). */
+.cm-wrap[data-pictures] {
+  max-inline-size: min(25rem, calc(100% - 8.25rem));
+}
 .cm-row:not([data-pulling]) .cm-wrap {
   transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -101,6 +106,9 @@ html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-wor
   }
   .cm-row:not([data-side="post"]) .cm-wrap {
     max-inline-size: calc(100% - 3.4rem);
+  }
+  .cm-row:not([data-side="post"]) .cm-wrap[data-pictures] {
+    max-inline-size: min(25rem, calc(100% - 3.4rem));
   }
 }
 
@@ -372,9 +380,6 @@ html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-wor
 }
 .cm-pics:has(+ .cm-foot.is-over) {
   margin-block-end: calc(3px - var(--py));
-}
-.cm-bubble[data-pictures]:not(.post-card) {
-  max-inline-size: min(100%, 25rem);
 }
 .cm-pics.is-album {
   grid-template-columns: 1fr 1fr;
