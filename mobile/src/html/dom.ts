@@ -66,10 +66,30 @@ const scrollerOf = (el: El): Scroller | null => {
   const r = el as unknown as { getScrollResponder?: () => Scroller | null; scrollTo?: unknown };
   return r.getScrollResponder?.() ?? null;
 };
+/** What of it goes across: itself, or the list in it when it goes both ways (./element.tsx). */
+const acrossOf = (el: El): El => (controlOf(el)?.across as (() => El | null) | undefined)?.() ?? el;
 const scrolls = (el: El) => {
   const o = el as unknown as { scrollHeight: number; clientHeight: number; scrollWidth: number; clientWidth: number };
   return !!scrollerOf(el) && (o.scrollHeight > o.clientHeight + 1 || o.scrollWidth > o.clientWidth + 1);
 };
+/**
+ * A small window that hangs from its button (`z-index` in the page) lies over what comes after it. On the phone a part only
+ * lies over its own brothers: so all that it stands in is lifted with it, up to what scrolls or, from the bar at the top,
+ * up to the page itself (what lies over the page stays over it). Gives back how to undo it.
+ */
+export function lift(from: El | null | undefined, z: number): () => void {
+  const all: El[] = [];
+  for (let p = from; p?.parentElement && p !== first && !scrollerOf(p) && tagOf(p) !== "main" && all.length < 24; p = p.parentElement as El | null) all.push(p);
+  const say = (el: El, style: object) => (el as unknown as { setNativeProps(p: object): void }).setNativeProps({ style });
+  const put = (el: El, zIndex: unknown) => say(el, { zIndex });
+  // What it has to look past to find its place (css/compute.ts) may have been drawn before it was there: told now.
+  for (const el of all) {
+    if (!lookOf(el)?.stands) break;
+    say(el, { position: "static" });
+  }
+  all.forEach((el) => put(el, z));
+  return () => all.forEach((el) => put(el, lookOf(el)?.box.zIndex ?? null));
+}
 /** `el.style`: what the code writes on an element is worked out with its look and put on it at once. */
 const written = new WeakMap<object, Record<string, string>>();
 function styleOf(el: El) {
@@ -112,7 +132,14 @@ export function ready(el: unknown) {
   Object.defineProperty(proto, "scrollTop", { configurable: true, get: topOf?.get, set(this: El, y: number) { scrollerOf(this)?.scrollTo({ y, animated: false }); } });
   // In Arabic a browser counts it from the right end, down from 0; the phone from the left, up.
   const restOf = (el: El) => (lookOf(el)?.dir === "rtl" ? Math.max(0, el.scrollWidth - el.clientWidth) : 0);
-  Object.defineProperty(proto, "scrollLeft", { configurable: true, get(this: El) { return (leftOf?.get?.call(this) ?? 0) - restOf(this); }, set(this: El, x: number) { scrollerOf(this)?.scrollTo({ x: x + restOf(this), animated: false }); } });
+  Object.defineProperty(proto, "scrollLeft", { configurable: true, get(this: El) { const el = acrossOf(this); return (leftOf?.get?.call(el) ?? 0) - restOf(el); }, set(this: El, x: number) { const el = acrossOf(this); scrollerOf(el)?.scrollTo({ x: x + restOf(el), animated: false }); } });
+  const moveTo = (el: El, o: ScrollToOptions) => {
+    if (o.left !== undefined && o.behavior !== "smooth") (controlOf(el)?.went as ((n: number) => void) | undefined)?.(-o.left);
+    const side = acrossOf(el), animated = o.behavior === "smooth", x = (o.left ?? el.scrollLeft) + restOf(side);
+    if (side === el) return void scrollerOf(el)?.scrollTo({ x, y: o.top ?? el.scrollTop, animated });
+    if (o.left !== undefined) scrollerOf(side)?.scrollTo({ x, animated });
+    if (o.top !== undefined) scrollerOf(el)?.scrollTo({ y: o.top, animated });
+  };
   const method = (value: (this: El, ...a: never[]) => unknown) => ({ value, writable: true });
   add({
     closest: method(function (this: El, text: string) {
@@ -162,12 +189,11 @@ export function ready(el: unknown) {
       submit(this);
     }),
     scrollTo: method(function (this: El, to: ScrollToOptions | number, y?: number) {
-      const o = typeof to === "number" ? { left: to, top: y } : to;
-      scrollerOf(this)?.scrollTo({ x: (o.left ?? this.scrollLeft) + restOf(this), y: o.top ?? this.scrollTop, animated: (o as ScrollToOptions).behavior === "smooth" });
+      moveTo(this, typeof to === "number" ? { left: to, top: y } : to);
     }),
     scrollBy: method(function (this: El, to: ScrollToOptions | number, y?: number) {
-      const o = typeof to === "number" ? { left: to, top: y } : to;
-      scrollerOf(this)?.scrollTo({ x: this.scrollLeft + (o.left ?? 0) + restOf(this), y: this.scrollTop + (o.top ?? 0), animated: (o as ScrollToOptions).behavior === "smooth" });
+      const o: ScrollToOptions = typeof to === "number" ? { left: to, top: y } : to;
+      moveTo(this, { ...o, left: this.scrollLeft + (o.left ?? 0), top: this.scrollTop + (o.top ?? 0) });
     }),
     scrollIntoView: method(function (this: El, how?: ScrollIntoViewOptions | boolean) {
       const o = typeof how === "object" ? how : { block: how === false ? ("end" as const) : ("start" as const) };
@@ -207,6 +233,10 @@ export function ready(el: unknown) {
     innerText: { get(this: El) { return this.textContent; } },
     title: { get(this: El) { return (propsOf(this)?.title as string) ?? ""; } },
     href: { get(this: El) { return (propsOf(this)?.href as string) ?? ""; } },
+    origin: { get(this: El) { return linkOf(this)?.origin ?? ""; } },
+    pathname: { get(this: El) { return linkOf(this)?.pathname ?? ""; } },
+    search: { get(this: El) { return linkOf(this)?.search ?? ""; } },
+    hash: { get(this: El) { return linkOf(this)?.hash ?? ""; } },
     hidden: { get(this: El) { return !!propsOf(this)?.hidden; } },
     value: { get(this: El) { return propsOf(this)?.value; } },
   });
@@ -223,6 +253,15 @@ export function ready(el: unknown) {
   doc.body = first;
   // The field that is being written in; else the page itself, as in a browser.
   Object.defineProperty(doc, "activeElement", { configurable: true, get: () => TextInput.State.currentlyFocusedInput() ?? first });
+}
+/** The parts of a link's address, whole as in a browser. */
+function linkOf(el: El): URL | null {
+  const href = propsOf(el)?.href;
+  try {
+    return typeof href === "string" ? new URL(href, location.href) : null;
+  } catch {
+    return null;
+  }
 }
 function findOwner(from: object, name: string): object | null {
   for (let o: object | null = from; o; o = Object.getPrototypeOf(o) as object | null) if (Object.prototype.hasOwnProperty.call(o, name)) return o;
@@ -291,4 +330,14 @@ all.ResizeObserver = Sizes;
 all.IntersectionObserver = Shown;
 all.MutationObserver = Nothing;
 all.CSS ??= { escape: (s: string) => s.replace(/[^\w-]/g, "\\$&"), supports: () => false };
-all.getComputedStyle ??= (el: El) => ({ getPropertyValue: (name: string) => (name.startsWith("--") ? valueOf(lookOf(el), name) : String((lookOf(el)?.raw as Record<string, unknown> | undefined)?.[name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] ?? "")), ...(lookOf(el)?.raw ?? {}) });
+/** How far the open page is scrolled (its `<main>` stands in the list that scrolls it; the last one is the page on top). */
+Object.defineProperty((all.window ?? all) as object, "scrollY", {
+  configurable: true,
+  get: () => {
+    for (let el = [...(all.document as Document).querySelectorAll("main")].at(-1) as El | null | undefined; el; el = el.parentElement as El | null) if (scrolls(el)) return el.scrollTop;
+    return 0;
+  },
+});
+/** Sizes come in pixels, as a browser gives them. */
+const inPixels = (k: Kind | undefined) => Object.fromEntries(Object.entries(k?.box ?? {}).flatMap(([n, v]) => (typeof v === "number" && /^(margin|padding)|Width$|Gap$|^fontSize$/.test(n) ? [[n, `${v}px`]] : [])));
+all.getComputedStyle ??= (el: El) => ({ getPropertyValue: (name: string) => (name.startsWith("--") ? valueOf(lookOf(el), name) : String((lookOf(el)?.raw as Record<string, unknown> | undefined)?.[name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] ?? "")), ...(lookOf(el)?.raw ?? {}), ...inPixels(lookOf(el)) });

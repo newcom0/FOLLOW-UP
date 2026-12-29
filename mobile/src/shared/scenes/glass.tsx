@@ -129,6 +129,8 @@ export function GlassPane(props: GlassPaneProps) {
         drop();
         shown = 0;
         card = glassOf(gl, (p) => {
+          // A picture came: the views that were made in vain before this one count no more.
+          tries = 0;
           // The first pictures are slow for everyone.
           if (shown++ > 20 && !told.current.steady) pace.told(p, !!told.current.busy?.());
           told.current.onPace?.({ ...p, share: pace.share() });

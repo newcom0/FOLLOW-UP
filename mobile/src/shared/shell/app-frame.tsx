@@ -8,7 +8,7 @@ import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
-import { restart } from "@/shared/phone/address";
+import { push, restart } from "@/shared/phone/address";
 import type { FrameProps, NodesMapProps } from "@web/shared/shell/app-frame";
 import { DesignChoice } from "./design-choice";
 import { WelcomeSplash } from "./welcome-splash";
@@ -42,7 +42,8 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   const arriving = map && design === "dashboard";
   if (arriving && path === home) setMapState(false);
   useLayoutEffect(() => {
-    if (arriving && path !== home) restart(home);
+    // A page that was asked for before signing in stays one step back.
+    if (arriving && path !== home) (path === "/" ? restart : push)(home);
   }, [arriving, path, home]);
   // The map says hello in its big circle instead of the welcome.
   const splash = featureOn(live, "welcome", user.role) && design !== "nodes";

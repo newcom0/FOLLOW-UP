@@ -6,6 +6,11 @@ const { app, web, PACKAGES, inside, find, isDemo } = require("./scripts/overlay"
 
 const config = getDefaultConfig(__dirname);
 const useMock = process.env.EXPO_PUBLIC_USE_MOCK === "true";
+// "About" on the system's health page.
+process.env.EXPO_PUBLIC_APP_VERSION = require("./app.json").expo.version;
+// For the bar that says there is a new version (src/shared/pwa/new-version.tsx).
+process.env.EXPO_PUBLIC_APP_CODE = String(require("./app.json").expo.android.versionCode);
+process.env.EXPO_PUBLIC_UPDATES = require("./scripts/native").UPDATES;
 
 // The website's code, and its pictures and music.
 config.watchFolders = [...(config.watchFolders ?? []), web, ...["../public", "../node_modules/clsx", "../node_modules/tailwind-merge"].map((p) => path.resolve(__dirname, p))];
@@ -25,5 +30,24 @@ config.resolver.resolveRequest = (context, name, platform) => {
   if (!name.startsWith(".") && !path.isAbsolute(name)) return resolve({ ...context, originModulePath: path.join(__dirname, "package.json") }, PACKAGES[name] ?? name, platform);
   return resolve(context, name, platform);
 };
+
+// Metro reads what it kept of every file at the same moment, and there are more files than Windows lets a program open at
+// once (8192): they go through in turns.
+const AT_ONCE = 400;
+let busy = 0;
+const waiting = [];
+const inTurn = (run) =>
+  async (...args) => {
+    if (busy >= AT_ONCE) await new Promise((go) => waiting.push(go));
+    else busy++;
+    try {
+      return await run(...args);
+    } finally {
+      // Whoever waits takes this place.
+      if (waiting.length) waiting.shift()();
+      else busy--;
+    }
+  };
+for (const store of Array.isArray(config.cacheStores) ? config.cacheStores : []) for (const what of ["get", "set"]) store[what] = inTurn(store[what].bind(store));
 
 module.exports = config;

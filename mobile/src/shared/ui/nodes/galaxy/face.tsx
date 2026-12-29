@@ -1,8 +1,10 @@
 // What a circle of the website holds (an icon, a number, a person's picture), over a planet: drawn from what the website
 // says is in it, in the sizes that this theme gives it (app/world-galaxy.css).
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { pictureOf } from "@/html";
+import { blur } from "@/shared/theme/blur";
+import { Text } from "@/shared/theme/text";
 import { themeOf } from "@/shared/theme/theme";
 import { FONT, styled } from "@/shared/theme/tw";
 
@@ -38,6 +40,6 @@ export function Face({ face, icon, text, person, edge }: { face: ReactNode; icon
 }
 
 const s = StyleSheet.create({
-  number: { fontFamily: FONT, fontWeight: "600", color: "#ffffff", fontVariant: ["tabular-nums"], textShadowColor: DARK, textShadowRadius: 8, includeFontPadding: false },
+  number: { fontFamily: FONT, fontWeight: "600", color: "#ffffff", fontVariant: ["tabular-nums"], textShadowColor: DARK, textShadowRadius: blur(8), includeFontPadding: false },
   person: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
 });

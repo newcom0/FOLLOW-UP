@@ -1,17 +1,18 @@
 // A month of days to choose from. A finger moves it to the month before and after, in the way of the language; a press on
 // its name turns it into two wheels, for a day that is years away (a birthday).
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react-native";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
 import { memo, useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useFmt } from "@/shared/lib/i18n";
 import { today } from "@/shared/lib/utils";
+import { Text } from "@/shared/theme/text";
 import { useStyles, useTheme, type Theme } from "@/shared/theme/theme";
 import { RoundButton, WORDS } from "@/shared/ui/window-bits";
 import { pick } from "./haptics";
-import { Wheel, WHEEL_HIGH } from "./wheel";
+import { LARGEST, Wheel, WHEEL_HIGH } from "./wheel";
 
 const DAY = 44, NAMES = 30;
 export const two = (n: number) => String(n).padStart(2, "0");
@@ -97,6 +98,16 @@ export function Calendar({ value, onPick, onFar, min, max }: { value: string; on
       scheduleOnRN(go, Math.abs(land) > wide * 0.35 ? Math.sign(land) : 0);
     });
   const strip = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  // The wheels may stand on a month without days to choose; folded away, the nearest one that has them is there.
+  const fold = () => {
+    const to = Math.min(highest, Math.max(lowest, month));
+    if (far && to !== month) {
+      setMonth(to);
+      x.value = (to - first) * way * wide;
+    }
+    setFar(!far);
+    onFar?.(!far);
+  };
   const [Before, After] = lang === "ar" ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   const Fold = far ? ChevronUp : ChevronDown;
 
@@ -104,16 +115,13 @@ export function Calendar({ value, onPick, onFar, min, max }: { value: string; on
     <View>
       <View style={s.head}>
         <Pressable
-          onPress={() => {
-            setFar(!far);
-            onFar?.(!far);
-          }}
+          onPress={fold}
           accessibilityRole="button"
           accessibilityState={{ expanded: far }}
           accessibilityHint={tr("لاختيار الشهر والسنة", "To choose the month and the year")}
           style={({ pressed }) => [s.name, pressed && { backgroundColor: c.chip }]}
         >
-          <Text style={s.nameWords}>{`${names[month % 12]} ${Math.floor(month / 12)}`}</Text>
+          <Text maxFontSizeMultiplier={LARGEST} style={s.nameWords}>{`${names[month % 12]} ${Math.floor(month / 12)}`}</Text>
           <Fold size={16} color={c.muted} />
         </Pressable>
         {!far && (
@@ -125,13 +133,13 @@ export function Calendar({ value, onPick, onFar, min, max }: { value: string; on
       </View>
       {far ? (
         <View style={s.far}>
-          <MonthWheels month={month} onMonth={(m) => setMonth(Math.min(highest, Math.max(lowest, m)))} min={min} max={max} />
+          <MonthWheels month={month} onMonth={setMonth} min={min} max={max} />
         </View>
       ) : (
         <>
           <View style={s.week} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             {WEEK.map(([ar, en]) => (
-              <Text key={en} numberOfLines={1} style={s.weekday}>
+              <Text key={en} numberOfLines={1} maxFontSizeMultiplier={LARGEST} style={s.weekday}>
                 {tr(ar, en)}
               </Text>
             ))}
@@ -180,7 +188,7 @@ const Month = memo(function Month({ month, value, now, min, max, onPick }: { mon
           >
             {({ pressed }) => (
               <View style={[s.day, day === now && s.now, pressed && s.pressed, on && s.on]}>
-                <Text style={[s.number, rest && s.rest, off && s.off, on && s.onNumber]}>{i + 1}</Text>
+                <Text maxFontSizeMultiplier={LARGEST} style={[s.number, rest && s.rest, off && s.off, on && s.onNumber]}>{i + 1}</Text>
               </View>
             )}
           </Pressable>

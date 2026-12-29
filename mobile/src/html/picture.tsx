@@ -5,8 +5,14 @@ import { Image, Pressable, unstable_NativeView as NativeView, type ImageSourcePr
 import { SvgXml } from "react-native-svg";
 import type { Style } from "./css/compute";
 import { HereCtx, nativeProps } from "./element";
-import { click, makeEvent } from "./events";
+import { click, makeEvent, movedSince, touchAt } from "./events";
 import { kindOf, type Props } from "./kinds";
+
+/** It takes the press itself, so that what it stands in doesn't get one of its own. */
+const PRESSED = {
+  onStartShouldSetResponder: () => true,
+  onResponderRelease: (e: { currentTarget: unknown; nativeEvent: object }) => void (movedSince(e) || click(e.currentTarget, touchAt(e))),
+};
 
 let sourceOf: (src: string) => ImageSourcePropType | null = (src) => ({ uri: src });
 export const givePictures = (f: typeof sourceOf) => void (sourceOf = f);
@@ -44,7 +50,7 @@ export function Picture(props: Props) {
   if (src.startsWith("data:image/svg")) {
     const drawing = <SvgXml xml={drawingIn(src)} width="100%" height="100%" preserveAspectRatio={k.raw.objectFit === "cover" ? "xMidYMid slice" : "xMidYMid meet"} />;
     const more = { ...(nativeProps("img", props) as object), ref: props.ref as never, style: { overflow: "hidden", aspectRatio: box.width !== undefined && box.height !== undefined ? undefined : 1, ...box } as object };
-    return props.onClick ? <Pressable {...more} onPress={(e) => void click(e.currentTarget)}>{drawing}</Pressable> : <NativeView {...more}>{drawing}</NativeView>;
+    return props.onClick ? <Pressable {...more} onPress={(e) => void (movedSince(e) || click(e.currentTarget, touchAt(e)))}>{drawing}</Pressable> : <NativeView {...more}>{drawing}</NativeView>;
   }
   return (
     <Image
@@ -60,7 +66,7 @@ export function Picture(props: Props) {
         (props.onLoad as ((e: unknown) => void) | undefined)?.(makeEvent("load", { naturalWidth: width, naturalHeight: height, width, height }));
       }}
       onError={() => (props.onError as ((e: unknown) => void) | undefined)?.(makeEvent("error", { src }))}
-      onTouchEnd={props.onClick ? (e) => void click(e.currentTarget) : undefined}
+      {...(props.onClick ? PRESSED : null)}
     />
   );
 }

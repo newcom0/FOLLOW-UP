@@ -17,9 +17,80 @@
   padding-block-start: env(safe-area-inset-top);
   min-block-size: calc(4rem + env(safe-area-inset-top));
 }
-.picture-window {
-  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
-}
+.picture-window,
 .drawer-in {
   padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  /* All the room there is: with the keyboard up, what is over it. */
+  position: fixed;
+  inset-block: 0;
+  block-size: auto;
+}
+/* A task opened from the timeline: over the whole page. */
+[aria-labelledby="peek-title"] {
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+/* The scene of a theme goes on behind the first row (there is no blur of the page under it, which would hide it). */
+html[data-world] .nb-top {
+  background: transparent;
+}
+
+/* The board is moved with the finger: no second bar for it, which would also pull it back while it moves. */
+.gx-side-bar {
+  display: none;
+}
+
+/* A phone has no keys to press. */
+kbd,
+.bc-kbd {
+  display: none;
+}
+
+/* Quick search is a page of its own (features/search): the line on top, and rows that a finger finds. */
+.search-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  background: var(--card);
+  color: var(--text);
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.search-page [role="option"] {
+  min-block-size: 3rem;
+  border-radius: 1rem;
+}
+
+/* The bell's window (features/notifications). */
+.bell-window .dlg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.bell-read {
+  align-self: flex-end;
+}
+.bell-window .dlg-body > a:last-child {
+  margin-block-start: 0.5rem;
+}
+
+/* A folder's two lines (features/projects): in half the phone's width the second never fits beside the first. */
+.fd-tile .fd-count {
+  flex-flow: column nowrap;
+}
+
+/* The five numbers of a person's performance: "Completion" stays one word on a phone. */
+.ph-pick {
+  font-size: 11px;
+}
+
+/* The line above a project's name is as high as its small copy button there, and as its words here. */
+.bd-head-name {
+  gap: 0.3rem;
+}
+
+/* A window of the map as high as the screen covers the bar, which else lies over the map (shared/shell/nodes-frame.tsx). */
+.nd-top[data-covered] {
+  opacity: 0;
+  pointer-events: none;
 }

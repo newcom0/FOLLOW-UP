@@ -11,4 +11,5 @@ export { givePickers, type Pickers } from "./pickers";
 export { givePictures, pictureOf } from "./picture";
 export { createPortal, Over } from "./portal";
 export { RoomBox, useRoomBox } from "./room";
+export { Sticks } from "./sticky";
 export { Stand, useKindOf, type As } from "./stand";

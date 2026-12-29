@@ -5,6 +5,7 @@ import { Skia } from "@shopify/react-native-skia";
 import * as S from "react-native-svg";
 import { colorOf } from "./css/compute";
 import { boxHere, drawPlaced, HereCtx, nativeProps, type Tagged } from "./element";
+import { fontOf, widthOf } from "@/shared/phone/canvas/text";
 import { click } from "./events";
 import { kindOf, type Kind, type Props } from "./kinds";
 import { motionOf } from "./motion";
@@ -63,7 +64,9 @@ function shape(k: Kind, props: Props, tag = ""): Record<string, unknown> {
   }
   delete out.pathLength;
   const move = k.box.transform as Record<string, unknown>[] | undefined;
-  if (move?.length) out.transform = move;
+  // (It turns round a point of the drawing; the phone turns a shape round the drawing's corner.)
+  const [ox, oy] = /^(-?[\d.]+)px (-?[\d.]+)px/.exec(k.raw.transformOrigin ?? "")?.slice(1).map(Number) ?? [];
+  if (move?.length) out.transform = ox || oy ? [{ translateX: ox }, { translateY: oy }, ...move, { translateX: -ox }, { translateY: -oy }] : move;
   if (k.hidden) out.opacity = 0;
   if (typeof props.onClick === "function") out.onPress = (e: { currentTarget: unknown }) => void click(e.currentTarget);
   return out;
@@ -95,6 +98,19 @@ export function part(tag: string) {
       own.fontSize ??= k.em;
       own.fontWeight ??= k.down.fontWeight;
       if (k.down.textAnchor ?? k.raw.textAnchor) own.textAnchor = k.raw.textAnchor;
+      // "86" and "%" are one word: each by itself would be put in the middle.
+      const words = Children.toArray(kids);
+      if (words.length > 1 && words.every((n) => typeof n !== "object")) return <Part {...own}>{words.join("")}</Part>;
+    }
+    // "So long is it": the phone's drawing only knows how much room is between two letters.
+    if (tag === "textPath" && props.textLength !== undefined) {
+      const words = Children.toArray(kids).join(""), font = fontOf(`${k.down.fontWeight} ${k.em}px Readex Pro`);
+      const room = font && words.length > 1 ? (Number(props.textLength) - widthOf(words, font, false, 0)) / (words.length - 1) : 0;
+      return (
+        <Part {...own}>
+          <S.TSpan letterSpacing={room}>{words}</S.TSpan>
+        </Part>
+      );
     }
     if (kids === undefined || kids === null) return <Part {...own} {...({ __t: tag, __p: props } as object)} />;
     return (

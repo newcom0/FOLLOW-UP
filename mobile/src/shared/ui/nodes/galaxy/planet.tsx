@@ -1,16 +1,21 @@
 // What stands on a planet and goes with it: the place to press, its orbit filled as far as a project is, the red point of
 // something late, and the small ones that go round it with their names. The planet itself is on the graphics card's canvas.
 import { memo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import Animated, { useAnimatedStyle, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
 import { useStatusOf } from "@/shared/lib/presence";
 import { KINDS } from "@/shared/space/kinds";
+import { blur } from "@/shared/theme/blur";
+import { Text } from "@/shared/theme/text";
 import { FONT } from "@/shared/theme/tw";
 import { Face } from "./face";
 import type { Places } from "./trip";
+import type { Spoken } from "./spoken";
 
+/** A finger that rests so long asks what it is (as on the usual map, hand.ts). In milliseconds. */
+export const STAYS = 360;
 /** An orbit is a little wider than its planet (inset -5% of a circle of 46 in 100). */
 const ORBIT = 1.012;
 
@@ -64,17 +69,24 @@ interface Props {
   r: number;
   places: SharedValue<Places>;
   mirror: boolean;
-  onPress: () => void;
+  onPress: (e: GestureResponderEvent) => void;
+  /** The finger rests on it. */
+  onStay: (e: GestureResponderEvent) => void;
   onHold: (on: boolean) => void;
 }
 
 /** One planet on the way. `near`: we stand before it; then its signs are seen. `below`: it is the ground under us. */
-export const Planet = memo(function Planet({ path, node, r, places, mirror, onPress, onHold, near, below, sunk }: Props & { near: boolean; below: boolean; sunk?: number }) {
+export const Planet = memo(function Planet({ path, node, r, places, mirror, onPress, onStay, onHold, near, below, sunk }: Props & { near: boolean; below: boolean; sunk?: number }) {
   const goes = useAnimatedStyle(() => {
     const p = places.value[path];
     return p ? { opacity: 1, transform: [{ translateX: p[0] - r }, { translateY: p[1] - r }, { scale: p[2] }] } : { opacity: 0 };
   });
   const signs = useAnimatedStyle(() => ({ opacity: withTiming(near ? 1 : 0, { duration: 400 }) }), [near]);
+  // A planet is round; what is pressed beside it is space.
+  const on = (then: (e: GestureResponderEvent) => void) => (e: GestureResponderEvent) => {
+    const { locationX: x, locationY: y } = e.nativeEvent;
+    if (below || Math.hypot(x - r, y - r) < r * 1.04) then(e);
+  };
   return (
     <Animated.View pointerEvents={near ? "box-none" : "none"} style={[s.at, { width: r * 2, height: r * 2 }, goes]}>
       <Pressable
@@ -83,11 +95,9 @@ export const Planet = memo(function Planet({ path, node, r, places, mirror, onPr
         accessible={false}
         onPressIn={() => onHold(true)}
         onPressOut={() => onHold(false)}
-        onPress={(e) => {
-          // A planet is round; what is pressed beside it is space.
-          const { locationX: x, locationY: y } = e.nativeEvent;
-          if (below || Math.hypot(x - r, y - r) < r * 1.04) onPress();
-        }}
+        delayLongPress={STAYS}
+        onLongPress={on(onStay)}
+        onPress={on(onPress)}
       />
       {!below && (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, signs]}>
@@ -101,7 +111,7 @@ export const Planet = memo(function Planet({ path, node, r, places, mirror, onPr
 });
 
 /** A small one that goes round a planet: who works on a project, what the overview holds. */
-export const Moon = memo(function Moon({ path, node, face, r, places, mirror, onPress, onHold }: Props & { face: React.ReactNode }) {
+export const Moon = memo(function Moon({ path, node, face, r, places, mirror, spoken, onPress, onStay, onHold }: Props & { face: React.ReactNode; spoken: Spoken }) {
   const goes = useAnimatedStyle(() => {
     const p = places.value[path];
     // Its name comes when it is nearly there.
@@ -110,7 +120,7 @@ export const Moon = memo(function Moon({ path, node, face, r, places, mirror, on
   const faced = face !== undefined && face !== null && face !== false;
   return (
     <Animated.View pointerEvents="box-none" style={[s.at, { width: r * 2, height: r * 2 }, goes]}>
-      <Pressable onPress={onPress} onPressIn={() => onHold(true)} onPressOut={() => onHold(false)} hitSlop={{ top: 6, bottom: 24, left: 14, right: 14 }} accessibilityRole="button" accessibilityLabel={[node.label, node.note, node.hint].filter(Boolean).join(", ")} style={s.disc}>
+      <Pressable {...spoken} onPress={onPress} delayLongPress={STAYS} onLongPress={onStay} onPressIn={() => onHold(true)} onPressOut={() => onHold(false)} hitSlop={{ top: 6, bottom: 24, left: 14, right: 14 }} style={s.disc}>
         {faced && !node.photo && (
           <Svg width={r * 2} height={r * 2} style={StyleSheet.absoluteFill}>
             <Defs>
@@ -133,6 +143,21 @@ export const Moon = memo(function Moon({ path, node, face, r, places, mirror, on
       </Pressable>
       <Text pointerEvents="none" numberOfLines={1} importantForAccessibility="no" style={[s.name, { top: r * 2 + 3.5, left: r - 64 }]}>
         {node.label}
+      </Text>
+    </Animated.View>
+  );
+});
+
+/** The name of the one that waits at the side for what is in the hand. */
+export const Waiting = memo(function Waiting({ path, name, places }: { path: string; name: string; places: SharedValue<Places> }) {
+  const goes = useAnimatedStyle(() => {
+    const p = places.value[path];
+    return p ? { opacity: p[3], transform: [{ translateX: p[0] - 110 }, { translateY: p[1] + 108 }] } : { opacity: 0 };
+  });
+  return (
+    <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[s.at, goes]}>
+      <Text numberOfLines={2} style={[s.name, s.waits]}>
+        {name}
       </Text>
     </Animated.View>
   );
@@ -174,5 +199,6 @@ const s = StyleSheet.create({
   small: { width: 12, height: 12, boxShadow: "0 0 0 3px rgba(7,8,23,1)" },
   badge: { position: "absolute", minWidth: 21.6, height: 21.6, borderRadius: 11, paddingHorizontal: 4.8, alignItems: "center", justifyContent: "center", backgroundColor: "#10122a", boxShadow: "0 0 0 3px #070817, inset 0 0 0 1.5px #f1eefb" },
   count: { fontFamily: FONT, fontWeight: "600", fontSize: 12, lineHeight: 16, color: "#f1eefb", includeFontPadding: false, fontVariant: ["tabular-nums"] },
-  name: { position: "absolute", width: 128, textAlign: "center", fontFamily: FONT, fontWeight: "600", fontSize: 13, lineHeight: 26, color: "#f4f3fa", includeFontPadding: false, textShadowColor: "#04050f", textShadowRadius: 8 },
+  name: { position: "absolute", width: 128, textAlign: "center", fontFamily: FONT, fontWeight: "600", fontSize: 13, lineHeight: 26, color: "#f4f3fa", includeFontPadding: false, textShadowColor: "#04050f", textShadowRadius: blur(8) },
+  waits: { position: "relative", width: 220, fontSize: 20, lineHeight: 34 },
 });

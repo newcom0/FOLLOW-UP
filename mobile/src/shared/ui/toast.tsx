@@ -2,15 +2,17 @@
 // that is open. A twin of the website's file: the same provider and the same looks. On a phone each is also felt, and a
 // finger can push it away.
 import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { AccessibilityInfo, Platform, StyleSheet, Text } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
 import { initialWindowMetrics } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { GROUND, useTopLayer } from "@/shared/phone/layers";
+import { useKeyboard } from "@/shared/phone/keyboard";
+import { GROUND, topLayer, useTopLayer } from "@/shared/phone/layers";
 import { done, pick, warn } from "@/shared/phone/haptics";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLook } from "@/shared/lib/look";
+import { Text } from "@/shared/theme/text";
 import { themeOf } from "@/shared/theme/theme";
 import { WORDS } from "./window-bits";
 import { ToastContext, type ToastTone } from "./use-toast";
@@ -50,9 +52,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <ToastHost layer={GROUND} />
+      <GroundToasts />
     </ToastContext.Provider>
   );
+}
+/** Those over a page or a window on the map: with the keyboard up, over it and over the line one writes in. */
+function GroundToasts() {
+  const keys = useKeyboard(() => topLayer() === GROUND);
+  return <ToastHost layer={GROUND} keys={keys} foot />;
 }
 
 /** Where a layer shows them, while it is the one on top. `keys`: how much of it the keyboard covers; `foot`: its buttons stand on that. */

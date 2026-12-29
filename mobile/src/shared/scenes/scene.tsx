@@ -4,13 +4,15 @@
 // (./glass.tsx). What is different is what a phone needs: fewer pictures a second, only one scene at a time, and none
 // while the app is not on the screen.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PixelRatio, StyleSheet, View } from "react-native";
+import { PixelRatio, StyleSheet, View, type HostInstance } from "react-native";
 import type { SkImage } from "@shopify/react-native-skia";
 import { useFmt } from "@/shared/lib/i18n";
 import { isWorld, useLook, useStill, type World } from "@/shared/lib/look";
 import { CanvasView, fontsReady, installCanvas, play, SurfaceView } from "@/shared/phone/canvas";
 import type { PhoneCanvas } from "@/shared/phone/canvas/element";
+import { Behind } from "./behind";
 import { boxesAt } from "./boxes";
+import { useScenesCovered } from "./cover";
 import { GlassPane } from "./glass";
 import { makePane, type PhonePane } from "./pane";
 import type { Fitted, MakePainter, Painter, Point, Stage } from "./stage";
@@ -63,8 +65,11 @@ const toFront = () => here.forEach((s, i) => s.front(i === here.length - 1));
  */
 export function LookScene({ place, onMoving, onNumbers }: { place: Stage["place"]; onMoving?: (moving: boolean) => void; onNumbers?: (n: SceneNumbers) => void }) {
   const look = useLook(), { lang } = useFmt();
+  if (!isWorld(look)) return null;
   // Another language turns the picture around, as a page that is loaded anew does.
-  return isWorld(look) ? <Scene key={`${look}/${lang}`} world={look} place={place} onMoving={onMoving} onNumbers={onNumbers} /> : null;
+  const scene = <Scene key={`${look}/${lang}`} world={look} place={place} onMoving={onMoving} onNumbers={onNumbers} />;
+  // The sign-in page scrolls over it.
+  return place === "door" ? <Behind>{scene}</Behind> : scene;
 }
 
 interface Layers {
@@ -77,7 +82,7 @@ interface Layers {
 }
 
 function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Stage["place"]; onMoving?: (moving: boolean) => void; onNumbers?: (n: SceneNumbers) => void }) {
-  const host = useRef<View>(null);
+  const host = useRef<HostInstance>(null);
   const stopped = useStill();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [layers, setLayers] = useState<Layers | null>(null);
@@ -87,7 +92,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
   const [turn, setTurn] = useState(0);
   /** What draws on it, the size it was given last, the canvas that is used up, whether we gave up on it, and whether much is being made. */
   const card = useRef<{ pane: Fitted | null; size: [number, number, number]; used: HTMLCanvasElement | null; none: boolean; busy: () => boolean; end: () => void }>({ pane: null, size: [1, 1, 1], used: null, none: false, busy: () => false, end: () => {} });
-  const control = useRef<{ play: (on: boolean) => void } | null>(null);
+  const control = useRef<{ play: (on: boolean) => void; cover: () => void } | null>(null);
   const wanted = useRef(!stopped), told = useRef({ onMoving, onNumbers });
   useEffect(() => {
     told.current = { onMoving, onNumbers };
@@ -96,6 +101,12 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
     wanted.current = !stopped;
     control.current?.play(!stopped);
   }, [stopped]);
+  /** A window lies over the whole map: nobody sees this now. */
+  const covered = useScenesCovered() && place === "map", hidden = useRef(covered);
+  useEffect(() => {
+    hidden.current = covered;
+    control.current?.cover();
+  }, [covered]);
 
   const makeGlass = useCallback((canvas: HTMLCanvasElement): Fitted => {
     const c = card.current;
@@ -135,7 +146,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       // Slower since, and how long until it may try to be as fast as before.
       let since = 0, patience = 20_000;
       // Until then it stands still: the phone has no room for a moving picture.
-      let tired = 0;
+      let tired = 0, stuck = 0;
       let player: ReturnType<typeof play> | null = null;
       let hand: (Point & { at: number }) | null = null;
       /** Where our box is in the window: fingers and the page's parts are counted from there. */
@@ -209,11 +220,12 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
         if (now - since < 10_000) patience = Math.min(300_000, patience * 2);
         since = now;
         if (slower < PICTURES[place].length - 1) player?.pace(PICTURES[place][++slower]);
-        // Not half of the least: it would only make the page slow. A touch a minute later tries again.
-        else if (pace > 2) {
-          tired = now + 60_000;
-          rest();
-        }
+        else tire(now);
+      };
+      /** Not half of the least: it would only hold up the page. A touch a minute later tries again. */
+      const tire = (now: number) => {
+        tired = now + 60_000;
+        rest();
       };
       const frame = (now: number) => {
         const gap = now - last, due = 1000 / PICTURES[place][slower];
@@ -221,7 +233,10 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
         // How long a picture takes to be painted cannot be seen from here, but it holds up the next one.
         if (now > fair) {
           pace = pace * 0.96 + Math.min(4, gap / due) * 0.04;
-          if (pace > 1.45) {
+          // Three a second at most: the phone stands still altogether, and no smaller step helps it.
+          stuck = gap > 300 ? stuck + 1 : 0;
+          if (stuck > 4) return tire(now);
+          if (pace > (slower < PICTURES[place].length - 1 ? 1.45 : 2)) {
             ease(now);
             pace = 1;
             fair = now + 1500;
@@ -245,7 +260,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
         picture(dt);
         const own = performance.now() - start - held;
         // Too much for this phone (our own drawing time, whatever else it is doing): less of it.
-        spare = spare * 0.95 + own * 0.05;
+        spare = spare * 0.95 + Math.min(own, OURS * 3) * 0.05;
         if (spare > OURS && less < 3 && now > fair) {
           less += 1;
           spare = 0;
@@ -268,10 +283,11 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
         player = null;
       };
       const go = (on: boolean) => {
-        if (!on || !front) return rest();
+        if (!on || !front || hidden.current) return rest();
         if (player || calm.matches || performance.now() < tired) return;
         cancelAnimationFrame(later);
         last = numbers.since = performance.now() - 16;
+        stuck = 0;
         // While a page is still starting, everything is slow for a moment: no judging before this time.
         fair = last + 2500;
         pace = 1;
@@ -298,9 +314,19 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
         if (player) painter.press?.(null);
         wake();
       };
-      const scrolled = () => {
+      let settles: ReturnType<typeof setTimeout> | undefined;
+      const settled = () => {
+        if (player) return;
         painter.measure?.();
         stand();
+      };
+      const scrolled = () => {
+        // The next picture looks where everything is now: once for each picture, however often the page says that it moves.
+        measured = 0;
+        clearTimeout(settles);
+        // Each picture would hold up a slow phone while the page moves: one, when it has come to rest.
+        if (performance.now() < tired) settles = setTimeout(settled, 250);
+        else settled();
       };
       const seen = () => {
         // Back in the app: the time away is no slow picture.
@@ -324,9 +350,10 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
           tired = 0;
           go(on);
         },
+        cover: () => go(wanted.current),
       };
       told.current.onMoving?.(!calm.matches);
-      const heard = [["pointermove", moved], ["pointerdown", pressed], ["pointerup", left], ["pointercancel", left], ["keydown", typed], ["scroll", scrolled]] as [string, (e: Event) => void][];
+      const heard = [["pointermove", moved], ["pointerdown", pressed], ["pointerup", left], ["pointercancel", left], ["keydown", typed], ["input", typed], ["scroll", scrolled]] as [string, (e: Event) => void][];
       for (const [type, l] of heard) window.addEventListener(type, l);
       document.addEventListener("visibilitychange", seen);
       let over_ = false;
@@ -335,6 +362,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
         over_ = true;
         rest();
         cancelAnimationFrame(later);
+        clearTimeout(settles);
         painter.end?.();
         c.pane?.free();
         c.pane = null;

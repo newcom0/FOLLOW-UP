@@ -6,10 +6,14 @@ import Svg, { Defs, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } 
 import { split } from "./css/select";
 import type { Side, Skin } from "./css/skin";
 
+/** Under everything else of the box. */
+const LOWEST = { zIndex: -9 };
+const FILLS = [StyleSheet.absoluteFill, LOWEST];
+
 export function Under({ skin }: { skin: Skin }) {
   return (
     <>
-      {skin.fill && <NativeView pointerEvents="none" style={skin.fill as ViewStyle} />}
+      {skin.fill && <NativeView pointerEvents="none" style={[skin.fill as ViewStyle, LOWEST]} />}
       {skin.cut && <Cut cut={skin.cut} />}
       {skin.tile && <Tiles tile={skin.tile} />}
       {skin.rays && <Rays rays={skin.rays} />}
@@ -34,7 +38,7 @@ function Cut({ cut }: { cut: NonNullable<Skin["cut"]> }) {
   const at = (s: Side, all: number) => Math.round(((s.pct * all) / 100 + s.px) * 100) / 100;
   const d = size && (cut.d ?? `M${cut.points!.map(([x, y]) => `${at(x, size.w)} ${at(y, size.h)}`).join("L")}Z`);
   return (
-    <NativeView ref={me} onLayout={onLayout} pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <NativeView ref={me} onLayout={onLayout} pointerEvents="none" style={FILLS}>
       {size && d && (
         <Svg width={size.w} height={size.h}>
           <Defs>{cut.images.map((image, i) => <Across key={i} id={`${id}${i}`} image={image} h={size.h} />)}</Defs>
@@ -75,7 +79,7 @@ function Rays({ rays: { color, from, wide, step, near, far } }: { rays: NonNulla
   const tip = (deg: number) => `${(50 * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(-50 * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
   const d = Array.from({ length: Math.round(360 / step) }, (_, i) => `M0 0L${tip(from + i * step)}L${tip(from + i * step + wide)}Z`).join("");
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none" viewBox="-50 -50 100 100">
+    <Svg style={FILLS} pointerEvents="none" viewBox="-50 -50 100 100">
       <Defs>
         <RadialGradient id={id} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={50}>
           <Stop offset={near} stopColor={solid} stopOpacity={seen} />
@@ -108,7 +112,7 @@ function linesOf(svg: string) {
 function Tiles({ tile }: { tile: NonNullable<Skin["tile"]> }) {
   const { d, stroke } = linesOf(tile.svg), id = nameFrom(useId());
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Svg style={FILLS} pointerEvents="none">
       <Defs>
         <Pattern id={id} patternUnits="userSpaceOnUse" width={tile.w} height={tile.h}>
           <Path d={d} fill={stroke ? "none" : tile.color} stroke={stroke ? tile.color : undefined} strokeWidth={stroke} />

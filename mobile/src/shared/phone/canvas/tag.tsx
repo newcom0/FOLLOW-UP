@@ -1,7 +1,7 @@
 // `<canvas ref={…} className="…" />` in the website's own screens: the part that stands for the tag. The ref is a canvas
 // like the browser's, and what the page's code draws on it shows in the box that the page's style gives it.
 import { useImperativeHandle, useState, type Ref } from "react";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type HostInstance, type StyleProp, type ViewStyle } from "react-native";
 import type { PhoneCanvas } from "./element";
 import { CanvasView } from "./view";
 
@@ -22,7 +22,7 @@ export function CanvasTag({ ref, width, height, style }: CanvasTagProps) {
       style={style}
       onLayout={(e) => {
         const { width: w, height: h } = e.nativeEvent.layout;
-        e.currentTarget.measureInWindow?.((x, y) => (canvas as unknown as PhoneCanvas).laid({ x, y, w, h }));
+        (e.currentTarget as HostInstance).measureInWindow((x, y) => (canvas as unknown as PhoneCanvas).laid({ x, y, w, h }));
         setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
       }}
     >

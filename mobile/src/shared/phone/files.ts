@@ -561,7 +561,7 @@ export async function assetFile(found: { uri: string } | number): Promise<{ uri:
   if (!about) throw new TypeError("Failed to fetch: no such file in the app.");
   // The packer's own copier: in the installed app such a file has no path, only a name inside the package.
   const copier = requireNativeModule<{ downloadAsync(from: string, hash: string | null, end: string): Promise<string> }>("ExpoAsset");
-  const uri = await copier.downloadAsync(NativeImage.resolveAssetSource(found).uri, about.hash, about.type);
+  const uri = await copier.downloadAsync(NativeImage.resolveAssetSource(found)!.uri, about.hash, about.type);
   const name = `${about.name}.${about.type}`;
   return { uri, name, type: typeOfName(name) };
 }

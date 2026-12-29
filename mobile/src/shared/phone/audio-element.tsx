@@ -4,10 +4,11 @@
 //
 // - One element at a time has a player; another one that begins takes over, and the first keeps its place.
 // - While it plays, the theme's music is quiet (`hush`) and another app's music waits (./sound-mode.ts).
-// - Out of sight it pauses, like the rest of the app's sounds.
+// - Out of sight it pauses, like the rest of the app's sounds, and so it does when another page opens over its own.
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { hush } from "@/shared/music/player";
+import { useOnTop } from "./address";
 import { isLocal, uriOf } from "./files";
 import { takeSound } from "./sound-mode";
 
@@ -173,6 +174,10 @@ export function AudioElement({ ref, src, ...handlers }: { ref?: Ref<PhoneAudio>;
     audio.handlers = handlers;
   });
   useEffect(() => audio.load(typeof src === "string" ? src : ""), [audio, src]);
+  const top = useOnTop();
+  useEffect(() => {
+    if (!top) audio.pause();
+  }, [audio, top]);
   useEffect(() => {
     const away = () => document.hidden && audio.pause();
     document.addEventListener("visibilitychange", away);

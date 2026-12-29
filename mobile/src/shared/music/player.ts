@@ -41,7 +41,8 @@ const desk = new Level();
 let playing: Playing | null = null;
 /** Pieces that are going out for another. */
 const leaving = new Set<Playing>();
-let loading: Piece | null = null;
+/** Pieces that are being made ready. Chosen again meanwhile, one is not begun a second time: two copies would be heard. */
+const loading = new Set<Piece>();
 let rest: ReturnType<typeof setTimeout> | undefined;
 let turn: Turn | null = null;
 /** Turned off, a piece gives its player back; turned on again, it goes on from here. */
@@ -75,12 +76,13 @@ function step() {
 }
 
 async function load(next: Piece) {
-  loading = next;
+  loading.add(next);
   turn ??= takeSound("music");
-  const { ready } = turn;
   try {
     const uri = await roundOf(next);
-    await ready;
+    if (piece !== next || quiet()) return;
+    // (It was given back if everything was quiet for a while: taken again.)
+    await (turn ??= takeSound("music")).ready;
     if (piece !== next || quiet()) return;
     const player = createAudioPlayer({ uri }, { updateInterval: 60_000 });
     const mine: Playing = { piece: next, player, gain: new Level().go(1, IN / 3) };
@@ -101,7 +103,7 @@ async function load(next: Piece) {
   } catch {
     // It can't be read: silence.
   } finally {
-    if (loading === next) loading = null;
+    loading.delete(next);
   }
 }
 
@@ -137,7 +139,8 @@ function follow() {
     desk.go(0, QUIET / 4);
     // Out of sight the phone stops our clocks too: at once, then.
     if (document.hidden) letGo();
-    else if (playing || leaving.size) rest ??= setTimeout(letGo, QUIET * 1000 + 700);
+    // The phone's sound is given back also when a piece was only on its way and nothing is heard yet.
+    else if (playing || leaving.size || turn) rest ??= setTimeout(letGo, QUIET * 1000 + 700);
     return step();
   }
   clearTimeout(rest);
@@ -148,7 +151,7 @@ function follow() {
     turn ??= takeSound("music");
     // Also after another app took the sound away, for a call or for its own music.
     if (!player.playing) void turn.ready.then(() => playing?.player === player && !quiet() && player.play());
-  } else if (loading !== piece) void load(piece!);
+  } else if (!loading.has(piece!)) void load(piece!);
   step();
 }
 

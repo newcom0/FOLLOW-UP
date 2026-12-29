@@ -1,11 +1,17 @@
 // What the planet we stand before is, in large words beside it: its name, a line about it and a few facts. They come in the
 // way one reads, and go as soon as we leave (app/world-galaxy.css, .nd-tale).
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View, type TextStyle } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type TextStyle } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
+import { tap } from "@/shared/phone/haptics";
+import { blur } from "@/shared/theme/blur";
 import { FONT } from "@/shared/theme/tw";
 import type { Tale as Place } from "../free";
+import { STAR_PATH } from "../priority";
 import { Face } from "./face";
+import { STAYS } from "./planet";
+import type { Spoken } from "./spoken";
 
 /** As on the website: never smaller than this, never larger, and between them a part of the screen's width. */
 const fluid = (least: number, part: number, most: number, wide: number) => Math.min(most, Math.max(least, part * wide));
@@ -47,7 +53,7 @@ function Name({ text, size, style, come, mirror, still }: { text: string; size: 
   );
 }
 
-export const Tale = memo(function Tale({ node, face, root, brief, tale, on, wide, high, mirror, still, onPress, onHold, label, after }: { /** What is said under them: it holds nothing, or is not here yet. */ after?: ReactNode; node: MapNode; face: ReactNode; root: boolean; /** The window beside it says the rest. */ brief: boolean; tale: Place; /** It is said now. */ on: boolean; wide: number; high: number; mirror: boolean; still: boolean; onPress: () => void; onHold: (on: boolean) => void; label: string }) {
+export const Tale = memo(function Tale({ node, face, root, brief, tale, on, wide, high, mirror, still, spoken, onPress, onStay, onHold, onMark, after }: { /** Makes it a priority, or no longer. */ onMark: () => void; /** What is said under them: it holds nothing, or is not here yet. */ after?: ReactNode; node: MapNode; face: ReactNode; root: boolean; /** The window beside it says the rest. */ brief: boolean; tale: Place; /** It is said now. */ on: boolean; wide: number; high: number; mirror: boolean; still: boolean; spoken: Spoken; onPress: (e: GestureResponderEvent) => void; /** The finger rests on them. */ onStay: (e: GestureResponderEvent) => void; onHold: (on: boolean) => void }) {
   const { note, about, more = [] } = node;
   const [place, setPlace] = useState(tale);
   const shown = useRef(on);
@@ -79,13 +85,28 @@ export const Tale = memo(function Tale({ node, face, root, brief, tale, on, wide
   }, [on, still, all, name, parts]);
   const part = (i: number, what: ReactNode, style?: object) => what && <Animated.View style={[{ opacity: parts[i].seen, transform: [{ translateY: parts[i].up.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }, style]}>{what}</Animated.View>;
 
+  // Its star stands right over its name, where one begins to read.
+  const star = node.mark && !brief && (
+    <Pressable
+      onPress={onMark}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={node.mark.label}
+      accessibilityState={{ selected: node.mark.on }}
+      style={({ pressed }) => [s.star, node.mark!.on && s.marked, pressed && { transform: [{ scale: 0.9 }] }]}
+    >
+      <Svg width={17} height={17} viewBox="0 0 24 24">
+        <Path d={STAR_PATH} fill={node.mark.on ? "#14152f" : "none"} stroke={node.mark.on ? "#14152f" : "#ffffff"} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </Pressable>
+  );
   const n = node.label.length, horizon = place.way === "horizon", under = place.way === "under", mid = horizon ? ("center" as const) : undefined;
   const size = horizon ? fluid(30, 0.031, 60, wide) : n > 46 ? fluid(23, 0.02, 36, wide) : n > 20 ? fluid(28, 0.029, 54, wide) : fluid(34, 0.041, 78, wide), line = size * (n > 46 ? 1.34 : n > 20 ? 1.24 : 1.16);
   // "left" is where one starts to read: the phone turns it round where the page is Arabic.
   const side: TextStyle = { textAlign: mid ?? "left" };
   const small = fluid(15, 0.0105, 20, wide), tiny = fluid(14, 0.0086, 16.5, wide);
   // Its shadow needs air, or it is cut off at the edge of the words.
-  const big: TextStyle = { ...side, fontFamily: FONT, fontWeight: "700", fontSize: size, lineHeight: line, letterSpacing: mirror ? 0 : -0.012 * size, color: "#f4f3fa", paddingTop: size * 0.42, paddingBottom: size * (0.6 - FEET), paddingHorizontal: size * 0.5, ...SHADOW, textShadowRadius: 14, includeFontPadding: false };
+  const big: TextStyle = { ...side, fontFamily: FONT, fontWeight: "700", fontSize: size, lineHeight: line, letterSpacing: mirror ? 0 : -0.012 * size, color: "#f4f3fa", paddingTop: size * 0.42, paddingBottom: size * (0.6 - FEET), paddingHorizontal: size * 0.5, ...SHADOW, textShadowRadius: blur(14), includeFontPadding: false };
   const said = (text: string, size: number, line: number, color: string, most?: number) => (
     <Text numberOfLines={most} style={[s.words, side, { maxWidth: 480, fontSize: size, lineHeight: size * line, marginBottom: -size * FEET, color }]}>
       {text}
@@ -93,9 +114,15 @@ export const Tale = memo(function Tale({ node, face, root, brief, tale, on, wide
     </Text>
   );
   const words = (
-    <Pressable onPress={onPress} onPressIn={() => onHold(true)} onPressOut={() => onHold(false)} accessibilityRole="button" accessibilityLabel={label} style={{ alignItems: horizon ? "center" : "flex-start", gap: horizon ? 1.6 : under ? 5.6 : 8 }}>
+    <Pressable {...spoken} onPress={onPress} delayLongPress={STAYS} onLongPress={onStay} onPressIn={() => onHold(true)} onPressOut={() => onHold(false)} style={{ alignItems: horizon ? "center" : "flex-start", gap: horizon ? 1.6 : under ? 5.6 : 8 }}>
       {root && part(2, note && said(note, small, 1.5, "#dcdcf0"))}
-      {!root && part(0, face !== undefined && face !== false && <Face face={face} icon={fluid(26, 0.019, 36, wide)} text={fluid(22, 0.019, 34, wide)} person={84} edge={1} />, { minHeight: under ? 28.8 : 38.4, justifyContent: "center" })}
+      {root && part(0, star)}
+      {!root && part(0, (star || (face !== undefined && face !== false)) && (
+        <View style={s.top}>
+          {star}
+          <Face face={face} icon={fluid(26, 0.019, 36, wide)} text={fluid(22, 0.019, 34, wide)} person={84} edge={1} />
+        </View>
+      ), { minHeight: under ? 28.8 : 38.4, justifyContent: "center" })}
       <View style={{ marginTop: -size * 0.42, marginBottom: -size * 0.5, marginHorizontal: -size * 0.5, maxWidth: place.width + size }}>
         <Name text={node.label} size={size} style={big} come={name} mirror={mirror} still={still} />
       </View>
@@ -127,7 +154,10 @@ const SHADOW: TextStyle = { textShadowColor: "rgba(4,5,15,0.8)", textShadowOffse
 const s = StyleSheet.create({
   box: { position: "absolute" },
   clip: { overflow: "hidden" },
-  words: { fontFamily: FONT, fontWeight: "400", includeFontPadding: false, ...SHADOW, textShadowRadius: 9 },
+  top: { flexDirection: "row", alignItems: "center", gap: 12 },
+  star: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#c3ccff", backgroundColor: "rgba(9,10,28,0.72)" },
+  marked: { backgroundColor: "#c3ccff" },
+  words: { fontFamily: FONT, fontWeight: "400", includeFontPadding: false, ...SHADOW, textShadowRadius: blur(9) },
   facts: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, marginTop: 7 },
   fact: { fontSize: 13.5, lineHeight: 19.6, color: "#b9bad4" },
   value: { fontSize: 15.5, lineHeight: 28, marginTop: -2.75, marginBottom: -2.75, fontWeight: "600", color: "#ffffff" },
@@ -139,7 +169,15 @@ export function Say({ words, press, onPress, alert }: { words: string; press?: s
     <View pointerEvents="box-none" accessibilityRole={alert ? "alert" : undefined} accessibilityLiveRegion="polite" style={{ marginTop: 14, alignItems: "flex-start", gap: 9 }}>
       <Text style={[s.words, { fontSize: 16, lineHeight: 24, color: "#f1eefb", textAlign: "left" }]}>{words}</Text>
       {press && (
-        <Pressable onPress={onPress} hitSlop={4} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 999, backgroundColor: "#f3dcc3", opacity: pressed ? 0.8 : 1 })}>
+        <Pressable
+          onPress={() => {
+            tap();
+            onPress?.();
+          }}
+          hitSlop={4}
+          accessibilityRole="button"
+          style={({ pressed }) => ({ minHeight: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 999, backgroundColor: "#f3dcc3", opacity: pressed ? 0.8 : 1 })}
+        >
           <Text style={{ fontFamily: FONT, fontWeight: "600", fontSize: 14, color: "#20123f" }}>{press}</Text>
         </Pressable>
       )}

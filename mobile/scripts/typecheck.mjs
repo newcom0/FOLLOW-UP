@@ -38,8 +38,10 @@ process.on("exit", free);
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(1));
 
 const { config } = ts.readConfigFile(path.join(mobile, "tsconfig.json"), ts.sys.readFile);
-const { options, fileNames } = ts.parseJsonConfigFileContent(config, ts.sys, mobile);
-const host = ts.createCompilerHost(options);
+const { options: said, fileNames } = ts.parseJsonConfigFileContent(config, ts.sys, mobile);
+// What it found is kept, so that the next check only looks at what changed since (and at who uses it).
+const options = { ...said, incremental: true, noEmit: true, tsBuildInfoFile: path.join(mobile, "node_modules/.cache/typecheck.tsbuildinfo") };
+const host = ts.createIncrementalCompilerHost(options);
 const cache = ts.createModuleResolutionCache(mobile, (f) => f, options);
 const packageFrom = path.join(app, "index.ts");
 const EXT = { ".ts": ts.Extension.Ts, ".tsx": ts.Extension.Tsx, ".js": ts.Extension.Js, ".json": ts.Extension.Json };
@@ -57,15 +59,31 @@ host.resolveModuleNameLiterals = (names, from, redirect, opts) =>
     return ts.resolveModuleName(PACKAGES[name] ?? name, ours && !name.startsWith(".") ? packageFrom : from, opts, host, cache, redirect);
   });
 
-const program = ts.createProgram({ rootNames: fileNames, options, host });
+const builder = ts.createIncrementalProgram({ rootNames: fileNames, options, host }), program = builder.getProgram();
 const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
-const all = ts.getPreEmitDiagnostics(program);
+const all = ts.sortAndDeduplicateDiagnostics([...program.getOptionsDiagnostics(), ...builder.getSyntacticDiagnostics(), ...builder.getSemanticDiagnostics()]);
+builder.emit();
+/** The files that somebody imports for more than their types. A website file that only gives its types never runs here (its
+ *  twin does): its own code is the website's to check. */
+const runs = new Set();
+for (const f of program.getSourceFiles())
+  for (const s of f.statements) {
+    const from = ts.isImportDeclaration(s) || ts.isExportDeclaration(s) ? s.moduleSpecifier : null;
+    if (!from || s.isTypeOnly || s.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword || s.importClause?.isTypeOnly) continue;
+    const to = program.getResolvedModuleFromModuleSpecifier(from, f)?.resolvedModule;
+    if (to) runs.add(path.resolve(to.resolvedFileName));
+  }
+const typesOnly = (file) => {
+  const p = inside(web, file);
+  return p !== null && ts.sys.fileExists(path.join(app, p)) && !runs.has(file);
+};
 /** Unused names in the website's files are the website's business. */
 const seen = all.filter((d) => {
   const file = d.file && path.resolve(d.file.fileName);
   if (!file) return true;
   const own = inside(app, file), theirs = inside(web, file);
   if (theirs !== null && (d.code === 6133 || d.code === 6196)) return false;
+  if (typesOnly(file)) return false;
   const p = own ?? theirs ?? file;
   return !only.length || only.some((o) => p.startsWith(o));
 });

@@ -2976,3 +2976,35 @@ nobody else sees them, and they don't follow the person to another device. For t
 - A folder changes nothing for the project or for anyone else, so it is allowed in read-only mode and is not in the audit log.
 - Open with Yasser: whether folders should be the same for everyone. Then a folder has no owner, and whoever may create a
   project may make and change folders.
+
+## 34. Notifications for the Android app (29 December 2026) — not on the server yet
+
+The Android app (`mobile/`) uses the same API and WebSocket as the site. While it is open it shows notifications by itself,
+as the open site does. While it is closed nothing reaches it: section 22 is Web Push, which only browsers can receive. An
+Android app needs Firebase Cloud Messaging (FCM).
+
+**1. Firebase.** One project of the company, with an Android app of the package name `com.newcom.followup`. Its
+`google-services.json` goes into the app; the service account's key stays on the server and never goes into Git.
+
+**2. Each phone's token**, kept beside `push_subscriptions`, per person and per device:
+
+| Call | Who | Answer |
+|---|---|---|
+| `POST /me/push-devices` `{ "token", "platform": "android", "device", "app_version" }` | signed in | `success`; the same `token` again updates its row, and moves it when another person signed in on that phone; 422 on a missing field |
+| `DELETE /me/push-devices` `{ "token" }` | signed in | `success`, also for an unknown one |
+
+`POST /auth/logout` deletes the rows made with that session.
+
+**3. Sending**, in the same place, to the same people and with the same words as section 22 (FCM HTTP v1):
+
+```json
+{ "message": {
+  "token": "…",
+  "notification": { "title": "أحمد كريم", "body": "أحمد كريم أسند إليك TSK-118" },
+  "data": { "url": "/tasks/118", "tag": "n-512" },
+  "android": { "priority": "HIGH", "ttl": "86400s", "notification": { "tag": "n-512", "channel_id": "notices" } }
+} }
+```
+
+- `url` and `tag`: the same as in section 22. `channel_id`: `chat` when the tag begins with `chat-`, else `notices`.
+- Every value in `data` is text. `UNREGISTERED` (404): delete that token.

@@ -2,21 +2,24 @@
 // is; where it stands and how large it is this moment comes from the thread that draws (stage.ts), and only moves and
 // scales it. Fingers are not taken here but on the map (hand.ts); a screen reader finds each circle as a link or a button.
 import { Check, Plus } from "lucide-react";
-import { isValidElement, memo, use, type ReactElement, type ReactNode } from "react";
-import { Image, StyleSheet, Text, View, type AccessibilityActionEvent, type TextStyle } from "react-native";
+import { isValidElement, memo, use, useMemo, type ReactElement, type ReactNode } from "react";
+import { Image, StyleSheet, View, type AccessibilityActionEvent, type TextStyle } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { boxHere, HereCtx, kindOf, pictureOf } from "@/html";
 import type { Look } from "@/shared/lib/look";
 import { useStatusOf, type PresenceStatus } from "@/shared/lib/presence";
+import { blur } from "@/shared/theme/blur";
+import { Text } from "@/shared/theme/text";
 import { mix, themeOf, type Theme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
 import { NAME, NOTE } from "./arrange";
 import { Disc, R } from "./disc";
+import { Line, LOWER, plateOf, Star } from "./priority";
 import type { Role } from "./engine";
 import type { Spot } from "./stage";
-import { linesOf, widthOf } from "./words";
+import { inCircle, widthOf } from "./words";
 
 /** The map's own view reaches so far on each side of its middle: a screen reader leaves out what stands beyond a view. */
 export const SPAN = 2400;
@@ -32,6 +35,8 @@ export interface CircleProps {
   r: number;
   w: number;
   lines: number;
+  /** Its name with the break between its lines (words.ts). */
+  text?: string;
   up: boolean;
   look: Look;
   mirror: boolean;
@@ -48,7 +53,7 @@ export interface CircleProps {
 }
 
 export const Circle = memo(function Circle(p: CircleProps) {
-  const { node, role, kid, root, tone, at, r, w, lines, up, look, mirror, over, lifted, reach, path } = p;
+  const { node, role, kid, root, tone, at, r, w, lines, text = p.node.label, up, look, mirror, over, lifted, reach, path } = p;
   const theme = themeOf(look, "page"), { c } = theme;
   const hub = role === "hub", dot = role === "dot", past = role === "past", big = hub;
   const own = tone === undefined || !c.tones.length ? { bg: c.accent, ink: c.onAccent } : c.tones[tone % c.tones.length];
@@ -58,6 +63,7 @@ export const Circle = memo(function Circle(p: CircleProps) {
   const bg = big || !node.look ? own.bg : node.look === "add" ? c.bg : node.look === "todo" ? c.card : c.ndSoft;
   const ink = cell ? (node.look === "done" ? c.text : own.bg) : big || !node.look ? own.ink : c.text;
   const k = R / r;
+  const { mark } = node, marked = !!mark?.on && !dot, plate = marked ? plateOf(theme) : null, low = marked ? LOWER : 0;
 
   const disc = useAnimatedStyle(() => {
     const s = at.value;
@@ -67,13 +73,13 @@ export const Circle = memo(function Circle(p: CircleProps) {
     const s = at.value;
     return past
       ? { opacity: s.o * s.f, transform: [{ translateX: SPAN + s.x + s.s + 33 }, { translateY: SPAN + s.y - 20 }] }
-      : { opacity: s.o * s.f, transform: [{ translateX: SPAN + s.x - BOX / 2 }, { translateY: SPAN + (up ? s.y - s.s - 5 - HIGH : s.y + s.s + 5) }] };
+      : { opacity: s.o * s.f, transform: [{ translateX: SPAN + s.x - BOX / 2 }, { translateY: SPAN + (up ? s.y - s.s - 5 - low - HIGH : s.y + s.s + 5 + low) }] };
   });
 
   const face = node.look === "add" && node.face === undefined ? <Plus /> : (node.look === "todo" || node.look === "done") && node.checked !== undefined ? node.checked && <Check /> : node.face;
   const faced = face !== undefined && face !== null && face !== false;
   const said = [node.label, root ? undefined : node.note, node.hint ?? (node.badge ? String(node.badge) : undefined)].filter(Boolean).join("، ");
-  const act = (e: AccessibilityActionEvent) => (e.nativeEvent.actionName === "details" ? p.onDetails(path) : p.onPress(path));
+  const act = (e: AccessibilityActionEvent) => (e.nativeEvent.actionName === "details" ? p.onDetails(path) : e.nativeEvent.actionName === "mark" ? mark?.press() : p.onPress(path));
 
   return (
     <>
@@ -86,7 +92,7 @@ export const Circle = memo(function Circle(p: CircleProps) {
         accessibilityRole={node.checked !== undefined ? "checkbox" : node.href ? "link" : "button"}
         accessibilityLabel={said}
         accessibilityState={{ checked: node.checked, expanded: hub || past ? true : undefined, selected: hub || undefined, disabled: !node.press && !node.href && !hub ? true : undefined }}
-        accessibilityActions={[{ name: "activate" }, { name: "details", label: p.details }]}
+        accessibilityActions={[{ name: "activate" }, { name: "details", label: p.details }, ...(mark ? [{ name: "mark", label: mark.tip }] : [])]}
         onAccessibilityAction={act}
         testID={`node:${path}`}
       >
@@ -94,9 +100,12 @@ export const Circle = memo(function Circle(p: CircleProps) {
           !cell && <View style={[s.dot, { backgroundColor: bg }]} />
         ) : (
           <>
+            {marked && <Line k={k} past={past} theme={theme} />}
             <Disc look={look} bg={bg} ink={ink} k={k} kind={kind} ring={past ? undefined : node.ring} thin={hub} mirror={mirror} />
             {hub ? <Open node={node} face={faced ? face : null} root={root} r={r} k={k} ink={ink} flag={kind === "flag"} over={over} theme={theme} /> : faced && <Face face={face} ink={ink} bold={node.look === "done"} icon={0.82 * R} text={(kid ? 10.5 : Math.min(18, Math.max(12, r * 0.46))) * k} person={(kid ? 1.8 : 1.62) * R} theme={theme} />}
             {node.alert && <View style={[s.alert, { width: 15.2 * k, height: 15.2 * k, borderRadius: 7.6 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.danger, top: 0.292 * R - 8.8 * k, [mirror ? "left" : "right"]: 0.292 * R - 8.8 * k }]} />}
+            {node.lead !== undefined && !past && <Lead face={node.lead} size={Math.min(36, Math.max(24, r * 0.78)) * k} edge={3 * k} mirror={mirror} ink={ink} theme={theme} />}
+            {mark && (hub || (marked && !past)) && <Star on={mark.on} k={k} mirror={mirror} theme={theme} />}
             {node.person !== undefined && !big && !kid && <Status id={node.person} size={Math.min(16, Math.max(9.9, r * 0.36)) * k} edge={c.bg} mirror={mirror} k={k} />}
             {!!node.badge && (
               <View style={[s.badge, { left: 1.35 * R, top: -0.15 * R, height: 27.6 * k, minWidth: 27.6 * k, borderRadius: 14 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.bg }]}>
@@ -112,11 +121,19 @@ export const Circle = memo(function Circle(p: CircleProps) {
       </Animated.View>
       {!hub && !dot && !kid && (
         <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[past ? s.beside : up ? s.over : s.under, { zIndex: lifted ? 7 : 5 }, words]}>
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, past ? { width: 104 } : { maxWidth: w + 14, textAlign: "center" }, halo(theme), { color: c.text }]}>
-            {node.label}
-          </Text>
+          {/* One width for the name and its edge, with room to spare: the phone breaks neither of them. */}
+          <View style={plate ? plate.box : !past && { width: w + 14 }}>
+            {!plate && theme.world && EDGES.map((edge) => (
+              <Text key={edge} maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, s.edge, !past && { textAlign: "center" }, { color: c.bg, textShadowColor: c.bg, textShadowRadius: blur(edge) }]}>
+                {text}
+              </Text>
+            ))}
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, past ? { width: 104 } : { maxWidth: marked ? w : undefined, textAlign: "center" }, plate ? plate.words : [halo(theme), { color: c.text }]]}>
+              {text}
+            </Text>
+          </View>
           {!!node.note && !past && (
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[s.note, { maxWidth: w + 14, color: c.muted }, halo(theme)]}>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[s.note, { maxWidth: w + 8, color: c.muted }, halo(theme)]}>
               {node.note}
             </Text>
           )}
@@ -133,21 +150,26 @@ const BOX = 190, HIGH = 70;
 const halos = new Map<Look, TextStyle>();
 export function halo({ look, world, c }: Theme): TextStyle {
   let own = halos.get(look);
-  if (!own) halos.set(look, (own = world ? { textShadowColor: c.bg, textShadowRadius: 7, textShadowOffset: { width: 0, height: 0 } } : {}));
+  if (!own) halos.set(look, (own = world ? { textShadowColor: c.bg, textShadowRadius: blur(7), textShadowOffset: { width: 0, height: 0 } } : {}));
   return own;
 }
 
+/** A name can stand on a lion or on a lantern: the website gives it seven shadows on top of each other. The phone has one for
+ *  each text, so the name is written once more under itself. */
+const EDGES = [3];
+
+const isPerson = (face: ReactNode) => isValidElement(face) && !!(face as ReactElement<Within>).props.className?.includes("nd-person");
+
 /** The open one: what it is, written inside it. */
 function Open({ node, face, root, r, k, ink, flag, over, theme }: { node: MapNode; face: ReactNode; root: boolean; r: number; k: number; ink: string; flag: boolean; over: boolean; theme: Theme }) {
-  const wide = r * 1.56;
-  // Two lines, a third for a long one, and none cut inside a word: it is written smaller then.
-  const fit = (size: number, least: number) => {
+  const most = root ? (flag ? Math.min(24, Math.max(14, r * 0.3)) : Math.min(30, Math.max(17, r * 0.36))) : Math.min(16, Math.max(12, r * 0.235));
+  const head = root ? (node.note ? 20 : 0) : face === null ? 0 : (isPerson(face) ? 0.72 : 0.44) * r + 2;
+  const { text, size } = useMemo(() => {
     const longest = Math.max(...node.label.split(/\s+/).map((x) => widthOf(x, 1)));
-    let now = Math.max(least, Math.min(size, wide / longest));
-    while (!root && now > least && linesOf(node.label, now, wide).lines > 2) now -= 0.5;
-    return now;
-  };
-  const size = root ? fit(flag ? Math.min(24, Math.max(14, r * 0.3)) : Math.min(30, Math.max(17, r * 0.36)), 12) : fit(Math.min(16, Math.max(12, r * 0.235)), 11);
+    // The flag has a white band for its name: one line.
+    const plain = { text: node.label, size: Math.max(11, Math.min(most, (r * 1.56) / (flag ? widthOf(node.label, 1) : longest))) };
+    return flag ? plain : (inCircle(node.label, r, head, most, root ? 12 : 11) ?? plain);
+  }, [node.label, r, head, most, root, flag]);
   if (flag)
     return (
       <View style={[s.flag, { paddingTop: 0.2 * R, paddingBottom: 0.17 * R }]}>
@@ -163,8 +185,8 @@ function Open({ node, face, root, r, k, ink, flag, over, theme }: { node: MapNod
     <View style={s.open}>
       {root ? !!node.note && <Text allowFontScaling={false} numberOfLines={1} style={[s.hello, { fontSize: Math.min(14, Math.max(11.5, r * 0.2)) * k, lineHeight: 18 * k, color: ink }]}>{node.note}</Text> : face !== null && <Face face={face} ink={ink} icon={(over ? 0.7 : 0.44) * R} text={(over ? 0.44 : 0.3) * R} person={(over ? 1.2 : 0.72) * R} theme={theme} />}
       {!(over && face !== null) && (
-        <Text allowFontScaling={false} numberOfLines={3} style={[s.number, { width: wide * k, fontSize: size * k, lineHeight: size * 1.3 * k, color: ink }]}>
-          {node.label}
+        <Text allowFontScaling={false} numberOfLines={3} style={[s.number, { width: r * 1.94 * k, fontSize: size * k, lineHeight: size * 1.3 * k, color: ink }]}>
+          {text}
         </Text>
       )}
     </View>
@@ -220,6 +242,16 @@ function Inside({ face, ink, icon, person, bold, theme }: { face: ReactNode; ink
   );
 }
 
+/** Who answers for it: their small round picture on its edge. */
+function Lead({ face, size, edge, mirror, ink, theme }: { face: ReactNode; size: number; edge: number; mirror: boolean; ink: string; theme: Theme }) {
+  const all = size + edge * 2, off = 0.292 * R - all / 2;
+  return (
+    <View style={{ position: "absolute", top: off, [mirror ? "right" : "left"]: off, width: all, height: all, borderRadius: all / 2, backgroundColor: theme.c.bg, alignItems: "center", justifyContent: "center" }}>
+      <Inside face={face} ink={ink} icon={size * 0.5} person={size} theme={theme} />
+    </View>
+  );
+}
+
 // The four shapes of presence-mark.tsx: a full circle, a crescent, a circle with a line cut out, a ring.
 const SHAPE: Record<PresenceStatus, [color: string, path: string]> = {
   online: ["#23a55a", "M5 0a5 5 0 1 1 0 10a5 5 0 1 1 0-10z"],
@@ -259,5 +291,6 @@ const s = StyleSheet.create({
   over: { position: "absolute", left: 0, top: 0, width: BOX, height: HIGH, alignItems: "center", justifyContent: "flex-end" },
   beside: { position: "absolute", left: 0, top: 0, width: 104, height: 40, justifyContent: "center", alignItems: "flex-start" },
   name: { fontFamily: FONT, fontWeight: "600", fontSize: NAME, lineHeight: NAME * 1.32, includeFontPadding: false },
+  edge: { position: "absolute", top: 0, left: 0, right: 0, textShadowOffset: { width: 0, height: 0 } },
   note: { fontFamily: FONT, fontWeight: "400", fontSize: NOTE, lineHeight: NOTE * 1.4, includeFontPadding: false, textAlign: "center" },
 });

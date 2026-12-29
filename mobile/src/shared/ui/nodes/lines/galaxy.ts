@@ -1,5 +1,5 @@
-// The galaxy: planets on fine ways of light. (On the website one flies there from planet to planet; the phone has the
-// usual map, before the same stars.)
+// The galaxy on the usual map: planets on fine ways of light. The app does not show it now: this theme has a map of its
+// own, where one flies from planet to planet (galaxy-map.tsx).
 import type { Pen } from "../pen";
 import { span, stroke, TURN, type Knot } from "./base";
 

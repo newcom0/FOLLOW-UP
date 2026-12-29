@@ -9,17 +9,19 @@ import { Site } from "@web/app/(signed-in)/site";
 import { Providers } from "@web/app/providers";
 import { LoginPage } from "@/features/auth";
 import { Body, colorOf, drawsClass, drawsWords, giveHost, giveLinks, givePickers, givePictures, useBody } from "@/html";
-import { readColor } from "@/html/css/color";
+import { isDark } from "@/html/css/color";
 import { currentLocale } from "@/shared/lib/boot";
 import { designNow } from "@/shared/lib/design";
 import { wearLook } from "@/shared/lib/look";
 import { getSessionUser } from "@/shared/lib/session";
 import { circlePressed } from "@/shared/music";
 import { homeNow } from "@/shared/shell/app-frame";
-import { follow, restart, root, usePlace } from "@/shared/phone/address";
+import { follow, restart, root, usePlace, wasHere } from "@/shared/phone/address";
 import { AudioElement } from "@/shared/phone/audio-element";
 import "@/shared/phone/back";
 import { useCalm } from "@/shared/phone/calm";
+import { useKeyboard } from "@/shared/phone/keyboard";
+import { GROUND, topLayer } from "@/shared/phone/layers";
 import { CanvasHost } from "@/shared/phone/canvas/host";
 import { FullWindow } from "@/shared/phone/full-window";
 import { EmojiText } from "@/shared/ui/emoji-text";
@@ -29,8 +31,10 @@ import { installFiles } from "@/shared/phone/install-files";
 import { fieldPickers, Pickers } from "@/shared/phone/pickers";
 import { publicFile } from "@/shared/phone/public";
 import { touches } from "@/shared/phone/touches";
+import { WithBehind } from "@/shared/scenes/behind";
 import { hearLinks } from "./links";
-import { PageHere } from "./pages";
+import { isPage, PageHere } from "./pages";
+import { Safe } from "@/shared/shell/safe";
 
 void SplashScreen.preventAutoHideAsync();
 installFiles();
@@ -54,16 +58,23 @@ html.lang = lang;
 html.dir = lang === "ar" ? "rtl" : "ltr";
 html.dataset.design = designNow() ?? "nodes";
 wearLook();
+const again = wasHere();
 if (!getSessionUser()) restart("/login");
+else if (again) restart(again);
 hearLinks();
 
+/** The page moved in its list: the ink and the scene behind it look again where its words are. */
+const scrolled = () => void window.dispatchEvent({ type: "scroll" } as Event);
 function Page() {
-  const { path } = usePlace();
-  if (path === "/login")
+  const { path } = usePlace(), keys = useKeyboard(() => topLayer() === GROUND);
+  // These two stand alone, without the bars of the signed-in site.
+  if (path === "/login" || !isPage(path))
     return (
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <LoginPage />
-      </ScrollView>
+      <WithBehind>
+        <ScrollView style={{ flex: 1, marginBottom: keys }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" onScroll={scrolled} scrollEventThrottle={16}>
+          {path === "/login" ? <LoginPage /> : <PageHere />}
+        </ScrollView>
+      </WithBehind>
     );
   return (
     <Site>
@@ -73,12 +84,16 @@ function Page() {
 }
 /** The phone's clock and battery, readable on the theme's paper. */
 function Bar({ calm }: { calm: boolean }) {
-  const [r, g, b] = readColor(colorOf(useBody(calm), "var(--bg)") ?? "") ?? [255, 255, 255];
-  return <StatusBar style={r * 0.3 + g * 0.6 + b * 0.1 < 128 ? "light" : "dark"} />;
+  return <StatusBar style={isDark(colorOf(useBody(calm), "var(--bg)")) ? "light" : "dark"} />;
 }
 export function Root() {
   const calm = useCalm();
-  useEffect(() => void SplashScreen.hideAsync(), []);
+  useEffect(() => {
+    void SplashScreen.hideAsync();
+    // From now on a mistake in a press or a timer is written down and the page goes on, as in a browser. (React Native
+    // closes the finished app for it.) What goes wrong while drawing is for <Safe>.
+    if (!__DEV__) ErrorUtils.setGlobalHandler((wrong) => console.warn(wrong));
+  }, []);
   return (
     <GestureHandlerRootView style={{ flex: 1 }} {...touches}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
@@ -88,7 +103,9 @@ export function Root() {
           <Body calm={calm}>
             <Providers>
               <Suspense>
-                <Page />
+                <Safe>
+                  <Page />
+                </Safe>
               </Suspense>
             </Providers>
           </Body>

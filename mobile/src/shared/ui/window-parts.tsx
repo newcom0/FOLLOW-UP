@@ -2,12 +2,13 @@
 // its lead, its tabs and its foot is carried there by the html layer's portal, with everything its own place knew; it is
 // drawn again whenever its owner is. Only the line of tabs is the phone's own: a finger moves it, and a line slides.
 import { Children, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { createPortal } from "@/html";
 import { giveRoom, makeRoom, RoomView } from "@/html/portal";
 import { pick } from "@/shared/phone/haptics";
 import { useFmt } from "@/shared/lib/i18n";
+import { Text } from "@/shared/theme/text";
 import { useStyles, type Theme } from "@/shared/theme/theme";
 import type { Fact, WindowTab } from "@web/shared/ui/window-parts";
 import { WORDS } from "./window-bits";
@@ -65,7 +66,7 @@ const LINE = { duration: 220, easing: Easing.out(Easing.cubic), reduceMotion: Re
 function TabRow<T extends string>({ label, tabs, value, onChange, kind }: { label: string; tabs: WindowTab<T>[]; value: T; onChange: (key: T) => void; kind: WindowKind | null }) {
   const s = useStyles(make);
   const rtl = useFmt().lang === "ar";
-  const view = useRef<ScrollView>(null);
+  const view = useRef<ScrollViewInstance>(null);
   const wide = useRef({ row: 0, all: 0, x: 0 });
   const [places, setPlaces] = useState<Partial<Record<string, { x: number; w: number }>>>({});
   const x = useSharedValue(0), w = useSharedValue(0);

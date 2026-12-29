@@ -87,3 +87,9 @@ function mix(inner: string): Rgba | null {
 
 const hex = (v: number) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0");
 export const colorText = ([r, g, b, a]: Rgba) => `#${hex(r)}${hex(g)}${hex(b)}${a >= 1 ? "" : hex(a * 255)}`;
+
+/** Whether white letters read well on it (the phone's clock). What lets the page through lies on a dimmed one. */
+export function isDark(color: string | undefined): boolean {
+  const [r, g, b, a = 1] = readColor(color ?? "") ?? [255, 255, 255];
+  return a < 0.6 || r * 0.3 + g * 0.6 + b * 0.1 < 128;
+}

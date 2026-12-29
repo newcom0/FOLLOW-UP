@@ -4,7 +4,8 @@ import * as address from "@/shared/phone/address";
 
 const router = {
   push: (href: string, _?: { scroll?: boolean }) => address.push(href),
-  replace: (href: string, _?: { scroll?: boolean }) => address.replace(href),
+  // Signed out: nothing of before stays.
+  replace: (href: string, _?: { scroll?: boolean }) => (/^\/login(\?|$)/.test(href) ? address.restart(href) : address.replace(href)),
   back: () => void address.back(),
   forward: () => void address.forward(),
   refresh: () => {},
@@ -17,7 +18,12 @@ export const useSearchParams = () => address.useSearch();
 export function useParams<T extends Record<string, string> = Record<string, string>>(): T {
   const { path } = address.usePlace();
   return useMemo(() => {
-    const id = decodeURIComponent(path.split("/")[2] ?? "");
+    let id = path.split("/")[2] ?? "";
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // An address that was cut in the middle of a letter: no page has it.
+    }
     return { id, key: id } as unknown as T;
   }, [path]);
 }
