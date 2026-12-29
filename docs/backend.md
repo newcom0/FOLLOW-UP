@@ -2958,14 +2958,14 @@ nobody else sees them, and they don't follow the person to another device. For t
 | `POST /project-folders` `{ "name", "project_ids" }` | signed in | the new folder, 201; 422 for `name` |
 | `PATCH /project-folders/:id` `{ "name"?, "project_ids"? }` | whose folder it is | the folder; 404 for anyone else's |
 | `DELETE /project-folders/:id` | whose folder it is | 204; its projects stay as they are |
-| `PUT /projects/:id/folder` `{ "folder_id": 2 }` (`null`: out of its folder) | who may see the project | 204 |
+| `PUT /projects/:id/folders` `{ "folder_ids": [2, 5] }` (`[]`: in none) | who may see the project | 204 |
 
 ```json
 { "id": 2, "name": "العملاء", "project_ids": [4, 7] }
 ```
 
 - `name`: 1 to 60 letters, trimmed, and no two of a person's folders with the same name (422 on `name`).
-- A project is in one of a person's folders at most: putting it in one takes it out of the other.
+- A project may be in several of a person's folders: putting it in one never takes it out of another.
 - `project_ids`: only projects this person may see (422 for another). One they can no longer see is left out of the answers.
 - A folder changes nothing for the project or for anyone else, so it is allowed in read-only mode and is not in the audit log.
 - Open with Yasser: whether folders should be the same for everyone. Then a folder has no owner, and whoever may create a

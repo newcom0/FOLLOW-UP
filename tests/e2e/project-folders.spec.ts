@@ -31,7 +31,7 @@ test("a folder holds the projects put in it, and they leave the list", async ({ 
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
 
-  // Its name can't be another's, and deleting it needs a second press; its project comes back to the list.
+  // Deleting it needs a second press; its project comes back to the list.
   await page.getByRole("button", { name: "عدّل المجلد" }).click();
   const win = page.getByRole("dialog", { name: "عدّل المجلد" });
   await win.getByRole("button", { name: "احذف المجلد", exact: true }).click();
@@ -40,21 +40,50 @@ test("a folder holds the projects put in it, and they leave the list", async ({ 
   await expect(page).not.toHaveURL(/folder=/);
 });
 
+test("a project may be in several folders, and a priority stays on top of them", async ({ page }) => {
+  await signInAs(page, /مريم العبيدي/);
+  await expect(cards(page).first()).toBeVisible();
+  const all = ["منصة الحجز الإلكتروني", "تطبيق المبيعات", "حملة التسويق الشتوية"];
+  await make(page, "الشركة", all.slice(0, 2));
+  await make(page, "الجميع", all);
+  await expect(folder(page, "الشركة")).toContainText("مشروعان");
+  await expect(folder(page, "الجميع")).toContainText("3 مشاريع");
+  await expect(cards(page)).toHaveCount(0);
+
+  await folder(page, "الجميع").click();
+  await expect(cards(page)).toHaveCount(3);
+  await cards(page).filter({ hasText: "PRJ-2" }).getByRole("button", { name: /أولوية/ }).click();
+  await page.goto("/");
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page)).toContainText("PRJ-2");
+  await expect(folder(page, "الشركة")).toContainText("مشروعان");
+});
+
 test("the right-click menu puts a project in a new folder, and pulling a card puts another beside it", async ({ page, isMobile }) => {
   test.skip(isMobile, "a finger has no right click");
   await signInAs(page, /مريم العبيدي/);
   const card = (code: string) => cards(page).filter({ hasText: code });
   await openMenu(card("PRJ-2"));
   await page.getByRole("menuitem", { name: "ضع المشروع في مجلد" }).click();
-  const win = page.getByRole("dialog", { name: "مجلد المشروع" });
-  await win.getByLabel("أو في مجلد جديد").fill("العملاء");
-  await win.getByRole("button", { name: "أنشئه" }).click();
+  const win = page.getByRole("dialog", { name: "مجلدات المشروع" });
+  await win.getByLabel("اسم المجلد الجديد").fill("العملاء");
+  await win.getByRole("button", { name: "احفظ" }).click();
   await expect(folder(page, "العملاء")).toContainText("مشروع واحد");
   await expect(card("PRJ-2")).toHaveCount(0);
 
   await card("PRJ-3").dragTo(folder(page, "العملاء"));
   await expect(folder(page, "العملاء")).toContainText("مشروعان");
   await expect(card("PRJ-3")).toHaveCount(0);
+
+  // The same window takes it out again, and says which folders it is in.
+  await folder(page, "العملاء").click();
+  await openMenu(card("PRJ-3"));
+  await page.getByRole("menuitem", { name: "مجلدات المشروع" }).click();
+  await expect(win.getByRole("checkbox", { name: "العملاء" })).toBeChecked();
+  await win.getByRole("checkbox", { name: "العملاء" }).uncheck();
+  await win.getByRole("button", { name: "احفظ" }).click();
+  await expect(card("PRJ-3")).toHaveCount(0);
+  await expect(card("PRJ-2")).toHaveCount(1);
 });
 
 test("a new project goes into the folder chosen in its form, an old one or a new one", async ({ page }) => {
@@ -125,5 +154,12 @@ test.describe("on the map", () => {
     await expect(page).toHaveURL(/\/projects\/1$/);
     // The way back goes through the folder.
     await expect(page.locator('.nd-node[data-role="past"] > [data-node="f1"]')).toBeAttached();
+    // As a priority it stands on top too, and hangs there when it is opened from there.
+    await page.evaluate(() => localStorage.setItem("p3.marked-projects.1", "[1]"));
+    await page.goto("/");
+    await expect(leaf(page, "f1")).toBeVisible();
+    await leaf(page, "p1").click();
+    await expect(page).toHaveURL(/\/projects\/1$/);
+    await expect(page.locator('.nd-node[data-role="past"] > [data-node="f1"]')).toHaveCount(0);
   });
 });

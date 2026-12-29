@@ -12,7 +12,7 @@ export { ChangeLeaderButton } from "./components/change-leader-button";
 export { ProjectNotes } from "./components/project-notes";
 export { FolderMenu } from "./components/folder-menu";
 export { FolderWindow } from "./components/folder-windows";
-export { folderHref, folderOf, putInFolder, useFolders, type ProjectFolder } from "./folders";
+export { folderHref, foldersOf, putInFolder, useFolders, type ProjectFolder } from "./folders";
 export { TrialMark } from "./components/trial-mark";
 export { EndProjectButton } from "./components/end-project-button";
 export { EndProjectDialog } from "./components/end-project-dialog";

@@ -5,7 +5,8 @@ vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, se
 let user: { id: number } | null = { id: 3 };
 vi.mock("@/shared/lib/session", () => ({ getSessionUser: () => user, useSession: () => (user ? { user } : null) }));
 
-const { folderOf, foldersNow, nameTaken, NO_FOLDER, parseFolders, putInFolder, removeFolder, saveFolder } = await import("@/features/projects/folders");
+const { foldersNow, foldersOf, nameTaken, parseFolders, putInFolder, removeFolder, saveFolder, setFolders } = await import("@/features/projects/folders");
+const homes = (project: number) => foldersOf(foldersNow(), project).map((f) => f.name);
 const inside = () => Object.fromEntries(foldersNow().map((f) => [f.name, [...f.projects]]));
 
 beforeEach(() => {
@@ -22,29 +23,38 @@ describe("a person's folders of projects", () => {
     expect(saveFolder({ name: "جديد", projects: [] })).toBe(3);
   });
 
-  it("a project is in one folder at a time, however it was put there", () => {
+  it("a project may be in several folders: a new one never empties the others", () => {
     saveFolder({ name: "a", projects: [1, 2] });
-    saveFolder({ name: "b", projects: [2, 3] });
-    expect(inside()).toEqual({ a: [1], b: [2, 3] });
+    saveFolder({ name: "b", projects: [3] });
+    saveFolder({ name: "all", projects: [1, 2, 3] });
+    expect(inside()).toEqual({ a: [1, 2], b: [3], all: [1, 2, 3] });
+    expect(homes(2)).toEqual(["a", "all"]);
     putInFolder(3, 1);
-    expect(inside()).toEqual({ a: [1, 3], b: [2] });
     putInFolder(3, 1);
-    expect(inside()).toEqual({ a: [1, 3], b: [2] });
-    putInFolder(3, NO_FOLDER);
-    expect(inside()).toEqual({ a: [1], b: [2] });
-    expect(folderOf(foldersNow(), 2)?.name).toBe("b");
-    expect(folderOf(foldersNow(), 3)).toBeUndefined();
-    expect(folderOf(foldersNow(), null)).toBeUndefined();
+    expect(inside()).toEqual({ a: [1, 2, 3], b: [3], all: [1, 2, 3] });
+  });
+
+  it("puts a project in exactly the folders chosen for it", () => {
+    saveFolder({ name: "a", projects: [1] });
+    saveFolder({ name: "b", projects: [2] });
+    saveFolder({ name: "c", projects: [1, 2] });
+    setFolders(1, [2, 3]);
+    expect(inside()).toEqual({ a: [], b: [2, 1], c: [1, 2] });
+    setFolders(1, []);
+    expect(inside()).toEqual({ a: [], b: [2], c: [2] });
+    expect(homes(1)).toEqual([]);
   });
 
   it("changes a folder in its place, and deleting it leaves its projects in none", () => {
     saveFolder({ name: "a", projects: [1] });
     saveFolder({ name: "b", projects: [2] });
     saveFolder({ id: 1, name: "first", projects: [2] });
-    expect(inside()).toEqual({ first: [2], b: [] });
+    expect(inside()).toEqual({ first: [2], b: [2] });
     expect(foldersNow().map((f) => f.id)).toEqual([1, 2]);
     removeFolder(1);
-    expect(folderOf(foldersNow(), 2)).toBeUndefined();
+    expect(homes(2)).toEqual(["b"]);
+    removeFolder(2);
+    expect(homes(2)).toEqual([]);
   });
 
   it("knows a name that is taken, but not by the folder itself", () => {
@@ -67,7 +77,7 @@ describe("a person's folders of projects", () => {
     expect(parseFolders('{"a":1}')).toEqual([]);
     expect(parseFolders(JSON.stringify([null, { id: 1, name: " a ", projects: [2, 2, "3", -1, 5] }, { id: 1, name: "again" }, { id: 2, name: " " }, { id: 3, name: "b", projects: [5, 6] }, { id: 4, name: "c" }]))).toEqual([
       { id: 1, name: "a", projects: [2, 5] },
-      { id: 3, name: "b", projects: [6] },
+      { id: 3, name: "b", projects: [5, 6] },
       { id: 4, name: "c", projects: [] },
     ]);
   });

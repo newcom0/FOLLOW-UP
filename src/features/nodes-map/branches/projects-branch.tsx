@@ -4,7 +4,7 @@ import { Bug as BugIcon, CircleAlert, Folder, FolderCheck, FolderOpen, FolderPen
 import { useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
 import { BUG_SHOWS, bugLateDays, bugsApi, isOpen, showsBug, useBugsOn, type Bug, type BugShow } from "@/features/bugs";
-import { canCreateProject, fits, folderHref, folderOf, FolderWindow, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE, projectsApi, putInFolder, useFolders, type ProjectFolder, type ProjectShow, type ProjectSummary } from "@/features/projects";
+import { canCreateProject, fits, folderHref, foldersOf, FolderWindow, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE, projectsApi, putInFolder, useFolders, type ProjectFolder, type ProjectShow, type ProjectSummary } from "@/features/projects";
 import { tasksApi } from "@/features/tasks";
 import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
@@ -86,8 +86,13 @@ export function ProjectsBranch({ node }: BranchProps) {
 
   const summary = projectId ? load.data?.projects.find((p) => p.id === projectId) : undefined;
   const finished = summary?.state === "done";
-  // The folder that is open (?folder=2), or that the open project is in; a completed one hangs from its own place.
-  const folder = projectId ? (finished ? undefined : folderOf(folders, projectId)) : only || lost || allBugs ? undefined : folders.find((x) => String(x.id) === query.get("folder"));
+  // The folder that is open (?folder=2). An open project hangs in the one it was opened from; else a priority stands among
+  // the projects themselves, and any other in the first of its folders. A completed one hangs from its own place.
+  const asking = projectId || lost ? null : only || allBugs ? 0 : Number(query.get("folder")) || 0;
+  const [from, setFrom] = useState(0);
+  if (asking !== null && asking !== from) setFrom(asking);
+  const homes = projectId && !finished ? foldersOf(folders, projectId) : [];
+  const folder = asking !== null ? folders.find((x) => x.id === asking) : (homes.find((x) => x.id === from) ?? (projectId && marks.includes(projectId) ? undefined : homes[0]));
 
   const levels = useMemo<MapLevel[]>(() => {
     const list = load.data?.projects ?? [];
@@ -97,13 +102,15 @@ export function ProjectsBranch({ node }: BranchProps) {
       const into = folders.find((x) => folderKey(x) === on);
       if (!into) return drop({ what: "project", project: p })(back);
       putInFolder(p.id, into.id);
+      // A priority keeps its place on top.
+      if (marks.includes(p.id)) back();
       toast(tr(`صار المشروع في مجلد «${into.name}».`, `The project is in the folder “${into.name}” now.`));
     };
     const circles = (some: ProjectSummary[]) => markedFirst(attentionFirst(some), marks).map((p): MapNode => ({ ...projectNode(p, f, today, people, marks), ...(p.state !== "done" && { finish: put(p) }) }));
     const of = (which: ProjectShow) => circles(list.filter((p) => fits(p, which)));
-    const inside = (x: ProjectFolder) => list.filter((p) => fits(p, "") && folderOf(folders, p.id) === x);
-    const loose = circles(list.filter((p) => fits(p, "") && !folderOf(folders, p.id)));
-    // The priorities, the folders, then the rest.
+    const inside = (x: ProjectFolder) => list.filter((p) => fits(p, "") && x.projects.includes(p.id));
+    const loose = circles(list.filter((p) => fits(p, "") && (marks.includes(p.id) || !foldersOf(folders, p.id).length)));
+    // The priorities (also when they are in a folder), the folders, then the rest.
     const nodes: MapNode[] = [...loose.filter((n) => n.mark?.on), ...folders.map((x) => folderNode(x, inside(x), f)), ...loose.filter((n) => !n.mark?.on)];
     const done = of("done");
     const completed = completedNode("project", done.length, "/?show=done", f);

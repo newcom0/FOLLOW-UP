@@ -1,11 +1,11 @@
-import { Folder, FolderPlus } from "lucide-react";
+import { Folder } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ChoiceWindow, Dialog, errorText, Field, Input, usePaged, useToast } from "@/shared/ui";
+import { Button, Dialog, errorText, Field, Input, usePaged, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
-import { FOLDER_NAME, folderOf, nameTaken, NO_FOLDER, putInFolder, removeFolder, saveFolder, useFolders, type ProjectFolder } from "../folders";
+import { FOLDER_NAME, foldersOf, nameTaken, removeFolder, saveFolder, setFolders, useFolders, type ProjectFolder } from "../folders";
 import { seenProject } from "../seen";
 import { fits } from "../shows";
 import type { Project } from "../types";
@@ -112,7 +112,7 @@ export function FolderWindow({ folder, onClose, onMade, onRemoved }: { /** Left 
           ) : (
             <ul ref={top as React.Ref<HTMLUListElement>} className="pm-picks">
               {items.map((p) => {
-                const other = folderOf(folders, p.id);
+                const others = foldersOf(folders, p.id).filter((f) => f.id !== folder?.id);
                 const on = inside.includes(p.id);
                 return (
                   <li key={p.id}>
@@ -121,7 +121,7 @@ export function FolderWindow({ folder, onClose, onMade, onRemoved }: { /** Left 
                       <span className="min-w-0 flex-1 text-sm font-medium">
                         <bdi>{lang === "en" && p.name_en ? p.name_en : p.name}</bdi>
                       </span>
-                      {other && other.id !== folder?.id && <span className="text-xs text-muted">{on ? tr(`سيخرج من «${other.name}»`, `Leaves “${other.name}”`) : tr(`في «${other.name}»`, `In “${other.name}”`)}</span>}
+                      {others.length > 0 && <span className="max-w-[45%] truncate text-xs text-muted">{others.length === 1 ? tr(`في «${others[0]!.name}»`, `In “${others[0]!.name}”`) : tr(`في ${arN(others.length, W.folder)}`, `In ${enN(others.length, W.folder)}`)}</span>}
                     </label>
                   </li>
                 );
@@ -137,64 +137,86 @@ export function FolderWindow({ folder, onClose, onMade, onRemoved }: { /** Left 
   );
 }
 
-/** Puts one project in a folder, in another one, in a new one, or out of them all. */
+/** Which folders a project is in: one, several or none, and a new one for it. */
 export function ProjectFolderWindow({ project, onClose }: { project: Named; onClose: () => void }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
   const folders = useFolders();
   const check = useFolderNameCheck();
   const note = useFolderNote();
+  const [into, setInto] = useState<readonly number[]>(() => foldersOf(folders, project.id).map((f) => f.id));
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const { items, pager, top } = usePaged(folders, { size: 6, param: null, label: tr("صفحات المجلدات", "Folder pages") });
   // As the folder itself counts them: the ones this person sees that are not completed.
   const count = (f: ProjectFolder) => f.projects.filter((id) => (seenProject(id)?.state ?? "done") !== "done").length;
-  const into = (folder: string) => toast(tr(`صار المشروع في مجلد «${folder}».`, `The project is in the folder “${folder}” now.`));
 
-  const make = () => {
-    const wrong = check(name);
+  const save = () => {
+    const wrong = name.trim() ? check(name) : "";
     if (wrong) return setError(wrong);
-    saveFolder({ name, projects: [project.id] });
-    into(name.trim());
+    setFolders(project.id, into);
+    if (name.trim()) saveFolder({ name, projects: [project.id] });
+    const names = [...folders.filter((f) => into.includes(f.id)).map((f) => f.name), ...(name.trim() ? [name.trim()] : [])];
+    if (!names.length) toast(tr("المشروع ليس في أي مجلد الآن.", "The project is in no folder now."));
+    else if (names.length === 1) toast(tr(`صار المشروع في مجلد «${names[0]}».`, `The project is in the folder “${names[0]}” now.`));
+    else toast(tr(`صار المشروع في ${arN(names.length, W.folder)}.`, `The project is in ${enN(names.length, W.folder)} now.`));
     onClose();
   };
 
   return (
-    <ChoiceWindow
-      title={tr("مجلد المشروع", "The project's folder")}
-      about={lang === "en" && project.name_en ? project.name_en : project.name}
-      label={tr("مجلداتك", "Your folders")}
-      list={[
-        ...folders.map((f) => ({ id: f.id, name: f.name, sign: <Folder size={18} aria-hidden="true" />, note: count(f) ? tr(arN(count(f), W.project), enN(count(f), W.project)) : tr("فارغ", "Empty") })),
-        { id: NO_FOLDER, name: tr("بلا مجلد", "No folder"), sign: <i aria-hidden="true" className="tw-dot is-none" /> },
-      ]}
-      now={folderOf(folders, project.id)?.id ?? NO_FOLDER}
-      onChoose={(id) => {
-        putInFolder(project.id, id);
-        const to = folders.find((f) => f.id === id);
-        if (to) into(to.name);
-        else toast(tr("خرج المشروع من مجلده.", "The project is out of its folder."));
-      }}
+    <Dialog
+      open
       onClose={onClose}
+      title={tr("مجلدات المشروع", "The project's folders")}
+      className="max-w-md"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {tr("إلغاء", "Cancel")}
+          </Button>
+          <Button onClick={save}>{tr("احفظ", "Save")}</Button>
+        </>
+      }
     >
       <form
         noValidate
-        className="flex items-end gap-2"
+        className="win-stack"
         onSubmit={(e) => {
           e.preventDefault();
-          make();
+          save();
         }}
       >
-        <div className="min-w-0 flex-1">
-          <Field label={tr("أو في مجلد جديد", "Or in a new folder")} htmlFor="new-folder-name" error={error}>
-            <Input id="new-folder-name" dir="auto" maxLength={FOLDER_NAME} placeholder={tr("اسم المجلد", "Folder name")} value={name} invalid={!!error} onChange={(e) => setName(e.target.value)} />
-          </Field>
-        </div>
-        <Button type="submit" variant="secondary" className={error ? "mb-7" : undefined}>
-          <FolderPlus size={16} aria-hidden="true" />
-          {tr("أنشئه", "Create it")}
-        </Button>
+        <p className="text-sm font-medium">
+          <bdi>{lang === "en" && project.name_en ? project.name_en : project.name}</bdi>
+        </p>
+        {folders.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <ul ref={top as React.Ref<HTMLUListElement>} aria-label={tr("مجلداتك", "Your folders")} className="pm-picks">
+              {items.map((f) => {
+                const on = into.includes(f.id);
+                return (
+                  <li key={f.id}>
+                    <label>
+                      <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={on} onChange={() => setInto(on ? into.filter((id) => id !== f.id) : [...into, f.id])} />
+                      <Folder size={18} aria-hidden="true" />
+                      <span className="min-w-0 flex-1 text-sm font-medium">
+                        <bdi>{f.name}</bdi>
+                      </span>
+                      <span className="text-xs text-muted">{count(f) ? tr(arN(count(f), W.project), enN(count(f), W.project)) : tr("فارغ", "Empty")}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+            {pager}
+          </div>
+        )}
+        <Field label={folders.length ? tr("وفي مجلد جديد (اختياري)", "And in a new folder (optional)") : tr("اسم المجلد الجديد", "New folder's name")} htmlFor="new-folder-name" error={error}>
+          <Input id="new-folder-name" dir="auto" maxLength={FOLDER_NAME} placeholder={tr("اسم المجلد", "Folder name")} value={name} invalid={!!error} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <p className="text-[13px] text-muted">{note}</p>
+        <button type="submit" hidden />
       </form>
-      <p className="text-[13px] text-muted">{note}</p>
-    </ChoiceWindow>
+    </Dialog>
   );
 }

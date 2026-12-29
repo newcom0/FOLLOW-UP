@@ -13,7 +13,7 @@ import { FolderTile } from "../components/folder-tile";
 import { FolderWindow } from "../components/folder-windows";
 import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
-import { folderOf, useFolders } from "../folders";
+import { foldersOf, useFolders } from "../folders";
 import { canCreateProject } from "../rules";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { PROJECT_STATE } from "../project-state";
@@ -44,15 +44,15 @@ export function ProjectsPage() {
   const marks = useMarkedProjects();
   const all = markedFirst(projects.data?.[0] ?? [], marks);
   const fitting = all.filter((p) => fits(p, show));
-  const inFolder = (id: number) => fitting.filter((p) => folderOf(folders, p.id)?.id === id);
+  const inFolder = (id: number) => fitting.filter((p) => folders.find((f) => f.id === id)?.projects.includes(p.id));
   // A choice ("paused") looks in every folder; "All" is the folders and what is in none.
-  const shown = folder ? inFolder(folder.id) : show ? fitting : fitting.filter((p) => !folderOf(folders, p.id));
-  // The priorities stay on top, above the folders too.
   const shelved = !show && !folder && folders.length > 0;
-  const above = shelved ? shown.filter((p) => marks.includes(p.id)) : [];
+  // The priorities stay on top, above the folders, also when they are in one.
+  const above = shelved ? fitting.filter((p) => marks.includes(p.id)) : [];
+  const shown = folder ? inFolder(folder.id) : shelved ? fitting.filter((p) => !marks.includes(p.id) && !foldersOf(folders, p.id).length) : fitting;
   const { items: shelf, pager: shelfPager, top: shelfTop } = usePaged(shelved ? folders : [], { label: tr("صفحات المجلدات", "Folder pages"), size: 8, param: "folders-page" });
   // Big cards: 12 a page (four rows of three on a wide screen). The counts above stay the whole list's.
-  const { items, pager, top } = usePaged(shelved ? shown.slice(above.length) : shown, { label: tr("صفحات المشاريع", "Project pages"), size: 12, resetOn: show || folderId });
+  const { items, pager, top } = usePaged(shown, { label: tr("صفحات المشاريع", "Project pages"), size: 12, resetOn: show || folderId });
   const card = (p: ProjectSummary) => (
     <li key={p.id} className="flex">
       <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} drag={shelved} />
