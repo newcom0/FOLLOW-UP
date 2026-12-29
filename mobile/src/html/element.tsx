@@ -127,9 +127,9 @@ const isElement = (c: Fiber): boolean => (typeof c.type === "function" && c.type
 const round = (at: number) => (at <= 12 ? at : 7 + ((at - 7) % 6));
 
 /** Finds the place of an element whose look asks for it, by walking React's own tree. */
-class Placed extends Component<{ tag: string; props: Props; here: Here; need: number; drawn?: (k: Kind) => ReactNode }> {
+class Placed extends Component<{ tag: string; props: Props; here: Here; need: number; more?: readonly string[]; drawn?: (k: Kind) => ReactNode }> {
   render() {
-    const { tag, props, here, need, drawn } = this.props;
+    const { tag, props, here, need, more, drawn } = this.props;
     let f = (this as unknown as { _reactInternals: Fiber })._reactInternals;
     if (f.pendingProps !== this.props && f.alternate?.pendingProps === this.props) f = f.alternate;
     const before: { tag: string; props: Props }[] = [];
@@ -156,7 +156,7 @@ class Placed extends Component<{ tag: string; props: Props; here: Here; need: nu
       before.unshift(...mine);
       if (tagOfFiber(parent)) break;
     }
-    const extra: Extra = { states: statesOf(tag, props), at: round(at), last, before: need & 2 ? before.slice(-4).map((b) => kindOf(here.kind, b.tag, b.props, { states: checkedOf(b) })) : undefined, dir: ownDir(props) };
+    const extra: Extra = { states: statesOf(tag, props, more), at: round(at), last, before: need & 2 ? before.slice(-4).map((b) => kindOf(here.kind, b.tag, b.props, { states: checkedOf(b) })) : undefined, dir: ownDir(props) };
     const k = kindOf(here.kind, tag, props, extra);
     return drawn ? drawn(k) : paint(tag, props, k, here);
   }
@@ -190,13 +190,14 @@ export function draw(tag: string, props: Props): ReactNode {
   return paint(tag, props, kindOf(parent, tag, props, states.length || dir ? { states, dir } : undefined), here);
 }
 
+const WITHIN = ["focus-within"];
 /** A box that looks different while a field inside it is being written in. */
 export const FocusWithin = createContext<((on: boolean) => void) | null>(null);
 function FocusBox({ tag, props, here }: { tag: string; props: Props; here: Here }) {
   const [on, setOn] = useState(false), up = use(FocusWithin);
   const tell = useMemo(() => (now: boolean) => (setOn(now), up?.(now)), [up]);
-  const need = asksPlace(tag, props, here.kind);
-  const inner = need ? <Placed tag={tag} props={props} here={here} need={need} /> : paint(tag, props, kindOf(here.kind, tag, props, { states: statesOf(tag, props, on ? ["focus-within"] : NOTHING), dir: ownDir(props) }), here);
+  const need = asksPlace(tag, props, here.kind), more = on ? WITHIN : NOTHING;
+  const inner = need ? <Placed tag={tag} props={props} here={here} need={need} more={more} /> : paint(tag, props, kindOf(here.kind, tag, props, { states: statesOf(tag, props, more), dir: ownDir(props) }), here);
   return <FocusWithin value={tell}>{inner}</FocusWithin>;
 }
 
