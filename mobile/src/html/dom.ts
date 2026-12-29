@@ -74,11 +74,12 @@ const scrolls = (el: El) => {
 };
 /**
  * A small window that hangs from its button (`z-index` in the page) lies over what comes after it. On the phone a part only
- * lies over its own brothers: so all that it stands in is lifted with it, up to what scrolls. Gives back how to undo it.
+ * lies over its own brothers: so all that it stands in is lifted with it, up to what scrolls or, from the bar at the top,
+ * up to the page itself (what lies over the page stays over it). Gives back how to undo it.
  */
 export function lift(from: El | null | undefined, z: number): () => void {
   const all: El[] = [];
-  for (let p = from; p && !scrollerOf(p) && tagOf(p) !== "main" && all.length < 24; p = p.parentElement as El | null) all.push(p);
+  for (let p = from; p?.parentElement && p !== first && !scrollerOf(p) && tagOf(p) !== "main" && all.length < 24; p = p.parentElement as El | null) all.push(p);
   const say = (el: El, style: object) => (el as unknown as { setNativeProps(p: object): void }).setNativeProps({ style });
   const put = (el: El, zIndex: unknown) => say(el, { zIndex });
   // What it has to look past to find its place (css/compute.ts) may have been drawn before it was there: told now.

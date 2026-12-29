@@ -1,10 +1,12 @@
 // The browser's `<dialog>`, where the website writes one itself (the picture viewer, a celebration, a server's
 // settings): a window over the whole screen. `showModal()` and `close()` are the browser's; the phone's Back is Escape.
+import { StatusBar } from "expo-status-bar";
 import { use, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { boxHere, draw, HereCtx, Over } from "@/html";
-import { makeEvent } from "@/html/events";
+import { isDark } from "@/html/css/color";
+import { lookOf, makeEvent } from "@/html/events";
 import type { Props } from "@/html/kinds";
 import { ToastHost } from "@/shared/ui/toast";
 import { useOnTop } from "./address";
@@ -16,7 +18,7 @@ type Told = ((e: unknown) => void) | undefined;
 
 export function FullWindow(props: Props) {
   const { ref, children, ...rest } = props as Props & { ref?: Ref<unknown>; children?: ReactNode };
-  const here = use(HereCtx), [open, setOpen] = useState(false);
+  const here = use(HereCtx), [open, setOpen] = useState(false), [dark, setDark] = useState(true);
   const state = useRef({ open: false, el: null as object | null, now: props });
   useLayoutEffect(() => {
     state.current.now = props;
@@ -49,6 +51,10 @@ export function FullWindow(props: Props) {
   const seen = useOnTop(), layer = useLayer(open, seen);
   const keys = useKeyboard(() => topLayer() === layer);
   if (!open || !seen) return null;
+  const inside = (el: object | null) => {
+    state.current.el = el;
+    if (el) setDark(isDark(lookOf(el)?.box.backgroundColor as string | undefined));
+  };
   const leave = () => {
     const e = makeEvent("cancel", own);
     (props.onCancel as Told)?.(e);
@@ -57,12 +63,13 @@ export function FullWindow(props: Props) {
   return (
     <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "fade"} onRequestClose={backIn(leave)}>
       <GestureHandlerRootView style={styles.fill}>
+        <StatusBar style={dark ? "light" : "dark"} />
         <View style={[StyleSheet.absoluteFill, styles.behind]} />
         {/* It stands in the room over the keyboard. */}
         <View style={[styles.fill, styles.middle, { marginBottom: keys, direction: here.kind.dir as "rtl" | "ltr" }]}>
           <HereCtx value={boxHere(here.kind)}>
             <Over>
-              <Inside {...rest} open ref={(el: object | null) => void (state.current.el = el)}>
+              <Inside {...rest} open ref={inside}>
                 {children}
               </Inside>
             </Over>

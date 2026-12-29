@@ -5,6 +5,7 @@
 const { createHash } = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { RULES } = require("./keeps");
 
 const mobile = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
@@ -27,7 +28,7 @@ function nativeName() {
   const { version, ios, ...expo } = JSON.parse(read(path.join(mobile, "app.json"))).expo;
   const { versionCode, ...android } = expo.android;
   const own = files(path.join(mobile, "modules")).map((f) => `${path.relative(mobile, f).split(path.sep).join("/")}\n${read(f)}`);
-  const all = [JSON.stringify({ ...expo, android }), ...packages().sort(), ...own.sort()];
+  const all = [JSON.stringify({ ...expo, android }), RULES, ...packages().sort(), ...own.sort()];
   return createHash("sha256").update(all.join("\n")).digest("hex").slice(0, 10);
 }
 /** Where the updates stand: beside the live website (APP_UPDATES_FROM: another place, for trying them). */

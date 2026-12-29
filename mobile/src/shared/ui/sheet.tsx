@@ -11,7 +11,7 @@ import Animated, { cancelAnimation, Easing, interpolate, ReduceMotion, useAnimat
 import { initialWindowMetrics, SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { boxHere, HereCtx, Over, Sticks } from "@/html";
-import { useOnTop } from "@/shared/phone/address";
+import { PlaceContext, useOnTop, usePlace } from "@/shared/phone/address";
 import { backIn } from "@/shared/phone/back";
 import { useKeyboard } from "@/shared/phone/keyboard";
 import { LayerHost, topLayer, useLayer } from "@/shared/phone/layers";
@@ -569,6 +569,13 @@ function Up<T>({ open, onClose, mayClose, onAway, widest = 560, handle, label, c
     panel.current?.close(closed);
   };
   useImperativeHandle(handle, () => ({ leave }));
+  // One that belongs to no page (the themes, the search, all of them on the map) goes away when a page opens under it.
+  const free = !useContext(PlaceContext), { path } = usePlace(), openedAt = useRef(path);
+  useEffect(() => {
+    if (openedAt.current === path) return;
+    openedAt.current = path;
+    if (free) leave();
+  }, [path]);
 
   const away = useRef(onAway);
   useEffect(() => {

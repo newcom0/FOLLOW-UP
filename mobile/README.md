@@ -111,4 +111,8 @@ good for trying it, but a store, or updates that people install over it, need a 
 the live server, as the website does; `npm run apk -- --demo` has the demo people and their data instead. For another
 server set `EXPO_PUBLIC_API_URL` (https) and `EXPO_PUBLIC_WS_URL` (wss) before the command.
 
+**Look at the release APK itself before sending it**: a living theme (Christmas, the galaxy), a voice message, a file. Android
+makes the release smaller by throwing away what nobody seems to use, and a debug build shows nothing of what that breaks.
+`scripts/keeps.js` says what has to stay.
+
 An iPhone needs a Mac or Expo's cloud build, and a paid Apple account. It has not been built or tried yet.
