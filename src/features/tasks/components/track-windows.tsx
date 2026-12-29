@@ -1,11 +1,10 @@
-import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { authApi } from "@/features/auth";
 import { projectsApi } from "@/features/projects";
 import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, Dialog, errorText, Field, Input, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Button, ChoiceWindow, Dialog, errorText, Field, Input, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { epicColor, NO_EPIC, tasksOf } from "../epics";
 import { LIMITS } from "../rules";
@@ -69,79 +68,6 @@ export function TrackNameWindow({ track, onClose }: { track: Epic; onClose: () =
         </Field>
         <button type="submit" hidden />
       </form>
-    </Dialog>
-  );
-}
-
-interface Choice {
-  id: number;
-  name: string;
-  /** Before its name: its colour, or a person's picture. */
-  sign: React.ReactNode;
-  note?: string;
-}
-
-/** A list of which one is chosen now; a press on another saves it. */
-function ChoiceWindow({ title, about, label, list, now, failed, retry, empty, onChoose, onClose }: { title: string; about: string; label: string; list: Choice[] | undefined; now: number; failed: unknown; retry: () => void; empty?: string; onChoose: (id: number) => Promise<void>; onClose: () => void }) {
-  const { tr } = useFmt();
-  const [saving, setSaving] = useState<number | null>(null);
-  const [error, setError] = useState("");
-  const { items, pager, top } = usePaged(list ?? [], { size: 8, param: null, label });
-
-  const choose = async (id: number) => {
-    if (id === now) return onClose();
-    setSaving(id);
-    setError("");
-    try {
-      await onChoose(id);
-      onClose();
-    } catch (e) {
-      setError(errorText(e, tr));
-      setSaving(null);
-    }
-  };
-
-  return (
-    <Dialog open onClose={onClose} title={title} className="max-w-md">
-      <div className="win-stack">
-        <p dir="auto" className="text-sm font-medium">
-          {about}
-        </p>
-        {failed ? (
-          <div role="alert" className="flex flex-col items-start gap-3 text-sm">
-            <p className="text-danger">{errorText(failed, tr)}</p>
-            <Button variant="secondary" onClick={retry}>
-              {tr("أعد المحاولة", "Try again")}
-            </Button>
-          </div>
-        ) : !list ? (
-          <p className="py-4 text-sm text-muted">{tr("يُحمَّل…", "Loading…")}</p>
-        ) : (
-          <>
-            <ul ref={top} aria-label={label} className="pm-picks">
-              {items.map((c) => (
-                <li key={c.id}>
-                  <button type="button" className="tw-pick" aria-pressed={c.id === now} disabled={saving !== null} data-saving={saving === c.id || undefined} onClick={() => void choose(c.id)}>
-                    {c.sign}
-                    <span dir="auto" className="min-w-0 flex-1 text-start font-medium">
-                      {c.name}
-                    </span>
-                    {c.note && <span className="text-xs text-muted num">{c.note}</span>}
-                    {c.id === now && <Check size={17} aria-hidden="true" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {pager}
-            {empty && <p className="text-sm text-muted">{empty}</p>}
-          </>
-        )}
-        {error && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {error}
-          </p>
-        )}
-      </div>
     </Dialog>
   );
 }

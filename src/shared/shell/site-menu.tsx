@@ -10,13 +10,14 @@ import { menuItemsFor, type MenuItem as Item } from "@/shared/lib/menu-items";
 import { cn } from "@/shared/lib/utils";
 
 /** What a link leads to on this site, for the menu's words ("Open the task"…), or null for any other place. */
-function placeOf(href: string): "task" | "track" | "project" | "person" | "team" | "chat" | null {
+function placeOf(href: string): "task" | "track" | "project" | "folder" | "person" | "team" | "chat" | null {
   try {
     const u = new URL(href, location.href);
     if (u.origin !== location.origin) return null;
     if (/^\/tasks\/[^/]+/.test(u.pathname)) return "task";
     if (/^\/projects\/[^/]+/.test(u.pathname) && u.searchParams.has("track")) return "track";
     if (/^\/projects\/[^/]+/.test(u.pathname) || u.searchParams.has("project")) return "project";
+    if (u.pathname === "/" && u.searchParams.has("folder")) return "folder";
     if (/^\/(people|users)\/[^/]+/.test(u.pathname)) return "person";
     if (/^\/teams\/[^/]+/.test(u.pathname)) return "team";
     if (/^\/chat\/[^/]+/.test(u.pathname)) return "chat";
@@ -171,6 +172,7 @@ export function SiteMenu() {
             task: tr("افتح المهمة", "Open the task"),
             track: tr("افتح المحور", "Open the track"),
             project: tr("افتح المشروع", "Open the project"),
+            folder: tr("افتح المجلد", "Open the folder"),
             person: tr("افتح صفحة الشخص", "Open the person's page"),
             team: tr("افتح الفريق", "Open the team"),
             chat: tr("افتح المحادثة", "Open the chat"),
@@ -198,9 +200,9 @@ export function SiteMenu() {
           const id = Number(project), on = isMarked(id);
           items.push({ key: "priority", label: on ? tr("أزل أولوية المشروع", "Remove the project's priority") : tr("اجعل المشروع أولوية", "Make the project a priority"), icon: on ? StarOff : Star, sep: items.length > 0, run: () => flipMark(id) });
         }
-        // What the features add for it: a task's track, a track's name and lead (features/tasks/components/track-menu.tsx).
+        // What the features add for it: a project's folder (features/projects/components/folder-menu.tsx), a task's track, a track's name and lead (features/tasks/components/track-menu.tsx).
         const at = to ? new URL(to, location.href) : img ? null : new URL(location.href);
-        menuItemsFor({ el: t, at: at?.origin === location.origin ? at : null }).forEach((it, i) => items.push({ ...it, sep: i ? it.sep : items.length > 0 }));
+        menuItemsFor({ el: t, at: at?.origin === location.origin ? at : null, project: project ? Number(project) : null }).forEach((it, i) => items.push({ ...it, sep: i ? it.sep : items.length > 0 }));
         if (img?.src) {
           items.push(
             {

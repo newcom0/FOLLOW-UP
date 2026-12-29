@@ -1,21 +1,22 @@
 "use client";
 
-import { Bug as BugIcon, CircleAlert, FolderCheck, FolderOpen, UserRound, Users } from "lucide-react";
+import { Bug as BugIcon, CircleAlert, Folder, FolderCheck, FolderOpen, FolderPen, FolderPlus, UserRound, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { authApi } from "@/features/auth";
 import { BUG_SHOWS, bugLateDays, bugsApi, isOpen, showsBug, useBugsOn, type Bug, type BugShow } from "@/features/bugs";
-import { canCreateProject, fits, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE, projectsApi, type ProjectShow, type ProjectSummary } from "@/features/projects";
+import { canCreateProject, fits, folderHref, folderOf, FolderWindow, NewProjectDialog, PROJECT_SHOWS, PROJECT_STATE, projectsApi, putInFolder, useFolders, type ProjectFolder, type ProjectShow, type ProjectSummary } from "@/features/projects";
 import { tasksApi } from "@/features/tasks";
 import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
 import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { useUser } from "@/shared/lib/session";
+import { arN, enN, W } from "@/shared/lib/count-words";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import type { User } from "@/shared/api/types";
 import type { Fmt } from "@/shared/lib/format";
 import { today as todayIso } from "@/shared/lib/utils";
-import { NearNode, type MapLevel, type MapNode } from "@/shared/ui";
+import { NearNode, useToast, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "../faces";
 import { orNothing } from "../failed";
 import { useFinish } from "../finish-dialog";
@@ -31,7 +32,8 @@ const projectOf = (path: string, query: URLSearchParams) => Number(/^\/projects\
 /**
  * The projects on the map: each is a node, and an open one holds its tracks, a track its tasks and a task its sub-tasks
  * (project-part.tsx). The completed ones have a place of their own beside them, and so do the tools that are for all of
- * them (every bug, the list). A new project is made in a small window beside its "+" node.
+ * them (every bug, the list). A new project is made in a small window beside its "+" node. The person's own folders
+ * stand among the projects and hold the ones that were put in them: from the right-click menu, or pulled onto the folder.
  */
 export function ProjectsBranch({ node }: BranchProps) {
   const { here, go } = useMap();
@@ -44,7 +46,9 @@ export function ProjectsBranch({ node }: BranchProps) {
     const [projects, users] = await Promise.all([projectsApi.projects(), authApi.users()]);
     return { projects, users };
   });
-  const [making, setMaking] = useAsked<"new">();
+  const toast = useToast();
+  const folders = useFolders();
+  const [making, setMaking] = useAsked<"new" | "folder" | "folder-edit">();
   const { drop, dialog } = useFinish();
   const marks = useMarkedProjects();
   const { path, query } = here;
@@ -82,12 +86,25 @@ export function ProjectsBranch({ node }: BranchProps) {
 
   const summary = projectId ? load.data?.projects.find((p) => p.id === projectId) : undefined;
   const finished = summary?.state === "done";
+  // The folder that is open (?folder=2), or that the open project is in; a completed one hangs from its own place.
+  const folder = projectId ? (finished ? undefined : folderOf(folders, projectId)) : only || lost || allBugs ? undefined : folders.find((x) => String(x.id) === query.get("folder"));
 
   const levels = useMemo<MapLevel[]>(() => {
     const list = load.data?.projects ?? [];
     const people = new Map((load.data?.users ?? []).map((u) => [u.id, u]));
-    const of = (which: ProjectShow) => markedFirst(attentionFirst(list.filter((p) => fits(p, which))), marks).map((p) => ({ ...projectNode(p, f, today, people, marks), ...(p.state !== "done" && { finish: drop({ what: "project", project: p }) }) }));
-    const nodes = of("");
+    // Let go on a folder it goes in; on the completed ones it asks first.
+    const put = (p: ProjectSummary) => (back: () => void, on: string) => {
+      const into = folders.find((x) => folderKey(x) === on);
+      if (!into) return drop({ what: "project", project: p })(back);
+      putInFolder(p.id, into.id);
+      toast(tr(`صار المشروع في مجلد «${into.name}».`, `The project is in the folder “${into.name}” now.`));
+    };
+    const circles = (some: ProjectSummary[]) => markedFirst(attentionFirst(some), marks).map((p): MapNode => ({ ...projectNode(p, f, today, people, marks), ...(p.state !== "done" && { finish: put(p) }) }));
+    const of = (which: ProjectShow) => circles(list.filter((p) => fits(p, which)));
+    const inside = (x: ProjectFolder) => list.filter((p) => fits(p, "") && folderOf(folders, p.id) === x);
+    const loose = circles(list.filter((p) => fits(p, "") && !folderOf(folders, p.id)));
+    // The priorities, the folders, then the rest.
+    const nodes: MapNode[] = [...loose.filter((n) => n.mark?.on), ...folders.map((x) => folderNode(x, inside(x), f)), ...loose.filter((n) => !n.mark?.on)];
     const done = of("done");
     const completed = completedNode("project", done.length, "/?show=done", f);
     if (list.length) nodes.push(completed);
@@ -98,6 +115,7 @@ export function ProjectsBranch({ node }: BranchProps) {
     nodes.push(tools);
     const chest: MapLevel = { node: tools, nodes: things, state: "ready" };
     if (canMake) nodes.push({ key: "new-project", label: tr("مشروع جديد", "New project"), weight: 0.3, look: "add", keep: true, press: () => setMaking("new") });
+    if (list.length) nodes.push({ key: "new-folder", label: tr("مجلد جديد", "New folder"), weight: 0.3, look: "add", keep: true, face: <FolderPlus />, press: () => setMaking("folder") });
     const first: MapLevel = {
       node: { ...node, label: node.label || tr("المشاريع", "Projects"), href: "/" },
       nodes,
@@ -129,10 +147,16 @@ export function ProjectsBranch({ node }: BranchProps) {
         },
       ];
     }
+    if (folder) {
+      const mine: MapNode[] = circles(inside(folder));
+      mine.push({ key: "folder-edit", label: tr("عدّل المجلد", "Edit the folder"), note: tr("اسمه ومشاريعه", "Its name and projects"), weight: 0.35, face: <FolderPen />, keep: true, press: () => setMaking("folder-edit") });
+      if (canMake) mine.push({ key: "new-project", label: tr("مشروع جديد", "New project"), weight: 0.3, look: "add", keep: true, press: () => setMaking("new") });
+      return [first, { node: { ...folderNode(folder, inside(folder), f), alert: false }, nodes: mine, state: load.state.status, retry: load.reload }];
+    }
     // A completed project hangs from their place.
     if (finished) return [first, { node: completed, nodes: done, state: "ready" }];
     return [first];
-  }, [finished, query, load.data, load.state.status, load.reload, node, f, tr, canMake, bugsOn, only, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking, drop, marks]);
+  }, [finished, query, load.data, load.state.status, load.reload, node, f, tr, canMake, bugsOn, only, today, allBugs, bugs.data, bugs.state.status, bugs.reload, show, byPerson, person, lost, projectId, found, taskId, finder.reload, setMaking, drop, marks, folders, folder, toast]);
   useLevels(1, levels);
 
   const made = { onClose: () => setMaking(null), user, people: load.data?.users ?? [], onCreated: (p: { id: number }) => go(projectHref(p.id)) };
@@ -141,12 +165,42 @@ export function ProjectsBranch({ node }: BranchProps) {
       {dialog}
       {canMake && load.data && (
         <NearNode node="new-project">
-          <NewProjectDialog open={making === "new"} {...made} />
+          <NewProjectDialog open={making === "new"} folder={folder?.id} {...made} />
         </NearNode>
       )}
-      {projectId && <ProjectPart key={projectId} depth={finished ? 3 : 2} id={projectId} summary={summary} taskId={taskId} finding={!sure} />}
+      {making === "folder" && (
+        <NearNode node="new-folder">
+          <FolderWindow onClose={() => setMaking(null)} />
+        </NearNode>
+      )}
+      {making === "folder-edit" && folder && (
+        <NearNode node="folder-edit">
+          <FolderWindow folder={folder} onClose={() => setMaking(null)} onRemoved={() => go("/")} />
+        </NearNode>
+      )}
+      {projectId && <ProjectPart key={projectId} depth={finished || folder ? 3 : 2} id={projectId} summary={summary} taskId={taskId} finding={!sure} />}
     </>
   );
+}
+
+const folderKey = (x: ProjectFolder) => `f${x.id}`;
+
+/** A folder's circle: how many projects it has, and a red point when one of them is late or stopped. */
+function folderNode(x: ProjectFolder, projects: ProjectSummary[], f: Fmt): MapNode {
+  const n = projects.length, red = projects.filter((p) => p.tasks_late + p.tasks_blocked > 0).length;
+  return {
+    key: folderKey(x),
+    label: x.name,
+    href: folderHref(x.id),
+    note: n ? f.tr(arN(n, W.project), enN(n, W.project)) : f.tr("فارغ", "Empty"),
+    weight: Math.min(1, 0.45 + n / 20),
+    face: <Folder />,
+    holds: true,
+    alert: red > 0,
+    hint: red ? f.tr(`يحتاج إلى قرار: ${red}`, `Need a decision: ${red}`) : undefined,
+    about: f.tr("مجلد لك وحدك. اسحب إليه مشروعاً ليدخله.", "A folder of your own. Pull a project onto it to put it in."),
+    lines: projects.slice(0, 4).map((p) => ({ text: nameOf(p, f.lang) })),
+  };
 }
 
 /** Every project's bugs together: by project, or by who fixes them, and then that person's own. */

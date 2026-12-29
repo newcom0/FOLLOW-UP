@@ -2944,3 +2944,29 @@ tested in `tests/unit/member-profile.test.ts`; the demo backend, the reference: 
   their own**; before, only the admin and the CEO could. The audit log gets a `user_changed` line that says the field
   `birth_date` changed, never the date.
 - The email, the phone, the job and the team are not changed here: they stay with the admin.
+
+## 33. Folders of projects (29 December 2026) — not on the server yet
+
+Yasser: "Put folders here and in the dashboard, and I can put projects in them; and when creating a project they can choose
+a folder or create a new one". The site has them now, kept in the browser for each person apart
+(`features/projects/folders.ts`, tested in `tests/unit/project-folders.test.ts`): the server is not asked for anything,
+nobody else sees them, and they don't follow the person to another device. For that the server needs:
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /project-folders` | signed in | my folders, in the order they were made |
+| `POST /project-folders` `{ "name", "project_ids" }` | signed in | the new folder, 201; 422 for `name` |
+| `PATCH /project-folders/:id` `{ "name"?, "project_ids"? }` | whose folder it is | the folder; 404 for anyone else's |
+| `DELETE /project-folders/:id` | whose folder it is | 204; its projects stay as they are |
+| `PUT /projects/:id/folder` `{ "folder_id": 2 }` (`null`: out of its folder) | who may see the project | 204 |
+
+```json
+{ "id": 2, "name": "العملاء", "project_ids": [4, 7] }
+```
+
+- `name`: 1 to 60 letters, trimmed, and no two of a person's folders with the same name (422 on `name`).
+- A project is in one of a person's folders at most: putting it in one takes it out of the other.
+- `project_ids`: only projects this person may see (422 for another). One they can no longer see is left out of the answers.
+- A folder changes nothing for the project or for anyone else, so it is allowed in read-only mode and is not in the audit log.
+- Open with Yasser: whether folders should be the same for everyone. Then a folder has no owner, and whoever may create a
+  project may make and change folders.
