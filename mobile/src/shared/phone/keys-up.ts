@@ -7,6 +7,11 @@ const commands = codegenNativeCommands<{ focus: (field: Field) => void }>({ supp
 /** For two seconds at most: with keys of its own (a tablet with a keyboard) none comes up. */
 const EVERY = 200, TIMES = 10;
 
+/** After a voice message the page goes back to its text box. With real keys that is right; on a phone nobody asked to write. */
+let down = 0;
+export const keysStayDown = () => void (down = performance.now() + 500);
+export const keysAreDown = () => performance.now() < down;
+
 /** Returns what stops it. A field that was left in between is left alone. */
 export function askForKeys(field: () => unknown): () => void {
   if (Platform.OS !== "android") return () => {};

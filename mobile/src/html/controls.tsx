@@ -9,7 +9,7 @@ import { click, defaults, makeEvent, send, under, upFrom, type Control, type Pho
 import { asksPlace, kindOf, type Kind, type Props } from "./kinds";
 import { pickers } from "./pickers";
 import { letPageScroll } from "@/shared/phone/field-touch";
-import { askForKeys } from "@/shared/phone/keys-up";
+import { askForKeys, keysAreDown } from "@/shared/phone/keys-up";
 
 /* ── Labels and forms ── */
 const byId = new Map<string, Control>();
@@ -213,6 +213,7 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
     if (el && !Object.hasOwn(el, "focus")) {
       const own = el as { focus(): void }, focus = own.focus.bind(own);
       own.focus = () => {
+        if (keysAreDown()) return;
         focus();
         askForKeys(() => own);
       };

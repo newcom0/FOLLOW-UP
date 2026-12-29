@@ -11,6 +11,7 @@ import { hush } from "@/shared/music";
 import { useOnTop } from "@/shared/phone/address";
 import { ask, said } from "@/shared/phone/ask";
 import { fileFromUri } from "@/shared/phone/files";
+import { keysStayDown } from "@/shared/phone/keys-up";
 import { takeSound, type Turn } from "@/shared/phone/sound-mode";
 import type { MicProblem, VoiceTake } from "@web/features/chat/components/use-voice-recorder";
 import { computePeaks, voiceDuration, voiceFileType } from "../voice";
@@ -211,6 +212,7 @@ export function useVoiceRecorder() {
 
   const cancel = useCallback(() => {
     drop();
+    keysStayDown();
     setState("idle");
     live.set({ elapsed: 0, levels: [] });
   }, [drop, live]);
@@ -220,6 +222,7 @@ export function useVoiceRecorder() {
     if (takeUrl.current) URL.revokeObjectURL(takeUrl.current);
     takeUrl.current = null;
     setTake(undefined);
+    keysStayDown();
     setState("idle");
     live.set({ elapsed: 0, levels: [] });
   }, [live]);
