@@ -77,6 +77,8 @@ test("dragging a row onto another status group moves the task", async ({ page })
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openList(page, /أحمد كريم/);
   const target = page.getByRole("region", { name: /^قيد الانتظار/ });
+  // Both on the screen first: a drag that has to scroll the page loses its drop.
+  await target.evaluate((e) => e.scrollIntoView({ block: "end" }));
   await row(page, "TSK-121").dragTo(target);
   await expect(target.locator(".tl-row", { hasText: "TSK-121" })).toBeVisible();
 });
