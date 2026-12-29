@@ -1,5 +1,5 @@
 import { Bug, CornerDownLeft, FolderKanban, LayoutGrid, Megaphone, Search, SquareCheckBig, User as UserIcon, UsersRound, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { menuOf, navName } from "@/shared/lib/access";
 import { useDesign } from "@/shared/lib/design";
@@ -51,6 +51,13 @@ export function QuickSearch() {
   const input = useRef<HTMLInputElement>(null);
   const asked = useRef("");
   const listId = useId();
+  // The page under it became another one (a press on a nudge, the browser's back): it is not left over that one.
+  const path = usePathname();
+  const [openedOn, setOpenedOn] = useState(path);
+  if (openedOn !== path) {
+    setOpenedOn(path);
+    setOpen(false);
+  }
 
   const close = useCallback(() => {
     setOpen(false);

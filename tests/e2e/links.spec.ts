@@ -61,7 +61,7 @@ test("an employee opens their own performance from the account menu; other peopl
   await page.getByRole("link", { name: /TSK-118/ }).first().click();
   await page.getByRole("link", { name: "أحمد كريم", exact: true }).first().click();
   const profile = page.getByRole("dialog", { name: "ملف العضو" });
-  await expect(profile.getByRole("button", { name: "رسالة خاصة" })).toBeVisible();
+  await expect(profile.getByRole("button", { name: "محادثة", exact: true })).toBeVisible();
   await expect(profile.getByRole("link", { name: "صفحة الأداء" })).toHaveCount(0);
 });
 

@@ -8,6 +8,7 @@ export { type Fact, Facts, tabPanel, WindowActions, WindowFoot, WindowLead, Wind
 export { DialogAnchorContext, placeBeside, type DialogAnchor } from "./dialog-anchor";
 export { ToastProvider } from "./toast";
 export { useToast } from "./use-toast";
+export { leaveWindows } from "./leave-windows";
 export { CopyText } from "./copy-text";
 export { Pill, StatusPill, PriorityPill } from "./badges";
 export { Avatar, AvatarStack } from "./avatar";
@@ -30,7 +31,7 @@ export { PrintButton, printPart } from "./print-button";
 export { ExportButton, ExportChoices, TablePdfWindow, type TablePdf } from "./export-button";
 export { PdfWindow, type PdfDocument } from "./pdf-window";
 export { TONE_CLASS, PRIORITY, avatarClass } from "./tones";
-export { Emoji, EmojiText, emojiKey, splitEmoji } from "./emoji-text";
+export { Emoji, EmojiText, emojiKey, emojiSrc, splitEmoji } from "./emoji-text";
 export { LinkedText } from "./linked-text";
 export { Pager } from "./pager";
 export { MAP_WIDE, MapContext, MapWindow, NearNode, NodeMap, NodesMark, type MapApi, type MapEngine, type MapLevel, type MapNode, type MapPanel, TONES } from "./nodes";

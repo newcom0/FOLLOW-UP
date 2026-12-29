@@ -3,15 +3,15 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Button, errorText, IconButton, useToast } from "@/shared/ui";
+import { Button, emojiSrc, errorText, IconButton, useToast } from "@/shared/ui";
 import { chatApi } from "../api";
-import { nudgeBody } from "../nudge";
+import { nudgeBody, NUDGES } from "../nudge";
 import { startWait, useNudgeWait } from "../nudge-wait";
 import { NudgePanel } from "./nudge-panel";
 
 /**
- * Escape or a press outside closes the panel; Escape gives the focus back to the button. `over`: it opens upwards, and is
- * no taller than the room there (what doesn't fit scrolls).
+ * Escape or a press outside closes the panel; Escape gives the focus back to the button. It is no taller than the room in
+ * the window it stands in (what doesn't fit scrolls). `over`: it opens upwards.
  */
 function usePanel(over = false) {
   const [open, setOpen] = useState(false);
@@ -39,12 +39,18 @@ function usePanel(over = false) {
   }, [open]);
   useLayoutEffect(() => {
     const p = panel.current;
-    const box = p?.parentElement?.closest(".overflow-hidden");
-    if (!open || !over || !p || !box) return;
-    p.style.maxHeight = `${Math.max(140, p.getBoundingClientRect().bottom - box.getBoundingClientRect().top - 4)}px`;
+    const box = p?.parentElement?.closest(over ? ".overflow-hidden" : "dialog, [data-map-window]")?.getBoundingClientRect();
+    if (!open || !p || !box) return;
+    const at = p.getBoundingClientRect();
+    p.style.maxHeight = `${over ? Math.max(140, at.bottom - box.top - 4) : Math.max(240, box.bottom - at.top - 10)}px`;
   }, [open, over]);
   return { open, setOpen, button, panel, id };
 }
+
+/** The panel's pictures, asked for when the pointer or the keyboard reaches its button, so they are there with their words. */
+const warm = () => {
+  for (const { emoji } of NUDGES) new Image().src = emojiSrc(emoji);
+};
 
 const useName = () => {
   const { lang } = useFmt();
@@ -59,14 +65,14 @@ export function NudgeButton({ person, onPick }: { person: User; onPick: (emoji: 
   const { open, setOpen, button, panel, id } = usePanel(true);
 
   return (
-    <div ref={button} className="shrink-0">
+    <div ref={button} onPointerEnter={warm} onFocus={warm} className="shrink-0">
       <IconButton
         label={waiting ? tr("أُرسل التنبيه. انتظر قليلاً قبل تنبيه آخر", "Nudge sent. Wait a little before another") : tr(`نبّه ${name}`, `Nudge ${name}`)}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-disabled={waiting || undefined}
         onClick={() => !waiting && setOpen(!open)}
-        className={cn("size-11 bg-transparent aria-disabled:cursor-default aria-disabled:opacity-40", open && "text-accent")}
+        className={cn("size-11 bg-transparent max-sm:w-10 aria-disabled:cursor-default aria-disabled:opacity-40", open && "text-accent")}
       >
         <Vibrate size={21} aria-hidden="true" />
       </IconButton>
@@ -111,14 +117,14 @@ export function NudgePerson({ person }: { person: User }) {
 
   return (
     <>
-      <div ref={button}>
+      <div ref={button} onPointerEnter={warm} onFocus={warm}>
         <Button variant="secondary" aria-expanded={open} aria-controls={open ? id : undefined} disabled={waiting} onClick={() => setOpen(!open)}>
           <Vibrate size={16} aria-hidden="true" />
           {waiting ? tr("أُرسل التنبيه", "Nudged") : tr("تنبيه", "Nudge")}
         </Button>
       </div>
       {open && (
-        <div ref={panel} id={id} role="dialog" aria-label={tr(`نبّه ${name}`, `Nudge ${name}`)} className="w-full max-w-[21rem] basis-full overflow-hidden rounded-2xl border border-line bg-pop">
+        <div ref={panel} id={id} role="dialog" aria-label={tr(`نبّه ${name}`, `Nudge ${name}`)} className="w-full max-w-[21rem] basis-full overflow-y-auto overscroll-contain rounded-2xl border border-line bg-pop">
           <NudgePanel person={person} onPick={(e) => void send(e)} />
         </div>
       )}

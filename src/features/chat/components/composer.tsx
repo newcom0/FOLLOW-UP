@@ -532,7 +532,7 @@ export function Composer({
               rows={1}
               maxLength={L.body}
               value={text}
-              placeholder={placeholder ?? tr("اكتب رسالة…", "Write a message…")}
+              placeholder={placeholder ?? tr("اكتب رسالة…", "Message…")}
               onChange={(e) => {
                 setText(e.target.value);
                 rec.clearProblem();
@@ -582,7 +582,7 @@ export function Composer({
                 }
               }}
               className={cn(
-                "max-h-[min(24rem,45vh)] min-h-11 min-w-0 resize-none bg-transparent field-sizing-content px-2.5 py-2.5 text-[15px] leading-6 outline-none placeholder:text-muted",
+                "max-h-[min(24rem,45vh)] min-h-11 min-w-0 resize-none bg-transparent field-sizing-content px-2.5 py-2.5 max-sm:px-2 text-[15px] leading-6 outline-none placeholder:text-muted",
                 tall ? "order-first basis-full pb-0.5" : "flex-1",
               )}
             />

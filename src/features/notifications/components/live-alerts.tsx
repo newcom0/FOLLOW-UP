@@ -10,6 +10,7 @@ import { dataChanged, onDataChange } from "@/shared/lib/live";
 import { doNotDisturb } from "@/shared/lib/presence";
 import { useUser } from "@/shared/lib/session";
 import { claimAlerts, notificationPermission, playChime, showSystemNotification, type SystemNotice } from "@/shared/pwa";
+import { leaveWindows } from "@/shared/ui";
 import { notificationsApi } from "../api";
 import { chimeFor, newAlerts, preview, seenNow, type Alert, type Seen } from "../alerts";
 import { readDevicePrefs } from "../device-prefs";
@@ -206,7 +207,9 @@ export function LiveAlerts() {
       key={nudge.id}
       nudge={nudge}
       onClose={closeNudge}
-      onOpen={() => {
+      onOpen={async () => {
+        // They may have a window open: the chat would open behind it. The nudge waits if that window has a question first.
+        if (!(await leaveWindows())) return;
         closeNudge();
         router.push(`/chat/${nudge.chat}`);
       }}
