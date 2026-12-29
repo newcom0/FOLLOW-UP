@@ -126,9 +126,6 @@ export const FIELD_WORDS: Record<string, { ar: string; en: string }> = {
   members_removed: { ar: "خرج من الفريق", en: "Left the team" },
   trial: { ar: "تجريبي", en: "Trial" },
   pm: { ar: "مدير القسم", en: "Department manager" },
-  template: { ar: "من القالب", en: "From template" },
-  moved_to: { ar: "نُقل ما تبقى إلى", en: "Remaining work moved to" },
-  done: { ar: "المنجز من المخطط", en: "Done of planned" },
   total: { ar: "الدرجة النهائية", en: "Final score" },
   items: { ar: "المعايير وأوزانها", en: "Criteria and weights" },
   minutes: { ar: "مدة القفل (دقائق)", en: "Lock length (minutes)" },
@@ -150,14 +147,13 @@ export const fieldName = (field: string, tr: Tr) => {
   return w ? tr(w.ar, w.en) : field;
 };
 
-/** A value in words where the platform has words for it (a job, the backlog); else as it was written. */
+/** A value in words where the platform has words for it (a job, a source); else as it was written. */
 export function valueWords(field: string, value: string | undefined, tr: Tr) {
   if (value === undefined || value === "") return value;
   if (field === "role" && value in ROLES) {
     const w = ROLES[value as Role];
     return tr(w.ar, w.en);
   }
-  if (field === "moved_to" && value === "backlog") return tr("قائمة الانتظار", "Backlog");
   if (field === "source" && value === "import") return tr("استيراد ملف CSV", "CSV import");
   if ((field === "trial" || field === "can_post_announcements" || field === "admin_rights") && (value === "yes" || value === "no")) return value === "yes" ? tr("نعم", "Yes") : tr("لا", "No");
   return value;
@@ -176,6 +172,9 @@ function listOf(v?: string) {
   return items.length >= 2 ? items : null;
 }
 
+/** Fields of old lines about something the site no longer has. */
+const GONE = new Set(["template"]);
+
 /**
  * The before → after rows of a line's changes: one row per field, in the order written. A field whose value did not
  * change is left out. When both sides are lists, the row says what was added (+) and removed (−) instead of the two
@@ -184,6 +183,7 @@ function listOf(v?: string) {
 export function buildDiff(changes: AuditEntry["changes"]): DiffRow[] {
   const rows: DiffRow[] = [];
   for (const c of changes ?? []) {
+    if (GONE.has(c.field)) continue;
     const from = c.from ?? undefined;
     const to = c.to ?? undefined;
     if ((from ?? "") === (to ?? "")) continue;

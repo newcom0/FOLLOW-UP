@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Button, ButtonLink, Dialog, Empty, ErrorBox, Field, LoadingBlock, PRIORITY, Skeleton, TONE_CLASS, Textarea, errorText, usePaged, useToast } from "@/shared/ui";
+import { Button, ButtonLink, Dialog, Empty, ErrorBox, Field, LoadingBlock, PRIORITY, Skeleton, TONE_CLASS, Textarea, errorText, useToast, usePaged } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
 import { BUG_LIMITS as L, bugLateDays, canManageBugs, isOpen, movesFor, SEVERITY_ORDER } from "../rules";
@@ -32,7 +32,7 @@ export function QuickActionsPage() {
   const load = useLoad(() => Promise.all([bugsApi.bugs(), projectsApi.projects(), authApi.users()]));
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       {load.state.status === "loading" && (
         <LoadingBlock className="flex flex-col gap-3">
           <Skeleton className="h-10 w-60" />
@@ -92,6 +92,7 @@ function Desk({ bugs: first, projects, people }: { bugs: Bug[]; projects: Projec
     setTouched(new Set());
     setQueueRaw(q);
   };
+
 
   const done = (b: Bug, what: string) => {
     setBugs((all) => all.map((x) => (x.id === b.id ? b : x)));

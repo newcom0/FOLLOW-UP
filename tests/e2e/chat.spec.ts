@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { menuLink, messageMenu, reactTo, signInAs, toThePage } from "./helpers";
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -10,12 +10,12 @@ const chatList = (page: Page) => page.getByRole("navigation", { name: "قائم�
 
 test("Ahmed answers a message and mentions Sara; Sara is notified and the link opens the chat", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "المحادثات" }).click();
+  await (await menuLink(page, "المحادثات")).click();
   await chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).click();
   await expect(page).toHaveURL(/\/chat\/p-1$/);
 
   const messages = page.getByRole("list", { name: "الرسائل" });
-  await messages.getByRole("button", { name: "ردّ على رسالة علي حسين" }).click();
+  await (await messageMenu(messages.getByRole("listitem").filter({ hasText: "نقطة الاتصال جاهزة على بيئة التجربة" }))).getByRole("menuitem", { name: "ردّ", exact: true }).click();
   await expect(page.getByText(/ردّ على علي حسين/)).toBeVisible();
 
   const box = page.getByLabel("اكتب رسالة");
@@ -159,7 +159,8 @@ test("two tabs, two people: Ahmed's message appears in Sara's open chat without 
   await sara.getByRole("button", { name: /حسابي: أحمد كريم/ }).click();
   await sara.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await sara.getByRole("button", { name: /سارة علي/ }).click();
-  await expect(sara.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  await toThePage(sara);
+  await expect(sara.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeAttached();
   await ahmed.goto("/chat/p-1");
   await expect(ahmed.getByRole("button", { name: /حسابي: أحمد كريم/ })).toBeVisible();
   await sara.goto("/chat/p-1");
@@ -177,18 +178,27 @@ test("two tabs, two people: Ahmed's message appears in Sara's open chat without 
   await expect(ahmed.getByRole("list", { name: "الرسائل" }).getByText("تمام، أنا جاهزة")).toBeVisible();
 });
 
-/** Adds `n` messages from Ahmed to a chat, straight into this browser's demo data, then reloads. */
+/**
+ * Adds `n` messages from Ahmed to a chat, straight into this browser's demo data, then reloads. A page that is still
+ * loading may save its own copy over them (it marks the chat as read), so they are looked for afterwards, and added again.
+ */
 async function addMessages(page: import("@playwright/test").Page, chat: string, n: number) {
-  await page.evaluate(
-    ([chat, n]) => {
-      const saved = JSON.parse(localStorage.getItem("p3.mock.db")!);
-      const db = saved.db;
-      for (let i = 1; i <= n; i++) db.messages.push({ id: ++db.seq.message, chat, author_id: 2, body: `رسالة قديمة ${i}`, mentions: [], created_at: new Date(Date.now() - (n - i) * 60000).toISOString() });
-      localStorage.setItem("p3.mock.db", JSON.stringify(saved));
-    },
-    [chat, n] as const,
-  );
-  await page.reload();
+  await expect(async () => {
+    const there = await page.evaluate(
+      ([chat, n]) => {
+        const saved = JSON.parse(localStorage.getItem("p3.mock.db")!);
+        const db = saved.db;
+        if (db.messages.some((m: { chat: string; body: string }) => m.chat === chat && m.body === `رسالة قديمة ${n}`)) return true;
+        for (let i = 1; i <= n; i++) db.messages.push({ id: ++db.seq.message, chat, author_id: 2, body: `رسالة قديمة ${i}`, mentions: [], created_at: new Date(Date.now() - (n - i) * 60000).toISOString() });
+        localStorage.setItem("p3.mock.db", JSON.stringify(saved));
+        return false;
+      },
+      [chat, n] as const,
+    );
+    if (there) return;
+    await page.reload();
+    await expect(page.getByRole("list", { name: "الرسائل" }).getByText(`رسالة قديمة ${n}`, { exact: true })).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 test("a long chat opens with the newest messages; scrolling up loads the older ones; sending never moves the page", async ({ page }) => {
@@ -198,14 +208,15 @@ test("a long chat opens with the newest messages; scrolling up loads the older o
   await addMessages(page, "p-1", 45);
   const list = page.getByRole("list", { name: "الرسائل" });
   await expect(list.getByText("رسالة قديمة 45", { exact: true })).toBeVisible();
-  // Only the newest 30 at first.
-  await expect(list.getByRole("listitem")).toHaveCount(30);
+  // Only the newest 30 at first (the messages' own rows: the days between them have rows too).
+  const messageRows = list.locator(':scope > li[id^="msg-"]');
+  await expect(messageRows).toHaveCount(30);
   await expect(list.getByText("رسالة قديمة 10", { exact: true })).toHaveCount(0);
 
   // To the top of the list: the older ones come in.
   await list.evaluate((ol) => (ol.parentElement!.scrollTop = 0));
   await expect(list.getByText("رسالة قديمة 10", { exact: true })).toBeAttached();
-  await expect.poll(() => list.getByRole("listitem").count()).toBeGreaterThan(30);
+  await expect.poll(() => messageRows.count()).toBeGreaterThan(30);
 
   // Sending: the list goes to the new message, the page itself stays where it is. (Typing first: the test tool scrolls
   // a box into view before it types in it, so the page is measured just before pressing send.)
@@ -231,10 +242,11 @@ test("the chat's name and faces open its details: the way to the project and eve
 // (3 s) so the test can see the page before the answer comes: the message is in the chat and the box is empty at once.
 test("a sent message shows at once, before the server answers, and stays when the answer comes", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
-  await page.evaluate(() => localStorage.setItem("p3.mock.latency", "3000"));
   await page.goto("/chat/p-1");
   const box = page.getByLabel("اكتب رسالة");
   await expect(page.getByRole("list", { name: "الرسائل" })).toBeVisible({ timeout: 15_000 });
+  // Slow from here on (the demo reads the delay on every call), so opening the chat itself isn't slowed many times over.
+  await page.evaluate(() => localStorage.setItem("p3.mock.latency", "3000"));
   await expect(box).toBeEnabled();
   await box.fill("وصلت فوراً");
   await box.press("Enter");
@@ -247,7 +259,7 @@ test("a sent message shows at once, before the server answers, and stays when th
   // After the answer and the next refresh: still there, once.
   await page.waitForTimeout(4500);
   await expect(sent).toHaveCount(1);
-  await expect(sent.getByRole("button", { name: /ردّ على رسالة أحمد كريم/ })).toBeVisible();
+  await expect((await messageMenu(sent)).getByRole("menuitem", { name: "ردّ", exact: true })).toBeVisible();
 });
 
 test("a message that couldn't be sent goes away, and its text comes back in the box with the reason", async ({ page }) => {
@@ -418,15 +430,14 @@ test("reactions: six quick emoji or any other, one per person, pressing yours ta
   await signInAs(page, /سارة علي/);
   await page.goto("/chat/p-1");
   const messages = page.getByRole("list", { name: "الرسائل" });
-  const msg = messages.getByRole("listitem").filter({ hasText: "صباح الخير. نبدأ اليوم الدورة 4" });
-  await msg.getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
-  await msg.getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();
+  const msg = messages.getByRole("listitem").filter({ hasText: "صباح الخير. الأولوية هذا الأسبوع" });
+  await reactTo(msg, "👍");
   const mine = msg.getByRole("list", { name: "التفاعلات" }).getByRole("button", { name: /^👍 (1|١): أنت$/ });
   await expect(mine).toHaveAttribute("aria-pressed", "true");
 
   // Another emoji replaces it (one per person), from the full list.
-  await msg.getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
-  await msg.getByRole("button", { name: "رمز آخر" }).click();
+  await messageMenu(msg);
+  await page.getByRole("button", { name: "رمز آخر" }).click();
   const all = page.getByRole("dialog", { name: "تفاعل برمز" });
   await all.getByRole("tab", { name: "قلوب ورموز" }).click();
   await all.getByRole("button", { name: "🔥", exact: true }).click();
@@ -447,7 +458,7 @@ test("delete: anyone for themself only; the group's manager (and the CEO) also f
   const messages = page.getByRole("list", { name: "الرسائل" });
   const text = "تمام. سأراجع نقاط الاتصال مع علي قبل الظهر.";
   // The first one: the reply under it quotes the same text.
-  await messages.getByRole("listitem").filter({ hasText: text }).first().getByRole("button", { name: "خيارات الرسالة" }).click();
+  await messageMenu(messages.getByRole("listitem").filter({ hasText: text }).first());
   await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
   const ask = page.getByRole("dialog", { name: "حذف الرسالة" });
   await expect(ask.getByRole("button", { name: "احذف للجميع" })).toHaveCount(0);
@@ -462,7 +473,7 @@ test("delete: anyone for themself only; the group's manager (and the CEO) also f
   await signInAs(page, /هدى ناصر/);
   await page.goto("/chat/g-1");
   const groupText = "أنهى الفريق نقاط الاتصال، وبقيت التجربة على الهاتف.";
-  await page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: groupText }).getByRole("button", { name: "خيارات الرسالة" }).click();
+  await messageMenu(page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: groupText }));
   await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
   await page.getByRole("dialog", { name: "حذف الرسالة" }).getByRole("button", { name: "احذف للجميع" }).click();
   await expect(page.getByRole("list", { name: "الرسائل" }).getByText(groupText)).toHaveCount(0);
@@ -473,7 +484,7 @@ test("delete: anyone for themself only; the group's manager (and the CEO) also f
   await signInAs(page, /أحمد كريم/);
   await page.goto("/chat/g-1");
   await expect(page.getByRole("list", { name: "الرسائل" }).getByText("حُذفت هذه الرسالة")).toBeVisible();
-  await page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "جيد. أريد ملخصاً" }).getByRole("button", { name: "خيارات الرسالة" }).click();
+  await messageMenu(page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "جيد. أريد ملخصاً" }));
   await page.getByRole("menuitem", { name: "احذف الرسالة…" }).click();
   await expect(page.getByRole("dialog", { name: "حذف الرسالة" }).getByRole("button", { name: "احذف للجميع" })).toHaveCount(0);
 });
@@ -490,12 +501,14 @@ test("a person's card in a message leads to what they shared: pictures, files an
   const sent = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "التصميم هنا" });
   await expect(sent.getByRole("button", { name: "اعرض الصورة واجهة.png" })).toBeVisible();
 
-  // The picture opens her card (like Discord); the card leads to what she shared.
-  await sent.getByRole("button", { name: "بطاقة سارة علي" }).click();
-  await page.getByRole("dialog", { name: /سارة علي/ }).getByRole("button", { name: "ما شاركه في هذه المحادثة" }).click();
+  // A picture opens that person's card (like Discord); the card leads to what they shared. Her own messages carry no
+  // picture (mine on the right, like Instagram), so Ahmed's card, then "from" Sara.
+  await page.getByRole("list", { name: "الرسائل" }).getByRole("button", { name: "بطاقة أحمد كريم" }).last().click();
+  await page.getByRole("dialog", { name: /أحمد كريم/ }).getByRole("button", { name: "ما شاركه في هذه المحادثة" }).click();
   const info = page.getByRole("dialog", { name: "معلومات المحادثة" });
   await expect(info.getByRole("tab", { name: "الصور" })).toHaveAttribute("aria-selected", "true");
   await expect(info.getByLabel("من:")).toHaveValue(/\d+/);
+  await info.getByLabel("من:").selectOption({ label: "أنا" }); // Sara herself
   await expect(info.getByRole("button", { name: /اعرض الصورة واجهة\.png، من سارة علي/ })).toBeVisible();
   await info.getByRole("tab", { name: "الملفات" }).click();
   await expect(info.getByRole("link", { name: /الخطة\.txt/ })).toHaveAttribute("download", "الخطة.txt");
@@ -537,7 +550,7 @@ test("mute a chat for a while or always: the bell in its header says so, the lis
   await expect(page.getByRole("menu", { name: "كتم المحادثة" }).getByText(/مكتومة حتى/)).toBeVisible();
   await page.keyboard.press("Escape");
   await page.goto("/chat");
-  await expect(chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).getByText("مكتومة")).toBeAttached();
+  await expect(chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).getByText("مكتومة", { exact: true })).toBeAttached();
   await chatList(page).getByRole("link", { name: /منصة الحجز الإلكتروني/ }).click();
   await page.getByRole("button", { name: "المحادثة مكتومة: غيّر أو ألغِ الكتم" }).click();
   await page.getByRole("menuitem", { name: "ألغِ الكتم" }).click();
@@ -545,11 +558,8 @@ test("mute a chat for a while or always: the bell in its header says so, the lis
 });
 
 test("who reacted: the mouse resting on an emoji, or a long press on a phone, shows each person's picture and name", async ({ page, isMobile }) => {
-  const msgOf = () => page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "صباح الخير. نبدأ اليوم الدورة 4" });
-  const reactWith = async () => {
-    await msgOf().getByRole("button", { name: "تفاعل مع رسالة أحمد كريم" }).click();
-    await msgOf().getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();
-  };
+  const msgOf = () => page.getByRole("list", { name: "الرسائل" }).getByRole("listitem").filter({ hasText: "صباح الخير. الأولوية هذا الأسبوع" });
+  const reactWith = () => reactTo(msgOf(), "👍");
   await signInAs(page, /سارة علي/);
   await page.goto("/chat/p-1");
   await reactWith();
@@ -580,7 +590,7 @@ test("who reacted: the mouse resting on an emoji, or a long press on a phone, sh
   await expect(chip).toHaveAttribute("aria-pressed", "true"); // still mine
 
   // Away: it closes.
-  if (isMobile) await page.getByRole("heading", { level: 1 }).first().click({ force: true });
+  if (isMobile) await page.getByLabel("اكتب رسالة").click();
   else await page.mouse.move(5, 5);
   await expect(who).toBeHidden();
 });

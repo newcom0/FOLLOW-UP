@@ -1,15 +1,15 @@
 <!doctype html>
 <!-- The page the service worker (public/sw.js) shows when there is no connection and the page asked for was never
      opened before. Everything is inside this one file (no script or font to download), since nothing else may load.
-     It follows the person's saved language and day/night choice (the same keys as src/shared/lib/boot.ts). -->
+     It follows the person's saved language and theme, dark or light (the same keys as src/shared/lib/boot.ts). -->
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f9f7f4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#170d12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171415" media="(prefers-color-scheme: dark)" />
     <title>لا يوجد اتصال · منصة المشاريع</title>
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" />
     <script>
       (function () {
         try {
@@ -18,33 +18,30 @@
             d.lang = "en";
             d.dir = "ltr";
           }
-          var t = localStorage.getItem("p3.theme");
-          if (t === "dark" || (t === null && matchMedia("(prefers-color-scheme: dark)").matches)) d.classList.add("dark");
+          if (/^(night|onyx|aurora|cyberpunk|galaxy)$/.test(localStorage.getItem("p3.look") || "")) d.classList.add("dark");
         } catch (e) {}
       })();
     </script>
     <style>
       :root {
-        --bg: #f9f7f4;
+        --bg: #f5f5f5;
         --card: #ffffff;
-        --text: #2a1620;
-        --muted: #6b5560;
-        --line: #e9e3de;
-        --accent: #7c0e44;
-        --accent-hover: #650b37;
+        --text: #211d1e;
+        --muted: #5c5758;
+        --line: #d9d7d7;
+        --accent: #211d1e;
+        --accent-hover: #413b3d;
         --on-accent: #ffffff;
-        --soft: #f2dace;
       }
       .dark {
-        --bg: #170d12;
-        --card: #22141b;
-        --text: #f6ebef;
-        --muted: #c4a9b4;
-        --line: #3a2530;
-        --accent: #d49a9a;
-        --accent-hover: #f2dace;
-        --on-accent: #3b0720;
-        --soft: #4a1830;
+        --bg: #171415;
+        --card: #221e1f;
+        --text: #f3f2f2;
+        --muted: #b9b4b5;
+        --line: #3b3637;
+        --accent: #f3f2f2;
+        --accent-hover: #ffffff;
+        --on-accent: #171415;
         color-scheme: dark;
       }
       * {
@@ -78,8 +75,6 @@
         display: block;
         width: 76px;
         height: 76px;
-        border-radius: 20px;
-        box-shadow: 0 14px 30px -14px rgb(124 14 68 / 0.55);
       }
       /* The link that is cut: a small round badge on the tile's corner. */
       .cut {
@@ -143,15 +138,13 @@
   <body>
     <main>
       <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64">
-          <rect width="64" height="64" fill="#7c0e44" />
-          <g transform="translate(8 8) scale(0.75)">
-            <rect x="44" y="41" width="13" height="14" rx="3.5" fill="#c07a92" />
-            <rect x="25.5" y="41" width="13" height="14" rx="3.5" fill="#d49a9a" />
-            <rect x="25.5" y="24" width="13" height="14" rx="3.5" fill="#d49a9a" />
-            <rect x="7" y="41" width="13" height="14" rx="3.5" fill="#f2dace" />
-            <rect x="7" y="24" width="13" height="14" rx="3.5" fill="#f2dace" />
-            <rect x="7" y="7" width="13" height="14" rx="3.5" fill="#f2dace" />
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="12" fill="var(--accent)" />
+          <g fill="var(--on-accent)">
+            <path d="M5.79 14.36Q6.65 14.59 7.3 15.36Q7.96 16.13 8.04 17.02L10.04 15.32Q9.18 15.09 8.53 14.32Q7.87 13.55 7.79 12.66ZM12.28 16.95Q13.05 15.18 14.66 13.16Q16.27 11.15 17.83 10.01L15.79 8.38Q15.02 10.15 13.41 12.17Q11.8 14.18 10.24 15.32Z"/>
+            <circle cx="5.66" cy="12.18" r="2.18"/>
+            <circle cx="10.17" cy="17.5" r="2.18"/>
+            <circle cx="17.9" cy="7.83" r="2.18"/>
           </g>
         </svg>
         <span class="cut">

@@ -107,7 +107,7 @@ export function HomePart({ saved }: { saved: AdvancedRules }) {
 
   const counts = (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <CountCard href={partHref("history")} icon={<Settings2 size={15} aria-hidden="true" />} label={tr("إعدادات معدَّلة", "Changed settings")} value={num(changed)} note={tr("عن الافتراضي · السجل والملف", "From the defaults · history and file")} warn={changed > 0} />
+      <CountCard href={partHref("history")} icon={<Settings2 size={15} aria-hidden="true" />} label={tr("إعدادات معدَّلة", "Changed settings")} value={num(changed)} note={tr("عن القيم الأصلية · سجل التغييرات", "From the defaults · change history")} warn={changed > 0} />
       <CountCard href={partHref("features")} icon={<ToggleRight size={15} aria-hidden="true" />} label={tr("ميزات متوقفة", "Features off")} value={num(off.length)} note={tr(`من ${FEATURES.length} ميزات`, `Of ${FEATURES.length} features`)} warn={off.length > 0} />
       <CountCard href={partHref("announce")} icon={<Megaphone size={15} aria-hidden="true" />} label={tr("الإعلان", "Banner")} value={saved.banner ? tr("ظاهر", "On") : tr("لا", "None")} note={tr("أعلى كل الصفحات", "On top of every page")} warn={!!saved.banner} />
       <CountCard href={partHref("announce")} icon={<CalendarClock size={15} aria-hidden="true" />} label={tr("وضع القراءة فقط", "Read-only mode")} value={saved.read_only.on ? tr("مفعّل", "On") : tr("متوقف", "Off")} note={tr("للجميع غيرك", "For everyone but you")} warn={saved.read_only.on} />

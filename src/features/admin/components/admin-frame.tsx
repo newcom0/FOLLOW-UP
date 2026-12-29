@@ -83,6 +83,7 @@ function Framed({ children }: { children: React.ReactNode }) {
     } as Partial<Record<Key, number>>;
   }, [load.data]);
 
+
   const badge = (key: Key, className?: string) => {
     const n = counts[key];
     if (!n) return null;

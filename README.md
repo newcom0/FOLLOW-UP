@@ -80,12 +80,12 @@ src/
 │   ├── performance/  per person and team over a period, review criteria (CEO), reviews and their trend
 │   ├── profile/      my profile and my picture: pick, crop, the small square the browser sends
 │   ├── ratings/      quick ratings of teams and people (a score and a reason, any time), the teams list and team pages
-│   ├── reports/      the CEO dashboard and the reports (by project, team and person, sprint), CSV download
-│   ├── projects/     the projects list, project setup (members, statuses, phases, sprints, history), sprint rules, templates, counts
+│   ├── reports/      the CEO dashboard and the reports (by project, team and person), CSV download
+│   ├── projects/     the projects list, project setup (members, statuses, phases, history), counts
 │   ├── bugs/         the bug tracker: report, the fix flow, reports
 │   ├── github/       the GitHub link: per-project setting, PRs and commits on tasks and bugs
 │   ├── notifications/ the bell, the notifications page and preferences
-│   └── tasks/        the project boards (Kanban, Scrum: sprint, backlog), the task page, dependencies, my tasks, task rules
+│   └── tasks/        a project's tasks (tracks, circles, board, list, timeline), the task page, dependencies, my tasks, task rules
 ├── shared/
 │   ├── ui/           the design system (tokens in app/styles.css)
 │   ├── shell/        the top bar, the account menu, the signed-in frame
@@ -127,13 +127,12 @@ Between features: `bugs` uses `tasks`, `attachments`, `projects` and `auth`; `ta
   (light and dark). Every text pair is at least 4.5:1. Task status colours stay apart from the brand colour.
 - **Motion:** things arrive slightly out of focus and settle into place. `Reveal` (`src/shared/ui/motion.tsx`) does it
   for a block when it scrolls into view; each part of the signed-in site settles in (`.settle` in the frame).
-- **The front door** (the sign-in page, `src/features/auth/components/front-door.tsx`): a ring counts the page in and
-  folds into the logo (once per visit); a bundle of fine threads of light turns round a bright knot beside the text
-  and winds down the page behind the content (`LightThreads`, `src/shared/ui/light-threads.tsx`; placed from the
-  blocks marked `data-threads`), and its ends drop down the page as you scroll. Cards and the middle section are
-  frosted glass over it (`Frost`: a blurred picture made once, not a live blur, so it stays smooth). A tilting glass
-  window shows a live task, a plate opens out of the logo mid-page, and a sprint meter you drag. Signing in is always
-  at the top.
+- **The front door** (the sign-in page, `src/features/auth/pages/login-page.tsx`, styles in `src/app/front-door.css`): big
+  words that come up one by one, one round bar to sign in with, and ink moving behind them (`src/features/auth/ink`). The
+  ink starts as the map, circles tied to the middle; they melt, and one node goes round the form and leaves ink behind it.
+  It is a small fluid simulation in WebGL 2 with no library (the method is Pavel Dobryakov's, MIT, credited in
+  `fluid.ts`). It thins out where words are (`data-dry`), has a stop button, rests after two minutes without a touch, and
+  is a still picture with "reduce motion" or on a computer that cannot draw it well.
 - **The dashboard** (`/dashboard`) opens with a section made for each job (`src/features/reports/components`): the CEO
   gets a night banner with the page's name, today's numbers and the way to the reports (`CeoHero`); the department manager gets a task calendar (the days around
   today) and a board of every task in their projects (`PmPlan`); the team leader gets a slide where a glass sphere
@@ -169,9 +168,12 @@ Between features: `bugs` uses `tasks`, `attachments`, `projects` and `auth`; `ta
   gives them to accounts (`User.custom_role`), and `roleName()` in `src/shared/lib/site.ts` shows their name everywhere. What every
   page obeys (features switched off, the banner, read-only mode) reaches the frame through `src/shared/lib/site.ts`;
   docs/backend.md section 17 says what is enforced now and what is saved for later.
-- **The account menu** (`src/shared/shell/account-menu.tsx`): the avatar at the end of the top bar opens a card with the
-  person's picture (its camera changes it), name, job and email, two small switches for day/night and the language,
-  "My profile", "My performance" (not for the CEO and the admin), and signing out. It opens with a short fade and grow.
+- **The account menu** (`src/shared/shell/account-menu.tsx`, `src/app/account.css`): the avatar at the end of the top bar
+  opens a card with the person at its top (their picture, whose camera changes it, name, job and email), and everything
+  else on one line of circles that starts at the picture. Every row is the same one (`MenuRow`, `src/shared/ui/menu-row.tsx`;
+  `MenuSwitch` for on/off): the status, the person's own pages, the settings of the site, and signing out at the end.
+- **"My profile"** (`src/features/profile/components/profile-dialog.tsx`): the same top as the account menu (`MeHead`),
+  always in sight, and under it one part at a time: my details, the badge and banner, the password.
 - **Profile pictures** (`src/features/profile`): every job sets, changes and removes their own picture from "My profile":
   pick a JPEG, PNG or WebP (or drop it on the window), drag and zoom it in a round crop, and the browser sends a small
   256×256 WebP. It shows wherever the person's avatar shows (`Avatar`, `src/shared/ui/avatar.tsx`; their first letter

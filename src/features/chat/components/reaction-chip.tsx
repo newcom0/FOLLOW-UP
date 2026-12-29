@@ -16,7 +16,7 @@ const LONG_PRESS = 450;
  * and hold"): a card with each person's picture and name (the name opens their page) shows while the mouse rests on
  * the emoji, while the keyboard is on it, or after a long press on a phone (then a tap anywhere else closes it).
  */
-export function ReactionChip({ reaction, me, people, disabled, onToggle }: { reaction: Reaction; me: number; people: Map<number, User>; disabled: boolean; onToggle: () => void }) {
+export function ReactionChip({ reaction, me, people, faces, disabled, onToggle }: { reaction: Reaction; me: number; people: Map<number, User>; /** Up to three people show by their pictures, more by their number (a group). */ faces?: boolean; disabled: boolean; onToggle: () => void }) {
   const { tr, lang, num } = useFmt();
   const [open, setOpen] = useState(false);
   const [below, setBelow] = useState(false);
@@ -24,6 +24,7 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
   const timer = useRef<number | undefined>(undefined);
   const pressed = useRef(false);
   const byTouch = useRef(false);
+  const [flip, setFlip] = useState(false);
   const mine = reaction.user_ids.includes(me);
   const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
   const names = reaction.user_ids.map((id) => (id === me ? tr("أنت", "you") : nameOf(people.get(id)))).join(tr("، ", ", "));
@@ -35,8 +36,13 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
     if (el) {
       let scroller: HTMLElement | null = el.parentElement;
       while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
-      const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      setBelow(el.getBoundingClientRect().top - top < 230);
+      const room = scroller ? scroller.getBoundingClientRect() : { top: 0, left: 0, right: window.innerWidth };
+      const chip = el.getBoundingClientRect();
+      setBelow(chip.top - room.top < 230);
+      // The card (240px) grows from the chip toward the reading end; when that side has no room inside the chat
+      // (a message on the far side), it grows the other way instead of being cut off (Yasser, 19 December 2026).
+      const rtl = getComputedStyle(el).direction === "rtl";
+      setFlip(rtl ? chip.right - 240 < room.left : chip.left + 240 > room.right);
     }
     setOpen(true);
   };
@@ -48,7 +54,11 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
     const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // this card only, not the window under it
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => {
@@ -108,17 +118,25 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
         aria-expanded={open}
         aria-label={tr(`${reaction.emoji} ${num(reaction.user_ids.length)}: ${names}`, `${reaction.emoji} ${reaction.user_ids.length}: ${names}`)}
         className={cn(
-          "flex h-7 touch-manipulation items-center gap-1 rounded-full border px-2 transition-colors select-none [-webkit-touch-callout:none]",
-          mine ? "border-accent/60 bg-accent-soft text-accent-ink" : "border-line bg-card hover:border-accent/60",
-          open && "border-accent/60",
+          "relative flex h-7 touch-manipulation items-center gap-1.5 rounded-full px-2 transition-colors select-none [-webkit-touch-callout:none] pointer-coarse:before:absolute pointer-coarse:before:-inset-x-0.5 pointer-coarse:before:-inset-y-1.5",
+          mine ? "bg-accent text-on-accent" : "bg-chip text-text hover:bg-text/15",
         )}
       >
         <span aria-hidden="true" className="flex text-[15px] leading-none">
           <AnyEmoji emoji={reaction.emoji} className="size-[18px] align-baseline" />
         </span>
-        <span aria-hidden="true" className="text-xs font-semibold tabular-nums">
-          {num(reaction.user_ids.length)}
-        </span>
+        {faces && reaction.user_ids.length <= 3 ? (
+          <span aria-hidden="true" className="-me-1 flex -space-x-1.5 rtl:space-x-reverse">
+            {reaction.user_ids.map((id) => {
+              const u = people.get(id);
+              return u && <Avatar key={id} user={u} size="sm" className="size-5 text-[9px]" />;
+            })}
+          </span>
+        ) : (
+          <span aria-hidden="true" className="text-xs font-semibold tabular-nums">
+            {num(reaction.user_ids.length)}
+          </span>
+        )}
       </button>
 
       {open && (
@@ -126,7 +144,9 @@ export function ReactionChip({ reaction, me, people, disabled, onToggle }: { rea
           role="group"
           aria-label={tr(`من تفاعل بـ ${reaction.emoji}`, `Who reacted ${reaction.emoji}`)}
           className={cn(
-            "absolute start-0 z-40 flex w-60 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-card py-1.5 text-text shadow-xl",
+            // cm-out: its own colours, not my bubble's (app/chat.css).
+            "cm-out absolute z-40 flex w-60 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-pop py-1.5 text-text shadow-xl",
+            flip ? "end-0" : "start-0",
             below ? "top-full mt-1.5" : "bottom-full mb-1.5",
           )}
         >

@@ -1,55 +1,128 @@
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { navFor } from "@/shared/lib/access";
+import { type Design, useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
+import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
+import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
-import { featureOn, useSiteLive } from "@/shared/lib/site";
-import { SiteNotices } from "./site-notices";
-import type { ProfileSlot } from "./account-menu";
-import { SideRail } from "./side-rail";
-import { TopNav } from "./top-nav";
+import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
+import type { ProfileSlot, StatusSlot } from "./account-menu";
+import { DesignChoice } from "./design-choice";
+import { StartScreen } from "./start-screen";
 import { WelcomeSplash } from "./welcome-splash";
 
-/**
- * The frame around every signed-in page: the welcome splash (once each time the app opens, unless the CEO switched it
- * off), a "skip to content" link for keyboards, the pages rail on the left (a bar at the bottom on a phone), the top bar, the CEO's banner and read-only notice, and the page.
- * `actions` are extra buttons for the top bar (the notifications bell), and `profile` the profile window of the account
- * menu, `switches` more switches for it (Notifications on/off), and `badge` a small button on the avatar's corner (the
- * special membership badge, TSK-1142). `app/` passes them in, so this shared frame never
- * imports a feature.
- */
-export function AppFrame({
-  children,
-  actions,
-  profile,
-  switches,
-  badge,
-}: {
+export interface FrameProps {
   children: React.ReactNode;
+  search?: React.ReactNode;
   actions?: React.ReactNode;
   profile?: ProfileSlot;
+  /** My own status, in the account menu. */
+  status?: StatusSlot;
   switches?: React.ReactNode;
+  /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
   badge?: React.ReactNode;
-}) {
+  /** The map opens on its home now (right after signing in, or after changing to it). */
+  map: boolean;
+  setMap: (open: boolean) => void;
+  /** The dashboard's first page for this person. */
+  home: string;
+  /** The invitations over the page (alerts, installing the app). */
+  invites?: React.ReactNode;
+  /** The map of the whole site (features/nodes-map). */
+  nodesMap?: (o: NodesMapProps) => React.ReactNode;
+}
+
+export interface NodesMapProps {
+  /** The site's page at this address. */
+  page: React.ReactNode;
+  /** Where the open path is written, in the top row. */
+  row: HTMLElement;
+  /** Open on its home now (right after signing in, or after changing to this design). */
+  map: boolean;
+  setMap: (open: boolean) => void;
+}
+
+// Each downloaded only by people who chose it.
+const FRAMES: Record<Design, LazyPart<FrameProps>> = {
+  dashboard: lazyPart(() => import("./dashboard-frame").then((m) => m.DashboardFrame)),
+  nodes: lazyPart(() => import("./nodes-frame").then((m) => m.NodesFrame)),
+};
+/** Downloads a design's frame before it is drawn. */
+export const warmFrame = (design: Design) => FRAMES[design].warm();
+
+/** This tab was on the map: its history has addresses whose page was never asked for. */
+const MAPPED = "p3.mapped";
+
+/**
+ * The frame around every signed-in page, in the design the person chose (shared/lib/design.tsx): the map or the
+ * dashboard. Here is what they have in common: opening on the main page after signing in, the welcome (unless the CEO
+ * switched it off), a "skip to content" link for keyboards, and the one-time question which design to use.
+ * `search` and `actions` (the notifications bell) are for the top, `profile` is the account menu's profile window and
+ * `switches` more switches for it. `app/` passes them in, so this shared frame never imports a feature.
+ */
+export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   const { tr } = useFmt();
   const user = useUser();
   const live = useSiteLive();
-  // Each part of the site (projects, chat, bugs…) settles in when you move to it. The key is the first part of the
-  // address only, so moving inside a part (one chat to another) keeps what is on screen instead of drawing it again.
-  const part = usePathname().split("/")[1] ?? "";
+  const path = usePathname();
+  const design = useDesign();
+  useDesignOnPage(design);
+  // The dashboard page, for those who have one; else the projects.
+  const home = hiddenNavKeys(live, user).includes("dashboard") ? "/" : (navFor(user.role).find((n) => n.key === "dashboard")?.href ?? "/");
+  // Right after signing in, the main page opens (shared/lib/map-first.ts): the map's home, or the dashboard page.
+  const [map, setMapState] = useState(takeMapFirst);
+  const setMap = useCallback((open: boolean) => setMapState(open), []);
+  // Changing to the map opens it on its home: it is what the design is.
+  const [drawn, setDrawn] = useState(design);
+  if (drawn !== design) {
+    setDrawn(design);
+    setMapState(design === "nodes");
+  }
+  // The map changes the address without asking for that address's page (it draws all of it itself). So on leaving
+  // it, and on going Back later to an address of that time, the page is asked for; until it is here the frame is empty.
+  const router = useRouter();
+  const [turning, turn] = useTransition();
+  const was = useRef(design);
+  useLayoutEffect(() => {
+    const left = was.current === "nodes" && design !== "nodes";
+    was.current = design;
+    const ask = () => turn(() => router.replace(location.pathname + location.search, { scroll: false }));
+    if (left) {
+      sessionStorage.setItem(MAPPED, "1");
+      ask();
+    }
+    if (design === "nodes" || !sessionStorage.getItem(MAPPED)) return;
+    window.addEventListener("popstate", ask);
+    return () => window.removeEventListener("popstate", ask);
+  }, [design, router]);
+  // The dashboard after signing in: its first page, whatever page the sign-in was for (Yasser, 21 December 2026: "always
+  // when sign in make it show the main page"). That page is one step Back.
+  const arriving = map && design === "dashboard";
+  if (arriving && path === home) setMapState(false);
+  useLayoutEffect(() => {
+    if (!arriving || path === home) return;
+    if (path === "/") router.replace(home);
+    else router.push(home);
+  }, [arriving, path, home, router]);
+  // The map says hello in its big circle instead of the welcome.
+  const splash = featureOn(live, "welcome", user.role) && design !== "nodes";
+  const [splashGone, setSplashGone] = useState(false);
+  const onSplashGone = useCallback(() => setSplashGone(true), []);
+  const Frame = FRAMES[design];
 
   return (
-    <div className="flex min-h-dvh flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-[5.25rem] print:p-0">
+    <div className="flex min-h-dvh flex-col print:p-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">
         {tr("تخطَّ إلى المحتوى", "Skip to content")}
       </a>
-      {featureOn(live, "welcome", user.role) && <WelcomeSplash />}
-      <SideRail user={user} />
-      <TopNav user={user} actions={actions} profile={profile} switches={switches} badge={badge} />
-      <SiteNotices user={user} />
-      <main id="main" className="flex min-h-0 flex-1 flex-col px-3 pt-5 pb-8 sm:px-7">
-        <div key={part} className="settle flex min-h-0 flex-1 flex-col">
-          {children}
-        </div>
-      </main>
+      {splash && <WelcomeSplash onGone={onSplashGone} />}
+      <Suspense fallback={<StartScreen />}>
+        <Frame {...props} home={home} map={map} setMap={setMap}>
+          {turning || (arriving && path !== home) ? null : props.children}
+        </Frame>
+      </Suspense>
+      <DesignChoice home={home} ready={!splash || splashGone} />
     </div>
   );
 }

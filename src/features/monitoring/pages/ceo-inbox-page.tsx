@@ -44,7 +44,6 @@ export function CeoInboxPage() {
     const rank = (n: MonitorNote) => (n.ceo_state === "new" ? 0 : n.ceo_state === "seen" ? 1 : 2);
     return list.sort((a, b) => rank(a) - rank(b) || (b.sent_at ?? "").localeCompare(a.sent_at ?? ""));
   }, [load.data, changed]);
-
   // The shown list is worked out before the returns below, so the page hook always runs (on nothing while loading).
   const people = new Map((load.data?.[1] ?? []).map((p) => [p.id, p]));
   const nameOf = (id: number) => {
@@ -71,7 +70,7 @@ export function CeoInboxPage() {
   }
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+      <LoadingBlock className="page-col flex flex-col gap-3">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-32" />
         <Skeleton className="h-32" />
@@ -117,7 +116,7 @@ export function CeoInboxPage() {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
@@ -182,7 +181,7 @@ export function CeoInboxPage() {
             {items.map((n) => {
               const isOpen = openId === n.id;
               return (
-                <li key={n.id} className={cn("rounded-xl", n.ceo_state === "new" && "ring-2 ring-accent/40", isDone(n) && "opacity-90")}>
+                <li key={n.id} id={`note-${n.id}`} className={cn("scroll-mt-32 rounded-xl", n.ceo_state === "new" && "ring-2 ring-accent/40", isDone(n) && "opacity-90")}>
                   {/* A click anywhere on the card opens it; opening marks it seen. */}
                   <NoteCard
                     note={n}

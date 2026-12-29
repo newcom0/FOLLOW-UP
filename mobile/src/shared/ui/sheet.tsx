@@ -1,62 +1,595 @@
-// A sheet that slides up from the bottom (choose where a task goes, write a reason). The dark backdrop closes it, and so
-// does the phone's back button. The sheet rides on the keyboard, so it never covers what you type.
-import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFmt } from "../lib/i18n";
-import { useBottomCover } from "../lib/keyboard";
-import { useTheme } from "../lib/theme";
-import { Txt } from "./txt";
+// A window that comes up from the bottom. <Panel> is the sheet itself: what moves, where it stops, how the hand moves it,
+// and how it makes room for the keyboard. <Sheet> puts one in a window of the phone's own, over everything, on a quiet
+// page (Dialog, the pickers); the map puts one straight on itself (nodes/map-window.tsx).
+//
+// A panel is always as high as it can ever be, and only slides: what is too much of it is under the end of the screen, and
+// its foot slides the other way to stay in sight. So nothing in it is laid out again while it moves.
+import { useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, memo, type ContextType, type ReactElement, type ReactNode, type Ref } from "react";
+import { Dimensions, FlatList, Keyboard, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View, type FlatListProps, type LayoutChangeEvent, type ListRenderItem, type NativeSyntheticEvent } from "react-native";
+import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture, useSimultaneousGestures } from "react-native-gesture-handler";
+import Animated, { cancelAnimation, Easing, interpolate, ReduceMotion, useAnimatedProps, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
+import { initialWindowMetrics, SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
+import { boxHere, HereCtx, Over } from "@/html";
+import { LayerHost, topLayer, useLayer } from "@/shared/phone/layers";
+import { pick, warn } from "@/shared/phone/haptics";
+import { useFmt } from "@/shared/lib/i18n";
+import { useLook } from "@/shared/lib/look";
+import { fade, Paper, themeOf } from "@/shared/theme/theme";
+import { ToastHost } from "./toast";
+import { edgeOf, WindowFrame } from "./window-frame";
 
-interface Props {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  /** A line under the title. */
-  sub?: string;
-  children: ReactNode;
+/** Only its title in sight, open, or as high as the screen lets it. */
+export type Stop = "low" | "open" | "full";
+export interface PanelHandle {
+  /** Down and away, then `then`. */
+  close: (then: () => void) => void;
+  /** Up again to its stop: closing it was refused. */
+  rise: () => void;
+}
+export interface PanelList<T> {
+  data: readonly T[];
+  row: ListRenderItem<T>;
+  keyOf: (item: T, i: number) => string;
+  /** The height of each row, so that it can open at any of them. */
+  high: (i: number) => { length: number; offset: number };
+  /** The row to open at. */
+  at?: number;
 }
 
-export function Sheet({ open, onClose, title, sub, children }: Props) {
-  const { c } = useTheme();
-  const { tr, rtl } = useFmt();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const lift = useBottomCover().bottom;
-  // The sheet sits on the keyboard when it is open, and is never taller than the space above it.
-  const room = height - lift - insets.top - 24;
+const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Up and into place: quick, with the least bit of a swing. (Less motion is looked after here, not by the package.) */
+const SPRING = { mass: 1, stiffness: 330, damping: 33, reduceMotion: ReduceMotion.Never } as const;
+const KEYS = { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
+
+/** How much of the window the keyboard covers, from its bottom. `mine` says whether it is this window's keyboard. */
+export function useKeyboard(mine: () => boolean): number {
+  const [high, setHigh] = useState(0);
+  const ours = useRef(mine);
+  useEffect(() => {
+    ours.current = mine;
+  });
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const up = Keyboard.addListener(ios ? "keyboardWillChangeFrame" : "keyboardDidShow", (e) => {
+      if (ours.current()) setHigh(Math.max(0, Dimensions.get("window").height - e.endCoordinates.screenY));
+    });
+    const down = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setHigh(0));
+    return () => {
+      up.remove();
+      down.remove();
+    };
+  }, []);
+  return high;
+}
+/** The phone's own edges (the clock, the line at the bottom), also where nobody gave them. */
+export const useEdges = () => useContext(SafeAreaInsetsContext) ?? initialWindowMetrics?.insets ?? { top: 0, bottom: 0, left: 0, right: 0 };
+
+const same = (a: number, b: number) => Math.abs(a - b) < 0.6;
+/** Pulled further than it goes, it follows less and less. */
+function rubber(by: number) {
+  "worklet";
+  return 70 * (1 - 1 / (by / 130 + 1));
+}
+
+export interface PanelProps<T = never> {
+  ref?: Ref<PanelHandle>;
+  /** The height of the place it is in, and how much of its bottom is under another part of the app (then the phone's edge is not its own). */
+  room: number;
+  width: number;
+  /** Kept free over it. */
+  gap: number;
+  inset: number;
+  /** Covered by the keyboard, from the bottom of its place. */
+  keys: number;
+  stop: Stop;
+  onStop?: (stop: Stop) => void;
+  /** Its stops besides "open". */
+  low?: boolean;
+  full?: boolean;
+  /** Open, it takes this part of its room at the most. */
+  most?: number;
+  /** As high as that, whatever is in it. */
+  tall?: boolean;
+  /** Pulling it down does not close it: it comes back and `onRefuse` runs. */
+  guard?: boolean;
+  onRefuse?: () => void;
+  /** It was pulled down and is gone. */
+  onDown: () => void;
+  /** Its title: all that is in sight when it is low. */
+  head: ReactNode;
+  /** Under the title, not scrolled: what it is, its tabs. */
+  top?: ReactNode;
+  foot?: ReactNode;
+  hasFoot: boolean;
+  /** The space round the content. */
+  pad: { side: number; top: number; bottom: number };
+  /** The content fills it and scrolls itself. */
+  bare?: boolean;
+  list?: PanelList<T>;
+  /** What is in it always fits and does not scroll. */
+  steady?: boolean;
+  /** Only its title is pulled: what is in it is moved by the finger itself (wheels). */
+  headOnly?: boolean;
+  /** 0: down, 1: up. */
+  shown?: SharedValue<number>;
+  /** How much of its place it takes where it stands now. */
+  onRest?: (high: number) => void;
+  children?: ReactNode;
+}
+
+const AnimatedList = Animated.createAnimatedComponent(FlatList) as unknown as <T>(p: FlatListProps<T> & { animatedProps?: object }) => ReactElement;
+
+export function Panel<T = never>(p: PanelProps<T>) {
+  const { room, gap, inset, keys, stop, most = 1, tall, bare, list, pad, hasFoot, guard = false } = p;
+  const theme = themeOf(useLook(), "window");
+  const edge = edgeOf(theme);
+  const [size, setSize] = useState({ head: 0, top: 0, body: 0, foot: 0 });
+  const measure = (k: keyof typeof size) => (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    setSize((s) => (same(s[k], h) ? s : { ...s, [k]: h }));
+  };
+
+  /* ── Where it stops ── */
+  const high = Math.max(0, room - gap);
+  const listHigh = list ? (list.data.length ? list.high(list.data.length - 1).offset + list.high(list.data.length - 1).length : 0) + pad.top + pad.bottom : 0;
+  const bodyHigh = list ? listHigh : size.body;
+  const above = edge.top + size.head + size.top;
+  const own = above + bodyHigh + size.foot + (hasFoot ? 0 : inset);
+  const ready = room > 0 && size.head > 0 && (bare || tall || bodyHigh > 0);
+  const opened = Math.min(tall || bare ? high : own, Math.min(high, most * room));
+  const canFull = !!p.full && (bare || tall || own > opened + 8);
+  // The keyboard takes its part of the room; then the edge of the phone is under the keyboard.
+  const end = keys > 0 ? room - keys + inset : room;
+  const openY = Math.max(gap, end - (bare && keys > 0 ? high : opened));
+  const fullY = Math.max(gap, end - (bare || tall ? high : Math.min(own, high)));
+  const lowY = room - (edge.top + size.head + inset);
+  const at = stop === "full" && !canFull ? "open" : stop;
+  const rest = at === "low" ? lowY : at === "full" ? fullY : openY;
+  const seenY = at === "full" ? fullY : openY;
+  /** What of it is under the end of the screen (or the keyboard) where it stands now. */
+  const under = ready ? Math.max(0, seenY + high - end) : 0;
+
+  const y = useSharedValue(room || Dimensions.get("window").height);
+  const floor = useSharedValue(0);
+  const bottom = useSharedValue(end);
+  const held = useSharedValue(false);
+  const going = useSharedValue(false);
+  const scrolled = useSharedValue(0);
+  const locked = useSharedValue(false);
+  const start = useSharedValue(0);
+  const from = useSharedValue(0);
+  const speed = useSharedValue({ v: 0, at: 0 });
+  const place = useSharedValue({ low: 0, open: 0, full: 0, top: 0, down: 0, canLow: false, canFull: false, guard: false, at: "open" as Stop, calm: false });
+  const up = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const calm = still();
+    place.value = { low: lowY, open: openY, full: fullY, top: canFull ? fullY : openY, down: room + 12, canLow: !!p.low, canFull, guard, at, calm };
+    if (!up.current) {
+      up.current = true;
+      y.value = room;
+      floor.value = openY;
+      bottom.value = end;
+    }
+    const go = (v: SharedValue<number>, to: number) => (v.value = calm ? to : withSpring(to, SPRING));
+    bottom.value = calm ? end : withTiming(end, KEYS);
+    go(floor, openY);
+    if (going.value || held.value) return;
+    go(y, rest);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values stay the same
+  }, [ready, room, lowY, openY, fullY, rest, end, canFull, guard, at, p.low]);
+
+  const { onRest } = p;
+  useEffect(() => {
+    if (ready) onRest?.(Math.round(room - rest));
+  }, [ready, onRest, room, rest]);
+
+  const rise = useCallback(() => {
+    going.value = false;
+    const { at, calm, ...to } = place.value;
+    y.value = calm ? to[at] : withSpring(to[at], SPRING);
+  }, [going, place, y]);
+  useImperativeHandle(p.ref, () => ({
+    close: (then) => {
+      Keyboard.dismiss();
+      going.value = true;
+      const { down, calm } = place.value;
+      if (calm || !up.current) return then();
+      y.value = withTiming(down, { duration: 190, easing: Easing.in(Easing.quad), reduceMotion: ReduceMotion.Never }, (done) => {
+        "worklet";
+        if (done) scheduleOnRN(then);
+      });
+    },
+    rise,
+  }));
+
+  /* ── The hand ── */
+  const stopped = (to: Stop) => {
+    if (to !== stop) {
+      pick();
+      p.onStop?.(to);
+    }
+  };
+  const refused = () => {
+    warn();
+    p.onRefuse?.();
+  };
+  const down = () => {
+    Keyboard.dismiss();
+    p.onDown();
+  };
+  const take = (t: number) => {
+    "worklet";
+    cancelAnimation(y);
+    held.value = true;
+    start.value = y.value;
+    from.value = t;
+  };
+  const pull = (t: number, v: number) => {
+    "worklet";
+    speed.value = { v, at: Date.now() };
+    const { top, low, open, canLow, guard } = place.value;
+    const to = start.value + t - from.value;
+    const last = canLow ? low : open;
+    y.value = to < top ? top - rubber(top - to) : guard && to > last ? last + rubber(to - last) : to;
+  };
+  const letGo = (said: number, canceled: boolean) => {
+    "worklet";
+    if (!held.value) return;
+    // Some releases say "not moving" right after a quick pull: then how fast it was a moment ago counts.
+    const v = said || (Date.now() - speed.value.at < 60 ? speed.value.v : 0);
+    held.value = false;
+    locked.value = false;
+    const { top, low, open, full, down: gone, canLow, canFull, guard, at, calm } = place.value;
+    const now = y.value, land = canceled ? now : now + v * 0.13;
+    const stops: { name: Stop; y: number }[] = [{ name: "open", y: open }];
+    if (canLow) stops.push({ name: "low", y: low });
+    if (canFull) stops.push({ name: "full", y: full });
+    const last = canLow ? low : open;
+    // Away: from its lowest stop, pulled a good part of what is in sight, or thrown. Higher up it only goes to the next stop.
+    const away = canLow ? now > low + 26 || (at === "low" && land > low + 46) : land > last + Math.min(190, Math.max(70, (gone - last) * 0.38));
+    if (!canceled && away && !guard) {
+      going.value = true;
+      const left = Math.max(0, gone - now);
+      const time = calm ? 0 : Math.min(230, Math.max(90, (left / Math.max(v, 1300)) * 1000));
+      y.value = withTiming(gone, { duration: time, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never }, (done) => {
+        "worklet";
+        if (done) scheduleOnRN(down);
+      });
+      return;
+    }
+    if (!canceled && away) scheduleOnRN(refused);
+    let to = stops[0];
+    for (const s of stops) if (Math.abs(s.y - land) < Math.abs(to.y - land)) to = s;
+    y.value = calm ? to.y : withSpring(Math.max(top, to.y), { ...SPRING, velocity: v });
+    scheduleOnRN(stopped, to.name);
+  };
+
+  const headPull = usePanGesture({
+    activeOffsetY: [-8, 8],
+    failOffsetX: [-18, 18],
+    onActivate: (e) => {
+      "worklet";
+      take(e.translationY);
+    },
+    onUpdate: (e) => {
+      "worklet";
+      pull(e.translationY, e.velocityY);
+    },
+    onDeactivate: (e) => {
+      "worklet";
+      letGo(e.velocityY, e.canceled);
+    },
+    onFinalize: () => {
+      "worklet";
+      letGo(0, true);
+    },
+  });
+  // In the content the hand scrolls; at its very top, going on down, it takes the whole window.
+  const native = useNativeGesture({});
+  const bodyPull = usePanGesture({
+    enabled: !p.headOnly && !bare,
+    activeOffsetY: 10,
+    failOffsetX: [-14, 14],
+    simultaneousWith: native,
+    onUpdate: (e) => {
+      "worklet";
+      if (!held.value) {
+        if (scrolled.value > 0.5 || e.velocityY <= 0) return;
+        locked.value = true;
+        take(e.translationY);
+      }
+      pull(e.translationY, e.velocityY);
+    },
+    onDeactivate: (e) => {
+      "worklet";
+      letGo(e.velocityY, e.canceled);
+    },
+    onFinalize: () => {
+      "worklet";
+      letGo(0, true);
+    },
+  });
+  const bodyHand = useSimultaneousGestures(bodyPull, native);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrolled.value = e.contentOffset.y;
+  });
+  const lock = useAnimatedProps(() => ({ scrollEnabled: !locked.value }));
+
+  /* ── The line that is written in stays in sight ── */
+  const view = useAnimatedRef<Animated.ScrollView>();
+  const content = useRef<View>(null);
+  const line = useRef<View | null>(null);
+  const seen = high - above - size.foot - under;
+  const reveal = () => {
+    const el = line.current;
+    if (!el || !content.current || bare || list || seen <= 0) return;
+    el.measureLayout(
+      content.current,
+      (_x, top, _w, h) => {
+        const now = scrolled.value;
+        const to = h + 28 > seen || top - 14 < now ? top - 14 : top + h + 18 > now + seen ? top + h + 18 - seen : now;
+        if (!same(to, now)) view.current?.scrollTo({ y: Math.max(0, to), animated: !still() });
+      },
+      () => {},
+    );
+  };
+  const show = useRef(reveal);
+  useEffect(() => {
+    show.current = reveal;
+  });
+  // When the room under it changed (the keyboard came), once that has been laid out.
+  useEffect(() => {
+    if (!keys) return;
+    const t = setTimeout(() => show.current(), 60);
+    return () => clearTimeout(t);
+  }, [keys, seen]);
+  const onFocus = (e: NativeSyntheticEvent<unknown>) => {
+    line.current = e.target as unknown as View;
+    if (keys) setTimeout(() => show.current(), 30);
+  };
+  const onBlur = () => void (line.current = null);
+
+  /* ── What is drawn ── */
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  const { shown } = p;
+  useAnimatedReaction(
+    () => (floor.value ? Math.min(1, Math.max(0, (room - y.value) / Math.max(1, room - floor.value))) : 0),
+    (part) => {
+      if (shown) shown.value = part;
+    },
+  );
+  const dim = useAnimatedStyle(() => {
+    const { low, open, canLow } = place.value;
+    return { opacity: canLow && low > open ? interpolate(y.value, [low - Math.min(90, (low - open) * 0.5), low], [1, 0], "clamp") : 1 };
+  });
+  const stay = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, bottom.value - high - Math.min(y.value, floor.value || y.value)) }] }));
+  const hidden = at === "low";
+  const space = under + (hasFoot ? 0 : inset);
+  const padding = { paddingHorizontal: pad.side, paddingTop: pad.top, paddingBottom: pad.bottom };
+  const after = <View style={{ height: Math.max(0, space - 1) }} />;
+  const bar = { bottom: under + 6, top: 2, right: 1 };
+
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={[styles.fill, { direction: rtl ? "rtl" : "ltr", paddingBottom: lift }]}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={tr("إغلاق", "Close")} />
-        <View style={[styles.sheet, { backgroundColor: c.card, maxHeight: room, paddingBottom: 16 }]}>
-          <View style={[styles.grip, { backgroundColor: c.line }]} />
-          <View style={styles.head}>
-            <Txt size={18} weight="semibold" accessibilityRole="header">
-              {title}
-            </Txt>
-            {!!sub && (
-              <Txt size={13} tone="muted">
-                {sub}
-              </Txt>
-            )}
+    <Animated.View style={[styles.panel, { height: high }, slide]}>
+      <WindowFrame theme={theme} width={p.width} height={high} />
+      <View style={{ flex: 1, marginTop: edge.top, marginHorizontal: edge.side }}>
+        <GestureDetector gesture={headPull}>
+          <View collapsable={false}>
+            <View collapsable={false} onLayout={measure("head")}>
+              <View style={[styles.grip, { backgroundColor: theme.c.lineStrong }]} />
+              {p.head}
+            </View>
+            <Animated.View style={dim} onLayout={measure("top")} importantForAccessibility={hidden ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={hidden}>
+              {p.top}
+            </Animated.View>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.body}>
-            {children}
-          </ScrollView>
-        </View>
+        </GestureDetector>
+        <Animated.View style={[styles.body, dim]} importantForAccessibility={hidden ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={hidden}>
+          {bare ? (
+            <View style={{ height: Math.max(0, seen - (hasFoot ? 0 : inset)) }}>{p.children}</View>
+          ) : p.steady ? (
+            <GestureDetector gesture={bodyPull}>
+              <View collapsable={false} onLayout={measure("body")} style={padding}>
+                {p.children}
+              </View>
+            </GestureDetector>
+          ) : (
+            <GestureDetector gesture={bodyHand}>
+              {list ? (
+                <AnimatedList
+                  data={list.data as T[]}
+                  renderItem={list.row}
+                  keyExtractor={list.keyOf}
+                  getItemLayout={(_, index) => ({ ...list.high(index), offset: list.high(index).offset + pad.top, index })}
+                  initialScrollIndex={list.at}
+                  contentContainerStyle={{ paddingHorizontal: pad.side, paddingTop: pad.top }}
+                  ListFooterComponent={<View style={{ height: pad.bottom + Math.max(0, space - 1) }} />}
+                  onScroll={onScroll}
+                  animatedProps={lock}
+                  scrollEventThrottle={16}
+                  bounces={false}
+                  overScrollMode="never"
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                  initialNumToRender={18}
+                  windowSize={7}
+                  scrollIndicatorInsets={bar}
+                  style={styles.scroll}
+                />
+              ) : (
+                <Animated.ScrollView
+                  ref={view}
+                  onScroll={onScroll}
+                  animatedProps={lock}
+                  scrollEventThrottle={16}
+                  bounces={false}
+                  overScrollMode="never"
+                  keyboardShouldPersistTaps="handled"
+                  onContentSizeChange={() => keys > 0 && show.current()}
+                  scrollIndicatorInsets={bar}
+                  style={styles.scroll}
+                >
+                  <View ref={content} collapsable={false} onLayout={measure("body")} style={padding} {...({ onFocus, onBlur } as object)}>
+                    {p.children}
+                  </View>
+                  {after}
+                </Animated.ScrollView>
+              )}
+            </GestureDetector>
+          )}
+        </Animated.View>
+        <Animated.View onLayout={measure("foot")} style={[{ backgroundColor: theme.c.card }, stay]} importantForAccessibility={hidden ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={hidden}>
+          {p.foot}
+          {hasFoot && <View style={{ height: inset }} />}
+        </Animated.View>
       </View>
+    </Animated.View>
+  );
+}
+
+/** What is in a window that goes down stays as it was: its owner may have let go of its data already. */
+const Still = memo(function Still({ children }: { still: boolean; children: ReactNode }) {
+  return children;
+}, (_, next) => next.still);
+
+export interface SheetProps<T = never> extends Pick<PanelProps<T>, "head" | "top" | "foot" | "hasFoot" | "pad" | "bare" | "list" | "steady" | "headOnly" | "tall" | "guard" | "children"> {
+  open: boolean;
+  /** The person closed it (pulled it down, pressed beside it, went Back), and it is down. Left open by its owner, it comes up again. */
+  onClose: () => void;
+  /** They want to close it: false keeps it. */
+  mayClose?: () => boolean;
+  /** It is gone from the screen, whoever closed it. */
+  onGone?: () => void;
+  /** Its widest, on a tablet. */
+  widest?: number;
+  handle?: Ref<{ leave: () => void }>;
+  /** What it is, for a screen reader. */
+  label?: string;
+}
+
+/** One window from the bottom of the screen, over everything that is open. What is in it keeps its context. */
+export function Sheet<T = never>(p: SheetProps<T>) {
+  // It is there while it is open, and until it has gone down.
+  const [there, setThere] = useState(p.open);
+  // Each opening is a new one: what was typed in the last is not in it.
+  const [turn, setTurn] = useState(0);
+  const [was, setWas] = useState(p.open);
+  if (was !== p.open) {
+    setWas(p.open);
+    if (p.open) {
+      setThere(true);
+      setTurn(turn + 1);
+    }
+  }
+  if (!there) return null;
+  return (
+    <Up
+      key={turn}
+      {...p}
+      onAway={() => {
+        setThere(false);
+        p.onGone?.();
+      }}
+    />
+  );
+}
+
+function Up<T>({ open, onClose, mayClose, onAway, widest = 560, handle, label, ...p }: SheetProps<T> & { onAway: () => void }) {
+  const layer = useLayer(open);
+  const look = useLook();
+  const { lang, tr } = useFmt();
+  const { width, height } = useWindowDimensions();
+  const edges = useEdges();
+  const keys = useKeyboard(() => topLayer() === layer);
+  const panel = useRef<PanelHandle>(null);
+  const shown = useSharedValue(0);
+  // What is in it knows what its place in the page knew; what it sends to "the page" (a small menu) stands over it.
+  const page = useContext(HereCtx);
+  const veil = useAnimatedStyle(() => ({ opacity: shown.value }));
+  // Down already, by the person's hand: nothing is left to move when its owner closes it.
+  const down = useRef(false);
+  const isOpen = useRef(open);
+  useEffect(() => {
+    isOpen.current = open;
+  });
+
+  const closed = () => {
+    down.current = true;
+    onClose();
+    // Its owner kept it open: up again.
+    setTimeout(() => {
+      if (!isOpen.current) return;
+      down.current = false;
+      panel.current?.rise();
+    }, 140);
+  };
+  const leave = () => {
+    if (down.current) return;
+    if (mayClose && !mayClose()) return;
+    down.current = true;
+    panel.current?.close(closed);
+  };
+  useImperativeHandle(handle, () => ({ leave }));
+
+  const away = useRef(onAway);
+  useEffect(() => {
+    away.current = onAway;
+  });
+  useEffect(() => {
+    if (open) return;
+    if (down.current || !panel.current) return away.current();
+    down.current = true;
+    panel.current.close(() => away.current());
+  }, [open]);
+  // The keyboard of what is under it goes away.
+  useEffect(() => Keyboard.dismiss(), []);
+
+  const wide = Math.min(width, widest);
+  return (
+    <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={still() ? "none" : "fade"} onRequestClose={leave}>
+      <GestureHandlerRootView style={{ flex: 1, direction: lang === "ar" ? "rtl" : "ltr" }}>
+        <Paper on="window">
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: fade(themeOf(look, "page").c.bg, 0.78) }, veil]}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              // With the keyboard up, a press beside the window only puts the keyboard away.
+              onPress={() => (keys > 0 ? Keyboard.dismiss() : leave())}
+              accessibilityRole="button"
+              accessibilityLabel={tr("إغلاق", "Close")}
+            />
+          </Animated.View>
+          <Page here={page}>
+          <View pointerEvents="box-none" style={[styles.column, { width: wide }]} accessibilityViewIsModal accessibilityLabel={label} onAccessibilityEscape={leave}>
+            <Panel<T> {...p} ref={panel} room={height} width={wide} gap={edges.top + 10} inset={edges.bottom} keys={keys} stop="open" onRefuse={leave} onDown={closed} shown={shown}>
+              <Still still={!open}>{p.children}</Still>
+            </Panel>
+          </View>
+          </Page>
+          <LayerHost layer={layer} />
+          <ToastHost layer={layer} keys={keys} foot={p.hasFoot} />
+        </Paper>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, justifyContent: "flex-end" },
-  backdrop: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.45)" },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8 },
-  grip: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginBottom: 8 },
-  head: { paddingHorizontal: 20, paddingBottom: 12, gap: 2 },
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  body: { paddingHorizontal: 16, gap: 8 },
-});
+/** (The app's own windows may be asked for where there is no page: a picker of the root.) */
+function Page({ here, children }: { here: ContextType<typeof HereCtx> | null; children: ReactNode }) {
+  if (!here) return children;
+  return (
+    <HereCtx value={boxHere(here.kind)}>
+      <Over>{children}</Over>
+    </HereCtx>
+  );
+}
 
+const styles = StyleSheet.create({
+  column: { position: "absolute", top: 0, bottom: 0, alignSelf: "center" },
+  panel: { position: "absolute", top: 0, left: 0, right: 0 },
+  grip: { position: "absolute", top: 6.5, alignSelf: "center", width: 42, height: 4, borderRadius: 2 },
+  body: { flex: 1, minHeight: 0 },
+  scroll: { flex: 1 },
+});

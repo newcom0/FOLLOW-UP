@@ -1,92 +1,101 @@
-import { ArrowRight, CircleCheck, Copy, Plus } from "lucide-react";
+import { CircleCheck, Folder, FolderPen, FolderPlus, Plus } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
 import { useFmt } from "@/shared/lib/i18n";
+import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, ButtonLink, Empty, ErrorBox, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, Skeleton, Choices, PageHead, type Choice, usePaged } from "@/shared/ui";
 import { projectsApi } from "../api";
+import { FolderTile } from "../components/folder-tile";
+import { FolderWindow } from "../components/folder-windows";
 import { NewProjectDialog } from "../components/new-project-dialog";
 import { ProjectCard } from "../components/project-card";
+import { foldersOf, useFolders } from "../folders";
 import { canCreateProject } from "../rules";
 import { useQueryParam } from "@/shared/lib/query-param";
-import { cn } from "@/shared/lib/utils";
 import { PROJECT_STATE } from "../project-state";
-import type { ProjectState, ProjectSummary } from "../types";
-
-/**
- * Which projects the list shows (?show=): the ones still running, active or paused ones, the ones with late or blocked
- * tasks, or the completed ones. Planned projects have no button of their own (Yasser, 8 December 2026); they show
- * under "All". Completed projects are never in the main list (the client, 30 November 2026: "any completed project,
- * we don't want it to show anywhere, but make a place for them"): they have their own page, ?show=done.
- */
-type Show = "" | ProjectState | "attention";
-const SHOWS: Show[] = ["", "active", "paused", "done", "attention"];
-const fits = (p: ProjectSummary, show: Show) =>
-  show === "done" ? p.state === "done" : p.state !== "done" && (!show || (show === "attention" ? p.tasks_late + p.tasks_blocked > 0 : p.state === show));
+import { fits, PROJECT_SHOWS, type ProjectShow as Show } from "../shows";
+import type { ProjectSummary } from "../types";
 
 /**
  * The projects this person may see (the server decides which), as cards. Above them, a choice by state and "needs a
  * decision" (late or blocked tasks), kept in the address so the dashboard's numbers open the list already chosen.
+ * Under "All" the person's folders stand first, then the projects that are in none; an open folder (?folder=) is the same
+ * page with only its projects.
  */
 export function ProjectsPage() {
-  const { tr } = useFmt();
-  const [show, setShow] = useQueryParam<Show>("show", "", SHOWS);
+  const { tr, num } = useFmt();
+  const [show, setShow] = useQueryParam<Show>("show", "", PROJECT_SHOWS);
   const completedView = show === "done";
-  usePageTitle(completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects"));
+  const folders = useFolders();
+  const [folderId, setFolderId] = useQueryParam("folder", "", folders.map((f) => String(f.id)));
+  const folder = show ? undefined : folders.find((f) => String(f.id) === folderId);
+  const title = completedView ? tr("المشاريع المكتملة", "Completed projects") : (folder?.name ?? tr("المشاريع", "Projects"));
+  usePageTitle(title);
   const user = useUser();
   // A custom role (advanced settings) may have "create a project" switched off.
   const may = useMay();
   const projects = useLoad(() => Promise.all([projectsApi.projects(), authApi.users()]));
   const [creating, setCreating] = useState(false);
-  const all = projects.data?.[0] ?? [];
-  const completed = all.filter((p) => p.state === "done").length;
-  const shown = all.filter((p) => fits(p, show));
+  const [filing, setFiling] = useState<"new" | "edit" | null>(null);
+  const marks = useMarkedProjects();
+  const all = markedFirst(projects.data?.[0] ?? [], marks);
+  const fitting = all.filter((p) => fits(p, show));
+  const inFolder = (id: number) => fitting.filter((p) => folders.find((f) => f.id === id)?.projects.includes(p.id));
+  // A choice ("paused") looks in every folder; "All" is the folders and what is in none.
+  const shelved = !show && !folder && folders.length > 0;
+  // The priorities stay on top, above the folders, also when they are in one.
+  const above = shelved ? fitting.filter((p) => marks.includes(p.id)) : [];
+  const shown = folder ? inFolder(folder.id) : shelved ? fitting.filter((p) => !marks.includes(p.id) && !foldersOf(folders, p.id).length) : fitting;
+  const { items: shelf, pager: shelfPager, top: shelfTop } = usePaged(shelved ? folders : [], { label: tr("صفحات المجلدات", "Folder pages"), size: 8, param: "folders-page" });
   // Big cards: 12 a page (four rows of three on a wide screen). The counts above stay the whole list's.
-  const { items, pager, top } = usePaged(shown, { label: tr("صفحات المشاريع", "Project pages"), size: 12, resetOn: show });
-  const CHOICES: { key: Show; label: string }[] = [
-    { key: "", label: tr("الكل", "All") },
+  const { items, pager, top } = usePaged(shown, { label: tr("صفحات المشاريع", "Project pages"), size: 12, resetOn: show || folderId });
+  const card = (p: ProjectSummary) => (
+    <li key={p.id} className="flex">
+      <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} drag={shelved} />
+    </li>
+  );
+  const choices: Choice<Show>[] = [
+    { key: "" as Show, label: tr("الكل", "All") },
     ...(["active", "paused"] as const).map((k) => ({ key: k as Show, label: tr(PROJECT_STATE[k].ar, PROJECT_STATE[k].en) })),
-    { key: "attention", label: tr("تحتاج إلى قرار", "Need a decision") },
-  ];
+    { key: "attention" as Show, label: tr("تحتاج إلى قرار", "Need a decision"), alert: true },
+    // The completed projects' own place, apart from the running ones.
+    { key: "done" as Show, label: tr("المشاريع المكتملة", "Completed projects"), icon: <CircleCheck size={14} aria-hidden="true" /> },
+  ]
+    .map((c) => ({ ...c, n: all.filter((p) => fits(p, c.key)).length }))
+    .filter((c) => !c.key || c.n > 0 || show === c.key)
+    .map(({ n, ...c }) => ({ ...c, count: num(n) }));
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          {completedView && (
-            <button type="button" onClick={() => setShow("")} className="inline-flex items-center gap-1 self-start text-[13px] text-muted hover:text-text hover:underline">
-              <ArrowRight size={14} aria-hidden="true" className="ltr:rotate-180" />
-              {tr("المشاريع", "Projects")}
-            </button>
-          )}
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            {completedView && <CircleCheck size={24} aria-hidden="true" className="text-(--st-done-ink)" />}
-            {completedView ? tr("المشاريع المكتملة", "Completed projects") : tr("المشاريع", "Projects")}
-          </h1>
-          {projects.data && (
-            <p className="text-sm text-muted">
-              {completedView
-                ? tr(`عددها: ${completed}. لا تظهر في القوائم الأخرى، وتبقى هنا بملفاتها وملاحظاتها.`, `${completed} in all. They don't show in the other lists; they stay here with their files and notes.`)
-                : tr(`عدد المشاريع: ${all.length - completed}`, `Projects: ${all.length - completed}`)}
-            </p>
-          )}
-        </div>
-        {!completedView && canCreateProject(user) && may(user, "create_project") && projects.data && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ButtonLink href="/templates" variant="secondary" pill>
-              <Copy size={15} aria-hidden="true" />
-              {tr("القوالب", "Templates")}
-            </ButtonLink>
-            <Button pill onClick={() => setCreating(true)}>
-              <Plus size={16} aria-hidden="true" />
-              {tr("مشروع جديد", "New project")}
-            </Button>
-          </div>
+    <div className="page-col flex flex-col gap-5">
+      <PageHead
+        title={title}
+        icon={completedView ? <CircleCheck size={24} aria-hidden="true" className="text-(--st-done-ink)" /> : folder && <Folder size={24} aria-hidden="true" />}
+        back={completedView ? { label: tr("المشاريع", "Projects"), onClick: () => setShow("") } : folder ? { label: tr("المشاريع", "Projects"), onClick: () => setFolderId("") } : undefined}
+        note={
+          completedView
+            ? tr("لا تظهر في القوائم الأخرى، وتبقى هنا بملفاتها وملاحظاتها.", "They don't show in the other lists; they stay here with their files and notes.")
+            : folder
+              ? tr("المشاريع التي وضعتها في هذا المجلد.", "The projects you put in this folder.")
+              : tr("اضغط على أي مشروع لترى مهامه وتقدّمه.", "Press a project to see its tasks and its progress.")
+        }
+      >
+        {!completedView && projects.data && (
+          <Button pill variant="secondary" onClick={() => setFiling(folder ? "edit" : "new")}>
+            {folder ? <FolderPen size={16} aria-hidden="true" /> : <FolderPlus size={16} aria-hidden="true" />}
+            {folder ? tr("عدّل المجلد", "Edit the folder") : tr("مجلد جديد", "New folder")}
+          </Button>
         )}
-      </div>
+        {!completedView && canCreateProject(user) && may(user, "create_project") && projects.data && (
+          <Button pill onClick={() => setCreating(true)}>
+            <Plus size={16} aria-hidden="true" />
+            {tr("مشروع جديد", "New project")}
+          </Button>
+        )}
+      </PageHead>
 
       {projects.state.status === "loading" && (
         <LoadingBlock className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -106,59 +115,34 @@ export function ProjectsPage() {
           />
         ) : (
           <>
-          {!completedView && (
-          <div role="group" aria-label={tr("عرض المشاريع", "Show projects")} className="flex flex-wrap gap-2">
-            {CHOICES.map((c) => {
-              const n = all.filter((p) => fits(p, c.key)).length;
-              if (c.key && !n && show !== c.key) return null;
-              return (
-                <button
-                  key={c.key || "all"}
-                  type="button"
-                  aria-pressed={show === c.key}
-                  onClick={() => setShow(c.key)}
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors",
-                    show === c.key ? "border-accent bg-accent-soft font-semibold text-accent-ink" : "border-line text-muted hover:border-accent hover:text-text",
-                    c.key === "attention" && show !== c.key && "text-danger",
-                  )}
-                >
-                  {c.label}
-                  <span className="num text-xs opacity-80">{n}</span>
-                </button>
-              );
-            })}
-            {/* The completed projects' own place, apart from the running ones. */}
-            {completed > 0 && (
-              <button
-                type="button"
-                onClick={() => setShow("done")}
-                className="ms-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-(--st-done-ink)/40 bg-(--st-done) px-3 text-[13px] font-medium text-(--st-done-ink) transition-colors hover:border-(--st-done-ink)"
-              >
-                <CircleCheck size={14} aria-hidden="true" />
-                {tr("المشاريع المكتملة", "Completed projects")}
-                <span className="num text-xs">{completed}</span>
-              </button>
-            )}
-          </div>
+          {!folder && <Choices label={tr("عرض المشاريع", "Show projects")} items={choices} value={show} onChange={setShow} />}
+          {above.length > 0 && <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{above.map(card)}</ul>}
+          {shelf.length > 0 && (
+            <ul ref={shelfTop as React.Ref<HTMLUListElement>} aria-label={tr("المجلدات", "Folders")} className="fd-list scroll-mt-24">
+              {shelf.map((f, i) => (
+                <li key={f.id} data-tone={i % 6} className="flex flex-col">
+                  <FolderTile folder={f} projects={inFolder(f.id)} />
+                </li>
+              ))}
+            </ul>
           )}
+          {shelfPager}
           {shown.length === 0 &&
-            (completedView ? (
+            (folder ? (
+              <Empty title={tr("المجلد فارغ", "The folder is empty")} body={tr("اضغط «عدّل المجلد» واختر المشاريع التي فيه.", "Press “Edit the folder” and choose the projects in it.")} />
+            ) : !show && folders.length ? null : completedView ? (
               <Empty title={tr("لا مشاريع مكتملة بعد", "No completed projects yet")} body={tr("حين يُنهى مشروع ينتقل إلى هنا.", "When a project is ended, it moves here.")} />
             ) : (
               <Empty title={tr("لا مشاريع هنا", "No projects here")} body={tr("اختر «الكل» لترى كل المشاريع.", "Choose \"All\" to see every project.")} />
             ))}
           <ul ref={top} className="grid scroll-mt-24 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {items.map((p) => (
-              <li key={p.id} className="flex">
-                <ProjectCard project={p} pm={projects.data?.[1].find((u) => u.id === p.pm_id)} />
-              </li>
-            ))}
+            {items.map(card)}
           </ul>
           {pager}
           </>
         ))}
-      {projects.data && <NewProjectDialog open={creating} onClose={() => setCreating(false)} user={user} people={projects.data[1]} />}
+      {projects.data && <NewProjectDialog open={creating} onClose={() => setCreating(false)} user={user} people={projects.data[1]} folder={folder?.id} />}
+      {filing && <FolderWindow folder={filing === "edit" ? folder : undefined} onClose={() => setFiling(null)} onRemoved={() => setFolderId("")} />}
     </div>
   );
 }

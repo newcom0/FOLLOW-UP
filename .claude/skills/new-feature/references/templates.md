@@ -138,7 +138,7 @@ counted from today), then add them and the counter to the object `seed()` return
   const announcement_reads: MockDb["announcement_reads"] = [{ announcement_id: 2, user_id: 5, at: at(3, 10) }];
 
   return {
-    users, projects, sprints, tasks, comments, events, announcements, announcement_reads,
+    users, projects, tasks, comments, events, announcements, announcement_reads,
     seq: { task: id, comment: commentId, event: eventId, announcement: announcements.length },
   };
 ```

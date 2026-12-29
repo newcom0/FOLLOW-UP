@@ -2,68 +2,49 @@
 // on the side with a quick find (it finds a part by the names of the settings inside it too), the chosen part on the
 // other side (?s=work in the address), and ONE draft for all parts with a bar at the bottom to save or undo it.
 // On a phone the tree is a short list to choose from, so the part itself is on the first screen.
-import { AlertTriangle, BellRing, CalendarDays, ChevronDown, FileClock, Hash, Home, KeyRound, ListChecks, Megaphone, Save, Search, ScrollText, ToggleRight, UserCheck, UserCog, Users } from "lucide-react";
+import { AlertTriangle, ChevronDown, Save, Search, ScrollText, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { createPortal } from "react-dom";
-import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
-import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, errorText, LoadingBlock, Select, Skeleton, useToast } from "@/shared/ui";
-import { advancedApi } from "../api";
-import type { Ctx } from "../components/controls";
-import { AnnouncePart } from "../components/part-announce";
-import { HistoryPart } from "../components/part-history";
+import { Button, Empty, ErrorBox, LoadingBlock, Select, Skeleton } from "@/shared/ui";
 import { HomePart } from "../components/part-home";
-import { PART_KEYS, partHref, partOf, type PartKey } from "../components/part-links";
-import { RolesPart } from "../components/part-roles";
-import { NotifyPart, PermissionsPart } from "../components/parts-tables";
-import { FeaturesPart, NamesPart, SecurityPart, TasksPart, WorkPart } from "../components/parts-rules";
-import { canUseAdvancedSettings, changedRules, checkRules, diffRules, PART_WORDS } from "../rules";
-import type { AdvancedData, AdvancedRules } from "../types";
+import { PART_KEYS, partHref, type PartKey } from "../components/part-links";
+import { PART_NAMES } from "../components/part-names";
+import { SettingsPanel, useSettingsDraft } from "../components/settings-draft";
+import { canUseAdvancedSettings, PART_WORDS } from "../rules";
 
 interface Leaf {
   key: PartKey | "admin" | "audit";
   ar: string;
   en: string;
-  icon: typeof Home;
+  icon: LucideIcon;
   /** Another page of the platform, instead of a part of this one. */
   href?: string;
 }
 
+const leaf = (key: PartKey): Leaf => ({ key, ...PART_NAMES[key] });
+
 const TREE: { ar: string; en: string; leaves: Leaf[] }[] = [
-  { ar: "", en: "", leaves: [{ key: "home", ar: "الرئيسية", en: "Home", icon: Home }] },
+  { ar: "", en: "", leaves: [leaf("home")] },
   {
     ar: "قواعد العمل",
     en: "Business rules",
-    leaves: [
-      { key: "work", ar: "الدوام والعطل والمواعيد", en: "Working time and due dates", icon: CalendarDays },
-      { key: "tasks", ar: "المهام والاعتماد", en: "Tasks and approvals", icon: ListChecks },
-    ],
+    leaves: [leaf("work"), leaf("tasks")],
   },
   {
     ar: "الصلاحيات والإشعارات",
     en: "Rights and notifications",
-    leaves: [
-      { key: "permissions", ar: "من يحق له ماذا", en: "Who may do what", icon: UserCheck },
-      { key: "roles", ar: "الوظائف والأدوار", en: "Jobs and roles", icon: UserCog },
-      { key: "notify", ar: "من يصله كل إشعار", en: "Who gets which notification", icon: BellRing },
-    ],
+    leaves: [leaf("permissions"), leaf("roles"), leaf("notify")],
   },
   {
     ar: "أدوات المدير التنفيذي",
     en: "The CEO's tools",
-    leaves: [
-      { key: "features", ar: "تشغيل الميزات وإيقافها", en: "Feature switches", icon: ToggleRight },
-      { key: "security", ar: "الدخول والأمان", en: "Sign-in and security", icon: KeyRound },
-      { key: "names", ar: "الرموز والأرقام", en: "Codes and numbers", icon: Hash },
-      { key: "announce", ar: "الإعلان ووضع القراءة", en: "Banner and read-only", icon: Megaphone },
-      { key: "history", ar: "السجل والملف والافتراضي", en: "History, file, defaults", icon: FileClock },
-    ],
+    leaves: [leaf("features"), leaf("security"), leaf("names"), leaf("announce"), leaf("history")],
   },
   {
     ar: "المنصة",
@@ -74,8 +55,6 @@ const TREE: { ar: string; en: string; leaves: Leaf[] }[] = [
     ],
   },
 ];
-
-const PART_NAME = Object.fromEntries(TREE.flatMap((g) => g.leaves).map((l) => [l.key, l])) as Record<PartKey, Leaf>;
 
 export function AdvancedPage() {
   const { tr } = useFmt();
@@ -92,7 +71,7 @@ export function AdvancedPage() {
 
 function PageSkeleton() {
   return (
-    <LoadingBlock className="mx-auto grid w-full max-w-7xl gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <LoadingBlock className="page-col grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
       <Skeleton className="h-12 lg:h-[34rem]" />
       <Skeleton className="h-[34rem]" />
     </LoadingBlock>
@@ -101,77 +80,31 @@ function PageSkeleton() {
 
 function Setup() {
   const { tr } = useFmt();
-  const toast = useToast();
   const router = useRouter();
   const asked = useSearchParams().get("s") ?? "home";
   const part: PartKey = (PART_KEYS as string[]).includes(asked) ? (asked as PartKey) : "home";
-  const load = useLoad(() => advancedApi.get());
-  // The answer of the last save, shown until the page has loaded it again (no flash of the old values).
-  const [fresh, setFresh] = useState<AdvancedData | null>(null);
-  const [draft, setDraft] = useState<AdvancedRules | null>(null);
-  const [serverErr, setServerErr] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
+  const draft = useSettingsDraft();
   const [q, setQ] = useState("");
 
-  const data = fresh && (!load.data || (fresh.updated_at ?? "") > (load.data.updated_at ?? "")) ? fresh : load.data;
-
-  if (!data) {
+  if (!draft.ready) {
+    const { load } = draft;
     return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+      <div className="page-col flex flex-col gap-5">
         <Title />
         {load.state.status === "error" ? <ErrorBox error={load.state.error} onRetry={load.reload} /> : <PageSkeleton />}
       </div>
     );
   }
 
-  const saved = data.rules;
-  const r = draft ?? saved;
-  const problems = checkRules(r);
-  const errors: Record<string, string> = { ...Object.fromEntries(Object.entries(problems).map(([k, v]) => [k, tr(v.ar, v.en)])), ...serverErr };
-  const pending = draft ? diffRules(saved, draft) : [];
-  const dirty = pending.length > 0;
-  const pendingParts = new Set(pending.map((p) => partOf(p.key)));
-  const errorParts = [...new Set(Object.keys(errors).map(partOf))];
-
-  const set = (patch: Partial<AdvancedRules>) => {
-    setDraft({ ...r, ...patch });
-    setServerErr({});
-  };
-
-  async function save() {
-    setBusy(true);
-    try {
-      const answer = await advancedApi.save(changedRules(r));
-      setFresh(answer);
-      setDraft(null);
-      toast(tr("حُفظت الإعدادات، وتسري على الجميع الآن.", "Saved. It applies to everyone now."));
-    } catch (e) {
-      if (e instanceof ApiError && e.errors) setServerErr(e.errors);
-      toast(errorText(e, tr), "danger");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const c: Ctx = { r, set, errors, tr };
-  const body =
-    part === "work" ? <WorkPart {...c} /> :
-    part === "tasks" ? <TasksPart {...c} /> :
-    part === "permissions" ? <PermissionsPart {...c} /> :
-    part === "roles" ? <RolesPart {...c} /> :
-    part === "notify" ? <NotifyPart {...c} /> :
-    part === "features" ? <FeaturesPart {...c} /> :
-    part === "security" ? <SecurityPart {...c} /> :
-    part === "names" ? <NamesPart {...c} /> :
-    part === "announce" ? <AnnouncePart {...c} /> :
-    part === "history" ? <HistoryPart saved={saved} dirty={dirty} /> :
-    <HomePart saved={saved} />;
+  const { saved, pending, pendingParts, errorParts, busy, save } = draft;
+  const dirty = pending > 0;
+  const body = part === "home" ? <HomePart saved={saved} /> : <SettingsPanel part={part} draft={draft} />;
 
   const match = (l: Leaf) => !q.trim() || matches(q, l.ar, l.en, PART_WORDS[l.key]);
   const leafName = (l: Leaf) => tr(l.ar, l.en);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-28">
+    <div className="page-col flex flex-col gap-5 pb-28">
       <Title />
       <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* Phone and tablet: a short list to choose the part from, so the part is on the first screen. */}
@@ -265,7 +198,7 @@ function Setup() {
 
       {/* The bar goes straight into <body>: the frame's settle-in effect would otherwise hold it inside the page. */}
       {dirty && typeof document !== "undefined" && createPortal(
-        <div role="region" aria-label={tr("حفظ التغييرات", "Save the changes")} className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 border-t md:bottom-0 md:left-[5.25rem] border-line bg-card/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgb(0_0_0/0.08)] backdrop-blur">
+        <div role="region" aria-label={tr("حفظ التغييرات", "Save the changes")} className="save-bar">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2">
             <div className="me-auto flex min-w-0 items-center gap-2 text-sm font-semibold">
               {errorParts.length ? <AlertTriangle size={17} aria-hidden="true" className="shrink-0 text-danger" /> : <Save size={17} aria-hidden="true" className="shrink-0 text-accent" />}
@@ -279,7 +212,7 @@ function Setup() {
                       <span key={p}>
                         {i > 0 && tr("، ", ", ")}
                         <Link href={partHref(p)} className="text-danger underline underline-offset-2">
-                          {leafName(PART_NAME[p])}
+                          {tr(PART_NAMES[p].ar, PART_NAMES[p].en)}
                         </Link>
                       </span>
                     ))}
@@ -287,16 +220,13 @@ function Setup() {
                 </span>
               ) : (
                 <span>
-                  {tr("لديك تغييرات غير محفوظة", "You have unsaved changes")} <span className="num font-normal text-muted">({pending.length})</span>
+                  {tr("لديك تغييرات غير محفوظة", "You have unsaved changes")} <span className="num font-normal text-muted">({pending})</span>
                 </span>
               )}
             </div>
             <Button
               variant="secondary"
-              onClick={() => {
-                setDraft(null);
-                setServerErr({});
-              }}
+              onClick={draft.undo}
             >
               {tr("تراجع", "Undo")}
             </Button>

@@ -51,6 +51,22 @@ export function canEditTask(user: User, project: P, task: Pick<Task, "created_by
   return canManageTasks(user, project) || madeTask(user, project, task);
 }
 
+/**
+ * Add, change or remove a project's tracks (محاور): the people who manage its tasks (its manager, the CEO, the
+ * monitoring officer, a team leader in it). Everyone who sees the project sees its tracks.
+ */
+export function canManageEpics(user: User, project: P) {
+  return canManageTasks(user, project);
+}
+
+/**
+ * Add, tick, change or remove a task's sub-tasks: whoever may edit the task (its managers and the person who made it)
+ * and the people on it (the main person and the participants), who do the steps.
+ */
+export function canEditSubtasks(user: User, project: P, task: Pick<Task, "created_by" | "assignee_id" | "helper_ids">) {
+  return canEditTask(user, project, task) || isOnTask(user.id, task);
+}
+
 /** Cancel a task, or bring a cancelled one back: the people who manage the project's tasks, and the person who made it. */
 export function canCancelTask(user: User, project: P, task?: Pick<Task, "created_by">) {
   return canManageTasks(user, project) || madeTask(user, project, task);
@@ -94,6 +110,16 @@ export function statusOf(project: Pick<Project, "statuses">, key: string): TaskS
 }
 
 /**
+ * A finished or cancelled task's sub-tasks are closed: no ticking, adding or removing until the task is opened again
+ * (Yasser, 19 December 2026: a task showed "complete" with 1 of 4 steps done and its steps could still be unticked).
+ * Finishing a task finishes all its steps (the server does it with the move).
+ */
+export function stepsClosed(project: Pick<Project, "statuses">, task: Pick<Task, "status">) {
+  const tone = statusOf(project, task.status)?.tone;
+  return tone === "done" || tone === "cancelled";
+}
+
+/**
  * What happens when `user` moves `task` to `to`:
  * - "forbidden": they may not move this task;
  * - "same": it is already there;
@@ -122,6 +148,65 @@ export function planMove(user: User, project: P, task: Pick<Task, "status" | "as
     return task.approval?.state === "pending" && task.approval.to === to ? "same" : "request_approval";
   }
   return "move";
+}
+
+/**
+ * What a row of the task list may change in place (Yasser, 19 December 2026: "Yes, add them"): exactly what the task's
+ * own edit card allows (canEditTask: the managers and the person who made it) for its priority, due day and person,
+ * and its status as a move (canMoveTask, with planMove deciding each move). Everyone else sees them read-only.
+ */
+export function listTools(user: User, project: P, task: Pick<Task, "created_by" | "assignee_id" | "helper_ids">) {
+  const edit = canEditTask(user, project, task);
+  return { priority: edit, due: edit, assignee: edit, phase: edit, status: canMoveTask(user, project, task) };
+}
+
+/** Why a ticked task was left out of a change made to many at once. */
+export type BulkSkip = "not_allowed" | "no_change" | "managers_only" | "needs_reason" | "unknown";
+export type BulkSkips = Partial<Record<BulkSkip, number>>;
+
+const SKIP_OF: Partial<Record<MovePlan, BulkSkip>> = {
+  forbidden: "not_allowed",
+  same: "no_change",
+  managers_only: "managers_only",
+  needs_reason: "needs_reason",
+  unknown: "unknown",
+};
+
+/**
+ * Moving many ticked tasks to one status: each follows planMove as if moved alone. `move` change now, `approval` send
+ * a request (done by someone who may not approve it), the rest are counted by why they were left out. Blocked and
+ * cancelled need a reason per task, so they are always left out here ("needs_reason").
+ */
+export function planBulkMove<T extends Pick<Task, "status" | "assignee_id" | "helper_ids" | "approval" | "created_by">>(user: User, project: P, tasks: T[], to: string) {
+  const move: T[] = [];
+  const approval: T[] = [];
+  const skipped: BulkSkips = {};
+  for (const t of tasks) {
+    const plan = planMove(user, project, t, to);
+    if (plan === "move") move.push(t);
+    else if (plan === "request_approval") approval.push(t);
+    else {
+      const why = SKIP_OF[plan] ?? "not_allowed";
+      skipped[why] = (skipped[why] ?? 0) + 1;
+    }
+  }
+  return { move, approval, skipped };
+}
+
+/**
+ * Changing a field of many ticked tasks at once (priority, person): only the tasks this person may edit (canEditTask),
+ * and only those the change would really change. `change` gives the patch for a task, or null when it is already so.
+ */
+export function planBulkEdit<T extends Pick<Task, "created_by">, C>(user: User, project: P, tasks: T[], change: (t: T) => C | null) {
+  const edit: { task: T; patch: C }[] = [];
+  const skipped: BulkSkips = {};
+  for (const t of tasks) {
+    const patch = canEditTask(user, project, t) ? change(t) : undefined;
+    if (patch === undefined) skipped.not_allowed = (skipped.not_allowed ?? 0) + 1;
+    else if (patch === null) skipped.no_change = (skipped.no_change ?? 0) + 1;
+    else edit.push({ task: t, patch });
+  }
+  return { edit, skipped };
 }
 
 /**
@@ -182,6 +267,12 @@ export const LIMITS = {
   dependencies: 10,
   /** Participants on one task, besides the main person. */
   helpers: 8,
+  /** A track's title, and how many tracks one project may have. */
+  epicTitle: 80,
+  epics: 30,
+  /** A sub-task's title, and how many sub-tasks one task may have. */
+  subtaskTitle: 160,
+  subtasks: 30,
 };
 
 type Dep = Pick<Task, "id" | "status" | "depends_on">;
@@ -211,4 +302,26 @@ export function makesLoop(taskId: number, dependsOn: number[], all: Pick<Task, "
     stack.push(...(byId.get(id)?.depends_on ?? []));
   }
   return false;
+}
+
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
+
+/**
+ * The order of the tasks on the project's orbit (Yasser, 19 December 2026: "make them better sorted"): open work before
+ * finished work (when a group mixes them, by person or phase); then the late ones
+ * first (the longest late at the top), then by priority, high first, then the nearest due day (none last), then by
+ * code, so the same tasks always sit in the same places.
+ */
+export function urgentFirst<T extends Pick<Task, "priority" | "due" | "code">>(list: T[], day: string, done: (t: T) => boolean = () => false): T[] {
+  // Dates as plain text (YYYY-MM-DD) compare in time order; "~" sorts after every digit, so "none" goes last.
+  const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+  const lateKey = (t: T) => (t.due && t.due < day && !done(t) ? t.due : "~");
+  return list.slice().sort(
+    (a, b) =>
+      Number(done(a)) - Number(done(b)) ||
+      cmp(lateKey(a), lateKey(b)) ||
+      PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+      cmp(a.due ?? "~", b.due ?? "~") ||
+      a.code.localeCompare(b.code, "en", { numeric: true }),
+  );
 }

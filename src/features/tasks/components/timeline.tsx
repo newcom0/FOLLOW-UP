@@ -3,7 +3,7 @@ import { takesWork } from "@/shared/lib/access";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Project, Sprint } from "@/features/projects";
+import type { Project } from "@/features/projects";
 import type { StatusTone, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useMay } from "@/shared/lib/site";
@@ -49,6 +49,7 @@ import { TimelinePeek } from "./timeline-peek";
 const ROW = 54;
 const GROUP_ROW = 58;
 const CREATE_ROW = 46;
+const HEADER = 68;
 const ZOOM_KEY = "p3.timeline.zoom";
 const LIST_KEY = "p3.timeline.list";
 const SETTINGS_KEY = "p3.timeline.settings";
@@ -85,7 +86,6 @@ interface Props {
   /** Every task of the project, for the links and the side panel (`tasks` may be narrowed by the board's filter). */
   allTasks?: Task[];
   users: User[];
-  sprints: Sprint[];
   user: User;
   today: string;
   reload: () => void;
@@ -93,13 +93,15 @@ interface Props {
   onMove: (task: Task, to: string) => void;
   /** The board's filter (a person, late…) narrowed `tasks`: an empty timeline says so instead of "no tasks yet". */
   narrowed?: boolean;
+  /** It fills the window it is in (a column with a height of its own), and only the calendar scrolls. */
+  fill?: boolean;
 }
 
 /**
  * The project's timeline, like Jira's (the client, 29–30 November 2026: "a timeline to see what, when and who … make it
  * just like Jira's"). Each task is a bar from its start to its due day, in rows by phase (with the phase's progress),
- * person or sprint, under a calendar of months and days with today, the sprints and the weekends. Above it: a search, a
- * filter by kind of status and the view settings; in its corner: Today and the time scale.
+ * or person, under a calendar of months and days with today and the weekends. Above it: a search, a filter by kind of
+ * status and the view settings; in its corner: Today and the time scale.
  *
  * - Pressing a task (its bar or its row) opens it in a side panel, where its status, person and days change; Ctrl or ⌘
  *   with the press opens its full page.
@@ -111,7 +113,7 @@ interface Props {
  *
  * In Arabic the time runs from right to left, like the text.
  */
-export function Timeline({ project, tasks, allTasks, users, sprints, user, today, reload, onMove, narrowed }: Props) {
+export function Timeline({ project, tasks, allTasks, users, user, today, reload, onMove, narrowed, fill }: Props) {
   const { tr, lang, day } = useFmt();
   const rtl = lang === "ar";
   const toast = useToast();
@@ -138,7 +140,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   const [listW, setListW] = useState(() => readLocal(LIST_KEY, 340));
 
   const bars = useMemo(() => new Map(shown.map((t) => [t.id, barOf(project, t, today)])), [shown, project, today]);
-  const range = useMemo(() => timelineRange(project, [...bars.values()].filter((b): b is Bar => !!b), sprints, today), [project, bars, sprints, today]);
+  const range = useMemo(() => timelineRange(project, [...bars.values()].filter((b): b is Bar => !!b), today), [project, bars, today]);
   const [zoom, setZoomState] = useState<Zoom>(() => {
     const saved = readLocal<Zoom | null>(ZOOM_KEY, null);
     return saved && ZOOMS.includes(saved) ? saved : zoomFor(range.days);
@@ -168,7 +170,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   // A deleted account keeps its row only while a task here is still theirs (TSK-1240), so no task disappears.
   const members = users.filter((u) => (!u.deleted_at && project.member_ids.includes(u.id)) || tasks.some((t) => isOnTask(u.id, t)));
   const filtered = timelineFilter(project, shown, q, cats);
-  const groups = groupTasks(filtered, groupBy, project, sprints, members);
+  const groups = groupTasks(filtered, groupBy, project, members);
   const undated = filtered.filter((t) => !bars.get(t.id)).length;
   const links = dependencyLinks(project, shown, today);
 
@@ -182,12 +184,6 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   // Who a task can be given to: anyone active but the system admin; the project's people first.
   const assignable = users.filter((u) => u.active && takesWork(u));
   const inProject = (u: User) => u.id === project.pm_id || project.member_ids.includes(u.id);
-  /** "+ Task" at the end of a group: for the managers; not in an ended sprint (it takes no new tasks). */
-  const createIn = (g: TimelineGroup) => {
-    if (!manage) return false;
-    if (groupBy === "sprint") return g.key === "none" || !sprints.find((sp) => String(sp.id) === g.key)?.closed_at;
-    return true;
-  };
   const create = async () => {
     if (!adding?.title.trim()) return;
     const k = adding.key;
@@ -195,7 +191,6 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     if (k !== "none" && k !== "all") {
       if (groupBy === "phase") input.phase_id = Number(k);
       if (groupBy === "person" && !adding.assignee) input.assignee_id = Number(k);
-      if (groupBy === "sprint") input.sprint_id = Number(k);
     }
     setAdding({ ...adding, busy: true });
     try {
@@ -225,7 +220,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
       rows.push({ kind: "task", task: t, bar: bars.get(t.id), y, index: index++ });
       y += ROW;
     }
-    if (createIn(g)) {
+    if (manage) {
       rows.push({ kind: "create", group: g, y });
       y += CREATE_ROW;
     }
@@ -360,6 +355,8 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key !== "Escape") return;
       if (e instanceof PointerEvent && (e.target as HTMLElement).closest("[data-arrow-menu]")) return;
+      // This Escape is for the menu, not for the window the timeline is in.
+      if (e instanceof KeyboardEvent) e.preventDefault();
       setArrow(undefined);
     };
     document.addEventListener("pointerdown", close);
@@ -376,7 +373,9 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   useEffect(() => {
     if (!menu) return;
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menuBox.current?.contains(e.target as Node)) setMenu(false);
+      if (e instanceof KeyboardEvent ? e.key !== "Escape" : menuBox.current?.contains(e.target as Node)) return;
+      if (e instanceof KeyboardEvent) e.preventDefault();
+      setMenu(false);
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
@@ -411,15 +410,10 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
   const groupText = (g: TimelineGroup): string => {
     if (g.key === "all") return tr("كل المهام", "All tasks");
     if (groupBy === "phase") return g.key === "none" ? tr("بلا مرحلة", "No phase") : project.phases.find((p) => String(p.id) === g.key)?.name ?? "-";
-    if (groupBy === "sprint") return sprints.find((sp) => String(sp.id) === g.key)?.name ?? tr("قائمة الانتظار", "Backlog");
     return nameOf(users.find((u) => String(u.id) === g.key));
   };
   const groupLabel = (g: TimelineGroup): React.ReactNode => {
     if (groupBy === "phase") return g.key === "none" ? tr("بلا مرحلة", "No phase") : project.phases.find((p) => String(p.id) === g.key)?.name;
-    if (groupBy === "sprint") {
-      const s = sprints.find((sp) => String(sp.id) === g.key);
-      return s ? `${s.name}${s.closed_at ? tr(" · منتهية", " · ended") : ""}` : tr("قائمة الانتظار", "Backlog");
-    }
     if (groupBy === "none") return tr("كل المهام", "All tasks");
     const u = users.find((p) => String(p.id) === g.key);
     return (
@@ -442,7 +436,6 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     const qn = Math.floor(asDate(d).getMonth() / 3) + 1;
     return tr(`الربع ${qn} · ${asDate(d).getFullYear()}`, `Q${qn} ${asDate(d).getFullYear()}`);
   };
-  const headerH = sprints.length ? 94 : 68;
   const zoomWords: Record<Zoom, [string, string]> = { weeks: ["أسابيع", "Weeks"], months: ["أشهر", "Months"], quarters: ["أرباع", "Quarters"] };
   // The weekend (Friday and Saturday in Iraq), shaded when the days are wide enough to see.
   const weekend = zoom === "weeks" ? segments(range.from, to, "day").filter((c) => [5, 6].includes(asDate(c.start).getDay())) : [];
@@ -466,8 +459,15 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
     );
   };
 
+  /** Leaves the quick "+ Task" row; the window behind it stays. */
+  const leaveRow = (e: React.KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    setAdding(null);
+  };
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn("flex flex-col gap-3", fill && "min-h-0 flex-1")}>
       {/* ---- the toolbar: search, status, grouping, view settings ---- */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex items-center">
@@ -499,7 +499,6 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
           <Select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)} className="h-9 w-auto text-text">
             {project.phases.length > 0 && <option value="phase">{tr("المرحلة", "Phase")}</option>}
             <option value="person">{tr("الشخص", "Person")}</option>
-            {project.uses_sprints && <option value="sprint">{tr("الدورة", "Sprint")}</option>}
             <option value="none">{tr("بلا تجميع", "Nothing")}</option>
           </Select>
         </label>
@@ -554,20 +553,19 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
         </div>
       </div>
 
-      <div className="relative">
+      <div className={cn("relative", fill && "flex min-h-0 flex-1 flex-col")}>
         <div
           ref={scroller}
           role="region"
           aria-label={tr("الجدول الزمني للمهام", "Task timeline")}
-          className={cn("relative min-h-[68vh] max-h-[82vh] overflow-auto overscroll-x-contain rounded-xl border border-line bg-card [--tl-list:11rem] sm:[--tl-list:var(--tl-list-w)]", linking && "cursor-crosshair select-none")}
+          className={cn("relative overflow-auto overscroll-x-contain rounded-xl border border-line bg-card [--tl-list:11rem] sm:[--tl-list:var(--tl-list-w)]", fill ? "min-h-0 flex-1" : "min-h-[68vh] max-h-[82vh]", linking && "cursor-crosshair select-none")}
           style={{ "--tl-list-w": `${listW}px` } as React.CSSProperties}
         >
-          <div className="relative pb-12" style={{ width: `calc(var(--tl-list) + ${width}px)` }}>
+          <div className={cn("relative pb-12", fill && "min-h-full")} style={{ width: `calc(var(--tl-list) + ${width}px)` }}>
             {/* ---- the calendar ---- */}
-            <div className="sticky top-0 z-30 flex border-b border-line bg-card" style={{ height: headerH }}>
+            <div className="sticky top-0 z-30 flex border-b border-line bg-card" style={{ height: HEADER }}>
               <div ref={list} className="sticky start-0 z-40 w-(--tl-list) shrink-0 border-e border-line bg-card text-xs font-semibold text-muted">
                 <span className="absolute start-4 top-[42px] text-sm">{tr("العمل", "Work")}</span>
-                {sprints.length > 0 && <span className="absolute start-4 top-[71px] text-[11px] font-medium text-faint">{tr("الدورات", "Sprints")}</span>}
                 {/* The line between the list and the calendar: drag it to make the list wider or narrower. */}
                 <button
                   type="button"
@@ -621,17 +619,6 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                     </div>
                   );
                 })}
-                {/* The sprints, under the days. */}
-                {sprints.map((s) => (
-                  <div
-                    key={s.id}
-                    title={`${s.name}: ${day(s.start)} – ${day(s.end)}`}
-                    className={cn("absolute top-[70px] flex h-[20px] items-center overflow-hidden rounded-[5px] px-2 text-[11px] font-semibold whitespace-nowrap", s.closed_at ? "bg-chip text-faint" : "bg-accent-soft text-accent-ink")}
-                    style={{ insetInlineStart: x(s.start) + 1, width: (daysBetween(s.start, s.end) + 1) * dw - 2 }}
-                  >
-                    {s.name}
-                  </div>
-                ))}
                 {project.end && (
                   <span className="absolute bottom-0 z-10 rounded-t-[4px] border border-b-0 border-dashed border-line-strong bg-card px-1.5 text-[11px] leading-5 text-muted" style={{ insetInlineStart: x(project.end) + dw }}>
                     {tr("نهاية المشروع", "Project end")}
@@ -643,19 +630,14 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
               </div>
             </div>
 
-            {/* ---- behind the bars: weekends, week lines, the open sprint, the project's end, today ---- */}
-            <div aria-hidden="true" className="pointer-events-none absolute z-0" style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height: `max(${height}px, calc(68vh - ${headerH}px))` }}>
+            {/* ---- behind the bars: weekends, week lines, the project's end, today ---- */}
+            <div aria-hidden="true" className="pointer-events-none absolute z-0" style={{ top: HEADER, insetInlineStart: "var(--tl-list)", width, height: fill ? `max(${height}px, calc(100% - ${HEADER}px))` : `max(${height}px, calc(68vh - ${HEADER}px))` }}>
               {weekend.map((c) => (
                 <span key={c.start} className="absolute inset-y-0 bg-chip/45" style={{ insetInlineStart: x(c.start), width: dw }} />
               ))}
               {(bottom === "day" ? segments(range.from, to, "week") : bottomCells).map((c) => (
                 <span key={c.start} className="absolute inset-y-0 border-s border-line/60" style={{ insetInlineStart: x(c.start) }} />
               ))}
-              {sprints
-                .filter((s) => !s.closed_at && s.start <= today && today <= s.end)
-                .map((s) => (
-                  <span key={s.id} className="absolute inset-y-0 bg-accent-soft/30" style={{ insetInlineStart: x(s.start), width: (daysBetween(s.start, s.end) + 1) * dw }} />
-                ))}
               {project.end && <span className="absolute inset-y-0 border-s-2 border-dashed border-line-strong" style={{ insetInlineStart: x(project.end) + dw }} />}
               <span className="absolute inset-y-0 w-0.5 bg-accent" style={{ insetInlineStart: x(today) + dw / 2 - 1 }} />
             </div>
@@ -720,7 +702,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                             value={adding.title}
                             disabled={adding.busy}
                             onChange={(e) => setAdding({ ...adding, title: e.target.value })}
-                            onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
+                            onKeyDown={leaveRow}
                             // Leaving the row empty closes it; going to the person's list doesn't.
                             onBlur={(e) => !adding.title.trim() && !e.currentTarget.form?.contains(e.relatedTarget as Node) && setAdding(null)}
                             maxLength={LIMITS.title}
@@ -732,7 +714,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                             value={adding.assignee}
                             disabled={adding.busy}
                             onChange={(e) => setAdding({ ...adding, assignee: e.target.value })}
-                            onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
+                            onKeyDown={leaveRow}
                             aria-label={tr("المسؤول عن المهمة الجديدة", "Who the new task is for")}
                             className="h-9 w-32 shrink-0 px-2 text-[13px]"
                           >
@@ -806,8 +788,9 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                     <span className="hidden shrink-0 text-[11px] text-muted sm:inline" dir="ltr">
                       {t.code}
                     </span>
+                    {/* Outside the name: the name's own first letter says which way it is written, so its end is what is cut. */}
+                    <span className="sr-only sm:hidden">{t.code} </span>
                     <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", categoryOf(tone) === "done" && "text-muted line-through decoration-muted/50")} dir="auto">
-                      <span className="sr-only sm:hidden">{t.code} </span>
                       {t.title}
                     </span>
                     {warn && <AlertTriangle size={13} aria-label={warn === "late" ? tr("متأخرة", "Late") : tr("تبدأ قبل أن تنتهي التي تنتظرها", "Starts before what it waits for ends")} className="shrink-0 text-danger" />}
@@ -994,7 +977,7 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
               <svg
                 aria-hidden="true"
                 className="pointer-events-none absolute z-[3] overflow-visible"
-                style={{ top: headerH, insetInlineStart: "var(--tl-list)", width, height, transform: rtl ? "scaleX(-1)" : undefined }}
+                style={{ top: HEADER, insetInlineStart: "var(--tl-list)", width, height, transform: rtl ? "scaleX(-1)" : undefined }}
               >
                 <defs>
                   <marker id="tl-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
@@ -1063,8 +1046,8 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
         </div>
       </div>
 
-      {/* ---- what the colours and lines mean ---- */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
+      {/* ---- what the colours and lines mean (in a narrow window the room is for the calendar) ---- */}
+      <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted", fill && "max-lg:hidden")}>
         {STATUS_CATEGORIES.map((c) => (
           <span key={c} className="flex items-center gap-1.5">
             <span aria-hidden="true" className={cn("h-2.5 w-5 rounded-[3px] border border-current/20", TONE_CLASS[CATEGORY[c].tone].pill)} />
@@ -1106,7 +1089,6 @@ export function Timeline({ project, tasks, allTasks, users, sprints, user, today
                 project={project}
                 tasks={everyTask}
                 users={users}
-                sprints={sprints}
                 user={user}
                 today={today}
                 onMove={onMove}

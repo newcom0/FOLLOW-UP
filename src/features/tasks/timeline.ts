@@ -1,9 +1,9 @@
 // The project timeline (the client, 29 November 2026: "make our tasks just like Jira, a timeline to see what, when and
-// who"): each task is a bar from its start day to its due day, in rows grouped by phase, person or sprint, with today,
-// the sprints, lateness and the tasks each one waits for. Pure functions (no React), tested in
+// who"): each task is a bar from its start day to its due day, in rows grouped by phase or person, with today,
+// lateness and the tasks each one waits for. Pure functions (no React), tested in
 // tests/unit/timeline.test.ts. The timeline reads the task fields the server already sends and saves a dragged bar with
 // the ordinary task edit (PATCH /tasks/:id {start, due}), so it needs nothing new from the backend.
-import { isDone, lateDays, type Project, type Sprint } from "@/features/projects";
+import { isDone, lateDays, type Project } from "@/features/projects";
 import type { StatusTone } from "@/shared/api/types";
 import { daysBetween, matches, today as dayOf } from "@/shared/lib/utils";
 import { makesLoop } from "./rules";
@@ -15,7 +15,7 @@ export const ZOOMS: Zoom[] = ["weeks", "months", "quarters"];
 /** How wide one day is at each zoom, in px. */
 export const DAY_WIDTH: Record<Zoom, number> = { weeks: 46, months: 18, quarters: 6 };
 
-export type GroupBy = "phase" | "person" | "sprint" | "none";
+export type GroupBy = "phase" | "person" | "none";
 
 /** A day `n` days after `iso` (before it when negative). */
 export const addDays = (iso: string, n: number) => dayOf(n, new Date(iso + "T00:00:00"));
@@ -50,9 +50,9 @@ export function barOf(project: Pick<Project, "statuses">, task: Pick<Task, "star
   return { start, end: end < start ? start : end, point: !own.start || !own.due, late: lateDays(project, { ...task, due: own.due }, today) };
 }
 
-/** The days the timeline shows: the project, its sprints, every bar and today, with a week before and two after. */
-export function timelineRange(project: Pick<Project, "start" | "end">, bars: Bar[], sprints: Pick<Sprint, "start" | "end">[], today: string) {
-  const days = [project.start, project.end, today, ...bars.flatMap((b) => [b.start, b.end]), ...sprints.flatMap((s) => [s.start, s.end])].filter((d) => usableDay(d, today)).sort();
+/** The days the timeline shows: the project, every bar and today, with a week before and two after. */
+export function timelineRange(project: Pick<Project, "start" | "end">, bars: Bar[], today: string) {
+  const days = [project.start, project.end, today, ...bars.flatMap((b) => [b.start, b.end])].filter((d) => usableDay(d, today)).sort();
   const from = addDays(days[0], -7);
   const to = addDays(days[days.length - 1], 14);
   return { from, to, days: daysBetween(from, to) + 1 };
@@ -103,7 +103,7 @@ export const HEADER_UNITS: Record<Zoom, [top: "month" | "quarter", bottom: "day"
 /** The zoom that suits a range: weeks for up to about six weeks, months up to about eight months, then quarters. */
 export const zoomFor = (days: number): Zoom => (days <= 45 ? "weeks" : days <= 240 ? "months" : "quarters");
 
-/** One group of rows. `key`: a phase, a person or a sprint id ("none" = without one; "all" when not grouped). */
+/** One group of rows. `key`: a phase or a person id ("none" = without one; "all" when not grouped). */
 export interface TimelineGroup {
   key: string;
   tasks: Task[];
@@ -118,20 +118,14 @@ export function byStart(a: Task, b: Task) {
 }
 
 /**
- * The rows in groups, in the project's order: phases as the project lists them, people as `people` lists them,
- * sprints by their start day (the backlog last). "none" (no phase, nobody, no sprint) always comes last. Empty
- * groups are left out.
+ * The rows in groups, in the project's order: phases as the project lists them, people as `people` lists them.
+ * "none" (no phase, nobody) always comes last. Empty groups are left out.
  */
-export function groupTasks(tasks: Task[], by: GroupBy, project: Pick<Project, "phases">, sprints: Pick<Sprint, "id" | "start">[], people: { id: number }[]): TimelineGroup[] {
+export function groupTasks(tasks: Task[], by: GroupBy, project: Pick<Project, "phases">, people: { id: number }[]): TimelineGroup[] {
   const sorted = [...tasks].sort(byStart);
   if (by === "none") return sorted.length ? [{ key: "all", tasks: sorted }] : [];
-  const keyOf = (t: Task) => String((by === "phase" ? t.phase_id : by === "person" ? t.assignee_id : t.sprint_id) ?? "none");
-  const order =
-    by === "phase"
-      ? project.phases.map((p) => String(p.id))
-      : by === "person"
-        ? people.map((p) => String(p.id))
-        : [...sprints].sort((a, b) => (a.start < b.start ? -1 : 1)).map((s) => String(s.id));
+  const keyOf = (t: Task) => String((by === "phase" ? t.phase_id : t.assignee_id) ?? "none");
+  const order = (by === "phase" ? project.phases : people).map((p) => String(p.id));
   const keys = [...order, ...new Set(sorted.map(keyOf).filter((k) => k !== "none" && !order.includes(k))), "none"];
   return keys.map((key) => ({ key, tasks: sorted.filter((t) => keyOf(t) === key) })).filter((g) => g.tasks.length);
 }

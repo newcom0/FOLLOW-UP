@@ -1,6 +1,6 @@
-"use client";
+// An old address that people may have kept: it opens the projects.
+import { redirect } from "next/navigation";
 
-// app/ only routes: the page itself lives in its feature.
-import { TemplatesPage } from "@/features/projects";
-
-export default TemplatesPage;
+export default function OldTemplates() {
+  redirect("/");
+}

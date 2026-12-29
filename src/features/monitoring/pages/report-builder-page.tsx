@@ -66,7 +66,7 @@ export function ReportBuilderPage() {
   if (!allowed) return <Empty title={tr("منشئ التقارير لمسؤول المتابعة والتقييم", "The report builder is for the monitoring officer")} />;
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+      <LoadingBlock className="page-col flex flex-col gap-3">
         <Skeleton className="h-10 w-56" />
         <Skeleton className="h-40" />
       </LoadingBlock>
@@ -137,7 +137,7 @@ export function ReportBuilderPage() {
   const plan = facts && againstPlan(facts);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">{tr("منشئ التقارير", "Report builder")}</h1>

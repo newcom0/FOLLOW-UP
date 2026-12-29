@@ -1,7 +1,7 @@
-// The deadline has a tick box next to it, on tasks and projects; "All tasks" shows how many are open (the client,
+// The deadline has a tick box next to it, on tasks and projects; the task board's tab shows how many are open (the client,
 // 14 December 2026).
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { moreTools, signInAs } from "./helpers";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name: `عمود ${name}` });
 
@@ -47,22 +47,23 @@ test("a project can be made without a deadline, and given one later", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: /أرشفة الملفات/ })).toBeVisible();
   await expect(page.getByText("بلا موعد نهائي")).toBeVisible();
 
+  await moreTools(page);
   await page.getByRole("link", { name: "الإعدادات" }).click();
   await page.getByRole("checkbox", { name: "له موعد إنجاز" }).check();
-  await page.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
+  await page.getByLabel("الإنجاز المتوقع").fill("2027-02-01");
   await page.getByRole("button", { name: "احفظ البيانات" }).click();
   await expect(page.getByText("حُفظت بيانات المشروع.")).toBeVisible();
 });
 
-test("'All tasks' shows how many tasks are open, and follows a new task", async ({ page }) => {
+test("the task board's tab shows how many tasks are open, and follows a new task", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1");
   // 10 tasks, 2 of them done.
-  await expect(page.getByRole("tab", { name: "كل المهام، 8 مفتوحة" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "لوحة المهام، 8 مفتوحة" })).toBeVisible();
   await page.getByRole("button", { name: "مهمة جديدة" }).click();
   const dialog = page.getByRole("dialog", { name: "مهمة جديدة" });
   await dialog.getByLabel("العنوان").fill("مهمة أخرى");
   await dialog.getByRole("button", { name: "أضف المهمة" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("tab", { name: "كل المهام، 9 مفتوحة" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "لوحة المهام، 9 مفتوحة" })).toBeVisible();
 });

@@ -1,0 +1,90 @@
+/* ── Cyberpunk (shared/scenes/cyberpunk.ts): a city of neon in the rain, for special members ──────────────────────────
+   Night, with yellow to press and light blue to read by. The corners are cut, the circles are cells of six sides with a
+   burning edge, tied by the tracks of a circuit with signals running on them. */
+html[data-look="cyberpunk"] {
+  color-scheme: dark;
+  --bg: #07060f;
+  --card: #131022;
+  --text: #e9f7fc;
+  --accent: #fcee0a;
+  --on-accent: #12100a;
+  --danger: #ff93a8;
+  --danger-soft: #451526;
+  --st-blocked: #451526;
+  --st-blocked-ink: #ffb3c1;
+  --line: color-mix(in srgb, #19e3ff 26%, var(--bg));
+  --t0: #fcee0a;  --t0-on: #12100a;
+  --t1: #19e3ff;  --t1-on: #04171b;
+  --t2: #ff4d9a;  --t2-on: #24030f;
+  --t3: #3dffb0;  --t3-on: #03190f;
+  --t4: #b18aff;  --t4-on: #13052e;
+  --t5: #ff9a3c;  --t5-on: #221003;
+}
+html[data-look="cyberpunk"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"], .cel-card) {
+  --bg: #0b0918;
+  --card: #110e20;
+  --line: color-mix(in srgb, #19e3ff 22%, var(--bg));
+  background: var(--card);
+}
+html[data-look="cyberpunk"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card, .cel-card) {
+  border: 2px solid #19e3ff;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #07060f, 0 0 34px -4px rgb(25 227 255 / 0.45);
+}
+/* The cells are drawn with their tracks (shared/ui/nodes/dress/cyberpunk.ts): here only what is in them. */
+html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"], [data-role="second"]) > .nd-circle .nd-disc:not([data-photo]) {
+  color: var(--accent);
+  background: none;
+  box-shadow: none;
+  outline-color: transparent;
+}
+html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"], [data-role="second"]) > .nd-circle .nd-ring circle {
+  stroke: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+html[data-look="cyberpunk"] .nd-node:not([data-role="hub"], [data-role="past"], [data-role="second"]) > .nd-circle .nd-ring .is-done {
+  stroke: var(--accent);
+}
+/* The menu's line: a track with its light; its circles are cells too. */
+html[data-look="cyberpunk"] {
+  --line-w: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+}
+html[data-look="cyberpunk"] .nb-brand::after,
+html[data-look="cyberpunk"] .nb-group::before {
+  background: #19e3ff;
+  box-shadow: 0 0 9px #19e3ff;
+}
+html[data-look="cyberpunk"] .page-node:not(.is-hollow) {
+  border-radius: 0;
+  clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+}
+html[data-look="cyberpunk"] .nb-node {
+  border-radius: 4px;
+}
+
+/* The parts of the menu: a cut plate of the city, black on burning yellow. */
+html[data-look="cyberpunk"] :is(.nb-label, .nb-tag) {
+  --tag: #fcee0a;
+  --tag-ink: #07060f;
+  --tag-edge: #fcee0a;
+}
+html[data-look="cyberpunk"] .nb-label::before {
+  --tag: #07060f;
+  border-radius: 0;
+  rotate: 45deg;
+  scale: 0.82;
+}
+html[data-look="cyberpunk"] .nb-tag {
+  padding-inline: 0.75rem 1.05rem;
+  border: 0;
+  border-radius: 0;
+  background: #fcee0a;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, calc(100% - 10px) 100%, 0 100%);
+}
+[dir="rtl"][data-look="cyberpunk"] .nb-tag {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 55%);
+}

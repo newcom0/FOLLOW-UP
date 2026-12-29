@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // The demo's invented birthdays (src/mock/seed.ts): Sara Ali's is today, Mustafa Jawad's is in exactly a week.
 const saraBirthYear = String(new Date().getFullYear() - 28);
@@ -49,8 +49,8 @@ test("the monitoring officer hears of today's birthday and next week's, and sees
   const panel = page.getByRole("dialog", { name: "آخر الإشعارات" });
   await expect(panel.getByRole("link", { name: /عيد ميلاد مصطفى جواد بعد أسبوع/ })).toContainText(arDay(7));
   await panel.getByRole("link", { name: /اليوم عيد ميلاد سارة علي/ }).click();
-  // She may open anyone's performance page: the reminder opens Sara's.
-  await expect(page).toHaveURL(/\/performance\/5$/);
+  // The reminder opens Sara's profile, over the page she is on.
+  await expect(page.getByRole("dialog", { name: "ملف العضو" })).toContainText("اليوم عيد الميلاد!");
 
   await page.goto("/dashboard");
   const card = page.getByRole("region", { name: "أعياد الميلاد القادمة" });
@@ -81,6 +81,7 @@ test("colleagues see only the day and month; Sara sees her own full date; employ
   await page.getByLabel("البريد الإلكتروني").fill("ali@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   await page.getByRole("button", { name: /^الإشعارات/ }).click();
   const panel = page.getByRole("dialog", { name: "آخر الإشعارات" });
@@ -93,7 +94,7 @@ test("colleagues see only the day and month; Sara sees her own full date; employ
   await signInAs(page, /سارة علي/);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "ملفي الشخصي" }).click();
-  await expect(page.getByRole("dialog", { name: "ملفي الشخصي" })).toContainText(saraBirthYear);
+  await expect(page.getByRole("dialog", { name: "ملفي الشخصي" }).getByLabel("تاريخ الميلاد")).toHaveValue(new RegExp(`^${saraBirthYear}-`));
 });
 
 test("the CEO's dashboard has no birthdays card (the client, 7 December 2026)", async ({ page }) => {

@@ -27,9 +27,11 @@ export type SocketEvent =
   | { type: "chat_read"; chat: string }
   | { type: "chat_changed"; chat: string }
   | { type: "celebration"; id?: number }
-  | { type: "site_live" };
+  | { type: "site_live" }
+  /** Someone came, left, or changed their status or what they work on today (section 30). */
+  | { type: "presence" };
 
-export const SOCKET_EVENTS: readonly SocketEvent["type"][] = ["notification", "chat_message", "chat_read", "chat_changed", "celebration", "site_live"];
+export const SOCKET_EVENTS: readonly SocketEvent["type"][] = ["notification", "chat_message", "chat_read", "chat_changed", "celebration", "site_live", "presence"];
 
 /** The close code meaning "this token is no good". */
 export const SOCKET_UNAUTHORIZED = 4401;
@@ -122,7 +124,8 @@ export function connectSocket(url: string, token: string): () => void {
           l(event);
         } catch {}
       });
-      serverChanged();
+      // Who is online is asked for by itself (the presence feature): the screens have nothing new to load.
+      if (event.type !== "presence") serverChanged();
     };
     socket.onclose = (e: CloseEvent) => {
       if (ws === socket) ws = null;

@@ -52,7 +52,7 @@ export function OptionalDateField({
         ) : (
           <span className="text-sm font-medium">{label}</span>
         )}
-        <label className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-muted hover:text-text">
+        <label className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] whitespace-nowrap text-muted hover:text-text">
           <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={on} onChange={(e) => (e.target.checked ? turnOn() : onToggle(false))} />
           {switchLabel}
         </label>

@@ -1,6 +1,6 @@
 // What each notification says, where a click on it goes, and the names of the kinds for the preferences.
 import type { User } from "@/shared/api/types";
-import { personHref } from "@/shared/lib/access";
+import { profileHref } from "@/shared/lib/people";
 import type { Fmt } from "@/shared/lib/i18n";
 import { daysBetween, today } from "@/shared/lib/utils";
 import type { Notification, NotificationKind } from "./types";
@@ -180,12 +180,12 @@ export function notificationDetail(n: Notification) {
 
 /**
  * Where a click on the notification goes: its task, its announcement, else its project. A birthday opens the person's
- * performance page when the viewer may open it (personHref), else the birthdays card on the dashboard.
+ * profile, or the birthdays card on the dashboard when nobody knows them any more.
  */
 export function notificationLink(n: Notification, viewer?: Pick<User, "id" | "role" | "team_id">, people?: Map<number, User>) {
   if (n.kind === "birthday_soon" || n.kind === "birthday_today") {
     const person = n.data.person_id ? people?.get(n.data.person_id) : undefined;
-    return (viewer && person && personHref(viewer, person)) || "/dashboard#birthdays-title";
+    return person ? profileHref(person.id) : "/dashboard#birthdays-title";
   }
   // The morning reminder: the people who follow every project go to the projects, the others to their tasks.
   if (n.kind === "daily_checkin") return viewer && (viewer.role === "ceo" || viewer.role === "monitor") ? "/" : "/my-tasks";

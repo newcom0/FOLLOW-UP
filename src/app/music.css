@@ -1,0 +1,212 @@
+/* ── The themes' music (shared/music): its row in the list of themes, its round button and the small panel ── */
+.music {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 1rem;
+  font-size: 13.5px;
+}
+.music-switch {
+  display: flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+.music-switch > span {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  line-height: 1.55;
+}
+.music-switch b {
+  font-weight: 500;
+}
+.music-switch > span > span {
+  color: var(--muted);
+}
+.music-switch input {
+  flex: none;
+  cursor: pointer;
+}
+/* The theme's two pieces: a line each, all of it can be pressed. Beside the chosen one three bars move while it is heard. */
+.music-pieces {
+  display: flex;
+  flex-direction: column;
+}
+.music-pieces label {
+  position: relative;
+  display: flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-block-end: 1px solid var(--line);
+  color: var(--muted);
+  line-height: 1.5;
+  cursor: pointer;
+  transition: color 160ms;
+}
+.music-pieces label:first-child {
+  border-block-start: 1px solid var(--line);
+}
+.music-pieces label:hover {
+  color: var(--text);
+}
+.music-pieces label > span:nth-of-type(2) {
+  min-inline-size: 0;
+  flex: 1;
+}
+.music-pieces .num {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.music-pieces label:has(:checked) {
+  font-weight: 500;
+  color: var(--text);
+}
+.music-pieces label:has(:focus-visible) {
+  outline: 3px solid var(--text);
+  outline-offset: -1px;
+}
+.music-bars {
+  display: flex;
+  block-size: 0.95rem;
+  inline-size: 1.05rem;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.music-bars i {
+  block-size: 100%;
+  inline-size: 3px;
+  background: currentcolor;
+  transform: scaleY(0.2);
+  transform-origin: bottom;
+}
+.music-pieces label:has(:checked) .music-bars {
+  color: var(--accent);
+}
+.music-pieces label:has(:checked) .music-bars i {
+  transform: scaleY(0.55);
+}
+.music-pieces label:has(:checked) .music-bars i:nth-child(2) {
+  transform: scaleY(1);
+}
+.music-pieces:not(.is-off) label:has(:checked) .music-bars i {
+  animation: music-bar 900ms ease-in-out infinite alternate;
+}
+.music-pieces:not(.is-off) label:has(:checked) .music-bars i:nth-child(2) {
+  animation-duration: 620ms;
+  animation-delay: -300ms;
+}
+.music-pieces:not(.is-off) label:has(:checked) .music-bars i:nth-child(3) {
+  animation-duration: 760ms;
+  animation-delay: -520ms;
+}
+@keyframes music-bar {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-pieces:not(.is-off) label:has(:checked) .music-bars i {
+    animation: none;
+  }
+}
+
+.music-volume {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--text);
+}
+.music-volume > svg {
+  flex: none;
+}
+.music-volume > .num {
+  inline-size: 2.6rem;
+  flex: none;
+  font-size: 12.5px;
+  text-align: end;
+  color: var(--muted);
+}
+/* The line of the volume: thick as far as it is loud, thin after that; the whole height of it can be pressed. */
+.music-volume input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 2.75rem;
+  margin: 0;
+  appearance: none;
+  background:
+    linear-gradient(var(--accent), var(--accent)) var(--from, left) center / calc(1.125rem * 0.5 + (100% - 1.125rem) * var(--part, 0.35)) 4px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+[dir="rtl"] .music-volume input {
+  --from: right;
+}
+.music-volume.is-off input {
+  --accent: var(--faint);
+}
+.music-volume input::-webkit-slider-thumb {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  appearance: none;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.music-volume input::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.music-volume input:focus-visible {
+  outline: none;
+}
+.music-volume input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--text);
+  outline-offset: 4px;
+}
+.music-volume input:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--text);
+  outline-offset: 4px;
+}
+
+/* Off: a line across the note. */
+.music-open.is-off::after {
+  position: absolute;
+  inline-size: 1.45rem;
+  block-size: 2px;
+  border-radius: 2px;
+  background: currentcolor;
+  transform: rotate(45deg);
+  content: "";
+}
+.door-foot {
+  gap: 0.6rem;
+}
+
+/* The frame is the themes' own (.look-panel, worlds.css); only its place and size are different. */
+.look-panel.music-panel > .music {
+  gap: 0.35rem;
+  border: 0;
+  padding: 0.9rem 1.25rem;
+}
+@media (min-width: 768px) {
+  .look-panel.music-panel {
+    inset: var(--y, 5rem) auto auto var(--x, 1rem);
+    inline-size: 19.5rem;
+  }
+}

@@ -2,7 +2,7 @@ import { Bell, BellOff } from "lucide-react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { askNotificationPermission, notificationPermission } from "@/shared/pwa";
-import { MenuSwitch } from "@/shared/shell";
+import { MenuSwitch } from "@/shared/ui";
 import { saveDevicePrefs, useDevicePrefs } from "../device-prefs";
 
 /**
@@ -19,14 +19,5 @@ export function AlertsSwitch() {
     // A press is the one moment a browser lets a site ask.
     if (on && notificationPermission() === "default") void askNotificationPermission();
   };
-  return (
-    <MenuSwitch
-      icon={prefs.on ? <Bell size={14} aria-hidden="true" /> : <BellOff size={14} aria-hidden="true" />}
-      label={tr("التنبيهات", "Notifications")}
-      options={[
-        { key: "on", on: prefs.on, label: tr("تشغيل", "On"), onPick: () => turn(true) },
-        { key: "off", on: !prefs.on, label: tr("إيقاف", "Off"), onPick: () => turn(false) },
-      ]}
-    />
-  );
+  return <MenuSwitch icon={prefs.on ? <Bell /> : <BellOff />} label={tr("التنبيهات", "Notifications")} on={prefs.on} onChange={turn} />;
 }

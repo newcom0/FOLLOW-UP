@@ -2,6 +2,15 @@
 export { tasksApi, type TasksApi } from "./api";
 export { BoardPage } from "./pages/board-page";
 export { MyTasksPage } from "./pages/my-tasks-page";
-export { TaskPage } from "./pages/task-page";
-export { canApprove, canCancelTask, canComment, canEditTask, canManageTasks, canMoveTask, LIMITS, planMove, statusOf, type MovePlan } from "./rules";
+export { TaskDetails, TaskPage } from "./pages/task-page";
+export { EpicForm } from "./components/epic-form";
+export { TrackMenu } from "./components/track-menu";
+export { hasTaskWords, taskEventText } from "./components/history";
+export { TaskForm } from "./components/task-form";
+export { StepForm } from "./components/step-form";
+export { epicStats, NO_EPIC, stepsOf, tasksOf } from "./epics";
+export { canAddTasks, canApprove, canCancelTask, canComment, canEditSubtasks, canEditTask, canManageEpics, canManageTasks, canMoveTask, latestFirst, LIMITS, planMove, statusOf, stepsClosed, urgentFirst, type MovePlan } from "./rules";
 export type * from "./types";
+export { ProjectTimeline } from "./components/project-timeline";
+export { ProjectTaskList } from "./components/project-task-list";
+export { NewTaskIn } from "./components/new-task-in";

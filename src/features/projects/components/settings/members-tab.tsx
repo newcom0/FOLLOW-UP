@@ -2,7 +2,7 @@ import { useState } from "react";
 import { takesWork } from "@/shared/lib/access";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button } from "@/shared/ui";
+import { Button, WindowFoot } from "@/shared/ui";
 import { projectsApi } from "../../api";
 import { useSave } from "../../hooks/use-save";
 import type { Project } from "../../types";
@@ -16,7 +16,7 @@ import { MemberPicker } from "../member-picker";
  * refuses a list with one of them in it, so every save failed (21 December 2026). They leave the project on the next
  * save, and a line says who. A deleted account is not a member any more (TSK-1240): it isn't shown at all.
  */
-export function MembersTab({ project, people }: { project: Project; people: User[] }) {
+export function MembersTab({ project, people, onSaved }: { project: Project; people: User[]; onSaved?: () => void }) {
   const { tr, lang } = useFmt();
   const mayBeIn = (id: number) => people.some((u) => u.id === id && u.active && takesWork(u));
   const was = project.member_ids.filter((id) => !people.find((u) => u.id === id)?.deleted_at);
@@ -35,14 +35,16 @@ export function MembersTab({ project, people }: { project: Project; people: User
         </p>
       )}
       <FormError text={formError} />
-      <div>
+      <WindowFoot>
         <Button
           disabled={busy || !changed}
-          onClick={() => save(() => projectsApi.updateProject(project.id, { member_ids: ids }), tr("حُفظ الأعضاء.", "Members saved."))}
+          onClick={async () => {
+            if (await save(() => projectsApi.updateProject(project.id, { member_ids: ids }), tr("حُفظ الأعضاء.", "Members saved."))) onSaved?.();
+          }}
         >
           {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ الأعضاء", "Save members")}
         </Button>
-      </div>
+      </WindowFoot>
     </div>
   );
 }

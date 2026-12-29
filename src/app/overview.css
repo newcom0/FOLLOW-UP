@@ -1,0 +1,174 @@
+/* The overview (features/overview): the people and the projects as two tables whose lines open, and what happened as a
+   list by the hour, on the page and in its windows. */
+.ov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+:where(.ov-head) h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.ov-table {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+.ov-table > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.8fr);
+  align-items: center;
+  gap: 0.35rem 1.25rem;
+  padding: 0.8rem 1.1rem;
+}
+.ov-table[data-kind="projects"] > li {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) 5rem minmax(0, 2.1fr);
+}
+.ov-table > li + li {
+  border-block-start: 1px solid var(--line);
+}
+.ov-table > li:not(.ov-cols):hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.ov-table > .ov-cols {
+  padding-block: 0.6rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ov-one {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+/* The name is the line's button, stretched over the whole line. */
+.ov-open {
+  overflow: hidden;
+  max-inline-size: 100%;
+  align-self: flex-start;
+  font-weight: 600;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: none;
+}
+.ov-open::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.ov-open:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.ov-cell {
+  min-inline-size: 0;
+  font-size: 14px;
+}
+.ov-last {
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 860px) {
+  .ov-table > .ov-cols {
+    display: none;
+  }
+  .ov-table > li,
+  .ov-table[data-kind="projects"] > li {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .ov-table > li > :nth-child(2) {
+    justify-self: end;
+  }
+  .ov-table .ov-status {
+    justify-content: flex-end;
+    text-align: end;
+  }
+  .ov-table > li > [data-none] {
+    display: none;
+  }
+  .ov-table > li > :nth-child(3),
+  .ov-table > li > :nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  /* The number of updates is in the line under it already. */
+  .ov-table[data-kind="projects"] > li > :nth-child(3) {
+    display: none;
+  }
+}
+
+/* What happened, by the hour. */
+.ov-log {
+  display: flex;
+  flex-direction: column;
+  margin-inline: -0.6rem;
+}
+.ov-day {
+  padding: 0.9rem 0.6rem 0.25rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ov-log > li:first-child > .ov-day {
+  padding-block-start: 0.2rem;
+}
+.ov-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 12px;
+  transition: background-color 0.15s ease;
+}
+.ov-row:hover,
+.ov-row:focus-visible {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.ov-row > time {
+  flex: none;
+  inline-size: 2.6rem;
+  padding-block-start: 0.1rem;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ov-said {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.ov-said > b {
+  font-weight: 600;
+}
+.ov-who {
+  font-weight: 600;
+}
+.ov-note {
+  padding-inline-start: 0.6rem;
+  border-inline-start: 2px solid var(--line);
+  color: var(--muted);
+}
+.ov-in {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ov-due {
+  flex: none;
+  padding-block-start: 0.1rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ov-due[data-bad] {
+  color: var(--danger);
+}
+.ov-none {
+  font-size: 13.5px;
+  color: var(--muted);
+}

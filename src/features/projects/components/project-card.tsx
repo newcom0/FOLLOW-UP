@@ -2,28 +2,40 @@ import Link from "next/link";
 import type { User } from "@/shared/api/types";
 import { boardHref } from "@/shared/lib/board-link";
 import { useFmt } from "@/shared/lib/i18n";
+import { useMarkedProjects } from "@/shared/lib/marked-projects";
 import { cn, daysBetween, today } from "@/shared/lib/utils";
 import { Avatar, Pill, PersonName, PriorityPill, ProgressBar } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import type { ProjectSummary } from "../types";
+import { DRAGGED } from "./folder-tile";
+import { MarkButton } from "./mark-button";
 import { TrialMark } from "./trial-mark";
 
 /**
  * One project in the list. The whole card opens the project (its name is the link, stretched over the card: click
- * anywhere); "2 late" and "1 blocked" open those tasks, and the manager's name opens their page, each above the cover.
+ * anywhere); "2 late" and "1 blocked" open those tasks, and the manager's name opens their page, each above the cover. The star
+ * makes it a priority of this person. With `drag` the card can be pulled onto a folder (folder-tile.tsx).
  */
-export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: User }) {
+export function ProjectCard({ project, pm, drag }: { project: ProjectSummary; pm?: User; drag?: boolean }) {
   const { tr, lang, pct, day, num } = useFmt();
   const ratio = project.tasks_total ? project.tasks_done / project.tasks_total : 0;
   const state = PROJECT_STATE[project.state];
   const daysLeft = project.end ? daysBetween(today(), project.end) : undefined;
   const name = lang === "en" && project.name_en ? project.name_en : project.name;
   const done = project.state === "done";
+  const marked = useMarkedProjects().includes(project.id);
 
   return (
     <div
+      data-marked={marked || undefined}
+      data-project={project.id}
+      draggable={drag}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAGGED, String(project.id));
+        e.dataTransfer.effectAllowed = "move";
+      }}
       className={cn(
-        "group relative flex w-full flex-col gap-4 rounded-xl border border-line bg-card p-4 transition-colors focus-within:border-accent hover:border-accent",
+        "pj-card group relative flex w-full flex-col gap-4 rounded-xl border border-line bg-card p-4 transition-colors focus-within:border-accent hover:border-accent",
         done && "border-(--st-done-ink)/35 bg-(--st-done)/25",
       )}
     >
@@ -33,15 +45,23 @@ export function ProjectCard({ project, pm }: { project: ProjectSummary; pm?: Use
             {project.code}
           </span>
           <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base leading-snug font-semibold group-hover:text-accent-ink">
-            <Link href={`/projects/${project.id}`} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
+            <Link
+              href={`/projects/${project.id}`}
+              // Its card is what is pulled, not the link alone.
+              draggable={drag ? false : undefined}
+              className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+            >
               {/* Screen readers hear the code with the name, as the card shows them. */}
               <span className="sr-only">{project.code} </span>
-              {name}
+              <span className="pj-name">{name}</span>
             </Link>
             {project.trial && <TrialMark kind="project" />}
           </h2>
         </div>
-        <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>
+        <span className="flex shrink-0 items-center gap-1.5">
+          <Pill tone={state.tone}>{tr(state.ar, state.en)}</Pill>
+          <MarkButton project={project} small />
+        </span>
       </div>
 
       <div className="flex flex-col gap-2">

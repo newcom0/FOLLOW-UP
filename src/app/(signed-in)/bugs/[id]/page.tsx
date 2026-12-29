@@ -1,6 +1,4 @@
 "use client";
 
-// app/ only routes: the page itself lives in its feature.
-import { BugPage } from "@/features/bugs";
-
-export default BugPage;
+// app/ only routes: the page itself lives in its feature (../../pages.tsx says which).
+export { BugPage as default } from "../../pages";

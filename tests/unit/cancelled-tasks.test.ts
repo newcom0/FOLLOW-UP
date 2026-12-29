@@ -3,8 +3,7 @@
 // demo backend (the real backend must keep the same behaviour, see docs/backend.md).
 import { beforeEach, describe, expect, it } from "vitest";
 import { countTasks, isCancelled, isFinished, lateDays } from "@/features/projects/counts";
-import { sprintNumbers } from "@/features/projects/sprints";
-import type { Project, Sprint } from "@/features/projects/types";
+import type { Project } from "@/features/projects/types";
 import { myNumbers } from "@/features/tasks/my-summary";
 import { openDependencies, planMove } from "@/features/tasks/rules";
 import type { Task } from "@/features/tasks/types";
@@ -60,11 +59,9 @@ describe("the rules", () => {
     expect(countTasks(project, tasks, "2026-12-15")).toMatchObject({ total: 2, done: 1, cancelled: 1, late: 0, ratio: 0.5 });
   });
 
-  it("a person's numbers and a sprint's plan leave them out too", () => {
+  it("a person's numbers leave them out too", () => {
     const mine = [task({ id: 1, status: "completed" }), task({ id: 2, status: "cancelled" })];
     expect(myNumbers(mine, [project], "2026-12-15")).toMatchObject({ total: 1, open: 0, done: 1, ratio: 1 });
-    const sprint = { id: 9 } as Sprint;
-    expect(sprintNumbers(project, sprint, [{ sprint_id: 9, status: "new" }, { sprint_id: 9, status: "cancelled" }])).toMatchObject({ planned: 1, done: 0 });
   });
 
   it("a cancelled task no longer holds up the tasks that wait for it", () => {

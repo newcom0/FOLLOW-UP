@@ -23,7 +23,7 @@ export function Pager({ page, total, size, onPage, label }: { page: number; tota
         </bdi>{" "}
         {tr("من", "of")} {total}
       </p>
-      <div className="flex items-center gap-0.5">
+      <div className="flex flex-wrap items-center gap-0.5">
         {/* Previous points to the start of the line: right in Arabic, left in English. */}
         <button type="button" className={step} disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <ChevronRight size={16} aria-hidden="true" className="ltr:rotate-180" />

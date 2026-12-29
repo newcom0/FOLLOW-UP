@@ -22,7 +22,7 @@ export function RoleBadge({ role, className }: { role: Pick<CustomRole, "name" |
   const { tr } = useFmt();
   return (
     <Pill tone={role.color} className={cn("gap-1.5", className)}>
-      <UserCog size={12} aria-hidden="true" />
+      <UserCog size={12} aria-hidden="true" className="me-1.5 inline-block align-[-0.125em]" />
       <span dir="auto">{tr(role.name || "دور جديد", role.name_en || role.name || "New role")}</span>
     </Pill>
   );
@@ -62,7 +62,7 @@ export function RolesPart(c: Ctx) {
           </span>
         }
       >
-        <div className="flex flex-col gap-4 px-5 py-4">
+        <div className="flex flex-col gap-4 px-(--part-x,1.25rem) py-4">
           <div>
             <p className="mb-2 text-xs font-medium text-muted">{tr("الوظائف الأساسية (ثابتة)", "The base jobs (fixed)")}</p>
             <ul className="flex flex-wrap gap-1.5" aria-label={tr("الوظائف الأساسية", "The base jobs")}>

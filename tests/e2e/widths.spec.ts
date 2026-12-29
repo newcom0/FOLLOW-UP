@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { toThePage } from "./helpers";
 
 // 25 November 2026 ("make it responsive for all the devices"): every page, for the jobs that open it, at the smallest
 // phone width (320 px: iPhone SE) and a small Android (360 px), in Arabic and English, never scrolls sideways.
@@ -8,9 +9,9 @@ test.skip(({ isMobile }) => isMobile, "the widths are set by the test itself");
 test.setTimeout(120_000);
 
 const PAGES: Record<string, string[]> = {
-  ceo: ["/dashboard", "/projects/1", "/projects/1/bugs", "/bugs", "/chat", "/announcements", "/reports", "/performance", "/teams", "/teams/1", "/inbox", "/notifications", "/admin", "/admin/security", "/admin/health", "/audit", "/advanced"],
+  ceo: ["/dashboard", "/projects/1", "/projects/1?view=list", "/projects/1?view=timeline", "/projects/1?view=orbit", "/projects/1?view=tracks", "/projects/1/bugs", "/bugs", "/chat", "/announcements", "/reports", "/performance", "/teams", "/teams/1", "/inbox", "/notifications", "/admin", "/admin/security", "/admin/health", "/audit", "/advanced"],
   monitor: ["/monitoring", "/monitoring/report", "/requests", "/users", "/quick-actions"],
-  pm: ["/my-tasks", "/projects/1/settings", "/projects/1/files", "/templates", "/performance/criteria"],
+  pm: ["/my-tasks", "/projects/1/settings", "/projects/1/files", "/performance/criteria"],
   admin: ["/admin", "/admin/structure", "/admin/import", "/audit"],
 };
 
@@ -24,6 +25,7 @@ async function signIn(page: Page, role: string, lang: "ar" | "en") {
   await page.locator("#password").fill("123456");
   await page.locator("form button[type=submit]").click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await toThePage(page);
 }
 
 for (const lang of ["ar", "en"] as const) {
@@ -50,7 +52,7 @@ for (const lang of ["ar", "en"] as const) {
 // card under the banner hid her name). Real names, teams and titles can be long words with no space; the demo's are
 // short. Here every name and title gets a long word added, and the pages that list them must still fit 320 and 360 px.
 const LONG_PAGES: Record<string, string[]> = {
-  ceo: ["/dashboard", "/bugs", "/projects/1/bugs", "/teams/1", "/performance/3", "/tasks/1", "/projects/1", "/announcements/1"],
+  ceo: ["/dashboard", "/bugs", "/projects/1/bugs", "/teams/1", "/performance/3", "/people/5", "/tasks/1", "/projects/1", "/announcements/1"],
   monitor: ["/dashboard", "/monitoring"],
 };
 
@@ -104,13 +106,18 @@ for (const lang of ["ar", "en"] as const) {
 }
 
 test("the monitor's banner grows with her greeting, so the card under it never hides the name or the clock", async ({ page }) => {
+  // Still: the greeting and the lines under it slide in, and are measured where they settle.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await signIn(page, "monitor", "ar");
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/dashboard");
-  const clock = page.locator("#dashboard-title").locator("xpath=..").locator("time");
-  const card = page.locator("#dashboard-title").locator("xpath=../..").getByRole("link", { name: /التقارير/ });
+  // The panel at the top: the greeting and its clock, then the numbers under them.
+  const head = page.locator("section[aria-labelledby=dashboard-title]");
+  const clock = head.locator("time").first();
   await expect(clock).toBeVisible();
   const clockBox = await clock.boundingBox();
-  const cardBox = await card.locator("xpath=..").boundingBox();
-  expect(clockBox && cardBox && clockBox.y + clockBox.height <= cardBox.y).toBe(true);
+  const factsBox = await head.getByRole("list").first().boundingBox();
+  expect(clockBox && factsBox && clockBox.y + clockBox.height <= factsBox.y + 1).toBe(true);
+  // Nothing sticks out sideways at 320 pixels.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });

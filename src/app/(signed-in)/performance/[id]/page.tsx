@@ -1,6 +1,4 @@
 "use client";
 
-// app/ only routes: the page itself lives in its feature.
-import { PersonPage } from "@/features/performance";
-
-export default PersonPage;
+// app/ only routes: the page itself lives in its feature (../../pages.tsx says which).
+export { PersonPage as default } from "../../pages";

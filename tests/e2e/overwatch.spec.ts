@@ -5,11 +5,14 @@ import { signInAs } from "./helpers";
 test("Overwatch: switch it on, and a new task in the project reaches you", async ({ page, context }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/projects/1");
+  // Behind "More": what is not used every day (29 December 2026).
+  await page.getByRole("button", { name: "المزيد", exact: true }).click();
   const button = page.getByRole("button", { name: "Overwatch" });
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await page.reload();
+  await page.getByRole("button", { name: "المزيد", exact: true }).click();
   await expect(page.getByRole("button", { name: "Overwatch" })).toHaveAttribute("aria-pressed", "true");
 
   // The department manager adds a task in another tab.

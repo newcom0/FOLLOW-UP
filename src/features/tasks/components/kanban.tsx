@@ -3,55 +3,106 @@ import {
   DragOverlay,
   KeyboardSensor,
   MouseSensor,
+  pointerWithin,
+  rectIntersection,
   TouchSensor,
   useDroppable,
   useSensor,
   useSensors,
   type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronsLeftRight, ChevronsRightLeft, ChevronUp } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { StatusPill } from "@/shared/ui";
 import { groupByStatus, lateDays, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { canMoveTask, DONE_SHOWN, latestFirst, movedBy, openDependencies, planMove, statusOf } from "../rules";
 import type { Task } from "../types";
 import { cn } from "@/shared/lib/utils";
+import { QuickAdd } from "./quick-add";
 import { cardClass, TaskCard, TaskCardBody } from "./task-card";
 
-/** Column width (260) + the gap between columns (12): one arrow key = one column. */
-const COLUMN_STEP = 272;
-const byColumn: KeyboardCoordinateGetter = (event, { currentCoordinates }) => {
-  if (event.code === "ArrowLeft") return { ...currentCoordinates, x: currentCoordinates.x - COLUMN_STEP };
-  if (event.code === "ArrowRight") return { ...currentCoordinates, x: currentCoordinates.x + COLUMN_STEP };
-  return undefined;
+/** One arrow key = the next column on that side, however wide it is (a folded one is narrow). */
+const byColumn: KeyboardCoordinateGetter = (event, { currentCoordinates, context: { collisionRect, droppableRects } }) => {
+  const way = event.code === "ArrowLeft" ? -1 : event.code === "ArrowRight" ? 1 : 0;
+  if (!way || !collisionRect) return undefined;
+  const at = collisionRect.left + collisionRect.width / 2;
+  const steps = [...droppableRects.values()].map((r) => (r.left + r.width / 2 - at) * way).filter((d) => d > 8);
+  return steps.length ? { ...currentCoordinates, x: currentCoordinates.x + way * Math.min(...steps) } : currentCoordinates;
+};
+/** The column under the mouse or the finger itself; with the keyboard, the one the card covers most. */
+const underHand: CollisionDetection = (args) => {
+  const hit = pointerWithin(args);
+  return hit.length ? hit : rectIntersection(args);
 };
 
-function Column({ status, count, children }: { status: TaskStatus; count: number; children: React.ReactNode }) {
+/** The columns this person folded in a project, kept on this device. */
+const FOLDED = "p3.folded-columns.";
+function useFolded(project: number) {
+  const [folded, setFolded] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(FOLDED + project) ?? "[]");
+      // Read once after the first paint, so the server's page and the first client one are the same.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (Array.isArray(saved) && saved.length) setFolded(saved.map(String));
+    } catch {
+      // Nothing kept.
+    }
+  }, [project]);
+  const flip = useCallback(
+    (key: string) =>
+      setFolded((old) => {
+        const next = old.includes(key) ? old.filter((k) => k !== key) : [...old, key];
+        try {
+          localStorage.setItem(FOLDED + project, JSON.stringify(next));
+        } catch {
+          // A private window: it lasts for this visit.
+        }
+        return next;
+      }),
+    [project],
+  );
+  return [folded, flip] as const;
+}
+
+/**
+ * One status. An empty one is a narrow strip, so the ones with work have the room; a card can still be let go on it. Any
+ * other folds to such a strip with the button beside its count, and opens with a press anywhere on the strip.
+ */
+function Column({ status, count, strip, onFold, children }: { status: TaskStatus; count: number; strip: boolean; /** Absent for one that is a strip because it is empty, or that never folds. */ onFold?: () => void; children: React.ReactNode }) {
   const { tr } = useFmt();
   const { setNodeRef, isOver } = useDroppable({ id: status.key });
+  const lane = { "--lane": `var(--st-${status.tone}-ink)` } as React.CSSProperties;
+  const name = tr(status.name, status.name_en);
   return (
-    <section
-      ref={setNodeRef}
-      aria-label={tr(`عمود ${status.name}`, `${status.name_en} column`)}
-      className={cn("flex min-h-0 w-[260px] shrink-0 flex-col gap-2 rounded-xl p-1 transition-colors", isOver && "bg-accent-soft/60 ring-2 ring-accent")}
-    >
-      <div className="flex items-center justify-between px-0.5">
-        <h2>
-          <StatusPill status={status} className="px-3 py-1 text-[13px] font-semibold" />
-        </h2>
-        <span className="num text-xs font-semibold text-muted">{count}</span>
+    <section ref={setNodeRef} aria-label={tr(`عمود ${status.name}`, `${status.name_en} column`)} style={lane} className="gx-lane" data-strip={strip || undefined} data-over={isOver || undefined}>
+      <div className="gx-lane-head">
+        <h2 className="gx-lane-name">{name}</h2>
+        <span className="gx-lane-count num">{count}</span>
+        {onFold && (
+          <button
+            type="button"
+            onClick={onFold}
+            aria-expanded={!strip}
+            aria-label={strip ? tr(`افتح عمود ${status.name}`, `Open the ${status.name_en} column`) : tr(`اطوِ عمود ${status.name}`, `Fold the ${status.name_en} column`)}
+            title={strip ? tr("افتح العمود", "Open the column") : tr("اطوِ العمود", "Fold the column")}
+            className="gx-lane-fold"
+          >
+            {strip ? <ChevronsLeftRight size={14} aria-hidden="true" /> : <ChevronsRightLeft size={14} aria-hidden="true" />}
+          </button>
+        )}
       </div>
       {/* The cards scroll inside the column (Yasser, 16 December 2026: "scrolls inside the column, to all the page"); the
-          title and the count stay on top. A little room on the sides so a card's focus ring isn't cut.
+          title and the count stay on top.
           Only up and down is held inside the column, and only on a computer (the wheel stops at the column's end). A
           sideways swipe always goes on to the board: holding it here (overscroll-contain) stopped every swipe that
           started on a card, so on a phone the board barely moved left and right (TSK-1139, 17 December 2026). */}
-      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1 [scrollbar-width:thin] md:overscroll-y-contain">{children}</div>
+      {!strip && <div className="gx-lane-cards md:overscroll-y-contain">{children}</div>}
     </section>
   );
 }
@@ -74,7 +125,7 @@ function useSideBar() {
       setWidth(el.scrollWidth);
       setWide(el.scrollWidth > el.clientWidth + 1);
     };
-    measure();
+    // Its first call comes by itself, once the browser has laid the board out.
     const seen = new ResizeObserver(measure);
     seen.observe(el);
     if (el.firstElementChild) seen.observe(el.firstElementChild);
@@ -101,14 +152,14 @@ function useFillHeight(board: React.RefObject<HTMLDivElement | null>, wide: bool
     const measure = () => {
       const top = el.getBoundingClientRect().top + window.scrollY;
       const phone = window.innerWidth < 768;
-      // The page's bottom room (2rem), the phone's bottom bar (4.75rem) and the sideways bar under the board.
-      const below = 32 + (phone ? 76 : 0) + (wide ? 18 : 0);
+      // The page's own bottom room, the phone's bottom bar (4.75rem) and the sideways bar under the board.
+      const page = el.closest("main");
+      const below = 24 + (page ? parseFloat(getComputedStyle(page).paddingBottom) || 0 : 0) + (phone ? 76 : 0) + (wide ? 14 : 0);
       const next = Math.max(416, Math.round(window.innerHeight - top - below));
       setHeight((h) => (h === next ? h : next));
     };
-    measure();
     window.addEventListener("resize", measure);
-    // Filters opening or a banner above the board move it down.
+    // Filters opening or a banner above the board move it down. The first call comes by itself, after the first layout.
     const seen = new ResizeObserver(measure);
     if (el.parentElement) seen.observe(el.parentElement);
     seen.observe(document.body);
@@ -132,6 +183,8 @@ export function Kanban({
   users,
   user,
   today,
+  details,
+  onAdd,
   onMove,
   allTasks,
 }: {
@@ -142,6 +195,10 @@ export function Kanban({
   users: User[];
   user: User;
   today: string;
+  /** The cards also say who moved them, and when they were made and moved. */
+  details?: boolean;
+  /** Writes a new task from the first column. Absent for someone who may not. */
+  onAdd?: (title: string) => void;
   onMove: (task: Task, to: string) => void;
 }) {
   const { tr, lang } = useFmt();
@@ -162,6 +219,7 @@ export function Kanban({
   const fill = useFillHeight(sideBoard, wide);
   // How many "done" cards each done column shows (5, then 10 more per "Show more").
   const [doneShown, setDoneShown] = useState<Record<string, number>>({});
+  const [folded, fold] = useFolded(project.id);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -200,6 +258,7 @@ export function Kanban({
   return (
     <DndContext
       sensors={sensors}
+      collisionDetection={underHand}
       accessibility={{
         announcements,
         screenReaderInstructions: {
@@ -214,35 +273,34 @@ export function Kanban({
       onDragEnd={onDragEnd}
     >
       {/* Room above the columns (pulled back up by -mt-1) so a column's drop ring isn't cut by the scroll area. */}
-      <div ref={sideBoard} onScroll={onBoardScroll} style={{ height: fill }} className={cn("-mx-3 -mt-1 flex flex-col overflow-x-auto overflow-y-hidden px-3 pt-1 pb-2 sm:-mx-7 sm:px-7", wide && "[scrollbar-width:none]")}>
-        <div className="flex min-h-0 min-w-max flex-1 items-stretch gap-3">
-          {columns.map(({ status, tasks: all }) => {
+      <div ref={sideBoard} onScroll={onBoardScroll} style={{ height: fill }} className={cn("-mx-3 -mt-1 flex flex-col overflow-x-auto overflow-y-hidden px-3 pt-1 pb-1 sm:-mx-7 sm:px-7", wide && "[scrollbar-width:none]")}>
+        <div className="gx-lanes">
+          {columns.map(({ status, tasks: all }, i) => {
+            const adds = i === 0 && !!onAdd;
             // Done and cancelled columns grow forever: the latest first, 5 at a time.
             const done = status.tone === "done" || status.tone === "cancelled";
             const limit = doneShown[status.key] ?? DONE_SHOWN;
             const list = done ? latestFirst(all).slice(0, limit) : all;
             const more = all.length - list.length;
             return (
-              <Column key={status.key} status={status} count={all.length}>
-                {all.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-line-strong px-3 py-6 text-center text-xs text-faint">{tr("لا توجد مهام", "No tasks")}</p>
-                ) : (
-                  list.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      tone={status.tone}
-                      assignee={task.assignee_id ? byId.get(task.assignee_id) : undefined}
-                      helpers={(task.helper_ids ?? []).flatMap((id) => byId.get(id) ?? [])}
-                      late={lateDays(project, task, today)}
-                      today={today}
-                      waiting={openDependencies(project, task, allTasks ?? tasks).length}
-                      mover={byId.get(movedBy(task) ?? 0)}
-                      canDrag={canMoveTask(user, project, task)}
-                      justDragged={() => Date.now() - lastDrop.current < 300}
-                    />
-                  ))
-                )}
+              <Column key={status.key} status={status} count={all.length} strip={adds ? false : !all.length || folded.includes(status.key)} onFold={adds || !all.length ? undefined : () => fold(status.key)}>
+                {adds && <QuickAdd onAdd={onAdd} />}
+                {list.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    tone={status.tone}
+                    assignee={task.assignee_id ? byId.get(task.assignee_id) : undefined}
+                    helpers={(task.helper_ids ?? []).flatMap((id) => byId.get(id) ?? [])}
+                    late={lateDays(project, task, today)}
+                    today={today}
+                    waiting={openDependencies(project, task, allTasks ?? tasks).length}
+                    mover={byId.get(movedBy(task) ?? 0)}
+                    details={details}
+                    canDrag={canMoveTask(user, project, task)}
+                    justDragged={() => Date.now() - lastDrop.current < 300}
+                  />
+                ))}
                 {done && (more > 0 || limit > DONE_SHOWN) && (
                   <button
                     type="button"
@@ -261,7 +319,7 @@ export function Kanban({
       </div>
       {/* The sideways bar, stuck to the bottom of the screen while the board is on it. */}
       {wide && (
-        <div ref={sideBar} onScroll={onBarScroll} aria-hidden="true" className="sticky bottom-0 z-10 -mx-3 overflow-x-auto bg-bg/90 py-1 sm:-mx-7">
+        <div ref={sideBar} onScroll={onBarScroll} aria-hidden="true" className="gx-side-bar">
           <div style={{ width: sideWidth, height: 1 }} />
         </div>
       )}
@@ -271,7 +329,7 @@ export function Kanban({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging && (
-            <div className={cn(cardClass, "w-[252px] rotate-2 cursor-grabbing shadow-xl")}>
+            <div className={cn(cardClass, "w-[240px] rotate-2 cursor-grabbing shadow-xl")}>
               <TaskCardBody
                 task={dragging}
                 tone={statusOf(project, dragging.status)?.tone ?? "new"}
@@ -281,6 +339,7 @@ export function Kanban({
                 today={today}
                 waiting={openDependencies(project, dragging, allTasks ?? tasks).length}
                 mover={byId.get(movedBy(dragging) ?? 0)}
+                details={details}
               />
             </div>
           )}

@@ -2,7 +2,7 @@
 // it is easy to test (tests/unit/admin-console.test.ts). The structure page shows it and fixes it with the existing
 // calls (PATCH /admin/users/:id for a team, PATCH /admin/teams/:id for a leader).
 import type { Team } from "@/shared/api/types";
-import { needsTeam } from "./health";
+import { needsTeam, TEAM_JOBS } from "./health";
 import type { AdminUser } from "./types";
 
 export interface TeamShape {
@@ -46,3 +46,6 @@ export function structureOf(users: AdminUser[], teams: Team[]): Structure {
 
 /** How many things the structure page asks to fix. */
 export const structureProblems = (s: Structure) => s.noTeam.length + s.noLeader.length + s.leaderAlone.length + s.idleLeads.length;
+
+/** Active people who need no team: the jobs that work across teams, and a view-only employee in none. */
+export const acrossTeams = (users: AdminUser[]) => users.filter((u) => u.active && (!(TEAM_JOBS as readonly string[]).includes(u.role) || (u.role === "viewer" && !u.team_id)));

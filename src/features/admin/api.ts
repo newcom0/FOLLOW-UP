@@ -2,6 +2,7 @@
 // the demo backend (./mock.ts). Both follow `AdminApi`.
 import { http, lazyApi } from "@/shared/api";
 import type { Team, User } from "@/shared/api/types";
+import { canTell } from "./audit-words";
 import type { AdminSession, AdminUser, AuditDetail, AuditEntry, AuditFilter, DataHealth, ImportResult, ImportRow, SecuritySummary, Settings, TeamInput, UserInput, UserPatch } from "./types";
 
 export interface AdminApi {
@@ -46,8 +47,11 @@ export const adminHttp: AdminApi = {
   settings: () => data(http.get<Settings>("/admin/settings")),
   saveSettings: (settings) => data(http.put<Settings>("/admin/settings", settings)),
   health: () => data(http.get<DataHealth>("/admin/health")),
-  audit: (filter) => data(http.get<AuditEntry[]>("/audit", { params: filter })),
-  auditEntry: (id) => data(http.get<AuditDetail>(`/audit/${id}`)),
+  audit: async (filter) => (await data(http.get<AuditEntry[]>("/audit", { params: filter }))).filter(canTell),
+  auditEntry: async (id) => {
+    const line = await data(http.get<AuditDetail>(`/audit/${id}`));
+    return { ...line, related_by_actor: line.related_by_actor.filter(canTell), related_by_target: line.related_by_target.filter(canTell) };
+  },
   sessions: () => data(http.get<AdminSession[]>("/admin/sessions")),
   endSession: (id) => data(http.delete<void>(`/admin/sessions/${encodeURIComponent(id)}`)),
   endUserSessions: (userId) => data(http.delete<{ ended: number }>(`/admin/users/${userId}/sessions`)),

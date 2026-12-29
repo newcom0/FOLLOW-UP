@@ -1,5 +1,5 @@
 import { Clock3, Smile } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Emoji, IconButton } from "@/shared/ui";
@@ -40,14 +40,26 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
     };
   }, [open]);
 
+  // On a short phone screen the chat's box may not have the panel's full height above the message box: its emoji list
+  // gets shorter (it scrolls), so the tabs stay inside the box and can be pressed.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const p = panel.current;
+    const box = p?.parentElement?.closest(".overflow-hidden");
+    const grid = p?.querySelector<HTMLElement>("[role=tabpanel]");
+    if (!p || !box || !grid) return;
+    const over = box.getBoundingClientRect().top + 4 - p.getBoundingClientRect().top;
+    if (over > 0) grid.style.maxHeight = `${Math.max(96, grid.clientHeight - over)}px`;
+  }, [open]);
+
   return (
     // The panel is placed against the message row (the nearest positioned box), so it fits on a phone too.
     <div ref={button} className="shrink-0">
-      <IconButton label={tr("أضف رمزاً تعبيرياً", "Add an emoji")} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className={cn("size-10 bg-transparent", open && "bg-chip text-accent")}>
-        <Smile size={19} aria-hidden="true" />
+      <IconButton label={tr("أضف رمزاً تعبيرياً", "Add an emoji")} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className={cn("size-11 bg-transparent", open && "text-accent")}>
+        <Smile size={21} aria-hidden="true" />
       </IconButton>
       {open && (
-        <div ref={panel} id={id} role="dialog" aria-label={tr("الرموز التعبيرية", "Emoji")} className="absolute start-0 bottom-full z-20 mb-2 w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-card shadow-xl">
+        <div ref={panel} id={id} role="dialog" aria-label={tr("الرموز التعبيرية", "Emoji")} className="absolute end-0 bottom-full z-20 mb-2 w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-pop shadow-xl">
           <EmojiPanel onPick={onPick} />
         </div>
       )}

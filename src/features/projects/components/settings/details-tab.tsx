@@ -3,7 +3,7 @@ import type { User } from "@/shared/api/types";
 import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { today } from "@/shared/lib/utils";
-import { Button, Field, Input } from "@/shared/ui";
+import { Button, Field, Input, WindowFoot } from "@/shared/ui";
 import { projectsApi } from "../../api";
 import { useSave } from "../../hooks/use-save";
 import { canChangePm, PROJECT_LIMITS as L, mayRunProject } from "../../rules";
@@ -35,7 +35,6 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
       // "" takes the deadline away (the box unticked).
       end: endOf(v),
       priority: v.priority,
-      uses_sprints: v.uses_sprints,
       state: v.state,
       // Sent only by those who may set it, and only when it changed.
       ...(canMarkTrial(user) && v.trial !== !!project.trial ? { trial: v.trial } : {}),
@@ -46,6 +45,7 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
 
   return (
     <form
+      id="project-details"
       noValidate
       className="flex max-w-3xl flex-col gap-5"
       onSubmit={(e) => {
@@ -76,11 +76,11 @@ export function DetailsTab({ project, user, people }: { project: Project; user: 
         </Field>
       )}
       <FormError text={formError} />
-      <div>
-        <Button type="submit" disabled={busy}>
+      <WindowFoot>
+        <Button type="submit" form="project-details" disabled={busy}>
           {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ البيانات", "Save details")}
         </Button>
-      </div>
+      </WindowFoot>
     </form>
   );
 }

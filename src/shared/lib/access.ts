@@ -1,6 +1,7 @@
 // The jobs, who may see which project, and the main menu. The menu hides what a job doesn't use, but the server is
 // the judge: it must refuse what a job may not see (the brief: each person sees only their part).
 import type { Role, User } from "../api/types";
+import type { Design } from "./design";
 
 /**
  * THE CEO RULE (the client, 21 November 2026): the CEO may see and do everything any other job can, today and for
@@ -37,7 +38,8 @@ export function viewerMay(url: string) {
   return (
     /^\/(chats|messages|servers|broadcasts|channels|categories|emoji|roles)(\/|$)/.test(p) ||
     /^\/requests\/\d+\/(accept|deny)$/.test(p) ||
-    ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/banner", "/me/special", "/me/push-subscriptions", "/me/password"].includes(p) ||
+    p.startsWith("/presence/") ||
+    ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/banner", "/me/special", "/me/profile", "/me/push-subscriptions", "/me/password"].includes(p) ||
     (p.startsWith("/notifications/") && p.endsWith("/read")) ||
     (p.startsWith("/announcements/") && p.endsWith("/seen"))
   );
@@ -84,7 +86,7 @@ export function personHref(
 }
 
 /**
- * Change a project's setup: details, members, statuses, phases, sprints, GitHub. The project's PM and the CEO. Here (not
+ * Change a project's setup: details, members, statuses, phases, GitHub. The project's PM and the CEO. Here (not
  * in the projects feature) because the GitHub feature needs it too, and features may not import each other in a loop.
  */
 export function canManageProjectSetup(user: Pick<User, "id" | "role">, project: { pm_id: number }) {
@@ -106,6 +108,18 @@ export function canTakePart(user: Pick<User, "id" | "role">, project: Members) {
  */
 export function canSeeBirthDate(viewer: Pick<User, "id" | "role" | "admin_rights">, person: Pick<User, "id">) {
   return isCeo(viewer) || hasAdminRights(viewer) || viewer.id === person.id;
+}
+
+/**
+ * Start a private chat with someone. Only the monitoring officer talks to the CEO directly (the client, 22 November 2026:
+ * "only the monitor can speak directly with the CEO in the chat"); everyone else sends a request (/requests), which
+ * reaches the monitoring officer first. The CEO may start a chat with anyone, and that person may then answer.
+ */
+export const canStartDirect = (user: Pick<User, "role">, other: Pick<User, "role">) => isCeo(user) || !isCeo(other) || user.role === "monitor";
+
+/** A phone number: its owner, the admin and the CEO; colleagues only when its owner shows it in their profile (section 32). */
+export function canSeePhone(viewer: Pick<User, "id" | "role" | "admin_rights">, person: Pick<User, "id">, shown = false) {
+  return isCeo(viewer) || hasAdminRights(viewer) || viewer.id === person.id || shown;
 }
 
 export const ROLES: Record<Role, { ar: string; en: string }> = {
@@ -161,6 +175,9 @@ export const NAV: NavItem[] = [
   // 7 December 2026); the pages still open for him.
   { key: "quick-actions", ar: "إجراءات سريعة", en: "Quick actions", href: "/quick-actions", roles: ["monitor"], ready: true, notForCeo: true },
   { key: "announcements", ar: "الإعلانات", en: "Announcements", href: "/announcements", roles: ALL, ready: true },
+  // Who is online, who works on what, what each did today and what changed in every project, in one place (Yasser,
+  // 27 December 2026: "a second main node for the CEO, the monitor and the system admin").
+  { key: "overview", ar: "نظرة عامة", en: "Overview", href: "/overview", roles: ["ceo", "monitor", "admin"], ready: true },
   { key: "performance", ar: "الأداء", en: "Performance", href: "/performance", roles: WORK, ready: true },
   { key: "teams", ar: "الفرق", en: "Teams", href: "/teams", roles: ["ceo", "pm", "monitor", "viewer"], ready: true },
   // People and teams rated, the leaderboard and the log (14 December 2026).
@@ -195,6 +212,9 @@ export const inAccountMenu = (item: Pick<NavItem, "inAccountMenu" | "accountMenu
  * Also anyone who has these rights added to their own job (27 December 2026), without the monitor's two limits.
  */
 export const hasAdminRights = (user: Pick<User, "role" | "admin_rights">) => user.role === "admin" || user.role === "monitor" || hasAddedAdminRights(user);
+
+/** What a page is called: in the Nodes design there is no dashboard, what it says about today is a section of its own. */
+export const navName = (item: Pick<NavItem, "key" | "ar" | "en">, design: Design): { ar: string; en: string } => (design === "nodes" && item.key === "dashboard" ? { ar: "اليوم", en: "Today" } : { ar: item.ar, en: item.en });
 
 /** The menu of a job. The CEO sees every item, also the ones added later (the CEO rule above). */
 export function navFor(role: Role) {

@@ -54,7 +54,7 @@ export function Greeting({ user, tone = "light", size = "lg", className }: { use
       <p className={cn("greet-in font-semibold leading-tight", size === "lg" ? "text-2xl sm:text-3xl" : "text-xl", light ? "text-white" : "text-text")}>
         {tr(hello.ar, hello.en)}
         {tr("، ", ", ")}
-        <span className={light ? "text-[#f2dace]" : "text-accent-ink"}>{first}</span>
+        <span className={light ? "text-[#e7e2ff]" : "text-accent-ink"}>{first}</span>
       </p>
       <p className={cn("greet-in greet-later flex flex-wrap items-baseline gap-x-2 text-sm", light ? "text-white/80" : "text-muted")}>
         {/* The time, read as one: "2:31 PM". Each new minute rolls in. */}

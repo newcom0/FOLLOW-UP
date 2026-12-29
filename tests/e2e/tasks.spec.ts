@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { openCard, settled, signInAs } from "./helpers";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name: `عمود ${name}` });
 const card = (page: Page, code: string) => page.getByRole("link", { name: new RegExp(code) });
 
 /** Drags a card to a column with the mouse, in small steps (a real drag, not a jump). */
 async function drag(page: Page, code: string, to: string) {
+  await settled(page);
   await column(page, to).scrollIntoViewIfNeeded();
   await expect(card(page, code)).toBeInViewport();
   // The "turn on notifications" bar can show just now and push the board down, so the mouse would press where the card
@@ -55,7 +56,7 @@ test.describe("on a computer", () => {
     await drag(page, "TSK-118", "قيد التنفيذ");
     const moved = column(page, "قيد التنفيذ").getByRole("link", { name: /TSK-118/ });
     await expect(moved.getByText("في هذا العمود منذ أقل من دقيقة")).toBeVisible();
-    await expect(moved.getByText("· بواسطة أحمد كريم")).toBeVisible();
+    await expect(moved.locator("time").first()).toHaveAttribute("title", /نقلها أحمد كريم/);
   });
 
   test("a drag still lands on a narrower, scrolled page (the toolbar wraps)", async ({ page }) => {
@@ -157,7 +158,7 @@ test("the PM sends a completion back with a note", async ({ page }) => {
 test("comments are added, and the history says who did what", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1");
-  await card(page, "TSK-097").click();
+  await openCard(card(page, "TSK-097"));
   await expect(page.getByText("سبب التوقف:")).toBeVisible();
   await page.getByLabel("أضف تعليقاً").fill("حصلنا على الصلاحية، أكمل العمل.");
   await page.getByRole("button", { name: "أرسل التعليق" }).click();
@@ -192,6 +193,9 @@ test("a new task can be given to anyone in the company; someone outside the proj
   await page.getByLabel("المسؤول عنها").selectOption({ label: "هدى ناصر" });
   await expect(page.getByText("سيُضاف إلى أعضاء المشروع ويُبلَّغ.")).toBeVisible();
   await page.getByRole("button", { name: /أضف|احفظ/ }).last().click();
+  // On the project's tracks, a task in none of them gathers under «بلا محور».
+  await page.getByRole("tab", { name: "المحاور" }).click();
+  await page.getByRole("list", { name: "محاور المشروع" }).getByRole("button", { name: /^بلا محور/ }).click();
   await expect(page.getByText("مراجعة تصميم شاشة الطلبات").first()).toBeVisible();
 });
 
@@ -200,7 +204,7 @@ test("a new task can be given to anyone in the company; someone outside the proj
 test("a comment with @: the mentioned person and the project's members get it in the bell, and it opens the task", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1");
-  await card(page, "TSK-097").click();
+  await openCard(card(page, "TSK-097"));
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
   const taskUrl = page.url();
   const box = page.getByLabel("أضف تعليقاً");

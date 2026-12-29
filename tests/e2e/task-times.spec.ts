@@ -24,6 +24,9 @@ test("a new task starts today, shows when it was made and moved, and its log say
 
   // The card says when it was made; it hasn't moved yet, so no "moved" time.
   const card = column(page, "جديدة").getByRole("link", { name: /صفحة سجل الدخول/ });
+  // The days are on the cards once "Dates" is on; the choice stays.
+  await expect(card.getByText("أُنشئت")).toBeHidden();
+  await page.getByRole("button", { name: "التواريخ" }).click();
   await expect(card.getByText("أُنشئت")).toBeVisible();
   await expect(card.getByText("نُقلت")).toHaveCount(0);
   await card.click();
@@ -77,6 +80,7 @@ test("the times and the log speak English", async ({ page }) => {
   await page.goto("/projects/1");
   // TSK-104 moved from "To do" to "In progress" after it was made.
   const card = page.getByRole("link", { name: /TSK-104/ });
+  await page.getByRole("button", { name: "Dates" }).click();
   await expect(card.getByText("Created")).toBeVisible();
   await expect(card.getByText("Moved")).toBeVisible();
   await card.click();

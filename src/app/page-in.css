@@ -1,0 +1,386 @@
+/* ── A page of the dashboard comes in (Yasser, 27 December 2026: "make changing from one page to another smoother and more
+   animated… based on the theme") ─────────────────────────────────────────────────────────────────────────────────────
+   Once, and only when you move to another part of the site. Plain: it opens as a circle from the joint where the menu
+   holds the sheet (--joint, set by shared/shell/menu-run.ts). Each world has its own way, and .page-over is what it draws
+   over the page for that moment. It never takes a press, and with "reduce motion" the page is simply there. */
+.nb-sheet {
+  position: relative;
+}
+.page-in {
+  --in: 0.62s;
+  --out-x: 0%;
+  animation: page-opens var(--in) cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
+}
+[dir="rtl"] .page-in {
+  --out-x: 100%;
+}
+.page-over {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  /* A phone's sheet and a long page: only the part on the screen is drawn over. */
+  max-block-size: 100dvh;
+  border-radius: 28px;
+  pointer-events: none;
+  visibility: hidden;
+}
+.page-over > i {
+  position: absolute;
+  inset: 0;
+}
+@keyframes page-opens {
+  from {
+    clip-path: circle(0 at var(--out-x) var(--joint, 40vh));
+  }
+  to {
+    clip-path: circle(150vmax at var(--out-x) var(--joint, 40vh));
+  }
+}
+@keyframes over-shows {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+@media (max-width: 767px) {
+  /* The bar of the pages is under it. */
+  .page-in,
+  [dir="rtl"] .page-in {
+    --out-x: 50%;
+    --joint: 100dvh;
+  }
+}
+
+/* Christmas: it is unrolled from the top, on a candy cane. */
+html[data-look="christmas"] .page-in {
+  --in: 0.7s;
+  animation-name: page-unrolls;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes page-unrolls {
+  from {
+    clip-path: inset(-3rem -3rem calc(100% + 3rem));
+  }
+  to {
+    clip-path: inset(-3rem -3rem calc(100% - 100dvh));
+  }
+}
+html[data-look="christmas"] .page-over {
+  animation: over-shows 0.7s;
+}
+html[data-look="christmas"] .page-over > i {
+  animation: cane-falls 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-look="christmas"] .page-over > i::before {
+  position: absolute;
+  inset-block-start: -14px;
+  inset-inline: 0;
+  block-size: 14px;
+  background: var(--cane);
+  content: "";
+}
+/* The snow it pushes in front of it. */
+html[data-look="christmas"] .page-over > i::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 16px;
+  background: radial-gradient(ellipse 27px 15px at 50% 0, #dcebf5 97%, transparent) 0 0 / 46px 16px, radial-gradient(ellipse 20px 9px at 50% 0, #ffffff 96%, transparent) 21px 0 / 38px 12px repeat-x;
+  content: "";
+}
+@keyframes cane-falls {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* Halloween: somebody lights the lantern, and the bats leave. */
+html[data-look="halloween"] .page-in {
+  --in: 0.8s;
+  animation:
+    page-opens 0.8s cubic-bezier(0.3, 0, 0.2, 1) backwards,
+    lantern-lights 0.62s linear backwards;
+}
+@keyframes lantern-lights {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.8;
+  }
+  30% {
+    opacity: 0.3;
+  }
+  52% {
+    opacity: 0.95;
+  }
+  62% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+html[data-look="halloween"] .page-over {
+  animation: over-shows 0.95s;
+}
+html[data-look="halloween"] .page-over > i,
+html[data-look="halloween"] .page-over > i::before,
+html[data-look="halloween"] .page-over > i::after {
+  position: absolute;
+  inset: auto;
+  inset-block-start: var(--joint, 40vh);
+  inset-inline-start: -4rem;
+  inline-size: 5.2rem;
+  block-size: 2.5rem;
+  background: #1a0d24;
+  clip-path: polygon(50% 30%, 54% 12%, 57% 30%, 70% 20%, 84% 4%, 100% 34%, 90% 32%, 82% 56%, 72% 50%, 62% 74%, 50% 100%, 38% 74%, 28% 50%, 18% 56%, 10% 32%, 0 34%, 16% 4%, 30% 20%, 43% 30%, 46% 12%);
+  content: "";
+}
+html[data-look="halloween"] .page-over > i {
+  background: none;
+  clip-path: none;
+  animation: bat-goes 0.95s cubic-bezier(0.3, 0.1, 0.6, 1) both;
+}
+html[data-look="halloween"] .page-over > i::before {
+  inset-block-start: 0;
+  animation: bat-flaps 0.13s linear infinite alternate;
+}
+html[data-look="halloween"] .page-over > i::after {
+  inset-block-start: 3.4rem;
+  inset-inline-start: -8rem;
+  inline-size: 3.6rem;
+  block-size: 1.75rem;
+  animation: bat-flaps 0.11s linear infinite alternate-reverse;
+}
+@keyframes bat-goes {
+  to {
+    transform: translate(calc(var(--way, 1) * 112vw), -34vh);
+  }
+}
+[dir="rtl"] .page-over {
+  --way: -1;
+}
+@keyframes bat-flaps {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+/* The national day: the flag passes over it, and the page is behind it. */
+html[data-look="iraq"] .page-in {
+  --in: 0.72s;
+  animation-name: page-behind-flag;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.25, 1);
+}
+@keyframes page-behind-flag {
+  from {
+    clip-path: polygon(-6% -3rem, -6% -3rem, -22% calc(100% + 3rem), -22% calc(100% + 3rem));
+  }
+  to {
+    clip-path: polygon(-22% -3rem, 122% -3rem, 106% calc(100% + 3rem), -22% calc(100% + 3rem));
+  }
+}
+[dir="rtl"][data-look="iraq"] .page-in {
+  animation-name: page-behind-flag-rtl;
+}
+@keyframes page-behind-flag-rtl {
+  from {
+    clip-path: polygon(106% -3rem, 106% -3rem, 122% calc(100% + 3rem), 122% calc(100% + 3rem));
+  }
+  to {
+    clip-path: polygon(122% -3rem, -22% -3rem, -6% calc(100% + 3rem), 122% calc(100% + 3rem));
+  }
+}
+html[data-look="iraq"] .page-over {
+  animation: over-shows 0.72s;
+}
+html[data-look="iraq"] .page-over > i {
+  inset-inline: -20% 100%;
+  animation: flag-passes 0.72s cubic-bezier(0.5, 0, 0.25, 1) both;
+}
+html[data-look="iraq"] .page-over > i::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  background: linear-gradient(#ce1126 0 33.4%, #ffffff 33.4% 66.6%, #0a0b0e 66.6%);
+  clip-path: polygon(40% 0, 100% 0, 60% 100%, 0 100%);
+  content: "";
+}
+[dir="rtl"][data-look="iraq"] .page-over > i::before {
+  clip-path: polygon(0 0, 60% 0, 100% 100%, 40% 100%);
+}
+@keyframes flag-passes {
+  to {
+    transform: translateX(calc(var(--way, 1) * 660%));
+  }
+}
+
+/* Babylon: the two leaves of the gate open. */
+html[data-look="babylon"] .page-in {
+  --in: 0.85s;
+  animation: page-comes-near 0.85s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
+}
+@keyframes page-comes-near {
+  from {
+    transform: scale(0.965);
+  }
+}
+html[data-look="babylon"] .page-over {
+  animation: over-shows 0.85s;
+}
+html[data-look="babylon"] .page-over > i::before,
+html[data-look="babylon"] .page-over > i::after {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 50.2%;
+  border: 0 solid #d3a24a;
+  background:
+    linear-gradient(90deg, #7a541b, #f4d794 30%, #d3a24a 60%, #7a541b) var(--edge) 0 / 12px 100% no-repeat,
+    radial-gradient(circle at 50% 50%, #f4d794 0 5px, #17386f 5.5px 9px, #f4d794 9.5px 11px, transparent 11.5px) var(--knobs) 0 / 74px 118px repeat-y,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='52'%3E%3Cpath d='M0 1h76M0 27h76M1 1v26M39 27v26' stroke='%230a1c40' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 76px 52px,
+    linear-gradient(#1d4a94, #143a7a 60%, #0f2c60);
+  content: "";
+}
+html[data-look="babylon"] .page-over > i::before {
+  --edge: 100%;
+  --knobs: calc(100% - 26px);
+  left: 0;
+  animation: gate-left 0.85s cubic-bezier(0.55, 0, 0.25, 1) both;
+}
+html[data-look="babylon"] .page-over > i::after {
+  --edge: 0%;
+  --knobs: 26px;
+  right: 0;
+  animation: gate-right 0.85s cubic-bezier(0.55, 0, 0.25, 1) both;
+}
+@keyframes gate-left {
+  to {
+    transform: translateX(-101%);
+  }
+}
+@keyframes gate-right {
+  to {
+    transform: translateX(101%);
+  }
+}
+
+/* Cyberpunk: the signal is caught in slices, and a line reads it through. */
+html[data-look="cyberpunk"] .page-in {
+  --in: 0.46s;
+  animation: page-caught 0.46s linear backwards;
+}
+@keyframes page-caught {
+  0% {
+    transform: translateX(-28px);
+    clip-path: inset(8% 0 78% 0);
+  }
+  16% {
+    transform: translateX(-28px);
+    clip-path: inset(8% 0 78% 0);
+  }
+  17%,
+  33% {
+    transform: translateX(22px);
+    clip-path: inset(46% 0 22% 0);
+  }
+  34%,
+  50% {
+    transform: translateX(-13px);
+    clip-path: inset(18% 0 40% 0);
+  }
+  51%,
+  68% {
+    transform: translateX(8px);
+    clip-path: inset(0 0 18% 0);
+  }
+  69%,
+  82% {
+    transform: translateX(-3px);
+    clip-path: inset(0);
+  }
+  83%,
+  100% {
+    transform: none;
+    clip-path: inset(-3rem);
+  }
+}
+html[data-look="cyberpunk"] .page-over {
+  animation: over-shows 0.62s;
+}
+html[data-look="cyberpunk"] .page-over > i {
+  animation: line-reads 0.62s cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+html[data-look="cyberpunk"] .page-over > i::before {
+  position: absolute;
+  inset-block-start: -7rem;
+  inset-inline: 0;
+  block-size: 7rem;
+  border-block-end: 3px solid #19e3ff;
+  background: repeating-linear-gradient(transparent 0 5px, rgb(25 227 255 / 0.16) 5px 7px), linear-gradient(transparent, rgb(255 42 134 / 0.3));
+  content: "";
+}
+@keyframes line-reads {
+  to {
+    transform: translateY(calc(100% + 7rem));
+  }
+}
+
+/* The galaxy: the stars rush by, and the page comes out of the distance. */
+html[data-look="galaxy"] .page-in {
+  --in: 0.78s;
+  animation: page-arrives 0.78s cubic-bezier(0.16, 0.7, 0.2, 1) backwards;
+  transform-origin: 50% min(50%, 50dvh);
+}
+@keyframes page-arrives {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+html[data-look="galaxy"] .page-over {
+  animation: over-shows 0.78s;
+}
+html[data-look="galaxy"] .page-over > i::before,
+html[data-look="galaxy"] .page-over > i::after {
+  position: absolute;
+  inset-block-start: calc(50% - 75vmax);
+  inset-inline-start: calc(50% - 75vmax);
+  inline-size: 150vmax;
+  block-size: 150vmax;
+  background: repeating-conic-gradient(from 3deg, transparent 0 4.1deg, #cfe0ff 4.2deg 4.32deg, transparent 4.5deg 9.7deg, #b79cff 9.8deg 9.96deg, transparent 10.1deg 13.3deg, #ffffff 13.35deg 13.43deg, transparent 13.5deg 17deg);
+  mask: radial-gradient(circle, transparent 12%, #000 26%, #000 34%, transparent 52%);
+  content: "";
+  animation: stars-rush 0.78s cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+html[data-look="galaxy"] .page-over > i::after {
+  rotate: 7.3deg;
+  animation-delay: 0.12s;
+  animation-duration: 0.62s;
+}
+@keyframes stars-rush {
+  0% {
+    opacity: 0;
+    transform: scale(0.18);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .page-in.page-in.page-in {
+    animation: none;
+  }
+  html .page-over.page-over {
+    display: none;
+  }
+}

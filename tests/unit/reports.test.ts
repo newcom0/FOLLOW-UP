@@ -1,8 +1,7 @@
 // The dashboard and reports: the counting (pure), the CSV helper, and the demo backend as different people.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Project } from "@/features/projects/types";
-import { calendarDays, calendarPills, followUp, planColumns, planTasks, projectRow, teamShares, totals, velocity } from "@/features/reports/compute";
-import type { SprintRow } from "@/features/reports/types";
+import { calendarDays, calendarPills, followUp, planColumns, planTasks, projectRow, teamShares, totals } from "@/features/reports/compute";
 import type { Task } from "@/features/tasks/types";
 import { ApiError } from "@/shared/api/errors";
 import { toCsv } from "@/shared/lib/csv";
@@ -37,7 +36,7 @@ beforeEach(() => {
 
 const project = (over: Partial<Project> = {}): Project => ({
   id: 1, code: "PRJ-1", name: "P", description: "", pm_id: 2, member_ids: [2], start: "2026-11-01", end: "2026-11-30",
-  state: "active", priority: "medium", uses_sprints: false, statuses: DEFAULT_STATUSES, phases: [], ...over,
+  state: "active", priority: "medium", statuses: DEFAULT_STATUSES, phases: [], ...over,
 });
 const task = (status: string, due?: string): Task =>
   ({ id: Math.random(), code: "T", project_id: 1, title: "", description: "", priority: "low", status, due, subtasks_done: 0, subtasks_total: 0, updated_at: "" }) as Task;
@@ -50,12 +49,6 @@ describe("counting", () => {
     expect(row.planned_ratio).toBeCloseTo(21 / 29);
     expect(projectRow(project(), [task("completed")], "2026-12-02")).toMatchObject({ behind: false, overdue: true });
     expect(projectRow(project({ state: "done" }), [], "2026-12-02").overdue).toBe(false);
-  });
-
-  it("velocity is the average done of the last 3 ended sprints", () => {
-    const s = (done: number, closed: boolean): SprintRow => ({ project_id: 1, sprint_id: done, name: "", start: "", end: "", closed, planned: 10, done, left: 10 - done });
-    expect(velocity([s(2, true), s(4, true), s(6, true), s(8, true), s(1, false)])).toBe(6);
-    expect(velocity([s(1, false)])).toBe(0);
   });
 
   it("CSV: quotes what needs it, and never lets a cell become a formula", () => {
@@ -157,7 +150,6 @@ describe("the demo backend", () => {
     expect(o.bugs.open + o.bugs.closed).toBe(getDb().bugs.length);
     expect(o.people.find((r) => r.user_id === 5)).toMatchObject({ team_id: 1 });
     expect(o.teams.map((x) => x.team_id)).toEqual([1]);
-    expect(o.sprints.map((s) => s.name)).toEqual(["الدورة 3", "الدورة 4", "الدورة 5"]);
   });
 
   it("a team leader counts only the projects they are in", async () => {

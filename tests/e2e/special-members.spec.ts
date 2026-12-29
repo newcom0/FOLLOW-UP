@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // Special membership (shared/lib/special.ts): Sara (rated 4.7 stars) is one (4 stars are enough since 19 December 2026); Zainab (one demo rating, 3 stars) is not;
 // every manager is one already.
@@ -10,6 +10,7 @@ async function signInAsZainab(page: Page) {
   await page.getByLabel("البريد الإلكتروني").fill("zainab@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
 }
 
@@ -59,23 +60,38 @@ test("Sara gets her celebration once: not again on a later visit", async ({ page
   await expect(later.getByRole("dialog", { name: "أنت عضو مميّز يا سارة!" })).toHaveCount(0);
 });
 
-test("the two new themes are locked for Zainab", async ({ page }) => {
+test("the members' themes are locked for Zainab; Babylon and the special events are hers too", async ({ page }) => {
   await signInAsZainab(page);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
-  const themes = page.getByRole("dialog", { name: "المظهر" });
-  const onyx = themes.getByRole("radio", { name: /^أسود وذهب/ });
-  await expect(onyx).toHaveAttribute("aria-disabled", "true");
-  await onyx.click({ force: true });
-  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "onyx");
+  const looks = page.getByRole("dialog", { name: "المظهر" });
+  const members = looks.getByRole("radiogroup", { name: "للأعضاء المميّزين" });
+  await expect(members.getByRole("radio")).toHaveCount(4);
+  for (const [name, key] of [[/^المجرّة/, "galaxy"], [/^سايبربنك/, "cyberpunk"], [/^أسود وذهب/, "onyx"]] as const) {
+    await expect(members.getByRole("radio", { name })).toHaveAttribute("aria-disabled", "true");
+    await members.getByRole("radio", { name }).click({ force: true });
+    await expect(page.locator("html")).not.toHaveAttribute("data-look", key);
+  }
+  await looks.getByRole("radio", { name: /^بابل/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "babylon");
+  const events = looks.getByRole("radiogroup", { name: "مناسبات خاصة" });
+  await expect(events.getByRole("radio")).toHaveCount(3);
+  await events.getByRole("radio", { name: /^اليوم الوطني العراقي/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "iraq");
 });
 
-test("Sara picks one of the two new themes", async ({ page }) => {
+test("Sara picks Cyberpunk; Zainab after her on the same computer does not get it", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
-  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^شفق قطبي/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "aurora");
+  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^سايبربنك/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "cyberpunk");
+  await page.evaluate(() => {
+    sessionStorage.clear();
+    localStorage.removeItem("p3.session");
+  });
+  await signInAsZainab(page);
+  await expect(page.locator("html")).not.toHaveAttribute("data-look", /.+/);
 });
 
 test("in the chat, members have their badge next to their name", async ({ page }) => {
@@ -110,7 +126,9 @@ test("Sara picks her badge and banner in her profile; they stay after a reload",
   const openProfile = async () => {
     await page.getByRole("button", { name: /حسابي/ }).click();
     await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
-    return page.getByRole("dialog", { name: "ملفي الشخصي" });
+    const dialog = page.getByRole("dialog", { name: "ملفي الشخصي" });
+    await dialog.getByRole("tab", { name: "الشارة والبانر" }).click();
+    return dialog;
   };
   let profile = await openProfile();
   await profile.getByRole("radio", { name: "الشارة 👑" }).click();
@@ -128,6 +146,7 @@ test("a coloured scorpion is a badge too: it shows on the picture's corner and s
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
   const profile = page.getByRole("dialog", { name: "ملفي الشخصي" });
+  await profile.getByRole("tab", { name: "الشارة والبانر" }).click();
   await expect(profile.getByRole("radio", { name: /^الشارة عقرب/ })).toHaveCount(6);
   await profile.getByRole("radio", { name: "الشارة عقرب ذهبي" }).click();
   await expect(page.getByText("حُفظت الشارة.")).toBeVisible();
@@ -143,6 +162,7 @@ test("Zainab's profile says the badge and banner are for members", async ({ page
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: /ملفي الشخصي/ }).click();
   const profile = page.getByRole("dialog", { name: "ملفي الشخصي" });
+  await profile.getByRole("tab", { name: "الشارة والبانر" }).click();
   await expect(profile.getByRole("heading", { name: "الشارة والبانر" })).toBeVisible();
   await expect(profile.getByRole("radio", { name: /الشارة/ })).toHaveCount(0);
 });

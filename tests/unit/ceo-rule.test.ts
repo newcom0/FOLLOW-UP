@@ -15,6 +15,7 @@ import * as bugs from "@/features/bugs/rules";
 import * as celebrations from "@/features/celebrations/rules";
 import * as chat from "@/features/chat/rules";
 import * as monitoring from "@/features/monitoring/rules";
+import * as overview from "@/features/overview/rules";
 import * as performance from "@/features/performance/rules";
 import * as profile from "@/features/profile/rules";
 import * as projects from "@/features/projects/rules";
@@ -37,6 +38,7 @@ const CHECKS: Record<string, () => boolean> = {
   canManageProjectSetup: () => access.canManageProjectSetup(ceo, project),
   canTakePart: () => access.canTakePart(ceo, project),
   canSeeBirthDate: () => access.canSeeBirthDate(ceo, someone),
+  canSeePhone: () => access.canSeePhone(ceo, someone),
   canMarkTrial: () => access.canMarkTrial(ceo),
   // admin
   canAdminister: () => admin.canAdminister(ceo),
@@ -64,6 +66,7 @@ const CHECKS: Record<string, () => boolean> = {
   canStartDirect: () => chat.canStartDirect(ceo, someone),
   canWriteInDirect: () => chat.canWriteInDirect(ceo, someone, false),
   canManageGroupChat: () => chat.canManageGroupChat(ceo, { created_by: 7 }),
+  canForwardTo: () => chat.canForwardTo(ceo, { key: "d-9", kind: "direct", title: "", member_ids: [ceo.id, someone.id], unread: 0 }, new Map([[someone.id, someone]])),
   canCreateServer: () => chat.canCreateServer(ceo),
   canManageServer: () => chat.canManageServer(ceo, { owner_id: 7 }),
   canAppointAdmins: () => chat.canAppointAdmins(ceo, { owner_id: 7 }),
@@ -88,6 +91,7 @@ const CHECKS: Record<string, () => boolean> = {
   canShareNote: () => monitoring.canShareNote(ceo, { author_id: 3, kind: "report" }),
   canUseCeoInbox: () => monitoring.canUseCeoInbox(ceo),
   // performance
+  canSeeOverview: () => overview.canSeeOverview(ceo),
   canSeePeoplePerf: () => performance.canSeePeoplePerf(ceo),
   canManageCriteria: () => performance.canManageCriteria(ceo),
   canReview: () => performance.canReview(ceo, someone, []),
@@ -98,6 +102,8 @@ const CHECKS: Record<string, () => boolean> = {
   // projects
   canCreateProject: () => projects.canCreateProject(ceo),
   canManageProject: () => projects.canManageProject(ceo, project),
+  canMakeActive: () => projects.canMakeActive(ceo, { pm_id: 7, still_planned: true }),
+  canSetProjectVideo: () => projects.canSetProjectVideo(ceo, project),
   canChangePm: () => projects.canChangePm(ceo),
   canChangeLeader: () => projects.canChangeLeader(ceo),
   canEndProject: () => projects.canEndProject(ceo, { pm_id: 7 }),
@@ -105,8 +111,6 @@ const CHECKS: Record<string, () => boolean> = {
   canReopenProject: () => projects.canReopenProject(ceo, { pm_id: 7, state: "done" }),
   canAddClosingNotes: () => projects.canAddClosingNotes(ceo, { state: "done" }),
   canDeleteClosingNote: () => projects.canDeleteClosingNote(ceo, { author_id: 3 }),
-  canUseTemplates: () => projects.canUseTemplates(ceo),
-  canRemoveTemplate: () => projects.canRemoveTemplate(ceo, { created_by: 7 }),
   // quick ratings (teams and people) and the team pages: a team the CEO is not in, a rating someone else wrote long ago
   canSeeTeam: () => ratings.canSeeTeam(ceo, { id: 3 }),
   canGiveRatings: () => ratings.canGiveRatings(ceo),
@@ -129,6 +133,8 @@ const CHECKS: Record<string, () => boolean> = {
   canApprove: () => tasks.canApprove(ceo, project),
   canCancelTask: () => tasks.canCancelTask(ceo, project),
   canEditTask: () => tasks.canEditTask(ceo, project, { created_by: 7 }),
+  canManageEpics: () => tasks.canManageEpics(ceo, project),
+  canEditSubtasks: () => tasks.canEditSubtasks(ceo, project, { created_by: 7, assignee_id: 6 }),
   canMoveTask: () => tasks.canMoveTask(ceo, project, { assignee_id: 7 }),
   canComment: () => tasks.canComment(ceo, project),
 };

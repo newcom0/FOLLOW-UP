@@ -5,7 +5,7 @@
 // - the CEO and department managers create projects; a PM who creates one manages it;
 // - a project's setup is changed by its PM or the CEO; only the CEO hands a project to another PM.
 import type { User } from "@/shared/api/types";
-import { canManageProjectSetup, isCeo } from "@/shared/lib/access";
+import { canManageProjectSetup, hasAdminRights, isCeo } from "@/shared/lib/access";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 
 /**
@@ -17,8 +17,15 @@ export function canCreateProject(user: Pick<User, "role">) {
   return isCeo(user) || user.role === "pm" || user.role === "monitor";
 }
 
-/** Change a project's details, members, statuses, phases, sprints and GitHub (the rule lives in shared/lib/access.ts). */
+/** Change a project's details, members, statuses, phases and GitHub (the rule lives in shared/lib/access.ts). */
 export const canManageProject = canManageProjectSetup;
+
+/**
+ * Make a project active that the server still keeps as "planned" (the site has no such state any more): whoever manages
+ * it, and anyone with the system admin's rights (Yasser, 29 December 2026: "give me a permission to do it, like change
+ * from planned to active"). Only this one change: the rest of its setup stays its managers'.
+ */
+export const canMakeActive = (user: Pick<User, "id" | "role" | "admin_rights">, project: { pm_id: number; still_planned?: boolean }) => !!project.still_planned && (canManageProject(user, project) || hasAdminRights(user));
 
 /**
  * Who can run a project (its `pm_id`): an active department manager or team leader (the client, 29 November 2026:
@@ -98,13 +105,25 @@ export const PROJECT_LIMITS = {
   statuses: 15,
   phaseName: 80,
   phases: 20,
-  sprintName: 60,
-  templateName: 80,
-  templateTasks: 200,
 };
 
-/** Templates are made and used by the people who create projects (CEO, PM). Removed by who made it, or the CEO. */
-export const canUseTemplates = canCreateProject;
-export function canRemoveTemplate(user: Pick<User, "id" | "role">, template: { created_by: number }) {
-  return isCeo(user) || template.created_by === user.id;
+/** The project's short video (types.ts ProjectVideo): one per project, at most a minute, a common video type. */
+export const VIDEO_LIMITS = {
+  seconds: 60,
+  // Cloudflare, in front of the server, takes at most 100 MB for a whole upload (29 December 2026).
+  bytes: 95 * 1024 * 1024,
+  types: ["video/mp4", "video/webm", "video/quicktime"],
+} as const;
+
+/** Set, replace or remove the project's video: whoever manages the project (its leader or the CEO). */
+export const canSetProjectVideo = canManageProject;
+
+/** Why this video can't be the project's ("type", "long", "big", "empty"), or null when it can. The server checks the same. */
+export function videoProblem(v: { type: string; size: number; duration: number }): "type" | "long" | "big" | "empty" | null {
+  if (!(VIDEO_LIMITS.types as readonly string[]).includes(v.type)) return "type";
+  if (!(v.size > 0) || !(v.duration > 0)) return "empty";
+  if (v.size > VIDEO_LIMITS.bytes) return "big";
+  // Half a second of slack: a recording stopped at "1:00" is often 60.3 s long.
+  if (v.duration > VIDEO_LIMITS.seconds + 0.5) return "long";
+  return null;
 }

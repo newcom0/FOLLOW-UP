@@ -1,7 +1,7 @@
 // The building blocks of every part of the advanced settings: a card of settings (Part), one setting (Row) with
 // «Changed» and the way back to the default, and the controls (a switch, chips, a choice of a few, a number box).
 import { Lock, RotateCcw } from "lucide-react";
-import { useId } from "react";
+import { createContext, useContext, useId } from "react";
 import type { Tr } from "@/shared/lib/i18n";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -18,14 +18,27 @@ export interface Ctx {
 
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/**
+ * Where the settings already stand in a window with its own frame (the Nodes map): "flat" = no frame of their own, in line
+ * with the window's title; "box" = framed, for tables. Both without the coloured labels, and without a second title when
+ * it is the window's own (`title`).
+ */
+export const PlainParts = createContext<{ frame: "flat" | "box"; title: string } | null>(null);
+
 /** A card of settings with a title (a real heading) and a line under it. */
 export function Part({ title, sub, icon, action, children, className }: { title: string; sub?: string; icon?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   const id = useId();
+  const plain = useContext(PlainParts);
   return (
-    <section aria-labelledby={id} className={cn("overflow-hidden rounded-2xl border border-line bg-card shadow-card", className)}>
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-5 py-4">
+    <section
+      aria-labelledby={id}
+      // --part-x: the side space of everything inside.
+      style={plain?.frame === "flat" ? ({ "--part-x": "0px" } as React.CSSProperties) : undefined}
+      className={cn("overflow-hidden", plain?.frame === "flat" ? "border-t border-line" : "rounded-2xl border border-line bg-card", !plain && "shadow-card", className)}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-(--part-x,1.25rem) py-4">
         <div className="min-w-0">
-          <h2 id={id} className="flex items-center gap-2 text-[17px] font-semibold">
+          <h2 id={id} className={plain?.title === title ? "sr-only" : "flex items-center gap-2 text-[17px] font-semibold"}>
             {icon}
             {title}
           </h2>
@@ -66,19 +79,20 @@ export function Row({
   children: React.ReactNode;
 }) {
   const { tr } = useFmt();
+  const plain = useContext(PlainParts);
   return (
     <div
       data-changed={changed || undefined}
       className={cn(
-        "grid gap-3 border-b border-line px-5 py-4 last:border-0",
+        "grid gap-3 border-b border-line px-(--part-x,1.25rem) py-4 last:border-0",
         !wide && "sm:grid-cols-[minmax(0,1fr)_minmax(0,300px)] sm:items-center sm:gap-6",
-        changed && "bg-(--st-review)/40",
+        changed && !plain && "bg-(--st-review)/40",
       )}
     >
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
           {label}
-          {changed && <Pill tone="review">{tr("معدَّل", "Changed")}</Pill>}
+          {changed && (plain ? <span className="text-xs font-normal text-muted">({tr("معدَّل", "changed")})</span> : <Pill tone="review">{tr("معدَّل", "Changed")}</Pill>)}
         </p>
         {hint && <p className="mt-1 text-[13px] leading-relaxed text-muted">{hint}</p>}
         {changed && onDefault && (
@@ -214,5 +228,6 @@ export function FlagRow({ c, label, hint, value, def, put }: { c: Ctx; label: st
 
 /** A short blue note at the top of a part. */
 export function Note({ children }: { children: React.ReactNode }) {
+  if (useContext(PlainParts)) return <p className="text-[13px] leading-relaxed text-muted">{children}</p>;
   return <p className="rounded-xl border border-(--st-testing-ink)/20 bg-(--st-testing) px-4 py-3 text-[13px] leading-relaxed text-(--st-testing-ink)">{children}</p>;
 }

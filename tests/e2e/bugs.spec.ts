@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // Since 14 December 2026 (Yasser) the bugs are not in the side rail: each project has its own Bugs list (the button
 // next to Files on its board), and each task's page lists the bugs about it. Reporting from there is already tied to
@@ -17,6 +17,7 @@ async function signInAsZainab(page: Page) {
   await page.getByLabel("البريد الإلكتروني").fill("zainab@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
 }
 
@@ -24,7 +25,7 @@ test("the whole flow from inside the project: Zainab reports, the PM assigns Sar
   test.slow(); // four people sign in one after another
   await signInAsZainab(page);
   // Not in the side rail any more: inside the project, next to its files.
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الأخطاء البرمجية" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الأخطاء البرمجية", includeHidden: true })).toHaveCount(0);
   await page.goto("/projects/1");
   await page.getByRole("link", { name: /^الأخطاء/ }).click();
   await expect(page).toHaveURL(/\/projects\/1\/bugs$/);

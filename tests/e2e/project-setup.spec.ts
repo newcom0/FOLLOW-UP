@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { moreTools, signInAs } from "./helpers";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name: `عمود ${name}` });
 const card = (page: Page, code: string) => page.getByRole("link", { name: new RegExp(code) });
@@ -15,7 +15,7 @@ test("a PM creates a project, and its board opens with the seven base statuses",
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
   // The deadline is optional: tick its box first (14 December 2026).
   await dialog.getByLabel("له موعد إنجاز").check();
-  await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
+  await dialog.getByLabel("الإنجاز المتوقع").fill("2027-02-01");
   // The whole row is the checkbox's label (click anywhere).
   await dialog.getByRole("checkbox", { name: /سارة علي/ }).check();
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
@@ -30,6 +30,7 @@ test("a PM creates a project, and its board opens with the seven base statuses",
 test("the PM adds a project status; it becomes a board column and is in the project's history", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1");
+  await moreTools(page);
   await page.getByRole("link", { name: "الإعدادات" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "إعدادات المشروع" })).toBeVisible();
 
@@ -58,8 +59,7 @@ test("someone with open tasks can't be removed from the project; the message say
 test("the board shows one phase at a time", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1");
-  // Project 1 works in sprints: the phase filter is on the "all tasks" board.
-  await page.getByRole("tab", { name: "كل المهام" }).click();
+  await page.getByRole("tab", { name: "لوحة المهام" }).click();
   await expect(card(page, "TSK-118")).toBeVisible();
   await page.getByLabel("عرض مرحلة").selectOption({ label: "الإطلاق" });
   await expect(card(page, "TSK-092")).toBeVisible();
@@ -85,7 +85,7 @@ test("the monitoring officer creates a project and picks the department manager 
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
   // The deadline is optional: tick its box first (14 December 2026).
   await dialog.getByLabel("له موعد إنجاز").check();
-  await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
+  await dialog.getByLabel("الإنجاز المتوقع").fill("2027-02-01");
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /مراجعة جودة الخدمات/ })).toBeVisible();
 });
@@ -100,10 +100,11 @@ test("the monitoring officer gives a project to a team leader, then ends it from
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
   // The deadline is optional: tick its box first (14 December 2026).
   await dialog.getByLabel("له موعد إنجاز").check();
-  await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
+  await dialog.getByLabel("الإنجاز المتوقع").fill("2027-02-01");
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /تطوير بوابة الموظفين/ })).toBeVisible();
 
+  await moreTools(page);
   await page.getByRole("button", { name: "إنهاء المشروع" }).click();
   const ask = page.getByRole("dialog", { name: "إنهاء المشروع" });
   await ask.getByLabel("السبب (اختياري)").fill("أُلغي بطلب من الإدارة");
@@ -124,7 +125,7 @@ test("the monitoring officer gives a new project to the CEO", async ({ page }) =
   await dialog.getByLabel("تاريخ البدء").fill("2026-12-01");
   // The deadline is optional: tick its box first (14 December 2026).
   await dialog.getByLabel("له موعد إنجاز").check();
-  await dialog.getByLabel("التاريخ المتوقع للإنجاز").fill("2027-02-01");
+  await dialog.getByLabel("الإنجاز المتوقع").fill("2027-02-01");
   await dialog.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /خطة التوسع السنوية/ })).toBeVisible();
 });
@@ -141,6 +142,7 @@ test("the CEO doesn't see herself in the leader list of a new project", async ({
 test("the monitoring officer renames a project from its board; its manager uses the settings instead", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/projects/1");
+  await moreTools(page);
   await page.getByRole("button", { name: "غيّر الاسم" }).click();
   const dialog = page.getByRole("dialog", { name: "اسم المشروع" });
   await dialog.getByLabel("الاسم", { exact: true }).fill("بوابة الحجز الموحدة");
@@ -153,6 +155,8 @@ test("the monitoring officer renames a project from its board; its manager uses 
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1");
   await expect(page.getByRole("heading", { level: 1, name: /بوابة الحجز الموحدة/ })).toBeVisible();
+  await moreTools(page);
+  await expect(page.getByRole("link", { name: "الإعدادات" })).toBeVisible();
   await expect(page.getByRole("button", { name: "غيّر الاسم" })).toHaveCount(0);
 });
 
@@ -167,6 +171,7 @@ test("the monitoring officer opens a completed project again; it is back among t
   await ask.getByRole("button", { name: "أعد فتحه" }).click();
   await expect(page.getByRole("heading", { level: 1 }).getByText("نشط")).toBeVisible();
   await expect(page.getByText("مشروع مكتمل")).toHaveCount(0);
+  await moreTools(page);
   await expect(page.getByRole("button", { name: "إنهاء المشروع" })).toBeVisible();
 
   await page.goto("/");
@@ -177,6 +182,7 @@ test("the monitoring officer opens a completed project again; it is back among t
 test("the monitoring officer changes the leader of any project, and may make the CEO its manager (21 December)", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);
   await page.goto("/projects/3");
+  await moreTools(page);
   await page.getByRole("button", { name: "غيّر المسؤول" }).click();
   const dialog = page.getByRole("dialog", { name: "مسؤول المشروع" });
   await dialog.getByLabel("المسؤول", { exact: true }).selectOption({ label: "مصطفى جواد" });
@@ -188,6 +194,7 @@ test("the monitoring officer changes the leader of any project, and may make the
   // A project the CEO created: she may change it too, and give it to the CEO.
   await page.goto("/projects/1");
   await expect(page.getByRole("heading", { level: 1, name: /منصة الحجز الإلكتروني/ })).toBeVisible();
+  await moreTools(page);
   await page.getByRole("button", { name: "غيّر المسؤول" }).click();
   const second = page.getByRole("dialog", { name: "مسؤول المشروع" });
   await second.getByLabel("المسؤول", { exact: true }).selectOption({ label: "مريم العبيدي" });

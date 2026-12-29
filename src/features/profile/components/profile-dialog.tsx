@@ -1,30 +1,39 @@
-import { Cake, Camera, ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { ROLES } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { firstPicture, usePasteFiles } from "@/shared/lib/paste-files";
+import { openProfile } from "@/shared/lib/people";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
+import { isSpecial } from "@/shared/lib/special";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, CopyPictureButton, Dialog, errorText, ProfileBanner, SpecialBadge, useToast, CopyText } from "@/shared/ui";
-import { ChangeName } from "./change-name";
+import { Avatar, Button, CopyPictureButton, Dialog, errorText, MeHead, ProfileBanner, tabPanel, useToast, WindowFoot, WindowLead, WindowTabs } from "@/shared/ui";
 import { ChangePassword } from "./change-password";
 import { profileApi } from "../api";
 import { makeSquare, readPicture } from "../picture";
 import { centredCrop, PICTURE, PICTURE_ACCEPT, pickProblem, type Crop } from "../rules";
 import type { PickedPicture, ProfileStart } from "../types";
+import { MyDetails } from "./my-details";
 import { CROP_VIEW, PictureCropper } from "./picture-cropper";
 import { SpecialSection } from "./special-section";
 
+type Part = "details" | "look" | "password";
+
 /**
- * "My profile": the signed-in person's picture, name, job and email, and the place to set, change or remove the
- * picture. A picture is picked (or dropped on the window), cropped to a square, and the browser sends a small
- * 256×256 copy. Opened from the account menu (the item, or the camera on the big avatar: `start="pick"`).
+ * "My profile" (Yasser, 28 December 2026: not one long list any more). At the top, always in sight, me as my colleagues
+ * see me: my banner, my picture (its camera changes or removes it), my name, my job and my email. Under it one part at a
+ * time: my details, the badge and the banner, the password. A picture is picked (or dropped on the window, or pasted),
+ * cropped to a square, and the browser sends a small 256×256 copy. Opened from the account menu (the item, or the camera
+ * on the picture: `start="pick"`).
  */
 export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStart; onClose: () => void }) {
   const user = useUser();
-  const { tr, lang } = useFmt();
+  const { tr } = useFmt();
   const toast = useToast();
   const fileId = useId();
+  const tabsId = useId();
+  const [part, setPart] = useState<Part>("details");
+  /** Something in my details is not saved yet. */
+  const [unsaved, setUnsaved] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(start === "pick");
   const [picked, setPicked] = useState<PickedPicture | null>(null);
@@ -36,8 +45,6 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
 
   // The picked file's short-lived address is freed when another is picked or the window closes.
   useEffect(() => () => void (picked && URL.revokeObjectURL(picked.url)), [picked]);
-
-  const name = lang === "en" && user.name_en ? user.name_en : user.name;
 
   const take = async (file: File | undefined) => {
     if (!file) return;
@@ -79,6 +86,7 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
       updateSessionUser(await profileApi.removeMyPicture());
       setConfirmRemove(false);
       toast(tr("أُزيلت صورتك.", "Your picture is removed."));
+      back();
     } catch (e) {
       setError(errorText(e, tr));
     } finally {
@@ -91,11 +99,12 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
     setError(null);
     setPicked(null);
     setCrop(null);
+    setConfirmRemove(false);
     if (start === "pick") onClose();
     else setEditing(false);
   };
 
-  const footer = editing ? (
+  const footer = editing && (
     <>
       <Button variant="secondary" onClick={back} disabled={busy}>
         {tr("إلغاء", "Cancel")}
@@ -104,14 +113,22 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
         {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ الصورة", "Save picture")}
       </Button>
     </>
-  ) : (
-    <Button variant="secondary" onClick={onClose}>
-      {tr("إغلاق", "Close")}
+  );
+  // Beside each part's own button, at the foot. Not while something is unsaved: it shows what is saved, and closes this.
+  const seeIt = !unsaved && (
+    <Button
+      variant="secondary"
+      onClick={() => {
+        onClose();
+        openProfile(user.id);
+      }}
+    >
+      {tr("اعرض ملفي", "See my profile")}
     </Button>
   );
 
   return (
-    <Dialog open onClose={onClose} title={editing ? tr("صورتي الشخصية", "My picture") : tr("ملفي الشخصي", "My profile")} footer={footer}>
+    <Dialog open onClose={onClose} title={editing ? tr("صورتي الشخصية", "My picture") : tr("ملفي الشخصي", "My profile")} footer={footer} unsaved={unsaved} className={editing ? undefined : "max-w-2xl"}>
       {/* A picture can be dropped anywhere on the window, or pasted with Ctrl+V. */}
       <div
         ref={area}
@@ -144,75 +161,69 @@ export function ProfileDialog({ start = "view", onClose }: { start?: ProfileStar
         />
 
         {!editing && (
-          <div className="flex flex-col gap-5">
-            {/* The card's top, as colleagues see it: the banner (a special member's own), the picture over its edge. */}
-            <div className="flex flex-col">
-              <ProfileBanner person={user} className="h-24 rounded-2xl sm:h-28" copyable />
-              <div className="-mt-12 flex flex-col items-center gap-2 text-center sm:items-start sm:px-4 sm:text-start">
-                <div className="group relative">
-                  <Avatar user={user} size="xxl" className="ring-[6px] ring-card" />
-                  {user.avatar_url && (
-                    <CopyPictureButton url={user.avatar_url} name={tr("صورتك", "your picture")} className="absolute end-0 bottom-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" />
-                  )}
-                </div>
-                <div className="flex min-w-0 flex-col items-center gap-1 sm:items-start">
-                <p className="inline-flex items-center gap-1.5 text-lg font-semibold">
-                  {name}
-                  <SpecialBadge person={user} />
-                </p>
-                {user.title && <p className="text-sm text-muted">{user.title}</p>}
-                <span className="mt-1 inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink">{tr(ROLES[user.role].ar, ROLES[user.role].en)}</span>
-                <p className="mt-1 max-w-full text-sm text-muted">
-                  <CopyText value={user.email} dir="ltr" />
-                </p>
-                {/* Your own birth date, with the year: only you, the admin and the CEO see the year. */}
-                {user.birth_date && (
-                  <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted sm:justify-start">
-                    <Cake size={13} aria-hidden="true" className="text-accent" />
-                    {new Intl.DateTimeFormat(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${user.birth_date}T00:00:00`))}
-                    <span className="text-faint">· {tr("يرى زملاؤك اليوم والشهر فقط", "Colleagues see only the day and month")}</span>
-                  </p>
-                )}
+          <>
+            <WindowLead>
+              <div className="me-top">
+                {isSpecial(user) && <ProfileBanner person={user} className="me-banner" copyable />}
+                <MeHead user={user} onPicture={() => setEditing(true)} />
+              </div>
+            </WindowLead>
+            <WindowTabs
+              id={tabsId}
+              label={tr("أجزاء ملفي", "The parts of my profile")}
+              value={part}
+              onChange={setPart}
+              tabs={[
+                { key: "details", label: tr("بياناتي", "My details") },
+                { key: "look", label: tr("الشارة والبانر", "Badge and banner") },
+                { key: "password", label: tr("كلمة المرور", "Password") },
+              ]}
+            />
+          </>
+        )}
+        {start === "view" && (
+          <div {...tabPanel(tabsId, part)} hidden={editing}>
+            {/* Only hidden while another part, or the picture, is open: what was written is still there on the way back. */}
+            <div hidden={part !== "details"}>
+              <MyDetails inSight={part === "details" && !editing} also={seeIt} onUnsaved={setUnsaved} />
+            </div>
+            {part === "look" && !editing && (
+              <>
+                <SpecialSection />
+                {seeIt && <WindowFoot>{seeIt}</WindowFoot>}
+              </>
+            )}
+            {part === "password" && !editing && <ChangePassword also={seeIt} />}
+          </div>
+        )}
+
+        {editing && !picked && user.avatar_url && (
+          <div className="mb-4 flex items-center gap-4">
+            <span className="relative flex shrink-0">
+              <Avatar user={user} size="xxl" />
+              <CopyPictureButton url={user.avatar_url} name={tr("صورتك", "your picture")} className="absolute end-0 bottom-0" />
+            </span>
+            {confirmRemove ? (
+              <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+                <p>{tr("أتريد إزالة صورتك؟ سيظهر الحرف الأول من اسمك بدلاً منها.", "Remove your picture? The first letter of your name shows instead.")}</p>
+                <div className="flex gap-2">
+                  <Button size="sm" className="bg-danger text-card hover:bg-danger hover:opacity-90" onClick={remove} disabled={busy}>
+                    {tr("نعم، أزِلها", "Yes, remove it")}
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => setConfirmRemove(false)} disabled={busy}>
+                    {tr("أبقِها", "Keep it")}
+                  </Button>
                 </div>
               </div>
-            </div>
-            <SpecialSection />
-            <section aria-labelledby={`${fileId}-h`} className="rounded-xl border border-line bg-card-2 p-4">
-              <h3 id={`${fileId}-h`} className="font-medium">
-                {tr("الصورة الشخصية", "Profile picture")}
-              </h3>
-              <p className="mt-1 text-sm text-muted">
-                {tr("يراها زملاؤك أينما ظهر اسمك: في المحادثات والمهام والتعليقات.", "Your colleagues see it wherever your name shows: chats, tasks and comments.")}
-              </p>
-              {confirmRemove ? (
-                <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg bg-danger-soft p-3 text-sm sm:flex-row sm:items-center">
-                  <p className="flex-1 text-danger">{tr("أتريد إزالة صورتك؟ سيظهر الحرف الأول من اسمك بدلاً منها.", "Remove your picture? The first letter of your name shows instead.")}</p>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => setConfirmRemove(false)} disabled={busy}>
-                      {tr("أبقِها", "Keep it")}
-                    </Button>
-                    <Button size="sm" className="bg-danger text-card hover:bg-danger hover:opacity-90" onClick={remove} disabled={busy}>
-                      {tr("نعم، أزِلها", "Yes, remove it")}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => setEditing(true)}>
-                    <Camera size={15} aria-hidden="true" />
-                    {user.avatar_url ? tr("غيّر الصورة", "Change picture") : tr("أضف صورة", "Add a picture")}
-                  </Button>
-                  {user.avatar_url && (
-                    <Button size="sm" variant="secondary" className="text-danger" onClick={() => setConfirmRemove(true)}>
-                      <Trash2 size={15} aria-hidden="true" />
-                      {tr("أزل الصورة", "Remove picture")}
-                    </Button>
-                  )}
-                </div>
-              )}
-            </section>
-            <ChangeName />
-            <ChangePassword />
+            ) : (
+              <div className="flex flex-col items-start gap-2 text-sm text-muted">
+                <p>{tr("يراها زملاؤك أينما ظهر اسمك: في المحادثات والمهام والتعليقات.", "Your colleagues see it wherever your name shows: chats, tasks and comments.")}</p>
+                <Button size="sm" variant="secondary" onClick={() => setConfirmRemove(true)}>
+                  <Trash2 size={15} aria-hidden="true" />
+                  {tr("أزل الصورة", "Remove picture")}
+                </Button>
+              </div>
+            )}
           </div>
         )}
 

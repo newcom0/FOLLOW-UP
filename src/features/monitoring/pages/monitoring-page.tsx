@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LoadingBlock, PrintButton, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, PrintButton, Skeleton, errorText, useToast, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { NoteDialog } from "../components/note-dialog";
@@ -54,7 +54,6 @@ export function MonitoringPage() {
     if (extra.on === load.data) for (const n of extra.notes) byId.set(n.id, n);
     return [...byId.values()].sort((a, b) => (b.sent_at ?? b.created_at).localeCompare(a.sent_at ?? a.created_at));
   }, [load.data, extra]);
-
   // Her own notes, and the requests that reached her (others' requests; hers go straight to the CEO). Worked out before
   // the returns below, so the page hook always runs.
   const own = notes.filter((n) => n.kind !== "request");
@@ -69,7 +68,7 @@ export function MonitoringPage() {
   if (!allowed) return <Empty title={tr("هذه الصفحة لمسؤول المتابعة والتقييم", "This page is for the monitoring officer")} />;
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+      <LoadingBlock className="page-col flex flex-col gap-3">
         <Skeleton className="h-10 w-56" />
         <Skeleton className="h-24" />
         <Skeleton className="h-40" />
@@ -117,7 +116,7 @@ export function MonitoringPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">{tr("المتابعة", "Monitoring")}</h1>
@@ -129,8 +128,8 @@ export function MonitoringPage() {
         </Button>
       </div>
 
-      {/* Quick ways to start: the report builder, then one per kind. */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Quick ways to start: the report builder, then one per kind (circles in the Nodes design, app/nodes.css). */}
+      <div className="start-row grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/monitoring/report" className="flex items-center gap-3 rounded-xl border border-accent bg-accent-soft p-4 text-start hover:bg-card">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
             <Calculator size={19} aria-hidden="true" />
@@ -193,7 +192,7 @@ export function MonitoringPage() {
           className="flex flex-col gap-3"
         >
           {items.map((n) => (
-            <li key={n.id}>
+            <li key={n.id} id={`note-${n.id}`} className="scroll-mt-32">
               <NoteCard
                 note={n}
                 author={n.author_id !== user.id ? nameOf(n.author_id) : undefined}

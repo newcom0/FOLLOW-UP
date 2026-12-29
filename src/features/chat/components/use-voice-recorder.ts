@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_VOICE_SECONDS } from "@/features/attachments";
+import { hush } from "@/shared/music";
 import { computePeaks, levelOf, pickVoiceFormat, voiceDuration, voiceFileType } from "../voice";
 
 /** Why recording could not start: no permission, no microphone, the microphone is busy, or the browser can't record. */
@@ -50,6 +51,9 @@ export function useVoiceRecorder() {
     keep: boolean;
     atLimit: boolean;
   } | null>(null);
+  // The theme's music waits while the microphone listens.
+  const listening = state === "asking" || state === "recording";
+  useEffect(() => (listening ? hush() : undefined), [listening]);
   // The preview's link to the recording, let go when the chat closes.
   const takeUrl = useRef<string | null>(null);
   // A start asked for while the microphone question is open can be cancelled before it answers.

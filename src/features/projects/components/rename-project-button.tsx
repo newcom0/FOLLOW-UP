@@ -13,7 +13,7 @@ import type { Project } from "../types";
  * the monitor can change the name of the project when she wants"). Sends only { name, name_en }. Shown on the project's
  * board to those who may rename it but don't have its settings (the monitoring officer); the others rename it there.
  */
-export function RenameProjectButton({ project, user, onDone }: { project: Project; user: User; onDone: () => void }) {
+export function RenameProjectButton({ project, user, onDone, full }: { project: Project; user: User; onDone: () => void; /** Its words always show, also where there is little room (a window of the Nodes map). */ full?: boolean }) {
   const { tr } = useFmt();
   const [open, setOpen] = useState(false);
   if (!canRenameProject(user, project) || canManageProject(user, project)) return null;
@@ -23,7 +23,7 @@ export function RenameProjectButton({ project, user, onDone }: { project: Projec
       <Button variant="secondary" pill onClick={() => setOpen(true)}>
         <PencilLine size={15} aria-hidden="true" />
         {/* On a phone only the icon shows; screen readers still hear the name. */}
-        <span className="sr-only sm:not-sr-only">{tr("غيّر الاسم", "Rename")}</span>
+        <span className={full ? undefined : "sr-only sm:not-sr-only"}>{tr("غيّر الاسم", "Rename")}</span>
       </Button>
       {open && <RenameDialog project={project} onClose={() => setOpen(false)} onSaved={onDone} />}
     </>

@@ -11,8 +11,9 @@
 //   the language and the demo data live in the browser's storage, which the server can't read.
 import { useEffect } from "react";
 import { LangSync } from "@/shared/lib/lang-sync";
+import { Music } from "@/shared/music";
 import { PwaSupport } from "@/shared/pwa";
-import { ToastProvider } from "@/shared/ui";
+import { SelectMenus, ToastProvider } from "@/shared/ui";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   // The page that is drawn shows itself (useReleaseHold in shared/lib/started.tsx). Should it never get there (an error
@@ -25,9 +26,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <>
       <LangSync />
+      <Music />
       <ToastProvider>
         {children}
         <PwaSupport />
+        {/* Every dropdown opens the site's own list, in every browser (shared/ui/select-menu.tsx). */}
+        <SelectMenus />
       </ToastProvider>
     </>
   );

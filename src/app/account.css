@@ -1,0 +1,481 @@
+/* The two windows about me: my account, which opens from my picture (shared/shell/account-menu.tsx), and my profile
+   (features/profile, profile-dialog.tsx). Both start with the same head. In the account window I am one circle and
+   everything hangs from it on one line, a circle for each row, like someone's profile (profile.css). */
+
+/* ── The head, in both ── */
+.me-head {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--text);
+}
+.me-face {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  border-radius: 50%;
+  background: var(--card);
+}
+.me-face > span:first-child {
+  display: flex;
+}
+.me-camera {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  display: grid;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--card);
+  box-shadow: 0 0 0 2px var(--card);
+  transition: transform 0.2s ease;
+}
+button.me-face:hover > .me-camera {
+  transform: scale(1.12);
+}
+.me-face:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.me-name {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.me-name > :first-child {
+  display: flex;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 15.5px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.me-name > :nth-child(2) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.6rem;
+}
+.me-name > :nth-child(2) > bdi + bdi,
+.me-name > :nth-child(3) {
+  color: var(--muted);
+}
+.me-name > :nth-child(3) {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+html[dir="rtl"] .me-name > button[dir="ltr"] {
+  flex-direction: row-reverse;
+}
+
+/* ── My account ── */
+.am {
+  /* The middle of the picture, where the line hangs, and where every row's words start: under my name. */
+  --am-line: 2.75rem;
+  --am-dot: 1.9rem;
+  --am-text: 5.15rem;
+  --am-end: 1rem;
+  --am-row: 2.45rem;
+  display: flex;
+  inline-size: min(21.5rem, calc(100vw - 2.5rem));
+  max-block-size: calc(100dvh - 10.5rem - env(safe-area-inset-bottom));
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 14px;
+  outline: none;
+}
+@media (min-width: 768px) {
+  .am {
+    max-block-size: calc(100dvh - 5.5rem);
+  }
+}
+@media (pointer: coarse) {
+  .am {
+    --am-row: 2.75rem;
+  }
+}
+/* The narrowest phones: the words start a little earlier. */
+@media (max-width: 359px) {
+  .am {
+    --am-line: 2.5rem;
+    --am-text: 4.5rem;
+    --am-end: 0.8rem;
+  }
+}
+/* The head and the way out stay; what is between them scrolls when the screen is low. */
+.am-top,
+.am-foot {
+  position: relative;
+  flex: none;
+}
+.am-top {
+  padding: 1rem var(--am-end) 0.7rem;
+}
+.am-list {
+  flex: 0 1 auto;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.am-group {
+  position: relative;
+  padding-block: 0.3rem;
+}
+.am-group::before,
+.am-top::before,
+.am-foot::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--am-line) - 1px);
+  inline-size: 2px;
+  background: var(--line-strong);
+  content: "";
+}
+.am-top::before {
+  inset-block-start: 50%;
+}
+.am-foot::before {
+  inset-block-end: 50%;
+}
+/* From one part to the next: a thin line from under the words, so that the line of circles is never cut. */
+.am-group + .am-group::after,
+.am-foot::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: var(--am-text) var(--am-end);
+  block-size: 1px;
+  background: var(--line);
+  content: "";
+}
+.am-foot {
+  display: flex;
+  align-items: center;
+  padding-block: 0.35rem;
+}
+
+.am-row {
+  position: relative;
+  display: flex;
+  inline-size: 100%;
+  min-block-size: var(--am-row);
+  align-items: center;
+  padding-inline: calc(var(--am-line) - var(--am-dot) / 2) var(--am-end);
+  text-align: start;
+  transition: background-color 0.15s ease;
+}
+:is(button, a).am-row:hover,
+.am-row:focus-visible {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.am-row:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+.am-dot {
+  display: grid;
+  inline-size: var(--am-dot);
+  block-size: var(--am-dot);
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  margin-inline-end: calc(var(--am-text) - var(--am-line) - var(--am-dot) / 2);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+}
+.am-dot > svg {
+  inline-size: 15px;
+  block-size: 15px;
+}
+.am-dot > .pm-shape {
+  inline-size: 12px;
+  block-size: 12px;
+}
+.am-dot[data-picture] > * {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: var(--cut, 50%) 50%;
+}
+.am-dot[data-lit] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--card);
+}
+.am-label {
+  flex: 1 0 auto;
+}
+.am-value {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: 0.6rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+.am-value[data-words] {
+  display: block;
+  min-inline-size: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.am-go {
+  flex: none;
+  margin-inline: 0.3rem -0.2rem;
+  color: var(--muted);
+}
+html[dir="ltr"] .am-go:not(.is-down) {
+  transform: scaleX(-1);
+}
+.am-go.is-down {
+  transition: transform 0.2s ease;
+}
+[aria-expanded="true"] > .am-go.is-down {
+  transform: rotate(180deg);
+}
+/* What a computer has in its top bar already. */
+@media (min-width: 768px) {
+  .am-row.is-phone {
+    display: none;
+  }
+}
+
+/* On or off: the knob goes to the end of the line, and the row's circle fills. */
+.am-switch {
+  position: relative;
+  inline-size: 2.15rem;
+  block-size: 1.25rem;
+  border: 1.5px solid var(--muted);
+  border-radius: 999px;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.am-switch::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.17rem;
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border-radius: 50%;
+  background: var(--muted);
+  content: "";
+  transform: translateY(-50%);
+  transition: inset-inline-start 0.18s ease, background-color 0.18s ease;
+}
+[aria-checked="true"] .am-switch {
+  border-color: var(--text);
+  background: var(--text);
+}
+[aria-checked="true"] .am-switch::after {
+  inset-inline-start: calc(100% - 0.97rem);
+  background: var(--card);
+}
+
+.am-choice {
+  display: inline-flex;
+  gap: 0.15rem;
+  margin-inline-end: -0.55rem;
+}
+.am-choice > button {
+  min-block-size: 1.75rem;
+  padding-inline: 0.55rem;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.am-choice > button:hover {
+  color: var(--text);
+}
+.am-choice > .is-on {
+  font-weight: 650;
+  color: var(--text);
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35rem;
+}
+.am-choice > button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+/* My status opened: its choices, under the word "status". */
+.am-more {
+  padding-block-end: 0.35rem;
+}
+.am-more .am-row {
+  min-block-size: 2.2rem;
+  gap: 0.65rem;
+  padding-inline-start: var(--am-text);
+  font-size: 13.5px;
+}
+.am-more .am-label {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+.am-more .am-row small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.am-more .am-lasts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-block-end: 0.3rem;
+  padding-inline: calc(var(--am-text) + 1.3rem) var(--am-end);
+}
+
+/* The demo's own tool, beside the way out: small, and never pressed for it. */
+.am-reset {
+  display: inline-flex;
+  min-block-size: 2rem;
+  flex: 0 1 auto;
+  order: 1;
+  align-items: center;
+  gap: 0.35rem;
+  margin-inline-end: calc(var(--am-end) - 0.5rem);
+  padding-inline: 0.5rem;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.am-reset:hover,
+.am-reset:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.am-foot > .am-row {
+  inline-size: auto;
+  flex: 1 0 auto;
+  padding-inline-end: 0.5rem;
+  white-space: nowrap;
+}
+
+/* ── My profile ── */
+/* Always as tall, whichever part is open; all that is written in it starts under its title. */
+.dlg:has(.me-top) {
+  block-size: min(85dvh, 47rem);
+}
+.dlg:has(.me-top) > .win-lead {
+  padding: 0 1.35rem 0.6rem;
+}
+.dlg:has(.me-top) .win-tabs {
+  padding-inline: 1.35rem;
+}
+/* While it asks whether to leave what is not saved, only that question is at the foot. */
+.dlg:has(.me-top) > .dlg-foot[role="alert"] ~ .win-foot {
+  display: none;
+}
+.dlg:has(.me-top) > .win-foot[data-full] {
+  padding-inline: 1.35rem;
+}
+.dlg:has(.me-top) > .dlg-body {
+  padding-block-start: 1.1rem;
+}
+.me-top {
+  inline-size: 100%;
+}
+.me-banner {
+  block-size: 3.75rem;
+  border-radius: 14px;
+}
+/* Under a banner (a special member's): the picture stands over its edge. */
+.me-top > * + .me-head {
+  align-items: flex-end;
+  padding-inline-start: 0.9rem;
+}
+.me-top > * + .me-head .me-face {
+  margin-block-start: -1.9rem;
+  box-shadow: 0 0 0 4px var(--card);
+}
+.me-top > * + .me-head .me-name {
+  padding-block-start: 0.45rem;
+}
+.me-top .me-name > :first-child {
+  font-size: 1.125rem;
+}
+/* A low screen (a phone on its side): the parts need the room more. */
+@media (max-height: 640px) {
+  .me-banner {
+    block-size: 2.6rem;
+  }
+}
+
+.me-badges {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.me-badge-pick {
+  display: grid;
+  block-size: 2.75rem;
+  place-items: center;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+}
+.me-badge-pick:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.me-badge-pick[aria-checked="true"] {
+  border-color: var(--text);
+}
+.me-banners {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.me-banners[aria-hidden] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  opacity: 0.45;
+}
+.me-banner-pick {
+  position: relative;
+  display: flex;
+  block-size: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 10px;
+}
+.me-banner-pick:is([aria-checked="true"], [data-on]) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.me-banner-pick.is-own {
+  overflow: hidden;
+  border: 1.5px dashed var(--line-strong);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.me-banner-pick.is-own:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.me-badge-pick:disabled,
+.me-banner-pick:disabled {
+  cursor: wait;
+}
+.me-mark {
+  position: absolute;
+  inset-block-start: 0.35rem;
+  inset-inline-end: 0.35rem;
+  display: grid;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--card);
+}

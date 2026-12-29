@@ -1,6 +1,6 @@
 // The audit log's actions in words (Arabic first, English second), and the kind each action is.
 import type { StatusTone } from "@/shared/api/types";
-import type { AuditAction, AuditKind } from "./types";
+import type { AuditAction, AuditEntry, AuditKind, AuditTarget } from "./types";
 
 export type { AuditKind };
 
@@ -18,8 +18,6 @@ export const ACTION_WORDS: Record<AuditAction, { ar: string; en: string }> = {
   login_locked: { ar: "قُفل حساب", en: "account locked" },
   project_created: { ar: "أنشأ مشروعاً", en: "created a project" },
   project_pm_changed: { ar: "غيّر مدير القسم المسؤول عن مشروع", en: "changed a project's department manager" },
-  sprint_closed: { ar: "أنهى دورة", en: "ended a sprint" },
-  template_deleted: { ar: "حذف قالباً", en: "removed a template" },
   announcement_deleted: { ar: "حذف إعلاناً", en: "removed an announcement" },
   criteria_changed: { ar: "غيّر معايير التقييم", en: "changed the review criteria" },
   criteria_approved: { ar: "اعتمد معايير التقييم", en: "approved the review criteria" },
@@ -50,8 +48,6 @@ export const ACTION_KIND: Record<AuditAction, AuditKind> = {
   login_locked: "signin",
   project_created: "project",
   project_pm_changed: "project",
-  sprint_closed: "project",
-  template_deleted: "project",
   announcement_deleted: "announcement",
   criteria_changed: "review",
   criteria_approved: "review",
@@ -87,13 +83,17 @@ export const KIND_WORDS: Record<AuditKind, { ar: string; en: string; tone: Statu
 export const actionWords = (action: string): { ar: string; en: string } =>
   ACTION_WORDS[action as AuditAction] ?? { ar: `عملية أخرى (${action})`, en: `other action (${action})` };
 
+const TARGETS: Record<AuditTarget, true> = { user: true, team: true, settings: true, project: true, announcement: true, criteria: true, review: true, login: true, import: true, report_archive: true };
+/** Whether the site can tell a line: one with an unknown action about a kind of thing the site doesn't have is left out. */
+export const canTell = (e: AuditEntry) => e.action in ACTION_WORDS || e.target.type in TARGETS;
+
 /** An action's kind in words, with its colour; "Other" for an action this version of the site doesn't know. */
 export const kindWords = (action: string): { ar: string; en: string; tone: StatusTone } =>
   KIND_WORDS[ACTION_KIND[action as AuditAction]] ?? { ar: "أخرى", en: "Other", tone: "new" };
 
 /**
  * Where an audit line's subject opens (the admin overview and the audit log link it): its own page, or the admin tab
- * that holds it. A sprint, a review or a sign-in has no page of its own: no link.
+ * that holds it. A review or a sign-in has no page of its own: no link.
  */
 export function targetHref(target: { type: string; id?: number }): string | undefined {
   switch (target.type) {
@@ -103,8 +103,6 @@ export function targetHref(target: { type: string; id?: number }): string | unde
       return target.id ? `/announcements/${target.id}` : "/announcements";
     case "criteria":
       return "/performance/criteria";
-    case "template":
-      return "/templates";
     case "user":
       return "/admin?tab=users";
     case "team":

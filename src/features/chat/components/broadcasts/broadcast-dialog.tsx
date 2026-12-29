@@ -1,5 +1,4 @@
 import { Megaphone, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
@@ -8,6 +7,7 @@ import { Button, Dialog, Field, Input, PeoplePicker, Textarea, errorText, useToa
 import { chatApi } from "../../api";
 import { BROADCAST_LIMITS as B, parseKey } from "../../rules";
 import type { Conversation } from "../../types";
+import { useOpenChat } from "../open-chat";
 
 /**
  * A new broadcast channel (like Telegram's): its name and, if wanted, what it is about. Its maker owns it; it opens
@@ -15,7 +15,7 @@ import type { Conversation } from "../../types";
  */
 export function CreateBroadcastDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: (c: Conversation) => void }) {
   const { tr } = useFmt();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const id = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -44,7 +44,7 @@ export function CreateBroadcastDialog({ open, onClose, onCreated }: { open: bool
       const c = await chatApi.createBroadcast({ name, description });
       onCreated?.(c);
       onClose();
-      router.push(`/chat/${c.key}`);
+      openChat(`/chat/${c.key}`);
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
       else setFormError(errorText(e, tr));
@@ -122,7 +122,7 @@ export function CreateBroadcastDialog({ open, onClose, onCreated }: { open: bool
 export function BroadcastSettings({ open, onClose, channel, people, onChanged }: { open: boolean; onClose: () => void; channel: Conversation; people: Map<number, User>; onChanged: () => void }) {
   const { tr } = useFmt();
   const toast = useToast();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const id = useId();
   const channelId = parseKey(channel.key)?.id ?? 0;
   const [name, setName] = useState("");
@@ -183,7 +183,7 @@ export function BroadcastSettings({ open, onClose, channel, people, onChanged }:
       toast(tr(`حُذفت قناة ${channel.title}.`, `${channel.title} was deleted.`));
       onClose();
       onChanged();
-      router.push("/chat");
+      openChat("/chat");
     } catch (e) {
       setFormError(errorText(e, tr));
     } finally {

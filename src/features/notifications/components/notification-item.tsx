@@ -6,6 +6,7 @@ import { useUser } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, SwipeAway } from "@/shared/ui";
 import type { Notification } from "../types";
+import { goInstead } from "./go-instead";
 import { notificationAction, notificationDetail, notificationLink, notificationText } from "../words";
 
 /**
@@ -15,7 +16,7 @@ import { notificationAction, notificationDetail, notificationLink, notificationT
  * With `onHide` (TSK-1148), a finger swipes it away to either side, and a small button does the same for a mouse and a
  * keyboard (shown on hover and focus, always on a touch screen): it is marked read and leaves the list.
  */
-export function NotificationItem({ n, people, onOpen, onHide }: { n: Notification; people: Map<number, User>; onOpen: (n: Notification) => void; onHide?: (n: Notification) => void }) {
+export function NotificationItem({ n, people, onOpen, onHide, go }: { n: Notification; people: Map<number, User>; onOpen: (n: Notification) => void; onHide?: (n: Notification) => void; /** What opens it instead of its link (the Nodes map). */ go?: (href: string) => void }) {
   const fmt = useFmt();
   const { tr } = fmt;
   const viewer = useUser();
@@ -23,11 +24,15 @@ export function NotificationItem({ n, people, onOpen, onHide }: { n: Notificatio
   const actor = n.actor_id ? people.get(n.actor_id) : n.data.person_id ? people.get(n.data.person_id) : undefined;
   const detail = notificationDetail(n);
   const action = notificationAction(n);
+  const href = notificationLink(n, viewer, people);
 
   const link = (
     <Link
-      href={notificationLink(n, viewer, people)}
-      onClick={() => onOpen(n)}
+      href={href}
+      onClick={(e) => {
+        onOpen(n);
+        goInstead(e, href, go);
+      }}
       className={cn("flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-chip", !n.read && "bg-accent-soft/50")}
     >
       {actor ? (
@@ -58,8 +63,11 @@ export function NotificationItem({ n, people, onOpen, onHide }: { n: Notificatio
   const button = action && (
     <Link
       href={action.href}
-      onClick={() => onOpen(n)}
-      className="ms-13 mb-1.5 inline-flex h-8 items-center gap-1.5 self-start rounded-full bg-accent px-3 text-xs font-medium text-on-accent hover:bg-accent-hover"
+      onClick={(e) => {
+        onOpen(n);
+        goInstead(e, action.href, go);
+      }}
+      className="ms-13 mb-1.5 inline-flex h-8 pointer-coarse:h-10 items-center gap-1.5 self-start rounded-full bg-accent px-3 text-xs font-medium text-on-accent hover:bg-accent-hover"
     >
       <Reply size={13} aria-hidden="true" className="rtl:-scale-x-100" />
       {tr(action.ar, action.en)}
@@ -77,7 +85,7 @@ export function NotificationItem({ n, people, onOpen, onHide }: { n: Notificatio
         onClick={() => onHide(n)}
         aria-label={tr("أخفِ هذا الإشعار", "Hide this notification")}
         title={tr("أخفِ (ويُعلَّم مقروءاً)", "Hide (and mark read)")}
-        className="absolute end-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-full text-faint opacity-0 transition-opacity group-hover:opacity-100 hover:bg-card hover:text-text focus-visible:opacity-100 pointer-coarse:opacity-70"
+        className="absolute end-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-full text-faint opacity-0 transition-opacity group-hover:opacity-100 hover:bg-card hover:text-text focus-visible:opacity-100 pointer-coarse:opacity-70 pointer-coarse:before:absolute pointer-coarse:before:-inset-1.5"
       >
         <EyeOff size={14} aria-hidden="true" />
       </button>

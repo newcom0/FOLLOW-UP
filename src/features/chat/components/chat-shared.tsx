@@ -1,6 +1,6 @@
 import { ExternalLink, FileText } from "lucide-react";
 import { useState } from "react";
-import { FileLink, ImageViewer, sizeText } from "@/features/attachments";
+import { FileLink, ImageViewer, isTextFile, sizeText, TextViewer, type Attachment } from "@/features/attachments";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { stableUrl } from "@/shared/lib/stable-url";
@@ -20,6 +20,8 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
   const { tr, lang, dateTime, ago } = useFmt();
   const load = useLoad(() => chatApi.shared(chatKey, from), [chatKey, from]);
   const [viewing, setViewing] = useState<number | null>(null);
+  // A text file read in its window (TSK-1229).
+  const [reading, setReading] = useState<Attachment | null>(null);
   const nameOf = (id: number) => {
     const u = people.get(id);
     return u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-";
@@ -94,8 +96,19 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
       <ul ref={top} aria-label={tr("الملفات", "Files")} className="flex scroll-mt-24 flex-col overflow-hidden rounded-xl border border-line">
         {(items as Shared["files"]).map((x) => (
           <li key={x.file.id} className="border-b border-line last:border-b-0">
-            {/* The whole row opens or downloads the file. */}
-            <FileLink file={x.file} url={stableUrl(x.file.url)} name={readableName(x.file.name)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2">
+            {/* The whole row opens the file: a text file in the reading window, a PDF in its own (both with a download
+                button), anything else downloads. Ctrl or Shift keep the browser's own way. */}
+            <FileLink
+              file={x.file}
+              url={stableUrl(x.file.url)}
+              name={readableName(x.file.name)}
+              onClick={(e) => {
+                if (!isTextFile(x.file.name, x.file.mime) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                e.preventDefault();
+                setReading(x.file);
+              }}
+              className="flex items-center gap-3 px-3 py-2.5 hover:bg-card-2"
+            >
               <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-chip text-muted">
                 <FileText size={17} />
               </span>
@@ -112,6 +125,7 @@ export function ChatShared({ chatKey, kind, from, people }: { chatKey: ChatKey; 
         ))}
       </ul>
       {pager}
+      {reading && <TextViewer name={readableName(reading.name)} size={reading.size} url={stableUrl(reading.url)} onClose={() => setReading(null)} />}
       </>
     );
   }

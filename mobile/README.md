@@ -1,70 +1,85 @@
-# The phone app (Android and iPhone)
+# The phone app
 
-The company platform on phones, built with **Expo** (React Native) and TypeScript. It talks to the same Go server as
-the website, Arabic first (right to left) with English, day and night, in the website's own colours and font.
+The whole platform as an app: the website's pages, both designs (the map of circles and the dashboard), its themes, and
+Arabic (right to left) and English. It is made with **React Native** (Expo) and TypeScript.
 
-This first version has **sign-in** and the **projects list** (with a project's details). The board, tasks, chat and
-notifications come next, one pull request at a time.
+It is not a second site to keep up. The app runs the **website's own screens**: the same files, words, rules and demo
+data. A change on the website is in the app with the next build. Only what must be different on a phone is written here.
+
+**Not finished yet.** The map, the windows, the scenes, the sounds and the files are still being joined and tried; English,
+the map design and every theme still have to be checked page by page. It has been tried on an Android test phone only.
 
 ## Run it on your computer
 
-1. `cd mobile`, then `npm install` (about 440 MB in `node_modules`, only once).
-2. Copy `.env.example` to `.env.local`. `EXPO_PUBLIC_USE_MOCK=true` runs the demo (the same demo people as the website,
-   password `123456`, or one tap on a demo account). For a real server, set `EXPO_PUBLIC_USE_MOCK=false` and
-   `EXPO_PUBLIC_API_URL` to a test server, never production with real accounts.
-3. Start an Android emulator (Android Studio → Device Manager), then `npx expo start --android`. It installs **Expo Go**
-   on the emulator the first time and opens the app. On a real phone: install Expo Go from the store and scan the QR
-   code (the phone and the laptop on the same Wi-Fi).
-4. Checks before a pull request: `npx tsc --noEmit` (types) and `npx expo-doctor` (versions and settings).
+You need Node and Android Studio (its SDK, one test phone in its Device Manager, and the Java that comes with it).
 
-## How the code is laid out
+1. In the repository's folder: `npm ci` (the app reads the website's files). Then `cd mobile` and `npm install`.
+2. Copy `.env.example` to `.env.local`. `EXPO_PUBLIC_USE_MOCK=true` runs the demo, with its people on the sign-in page.
+   For a real server set it to `false` and give `EXPO_PUBLIC_API_URL`: a test server, never the real one.
+3. `npm run android` builds the app for the test phone and says where the file is; put it on the phone once (drag it onto
+   the test phone's window). Expo Go is not enough: the app has parts of its own. After that `npm start` is all it takes,
+   until a package or something in `modules/` changes.
 
-The same idea as the website (feature folders):
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | checks the types. Plain `tsc` does not know which file an import means (below) and is wrong here |
+| `npm run styles` | reads the website's styles again; needed after a change in them. The Android build does it by itself |
+| `npm run missing` | lists website files that the app uses and that still ask for something only a browser has |
+| `npm test` | checks the map's sums, without a phone |
+| `npm run apk` | makes the file to send (below) |
+| `npm run icons`, `looks`, `sounds` | make the icon, the themes' colours and the small sounds again from the website's. `looks` reads a built website (`npm run build` in the repository's folder first) |
+
+## How it works
+
+**1. Two folders read as one.** The website's `../src` and the app's `src` are laid over each other, the app's on top
+(`scripts/overlay.js`). `import { Dialog } from "@/shared/ui/dialog"` takes the app's file when there is one with that
+name, else the website's. So the app replaces a part by having a file **in the same place with the same props**: a window
+is a sheet that is pulled down, a file is chosen with the phone's own chooser. We call such a file a *twin*. `@web/…` is
+always the website's file.
+
+**2. HTML without a browser** (`src/html`). The website's screens are written as `<div className="…">`. A phone has no
+`<div>`, so the app has a small layer that draws each of them with the phone's own parts:
+
+- `scripts/make-styles.mjs` turns the website's style files into one table, `sheet.json`, before the app is built.
+- `css/select.ts` finds the lines of that table that fit an element, `css/compute.ts` works out its look **once** and
+  keeps it, `css/skin.ts` prepares the frames, cut shapes and stripes that a phone's own box cannot have.
+- `element.tsx` draws the element: a box, a text, a button, a list that scrolls. `controls.tsx` has the fields.
+- `phone.css` holds the few lines that are different on a phone. A look is changed there, or on the website; never both.
+
+**3. What a browser would do** (`src/shared/phone`): the address and the way back (`address.ts`, `back.ts`), what is kept
+between two visits (`storage.ts`; the session is in the phone's encrypted store), files, sound, the camera, vibration.
 
 ```text
-mobile/src/
-  app/          the screens' addresses only (Expo Router). Each file is one line that shows a feature's screen.
-  features/     one folder per part of the product (auth, projects…): the phone's screens for it
-  shared/       no business words: colours (theme), text, buttons, the top bar, and web-bridge/ (below)
+mobile/
+  index.ts       the first file
+  src/
+    app/         the start, and which address shows which page
+    html/        the layer that draws HTML with the phone's parts
+    features/    twins of the website's features, only where a phone needs its own
+    shared/      twins of the shared parts (windows, the map, the scenes, music) and phone/ (what a browser would do)
+    stand-ins/   small copies of web packages that have no phone version
+    lab/         test pages for the test phone (not in Git)
+  modules/       small Android parts of our own (the player for the short press sounds)
+  scripts/       see the table above
 ```
 
-## Sharing code with the website
+The rules are the website's: a feature is used only through its `index.ts`, and `shared/` never takes from a feature.
 
-The app has **no data code of its own**. It uses the website's: every API call (`src/features/*/api.ts`), the rules of
-who may do what, the data shapes, the session, the language and formats, and the whole demo backend
-(`src/mock`, `src/features/*/mock.ts`). So the app and the website can never disagree, and a fix in one is a fix in
-both. Only the screens are the phone's own.
+## What makes it fast
 
-- `~/x` is this app's `src/x`; `@/x` is the **website's** `src/x`.
-- A few website files only work in a browser. `shared/web-bridge/` has the phone's version of each, and
-  `metro.config.js` gives it to the website's files in their place:
-  - `browser.ts`: storage (kept in the phone's encrypted store), and the few browser names the website's code touches.
-    It runs first of all (`src/app/_layout.tsx`).
-  - `http.ts`: the website's HTTP client (axios) written with the phone's fetch, same rules.
-  - `pwa.ts`: web push and sounds, which the phone does not use.
-  - `features/<name>.ts`: a website feature's front door without its web screens. Made by `npm run bridge`; run it
-    after the website changes a feature's `index.ts` (`npm run bridge:check` says if one is out of date).
-- `babel.config.js` renames the website's `NEXT_PUBLIC_*` settings to the app's `EXPO_PUBLIC_*`, and loads the
-  website's demo backend in the one bundle.
-- A real build (`EXPO_PUBLIC_USE_MOCK=false`) has no demo code at all: `metro.config.js` leaves it out.
-- The demo data lives in memory: it starts fresh each time the app opens (the sign-in, language and theme are kept).
-- The type check (`npx tsc --noEmit`) also checks the website files the app uses. It needs the website's packages
-  installed once (`npm ci` in the repo's root folder).
+- A look is worked out once for each kind of element and then kept, not again for each one or while scrolling.
+- The map and the windows follow the finger on the phone's own drawing thread, so they move while the app is thinking.
+- A page stays ready behind the one that is opened from it, so going back shows it at once.
+- A page's code runs only when it is opened for the first time, so the app starts without the others.
+- The demo's code is left out of a build for a real server.
 
-## Why it stays fast
+Measure in the finished app's mode: while developing, everything is several times slower.
 
-- **FlashList** for every long list: it draws only the rows on screen and reuses them while you scroll.
-- Cards are **memoized** and get the same functions each time, so one change redraws one card, not the whole list.
-- One font (Readex Pro, three weights) loaded before the splash screen goes away, so nothing jumps.
-- **Hermes** (the JavaScript engine) and the New Architecture are on by default in Expo.
-- The demo code is left out of a real build (see above).
-- The sign-in token is kept in the phone's **encrypted store** (Android Keystore / iPhone Keychain), not plain storage.
+## The file to send
 
-## Putting it on phones without the stores
+`npm run apk` makes the APK for real phones (64-bit, Android 7 and later) and says where it is. It builds in a short
+folder (`C:/p3m`), because Windows does not allow the long file names of the C++ parts. It is signed with the test key:
+good for trying it, but a store, or updates that people install over it, need a key of the company. Without a word it is
+the **demo** build; for a real server set `EXPO_PUBLIC_USE_MOCK=false` and `EXPO_PUBLIC_API_URL` before the command.
 
-- **Android:** build a signed APK with EAS (`npx eas-cli build -p android --profile preview`) and share the link (or use
-  Firebase App Distribution, free, with e-mail invites). People allow "install unknown apps" once, then tap to install.
-  Small fixes can then reach installed phones over the air (`expo-updates`), with no new install.
-- **iPhone:** Apple allows no free way around it. The practical one is **TestFlight**: an Apple Developer account
-  ($99 a year), and people are invited by e-mail. It is private, not in the App Store. Builds are made in Expo's cloud
-  (EAS), so no Mac is needed. Until then, iPhone users can add the website to the home screen from Safari.
+An iPhone needs a Mac or Expo's cloud build, and a paid Apple account. It has not been built or tried yet.

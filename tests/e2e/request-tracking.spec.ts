@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { menuLink, signInAs } from "./helpers";
 
 // The monitoring officer follows every request: who sent it and where it is now (Yasser, 21 December 2026).
 const switchTo = async (page: Page, who: RegExp) => {
@@ -21,7 +21,7 @@ const ask = async (page: Page, title: string) => {
 /** A request's row on "employee requests" (its steps are a list inside it). */
 const rowOf = (page: Page, title: string) => page.getByRole("list", { name: "الطلبات" }).locator(":scope > li").filter({ hasText: title });
 
-test("the monitoring officer sees who sent each request and where it is now", async ({ page }) => {
+test("the monitoring officer sees who sent each request and where it is now", async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await signInAs(page, /أحمد كريم/);
   await ask(page, "شراء شاشة إضافية");
@@ -37,14 +37,17 @@ test("the monitoring officer sees who sent each request and where it is now", as
 
   // «طلباتي» holds only her own requests; everyone's are one click away, there and in the side menu.
   const menu = page.getByRole("navigation", { name: "القائمة الرئيسية" });
-  await menu.getByRole("link", { name: "طلباتي" }).click();
+  await (await menuLink(page, "طلباتي")).click();
   await page.getByRole("main").getByRole("link", { name: "طلبات الموظفين" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "طلبات الموظفين" })).toBeVisible();
   await page.goto("/dashboard");
-  await menu.getByRole("link", { name: "طلبات الموظفين" }).click();
+  await (await menuLink(page, "طلبات الموظفين")).click();
   await expect(page.getByRole("heading", { level: 1, name: "طلبات الموظفين" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "طلبات الموظفين" })).toHaveAttribute("aria-current", "page");
-  await expect(menu.getByRole("link", { name: "المتابعة", exact: true })).not.toHaveAttribute("aria-current", "page");
+  // (A phone's bar has no room for these two: they are on the map.)
+  if (!isMobile) {
+    await expect(menu.getByRole("link", { name: "طلبات الموظفين" })).toHaveAttribute("aria-current", "page");
+    await expect(menu.getByRole("link", { name: "المتابعة", exact: true })).not.toHaveAttribute("aria-current", "page");
+  }
   const ahmed = rowOf(page, "شراء شاشة إضافية");
   const sara = rowOf(page, "تغيير وقت الدوام");
   await expect(ahmed.getByText("أحمد كريم")).toBeVisible();
@@ -55,16 +58,16 @@ test("the monitoring officer sees who sent each request and where it is now", as
   await expect(sara.getByText("تنتظرك")).toBeVisible();
 
   // By stage, and by name.
-  await page.getByRole("tab", { name: /تنتظرك/ }).click();
+  await page.getByRole("group", { name: "مراحل الطلبات" }).getByRole("button", { name: /تنتظرك/ }).click();
   await expect(sara).toBeVisible();
   await expect(ahmed).toHaveCount(0);
-  await page.getByRole("tab", { name: /الكل/ }).click();
+  await page.getByRole("group", { name: "مراحل الطلبات" }).getByRole("button", { name: /الكل/ }).click();
   await page.getByLabel("ابحث في الطلبات").fill("أحمد");
   await expect(ahmed).toBeVisible();
   await expect(sara).toHaveCount(0);
 
   // The whole row opens it: the steps with their times, and the request.
-  await ahmed.click({ position: { x: 5, y: 5 } });
+  await ahmed.click({ position: { x: 5, y: 30 } });
   const dialog = page.getByRole("dialog", { name: "شراء شاشة إضافية" });
   const steps = dialog.getByRole("list", { name: "مراحل الطلب" });
   await expect(steps.getByText("أُرسل إلى المدير التنفيذي")).toBeVisible();
@@ -119,7 +122,7 @@ test("she sends a request to the CEO from its row, and the CEO's comment back to
   await answer.check();
   await back.getByRole("button", { name: "أرسل إلى صاحب الطلب" }).click();
   await expect(page.getByText("أُرسل رد المدير التنفيذي إلى صاحب الطلب.")).toBeVisible();
-  await page.getByRole("tab", { name: /انتهت/ }).click();
+  await page.getByRole("group", { name: "مراحل الطلبات" }).getByRole("button", { name: /انتهت/ }).click();
   await expect(row).toBeVisible();
   // The question was left out: she may still send it.
   await expect(row.getByRole("button", { name: "أرسل تعليقاً للمدير التنفيذي إلى صاحب الطلب" })).toBeVisible();

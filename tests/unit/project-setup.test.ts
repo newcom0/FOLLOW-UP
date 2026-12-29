@@ -1,5 +1,6 @@
 // Project setup on the demo backend, as different people: the same rules the real backend must keep.
 import { beforeEach, describe, expect, it } from "vitest";
+import type { ProjectEvent } from "@/features/projects/types";
 import { ApiError } from "@/shared/api/errors";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 
@@ -26,7 +27,7 @@ const as = (id: number) => {
   store.set("p3.session", JSON.stringify({ token: `demo-${id}`, user }));
 };
 const fails = (p: Promise<unknown>) => p.then(() => null, (e: ApiError) => e);
-const newProject = { name: "  تطبيق الحضور  ", description: "", pm_id: 2, member_ids: [5], start: "2026-12-01", end: "2027-02-01", priority: "medium" as const, uses_sprints: true };
+const newProject = { name: "  تطبيق الحضور  ", description: "", pm_id: 2, member_ids: [5], start: "2026-12-01", end: "2027-02-01", priority: "medium" as const };
 const kinds = async (projectId: number) => (await api.history(projectId)).map((e) => e.kind);
 
 beforeEach(() => {
@@ -41,7 +42,7 @@ describe("who may set up projects (assumptions, docs/backend.md)", () => {
   });
   it("the monitoring officer creates a project for a department manager she picks; she must pick one", async () => {
     as(3);
-    const base = { name: "متابعة الجودة", name_en: "Quality follow-up", description: "", start: "2026-12-01", end: "2027-01-31", member_ids: [] as number[], priority: "medium" as const, uses_sprints: false };
+    const base = { name: "متابعة الجودة", name_en: "Quality follow-up", description: "", start: "2026-12-01", end: "2027-01-31", member_ids: [] as number[], priority: "medium" as const };
     const p = await api.createProject({ ...base, pm_id: 2 });
     expect(p).toMatchObject({ pm_id: 2 });
     expect(p.member_ids).toContain(2);
@@ -169,39 +170,18 @@ describe("phases", () => {
   });
 });
 
-describe("sprints", () => {
-  it("only projects that use sprints have them (409)", async () => {
-    as(2);
-    expect((await fails(api.createSprint(2, { name: "الدورة 1", start: "2026-12-01", end: "2026-12-14" })))?.status).toBe(409);
-  });
-
-  it("sprints of a project can't overlap (422 on start)", async () => {
-    as(2);
-    const s1 = getDb().sprints[0];
-    expect((await fails(api.createSprint(1, { name: "الدورة 5", start: s1.end, end: "2026-12-30" })))?.errors).toHaveProperty("start");
-    const ok = await api.createSprint(1, { name: "الدورة 5", start: "2026-12-30", end: "2027-01-12" });
-    expect(ok.id).toBeGreaterThan(s1.id);
-  });
-
-  it("a sprint with tasks can't be removed (409); an empty one can, and it is logged", async () => {
-    as(2);
-    expect((await fails(api.deleteSprint(1)))?.status).toBe(409);
-    const s = await api.createSprint(1, { name: "الدورة 6", start: "2027-02-01", end: "2027-02-14" });
-    await api.deleteSprint(s.id);
-    expect((await kinds(1)).slice(-2)).toEqual(["sprint_added", "sprint_removed"]);
-  });
-
-  it("an employee can't change sprints (403)", async () => {
-    as(5);
-    expect((await fails(api.createSprint(1, { name: "x", start: "2027-03-01", end: "2027-03-02" })))?.status).toBe(403);
-  });
-});
-
 describe("the project's history", () => {
   it("members can read it; someone who can't see the project gets 404", async () => {
     as(5);
     expect((await api.history(1)).length).toBeGreaterThan(0);
     expect((await fails(api.history(2)))?.status).toBe(404);
+  });
+
+  it("a line the site has no words for is left out: an unknown kind, or a change of unknown fields only", async () => {
+    const { hasProjectWords } = await import("@/features/projects/components/settings/project-history");
+    const line = (kind: string, to?: string) => ({ id: 1, project_id: 1, actor_id: 2, kind, to, at: "2026-12-01T09:00:00Z" }) as ProjectEvent;
+    expect([line("created"), line("details", "name,something_new")].every(hasProjectWords)).toBe(true);
+    expect([line("something_new"), line("details", "something_new")].some(hasProjectWords)).toBe(false);
   });
 });
 

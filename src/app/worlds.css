@@ -1,0 +1,203 @@
+/* ── The worlds (shared/lib/look.ts, 27 December 2026: "make it a whole different theme, not just one colour") ─────────
+   What they have in common: a scene behind the pages (shared/scenes), windows of a paper of their own, and six tones that
+   the circles take in turn (--t0 to --t5, each with the colour of what is written on it). Each world's own colours,
+   circles and frames are in world-<key>.css. */
+.look-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.look-scene canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* Words that stand on the picture itself are a little stronger than on a sheet. */
+html[data-world] {
+  --muted: color-mix(in srgb, var(--text) 88%, var(--bg));
+  --faint: color-mix(in srgb, var(--text) 80%, var(--bg));
+  --accent-ink: color-mix(in srgb, var(--accent) 42%, var(--text));
+}
+html[data-world] :is(.nd-win, .nd-det, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
+  color: var(--text);
+}
+/* Red says "late" in every world: these are for circles, never for that. */
+html[data-world] :is([data-tone="0"], li:nth-child(6n + 1) > .bd-card, .bd-card:not(li > *):nth-child(6n + 1), li:nth-child(6n + 1) > .dash-fact, .dash-fact:not(li > *):nth-child(6n + 1), li:nth-child(6n + 1) > .gx-stat, .gx-stat:not(li > *):nth-child(6n + 1)) {
+  --tone: var(--t0);
+  --tone-on: var(--t0-on);
+}
+html[data-world] :is([data-tone="1"], li:nth-child(6n + 2) > .bd-card, .bd-card:not(li > *):nth-child(6n + 2), li:nth-child(6n + 2) > .dash-fact, .dash-fact:not(li > *):nth-child(6n + 2), li:nth-child(6n + 2) > .gx-stat, .gx-stat:not(li > *):nth-child(6n + 2)) {
+  --tone: var(--t1);
+  --tone-on: var(--t1-on);
+}
+html[data-world] :is([data-tone="2"], li:nth-child(6n + 3) > .bd-card, .bd-card:not(li > *):nth-child(6n + 3), li:nth-child(6n + 3) > .dash-fact, .dash-fact:not(li > *):nth-child(6n + 3), li:nth-child(6n + 3) > .gx-stat, .gx-stat:not(li > *):nth-child(6n + 3)) {
+  --tone: var(--t2);
+  --tone-on: var(--t2-on);
+}
+html[data-world] :is([data-tone="3"], li:nth-child(6n + 4) > .bd-card, .bd-card:not(li > *):nth-child(6n + 4), li:nth-child(6n + 4) > .dash-fact, .dash-fact:not(li > *):nth-child(6n + 4), li:nth-child(6n + 4) > .gx-stat, .gx-stat:not(li > *):nth-child(6n + 4)) {
+  --tone: var(--t3);
+  --tone-on: var(--t3-on);
+}
+html[data-world] :is([data-tone="4"], li:nth-child(6n + 5) > .bd-card, .bd-card:not(li > *):nth-child(6n + 5), li:nth-child(6n + 5) > .dash-fact, .dash-fact:not(li > *):nth-child(6n + 5), li:nth-child(6n + 5) > .gx-stat, .gx-stat:not(li > *):nth-child(6n + 5)) {
+  --tone: var(--t4);
+  --tone-on: var(--t4-on);
+}
+html[data-world] :is([data-tone="5"], li:nth-child(6n) > .bd-card, .bd-card:not(li > *):nth-child(6n), li:nth-child(6n) > .dash-fact, .dash-fact:not(li > *):nth-child(6n), li:nth-child(6n) > .gx-stat, .gx-stat:not(li > *):nth-child(6n)) {
+  --tone: var(--t5);
+  --tone-on: var(--t5-on);
+}
+html[data-world] :is([data-tone], .dash-fact, .gx-stat, .bd-card) {
+  --accent: var(--tone);
+  --on-accent: var(--tone-on);
+  --on-accent-soft: color-mix(in srgb, var(--tone-on) 94%, var(--tone));
+}
+
+/* On the scene a line round the chosen thing is in the colour of the words: the accent can be dark there. */
+html[data-world] :is(.nd-top, .nd-map, .nb-top, .nb-menu, .nb-bar, .door) :focus-visible,
+html[data-world] .nb-link:focus-visible .nb-node {
+  outline-color: var(--text);
+}
+html[data-world] .page-node.is-hollow {
+  color: var(--text);
+}
+
+/* The dashboard: its menu stands on the picture, a little shaded, and the strip at the top closes only when the page
+   goes under it. */
+html[data-world] .nb-menu {
+  background: color-mix(in srgb, var(--bg) 58%, transparent);
+}
+html[data-world] :is(.nb-top, .nb-link, .nb-label, .nb-brand, .nb-fold) {
+  text-shadow: 0 0 10px var(--bg);
+}
+html[data-world] :is(.nb-link[data-lit], .nb-top :is(dialog, [role="dialog"], [role="menu"], [role="listbox"], .account-card)) {
+  text-shadow: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-world] .nb-top {
+      background: transparent;
+      animation: top-closes linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 3rem;
+    }
+  }
+}
+@keyframes top-closes {
+  from {
+    background: transparent;
+  }
+  to {
+    background: var(--bg);
+  }
+}
+/* Behind a window the scene goes dark, and not pale as the paper of the colours does. */
+html[data-world] dialog::backdrop {
+  background: rgb(3 6 16 / 0.68);
+}
+/* A celebration (styles.css, .cel-*) is a <dialog> as large as the screen: not a window itself, so the theme's paper and
+   frame are not on it but on its card, and the scene stays in sight behind (Yasser, 27 December 2026: "when those
+   celebrations show up the background and the theme are gone"). */
+html[data-world] dialog:is(.cel-dialog, .picture-window) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Nor is a picture shown large (attachments/image-viewer.tsx): it stays on black. */
+html[data-world] dialog.picture-window {
+  color: #ffffff;
+  background: rgb(11 6 9 / 0.95);
+}
+html[data-world] .cel-dialog::backdrop {
+  background: rgb(3 6 16 / 0.42);
+}
+html[data-world] .cel-card {
+  --cel-title: var(--text);
+  --cel-text: var(--muted);
+  --cel-soft: var(--accent-ink);
+  --cel-line: var(--line-strong);
+  --cel-quote: var(--chip);
+  --cel-go: var(--accent);
+  --cel-on-go: var(--on-accent);
+}
+
+/* What the line of the menu is made of is each world's own (--line-w wide). */
+html[data-world] .nb-brand::after,
+html[data-world] .nb-group::before {
+  inset-inline-start: calc(var(--menu-x) - var(--line-w, 3px) / 2);
+  inline-size: var(--line-w, 3px);
+}
+
+/* The theme button of the sign-in page and its list (shared/shell/look-button.tsx). */
+.look-open {
+  display: grid;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  place-items: center;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  color: var(--text);
+}
+.look-open:is(:hover, [aria-expanded="true"]) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.look-panel {
+  position: fixed;
+  z-index: 40;
+  inset-block-start: 5.25rem;
+  inset-inline-end: 2rem;
+  display: flex;
+  inline-size: min(27rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 6.25rem);
+  outline: none;
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 2px solid var(--text);
+  border-radius: 26px;
+  background: var(--card);
+  text-align: start;
+  animation: look-panel 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+@keyframes look-panel {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+.look-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 0.75rem 0 1.25rem;
+  padding-inline: 1.25rem 0.75rem;
+  font-weight: 650;
+}
+.look-panel > :last-child {
+  padding: 0.5rem 1.25rem 1.25rem;
+}
+@media (max-width: 767px) {
+  /* From the bottom, so the page that changes is seen over it. */
+  .look-panel {
+    inset: auto 0 0;
+    inline-size: auto;
+    max-block-size: 58dvh;
+    border-width: 2px 0 0;
+    border-radius: 26px 26px 0 0;
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .look-panel {
+    animation: none;
+  }
+}
+@media print {
+  .look-scene {
+    display: none;
+  }
+}

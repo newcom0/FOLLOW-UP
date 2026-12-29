@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 test("the admin adds a user, stops another, makes a team; the CEO reads it all in the audit log", async ({ page }) => {
   // Two sign-ins and many steps in one test: more time than the usual 30 s, like the other tests that sign in twice.
@@ -35,7 +35,7 @@ test("the admin adds a user, stops another, makes a team; the CEO reads it all i
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await signInAs(page, /مريم العبيدي/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "سجل العمليات" }).click();
+  await (await menuLink(page, "سجل العمليات")).click();
   const log = page.getByRole("list", { name: "العمليات" });
   await expect(log.getByRole("listitem").filter({ hasText: "فريق التصميم" }).getByText(/أنشأ فريقاً/)).toBeVisible();
   await expect(log.getByRole("listitem").filter({ hasText: "زينب فاضل" }).getByText(/أوقف حساباً/)).toBeVisible();
@@ -177,7 +177,6 @@ test("the monitor stops Zainab, starts her again, stops her and deletes the acco
 
 test("the system admin adds the admin's rights to a developer: she keeps her own pages and gets the admin's (27 December 2026)", async ({ page }) => {
   test.setTimeout(90_000);
-  const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   const saraRow = page.getByRole("list", { name: "المستخدمون" }).getByRole("button", { name: /سارة علي/ });
   await signInAs(page, /حسن رعد/);
   await page.goto("/admin");
@@ -194,14 +193,16 @@ test("the system admin adds the admin's rights to a developer: she keeps her own
 
   await signInAs(page, /سارة علي/);
   for (const item of ["مهامي", "المشاريع", "المحادثات", "الإعلانات", "الأداء", "طلباتي", "إدارة النظام", "سجل العمليات"]) {
-    await expect(nav.getByRole("link", { name: item })).toBeVisible();
+    // On a phone the ones the bar has no room for are in the "all pages" window.
+    await expect(await menuLink(page, item)).toBeVisible();
+    await page.keyboard.press("Escape");
   }
   await page.getByRole("button", { name: /حسابي/ }).click();
   await page.getByRole("menuitem", { name: "الصلاحيات" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "الصلاحيات" })).toBeVisible();
-  await nav.getByRole("link", { name: "سجل العمليات" }).click();
+  await (await menuLink(page, "سجل العمليات")).click();
   await expect(page.getByRole("heading", { level: 1, name: "سجل العمليات" })).toBeVisible();
-  await nav.getByRole("link", { name: "إدارة النظام" }).click();
+  await (await menuLink(page, "إدارة النظام")).click();
   await expect(page.getByRole("heading", { level: 1, name: "إدارة النظام" })).toBeVisible();
   // Her own account: another admin takes the rights away, not herself.
   await saraRow.click();

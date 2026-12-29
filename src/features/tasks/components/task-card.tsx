@@ -23,28 +23,32 @@ interface CardProps {
   waiting?: number;
   /** Who put the task in this column (see movedBy in ../rules.ts), when known. */
   mover?: User;
+  /** Also who moved it here, and when it was made and moved (the board's "Dates"). */
+  details?: boolean;
 }
 
 /**
- * What a task card shows (board D): code and priority, the title, a waiting approval, the reason when it is
- * blocked, sub-tasks in the column's colour, who has it with the due day (red when late), how long it has been in its
- * column and who moved it there, and when it was made and last moved.
+ * What a task card shows: its title first; over it, small, its code, how long it has been in this column and its priority;
+ * then only what is true of it now (it waits, it is stopped and why, its sub-tasks); and who has it, with the due day (red
+ * when late). Who moved it and the exact times come with `details`.
  */
-export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, waiting = 0, mover }: CardProps) {
+export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, waiting = 0, mover, details }: CardProps) {
   const { tr, lang, due, day } = useFmt();
   const ratio = task.subtasks_total ? task.subtasks_done / task.subtasks_total : 0;
   const dueIn = task.due ? daysBetween(today, task.due) : undefined;
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="text-muted" dir="ltr">
-          {task.code}
+      <div className="flex items-center gap-2 text-[11.5px] text-faint">
+        <span dir="ltr">{task.code}</span>
+        {!details && <ColumnTime task={task} mover={mover} short />}
+        {/* The bars say it; the word too when it is high. */}
+        <span className="tc-priority">
+          <PriorityPill priority={task.priority} bare={task.priority !== "high"} />
         </span>
-        <PriorityPill priority={task.priority} />
       </div>
 
-      <h3 className={cn("text-sm leading-relaxed font-medium", tone === "done" && "text-muted", tone === "cancelled" && "text-muted")}>
+      <h3 dir="auto" className={cn("text-sm leading-relaxed font-semibold", tone === "done" && "text-muted", tone === "cancelled" && "text-muted")}>
         {tone === "done" && <CircleCheck size={15} aria-label={tr("مكتملة", "Done")} className="me-1.5 inline-block -translate-y-px text-(--st-done-ink)" />}
         {tone === "cancelled" && <Ban size={14} aria-label={tr("ملغاة", "Cancelled")} className="me-1.5 inline-block -translate-y-px text-(--st-cancelled-ink)" />}
         {/* A cancelled task's title is struck through: it is still there to read, but nobody works on it. */}
@@ -75,7 +79,7 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 border-t border-line pt-2 text-xs">
+      <div className="flex items-center justify-between gap-2 text-xs">
         {assignee ? (
           <span className="flex min-w-0 items-center gap-1.5 text-muted">
             <Avatar user={assignee} size="sm" />
@@ -94,13 +98,17 @@ export function TaskCardBody({ task, tone, assignee, helpers = [], late, today, 
         )}
       </div>
 
-      <ColumnTime task={task} mover={mover} className="-mb-1" />
-      <TaskTimes task={task} />
+      {details && (
+        <div className="flex flex-col gap-1 border-t border-line pt-2">
+          <ColumnTime task={task} mover={mover} />
+          <TaskTimes task={task} />
+        </div>
+      )}
     </>
   );
 }
 
-export const cardClass = "flex flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5";
+export const cardClass = "gx-task flex flex-col gap-2 rounded-xl border border-line bg-card px-3 py-2.5";
 
 /**
  * A card on the board: the whole card opens the task (click anywhere), and it can be dragged to another column
@@ -121,7 +129,8 @@ export function TaskCard({ canDrag, justDragged, ...props }: CardProps & { canDr
       onClick={(e) => {
         if (justDragged()) e.preventDefault();
       }}
-      className={cn(cardClass, "touch-manipulation transition-[border-color,opacity] hover:border-accent", props.tone === "done" && "border-s-4 border-s-(--st-done-ink) bg-(--st-done)/35", props.tone === "cancelled" && "border-dashed bg-(--st-cancelled)/40", isDragging && "opacity-40")}
+      data-late={props.late > 0 || undefined}
+      className={cn(cardClass, "touch-manipulation", props.tone === "cancelled" && "border-dashed", isDragging && "opacity-40")}
     >
       <TaskCardBody {...props} />
     </Link>

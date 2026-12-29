@@ -1,8 +1,8 @@
-import { CalendarClock, ExternalLink, Link2, X } from "lucide-react";
+import { ExternalLink, Link2, X } from "lucide-react";
 import { takesWork } from "@/shared/lib/access";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { lateDays, type Project, type Sprint } from "@/features/projects";
+import { lateDays, type Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useMay } from "@/shared/lib/site";
@@ -22,7 +22,6 @@ export function TimelinePeek({
   project,
   tasks,
   users,
-  sprints,
   user,
   today,
   onMove,
@@ -34,7 +33,6 @@ export function TimelinePeek({
   project: Project;
   tasks: Task[];
   users: User[];
-  sprints: Sprint[];
   user: User;
   today: string;
   onMove: (task: Task, to: string) => void;
@@ -55,7 +53,6 @@ export function TimelinePeek({
   const helpers = (task.helper_ids ?? []).flatMap((id) => users.find((u) => u.id === id) ?? []);
   const status = statusOf(project, task.status);
   const phase = project.phases.find((p) => p.id === task.phase_id);
-  const sprint = sprints.find((s) => s.id === task.sprint_id);
   const late = lateDays(project, task, today);
   const waitsFor = openDependencies(project, task, tasks);
   const allWaitsFor = tasks.filter((t) => task.depends_on?.includes(t.id));
@@ -67,7 +64,12 @@ export function TimelinePeek({
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     box.current?.querySelector<HTMLElement>("h2")?.focus();
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const esc = (e: KeyboardEvent) => {
+      // Another window over it, or a menu beside it, takes its own Escape.
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      onClose();
+    };
     document.addEventListener("keydown", esc);
     return () => {
       document.removeEventListener("keydown", esc);
@@ -109,7 +111,7 @@ export function TimelinePeek({
       role="dialog"
       aria-modal="false"
       aria-labelledby="peek-title"
-      className="fixed inset-y-0 end-0 z-50 flex w-full max-w-[26rem] flex-col border-s border-line bg-card shadow-2xl sm:top-3 sm:end-3 sm:bottom-3 sm:rounded-2xl sm:border"
+      className="win-pop fixed inset-y-0 end-0 z-50 flex w-full max-w-[26rem] flex-col border-s border-line bg-card shadow-2xl sm:top-3 sm:end-3 sm:bottom-3 sm:rounded-2xl sm:border"
     >
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
         <span aria-hidden="true" className={cn("size-2.5 rounded-full", TONE_CLASS[status?.tone ?? "new"].bar)} />
@@ -126,7 +128,7 @@ export function TimelinePeek({
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
-        <h2 id="peek-title" tabIndex={-1} dir="auto" className="text-lg leading-snug font-semibold outline-none">
+        <h2 id="peek-title" tabIndex={-1} dir="auto" className="win-name text-lg leading-snug outline-none">
           {task.title}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -137,12 +139,12 @@ export function TimelinePeek({
         </div>
         {task.blocked_reason && (
           <p className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
-            <b>{tr("سبب التوقف:", "Blocked:")}</b> {task.blocked_reason}
+            <b>{tr("سبب التوقف:", "Blocked:")}</b> <LinkedText text={task.blocked_reason} linkClassName="text-inherit decoration-current/40 hover:decoration-current" />
           </p>
         )}
         {task.cancel_reason && (
           <p className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
-            <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> {task.cancel_reason}
+            <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> <LinkedText text={task.cancel_reason} linkClassName="text-inherit decoration-current/40 hover:decoration-current" />
           </p>
         )}
 
@@ -185,7 +187,7 @@ export function TimelinePeek({
             ) : assignee ? (
               <span className="flex items-center gap-2">
                 <Avatar user={assignee} size="sm" />
-                <PersonName person={assignee} projects={[project]} />
+                <PersonName person={assignee} />
               </span>
             ) : (
               <span className="text-faint">{tr("غير مُسندة", "Unassigned")}</span>
@@ -198,7 +200,7 @@ export function TimelinePeek({
                 {helpers.map((u) => (
                   <li key={u.id} className="flex items-center gap-2">
                     <Avatar user={u} size="sm" />
-                    <PersonName person={u} projects={[project]} />
+                    <PersonName person={u} />
                   </li>
                 ))}
               </ul>
@@ -240,15 +242,6 @@ export function TimelinePeek({
             <div className={row}>
               <span className="text-muted">{tr("المرحلة", "Phase")}</span>
               <span>{phase.name}</span>
-            </div>
-          )}
-          {sprint && (
-            <div className={row}>
-              <span className="text-muted">{tr("الدورة", "Sprint")}</span>
-              <span className="flex items-center gap-1.5">
-                <CalendarClock size={14} aria-hidden="true" className="text-muted" />
-                {sprint.name}
-              </span>
             </div>
           )}
           {task.subtasks_total > 0 && (

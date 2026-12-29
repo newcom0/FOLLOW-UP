@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { earnedSpecial, earnsSpecial, isPictureBadge, isSpecial, SCORPIONS, SPECIAL_BADGES } from "@/shared/lib/special";
-import { isSpecialPalette, PALETTES } from "@/shared/lib/theme";
+import { isSpecialLook, LOOKS } from "@/shared/lib/look";
 
 const store = new Map<string, string>();
 globalThis.localStorage = {
@@ -44,11 +44,15 @@ describe("the rule", () => {
     expect(earnedSpecial({ role: "lead", special_member: true })).toBe(false);
   });
 
-  it("two more themes, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
-    expect(PALETTES.filter((p) => p.special).map((p) => p.key)).toEqual(["onyx", "aurora"]);
-    expect(PALETTES).toHaveLength(6);
-    expect(isSpecialPalette("olive")).toBe(false);
-    expect(isSpecialPalette("aurora")).toBe(true);
+  it("the galaxy, Cyberpunk and two colours, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
+    expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["galaxy", "cyberpunk", "onyx", "aurora"]);
+    expect(isSpecialLook("wine")).toBe(false);
+    // Babylon and the special events are everyone's (27 December 2026).
+    expect(isSpecialLook("babylon")).toBe(false);
+    expect(isSpecialLook("halloween")).toBe(false);
+    expect(isSpecialLook("cyberpunk")).toBe(true);
+    // "Put the galaxy themes as premium members only" (27 December 2026).
+    expect(isSpecialLook("galaxy")).toBe(true);
     expect(SPECIAL_BADGES[0]).toBe("💎");
     // The membership box says "picked from sixteen" (ratings/components/membership-button.tsx): change it with the list.
     expect(SPECIAL_BADGES).toHaveLength(16);

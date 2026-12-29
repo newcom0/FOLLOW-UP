@@ -32,7 +32,7 @@ export function PeoplePicker({
   const toggle = (id: number) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
 
   return (
-    <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${searchId}-error` : undefined}>
+    <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={error ? `${searchId}-error` : undefined}>
       <legend className="mb-1.5 text-sm font-medium">{tr(`${legend?.ar ?? "الأعضاء"} (اخترت ${num(value.length)})`, `${legend?.en ?? "Members"} (${num(value.length)} picked)`)}</legend>
       <label htmlFor={searchId} className="sr-only">
         {tr("ابحث عن زميل", "Search for a colleague")}

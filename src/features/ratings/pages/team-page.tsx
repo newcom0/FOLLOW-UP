@@ -36,7 +36,7 @@ export function TeamPage() {
 
   if (load.state.status === "loading" && !load.data) {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <LoadingBlock className="page-col flex flex-col gap-4">
         <Skeleton className="h-16 w-80" />
         <Skeleton className="h-28" />
         <Skeleton className="h-64" />
@@ -50,7 +50,7 @@ export function TeamPage() {
   const report = `/reports?tab=people&team=${team.id}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
         <Link href="/teams" className="hover:text-text hover:underline">
           {tr("الفرق", "Teams")}
@@ -120,7 +120,7 @@ export function TeamPage() {
             {shownMembers.map((m) => (
               // The whole card opens the person's performance, when this viewer may open it.
               <li key={m.id} className="relative flex items-center gap-3 rounded-xl border border-line bg-card px-3.5 py-3 transition-colors focus-within:border-accent hover:border-accent">
-                <Avatar user={m} size="lg" />
+                <Avatar user={m} size="lg" presence />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <PersonName person={m} cover className="truncate font-medium" />
                   {/* The CEO and the monitor change the member's job here (never to CEO); others see the title or the job. */}

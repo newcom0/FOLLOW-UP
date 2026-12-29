@@ -8,18 +8,17 @@ import { CelebrateButton } from "@/features/celebrations";
 import { TrialMark } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
-import { personHref } from "@/shared/lib/access";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import type { Team } from "@/shared/api/types";
-import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, usePaged } from "@/shared/ui";
+import { AvatarStack, Button, Empty, ErrorBox, LoadingBlock, PersonName, Skeleton, Stat, PageHead, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { AverageMark, RateButton } from "../components/rate-button";
 import { reasonWords, SCORE_WORDS, trendOf } from "../rules";
 import type { TeamListRow } from "../types";
-import { useManagedProjects } from "@/shared/lib/managed-projects";
+import { profileHref } from "@/shared/lib/people";
 
 /** A team "waits for a rating" when nobody rated it in the last 30 days. */
 const WAIT_DAYS = 30;
@@ -39,7 +38,6 @@ export function TeamsPage() {
   const { tr, lang, num, ago } = useFmt();
   usePageTitle(tr("الفرق", "Teams"));
   const me = useUser();
-  const managed = useManagedProjects();
   const load = useLoad(() => Promise.all([ratingsApi.teams(), authApi.users()]));
   const [show, setShow] = useQueryParam<"all" | "waiting">("show", "all", ["all", "waiting"]);
   const [editing, setEditing] = useState<{ team?: Team } | null>(null);
@@ -49,10 +47,9 @@ export function TeamsPage() {
   // so it is called on every render; while loading it gets an empty list.
   const allRows = load.data?.[0] ?? [];
   const { items: pageRows, pager, top } = usePaged(show === "waiting" ? allRows.filter((r) => waiting(r, now)) : allRows, { label: tr("صفحات الفرق", "Team pages"), param: "page", size: 20, resetOn: show });
-
   if (load.state.status === "loading" && !load.data) {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <LoadingBlock className="page-col flex flex-col gap-4">
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-24" />
         <Skeleton className="h-64" />
@@ -62,7 +59,6 @@ export function TeamsPage() {
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   if (!load.data) return null;
   const [rows, users] = load.data;
-  const people = new Map(users.map((u) => [u.id, u]));
   const recent = rows.reduce((n, r) => n + (r.ratings?.recent.count ?? 0), 0);
   const waitingRows = rows.filter((r) => waiting(r, now));
   const shown = show === "waiting" ? waitingRows : rows;
@@ -70,32 +66,29 @@ export function TeamsPage() {
   const rater = rows.some((r) => r.can_rate);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">{tr("الفرق", "Teams")}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            {/* The monitoring officer (and the CEO) choose a team and celebrate it. */}
-            <CelebrateButton teams={rows.map((r) => r.team)} />
-            {manager && (
-              <Button pill onClick={() => setEditing({})}>
-                <Plus size={16} aria-hidden="true" />
-                {tr("فريق جديد", "New team")}
-              </Button>
-            )}
-          </div>
-        </div>
-        <p className="text-sm text-muted">
-          {me.role === "pm"
+    <div className="page-col flex flex-col gap-5">
+      <PageHead
+        title={tr("الفرق", "Teams")}
+        note={
+          me.role === "pm"
             ? tr("تقيّم الفرق العاملة في مشاريعك تقييماً سريعاً: درجة وسبب بكلماتك.", "You give quick ratings to the teams in your projects: a score and a reason in your words.")
             : rater
               ? tr("قيّم أي فريق في أي وقت ولأي سبب: درجة وسبب بكلماتك، ظاهر للفريق أو خاص.", "Rate any team, any time, for any reason: a score and your reason, visible to the team or private.")
-              : tr("فريقك وتقييماته.", "Your team and its ratings.")}
-        </p>
-      </div>
+              : tr("فريقك وتقييماته.", "Your team and its ratings.")
+        }
+      >
+        {/* The monitoring officer (and the CEO) choose a team and celebrate it. */}
+        <CelebrateButton teams={rows.map((r) => r.team)} />
+        {manager && (
+          <Button pill onClick={() => setEditing({})}>
+            <Plus size={16} aria-hidden="true" />
+            {tr("فريق جديد", "New team")}
+          </Button>
+        )}
+      </PageHead>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Stat label={tr("الفرق", "Teams")} value={num(rows.length)} note={tr(`${arN(users.filter((u) => u.active && u.team_id).length, W.person)} فيها`, `${users.filter((u) => u.active && u.team_id).length} people in them`)} onClick={() => setShow("all")} />
+        <Stat label={tr("الفرق", "Teams")} value={num(rows.length)} note={tr(`${arN(users.filter((u) => u.active && u.team_id).length, W.person)} فيها`, `${users.filter((u) => u.active && u.team_id).length} people in them`)} onClick={() => setShow("all")} pressed={show === "all"} />
         <Stat label={tr("تقييمات آخر 90 يوماً", "Ratings, last 90 days")} value={num(recent)} note={tr("مما تراه أنت", "of the ones you can see")} />
         <Stat
           label={tr("تنتظر تقييماً", "Waiting for a rating")}
@@ -103,7 +96,8 @@ export function TeamsPage() {
           note={tr(`لم تُقيَّم منذ ${arN(WAIT_DAYS, G.day)}`, `Not rated for ${WAIT_DAYS} days`)}
           danger={waitingRows.length > 0}
           onClick={() => setShow(show === "waiting" ? "all" : "waiting")}
-          className={cn("col-span-2 md:col-span-1", show === "waiting" && "border-accent")}
+          pressed={show === "waiting"}
+          className="col-span-2 md:col-span-1"
         />
       </div>
 
@@ -128,7 +122,7 @@ export function TeamsPage() {
             <span />
           </li>
           {pageRows.map((row) => {
-            const lead = row.team.lead_id ? people.get(row.team.lead_id) : undefined;
+            const lead = users.find((u) => u.id === row.team.lead_id && !u.deleted_at);
             const members = users.filter((u) => u.active && u.team_id === row.team.id);
             const delta = row.ratings ? trendOf(row.ratings) : null;
             const last = row.ratings?.last;
@@ -159,7 +153,7 @@ export function TeamsPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  {members.length > 0 && <AvatarStack users={members} max={4} hrefOf={(u) => personHref(me, u, managed)} />}
+                  {members.length > 0 && <AvatarStack users={members} max={4} hrefOf={(u) => profileHref(u.id)} />}
                   <span className="text-xs text-muted">{tr(`${arN(row.member_count, W.member)}`, `${row.member_count} people`)}</span>
                 </div>
                 <div className="flex items-center gap-2 justify-self-end md:justify-self-start">
@@ -205,7 +199,7 @@ export function TeamsPage() {
         </ul>
       )}
       {pager}
-      {editing &&<TeamDialog team={editing.team} onClose={() => setEditing(null)} onSaved={load.reload} />}
+      {editing && <TeamDialog team={editing.team} onClose={() => setEditing(null)} onSaved={load.reload} />}
     </div>
   );
 }

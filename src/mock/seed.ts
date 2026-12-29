@@ -1,5 +1,5 @@
 // The demo data: invented people and projects (never real ones), with dates around today so "late",
-// "due today" and the sprint always look current. Demo accounts exist only here, in the demo build.
+// "due today" always looks current. Demo accounts exist only here, in the demo build.
 import type { AdvancedRules, SettingsChange } from "@/features/advanced";
 import type { CheckinSettings } from "@/shared/api/notification-kinds";
 import type { Announcement } from "@/features/announcements";
@@ -13,12 +13,14 @@ import type { AuditEntry, SessionRecord, Settings } from "@/features/admin";
 import type { GithubItem, GithubSettings } from "@/features/github";
 import type { MonitorNote } from "@/features/monitoring";
 import type { Notification, NotificationPrefs } from "@/features/notifications";
-import type { Project, ProjectEvent, ProjectNote, ProjectTemplate, Sprint } from "@/features/projects";
+import type { AboutMe } from "@/features/profile";
+import type { Project, ProjectEvent, ProjectNote } from "@/features/projects";
 import type { Rating } from "@/features/ratings";
-import type { Task, TaskComment, TaskEvent } from "@/features/tasks";
+import type { Epic, Subtask, Task, TaskComment, TaskEvent } from "@/features/tasks";
 import type { Priority, TaskStatus, Team, User } from "@/shared/api/types";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { daysBetween, today } from "@/shared/lib/utils";
+import { ABOUT_PEOPLE, PHONES } from "./seed-about";
 
 /** The demo password of every demo account. Only the demo build has it. */
 export const DEMO_PASSWORD = "123456";
@@ -104,9 +106,13 @@ export function demoAccounts() {
 
 export interface MockDb {
   users: User[];
+  /** What each person wrote about themself in their profile, by their id. */
+  about: Record<number, AboutMe>;
   projects: Project[];
-  sprints: Sprint[];
   tasks: Task[];
+  /** Each project's tracks (محاور, the epics) and every task's sub-tasks. */
+  epics: Epic[];
+  subtasks: Subtask[];
   comments: TaskComment[];
   events: TaskEvent[];
   /** Each project's history (setup changes). */
@@ -154,7 +160,6 @@ export interface MockDb {
   chat_hidden: { user_id: number; message_id: number }[];
   /** Chats a person muted, until when (missing = always). */
   chat_mutes: { chat: string; user_id: number; until?: string }[];
-  templates: ProjectTemplate[];
   /** The review criteria (set and approved by the CEO) and the performance reviews. */
   criteria: Criteria;
   reviews: Review[];
@@ -188,10 +193,11 @@ export interface MockDb {
   advanced_log: SettingsChange[];
   /** The last id given to each kind of record. */
   seq: {
-    project: number; task: number; comment: number; event: number; phase: number; sprint: number; project_event: number; notification: number;
-    attachment: number; announcement: number; bug: number; bug_event: number; direct: number; group: number; message: number; template: number; review: number; audit: number; team: number;
+    project: number; task: number; comment: number; event: number; phase: number; project_event: number; notification: number;
+    attachment: number; announcement: number; bug: number; bug_event: number; direct: number; group: number; message: number; review: number; audit: number; team: number;
     note: number; advanced_change: number; rating: number; server: number; category: number; channel: number; role: number; request: number; server_audit: number; emoji: number;
     broadcast: number;
+    epic: number; subtask: number;
   };
 }
 
@@ -232,7 +238,10 @@ export function seed(now = new Date()): MockDb {
     8: bornOn(d(200), 36),
     9: bornOn(d(250), 27),
   };
-  for (const u of users) u.birth_date = BIRTH[u.id];
+  for (const u of users) {
+    u.birth_date = BIRTH[u.id];
+    if (PHONES[u.id]) u.phone = PHONES[u.id];
+  }
 
   // A non-software project with its own status (the brief: projects may add statuses).
   const campaignStatuses: TaskStatus[] = [
@@ -246,39 +255,28 @@ export function seed(now = new Date()): MockDb {
       id: 1, code: "PRJ-1", name: "منصة الحجز الإلكتروني", name_en: "Online booking platform",
       description: "منصة يحجز منها العملاء مواعيدهم ويتابعونها، مع لوحة للموظفين.",
       pm_id: 2, member_ids: [2, 4, 5, 6, 7], start: d(-40), end: d(25), state: "active", priority: "high",
-      uses_sprints: true, statuses: DEFAULT_STATUSES,
+      statuses: DEFAULT_STATUSES,
       phases: [{ id: 1, name: "التحليل والتصميم" }, { id: 2, name: "التطوير" }, { id: 3, name: "الإطلاق" }], created_by: 1,
     },
     {
       id: 2, code: "PRJ-2", name: "تطبيق المبيعات", name_en: "Sales app",
       description: "تطبيق لمندوبي المبيعات لتسجيل الطلبات والزيارات.",
       pm_id: 2, member_ids: [2, 4, 6], start: d(-20), end: d(50), state: "active", priority: "medium",
-      uses_sprints: false, statuses: DEFAULT_STATUSES, phases: [], created_by: 1,
+      statuses: DEFAULT_STATUSES, phases: [], created_by: 1,
     },
     {
       id: 3, code: "PRJ-3", name: "حملة التسويق الشتوية", name_en: "Winter marketing campaign",
-      description: "حملة إعلانية للموسم الشتوي، دون مراحل ولا دورات.",
-      pm_id: 2, member_ids: [2, 7], start: d(5), end: d(45), state: "planned", priority: "low",
+      description: "حملة إعلانية للموسم الشتوي، دون مراحل.",
+      pm_id: 2, member_ids: [2, 7], start: d(5), end: d(45), state: "active", priority: "low",
       // Created by the monitoring officer (she may change its leader whenever she wants, 8 December 2026).
-      uses_sprints: false, statuses: campaignStatuses, phases: [], created_by: 3,
+      statuses: campaignStatuses, phases: [], created_by: 3,
     },
     {
       id: 4, code: "PRJ-4", name: "بوابة الموظفين", name_en: "Staff portal",
       description: "بوابة داخلية يطلب منها الموظفون الإجازات ويتابعون طلباتهم. انتهت وسُلّمت.",
       pm_id: 2, member_ids: [2, 4, 6], start: d(-120), end: d(-30), state: "done", priority: "medium",
-      uses_sprints: false, statuses: DEFAULT_STATUSES, phases: [], created_by: 1,
+      statuses: DEFAULT_STATUSES, phases: [], created_by: 1,
     },
-  ];
-
-  // Project 1 works in sprints: "الدورة 3" ended (its blocked task moved on to "الدورة 4"), "الدورة 4" runs today,
-  // "الدورة 5" comes next. A sprint's ended numbers are kept in `result`.
-  const sprints: Sprint[] = [
-    { id: 1, project_id: 1, name: "الدورة 4", start: d(-6), end: d(5), planned_ratio: 0 },
-    {
-      id: 2, project_id: 1, name: "الدورة 3", start: d(-20), end: d(-7), planned_ratio: 1,
-      closed_at: `${d(-7)}T15:00:00.000Z`, result: { planned: 2, done: 1, moved: 1, moved_to: 1 },
-    },
-    { id: 3, project_id: 1, name: "الدورة 5", start: d(6), end: d(19), planned_ratio: 0 },
   ];
 
   // A moment `days` ago at `hour` o'clock (and `minute`), for history and comments.
@@ -288,6 +286,9 @@ export function seed(now = new Date()): MockDb {
     x.setHours(hour, minute, 0, 0);
     return x.toISOString();
   };
+
+  // `minutes` ago, but never before today began: what was done today.
+  const lately = (minutes: number) => new Date(Math.max(new Date(now).setHours(0, 1, 0, 0), new Date(now).getTime() - minutes * 60_000)).toISOString();
 
   // How many days each task runs before its due day (so the timeline shows real plans, not equal bars).
   const LENGTH: Record<string, number> = {
@@ -302,7 +303,7 @@ export function seed(now = new Date()): MockDb {
   ): Task => ({
     id: ++id, code, project_id, title, status, priority, assignee_id,
     description: DESCRIPTIONS[code] ?? "",
-    sprint_id: project_id === 1 ? 1 : undefined, start: d(due - (LENGTH[code] ?? 7)), due: d(due),
+    start: d(due - (LENGTH[code] ?? 7)), due: d(due),
     subtasks_done: sub[0], subtasks_total: sub[1], blocked_reason,
     created_by: projects.find((p) => p.id === project_id)!.pm_id, created_at: at(9, 9 + (id % 5), (id * 13) % 60),
     updated_at: at(1),
@@ -334,9 +335,53 @@ export function seed(now = new Date()): MockDb {
     "TSK-092": 3,
   };
   for (const t of tasks) if (PHASE_OF[t.code]) t.phase_id = PHASE_OF[t.code];
-  // The sprints: TSK-085 was done in the ended "الدورة 3"; TSK-121 waits in the backlog (no sprint yet).
-  tasks.find((t) => t.code === "TSK-085")!.sprint_id = 2;
-  tasks.find((t) => t.code === "TSK-121")!.sprint_id = undefined;
+
+  // The tracks (محاور, the epics; 19 December 2026): the big areas of each project's work, and the tasks in each.
+  const epics: Epic[] = [
+    { id: 1, project_id: 1, code: "TRK-1", title: "الحجز والدخول", description: "كل ما يمرّ به العميل من الدخول إلى تأكيد موعده.", tone: 0, owner_id: 5, start: d(-30), due: d(10) },
+    { id: 2, project_id: 1, code: "TRK-2", title: "لوحة الموظفين", description: "لوحة المهام والإعلانات والتنبيهات التي يعمل منها الفريق كل يوم.", tone: 2, owner_id: 4, start: d(-25), due: d(15) },
+    { id: 3, project_id: 1, code: "TRK-3", title: "الأمان والجودة", description: "الأدوار والصلاحيات وسجل العمليات والاختبار الآلي.", tone: 4, owner_id: 6, start: d(-40), due: d(20) },
+    { id: 4, project_id: 1, code: "TRK-4", title: "التكامل مع الأدوات", description: "ربط المنصة بـ GitHub وأدوات الفريق الأخرى.", tone: 1, owner_id: 4, due: d(25) },
+    { id: 5, project_id: 2, code: "TRK-5", title: "الطلبات في الميدان", description: "تسجيل الطلب من عند العميل، ولو بلا إنترنت.", tone: 3, owner_id: 6, start: d(-15), due: d(14) },
+    { id: 6, project_id: 2, code: "TRK-6", title: "الزيارات والخرائط", description: "خطّ سير المندوب وزياراته وتقاريرها.", tone: 5, owner_id: 4, due: d(25) },
+    { id: 7, project_id: 3, code: "TRK-7", title: "الرسائل والقنوات", description: "ماذا نقول في الحملة، وأين نقوله.", tone: 1, owner_id: 7, start: d(5), due: d(30) },
+  ].map((e) => ({ created_by: projects.find((p) => p.id === e.project_id)!.pm_id, created_at: at(12, 10), updated_at: at(3), ...e }));
+  const EPIC_OF: Record<string, number> = {
+    "TSK-118": 1, "TSK-121": 2, "TSK-109": 2, "TSK-099": 2, "TSK-092": 2, "TSK-104": 2,
+    "TSK-115": 3, "TSK-085": 3, "TSK-088": 3, "TSK-097": 4,
+    "TSK-201": 5, "TSK-202": 5, "TSK-203": 6, "TSK-204": 6, "TSK-301": 7, "TSK-302": 7,
+  };
+  for (const t of tasks) if (EPIC_OF[t.code]) t.epic_id = EPIC_OF[t.code];
+
+  // The sub-tasks: each task's steps, as many as its count, the first `done` of them ticked.
+  const STEPS: Record<string, string[]> = {
+    "TSK-118": ["رسم الشاشة على الورق", "تصميم الحقول ورسائل الخطأ", "نسخة الهاتف", "مراجعة التصميم مع العميل"],
+    "TSK-121": ["جمع ما يطلبه المدير", "قائمة الأرقام في التقرير", "مراجعة المتطلبات"],
+    "TSK-115": ["تثبيت أداة الاختبار", "أول اختبار يعمل على الخادم"],
+    "TSK-104": ["قراءة المهام من الخادم", "حفظ النقل بين الأعمدة", "رسالة عند الخطأ", "تحديث اللوحة عند الآخرين", "اختبار السحب على الهاتف"],
+    "TSK-109": ["قائمة الإعلانات", "صفحة الإعلان الواحد", "كتابة إعلان جديد"],
+    "TSK-099": ["اختيار وقت التنبيه", "نص التنبيه", "تنبيه بعد تجاوز الموعد", "اختبار التنبيهات"],
+    "TSK-092": ["عدّ من قرأ الإعلان", "قائمة من لم يقرأ"],
+    "TSK-085": ["قائمة الأدوار", "صلاحيات كل دور", "شاشة إدارة الأدوار", "منع الوصول بلا صلاحية", "اختبار كل دور", "توثيق الصلاحيات"],
+    "TSK-088": ["حفظ كل عملية", "صفحة السجل", "البحث في السجل"],
+    "TSK-097": ["طلب صلاحية المستودع", "ربط المهمة بالفرع", "عرض طلبات الدمج", "عرض الالتزامات"],
+    "TSK-201": ["اختيار العميل", "إضافة الأصناف", "حساب المجموع", "حفظ الطلب", "إرسال نسخة للعميل"],
+    "TSK-202": ["حفظ الطلب على الجهاز", "إرساله عند عودة الإنترنت", "حلّ التعارض بين نسختين"],
+    "TSK-203": ["جدول الزيارات", "رسم بياني لكل مندوب"],
+    "TSK-204": ["مقارنة ثلاثة مزوّدين"],
+    "TSK-301": ["الرسالة الرئيسية", "رسالة الشباب", "رسالة العائلات"],
+    "TSK-302": ["قائمة المواقع", "طلب الأسعار", "اختيار الأنسب", "توقيع الحجز"],
+  };
+  let subtaskId = 0;
+  const subtasks: Subtask[] = tasks.flatMap((t) =>
+    (STEPS[t.code] ?? []).slice(0, t.subtasks_total).map((title, i) => {
+      const done = i < t.subtasks_done;
+      return {
+        id: ++subtaskId, task_id: t.id, title, done, position: i + 1, created_by: t.created_by ?? 2, created_at: t.created_at ?? at(9),
+        ...(done ? { done_by: t.assignee_id, done_at: at(2 + i, 11) } : {}),
+      };
+    }),
+  );
   // Dependencies: "who saw the announcement" waits for the announcements page (not done yet); the performance report
   // waits for the roles (already done).
   const byCode = (code: string) => tasks.find((t) => t.code === code)!;
@@ -359,7 +404,6 @@ export function seed(now = new Date()): MockDb {
   ev("TSK-099", { actor_id: 6, kind: "approval_requested", from: "in_review", to: "completed", at: at(0, 9) });
   ev("TSK-085", { actor_id: 6, kind: "approval_requested", from: "testing", to: "completed", at: at(5, 12) });
   ev("TSK-085", { actor_id: 2, kind: "approved", from: "testing", to: "completed", at: at(4, 9) });
-  ev("TSK-097", { actor_id: 2, kind: "sprint", from: "الدورة 3", to: "الدورة 4", at: at(7, 15) });
   ev("TSK-109", { actor_id: 2, kind: "due", from: d(-5), to: d(-2), note: "أُضيف قسم الإعلانات المثبّتة", at: at(6) });
   // When each task last moved to another column: its latest status line, else when it was made (as movedAtFrom in
   // features/tasks/rules.ts; the seed imports only types from features).
@@ -389,8 +433,8 @@ export function seed(now = new Date()): MockDb {
   }));
   project_events.push(
     { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "member_added", to: "7", at: at(30) },
-    { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "sprint_closed", from: "الدورة 3", to: "الدورة 4", note: "1/2", at: at(7, 15) },
     { id: ++projectEventId, project_id: 1, actor_id: 2, kind: "dates", from: `${d(-40)} → ${d(20)}`, to: `${d(-40)} → ${d(25)}`, note: "أُضيف ربط المهام بمستودعات GitHub إلى نطاق العمل", at: at(12) },
+    { id: ++projectEventId, project_id: 2, actor_id: 2, kind: "details", to: "description", at: lately(150) },
     { id: ++projectEventId, project_id: 4, actor_id: 3, kind: "state", from: "active", to: "done", note: "سُلّمت البوابة واعتمدها قسم الموارد البشرية", at: at(31, 13) },
   );
   // The monitoring officer's closing remark on the completed project.
@@ -425,7 +469,7 @@ export function seed(now = new Date()): MockDb {
     },
     {
       id: 2, owner_type: "project", owner_id: 1, name: "خطة-المشروع.txt", mime: "text/plain",
-      ...textFile("المراحل: التحليل والتصميم، ثم التطوير، ثم الإطلاق. الدورة الحالية: الدورة 4."), uploaded_by: 2, at: at(35),
+      ...textFile("المراحل: التحليل والتصميم، ثم التطوير، ثم الإطلاق."), uploaded_by: 2, at: at(35),
     },
   ];
 
@@ -478,6 +522,9 @@ export function seed(now = new Date()): MockDb {
     { id: ++bugEventId, bug_id: 3, actor_id: 5, kind: "status", from: "fixing", to: "testing", at: at(2) },
     { id: ++bugEventId, bug_id: 3, actor_id: 7, kind: "status", from: "testing", to: "reopened", note: "ما زال النص يُقطع على شاشة الهاتف", at: at(1) },
     { id: ++bugEventId, bug_id: 5, actor_id: 2, kind: "status", from: "testing", to: "closed", at: at(2) },
+    { id: ++bugEventId, bug_id: 6, actor_id: 2, kind: "assignee", to: "6", at: at(1, 11, 20) },
+    { id: ++bugEventId, bug_id: 1, actor_id: 5, kind: "status", from: "assigned", to: "fixing", at: lately(95) },
+    { id: ++bugEventId, bug_id: 2, actor_id: 6, kind: "status", from: "fixing", to: "testing", at: lately(55) },
   );
 
   // One team (BRIEF question 6 is open), and a few messages: in project 1's chat (with a reply and a mention of Sara),
@@ -542,14 +589,14 @@ export function seed(now = new Date()): MockDb {
     { id: 5, server_id: 2, category_id: null, name: "طلبات-المراجعة", kind: "text", topic: "ضع رابط طلب الدمج هنا ومن يراجعه", private: false, member_ids: [], position: 0, created_at: at(1, 12) },
   ];
   const messages: MockDb["messages"] = [
-    msg("p-1", 2, "صباح الخير. نبدأ اليوم الدورة 4، الأولوية لربط اللوحة بالخادم.", at(2, 9)),
+    msg("p-1", 2, "صباح الخير. الأولوية هذا الأسبوع لربط اللوحة بالخادم.", at(2, 9)),
     msg("p-1", 4, "تمام. سأراجع نقاط الاتصال مع علي قبل الظهر.", at(2, 10)),
     msg("t-1", 4, "تذكير: مراجعة الشيفرة كل خميس الساعة الثانية.", at(1, 11)),
     msg("d-1", 2, "سارة، هل تحتاجين مساعدة في صفحة الإعلانات؟", at(1, 15)),
     msg("p-1", 6, "نقطة الاتصال جاهزة على بيئة التجربة.", at(0, 9), { reply_to: 2 }),
     msg("p-1", 2, "ممتاز. @سارة علي هل يمكنك تجربتها على اللوحة اليوم؟", at(0, 10), { mentions: [5] }),
     msg("g-1", 3, "أنشأت هذه المجموعة لمتابعة إطلاق منصة الحجز. سأرسل ملخص التقدم هنا كل أحد.", at(1, 8, 30)),
-    msg("g-1", 2, "شكراً هدى. الدورة الحالية تنتهي الخميس، والتأخير الوحيد في ربط اللوحة.", at(1, 9, 15)),
+    msg("g-1", 2, "شكراً هدى. العمل يسير كما خططنا، والتأخير الوحيد في ربط اللوحة.", at(1, 9, 15)),
     msg("g-1", 4, "أنهى الفريق نقاط الاتصال، وبقيت التجربة على الهاتف.", at(1, 13), { reactions: [{ emoji: "👍", user_ids: [3, 2] }] }),
     msg("g-1", 1, "جيد. أريد ملخصاً قصيراً قبل اجتماع الإدارة يوم الأحد.", at(0, 8, 45)),
     // The server's channels (after the others, so the older chats keep their message numbers).
@@ -633,19 +680,18 @@ export function seed(now = new Date()): MockDb {
     { id: ++auditId, actor_id: 8, action: "team_created", target: { type: "team", id: 1, label: "فريق التطوير" }, changes: [{ field: "lead", to: "مصطفى جواد" }], at: at(45, 9) },
     ...projects.map((p): AuditEntry => ({ id: ++auditId, actor_id: p.pm_id, action: "project_created", target: { type: "project", id: p.id, label: p.name }, at: at(Math.max(0, -daysFrom(p.start)) + 2, 9) })),
     { id: ++auditId, actor_id: 1, action: "criteria_approved", target: { type: "criteria", label: "معايير التقييم" }, at: at(20) },
-    { id: ++auditId, actor_id: 2, action: "sprint_closed", target: { type: "sprint", id: 2, label: "الدورة 3" }, changes: [{ field: "moved_to", to: "الدورة 4" }], at: at(7, 15) },
     { id: ++auditId, actor_id: 8, action: "user_changed", target: { type: "user", id: 7, label: "زينب فاضل" }, changes: [{ field: "team", to: "فريق التطوير" }], at: at(30, 11) },
 
     // The last two weeks, so the admin page's activity chart has a shape on a fresh demo. With the lines above: a quiet
     // week (13 to 7 days ago: 1, 2, 1, 1, 1, 1, 2 a day), then a busier one (6 days ago to yesterday: 2, 1, 2, 6, 2, 2)
     // with one busy day, three days ago, when the admin wrote the team's English names. Nothing is dated today.
     // The tests count on this: no wrong password and no stopped account here, and no new account or team in the last 7
-    // days. A removed template or announcement is no longer in the demo data, so its line only names it.
+    // days. A removed announcement is no longer in the demo data, so its line only names it.
     changed(at(13, 10, 20), 2, "title", "مدير قسم"),
     { id: ++auditId, actor_id: 8, action: "user_created", target: { type: "user", id: 3, label: "هدى ناصر" }, changes: [{ field: "role", to: "monitor" }], at: at(12, 9, 40) },
     changed(at(12, 9, 55), 3, "title", "مسؤولة المتابعة"),
     setting(at(11, 14, 10), "lock_after", 3, 5),
-    { id: ++auditId, actor_id: 2, action: "template_deleted", target: { type: "template", label: "تطبيق جوال (مسودة)" }, at: at(10, 12, 30) },
+    changed(at(10, 12, 30), 8, "title", "مدير النظام"),
     { id: ++auditId, actor_id: 1, action: "announcement_deleted", target: { type: "announcement", label: "استبيان رضا الموظفين" }, at: at(9, 9, 15) },
     changed(at(8, 11, 15), 1, "title", "المديرة العامة"),
     changed(at(7, 10, 30), 6, "title", "مطور"),
@@ -714,20 +760,6 @@ export function seed(now = new Date()): MockDb {
     gh("pr-12", "pr", "someone/elsewhere", "#12", "TSK-104 in another company's repo (not linked)", "x", at(1, 9), "open"),
   ];
 
-  // One project template, made by the PM: a mobile app in three phases, worked in sprints.
-  const templates: ProjectTemplate[] = [{
-    id: 1, name: "تطبيق جوال", description: "تحليل، ثم تطوير، ثم إطلاق في المتاجر.", from_project: "تطبيق المبيعات",
-    statuses: structuredClone(DEFAULT_STATUSES), phases: ["التحليل والتصميم", "التطوير", "الإطلاق"], uses_sprints: true,
-    tasks: [
-      { title: "جمع المتطلبات مع العميل", description: "", priority: "high", phase: "التحليل والتصميم" },
-      { title: "تصميم الشاشات الرئيسية", description: "", priority: "high", phase: "التحليل والتصميم" },
-      { title: "إعداد مشروع التطبيق وبيئة الاختبار", description: "", priority: "medium", phase: "التطوير" },
-      { title: "ربط التطبيق بالخادم", description: "", priority: "medium", phase: "التطوير" },
-      { title: "النشر في متجري التطبيقات", description: "", priority: "medium", phase: "الإطلاق" },
-    ],
-    created_by: 2, created_at: at(10),
-  }];
-
   // The monitoring officer's notes: a team report the CEO answered, feedback on Sara not sent yet, and a problem she
   // sent this morning that the CEO has not opened.
   const monitor_notes: MonitorNote[] = [
@@ -763,7 +795,7 @@ export function seed(now = new Date()): MockDb {
     {
       id: 3, subject_type: "team", subject_id: 1, rater_id: 2, score: 4, reason_type: "teamwork", created_at: at(30, 14), project_id: 1,
       project_name: "منصة الحجز الإلكتروني", project_name_en: "Online booking platform",
-      reason: "تنسيق جيد بين الواجهات والخوادم في الدورة الثالثة، والاجتماعات اليومية قصيرة ومفيدة.",
+      reason: "تنسيق جيد بين الواجهات والخوادم هذا الشهر، والاجتماعات اليومية قصيرة ومفيدة.",
     },
     {
       id: 4, subject_type: "team", subject_id: 1, rater_id: 3, score: 5, reason_type: "incident", created_at: at(12, 22), praise: ["lifesaver"],
@@ -795,7 +827,7 @@ export function seed(now = new Date()): MockDb {
     },
     {
       id: 10, subject_type: "person", subject_id: 4, rater_id: 1, score: 4, reason_type: "deadlines", created_at: at(70, 10),
-      reason: "خطة الدورة واضحة، مع تأخر بسيط في توزيع المهام أول الأسبوع.",
+      reason: "خطة العمل واضحة، مع تأخر بسيط في توزيع المهام أول الأسبوع.",
     },
     {
       id: 11, subject_type: "person", subject_id: 6, rater_id: 3, score: 4, reason_type: "problem_solving", created_at: at(9, 15), praise: ["fast"],
@@ -826,18 +858,19 @@ export function seed(now = new Date()): MockDb {
   return {
     report_archive,
     monitor_notes, ratings,
-    users, projects, sprints, tasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
-    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], templates, criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
+    users, about: structuredClone(ABOUT_PEOPLE), projects, tasks, epics, subtasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
+    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
     seq: {
-      project: projects.length, task: id, comment: commentId, event: eventId, phase: 3, sprint: sprints.length,
+      project: projects.length, task: id, comment: commentId, event: eventId, phase: 3,
       project_event: projectEventId, notification: notificationId, attachment: attachments.length, announcement: announcements.length,
-      bug: bugs.length, bug_event: bugEventId, direct: directs.length, group: groups.length, message: messageId, template: templates.length, review: reviews.length, audit: audit.length, team: teams.length,
+      bug: bugs.length, bug_event: bugEventId, direct: directs.length, group: groups.length, message: messageId, review: reviews.length, audit: audit.length, team: teams.length,
       note: monitor_notes.length, advanced_change: 0, rating: ratings.length,
       server: servers.length, category: server_categories.length, channel: channels.length,
       role: server_roles.length, request: server_requests.length, server_audit: server_audit.length, emoji: server_emoji.length,
       broadcast: broadcasts.length,
+      epic: epics.length, subtask: subtaskId,
     },
   };
 }

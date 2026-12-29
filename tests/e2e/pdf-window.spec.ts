@@ -48,9 +48,12 @@ test("a PDF in the chat opens in the window, from the message and from the chat'
   const row = info.getByRole("list", { name: "الملفات" }).getByRole("link", { name: /عقد-المشروع\.pdf/ });
   await row.click();
   const again = await pdfWindow(page, "عقد-المشروع.pdf");
-  await again.getByRole("button", { name: "نزّل", exact: true }).focus();
-  await page.keyboard.press("Escape");
-  await expect(again).toHaveCount(0);
+  // (Chrome's viewer takes the keyboard for a moment when it is ready, and gives it back.)
+  await expect(async () => {
+    await again.getByRole("button", { name: "نزّل", exact: true }).focus({ timeout: 1000 });
+    await page.keyboard.press("Escape");
+    await expect(again).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   await expect(info).toBeVisible();
   await expect(row).toBeFocused();
 });
@@ -72,10 +75,10 @@ test("a task's PDF and a comment's open in the window; other files download at o
   await page.getByRole("link", { name: /ملاحظات-المراجعة\.pdf/ }).click();
   await (await pdfWindow(page, "ملاحظات-المراجعة.pdf")).getByRole("button", { name: "إغلاق" }).click();
 
-  await files.locator('input[type="file"]').setInputFiles({ name: "أرقام.csv", mimeType: "text/csv", buffer: Buffer.from("a,b") });
+  await files.locator('input[type="file"]').setInputFiles({ name: "صور.zip", mimeType: "application/zip", buffer: Buffer.from("PK") });
   const wait = page.waitForEvent("download");
-  await files.getByRole("link", { name: /أرقام\.csv/ }).click();
-  expect((await wait).suggestedFilename()).toBe("أرقام.csv");
+  await files.getByRole("link", { name: /صور\.zip/ }).click();
+  expect((await wait).suggestedFilename()).toBe("صور.zip");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

@@ -1,4 +1,4 @@
-import { BarChart3, Images } from "lucide-react";
+import { BarChart3, Images, UserRound } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -6,10 +6,11 @@ import type { User } from "@/shared/api/types";
 import { personHref } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useManagedProjects } from "@/shared/lib/managed-projects";
+import { profileHref } from "@/shared/lib/people";
 import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
 import { isSpecial } from "@/shared/lib/special";
-import { Avatar, CopyPictureButton, Emoji, ProfileBanner, SpecialBadge } from "@/shared/ui";
+import { Avatar, CopyPictureButton, Emoji, PresenceLine, ProfileBanner, SpecialBadge, TodayLine } from "@/shared/ui";
 
 type Open = (person: User, from: HTMLElement) => void;
 
@@ -23,7 +24,7 @@ const WIDTH = 300;
 /**
  * Like Discord: pressing a person's name or picture in the chat opens their card next to it (Yasser, 14 December
  * 2026): a special member's banner and badge, their job and role, and what to do next: what they shared in this chat,
- * and their performance page (when you may open it). Escape, a click outside, or scrolling closes it; focus goes back.
+ * their full profile, and their performance page (when you may open it). Escape, a click outside, or scrolling closes it; focus goes back.
  */
 export function PersonCardProvider({ onShowFrom, children }: { onShowFrom?: (id: number) => void; children: React.ReactNode }) {
   const [card, setCard] = useState<{ person: User; from: HTMLElement } | null>(null);
@@ -64,7 +65,7 @@ function PersonCard({
   const special = isSpecial(person);
 
   // Next to what was pressed: below it (above when there is no room), on its reading side, kept inside the window.
-  useLayoutEffect(() => {
+  const put = useCallback(() => {
     const r = from.getBoundingClientRect();
     const h = box.current?.offsetHeight ?? 320;
     const rtl = document.documentElement.dir === "rtl";
@@ -72,17 +73,30 @@ function PersonCard({
     const below = r.bottom + 8 + h <= window.innerHeight;
     const top = below ? r.bottom + 8 : Math.max(8, r.top - 8 - h);
     setPlace({ top, left });
-    box.current?.focus();
   }, [from]);
+  useLayoutEffect(() => {
+    put();
+    box.current?.focus();
+  }, [put]);
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (!box.current?.contains(t) && !from.contains(t)) onClose(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose(true);
-    // The list scrolling moves the name away from the card: close it.
-    const onScroll = (e: Event) => !box.current?.contains(e.target as Node) && onClose(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // this card only, not the window under it
+      onClose(true);
+    };
+    // The list scrolling moves the name away from the card: close it. Not in its first moment: a chat still sliding to
+    // its newest message would close it as it opens, so the card goes with the name.
+    const openedAt = performance.now();
+    const onScroll = (e: Event) => {
+      if (box.current?.contains(e.target as Node)) return;
+      if (e.type === "scroll" && performance.now() - openedAt < 700) put();
+      else onClose(false);
+    };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
@@ -93,7 +107,7 @@ function PersonCard({
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onScroll);
     };
-  }, [from, onClose]);
+  }, [from, onClose, put]);
 
   return createPortal(
     <div
@@ -106,20 +120,20 @@ function PersonCard({
         top: place?.top ?? -9999,
         left: place?.left ?? -9999,
       }}
-      className="fixed z-50 overflow-hidden rounded-2xl border border-line bg-card shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] menu-pop outline-none"
+      className="fixed z-50 overflow-hidden rounded-2xl border border-line bg-pop shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] menu-pop outline-none"
     >
       <ProfileBanner person={person} className="h-[100px]" copyable />
       <div className="relative px-4 pb-4">
         <div className="-mt-9 flex items-end justify-between">
           <div className="group relative">
-            <Avatar user={person} size="xl" className="size-[72px] text-2xl ring-[5px] ring-card" />
+            <Avatar user={person} size="xl" className="size-[72px] text-2xl ring-[5px] ring-card" presence />
             {/* Their picture can be copied (19 December 2026: pictures can be copied everywhere). */}
             {person.avatar_url && (
               <CopyPictureButton url={person.avatar_url} name={tr(`صورة ${person.name}`, `${person.name_en ?? person.name}'s picture`)} className="absolute -end-1 -bottom-1 size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" />
             )}
           </div>
           {special && (
-            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#e6c36a] to-[#b08a2e] px-2 py-0.5 text-[11px] font-bold text-[#2a1d00]">
+            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent">
               <Emoji emoji="💎" className="size-3" />
               {tr("عضو مميّز", "Special member")}
             </span>
@@ -137,6 +151,8 @@ function PersonCard({
               {person.title}
             </p>
           )}
+          <PresenceLine id={person.id} className="mt-1" />
+          <TodayLine id={person.id} className="mt-1" />
           <p className="mt-2 border-t border-line pt-2 text-xs">
             <span className="font-semibold text-muted">{tr("الدور", "Role")}</span>
             <span className="ms-2 inline-flex rounded-md bg-chip px-1.5 py-0.5 font-medium">{roleName(person, lang)}</span>
@@ -154,6 +170,12 @@ function PersonCard({
                 <Images size={15} aria-hidden="true" className="text-muted" />
                 {tr("ما شاركه في هذه المحادثة", "What they shared in this chat")}
               </button>
+            )}
+            {!person.deleted_at && (
+              <Link href={profileHref(person.id)} onClick={() => onClose(false)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors hover:bg-chip">
+                <UserRound size={15} aria-hidden="true" className="text-muted" />
+                {tr("الملف الشخصي كاملاً", "Full profile")}
+              </Link>
             )}
             {href && (
               <Link href={href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors hover:bg-chip">

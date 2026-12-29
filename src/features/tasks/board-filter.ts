@@ -37,3 +37,20 @@ export function fitsFilter(project: Pick<Project, "statuses">, task: Task, f: Bo
 }
 
 export const filterTasks = (project: Pick<Project, "statuses">, tasks: Task[], f: BoardFilter, today: string) => tasks.filter((t) => fitsFilter(project, t, f, today));
+
+/** Arabic letters that people type either way (أ/إ/آ → ا, ة → ه, ى → ي), and no case, so a search finds both spellings. */
+const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .trim();
+
+/** Whether a task fits the board's search: every word must be in its title or its code. An empty search keeps all. */
+export function matchesSearch(task: Pick<Task, "title" | "code">, q: string) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = fold(`${task.title} ${task.code}`);
+  return words.every((w) => text.includes(w));
+}

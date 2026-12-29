@@ -14,10 +14,12 @@ test("a completed project isn't in the list; it has its own green page", async (
   await page.getByRole("button", { name: /^المشاريع المكتملة/ }).click();
   await expect(page).toHaveURL(/\/\?show=done$/);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع المكتملة" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /PRJ-4 بوابة الموظفين/ })).toBeVisible();
-  await expect(page.getByText("مكتمل", { exact: true })).toBeVisible();
+  const done = page.getByRole("link", { name: /PRJ-4 بوابة الموظفين/ });
+  await expect(done).toBeVisible();
+  await expect(page.getByText("مكتمل", { exact: true }).first()).toBeVisible();
 
-  await page.getByRole("link", { name: /PRJ-4 بوابة الموظفين/ }).click();
+  await done.click();
+  await expect(page).toHaveURL(/\/projects\/4/);
   await expect(page.getByRole("status").getByText("مشروع مكتمل")).toBeVisible();
   await expect(page.getByRole("heading", { name: "ملاحظات الإغلاق" })).toBeVisible();
   await expect(page.getByText("سُلّم المشروع قبل موعده بأسبوع", { exact: false })).toBeVisible();

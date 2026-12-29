@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { matches } from "@/shared/lib/utils";
 import { Avatar, Dialog, errorText, Input } from "@/shared/ui";
 import { chatApi } from "../api";
 import { canStartDirect } from "../rules";
+import { useOpenChat } from "./open-chat";
 
 /** Choosing a colleague for a private chat. If the two already have one, it opens it; otherwise it starts one. */
 export function NewDirectDialog({ open, onClose, people, me }: { open: boolean; onClose: () => void; people: User[]; me: number }) {
   const { tr, lang } = useFmt();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const [q, setQ] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export function NewDirectDialog({ open, onClose, people, me }: { open: boolean; 
       const c = await chatApi.startDirect(u.id);
       onClose();
       setQ("");
-      router.push(`/chat/${c.key}`);
+      openChat(`/chat/${c.key}`);
     } catch (e) {
       setError(errorText(e, tr));
     } finally {
@@ -52,7 +52,7 @@ export function NewDirectDialog({ open, onClose, people, me }: { open: boolean; 
           {shown.map((u) => (
             <li key={u.id}>
               <button type="button" disabled={busy} onClick={() => start(u)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-start hover:bg-chip disabled:opacity-60">
-                <Avatar user={u} />
+                <Avatar user={u} presence />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">{lang === "en" && u.name_en ? u.name_en : u.name}</span>
                   <span className="truncate text-xs text-muted" dir="ltr">

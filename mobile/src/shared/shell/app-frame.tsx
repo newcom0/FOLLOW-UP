@@ -1,0 +1,61 @@
+// The frame round every signed-in page, in the design the person chose, as on the website (app-frame.tsx there). What is
+// not here is what only a browser needs: downloading the page of an address, the link for the keyboard.
+import { usePathname } from "next/navigation";
+import { useCallback, useLayoutEffect, useState } from "react";
+import { navFor } from "@/shared/lib/access";
+import { type Design, useDesign, useDesignOnPage } from "@/shared/lib/design";
+import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
+import { takeMapFirst } from "@/shared/lib/map-first";
+import { useUser } from "@/shared/lib/session";
+import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
+import { restart } from "@/shared/phone/address";
+import type { FrameProps, NodesMapProps } from "@web/shared/shell/app-frame";
+import { DesignChoice } from "./design-choice";
+import { WelcomeSplash } from "./welcome-splash";
+
+export type { FrameProps, NodesMapProps };
+
+const FRAMES: Record<Design, LazyPart<FrameProps>> = {
+  dashboard: lazyPart(() => import("./dashboard-frame").then((m) => m.DashboardFrame)),
+  nodes: lazyPart(() => import("./nodes-frame").then((m) => m.NodesFrame)),
+};
+export const warmFrame = (design: Design) => FRAMES[design].warm();
+
+/** The first page of the person who is signed in, for the bar at the bottom. */
+let first = "/";
+export const homeNow = () => first;
+
+export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
+  const user = useUser(), live = useSiteLive(), path = usePathname(), design = useDesign();
+  useDesignOnPage(design);
+  // The dashboard page, for those who have one; else the projects.
+  const home = hiddenNavKeys(live, user).includes("dashboard") ? "/" : (navFor(user.role).find((n) => n.key === "dashboard")?.href ?? "/");
+  useLayoutEffect(() => void (first = home), [home]);
+  // Right after signing in, and after changing to the map, the main page opens.
+  const [map, setMapState] = useState(takeMapFirst);
+  const setMap = useCallback((open: boolean) => setMapState(open), []);
+  const [drawn, setDrawn] = useState(design);
+  if (drawn !== design) {
+    setDrawn(design);
+    setMapState(design === "nodes");
+  }
+  const arriving = map && design === "dashboard";
+  if (arriving && path === home) setMapState(false);
+  useLayoutEffect(() => {
+    if (arriving && path !== home) restart(home);
+  }, [arriving, path, home]);
+  // The map says hello in its big circle instead of the welcome.
+  const splash = featureOn(live, "welcome", user.role) && design !== "nodes";
+  const [splashGone, setSplashGone] = useState(false);
+  const onSplashGone = useCallback(() => setSplashGone(true), []);
+  const Frame = FRAMES[design];
+  return (
+    <div className="flex flex-1 flex-col">
+      <Frame {...props} home={home} map={map} setMap={setMap}>
+        {arriving && path !== home ? null : props.children}
+      </Frame>
+      {splash && <WelcomeSplash onGone={onSplashGone} />}
+      <DesignChoice home={home} ready={!splash || splashGone} />
+    </div>
+  );
+}

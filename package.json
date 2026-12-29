@@ -46,5 +46,12 @@
     "typescript-eslint": "^8.73.0",
     "vitest": "^5.1.0"
   },
-  "type": "module"
+  "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./src/mock/db.ts",
+    "./src/shared/api/axios.ts",
+    "./src/shared/pwa/install.ts",
+    "./src/shared/pwa/sound.ts"
+  ]
 }

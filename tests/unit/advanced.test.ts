@@ -11,11 +11,13 @@ import {
   DEFAULT_RULES,
   diffRules,
   liveFor,
+  rolesOnTop,
   rulesOf,
+  rulesOnTop,
   STAFF_ROLES,
   workDaysBetween,
 } from "@/features/advanced/rules";
-import type { AdvancedRules } from "@/features/advanced/types";
+import type { AdvancedRules, CustomRole } from "@/features/advanced/types";
 import { canPostAnnouncements } from "@/features/announcements/rules";
 import { canCreateGroupChat } from "@/features/chat/rules";
 import { canSeePeoplePerf } from "@/features/performance/rules";
@@ -104,6 +106,29 @@ describe("the rules: defaults, merge, changes", () => {
     expect(diffRules(DEFAULT_RULES, after)).toEqual([{ key: "permissions.change_due", from: ["pm", "lead"], to: ["pm"] }]);
     expect(diffRules(DEFAULT_RULES, withRules({ banner: { text: "x", roles: [], tone: "info" } }))).toEqual([{ key: "banner", from: null, to: { text: "x", roles: [], tone: "info" } }]);
     expect(diffRules(DEFAULT_RULES, DEFAULT_RULES)).toEqual([]);
+  });
+});
+
+describe("a draft that waited while somebody else saved", () => {
+  const role = (key: string, more: Partial<CustomRole> = {}) => ({ key, name: key, name_en: key, base: "employee", pages: [], read_pages: [], actions: [], color: "todo", ...more }) as unknown as CustomRole;
+
+  it("keeps what this person changed, and takes everything else as it is now", () => {
+    const from = DEFAULT_RULES;
+    const mine = withRules({ features: { ...from.features, chat: false } });
+    const now = withRules({ features: { ...from.features, bugs: false }, names: { task: "JOB", project: "PRJ", bug: "BUG" } });
+    const after = rulesOnTop(now, from, mine);
+    expect(after.features).toMatchObject({ chat: false, bugs: false });
+    expect(after.names.task).toBe("JOB");
+    expect(rulesOnTop(from, from, mine)).toBe(mine); // nothing new: the draft itself
+  });
+
+  it("roles one by one: changed, added and deleted by this person, on top of the others'", () => {
+    const from = [role("a"), role("b"), role("c")];
+    const mine = [role("a", { name: "mine" }), role("b"), role("new")]; // changed a, deleted c, added one
+    const now = [role("a", { read_pages: ["reports"] } as Partial<CustomRole>), role("c"), role("theirs")]; // changed a, deleted b, added one
+    const after = rolesOnTop(now, from, mine);
+    expect(after.map((r) => r.key)).toEqual(["a", "theirs", "new"]);
+    expect(after[0]).toMatchObject({ name: "mine", read_pages: ["reports"] });
   });
 });
 

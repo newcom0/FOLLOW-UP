@@ -17,7 +17,7 @@ export function UsersPage() {
   const me = useUser();
   if (!canAddUsers(me)) return <Empty title={tr("هذه الصفحة لمسؤول المتابعة والتقييم ومسؤول النظام والمدير التنفيذي", "This page is for the monitor, the system admin and the CEO")} />;
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{tr("المستخدمون", "Users")}</h1>
         {!canAdminister(me) && (

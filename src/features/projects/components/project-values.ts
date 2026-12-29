@@ -12,7 +12,6 @@ export interface ProjectValues {
   has_end: boolean;
   end: string;
   priority: Priority;
-  uses_sprints: boolean;
   state: ProjectState;
   /** The «تجريبي» tick box (the monitor and the CEO only). */
   trial: boolean;
@@ -30,7 +29,6 @@ export const valuesOf = (p?: Project, pmId?: number): ProjectValues => ({
   has_end: !!p?.end,
   end: p?.end ?? "",
   priority: p?.priority ?? "medium",
-  uses_sprints: p?.uses_sprints ?? false,
-  state: p?.state ?? "planned",
+  state: p?.state ?? "active",
   trial: !!p?.trial,
 });

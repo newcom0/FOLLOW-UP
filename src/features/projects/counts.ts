@@ -77,7 +77,7 @@ export function countTasks(project: Pick<Project, "statuses">, all: Task[], toda
 }
 
 /**
- * Where a sprint's plan should be on a day, 0–1, if work is spread evenly across its days. A project with no deadline
+ * Where a plan should be on a day, 0–1, if work is spread evenly across its days. A project with no deadline
  * (no `end`) plans nothing by a day: 0, so it is never "behind the plan".
  */
 export function plannedRatio(start: string, end: string | undefined, today: string) {

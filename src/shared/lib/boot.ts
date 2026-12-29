@@ -1,26 +1,33 @@
 // Keys used in the browser storage, and the tiny script the root layout (src/app/layout.tsx) puts in <head>. It reads
-// the same keys before the page paints, so the right language, direction and day/night mode show at once (no flash of
-// the wrong theme). The script is built from the keys below, so the two can never disagree.
+// the same keys before the page paints, so the right language, direction and colours show at once (no flash of
+// the wrong ones). The script is built from the keys below, so the two can never disagree.
 
 export const LOCALE_KEY = "p3.locale";
-export const THEME_KEY = "p3.theme";
-/** The chosen theme (its colours); none = the first, wine (shared/lib/theme.ts). */
-export const PALETTE_KEY = "p3.palette";
+/** The chosen look (shared/lib/look.ts); none = black on white. */
+export const LOOK_KEY = "p3.look";
+/** The colours on a dark paper. (Of the worlds only those whose windows are dark too.) */
+export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora", "cyberpunk", "galaxy"];
+/** The looks that are more than a colour (shared/lib/look.ts). */
+export const WORLDS: readonly string[] = ["babylon", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"];
+/** "1": the person stopped what moves for its looks. */
+export const STILL_KEY = "p3.look-still";
+/** Each person's design, after this their id: "nodes" or "dashboard" (shared/lib/design.tsx). */
+export const DESIGN_KEY = "p3.design.";
 /** The signed-in person (shared/lib/session.ts). */
 export const SESSION_KEY = "p3.session";
-/** Set for this browser tab once the sign-in page's intro ring has played (features/auth front-door.tsx). */
-export const INTRO_KEY = "p3.intro";
+/** For this tab: where the person came from, when the script below sent them on to the sign-in page. The browser itself
+    then says "from this site" (shared/shell/theme-reminder.tsx wants to know who is only opening it). */
+export const FROM_KEY = "p3.from";
 
 /**
- * Runs in <head> before anything is drawn: sets <html lang dir> and the dark class from the saved choices.
+ * Runs in <head> before anything is drawn: sets <html lang dir>, the design and the look from the saved choices.
  *
  * The sign-in page is already in the first HTML (in Arabic, for someone who is not signed in), so it shows before any
- * script has loaded. Two more things are decided here for it, before the first paint:
+ * script has loaded. One more thing is decided here for it, before the first paint:
  * - `data-hold`: that first HTML would be wrong for this visit (English is chosen, or the person is already signed in
  *   and is about to be sent on), so it stays hidden until the app has drawn the right thing (app/providers.tsx lifts
- *   it). Those visits see what they saw before: an empty page for a moment, never the wrong one.
- * - `intro-play`: the intro ring plays on this visit (once per tab, never with "reduce motion" or in a background
- *   tab). It starts with the first paint, in CSS, while the scripts are still on their way.
+ *   it). Those visits see what they saw before: an empty page for a moment, never the wrong one. The same for someone
+ *   who is signed out and on the way to the sign-in page: not the start of the site first.
  */
 export const BOOT_SCRIPT = `(function () {
   try {
@@ -29,21 +36,23 @@ export const BOOT_SCRIPT = `(function () {
     var d = document.documentElement;
     d.lang = l;
     d.dir = l === "ar" ? "rtl" : "ltr";
-    var t = localStorage.getItem("${THEME_KEY}");
-    // "black" was a third mode until 7 December 2026: it is night now.
-    if (t === "dark" || t === "black" || (t === null && window.matchMedia("(prefers-color-scheme: dark)").matches)) d.classList.add("dark");
-    var th = localStorage.getItem("${PALETTE_KEY}");
-    // "amethyst" (violet and gold) became "onyx" (black and gold) on 14 December 2026.
-    if (th === "amethyst") { th = "onyx"; localStorage.setItem("${PALETTE_KEY}", th); }
-    if (th === "teal" || th === "amber" || th === "olive" || th === "onyx" || th === "aurora") d.setAttribute("data-theme", th);
     var p = location.pathname;
-    if (p === "/login" || p === "/login/") {
-      if (l === "en" || sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}")) d.setAttribute("data-hold", "");
-      else if (!sessionStorage.getItem("${INTRO_KEY}") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && document.visibilityState === "visible") {
-        sessionStorage.setItem("${INTRO_KEY}", "1");
-        d.classList.add("intro-play");
-      }
+    var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
+    // The look chosen on this computer (app/nodes.css), on the sign-in page too.
+    var lo = localStorage.getItem("${LOOK_KEY}");
+    if (lo && /^(night|navy|wine|forest|onyx|aurora|${WORLDS.join("|")})$/.test(lo)) d.setAttribute("data-look", lo);
+    if (/^(${WORLDS.join("|")})$/.test(lo || "")) d.setAttribute("data-world", "");
+    if (/^(${DARK_LOOKS.join("|")})$/.test(lo || "")) d.classList.add("dark");
+    // The map or the dashboard, as the signed-in person chose. The HTML says "nodes", which is the sign-in page's too.
+    if (signedIn) {
+      try {
+        if (localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id) === "dashboard") d.setAttribute("data-design", "dashboard");
+      } catch (e) {}
     }
+    // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same
+    // address RequireAuth would send to, only about 1.3 MB sooner).
+    if (!signedIn && p !== "/login" && p !== "/login/" && p !== "/offline.html") { d.setAttribute("data-hold", ""); try { sessionStorage.setItem("${FROM_KEY}", document.referrer); } catch (e) {} location.replace("/login?next=" + encodeURIComponent(p)); return; }
+    if ((p === "/login" || p === "/login/") && (l === "en" || signedIn)) d.setAttribute("data-hold", "");
   } catch (e) {}
 })();`;
 

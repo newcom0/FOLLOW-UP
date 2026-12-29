@@ -124,7 +124,7 @@ export function PinsDialog({
                       </span>
                     ))}
                     {m.pinned && (
-                      <span className="text-xs text-faint">{tr(`ثبّتها ${nameOf(m.pinned.by)} · ${ago(m.pinned.at)}`, `Pinned by ${nameOf(m.pinned.by)} · ${ago(m.pinned.at)}`)}</span>
+                      <span className="text-xs text-faint">{tr("ثبّتها ", "Pinned by ")}<bdi>{nameOf(m.pinned.by)}</bdi>{" · "}<bdi>{ago(m.pinned.at)}</bdi></span>
                     )}
                   </div>
                   {/* The whole card shows the message in the chat; the buttons on it stay above this one. */}

@@ -1,0 +1,25 @@
+// A press on one of the app's notifications opens its page, also when the press started the app; and a page that was
+// reached in another way takes its own notifications away.
+import { useLastNotificationResponse } from "expo-notifications";
+import { useEffect } from "react";
+import { getSessionUser } from "@/shared/lib/session";
+import { follow, hrefOf, usePlace } from "@/shared/phone/address";
+import { seenAt } from "./system-notify";
+
+const seen = new Set<string>();
+export function PwaSupport() {
+  const pressed = useLastNotificationResponse(), at = hrefOf(usePlace());
+  useEffect(() => {
+    const request = pressed?.notification.request, url = request?.content.data?.url;
+    if (!request || seen.has(request.identifier + pressed.notification.date)) return;
+    seen.add(request.identifier + pressed.notification.date);
+    if (typeof url === "string" && url.startsWith("/") && getSessionUser()) follow(url);
+  }, [pressed]);
+  useEffect(() => {
+    const look = () => void (document.hidden || seenAt(at));
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [at]);
+  return null;
+}

@@ -3,7 +3,7 @@
 // permissions and context.
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildDiff, detailText, deviceWords, fieldName, ipMatches, parseUserAgent, shortSession, valueWords } from "@/features/admin/audit-detail";
-import { ACTION_KIND, ACTION_WORDS, actionWords, KIND_WORDS, kindWords, targetHref } from "@/features/admin/audit-words";
+import { ACTION_KIND, ACTION_WORDS, actionWords, canTell, KIND_WORDS, kindWords, targetHref } from "@/features/admin/audit-words";
 import type { AuditEntry } from "@/features/admin/types";
 import { ApiError } from "@/shared/api/errors";
 import { makeFmt } from "@/shared/lib/format";
@@ -80,6 +80,7 @@ describe("the changes table (before → after)", () => {
       { field: "team", to: "فريق التطوير" },
       { field: "phone", from: "0770" },
       { field: "email" },
+      { field: "template", to: "تطبيق جوال" }, // an old line about something the site no longer has
     ]);
     expect(rows).toEqual([
       { field: "title", type: "value", from: "مطورة", to: "مطورة أولى" },
@@ -102,7 +103,7 @@ describe("the changes table (before → after)", () => {
     expect(fieldName("work.days", en)).toBe("work.days");
     expect(valueWords("role", "monitor", en)).toBe("Monitoring & evaluation");
     expect(valueWords("role", "pm", ar)).toBe("مدير القسم");
-    expect(valueWords("moved_to", "backlog", en)).toBe("Backlog");
+    expect(valueWords("source", "import", en)).toBe("CSV import");
     expect(valueWords("title", "pm", en)).toBe("pm");
   });
 });
@@ -120,6 +121,13 @@ describe("an action's words and kind", () => {
     expect(actionWords("something_new")).toEqual({ ar: "عملية أخرى (something_new)", en: "other action (something_new)" });
     expect(kindWords("something_new")).toEqual({ ar: "أخرى", en: "Other", tone: "new" });
     expect(targetHref({ type: "something_new", id: 1 })).toBeUndefined();
+  });
+
+  it("an unknown action about a kind of thing the site doesn't have is left out; about a known one it stays", () => {
+    const line = (action: string, type: string) => ({ id: 1, action, target: { type, label: "" }, at: "" }) as unknown as AuditEntry;
+    expect(canTell(line("something_new", "nothing_here"))).toBe(false);
+    expect(canTell(line("something_new", "user"))).toBe(true);
+    expect(canTell(line("user_created", "nothing_here"))).toBe(true);
   });
 
   it("the report archive's lines are named, and open the reports", () => {

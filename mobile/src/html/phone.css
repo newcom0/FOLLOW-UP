@@ -1,0 +1,25 @@
+/* The few lines of the look that are different on the phone. They come after all of the website's (scripts/make-styles.mjs). */
+
+/* The dashboard: here the bar has its own place under the page, so the page needs no room for it. */
+.nb-bar {
+  position: relative;
+}
+.nb-panel .nb-sheet {
+  flex-grow: 1;
+  padding-block-end: 2rem;
+}
+
+/* The app is drawn under the phone's clock too: the first line of each page stands below it. */
+.door-top {
+  padding-block-start: calc(0.7rem + env(safe-area-inset-top));
+}
+.nb-top {
+  padding-block-start: env(safe-area-inset-top);
+  min-block-size: calc(4rem + env(safe-area-inset-top));
+}
+.picture-window {
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.drawer-in {
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}

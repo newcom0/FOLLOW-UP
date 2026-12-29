@@ -1,0 +1,1477 @@
+/* ── Nodes: the look of the site (Yasser, 23 December 2026: "very very simple, all circles, white-ish
+   background", then dribbble.com/shots/2234864 "make it like this… rename it to Nodes") ──────────────────────────
+   Circles of one ink on one paper, tied by thick lines, flat: no blur, no glow, no shadow; red only says "late".
+   The site has two forms of it, chosen by each person (shared/lib/design.tsx): the map, one place with no pages
+   (shared/ui/nodes places, moves and draws the circles), and the dashboard, a menu and full pages
+   (app/nodes-dashboard.css). <html data-design> is on every page; the sign-in page (app/front-door.css) has "nodes".
+   A colour (shared/lib/look.ts, <html data-look>) is only the ink and the paper: everything else is mixed from the two,
+   in the same shares, so every text pair stays at least 4.5:1 in each. A world (<html data-world>) is more than that and
+   has a file of its own, app/world-*.css. */
+/* The two that the map's canvas draws with (engine.ts): as colours, so it reads what they come to. */
+@property --nd-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #211d1e;
+}
+@property --nd-soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #cfcece;
+}
+html[data-design] {
+  color-scheme: light;
+  --ink: #211d1e;
+  --bg: #f5f5f5;
+  --card: #ffffff;
+  --text: var(--ink);
+  --accent: var(--ink);
+  --on-accent: #ffffff;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-2xl: 30px;
+  --radius-3xl: 34px;
+  background: var(--bg);
+}
+/* What is made of these: on the page, and again in each window of a world (shared/lib/look.ts), which is another paper
+   than the scene behind it (its own --bg, --card, --text and --accent are in app/world-*.css). */
+html[data-design],
+html[data-world] :is(.nd-win, .nd-det, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"]) {
+  --pop: var(--card);
+  --card-2: color-mix(in srgb, var(--bg) 50%, var(--card));
+  --muted: color-mix(in srgb, var(--text) 74%, var(--bg));
+  --faint: color-mix(in srgb, var(--text) 67%, var(--bg));
+  --chip: color-mix(in srgb, var(--text) 6%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 10%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--text) 38%, var(--bg));
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, var(--bg));
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  --accent-ink: var(--accent);
+  --success: var(--text);
+  --success-soft: var(--accent-soft);
+  /* How far a task is, from light (not started) to dark (done); red is only for what is stuck. */
+  --st-new: color-mix(in srgb, var(--text) 3%, var(--bg));        --st-new-ink: color-mix(in srgb, var(--text) 68%, var(--bg));
+  --st-todo: color-mix(in srgb, var(--text) 6%, var(--bg));       --st-todo-ink: color-mix(in srgb, var(--text) 73%, var(--bg));
+  --st-progress: color-mix(in srgb, var(--text) 11%, var(--bg));  --st-progress-ink: color-mix(in srgb, var(--text) 82%, var(--bg));
+  --st-review: color-mix(in srgb, var(--text) 16%, var(--bg));    --st-review-ink: color-mix(in srgb, var(--text) 90%, var(--bg));
+  --st-testing: color-mix(in srgb, var(--text) 21%, var(--bg));   --st-testing-ink: color-mix(in srgb, var(--text) 95%, var(--bg));
+  --st-done: color-mix(in srgb, var(--text) 26%, var(--bg));      --st-done-ink: var(--text);
+  --st-cancelled: var(--st-new);                                  --st-cancelled-ink: var(--st-new-ink);
+  --av-1: color-mix(in srgb, var(--text) 7%, var(--bg));  --av-1-ink: var(--text);
+  --av-2: color-mix(in srgb, var(--text) 13%, var(--bg)); --av-2-ink: var(--text);
+  --av-3: color-mix(in srgb, var(--text) 18%, var(--bg)); --av-3-ink: var(--text);
+  --av-4: color-mix(in srgb, var(--text) 24%, var(--bg)); --av-4-ink: var(--text);
+  --av-5: color-mix(in srgb, var(--text) 3%, var(--bg));  --av-5-ink: var(--text);
+  --star: var(--accent);
+  /* On a circle, what is quieter than its words. */
+  --on-accent-soft: color-mix(in srgb, var(--on-accent) 80%, var(--accent));
+  --nd-ink: var(--accent);
+  --nd-soft: color-mix(in srgb, var(--text) 18%, var(--bg));
+  --shadow: none;
+  --brand-a: var(--accent);
+  --brand-b: var(--muted);
+  --brand-c: var(--line-strong);
+}
+html[data-look="navy"] {
+  --ink: #14284b;
+  --bg: #f3f5f8;
+}
+html[data-look="wine"] {
+  --ink: #571527;
+  --bg: #f8f4f5;
+}
+html[data-look="forest"] {
+  --ink: #143c2b;
+  --bg: #f3f6f4;
+}
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"]) {
+  color-scheme: dark;
+  --ink: #f3f2f2;
+  --bg: #171415;
+  --on-accent: #171415;
+  --card: color-mix(in srgb, var(--text) 5%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 17%, var(--bg));
+  --danger: #ff9a90;
+  --danger-soft: #47201d;
+  --st-blocked: #47201d;
+  --st-blocked-ink: #ffb0a8;
+}
+html[data-look="onyx"] {
+  --bg: #12100c;
+  --text: #f4efe2;
+  --accent: #e3bd5e;
+  --on-accent: #1a1303;
+}
+html[data-look="aurora"] {
+  --bg: #081220;
+  --text: #e8f3f6;
+  --accent: #6fe3c6;
+  --on-accent: #04221c;
+}
+
+/* ── The map: one place, and everything on it (shared/ui/nodes/node-map.tsx draws it, engine.ts moves it) ── */
+.nodes-panel {
+  block-size: 100dvh;
+  min-block-size: 0;
+  margin: 0;
+  overflow: clip;
+}
+.nd-map {
+  position: relative;
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow: clip;
+  cursor: grab;
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.nd-map[data-moving],
+.nd-map[data-moving] * {
+  cursor: grabbing;
+}
+/* The arms, the first dots and the ring. */
+.nd-arms {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+/* The camera moves this; the root node stands at its corner, in the middle of the map. */
+.nd-world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+/* A map that was just drawn: nobody sees its circles before they have their places (engine.ts, show()). */
+.nd-map:not([data-side]) .nd-world {
+  visibility: hidden;
+}
+/* How big a circle is this moment (engine.ts): only for its disc and its words, never for all that is in them. */
+@property --g {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+/* A node stands at the middle of the one it came out of and is moved from there: the same in both directions. */
+.nd-node {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 0;
+  height: 0;
+}
+.nd-node > ul {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+}
+.nd-node[data-role="hub"] {
+  z-index: 2;
+}
+.nd-node[data-big] {
+  z-index: 3;
+}
+.nd-node[data-held] {
+  z-index: 4;
+}
+.nd-circle {
+  position: absolute;
+  left: calc(var(--r, 28px) * -1);
+  top: calc(var(--r, 28px) * -1);
+  display: block;
+  width: calc(var(--r, 28px) * 2);
+  height: calc(var(--r, 28px) * 2);
+  padding: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.nd-circle[aria-disabled="true"] {
+  cursor: default;
+}
+.nd-node[data-held] > .nd-circle {
+  cursor: grabbing;
+}
+.nd-disc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent);
+  --g: 0.3;
+  transform: scale(var(--g));
+}
+/* A finger never misses a small one. */
+.nd-disc::before {
+  position: absolute;
+  inset: min(0px, calc(var(--r, 28px) - 24px));
+  border-radius: 50%;
+  content: "";
+}
+/* Something to make: a dashed circle. Finished: grey. A box to tick: empty until it is. */
+.nd-disc[data-look="add"] {
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: none;
+  outline: 2px dashed var(--text);
+  outline-offset: -2px;
+}
+.nd-disc[data-look="done"] {
+  color: var(--text);
+  background: var(--nd-soft);
+}
+.nd-disc[data-look="todo"] {
+  color: var(--text);
+  background: var(--card);
+  box-shadow: inset 0 0 0 2.5px var(--text);
+}
+.nd-disc[data-photo] {
+  background: var(--accent);
+}
+.nd-face {
+  display: grid;
+  place-items: center;
+  font-size: clamp(12px, calc(var(--r, 28px) * 0.46), 18px);
+  font-weight: 650;
+  line-height: 1;
+}
+.nd-face svg {
+  inline-size: calc(var(--r, 28px) * 0.82);
+  block-size: calc(var(--r, 28px) * 0.82);
+}
+.nd-disc[data-look="done"] .nd-face svg {
+  stroke-width: 2.4;
+}
+.nd-person {
+  display: grid;
+  overflow: hidden;
+  inline-size: calc(var(--r, 28px) * 1.62);
+  block-size: calc(var(--r, 28px) * 1.62);
+  place-items: center;
+  border-radius: 50%;
+  font-size: calc(var(--r, 28px) * 0.7);
+}
+.nd-person img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* The open node: what it is, written inside it. */
+.nd-hub {
+  display: flex;
+  /* As wide as the circle is where its second line stands. */
+  max-inline-size: calc(var(--r, 60px) * 1.5);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+/* Small, over a phone's open window: its name is in the path, and as the window's title. */
+.nd-map[data-over] .nd-node[data-role="hub"] > .nd-circle .nd-hub[data-faced] > :not(.nd-face) {
+  /* Out of sight, and still the name a screen reader says. */
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+}
+.nd-hub .nd-face {
+  font-size: calc(var(--r, 60px) * 0.3);
+}
+.nd-hub .nd-face svg {
+  inline-size: calc(var(--r, 60px) * 0.42);
+  block-size: calc(var(--r, 60px) * 0.42);
+}
+.nd-hub .nd-person {
+  inline-size: calc(var(--r, 60px) * 0.72);
+  block-size: calc(var(--r, 60px) * 0.72);
+  font-size: calc(var(--r, 60px) * 0.32);
+}
+.nd-hub-hello {
+  font-size: clamp(11.5px, calc(var(--r, 60px) * 0.18), 14px);
+  opacity: 0.8;
+}
+.nd-hub-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-inline-size: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(12px, calc(var(--r, 60px) * 0.215), 16px);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.is-root .nd-hub-name {
+  font-size: clamp(17px, calc(var(--r, 60px) * 0.36), 30px);
+}
+/* How far it is, just inside its edge. */
+.nd-ring {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  rotate: -90deg;
+}
+[dir="rtl"] .nd-ring {
+  scale: 1 -1;
+}
+.nd-ring circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--on-accent) 22%, transparent);
+  stroke-width: 5;
+}
+.nd-ring .is-done {
+  stroke: var(--on-accent);
+  stroke-linecap: round;
+}
+.nd-node[data-role="hub"] > .nd-circle .nd-ring circle {
+  stroke-width: 2.6;
+}
+.nd-node[data-role="dot"] :is(.nd-ring, .nd-face),
+.nd-node[data-role="past"] > .nd-circle .nd-ring {
+  display: none;
+}
+.nd-alert {
+  position: absolute;
+  /* On the edge of the circle, whatever its size. */
+  inset-block-start: calc(14.6% - 0.55rem);
+  inset-inline-end: calc(14.6% - 0.55rem);
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--danger);
+}
+/* Who answers for a track, on its edge: on the side where one begins to read, the red point has the other. */
+.nd-lead {
+  --lead: clamp(24px, calc(var(--r, 28px) * 0.78), 36px);
+  position: absolute;
+  inset-block-start: calc(14.6% - var(--lead) / 2);
+  inset-inline-start: calc(14.6% - var(--lead) / 2);
+  inline-size: var(--lead);
+  block-size: var(--lead);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.nd-lead > .nd-person {
+  inline-size: 100%;
+  block-size: 100%;
+  font-size: 12px;
+  font-weight: 650;
+}
+.nd-node[data-role="past"] > .nd-circle .nd-lead {
+  display: none;
+}
+.nd-badge {
+  position: absolute;
+  top: calc(var(--r, 28px) * -0.15);
+  left: calc(var(--r, 28px) * 1.35);
+  display: grid;
+  min-inline-size: 1.35rem;
+  block-size: 1.35rem;
+  place-items: center;
+  padding-inline: 0.3rem;
+  border: 3px solid var(--bg);
+  border-radius: 999px;
+  box-sizing: content-box;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text);
+  /* What is new is white with a black edge: red is only for what is late. */
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+/* Its words: under it, or over it in the upper half. They come when it has arrived. */
+.nd-words {
+  position: absolute;
+  left: calc(var(--r, 28px) - var(--label, 120px) / 2);
+  top: calc(var(--r, 28px) * 2 + 5px);
+  /* It keeps its distance while the circle grows: moved, not laid out again. */
+  transform: translateY(calc(var(--r, 28px) * (var(--g) - 1)));
+  display: flex;
+  width: var(--label, 120px);
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  /* An edge in the page's colour: a word is read also where an arm has to pass behind it (many nodes, a phone). */
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 5px var(--bg), 1.5px 0 1px var(--bg), -1.5px 0 1px var(--bg), 0 1.5px 1px var(--bg), 0 -1.5px 1px var(--bg);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.nd-node[data-up="true"] > .nd-circle .nd-words {
+  top: auto;
+  bottom: calc(var(--r, 28px) * 2 + 4px);
+  transform: translateY(calc(var(--r, 28px) * (1 - var(--g))));
+}
+.nd-node[data-out] > .nd-circle .nd-words {
+  opacity: 1;
+}
+.nd-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-inline-size: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  /* Room for the dots under its last letters, which hiding what is too long would cut off. */
+  margin-block-end: -0.3em;
+  padding-block-end: 0.3em;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.32;
+  overflow-wrap: break-word;
+}
+.nd-note {
+  overflow: hidden;
+  max-inline-size: 100%;
+  margin-block-end: -0.2em;
+  padding-block-end: 0.2em;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-node[data-role="leaf"][data-big] > .nd-circle .nd-words {
+  z-index: 1;
+  padding: 0.25rem 0.4rem;
+  border-radius: 0.9rem;
+  background: var(--bg);
+}
+/* The small circles beside one (who works on a project): each with its name next to it, on the side away from the middle. */
+.nd-node[data-kid] > .nd-circle .nd-words {
+  top: 50%;
+  width: 126px;
+  /* The side is one of the map, not of the language. */
+  direction: ltr;
+}
+.nd-node[data-kid="right"] > .nd-circle .nd-words {
+  left: calc(var(--r, 16px) * 2 + 8px);
+  align-items: flex-start;
+  text-align: left;
+  transform: translate(calc(var(--r, 16px) * (var(--g) - 1)), -50%);
+}
+.nd-node[data-kid="left"] > .nd-circle .nd-words {
+  right: calc(var(--r, 16px) * 2 + 8px);
+  left: auto;
+  align-items: flex-end;
+  text-align: right;
+  transform: translate(calc(var(--r, 16px) * (1 - var(--g))), -50%);
+}
+/* A phone has no room for the names: they are said, and one press away. */
+.nd-node[data-kid="round"] > .nd-circle .nd-words {
+  display: none;
+}
+.nd-node[data-kid] > .nd-circle .nd-name {
+  display: block;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-node[data-kid] > .nd-circle .nd-note {
+  display: none;
+}
+.nd-node[data-kid] > .nd-circle .nd-disc::before {
+  inset: -4px;
+}
+.nd-node[data-kid] > .nd-circle .nd-face {
+  font-size: 11.5px;
+}
+.nd-node[data-kid] .nd-person {
+  font-size: 12.5px;
+}
+
+/* Something that can be completed, or put in a folder, is in the hand: its places show where, and one opens when it is near. */
+.nd-map[data-carry] .nd-node:is([data-takes], [data-holds]) > .nd-circle .nd-disc {
+  color: var(--text);
+  outline: 2.5px dashed var(--text);
+  outline-offset: 5px;
+}
+.nd-map[data-carry] .nd-node:is([data-takes], [data-holds])[data-over] > .nd-circle .nd-disc {
+  outline-style: solid;
+}
+.nd-map[data-carry] .nd-circle {
+  cursor: grabbing;
+}
+
+/* What a circle is about, beside it with the mouse on it (details.tsx). The mouse goes through it. */
+.nd-det {
+  --muted: color-mix(in srgb, var(--text) 72%, var(--card));
+  position: absolute;
+  z-index: 9;
+  display: grid;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 11rem;
+  max-inline-size: min(19rem, calc(100% - 16px));
+  gap: 0.15rem;
+  padding: 0.8rem 1.05rem 0.9rem;
+  border: 2px solid var(--text);
+  border-radius: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--card);
+  pointer-events: none;
+  opacity: 0;
+}
+.nd-det[data-placed] {
+  opacity: 1;
+  animation: nd-det-in 0.16s ease-out backwards;
+}
+@keyframes nd-det-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.nd-det-name {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.nd-det-note {
+  color: var(--muted);
+}
+.nd-det-about {
+  margin-block-start: 0.25rem;
+}
+.nd-det dl {
+  display: grid;
+  margin-block-start: 0.45rem;
+}
+.nd-det dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.4rem;
+  padding-block: 0.22rem;
+  border-block-start: 1px solid var(--line);
+}
+.nd-det dt {
+  flex: none;
+  color: var(--muted);
+}
+.nd-det dd {
+  min-inline-size: 0;
+  font-weight: 600;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.nd-det [data-bad] dd {
+  color: var(--danger);
+}
+.nd-det ul {
+  display: grid;
+  gap: 0.4rem;
+  margin-block-start: 0.45rem;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--line);
+}
+.nd-det li > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.nd-det small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The one you came from: its name under its dots. A dot says its name with the mouse on it. */
+.nd-node[data-role="past"] > .nd-circle .nd-words {
+  top: calc(var(--r, 28px) * 2 + var(--under, 34px));
+  transform: none;
+  left: calc(var(--r, 28px) - 65px);
+  width: 130px;
+}
+.nd-node[data-cut] > .nd-circle .nd-words {
+  opacity: 0;
+}
+.nd-node[data-role="dot"] > .nd-circle .nd-words {
+  top: 18px;
+  left: calc(var(--r, 6px) - 65px);
+  transform: none;
+  width: 130px;
+  opacity: 0;
+  pointer-events: none;
+}
+.nd-node[data-role="dot"][data-big] > .nd-circle .nd-words {
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.8rem;
+  background: var(--bg);
+  opacity: 1;
+}
+/* A dot is small, and close to its neighbours: its place to press is its own. */
+.nd-node[data-role="dot"] > .nd-circle .nd-disc::before {
+  inset: -4px;
+}
+.nd-circle:focus-visible > .nd-disc {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+.nd-circle:focus-visible .nd-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Nothing inside yet, or it could not be loaded. */
+.nd-say {
+  position: absolute;
+  left: -130px;
+  top: calc(var(--hub-r, 64px) + 14px);
+  display: flex;
+  width: 260px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+  /* An arm to what is always there may pass behind it. */
+  padding-block: 0.3rem;
+  border-radius: 1rem;
+  background: var(--bg);
+}
+.nd-say button {
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+/* While it loads dots fall into the circle: the word is for screen readers, and for who asked for no movement. */
+.nd-wait {
+  opacity: 0;
+}
+/* The map was moved: back to where it belongs. */
+.nd-centre {
+  position: absolute;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 12;
+  min-block-size: 2.5rem;
+  padding-inline: 1.1rem;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+.nd-centre:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* ── A window of the map, tied to its node by an arm (shared/ui/nodes/map-window.tsx) ── */
+.nd-win {
+  position: absolute;
+  z-index: 10;
+  inset-block: 0.9rem;
+  display: flex;
+  inline-size: var(--win-w, 26rem);
+  block-size: fit-content;
+  max-block-size: calc(100% - 1.8rem);
+  flex-direction: column;
+  margin-block: auto;
+  /* Clip: nothing inside can ever scroll its title away. */
+  overflow: clip;
+  border: 2px solid var(--text);
+  border-radius: 26px;
+  outline: none;
+  cursor: auto;
+  touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
+  background: var(--card);
+  container: nd-win / inline-size;
+  animation: nd-win-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+[data-side="right"] > .nd-win {
+  right: 0.9rem;
+  transform-origin: 0 50%;
+}
+[data-side="left"] > .nd-win {
+  left: 0.9rem;
+  transform-origin: 100% 50%;
+}
+.nd-win[data-map-window][data-bare] {
+  block-size: auto;
+}
+/* As tall as its page, but not so low that it jumps when a filter leaves two rows. */
+.nd-win[data-map-window="page"] {
+  min-block-size: min(62%, 34rem);
+}
+.nd-win:focus-visible {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--text);
+}
+@keyframes nd-win-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.nd-win-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 0.75rem 0.55rem 0.75rem;
+  padding-inline-start: 1.15rem;
+}
+.nd-win-head h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  min-inline-size: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 16.5px;
+  line-height: 1.45;
+  text-align: start;
+}
+.nd-win-x {
+  display: grid;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.nd-win-fold {
+  display: none;
+}
+.nd-win-x:hover {
+  color: var(--text);
+  background: var(--chip);
+}
+.nd-win-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 0.25rem 1.15rem 1.15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nd-win-body.is-bare {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+/* The chats fill the wide window: only their own parts scroll. */
+.nd-whole {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  flex-direction: column;
+  padding: 0 0.6rem 0.6rem;
+}
+.nd-whole > .chat-page {
+  flex: 1;
+  min-block-size: 0;
+}
+.nd-whole > .chat-page > .border {
+  border-radius: 18px;
+}
+/* A form opened from a window follows its own width, not the window's. */
+.nd-win dialog {
+  container: nd-win / inline-size;
+}
+.nd-map input[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+/* Boxes inside a window are not boxes in a box: only a line between them. (A window opened over it keeps its own shape.) */
+.nd-win[data-map-window="side"] :where(.rounded-xl.border.bg-card:not([role="listbox"]), .rounded-2xl.border.bg-card:not(dialog)) {
+  padding-inline: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+/* A form beside its node (shared/ui/dialog.tsx sets where). */
+html[data-design] dialog[data-near] {
+  inset: auto;
+  left: var(--x);
+  top: var(--y);
+  margin: 0;
+  border: 2px solid var(--text);
+  border-radius: 26px;
+  box-shadow: none;
+}
+html[data-design] dialog[data-near="beside"] {
+  inline-size: min(var(--w, 32rem), calc(100vw - 20px));
+}
+.nd-map dialog {
+  cursor: default;
+}
+/* What is behind a window is quiet under a light veil, never under a dark one: grey smoke on a light page. */
+html[data-design] dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+}
+/* A celebration is glad of company: the page stays in sight behind it. */
+html[data-design] .cel-dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 42%, transparent);
+}
+html[data-design] dialog[data-near="beside"]::backdrop {
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+/* A count of what is new is not something late. */
+html[data-design] .num.bg-danger {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+/* The red of the dark looks is light: its words are dark. */
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-world]) .bg-danger:not(.num) {
+  color: #2b0c09;
+}
+html[data-design] .veil {
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: none;
+}
+html[data-design] :is(dialog, .account-card, [role="menu"], [role="listbox"]) {
+  box-shadow: none;
+}
+
+/* ── The frame: the way home, where you are, the round controls ── */
+.nd-top {
+  position: relative;
+  z-index: 30;
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: calc(0.7rem + env(safe-area-inset-top)) 1.4rem 0.5rem;
+}
+.nd-home {
+  display: grid;
+  inline-size: 3rem;
+  block-size: 3rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text);
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+/* The platform's mark: its circles come one after the other when the mouse is on it. */
+.nodes-mark-tick > circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (hover: hover) {
+  :is(.nd-home, .nb-brand):hover .nodes-mark-tick > circle {
+    animation: mark-dot 0.42s cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--i) * 0.1s) backwards;
+  }
+}
+@keyframes mark-dot {
+  from {
+    transform: scale(0.35);
+  }
+}
+.nd-home:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.nd-row {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+.nd-today {
+  font-size: 15px;
+  color: var(--muted);
+}
+/* Between the mark and the buttons of a phone: small, on two or three lines, and not at all where a word would break. */
+@container (max-width: 9rem) {
+  .nd-today {
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+}
+@container (max-width: 4.4rem) {
+  .nd-today {
+    display: none;
+  }
+}
+.nd-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* The open path as nodes on one line; the last is where you are. */
+.nd-path ol {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nd-path li {
+  display: flex;
+  flex: 0 1 auto;
+  min-inline-size: 3.2rem;
+  align-items: center;
+}
+.nd-path li:not(:first-child)::before {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 2px;
+  background: var(--accent);
+  content: "";
+}
+.nd-path a {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.45rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.nd-path {
+  display: flex;
+  align-items: center;
+}
+.nd-path .nd-path-back {
+  flex: none;
+  inline-size: 2.5rem;
+  justify-content: center;
+  padding: 0;
+  color: var(--text);
+}
+.nd-path .nd-path-back::before {
+  display: none;
+}
+.nd-path .nd-path-back:hover {
+  background: var(--chip);
+}
+.nd-path a::before {
+  flex: none;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+}
+.nd-path a > span {
+  overflow: hidden;
+  max-inline-size: 13rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-path a:is(:hover, [aria-current="page"]) {
+  color: var(--text);
+}
+.nd-path a[aria-current="page"] {
+  font-weight: 650;
+}
+.nd-path a:focus-visible {
+  outline: 3px solid var(--text);
+}
+@media (hover: hover) {
+  .nd-home:hover {
+    transform: scale(1.1);
+  }
+}
+/* Said once, to someone who has not pressed a node yet. */
+.nd-tip {
+  position: absolute;
+  inset-block-end: calc(1.1rem + env(safe-area-inset-bottom));
+  inset-inline: 1rem;
+  z-index: 5;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--bg);
+  pointer-events: none;
+}
+/* The site's invitations (alerts, installing the app): a small card in a corner of the map. */
+.nd-invites {
+  position: absolute;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+  z-index: 11;
+  inline-size: min(24rem, calc(100% - 2rem));
+}
+/* Only at home: anywhere else they would stand on what is being read. */
+.nodes-panel:not([data-home]) .nd-invites {
+  display: none;
+}
+
+/* The search is a round button here, like everything beside it. */
+html[data-design] .nd-controls button:has(> kbd) {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+html[data-design] .nd-controls button:has(> kbd):hover {
+  background: var(--chip);
+}
+html[data-design] .nd-controls button:has(> kbd) > kbd {
+  display: none;
+}
+html[data-design] .nd-controls button:has(> kbd) > span {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+}
+
+/* ── A whole page of the site, in the wide window of its node ── */
+.nd-win .page-col {
+  max-inline-size: none;
+}
+html[data-design] .nd-win h1 {
+  font-size: 1.35rem;
+  text-shadow: none;
+}
+/* The window already says what the page is: its own title is only read out. */
+html[data-design] .nd-win[data-map-window="page"] h1 {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  padding: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* And the top row says where it is, with the way back. */
+html[data-design] .nd-win :is(.page-up, nav[aria-label="Breadcrumb"], nav[aria-label="مسار الصفحة"]) {
+  display: none;
+}
+/* Everything on the other pages is rounder and quieter: white on the whitish page, no lines round the boxes. */
+html[data-design] :where(.site-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
+  border-radius: 28px;
+}
+html[data-design] .choices {
+  overflow-x: auto;
+  border-radius: 999px;
+}
+html[data-design] .choice {
+  border-radius: 999px;
+}
+html[data-design] .choice[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+html[data-design] .choice[aria-pressed="true"] .choice-count {
+  color: inherit;
+}
+/* A number is a node: black, white words, a red point on its edge when it is late or stopped. The ones in a row (the
+   dashboard's, a project's) are on one line. */
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card) {
+  position: relative;
+  display: flex;
+  overflow: visible;
+  inline-size: 100%;
+  max-inline-size: 9.2rem;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  gap: 0.15rem;
+  padding: 0.9rem;
+  border: 0;
+  border-radius: 50%;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: none;
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card) > * {
+  max-inline-size: 100%;
+  color: inherit;
+  text-shadow: none;
+}
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card).is-bad > * {
+  color: inherit;
+}
+html[data-design] .gx-stat :is(a, button)::after {
+  border-radius: 50%;
+}
+/* On (the filter it set is showing): the white line inside the edge, like the page you came from at home. */
+html[data-design] :is(.gx-stat.is-on, .bd-card[aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 3px var(--text), inset 0 0 0 5px var(--on-accent);
+}
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card).is-bad::before {
+  position: absolute;
+  inset: 5% auto auto auto;
+  inset-inline-end: 9%;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--danger);
+  content: "";
+}
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card)::after {
+  content: none;
+}
+html[data-design] :is(.dash-fact-value, .gx-stat-value, .bd-card-value) {
+  font-size: 1.9rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+html[data-design] :is(.dash-fact-label, .gx-stat-label, .bd-card-kicker) {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+html[data-design] .gx-stat.is-live:hover .gx-stat-label {
+  color: inherit;
+}
+html[data-design] :is(.dash-fact, .gx-stat, .bd-card) > :is(.dash-fact-note, .bd-card-note, .gx-stat-value + span) {
+  overflow: hidden;
+  max-block-size: 2.7em;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--on-accent-soft);
+}
+@media (hover: hover) {
+  html[data-design] :is(.dash-fact, .gx-stat.is-live, .bd-card):hover {
+    background: var(--accent);
+    transform: scale(1.06);
+  }
+}
+html[data-design] :is(.dash-fact, .bd-card):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+html[data-design] :is(.dash-fact, .gx-stat) {
+  inline-size: 9.2rem;
+}
+html[data-design] :is(.bd-cards, .dash-facts, main .grid:has(> .gx-stat)) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+}
+html[data-design] :is(.bd-cards, .dash-facts) > * {
+  inline-size: 9.2rem;
+}
+@media (min-width: 768px) {
+  html[data-design] :is(.dash-facts, .bd-cards, .start-row) {
+    inline-size: fit-content;
+    background: linear-gradient(var(--accent), var(--accent)) center / calc(100% - 6rem) 3px no-repeat;
+  }
+  html[data-design] :is(.dash-facts, .bd-cards, .start-row) {
+    margin-inline: auto;
+  }
+}
+@media (min-width: 1200px) {
+  html[data-design] main .grid:has(> .gx-stat):not(:has(> :not(.gx-stat))) {
+    inline-size: fit-content;
+    margin-inline: auto;
+    background: linear-gradient(var(--accent), var(--accent)) center / calc(100% - 6rem) 3px no-repeat;
+  }
+}
+html[data-design] .nd-win h1.gx-kicker {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Monitoring's ways to start: nodes on one line. */
+html[data-design] .start-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+}
+html[data-design] .start-row > * {
+  inline-size: 9.75rem;
+  aspect-ratio: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 0;
+  border-radius: 50%;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent);
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+html[data-design] .start-row :is(span, svg) {
+  color: inherit;
+}
+html[data-design] .start-row > * > :first-child {
+  inline-size: auto;
+  block-size: auto;
+  background: none;
+}
+html[data-design] .start-row > * > span:not(:first-child) {
+  font-size: 13px;
+  line-height: 1.4;
+}
+@media (hover: hover) {
+  html[data-design] .start-row > :hover {
+    transform: scale(1.06);
+  }
+}
+
+/* ── The designs' buttons (shared/shell/design-switch.tsx), in both designs ── */
+.design-open {
+  display: none;
+  block-size: 2.5rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+@media (min-width: 768px) {
+  .design-open {
+    display: inline-flex;
+  }
+}
+.design-open:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.design-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The window that asks which design (shell/design-choice.tsx): the two side by side, each drawn small. The one we
+   suggest has a mark, the one in use an edge. */
+.design-choices {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 720px) {
+  .design-choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.design-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 0.75rem 0.75rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: 26px;
+  text-align: start;
+  transition: border-color 0.15s ease;
+}
+.design-card[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+@media (hover: hover) {
+  .design-card:hover {
+    border-color: var(--accent);
+  }
+}
+.design-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 18px;
+  color: var(--accent);
+  background: var(--bg);
+}
+.dp-sheet {
+  fill: var(--card);
+}
+.design-best {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* ── A phone: the path is under the buttons, and a window comes up from the bottom ── */
+@media (max-width: 859px) and (min-height: 544px) {
+  .nd-win {
+    inset: auto 0 0;
+    inline-size: auto;
+    max-block-size: 74%;
+    margin: 0;
+    padding-block-end: env(safe-area-inset-bottom);
+    border-width: 2px 0 0;
+    border-radius: 26px 26px 0 0;
+    animation-name: nd-win-up;
+  }
+  [data-side] > .nd-win {
+    right: 0;
+    left: 0;
+  }
+  .nd-win[data-map-window="page"] {
+    block-size: 88%;
+    max-block-size: 88%;
+  }
+  .nd-win[data-map-window][data-bare] {
+    block-size: 80%;
+    max-block-size: 80%;
+  }
+  /* The phone's keyboard is open: all of what is left is for the messages. */
+  .nd-win[data-map-window][data-keys] {
+    block-size: 100%;
+    max-block-size: 100%;
+  }
+  .nd-win-fold {
+    display: grid;
+  }
+  /* A finger's pull on the title lets the window down, or takes it up. */
+  .nd-win-head {
+    position: relative;
+    padding-block-start: 0.95rem;
+    touch-action: none;
+  }
+  .nd-win-head::before {
+    position: absolute;
+    inset-block-start: 0.4rem;
+    left: 50%;
+    inline-size: 2.6rem;
+    block-size: 4px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    transform: translateX(-50%);
+    content: "";
+  }
+  .nd-win[data-low] {
+    block-size: auto;
+    min-block-size: 0;
+  }
+  .nd-win[data-low] > .nd-win-body {
+    display: none;
+  }
+  /* Beside the window, never over it: at the top of the map. */
+  .nd-map[data-panel] > .nd-centre {
+    inset-block: 0.4rem auto;
+  }
+  .nd-node[data-role="past"] > .nd-circle .nd-words {
+    top: 50%;
+    left: calc(var(--r, 25px) * 2 + 32px);
+    width: 7rem;
+    align-items: flex-start;
+    text-align: left;
+    transform: translateY(-50%);
+  }
+  [dir="rtl"] .nd-node[data-role="past"] > .nd-circle .nd-words {
+    align-items: flex-end;
+  }
+}
+@keyframes nd-win-up {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@media (max-width: 1023px) and (min-height: 480px) {
+  .nd-top {
+    gap: 0.2rem 0.6rem;
+    padding-inline: 1rem;
+  }
+  .nd-controls {
+    grid-column: 3;
+    gap: 0.25rem;
+  }
+  .nd-row[data-full] {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .nd-path li {
+    flex: none;
+  }
+}
+/* A phone on its side is too low for more than the circles. */
+@media (max-height: 479px) {
+  .nodes-panel :is(.nd-tip, .nd-invites) {
+    display: none;
+  }
+}
+/* On a phone the tip and the invitation stand under the map, which gets shorter for them: no circle is behind them. */
+@media (max-width: 859px) {
+  .nd-tip {
+    position: static;
+    flex: none;
+    margin: 0 auto 0.6rem;
+  }
+  .nd-invites {
+    position: static;
+    flex: none;
+    inline-size: auto;
+    padding: 0 1rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nodes-mark-tick > circle {
+    animation: none !important;
+  }
+  .nd-wait {
+    opacity: 1;
+  }
+  .nd-win,
+  .nd-det[data-placed] {
+    animation: none;
+  }
+  .nd-home,
+  .nd-words,
+  html[data-design] :is(.dash-fact, .gx-stat, .bd-card) {
+    transition: none;
+  }
+}
+@media print {
+  /* The whole of a window, not only what its box shows. */
+  .nd-win {
+    container-type: normal;
+    inline-size: auto;
+  }
+  .nd-win-body {
+    position: static;
+    overflow: visible;
+    padding: 0;
+  }
+  .nd-arms,
+  .nd-map > nav,
+  .nd-win-head {
+    display: none;
+  }
+  .nodes-panel,
+  .nd-map,
+  .nd-win {
+    position: static;
+    block-size: auto;
+    max-block-size: none;
+    border: 0;
+    overflow: visible;
+  }
+}

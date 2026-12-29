@@ -73,6 +73,13 @@ export function birthDateProblem(value: unknown, day: string): "date" | "future"
   return null;
 }
 
+export const BIRTH_DATE_ERRORS = {
+  date: { ar: "اكتب تاريخ ميلاد صحيحاً.", en: "Enter a real birth date." },
+  future: { ar: "تاريخ الميلاد لا يكون في المستقبل.", en: "A birth date can't be in the future." },
+  young: { ar: "العمر أقل من 16 سنة: راجع السنة.", en: "That makes an age under 16: check the year." },
+  old: { ar: "العمر أكثر من 80 سنة: راجع السنة.", en: "That makes an age over 80: check the year." },
+} as const;
+
 /** The earliest and latest birth date the form allows on `day` (for the date picker's min and max). */
 export function birthDateRange(day: string) {
   const year = Number(day.slice(0, 4));

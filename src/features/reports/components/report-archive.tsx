@@ -315,8 +315,11 @@ function DeletedRow({ report: r, deleter, onRestored }: { report: ArchivedReport
   );
 }
 
-/** The form that adds a report: its title, the day it is about, and its PDF, Excel or Word file (chosen, dropped or pasted). */
-function AddReport({ onAdded }: { onAdded: () => void }) {
+/**
+ * The form that adds a report: its title, the day it is about, and its PDF, Excel or Word file (chosen, dropped or
+ * pasted). `inWindow`: in a window that says its name already, so without the frame and the title.
+ */
+export function AddReport({ onAdded, inWindow }: { onAdded: (report: ArchivedReport) => void; inWindow?: boolean }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
   const today = todayIso();
@@ -357,12 +360,12 @@ function AddReport({ onAdded }: { onAdded: () => void }) {
     setBusy(true);
     setProgress(0);
     try {
-      await reportsApi.addToArchive({ title: title.trim(), report_date: date, file }, setProgress);
+      const added = await reportsApi.addToArchive({ title: title.trim(), report_date: date, file }, setProgress);
       toast(tr("أُضيف التقرير إلى الأرشيف.", "Report added to the archive."));
       setTitle("");
       setDate(today);
       setFile(null);
-      onAdded();
+      onAdded(added);
     } catch (e) {
       if (e instanceof ApiError && e.errors && (e.errors.title || e.errors.report_date || e.errors.file)) setErrors({ title: e.errors.title, report_date: e.errors.report_date, file: e.errors.file });
       else toast(errorText(e, tr), "danger");
@@ -373,16 +376,18 @@ function AddReport({ onAdded }: { onAdded: () => void }) {
 
   return (
     <form
-      aria-labelledby="add-report-title"
-      className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4"
+      aria-labelledby={inWindow ? undefined : "add-report-title"}
+      className={cn("flex flex-col gap-3", !inWindow && "rounded-xl border border-line bg-card p-4")}
       onSubmit={(e) => {
         e.preventDefault();
         send();
       }}
     >
-      <h2 id="add-report-title" className="text-base font-semibold">
-        {tr("أضف تقريراً إلى الأرشيف", "Add a report to the archive")}
-      </h2>
+      {!inWindow && (
+        <h2 id="add-report-title" className="text-base font-semibold">
+          {tr("أضف تقريراً إلى الأرشيف", "Add a report to the archive")}
+        </h2>
+      )}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <Field label={tr("عنوان التقرير", "Report title")} htmlFor="archive-title-input" error={errors.title}>
           <Input id="archive-title-input" dir="auto" maxLength={ARCHIVE_TITLE_MAX} value={title} invalid={!!errors.title} onChange={(e) => setTitle(e.target.value)} placeholder={tr("مثلاً: تقرير المتابعة الشهري", "e.g. Monthly follow-up report")} />
@@ -410,7 +415,12 @@ function AddReport({ onAdded }: { onAdded: () => void }) {
         <input ref={input} type="file" accept={REPORT_ACCEPT} className="sr-only" id="archive-file" aria-label={tr("ملف التقرير (PDF أو Excel أو Word)", "The report's file (PDF, Excel or Word)")} onChange={(e) => take(e.target.files)} disabled={busy} />
         {file ? (
           <span className="flex min-w-0 items-center gap-2 text-sm">
-            {reportFormat(file) === "excel" ? <FileSpreadsheet size={16} aria-hidden="true" className="shrink-0 text-(--st-done-ink)" /> : <FileText size={16} aria-hidden="true" className={cn("shrink-0", reportFormat(file) === "word" ? "text-(--st-testing-ink)" : "text-danger")} />}
+            {/* On the map (in a window) red is only for what is late. */}
+            {reportFormat(file) === "excel" ? (
+              <FileSpreadsheet size={16} aria-hidden="true" className="shrink-0 text-(--st-done-ink)" />
+            ) : (
+              <FileText size={16} aria-hidden="true" className={cn("shrink-0", reportFormat(file) === "word" ? "text-(--st-testing-ink)" : inWindow ? "text-muted" : "text-danger")} />
+            )}
             <span className="truncate font-medium" dir="auto">
               {file.name}
             </span>

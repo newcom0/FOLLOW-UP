@@ -9,13 +9,13 @@ import { roleName } from "@/shared/lib/site";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, errorText, LoadingBlock, Select, Skeleton, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Empty, ErrorBox, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
 import { adminApi } from "../api";
 import { Panel } from "../components/panel";
+import { FixLines, useStructureFixes } from "../components/structure-fix";
 import { UserDialog } from "../components/user-dialog";
-import { TEAM_JOBS } from "../health";
 import { canAdminister } from "../rules";
-import { structureOf, structureProblems, type Structure } from "../structure";
+import { acrossTeams, structureOf, structureProblems, type Structure } from "../structure";
 import type { AdminUser } from "../types";
 
 /** Team cards a page: big cards, so fewer than the rows' 20. */
@@ -57,35 +57,13 @@ export function StructurePage() {
 
 function StructureBody({ s, users, teams, me, reload }: { s: Structure; users: AdminUser[]; teams: Team[]; me: number; reload: () => void }) {
   const { tr, num, lang } = useFmt();
-  const toast = useToast();
-  const [error, setError] = useState<string>();
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const nameOf = (u: { name: string; name_en?: string }) => (lang === "en" && u.name_en ? u.name_en : u.name);
   const problems = structureProblems(s);
-  const activeLeads = users.filter((u) => u.active && u.role === "lead");
-  const leading = new Map(s.teams.filter((t) => t.leader).map((t) => [t.leader!.id, t.team]));
-
-  const save = async (job: () => Promise<unknown>, done: string) => {
-    setError(undefined);
-    try {
-      await job();
-      toast(done);
-      reload();
-    } catch (e) {
-      setError(errorText(e, tr));
-    }
-  };
-  const setTeam = (u: AdminUser, teamId: number) => {
-    const t = teams.find((x) => x.id === teamId)!;
-    return save(() => adminApi.updateUser(u.id, { team_id: teamId }), tr(`${nameOf(u)} الآن في ${nameOf(t)}.`, `${nameOf(u)} is now in ${nameOf(t)}.`));
-  };
-  const setLeader = (team: Team, leadId: number) => {
-    const u = users.find((x) => x.id === leadId)!;
-    return save(() => adminApi.updateTeam(team.id, { name: team.name, name_en: team.name_en, lead_id: leadId }), tr(`${nameOf(u)} يقود ${nameOf(team)} الآن.`, `${nameOf(u)} now leads ${nameOf(team)}.`));
-  };
+  const { error, ...fixes } = useStructureFixes(users, teams, reload);
 
   // A view-only employee in no team is listed here too: they need none.
-  const across = users.filter((u) => u.active && (!(TEAM_JOBS as readonly string[]).includes(u.role) || (u.role === "viewer" && !u.team_id)));
+  const across = acrossTeams(users);
   const stopped = users.filter((u) => !u.active).length;
   // Two lists in pages on one page, each with its own address key: the team cards (12, big cards) and the people across teams.
   // Taken apart at once: the React lint reads a kept hook result that holds a ref as a ref.
@@ -113,65 +91,22 @@ function StructureBody({ s, users, teams, me, reload }: { s: Structure; users: A
           <div className="flex flex-col divide-y divide-line">
             {s.noTeam.length > 0 && (
               <FixGroup id="no-team" title={tr(`بلا فريق (${num(s.noTeam.length)})`, `In no team (${s.noTeam.length})`)} note={tr("موظفون وقادة فرق لا ينتمون إلى أي فريق.", "Employees and team leaders who belong to no team.")}>
-                {s.noTeam.map((u) => (
-                  <PickRow
-                    key={u.id}
-                    person={u}
-                    sub={[roleName(u, lang), u.title].filter(Boolean).join(" · ")}
-                    label={tr(`فريق ${nameOf(u)}`, `${nameOf(u)}'s team`)}
-                    choices={teams.map((t) => ({ value: t.id, label: nameOf(t) }))}
-                    empty={tr("لا فرق بعد: أنشئ فريقاً أولاً.", "No teams yet: make a team first.")}
-                    action={tr("عيّن", "Assign")}
-                    onPick={(id) => setTeam(u, id)}
-                  />
-                ))}
+                <FixLines kind="no-team" s={s} users={users} teams={teams} fixes={fixes} />
               </FixGroup>
             )}
             {s.noLeader.length > 0 && (
               <FixGroup id="no-leader" title={tr(`فرق بلا قائد (${num(s.noLeader.length)})`, `Teams with no leader (${s.noLeader.length})`)} note={tr("يُختار القائد من أصحاب دور «قائد الفريق».", "The leader is one of the people with the team leader job.")}>
-                {s.noLeader.map((t) => (
-                  <PickRow
-                    key={t.team.id}
-                    team={nameOf(t.team)}
-                    sub={tr(`${arN(t.members.length, W.member)}`, `${t.members.length} members`)}
-                    label={tr(`قائد ${nameOf(t.team)}`, `${nameOf(t.team)}'s leader`)}
-                    choices={activeLeads.map((u) => ({ value: u.id, label: leading.has(u.id) ? tr(`${nameOf(u)} (يقود ${nameOf(leading.get(u.id)!)})`, `${nameOf(u)} (leads ${nameOf(leading.get(u.id)!)})`) : nameOf(u) }))}
-                    empty={tr("لا أحد بدور «قائد الفريق»: غيّر دور أحدهم من قائمة المستخدمين.", "Nobody has the team leader job: change someone's job in the users list.")}
-                    action={tr("اجعله القائد", "Make leader")}
-                    onPick={(id) => setLeader(t.team, id)}
-                  />
-                ))}
+                <FixLines kind="no-leader" s={s} users={users} teams={teams} fixes={fixes} />
               </FixGroup>
             )}
             {s.idleLeads.length > 0 && (
               <FixGroup id="idle-leads" title={tr(`قادة لا يقودون فريقاً (${num(s.idleLeads.length)})`, `Team leaders leading no team (${s.idleLeads.length})`)}>
-                {s.idleLeads.map((u) => (
-                  <PickRow
-                    key={u.id}
-                    person={u}
-                    sub={u.title}
-                    label={tr(`الفريق الذي يقوده ${nameOf(u)}`, `The team ${nameOf(u)} leads`)}
-                    choices={s.teams.map((t) => ({ value: t.team.id, label: t.leader ? tr(`${nameOf(t.team)} (بدلاً من ${nameOf(t.leader)})`, `${nameOf(t.team)} (instead of ${nameOf(t.leader)})`) : nameOf(t.team) }))}
-                    empty={tr("لا فرق بعد: أنشئ فريقاً أولاً.", "No teams yet: make a team first.")}
-                    action={tr("اجعله القائد", "Make leader")}
-                    onPick={(id) => setLeader(teams.find((t) => t.id === id)!, u.id)}
-                  />
-                ))}
+                <FixLines kind="idle-leads" s={s} users={users} teams={teams} fixes={fixes} />
               </FixGroup>
             )}
             {s.leaderAlone.length > 0 && (
               <FixGroup id="alone" title={tr(`قائد بلا أعضاء (${num(s.leaderAlone.length)})`, `A leader with no members (${s.leaderAlone.length})`)}>
-                {s.leaderAlone.map((t) => (
-                  <li key={t.team.id} className="flex flex-wrap items-center gap-3 py-2">
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-medium">{nameOf(t.team)}</span>
-                      <span className="text-xs text-muted">{tr(`القائد ${nameOf(t.leader!)} ولا أحد غيره في الفريق.`, `${nameOf(t.leader!)} leads it, and nobody else is in it.`)}</span>
-                    </span>
-                    <Link href={s.noTeam.length ? "#no-team" : "/admin?tab=users"} className="text-sm font-medium text-accent underline-offset-4 hover:underline">
-                      {s.noTeam.length ? tr("عيّن له أعضاء من «بلا فريق»", "Assign members from \"In no team\"") : tr("اختر أعضاءه من المستخدمين", "Pick its members in the users")}
-                    </Link>
-                  </li>
-                ))}
+                <FixLines kind="alone" s={s} users={users} teams={teams} fixes={fixes} />
               </FixGroup>
             )}
           </div>
@@ -264,67 +199,6 @@ function FixGroup({ id, title, note, children }: { id: string; title: string; no
       {note && <p className="text-xs text-muted">{note}</p>}
       <ul className="mt-1 flex flex-col divide-y divide-line">{children}</ul>
     </section>
-  );
-}
-
-/** One line to fix: who or which team, and a choice with its button. */
-function PickRow({
-  person,
-  team,
-  sub,
-  label,
-  choices,
-  empty,
-  action,
-  onPick,
-}: {
-  person?: AdminUser;
-  team?: string;
-  sub?: string;
-  label: string;
-  choices: { value: number; label: string }[];
-  empty: string;
-  action: string;
-  onPick: (value: number) => Promise<void> | void;
-}) {
-  const { tr, lang } = useFmt();
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
-  const pick = async () => {
-    if (!value) return;
-    setBusy(true);
-    await onPick(Number(value));
-    setBusy(false);
-  };
-  return (
-    <li className="flex flex-wrap items-center gap-3 py-2">
-      {person && (
-        <span aria-hidden="true" className="flex">
-          <Avatar user={person} />
-        </span>
-      )}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-medium">{person ? (lang === "en" && person.name_en ? person.name_en : person.name) : team}</span>
-        {sub && <span className="text-xs text-muted">{sub}</span>}
-      </span>
-      {choices.length === 0 ? (
-        <span className="text-xs text-muted">{empty}</span>
-      ) : (
-        <span className="flex w-full items-center gap-2 sm:w-auto">
-          <Select aria-label={label} value={value} onChange={(e) => setValue(e.target.value)} className="h-9 min-w-0 flex-1 sm:w-56 sm:flex-none">
-            <option value="">{tr("اختر…", "Choose…")}</option>
-            {choices.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </Select>
-          <Button size="sm" onClick={pick} disabled={!value || busy}>
-            {action}
-          </Button>
-        </span>
-      )}
-    </li>
   );
 }
 

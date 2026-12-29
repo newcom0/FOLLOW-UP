@@ -1,35 +1,114 @@
 @import "tailwindcss";
 
-/* Dark mode follows the "dark" class on <html> (set by the theme switch), not only the system setting. */
+/* Dark mode follows the "dark" class on <html>: a look on a dark paper (shared/lib/look.ts), not the system setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The design (board D, 16 November 2026), recoloured on 19 November 2026 with the palette Yasser chose
-   (colorhunt.co/palette/7c0e44aa5e7ad49a9af2dace): wine #7C0E44, mauve #AA5E7A, dusty rose #D49A9A, blush #F2DACE.
-   Mauve is never used for text (too light on white): it draws the strong lines in dark mode.
-   A soft off-white page (since 19 November 2026: the blush page read as pink; off-white is close to white but easier on
-   the eyes than pure white), white cards, wine-black text, ONE strong colour (wine) for actions, blush for soft accents,
-   and a soft colour per task-status family (kept as they were, so a status never looks like a button). Every text pair
-   here is at least 4.5:1 (WCAG AA). Every colour on the site comes from these tokens. */
-:root {
-  --bg: #f9f7f4;            /* page: a warm off-white, like paper (not pure white: less glare) */
-  --card: #ffffff;          /* cards, the top bar */
-  --card-2: #faf8f6;        /* inner boxes */
-  --chip: #f2dace;          /* blush: neutral chips, empty bars */
-  --text: #2a1620;          /* wine-black ink (15.9:1 on the page) */
-  --muted: #6b5560;         /* second lines (6.3:1 on the page, 5.1:1 on blush) */
-  --faint: #7a6470;         /* placeholders (5.4:1 on white, 5.1:1 on the page) */
-  --line: #e9e3de;          /* a warm grey, no pink */
-  --line-strong: #d49a9a;   /* dusty rose */
-  /* The logo («لوحة», the board): done column, in progress, new, and the check / card in flight (BrandMark). */
-  --brand-a: #7c0e44;
-  --brand-b: #aa5e7a;
-  --brand-c: #d49a9a;
-  --brand-d: #f2dace;
+/* The sizes (sm:, md:, max-sm:…) follow the screen, and inside a window of the Nodes map (.nd-win, app/nodes.css) that
+   window's own width: a form or a page that is narrow there gets its phone layout, on any screen. */
+@custom-variant sm {
+  @media (width >= 40rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 40rem) {
+    @slot;
+  }
+}
+@custom-variant md {
+  @media (width >= 48rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 48rem) {
+    @slot;
+  }
+}
+@custom-variant lg {
+  @media (width >= 64rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 64rem) {
+    @slot;
+  }
+}
+@custom-variant xl {
+  @media (width >= 80rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 80rem) {
+    @slot;
+  }
+}
+@custom-variant 2xl {
+  @media (width >= 96rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width >= 96rem) {
+    @slot;
+  }
+}
+@custom-variant max-lg {
+  @media (width < 64rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width < 64rem) {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width < 48rem) {
+    @slot;
+  }
+}
+@custom-variant max-sm {
+  @media (width < 40rem) {
+    &:where(:not(.nd-win *)) {
+      @slot;
+    }
+  }
+  @container nd-win (width < 40rem) {
+    @slot;
+  }
+}
 
-  --accent: #7c0e44;        /* wine: buttons, links, the active tab (white on it: 10.5:1) */
-  --accent-hover: #650b37;
-  --accent-soft: #f2dace;   /* blush */
-  --accent-ink: #7c0e44;    /* wine text on blush (7.8:1) */
+/* The first colours of every token (17 December 2026). The site takes its own
+   from the look the person chose, one ink on one paper (app/nodes.css); what stays from here is the colour of each task
+   status and of late. Every text pair is at least 4.5:1 (WCAG AA). */
+:root {
+  --bg: #f4f3fa;            /* page: lavender paper */
+  --card: #ffffff;
+  --card-2: #f7f6fc;
+  --chip: #ebe7f6;
+  --text: #140f26;          /* night ink (17:1 on the page) */
+  --muted: #575070;         /* 7.2:1 on the page */
+  --faint: #67607f;         /* 5.6:1 on the page */
+  --line: #e2deef;
+  --line-strong: #b4a3d6;
+  /* The three colours of a drawn ring (shared/ui/progress.tsx). */
+  --brand-a: #690e6f;
+  --brand-b: #a41e8b;
+  --brand-c: #7cacc5;
+  --brand-d: #c0e8b7;
+
+  --accent: #690e6f;        /* violet: buttons, links, the active tab (white on it: 11:1) */
+  --accent-hover: #520957;
+  --accent-soft: #f0e4f5;
+  --accent-ink: #690e6f;    /* 9.4:1 on its soft colour */
   --on-accent: #ffffff;
 
   --danger: #a3261b;
@@ -38,263 +117,24 @@
   --success-soft: #dcf2e6;
 
   /* Task-status families: soft background + readable text (each pair ≥ 4.5:1). */
-  --st-new: #e9e8e3;      --st-new-ink: #45484f;
-  --st-todo: #ece6f8;     --st-todo-ink: #55399e;
-  --st-progress: #f2dace; --st-progress-ink: #7c0e44;
+  --st-new: #e8e7ee;      --st-new-ink: #45465a;
+  --st-todo: #e8e4fa;     --st-todo-ink: #4a3699;
+  --st-progress: #f0e4f5; --st-progress-ink: #690e6f;
   --st-review: #fcefd9;   --st-review-ink: #7a4500;
-  --st-testing: #dcedf8;  --st-testing-ink: #165f86;
+  --st-testing: #dcebf8;  --st-testing-ink: #1d4f8a;
   --st-done: #dcf2e6;     --st-done-ink: #1b6b43;
   --st-blocked: #fbe7e5;  --st-blocked-ink: #a3261b;
   --st-cancelled: #fde4e4; --st-cancelled-ink: #b42318;
 
   /* Avatars: one pair per person (picked by their id). */
-  --av-1: #f2dace; --av-1-ink: #7c0e44;
+  --av-1: #f0e4f5; --av-1-ink: #690e6f;
   --av-2: #dcf2e6; --av-2-ink: #1b6b43;
-  --av-3: #fcefd9; --av-3-ink: #7a4500;
-  --av-4: #fbe3ec; --av-4-ink: #8e1f4c;
-  --av-5: #dcedf8; --av-5-ink: #165f86;
+  --av-3: #e3ebff; --av-3-ink: #214ad1;
+  --av-4: #fbe3f2; --av-4-ink: #8e1a75;
+  --av-5: #dcedf6; --av-5-ink: #1c5a78;
 
-  --shadow: 0 1px 3px rgb(20 22 30 / 0.05);
+  --shadow: 0 1px 2px rgb(20 15 38 / 0.04), 0 8px 24px -12px rgb(40 20 80 / 0.12);
 
-  /* The dark pictures (the same in day and night): the CEO's night sky and ridges (ceo-hero.tsx), the monitoring
-     officer's banner, and the CEO's folder cards. Each theme gives its own. Glows are "r g b" for rgb(... / alpha). */
-  --scene-top: #100910;
-  --scene-mid: #1a0d17;
-  --scene-low: #34142a;
-  --scene-glow: 242 218 206;
-  --scene-glow-2: 212 154 154;
-  --scene-glow-3: 124 14 68;
-  --ridge-far: #2a1322;
-  --ridge-near: #12090f;
-  --hero-tint: #f2dace;
-  --hero-soft: #e6d3da;
-  --hero-btn-ink: #3b0720;
-  --banner-1: #4a0828;
-  --banner-2: #7c0e44;
-  --banner-3: #aa5e7a;
-  --desk-1: #4a1730;
-  --desk-2: #2a0d1b;
-  --desk-3: #1a0811;
-  --desk-shadow: 40 6 22;
-}
-
-.dark {
-  --bg: #170d12;            /* deep wine-black */
-  --brand-a: #f0b9c8;
-  --brand-b: #c98aa3;
-  --brand-c: #9b5470;
-  --brand-d: #3b2330;
-  --card: #22141b;
-  --card-2: #1c1016;
-  --chip: #33202a;
-  --text: #f6ebef;
-  --muted: #c4a9b4;
-  --faint: #ad929e;
-  --line: #3a2530;
-  --line-strong: #aa5e7a;  /* mauve: strong lines (3.8:1 on the cards) */
-
-  --accent: #d49a9a;        /* dusty rose: buttons, links, the active tab */
-  --accent-hover: #f2dace;  /* blush */
-  --accent-soft: #4a1830;   /* deep wine */
-  --accent-ink: #f2dace;
-  --on-accent: #3b0720;
-
-  --danger: #ffaaa2;
-  --danger-soft: #3a1d1d;
-  --success: #86dcae;
-  --success-soft: #143a2a;
-
-  --st-new: #2a2e35;      --st-new-ink: #c4c8cf;
-  --st-todo: #2e2547;     --st-todo-ink: #cdb9ff;
-  --st-progress: #4a1830; --st-progress-ink: #f2dace;
-  --st-review: #3a2a12;   --st-review-ink: #f6c681;
-  --st-testing: #14324a;  --st-testing-ink: #9fd3ff;
-  --st-done: #143a2a;     --st-done-ink: #86dcae;
-  --st-blocked: #3a1d1d;  --st-blocked-ink: #ffaaa2;
-  --st-cancelled: #3d1a1a; --st-cancelled-ink: #ff8f85;
-
-  --av-1: #4a1830; --av-1-ink: #f2dace;
-  --av-2: #143a2a; --av-2-ink: #86dcae;
-  --av-3: #3a2a12; --av-3-ink: #f6c681;
-  --av-4: #3a1d2a; --av-4-ink: #ffb3cf;
-  --av-5: #14324a; --av-5-ink: #9fd3ff;
-
-  --shadow: none;
-  color-scheme: dark;
-}
-
-/* The pages rail on the left (shared/shell/side-rail.tsx, Yasser's reference video, 12 December 2026): a dark pill in
-   the theme's deep colour, in every theme (like the reference's plum rail on a light page), with a thin light edge.
-   The page you are on sits on a glossy ball in the theme's soft colour, lit from the top left, with a small tab beside
-   it on the rail's edge. No live blur: plain gradients, drawn once. */
-.rail {
-  background: linear-gradient(180deg, var(--desk-1) 0%, var(--desk-2) 45%, var(--desk-3) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    inset 0 0 0 1px rgb(255 255 255 / 0.05),
-    0 18px 40px -18px rgb(var(--desk-shadow) / 0.7);
-}
-.rail-ball {
-  background:
-    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 34%),
-    radial-gradient(circle at 50% 60%, var(--hero-tint) 0%, var(--brand-c) 70%, var(--brand-b) 100%);
-  box-shadow:
-    0 6px 14px -4px rgb(0 0 0 / 0.55),
-    inset 0 -3px 6px rgb(0 0 0 / 0.18),
-    0 0 0 3px rgb(255 255 255 / 0.06);
-}
-.rail-tab {
-  background: var(--brand-c);
-  box-shadow: 0 0 8px var(--brand-c);
-}
-.rail-tip {
-  background: var(--desk-3);
-  box-shadow: 0 8px 20px -8px rgb(var(--desk-shadow) / 0.8);
-  animation: rail-tip 0.16s ease-out;
-}
-@keyframes rail-tip {
-  from {
-    opacity: 0;
-    transform: translateX(-4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rail-tip {
-    animation: none;
-  }
-}
-
-/* The CEO's folder cards (features/reports/components/ceo-desk.tsx): dark glass in the brand's wine, in every theme,
-   like the reference's cards; the tab and the body share it, so they read as one folder. No live blur (it is slow over
-   a moving strip): the glass is a gradient with a thin light edge. */
-.desk-folder {
-  background: linear-gradient(165deg, var(--desk-1) 0%, var(--desk-2) 55%, var(--desk-3) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
-}
-/* The panel under the card in front drops in when another card comes to the front. */
-.desk-drop {
-  animation: desk-drop 0.28s ease-out;
-}
-@keyframes desk-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .desk-drop {
-    animation: none;
-  }
-}
-
-/* The other themes (the client, 7 December 2026: "two more themes that suit a task manager, every one with light and
-   dark", and a fourth from colorhunt.co/palette/1c0770261cc13a9afff1ff5e). Chosen in the account menu's "Appearance"
-   (shared/shell/theme-dialog.tsx); <html data-theme> holds the choice. Each one swaps only the surfaces, the lines, the
-   brand and the accent: the status colours, red and green stay, so a status reads the same in every theme. Each night
-   block sets every token its day block sets (it wins by being more specific). Text pairs are at least 4.5:1. */
-
-/* Teal: calm, for long working days. */
-[data-theme="teal"] {
-  --bg: #f5f8f8; --card: #ffffff; --card-2: #f6f9f9; --chip: #d9eeee;
-  --text: #10292d; --muted: #4b6468; --faint: #5b7478; --line: #dde7e7; --line-strong: #7fb8b8;
-  --brand-a: #0e5f66; --brand-b: #3d8f94; --brand-c: #8cc5c5; --brand-d: #d9eeee;
-  --accent: #0e5f66; --accent-hover: #0a4a50; --accent-soft: #d9eeee; --accent-ink: #0b4f55; --on-accent: #ffffff;
-  --st-progress: #d9eeee; --st-progress-ink: #0b4f55; --av-1: #d9eeee; --av-1-ink: #0b4f55;
-  --scene-top: #061416; --scene-mid: #0b2427; --scene-low: #12393c;
-  --scene-glow: 181 235 232; --scene-glow-2: 127 211 207; --scene-glow-3: 14 95 102;
-  --ridge-far: #0e2a2d; --ridge-near: #061416; --hero-tint: #c9f0ee; --hero-soft: #cfe4e4; --hero-btn-ink: #06302f;
-  --banner-1: #08363b; --banner-2: #0e5f66; --banner-3: #3d8f94;
-  --desk-1: #12464b; --desk-2: #0a2a2e; --desk-3: #061a1c; --desk-shadow: 4 30 32;
-}
-.dark[data-theme="teal"] {
-  --bg: #0b1517; --card: #122023; --card-2: #0e1a1c; --chip: #1b2e31;
-  --text: #e8f4f4; --muted: #a5c0c2; --faint: #8fabad; --line: #213538; --line-strong: #3d8f94;
-  --brand-a: #9fe0dc; --brand-b: #5fb3b1; --brand-c: #2f7c7e; --brand-d: #1d3a3c;
-  --accent: #7fd3cf; --accent-hover: #b5ebe8; --accent-soft: #143c3f; --accent-ink: #b5ebe8; --on-accent: #06302f;
-  --st-progress: #143c3f; --st-progress-ink: #b5ebe8; --av-1: #143c3f; --av-1-ink: #b5ebe8;
-}
-
-/* Graphite and amber: neutral, with amber for what needs attention. */
-[data-theme="amber"] {
-  --bg: #f7f7f5; --card: #ffffff; --card-2: #f8f8f6; --chip: #f1eadb;
-  --text: #1f1f23; --muted: #5a5a63; --faint: #6b6b74; --line: #e5e4e0; --line-strong: #c9a36a;
-  --brand-a: #9a4d00; --brand-b: #c47a1d; --brand-c: #e2b46a; --brand-d: #f4e6cc;
-  --accent: #9a4d00; --accent-hover: #7d3e00; --accent-soft: #f6e7cf; --accent-ink: #7d3e00; --on-accent: #ffffff;
-  --st-progress: #f6e7cf; --st-progress-ink: #7d3e00; --av-1: #f6e7cf; --av-1-ink: #7d3e00;
-  --scene-top: #0d0d10; --scene-mid: #17161a; --scene-low: #2a2218;
-  --scene-glow: 255 210 138; --scene-glow-2: 245 180 84; --scene-glow-3: 154 77 0;
-  --ridge-far: #221d17; --ridge-near: #0d0c0e; --hero-tint: #ffe2b0; --hero-soft: #e4dccd; --hero-btn-ink: #2a1a00;
-  --banner-1: #3a2508; --banner-2: #9a4d00; --banner-3: #c47a1d;
-  --desk-1: #3d3a35; --desk-2: #24221f; --desk-3: #151413; --desk-shadow: 20 18 14;
-}
-.dark[data-theme="amber"] {
-  --bg: #121214; --card: #1b1b1f; --card-2: #161619; --chip: #26262b;
-  --text: #f2f2f3; --muted: #b3b3bb; --faint: #9d9da6; --line: #2c2c31; --line-strong: #8a6a3c;
-  --brand-a: #ffcf7a; --brand-b: #e0a24a; --brand-c: #a8732c; --brand-d: #3a2f1f;
-  --accent: #f5b454; --accent-hover: #ffd28a; --accent-soft: #3a2a12; --accent-ink: #ffd28a; --on-accent: #2a1a00;
-  --st-progress: #3a2a12; --st-progress-ink: #ffd28a; --av-1: #3a2a12; --av-1-ink: #ffd28a;
-}
-
-/* Olive and sand (8 December 2026, in place of indigo and lime): a quiet olive green by day, with sand in the logo
-   and the scenes; at night a soft sage accent on deep olive. */
-[data-theme="olive"] {
-  --bg: #f7f7f2; --card: #ffffff; --card-2: #f8f8f3; --chip: #e6ecd8;
-  --text: #1c2416; --muted: #545e4b; --faint: #656f5b; --line: #e3e6da; --line-strong: #a9b98c;
-  --brand-a: #3f5f2a; --brand-b: #6f8f45; --brand-c: #b9c98f; --brand-d: #e9dcc0;
-  --accent: #3f5f2a; --accent-hover: #2f4a1f; --accent-soft: #e6ecd8; --accent-ink: #2f4a1f; --on-accent: #ffffff;
-  --st-progress: #e6ecd8; --st-progress-ink: #2f4a1f; --av-1: #e6ecd8; --av-1-ink: #2f4a1f;
-  --scene-top: #0c1209; --scene-mid: #172212; --scene-low: #26361b;
-  --scene-glow: 233 220 192; --scene-glow-2: 185 201 143; --scene-glow-3: 63 95 42;
-  --ridge-far: #1c2a15; --ridge-near: #0c1209; --hero-tint: #efe3c6; --hero-soft: #dfe3d2; --hero-btn-ink: #1c2a10;
-  --banner-1: #1f3016; --banner-2: #3f5f2a; --banner-3: #6f8f45;
-  --desk-1: #34482a; --desk-2: #1f2c18; --desk-3: #11190d; --desk-shadow: 12 20 8;
-}
-.dark[data-theme="olive"] {
-  --bg: #0f130c; --card: #171d13; --card-2: #13180f; --chip: #222a1c;
-  --text: #eef1e6; --muted: #b6bda8; --faint: #9fa792; --line: #283022; --line-strong: #6f8f45;
-  --brand-a: #d8c79a; --brand-b: #a9c17a; --brand-c: #5f7d3a; --brand-d: #2a3320;
-  --accent: #b5cf86; --accent-hover: #d2e4ad; --accent-soft: #2c3a1f; --accent-ink: #d2e4ad; --on-accent: #1a260f;
-  --st-progress: #2c3a1f; --st-progress-ink: #d2e4ad; --av-1: #2c3a1f; --av-1-ink: #d2e4ad;
-}
-
-/* The two themes of special members (shared/lib/special.ts): onyx and gold, and aurora. */
-[data-theme="onyx"] {
-  --bg: #f7f6f3; --card: #ffffff; --card-2: #faf9f6; --chip: #ece7da;
-  --text: #17150f; --muted: #57524a; --faint: #6b655b; --line: #e6e1d6; --line-strong: #b9a77a;
-  --brand-a: #1c1a15; --brand-b: #8a6d24; --brand-c: #d4b45f; --brand-d: #efe1b5;
-  --accent: #7a5c12; --accent-hover: #5f470c; --accent-soft: #f1e7c9; --accent-ink: #5f470c; --on-accent: #ffffff;
-  --st-progress: #f1e7c9; --st-progress-ink: #5f470c; --av-1: #f1e7c9; --av-1-ink: #5f470c;
-  --scene-top: #0a0907; --scene-mid: #16130d; --scene-low: #2a2214;
-  --scene-glow: 230 195 106; --scene-glow-2: 255 236 179; --scene-glow-3: 122 92 18;
-  --ridge-far: #1d1810; --ridge-near: #0a0907; --hero-tint: #f3e2ae; --hero-soft: #ece7da; --hero-btn-ink: #1d1810;
-  --banner-1: #14110b; --banner-2: #3a2f18; --banner-3: #c9a24a;
-  --desk-1: #2e271a; --desk-2: #1c1810; --desk-3: #0d0b07; --desk-shadow: 10 9 7;
-}
-.dark[data-theme="onyx"] {
-  --bg: #0b0a08; --card: #15130f; --card-2: #100e0b; --chip: #221e17;
-  --text: #f4efe2; --muted: #c2b9a5; --faint: #a89f8b; --line: #2a251c; --line-strong: #8a7442;
-  --brand-a: #e3bd5e; --brand-b: #f2d78f; --brand-c: #9a7a2e; --brand-d: #2b2417;
-  --accent: #e3bd5e; --accent-hover: #f2d78f; --accent-soft: #3a2f17; --accent-ink: #f2d78f; --on-accent: #1f1600;
-  --st-progress: #2b251a; --st-progress-ink: #ecdcae; --av-1: #2b251a; --av-1-ink: #ecdcae;
-}
-[data-theme="aurora"] {
-  --bg: #f4f7fc; --card: #ffffff; --card-2: #f5f8fd; --chip: #dce6fa;
-  --text: #0f1a2e; --muted: #4a5770; --faint: #5b6882; --line: #dfe5f1; --line-strong: #8ea6d6;
-  --brand-a: #1d4fb3; --brand-b: #2f86c8; --brand-c: #7fd8c4; --brand-d: #d3f3ea;
-  --accent: #1d4fb3; --accent-hover: #173f8f; --accent-soft: #dce6fa; --accent-ink: #173f8f; --on-accent: #ffffff;
-  --st-progress: #dce6fa; --st-progress-ink: #173f8f; --av-1: #dce6fa; --av-1-ink: #173f8f;
-  --scene-top: #050a16; --scene-mid: #0c1830; --scene-low: #12304a;
-  --scene-glow: 95 227 200; --scene-glow-2: 127 167 255; --scene-glow-3: 29 79 179;
-  --ridge-far: #0e1f36; --ridge-near: #050a16; --hero-tint: #c9f6ea; --hero-soft: #dde6f6; --hero-btn-ink: #0b1a30;
-  --banner-1: #0b1f3d; --banner-2: #1d4fb3; --banner-3: #2bb59a;
-  --desk-1: #1d3556; --desk-2: #12223b; --desk-3: #081221; --desk-shadow: 5 10 22;
-}
-.dark[data-theme="aurora"] {
-  --bg: #070d1a; --card: #0f1729; --card-2: #0b1222; --chip: #18233b;
-  --text: #e8f1ff; --muted: #aebbd3; --faint: #95a3bd; --line: #1c2943; --line-strong: #2f86c8;
-  --brand-a: #5fe3c8; --brand-b: #7fa7ff; --brand-c: #2f6fb0; --brand-d: #15284a;
-  --accent: #5fe3c8; --accent-hover: #93efdc; --accent-soft: #10332f; --accent-ink: #93efdc; --on-accent: #04302a;
-  --st-progress: #16294a; --st-progress-ink: #b9cdf5; --av-1: #16294a; --av-1-ink: #b9cdf5;
 }
 
 /* The fallback while Readex Pro loads: Arial with Readex Pro's width, height and spacing (the numbers next/font uses,
@@ -309,9 +149,20 @@
   line-gap-override: 0%;
 }
 
+/* Solid card colour for what floats (menus, emoji bars, who-reacted cards): taken on <html>, where the theme sets it,
+   so glass windows that clear --card for their own boxes (the chat) never make a floating part see-through. */
+html {
+  --pop: var(--card);
+}
+/* A window is solid too, whatever its page did to its own cards. */
+:where(dialog) {
+  --card: var(--pop);
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);
+  --color-pop: var(--pop);
   --color-card-2: var(--card-2);
   --color-chip: var(--chip);
   --color-text: var(--text);
@@ -329,13 +180,17 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   /* Readex Pro from @fontsource-variable/readex-pro (src/app/layout.tsx); until it arrives, Arial sized to match it. */
-  --font-sans: "Readex Pro Variable", "Readex Pro Fallback", system-ui, sans-serif;
+  --font-sans: "Readex Pro Variable", "Readex Pro Fallback", "P3 Emoji", system-ui, sans-serif; /* P3 Emoji: Apple's emoji, emoji-font.css */
   --shadow-card: var(--shadow);
 }
 
-html,
-body {
+html {
   background: var(--bg);
+  color: var(--text);
+}
+/* The page's colour is the html's, behind a see-through body. */
+body {
+  background: transparent;
   color: var(--text);
 }
 
@@ -425,7 +280,6 @@ td {
    One language for the whole site: things arrive slightly out of focus and settle precisely into place.
    Every animation here stops under "prefers-reduced-motion" (the rule above, and the .reveal rule below). */
 
-/* A page settling in after a move (the signed-in frame wraps each page in it). */
 /* Fade and slide only: the graphics card does those for free. (A blur here had to be repainted every frame: it lagged.) */
 @keyframes settle {
   from {
@@ -486,37 +340,6 @@ td {
   animation: ring-spin 1.1s linear infinite;
 }
 
-/* ── The front door (the sign-in page): always the wine night, whatever the theme. ── */
-.front-door {
-  --bg: #170d12;
-  --card: #22141b;
-  --card-2: #1c1016;
-  --chip: #33202a;
-  --text: #f6ebef;
-  --muted: #c4a9b4;
-  --faint: #ad929e;
-  --line: #3a2530;
-  --line-strong: #aa5e7a;
-  --accent: #d49a9a;
-  --accent-hover: #f2dace;
-  --accent-soft: #4a1830;
-  --accent-ink: #f2dace;
-  --on-accent: #3b0720;
-  --danger: #ffaaa2;
-  --danger-soft: #3a1d1d;
-  --st-new: #33202a;
-  --st-new-ink: #e6d3da;
-  --st-progress: #4a1830;
-  --st-progress-ink: #f2dace;
-  --st-review: #3a2a12;
-  --st-review-ink: #f6c681;
-  --st-done: #143a2a;
-  --st-done-ink: #86dcae;
-  color-scheme: dark;
-  background: radial-gradient(1200px 600px at 80% -10%, #4a1830 0%, transparent 60%), var(--bg);
-  color: var(--text);
-}
-
 /* The first HTML already holds the sign-in page. When it would be wrong for this visit (English is chosen, or the person
    is already signed in), the start-up script holds it back until the app has drawn the right thing (shared/lib/boot.ts,
    lifted in app/providers.tsx). */
@@ -524,273 +347,9 @@ html[data-hold] body > * {
   visibility: hidden !important;
 }
 
-/* The ring that counts the page in, then folds into the logo (features/auth front-door.tsx). It is in the first HTML
-   and runs here in CSS, so it starts with the first paint: the start-up script turns it on with `intro-play`. */
-.intro {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: none;
-  place-items: center;
-  pointer-events: none;
-  background: var(--bg);
-  animation: intro-out 0.45s 1.45s ease forwards;
-}
-.intro-play .intro {
-  display: grid;
-}
-@keyframes intro-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-/* The count from 0 to 100: a registered whole number, so CSS can run it (it eases out like the arc slows down). A
-   browser that cannot gets the number written by the script instead (`data-js`). */
-@property --intro-n {
-  syntax: "<integer>";
-  initial-value: 0;
-  inherits: false;
-}
-.intro-count {
-  counter-reset: intro-n var(--intro-n);
-  animation: intro-count 1.05s 0.1s cubic-bezier(0.215, 0.61, 0.355, 1) both;
-}
-.intro-count::after {
-  content: counter(intro-n);
-}
-.intro-count[data-js]::after {
-  content: none;
-}
-@keyframes intro-count {
-  to {
-    --intro-n: 100;
-  }
-}
-.intro-ring {
-  animation: ring-fold 0.55s 1.15s cubic-bezier(0.7, 0, 0.3, 1) forwards;
-}
-@keyframes ring-fold {
-  to {
-    transform: translate(var(--to-x, 0), var(--to-y, 0)) scale(0.28);
-    opacity: 0.2;
-  }
-}
-.intro-arc {
-  stroke-dasharray: 302;
-  stroke-dashoffset: 302;
-  animation: ring-fill 1.05s 0.1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-@keyframes ring-fill {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.logo-land {
-  animation: logo-land 0.5s 1.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-@keyframes logo-land {
-  from {
-    transform: scale(0.6);
-    box-shadow: 0 0 0 0 rgb(212 154 154 / 0.7);
-  }
-  to {
-    transform: scale(1);
-    box-shadow: 0 0 0 10px rgb(212 154 154 / 0);
-  }
-}
-
-/* The tilting glass window of the hero (front-door/flow-window.tsx sets --rx and --ry from the pointer). */
-.glass {
-  transform: perspective(1100px) rotateX(var(--rx, 6deg)) rotateY(var(--ry, -9deg));
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* Its own background is only the fallback: the Frost inside shows the threads of light behind it, blurred, under
-     the tint below. No live blur (a blur over moving light would be redrawn every frame: it lagged). */
-  background: linear-gradient(145deg, rgb(58 30 44 / 0.94), rgb(30 17 24 / 0.92));
-  border: 1px solid rgb(242 218 206 / 0.16);
-  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.6);
-  --frost-tint: linear-gradient(145deg, rgb(58 30 44 / 0.6), rgb(30 17 24 / 0.7));
-}
-.glass > .frost::after {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
-}
-
-/* ── The threads of light (shared/ui/light-threads.tsx) ── */
-/* Frosted glass without a live blur: a small blurred picture of the threads behind the element (painted once), under
-   a tint. It sits above the element's own background and under its content (the element is "relative isolate"). */
-.frost {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-}
-.frost > canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.frost::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--frost-tint, rgb(34 20 27 / 0.68));
-}
-.frost[data-frost="soft"]::after {
-  background: var(--frost-tint, rgb(23 13 18 / 0.16));
-}
-/* On phones and tablets the small blurred picture was stretched into big blocky smears (the client, 22 November 2026:
-   "remove the blur, make it normal like the rest of the page"): there each card and section keeps the page's own
-   background, and the threads stay sharp. */
-@media (max-width: 1023px), (pointer: coarse) {
-  .frost {
-    display: none;
-  }
-}
-/* The curtains: blocks of the page's colour with a soft top edge (220px, FADE in light-threads.tsx). The script slides
-   them down to uncover the threads as they drop. Off until the script turns them on (never with "reduce motion"). */
-.threads-curtain,
-.frost > i {
-  display: none;
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  pointer-events: none;
-  will-change: transform;
-  background: linear-gradient(
-    to bottom,
-    transparent 0,
-    color-mix(in srgb, var(--bg) 16%, transparent) 55px,
-    color-mix(in srgb, var(--bg) 55%, transparent) 120px,
-    color-mix(in srgb, var(--bg) 88%, transparent) 175px,
-    var(--bg) 220px
-  );
-}
-.threads-curtain {
-  height: calc(160vh + 220px);
-  transform: translate3d(0, -220px, 0);
-}
-.frost > i {
-  height: calc(100% + 220px);
-  transform: translate3d(0, -220px, 0);
-}
-/* Light travelling along a connector, in the reading direction (right to left in Arabic). */
-@keyframes pulse-sweep {
-  from {
-    background-position: 130% 0;
-  }
-  to {
-    background-position: -30% 0;
-  }
-}
-.pulse {
-  background: linear-gradient(90deg, transparent, #f2dace, transparent) no-repeat;
-  background-size: 40% 100%;
-  animation: pulse-sweep 1.2s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-[dir="ltr"] .pulse {
-  animation-direction: reverse;
-}
-
-/* The plate that opens out of the logo mid-page and folds back into it as you scroll past. */
-@supports (animation-timeline: view()) {
-  .plate {
-    animation: plate-open linear both;
-    animation-timeline: view();
-    animation-range: entry 0% exit 100%;
-  }
-}
-@keyframes plate-open {
-  /* Only size and fade: the graphics card does those cheaply while scrolling (corner rounding would repaint). */
-  0% {
-    transform: scale(0.1);
-    opacity: 0;
-  }
-  28%,
-  72% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0.1);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .plate {
-    animation: none !important;
-  }
-  .glass {
-    transform: none;
-  }
-  .intro {
-    display: none;
-  }
-}
-
-/* ── The role pages' banners (features/reports/components). Always dark, whatever the theme. ── */
-
-/* Words that arrive one after the other (the label, the headline, the numbers, the button). */
-.hero-in {
-  animation: settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.hero-in:nth-child(1) {
-  animation-delay: 0.1s;
-}
-.hero-in:nth-child(2) {
-  animation-delay: 0.25s;
-}
-.hero-in:nth-child(3) {
-  animation-delay: 0.4s;
-}
-.hero-in:nth-child(4) {
-  animation-delay: 0.55s;
-}
-
 /* The department manager's task calendar: a day off (the weekend) is hatched (pm-plan.tsx). */
 .day-off {
   background-image: repeating-linear-gradient(135deg, transparent 0 7px, var(--line) 7px 8px);
-}
-
-/* The team leader's slide: wine and rose glows on the night colour, and a glass sphere that clears when the page opens
-   to show the small spheres inside (lead-sphere.tsx). */
-.sphere-slide {
-  color: #fff;
-  background:
-    radial-gradient(42% 75% at 0% 60%, rgb(124 14 68 / 0.8) 0%, transparent 70%),
-    radial-gradient(36% 60% at 100% 100%, rgb(212 154 154 / 0.5) 0%, transparent 72%),
-    radial-gradient(30% 42% at 60% 0%, rgb(170 94 122 / 0.28) 0%, transparent 70%),
-    #170d12;
-}
-.sphere-cover,
-.sphere-bubble {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.sphere-cover {
-  animation: sphere-open 1.1s 0.5s ease forwards;
-}
-@keyframes sphere-open {
-  to {
-    opacity: 0;
-    transform: scale(1.05);
-  }
-}
-.sphere-bubble {
-  animation: bubble-in 0.8s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-@keyframes bubble-in {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-}
-/* The shares at the sides arrive once the sphere has cleared. */
-.sphere-late {
-  animation: settle 0.7s 1.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* A picture opening in the viewer (image-viewer.tsx). */
@@ -812,7 +371,7 @@ html[data-hold] body > * {
   animation-delay: 0.35s;
 }
 .clock-colon {
-  animation: clock-breathe 2s ease-in-out infinite;
+  animation: clock-breathe 2s steps(4) infinite;
 }
 @keyframes clock-breathe {
   50% {
@@ -835,413 +394,6 @@ html[data-hold] body > * {
   }
 }
 
-/* The department manager's slide (pm-orbit.tsx): the orbits draw themselves, the ring fills, the planets arrive and
-   then turn slowly round the centre. */
-.orbit-path {
-  animation: orbit-draw 1.2s ease both;
-}
-@keyframes orbit-draw {
-  from {
-    stroke-dashoffset: 1000;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.orbit-sun {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bubble-in 0.9s 0.2s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-.orbit-ring {
-  animation: orbit-fill 1.4s 0.5s cubic-bezier(0.3, 0.8, 0.3, 1) both;
-}
-@keyframes orbit-fill {
-  from {
-    stroke-dashoffset: var(--ring-from);
-  }
-  to {
-    stroke-dashoffset: var(--ring-to);
-  }
-}
-.orbit-turn {
-  transform-box: view-box;
-  transform-origin: 160px 160px;
-  animation: orbit-spin linear infinite;
-}
-@keyframes orbit-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.orbit-planet {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bubble-in 0.8s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-.orbit-late {
-  animation: settle 0.7s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-/* Still under "reduce motion" (the general rule would make the endless turn flicker). */
-@media (prefers-reduced-motion: reduce) {
-  .orbit-turn {
-    animation: none;
-  }
-}
-
-/* The monitoring officer's banner: wine to mauve (monitor-summary.tsx draws the waves). */
-.wave-banner {
-  background: linear-gradient(115deg, var(--banner-1) 0%, var(--banner-2) 48%, var(--banner-3) 100%);
-}
-
-/* The CEO's banner: a wine night sky, a rose glow on the horizon, small stars (ceo-hero.tsx draws the ridge). */
-.night-hero {
-  color: #fff;
-  background:
-    radial-gradient(55% 80% at 74% 100%, rgb(var(--scene-glow) / 0.42) 0%, rgb(var(--scene-glow-2) / 0.3) 22%, rgb(var(--scene-glow-3) / 0.3) 48%, transparent 72%),
-    linear-gradient(180deg, var(--scene-top) 0%, var(--scene-mid) 42%, var(--scene-low) 100%);
-}
-.night-stars {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  /* One small tile of stars, repeated; they thin out toward the horizon. */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='230'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='18' cy='26' r='1' opacity='.9'/%3E%3Ccircle cx='74' cy='112' r='.7' opacity='.6'/%3E%3Ccircle cx='121' cy='44' r='1.2' opacity='.8'/%3E%3Ccircle cx='163' cy='171' r='.7' opacity='.5'/%3E%3Ccircle cx='205' cy='78' r='.9' opacity='.75'/%3E%3Ccircle cx='246' cy='18' r='.7' opacity='.55'/%3E%3Ccircle cx='289' cy='139' r='1.1' opacity='.85'/%3E%3Ccircle cx='322' cy='61' r='.7' opacity='.5'/%3E%3Ccircle cx='48' cy='196' r='.8' opacity='.6'/%3E%3Ccircle cx='138' cy='214' r='.6' opacity='.45'/%3E%3Ccircle cx='226' cy='203' r='.9' opacity='.7'/%3E%3Ccircle cx='96' cy='70' r='.6' opacity='.5'/%3E%3Ccircle cx='268' cy='96' r='.6' opacity='.45'/%3E%3Ccircle cx='310' cy='188' r='.7' opacity='.55'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: linear-gradient(to bottom, #000 25%, transparent 76%);
-}
-.night-stars-far {
-  background-position: 170px 115px;
-  background-size: 255px 172px;
-  animation: twinkle 4.5s ease-in-out infinite alternate;
-}
-@keyframes twinkle {
-  from {
-    opacity: 0.25;
-  }
-  to {
-    opacity: 0.8;
-  }
-}
-
-/* The welcome splash (shared/shell/welcome-splash.tsx): each time the app opens, a greeting that lifts away into the
-   page. Clicks pass through it; with "reduce motion" it is not shown. About 2.3 s in all. */
-.welcome {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  background:
-    radial-gradient(60% 55% at 50% 45%, rgb(170 94 122 / 0.45) 0%, transparent 70%),
-    linear-gradient(160deg, #2b0a1b 0%, #170d12 60%);
-  animation: welcome-out 0.6s 1.7s cubic-bezier(0.7, 0, 0.3, 1) forwards;
-}
-@keyframes welcome-out {
-  to {
-    opacity: 0;
-    transform: scale(1.04);
-    visibility: hidden;
-  }
-}
-.welcome-mark {
-  animation: welcome-mark 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
-  box-shadow: 0 0 0 0 rgb(242 218 206 / 0.6);
-}
-@keyframes welcome-mark {
-  from {
-    opacity: 0;
-    transform: scale(0.5) rotate(-8deg);
-  }
-  to {
-    box-shadow: 0 0 0 14px rgb(242 218 206 / 0);
-  }
-}
-.welcome-line {
-  animation: settle 0.6s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.welcome-bar > span {
-  transform-origin: left center;
-  animation: welcome-fill 1.5s 0.2s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-[dir="rtl"] .welcome-bar > span {
-  transform-origin: right center;
-}
-@keyframes welcome-fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .welcome {
-    display: none;
-  }
-}
-
-/* ── The monitoring officer's character (features/reports/components/monitor-character.tsx) ──
-   She stands behind the profile card in the wine banner. She is a stack of same-size layers, and only whole layers
-   move (transform and opacity), so the graphics card moves them and nothing is redrawn while she is idle.
-   Idle: she breathes, tilts her head, blinks, swipes the tablet, her ponytail sways; her eyes (and a little her head)
-   follow the mouse (--look-x/-y, set by the component). The mouse over her adds "is-waving": one wave (2.2 s): the arm
-   lifts at the shoulder, waves at the elbow, the hand follows at the wrist. "Reduce motion": she is still.
-   The turning points are in % of her box: her waist, her neck, the ponytail's tie, her eyes, the shoulder, the elbow,
-   the wrist. */
-.mc {
-  aspect-ratio: 156 / 172;
-  /* Only her own shape takes the mouse (for the wave), never the empty corners of the drawing. */
-  pointer-events: none;
-}
-/* The drawing faces the page from the right; in Arabic she stands on the left, so she is mirrored. */
-[dir="rtl"] .mc {
-  transform: scaleX(-1);
-}
-.mc-stack,
-.mc-layer {
-  position: absolute;
-  inset: 0;
-  /* The waving hand may reach a little past the drawing's edge. */
-  overflow: visible;
-  width: 100%;
-  height: 100%;
-}
-.mc-hit {
-  pointer-events: visiblePainted;
-}
-.mc-breathe {
-  transform-origin: 50% 100%;
-  animation: mc-breathe 4.2s ease-in-out infinite;
-}
-.mc-head {
-  transform-origin: 50% 57%;
-  animation: mc-tilt 8s ease-in-out infinite;
-}
-.mc-pony {
-  transform-origin: 68.6% 13.4%;
-  animation: mc-sway 3.4s ease-in-out infinite alternate;
-}
-.mc-eyes {
-  transform-origin: 50% 40.7%;
-  animation: mc-blink 5.6s infinite;
-}
-.mc-swipe {
-  animation: mc-swipe 7s 2s ease-in-out infinite;
-}
-/* Looking at the mouse: the irises move inside the whites (in the drawing's units), the head turns a touch. */
-.mc-look {
-  transform: translate(calc(var(--look-x, 0) * 2.6px), calc(var(--look-y, 0) * 2.2px));
-  transition: transform 0.16s ease-out;
-}
-.mc-gaze {
-  transform-origin: 50% 57%;
-  transform: translate(calc(var(--look-x, 0) * 0.9%), calc(var(--look-y, 0) * 0.6%)) rotate(calc(var(--look-x, 0) * 3deg));
-  transition: transform 0.4s ease-out;
-}
-.mc-happy-face,
-.mc-wave-arm {
-  opacity: 0;
-}
-/* The waving arm's three joints: the shoulder, the elbow, the wrist. */
-.mc-wave-arm {
-  transform-origin: 22.4% 77.3%;
-}
-.mc-forearm {
-  transform-origin: 9.6% 89.5%;
-}
-.mc-hand {
-  transform-origin: 7.1% 71.5%;
-}
-@keyframes mc-breathe {
-  50% {
-    transform: translateY(-0.5%) scale(1.01, 1.016);
-  }
-}
-@keyframes mc-tilt {
-  0%,
-  100% {
-    transform: rotate(-1.5deg);
-  }
-  50% {
-    transform: rotate(1.5deg);
-  }
-}
-@keyframes mc-sway {
-  from {
-    transform: rotate(-3deg);
-  }
-  to {
-    transform: rotate(4deg);
-  }
-}
-/* A blink, and later a quick double blink. */
-@keyframes mc-blink {
-  0%,
-  40%,
-  44%,
-  86%,
-  90%,
-  94%,
-  100% {
-    transform: scaleY(1);
-  }
-  42%,
-  88%,
-  92% {
-    transform: scaleY(0.1);
-  }
-}
-/* The finger slides along the tablet (which is tipped by 6 degrees) and comes back. */
-@keyframes mc-swipe {
-  0%,
-  56%,
-  78%,
-  100% {
-    transform: translate(0, 0);
-  }
-  61% {
-    transform: translate(-0.6%, 0.6%);
-  }
-  69% {
-    transform: translate(5.8%, -0.6%);
-  }
-}
-/* The wave: the arm lifts from the shoulder, the forearm waves at the elbow while the hand follows a beat later at
-   the wrist, then the arm comes down; her eyes smile and her mouth opens. */
-.mc.is-waving .mc-wave-arm {
-  animation: mc-raise 2.2s ease-in-out both;
-}
-.mc.is-waving .mc-hand {
-  animation: mc-wrist 2.2s ease-in-out both;
-}
-.mc.is-waving .mc-swipe {
-  animation: mc-hide 2.2s ease both;
-}
-/* The faces swap quickly, so the two are never seen half on top of each other for long. */
-.mc.is-waving .mc-happy-face {
-  animation: mc-face-show 2.2s linear both;
-}
-.mc.is-waving .mc-idle-face {
-  animation: mc-face-hide 2.2s linear both;
-}
-.mc.is-waving .mc-forearm {
-  animation: mc-wave 2.2s ease-in-out both;
-}
-/* The whole arm: it swings up from beside her (pointing down) to the raised wave, and back down at the end. */
-@keyframes mc-raise {
-  0% {
-    opacity: 0;
-    transform: rotate(-38deg);
-  }
-  8% {
-    opacity: 1;
-  }
-  20%,
-  80% {
-    transform: rotate(0deg);
-  }
-  92% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(-38deg);
-  }
-}
-/* The hand at the wrist: still while the arm comes up, then flapping a little behind the forearm. */
-@keyframes mc-wrist {
-  0%,
-  22% {
-    transform: rotate(0deg);
-  }
-  30% {
-    transform: rotate(-14deg);
-  }
-  42% {
-    transform: rotate(16deg);
-  }
-  54% {
-    transform: rotate(-16deg);
-  }
-  66% {
-    transform: rotate(14deg);
-  }
-  76% {
-    transform: rotate(-6deg);
-  }
-  84%,
-  100% {
-    transform: rotate(0deg);
-  }
-}
-@keyframes mc-hide {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  10%,
-  88% {
-    opacity: 0;
-  }
-}
-@keyframes mc-face-show {
-  0%,
-  6%,
-  92%,
-  100% {
-    opacity: 0;
-  }
-  9%,
-  89% {
-    opacity: 1;
-  }
-}
-@keyframes mc-face-hide {
-  0%,
-  6%,
-  92%,
-  100% {
-    opacity: 1;
-  }
-  9%,
-  89% {
-    opacity: 0;
-  }
-}
-/* The forearm at the elbow: folded while the arm rises, then three waves, folding again as it goes down. */
-@keyframes mc-wave {
-  0% {
-    transform: rotate(80deg);
-  }
-  20% {
-    transform: rotate(-6deg);
-  }
-  32% {
-    transform: rotate(14deg);
-  }
-  44% {
-    transform: rotate(-12deg);
-  }
-  56% {
-    transform: rotate(14deg);
-  }
-  68% {
-    transform: rotate(-10deg);
-  }
-  80% {
-    transform: rotate(3deg);
-  }
-  94% {
-    transform: rotate(70deg);
-  }
-  100% {
-    transform: rotate(80deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mc,
-  .mc * {
-    animation: none !important;
-  }
-}
 
 /* ── A side panel (the audit log's detail drawer): it slides in from the end side, a short way. ── */
 @keyframes drawer-in {
@@ -1340,7 +492,7 @@ html[data-hold] body > * {
   }
   .print-sheet th {
     white-space: nowrap; /* a column is never narrower than its name */
-    background: #7c0e44;
+    background: #211d1e;
     color: #fff;
     print-color-adjust: exact;
   }
@@ -1350,7 +502,8 @@ html[data-hold] body > * {
 }
 
 /* ── Celebrations (features/celebrations): a team's good work or big achievement, and birthdays ──────────────────── */
-/* The page goes dark wine behind the card; the confetti canvas and the balloons sit between the two. */
+/* The page is a little veiled behind the card (nodes.css, worlds.css); the confetti canvas and the balloons sit between the
+   two. In a theme the card is one of its windows (worlds.css). */
 .cel-dialog {
   position: fixed;
   inset: 0;
@@ -1368,8 +521,15 @@ html[data-hold] body > * {
   overflow: hidden;
 }
 .cel-dialog[open] { display: flex; }
-.cel-dialog::backdrop { background: rgb(23 9 16 / 0.84); animation: cel-fade 0.35s ease-out both; }
+.cel-dialog::backdrop { animation: cel-fade 0.35s ease-out both; }
 .cel-card {
+  --cel-title: #faf3ef;
+  --cel-text: #e6d3da;
+  --cel-soft: #c27ee0;
+  --cel-line: rgb(231 226 255 / 0.25);
+  --cel-quote: rgb(255 255 255 / 0.04);
+  --cel-go: #e7e2ff;
+  --cel-on-go: #1a0524;
   position: relative;
   display: flex;
   width: min(100%, 420px);
@@ -1379,9 +539,9 @@ html[data-hold] body > * {
   padding: 26px 24px 22px;
   border-radius: 28px;
   text-align: center;
-  background: radial-gradient(120% 75% at 50% 0%, #4a1830 0%, #26111c 55%, #170d12 100%);
-  border: 1px solid rgb(242 218 206 / 0.12);
-  box-shadow: 0 30px 80px -10px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  background: radial-gradient(120% 75% at 50% 0%, #2a1446 0%, #26111c 55%, #05081a 100%);
+  border: 1px solid rgb(231 226 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
   animation: cel-pop 0.7s cubic-bezier(0.2, 1.3, 0.35, 1) both;
 }
 .cel-card-big { border-color: rgb(231 191 106 / 0.3); }
@@ -1421,51 +581,12 @@ html[data-hold] body > * {
   .cel-dialog *, .cel-dialog::backdrop { animation: none !important; }
 }
 
-/* The side rail's logo (shared/ui/brand-mark.tsx, animated): the cards drop into their columns one by one (--i is the
-   order: right column first, "done" last), then a small wave runs over them every 9 s, and a hop on hover. Only
-   transform and opacity; still with "reduce motion". */
-.brand-anim rect {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation:
-    brand-drop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) calc(0.15s + var(--i) * 0.09s) both,
-    brand-wave 9s ease-in-out calc(2s + var(--i) * 0.11s) infinite;
-}
-.brand-link:hover .brand-anim rect,
-.brand-link:focus-visible .brand-anim rect {
-  animation: brand-hop 0.5s ease-out calc(var(--i) * 0.06s) both;
-}
-@keyframes brand-drop {
-  from { transform: translateY(-16px) scale(0.6); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-@keyframes brand-wave {
-  0%, 90%, 100% { transform: none; }
-  93% { transform: translateY(-3px); }
-  96% { transform: none; }
-}
-@keyframes brand-hop {
-  0%, 100% { transform: none; }
-  45% { transform: translateY(-4px) scale(1.06); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .brand-anim rect { animation: none !important; }
-}
-
 /* A form that takes dropped files (attachments FilePicker): a dashed ring around the whole form while files are held
    over it, so it is clear the drop lands anywhere on it. */
 form.file-drop[data-dropping] {
   outline: 2px dashed var(--accent);
   outline-offset: 6px;
   border-radius: 12px;
-}
-
-/* A broadcast channel's wall, like Telegram's channels (15 December 2026): a quiet dotted ground under the post cards,
-   tinted with the theme's accent, so the cards stand out on it. Drawn once by the browser, it does not move. */
-.channel-wall {
-  background-color: color-mix(in oklab, var(--bg) 86%, var(--accent));
-  background-image: radial-gradient(color-mix(in oklab, var(--bg) 70%, var(--accent)) 1.1px, transparent 1.6px);
-  background-size: 18px 18px;
 }
 
 /* Writing direction follows the writing (the CEO, 15 December 2026, TSK-1062: "the direction of writing in any text or
@@ -1487,7 +608,7 @@ form.file-drop[data-dropping] {
   border-radius: 9999px;
   border: 3px solid #fff;
   background: transparent;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.3);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4);
 }
 .hue-bar::-moz-range-thumb {
   width: 12px;
@@ -1495,5 +616,3633 @@ form.file-drop[data-dropping] {
   border-radius: 9999px;
   border: 3px solid #fff;
   background: transparent;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.3);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4);
+}
+
+/* What was changed and not saved yet: along the bottom, beside the menu and never over it (above a phone's bar). It
+   sits straight in <body>, so the menu's width is read from the frame. */
+.save-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 40;
+  padding: 0.75rem 1.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-block-start: 2px solid var(--accent);
+  background: var(--card);
+}
+
+/* ── A page's own parts (shared/ui/page-head.tsx) ─────────────────────────────────────────────────────────────────
+   One width and one header for every page, so the title, the buttons and the filters never move between pages. */
+.page-col {
+  inline-size: 100%;
+  max-inline-size: 100rem;
+  margin-inline: auto;
+}
+/* A page that is read (notifications, an announcement, requests): from the same edge, with shorter lines. */
+.page-col.is-read > * {
+  max-inline-size: min(100%, 62rem);
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.choices {
+  display: flex;
+  max-inline-size: 100%;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  align-self: flex-start;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.choice {
+  display: inline-flex;
+  flex: none;
+  min-block-size: 2.25rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.85rem;
+  border-radius: 9px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.choice:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.choice[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.choice[data-alert] .choice-count {
+  color: var(--danger);
+}
+.choice-count {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .choice {
+    min-block-size: 2.5rem;
+  }
+}
+
+/* The dashboard's first part (features/reports/components/dash-header.tsx): the greeting, and the numbers as nodes. */
+.dash-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
+}
+.dash-hello {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+/* An open chat needs the whole screen: its message box is where the bar would be. */
+html[data-design][data-chat="open"] .site-panel > main {
+  padding-bottom: 0.75rem;
+}
+
+
+/* ── The chat page (features/chat/pages/chat-page.tsx) ── */
+/* The chat fills the screen under the top controls, its message box on screen, and
+   the page itself never scrolls (TSK-1138), whatever shows above the chat (the alerts offer, a notice): the frame is
+   one screen tall and the chat takes what is left of it. The chat page says on <html> that it is here ("list", or "open"
+   with a chat open): asking with :has() made the browser look through every part of every page. */
+[data-chat] .site-panel {
+  height: 100dvh;
+}
+.site-panel .chat-page {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 22rem;
+}
+@media (min-width: 768px) {
+  [data-chat] .site-panel > main {
+    padding-bottom: 1.25rem;
+  }
+}
+
+/* ── What is inside a page ── */
+.site-panel {
+  --hud: color-mix(in srgb, var(--text) 40%, transparent);
+  --hud-faint: color-mix(in srgb, var(--text) 14%, transparent);
+}
+/* The cards: solid, one quiet edge. :where() keeps this from beating any card's own classes. */
+:where(.site-panel) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .rounded-lg.border.bg-card) {
+  border-radius: 14px;
+}
+
+/* A readout (shared/ui Stat): its name in small spaced letters, a light big number, a hairline over it lit at its
+   start. Pressed (its filter on): the line lights all the way. Something wrong: the number glows red. */
+.gx-stat {
+  position: relative;
+  overflow: hidden;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  transition: border-color 0.15s ease;
+}
+.gx-stat:is(.is-live:hover, .is-on) {
+  border-color: var(--accent);
+}
+.gx-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.gx-stat.is-live:hover .gx-stat-label {
+  color: var(--text);
+}
+.gx-stat-value {
+  font-size: 1.85rem;
+  line-height: 1.15;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-stat::before {
+    transition: none;
+  }
+}
+
+/* The orbit ring for progress (shared/ui OrbitProgress). */
+.gx-orbit-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 10%, transparent);
+  stroke-width: 3;
+}
+.gx-orbit-fill {
+  fill: none;
+  stroke: url(#gx-orbit-ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gx-orbit-plan {
+  position: absolute;
+  inline-size: 9px;
+  block-size: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 9999px;
+  background: var(--bg);
+  box-shadow: 0 0 0 2px var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-orbit-fill {
+    transition: none;
+  }
+}
+
+/* A page's big title: large and close. */
+.gx-title {
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.gx-kicker {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+/* "Needs a decision": a signal, not a red box: a beating dot and the words in red. */
+.gx-signal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 13px;
+  color: var(--danger);
+}
+.gx-signal::before,
+.gx-signal::after {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 9999px;
+  background: var(--danger);
+}
+/* The beat is a second dot under the first that grows and fades: only transform and opacity, which the graphics card
+   moves by itself (a growing shadow was painted again on every frame). */
+.gx-signal::after {
+  order: -1;
+  margin-inline-end: calc(-8px - 0.5rem);
+  opacity: 0;
+  animation: gx-beat 1.8s ease-out 5;
+}
+@keyframes gx-beat {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-signal::after {
+    animation: none;
+  }
+}
+
+/* Tabs as words on a line, the chosen one with a lit orbit under it. */
+.gx-tabs {
+  display: flex;
+  max-inline-size: 100%;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+}
+.gx-tab {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem 0.65rem;
+  font-size: 13.5px;
+  white-space: nowrap;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+.gx-tab:hover {
+  color: var(--text);
+}
+.gx-tab::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.6rem;
+  bottom: -1px;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gx-tab[aria-selected="true"] {
+  font-weight: 600;
+  color: var(--text);
+}
+.gx-tab[aria-selected="true"]::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-tab::after {
+    transition: none;
+  }
+}
+
+/* A page's tools in one capsule (instead of loose buttons). */
+.gx-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
+}
+/* Every page's own title reads like the project's. */
+.site-panel main h1:not(.sr-only) {
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+/* Ratings (features/ratings/pages/ratings-page.tsx), calm: sections with a lit hairline instead of boxes, the podium as
+   nodes on one line, rows divided by hairlines. */
+.rt-section,
+.gx-section {
+  padding-block-start: 1.1rem;
+  border-top: 2px solid var(--line);
+}
+.rt-rows > li + li > .rt-row,
+.gx-rows > li + li > .gx-row,
+.gx-rows > li.gx-row + li.gx-row,
+.gx-rows > li + li > a.gx-row,
+.rt-rows > li.rt-row + li.rt-row {
+  border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+}
+.rt-row,
+.gx-row {
+  transition: background-color 0.2s ease;
+}
+a.gx-row:hover,
+a.gx-row:focus-visible,
+.gx-row:has(a):hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.rt-row.is-link:hover,
+.rt-row.is-link:focus-visible {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.rt-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.rt-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 1px 0 0 var(--accent);
+}
+.rt-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.group:hover .rt-rate,
+.rt-rate:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* The period is a radio group: the chosen one lit like a tab. */
+.gx-tab[aria-checked="true"] {
+  font-weight: 600;
+  color: var(--text);
+}
+.gx-tab[aria-checked="true"]::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-row,
+  .rt-rate {
+    transition: none;
+  }
+}
+
+/* The dashboard's header (features/reports/components/dash-header.tsx): words on the sky, lit readouts. */
+.dash-waiting {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+/* ── A person's performance (features/performance/components/person-health.tsx), after a health app (Whoop) ───────
+   One big number on a pale badge in the night, its line round the edge; two pale papers beside it. The paper is the
+   night's ink colour and its ink the card's colour, so every theme turns it by itself. */
+.ph {
+  grid-template-columns: minmax(0, 1fr);
+  --paper: var(--text);
+  --ink: var(--card-2);
+  --soft: color-mix(in srgb, var(--ink) 68%, var(--paper));
+  display: grid;
+  gap: 1rem;
+}
+.ph-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1.1rem 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card-2);
+}
+.ph-period {
+  display: flex;
+  inline-size: min(100%, 25rem);
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ph-period i {
+  flex: 1;
+  block-size: 1px;
+  background: var(--line-strong);
+  opacity: 0.5;
+}
+@media (max-width: 379px) {
+  .ph-period {
+    justify-content: space-between;
+    gap: 0.25rem;
+    font-size: 12px;
+  }
+  .ph-period i {
+    display: none;
+  }
+}
+.ph-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 9999px;
+  color: var(--text);
+  background: var(--chip);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ph-round:hover:not(:disabled) {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.ph-round:disabled {
+  opacity: 0.4;
+}
+.ph-round.is-ink {
+  color: var(--paper);
+  background: var(--ink);
+}
+.ph-round.is-ink:disabled {
+  opacity: 0.22;
+}
+.ph-badge {
+  position: relative;
+  inline-size: min(100%, 23rem, max(17rem, 46vh));
+  aspect-ratio: 1;
+}
+.ph-badge > svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+[dir="rtl"] .ph-badge > svg {
+  transform: scaleX(-1);
+}
+.ph-flower {
+  fill: var(--paper);
+  transform-origin: 160px 160px;
+  transition: transform 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.ph-track,
+.ph-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+  stroke-width: 2;
+}
+.ph-line {
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.ph-line.is-bad {
+  stroke: #c02848;
+}
+.ph-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding-inline: 13%;
+  color: var(--ink);
+  text-align: center;
+}
+.ph-tip {
+  position: absolute;
+  top: 17%;
+  color: #1f8a4c;
+}
+.ph-tip.is-bad {
+  color: #c02848;
+}
+.ph-tip.is-none {
+  visibility: hidden;
+}
+.ph-row {
+  display: grid;
+  inline-size: 100%;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ph-side {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--soft);
+}
+.ph-side b {
+  font-size: 15px;
+  color: var(--ink);
+}
+.ph-number {
+  font-size: clamp(2.9rem, 13vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  animation: ph-number 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ph-number {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ph-name {
+  font-size: 15px;
+  font-weight: 650;
+}
+.ph-change {
+  max-inline-size: 13rem;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+/* The round buttons lie over one another like the reference's; the chosen one takes the accent. */
+.ph-picks {
+  display: flex;
+  inline-size: min(100%, 20.5rem);
+}
+.ph-pick {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.ph-pick-ball {
+  display: grid;
+  place-items: center;
+  inline-size: min(100%, 3.4rem);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  color: var(--ink);
+  background: var(--paper);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.ph-pick:hover .ph-pick-ball {
+  transform: translateY(-3px);
+}
+.ph-pick[aria-pressed="true"] {
+  font-weight: 650;
+  color: var(--text);
+}
+.ph-pick[aria-pressed="true"] .ph-pick-ball {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.ph :is(button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.ph .ph-round:focus-visible {
+  border-radius: 9999px;
+}
+.ph-paper {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border-radius: 24px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.ph-soft {
+  color: var(--soft);
+}
+.ph-none {
+  margin-block: auto;
+  padding-block: 2rem;
+  font-size: 14px;
+  text-align: center;
+  color: var(--soft);
+}
+.ph-big {
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.ph-chart {
+  inline-size: 100%;
+  margin-block: auto;
+}
+[dir="rtl"] .ph-chart {
+  transform: scaleX(-1);
+}
+.ph-grid {
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.ph-grid.is-fine {
+  stroke: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.ph-trace {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.ph-dot {
+  fill: var(--ink);
+}
+.ph-dot-star {
+  color: var(--paper);
+  fill: var(--paper);
+}
+.ph-reason {
+  display: -webkit-box;
+  overflow: hidden;
+  min-block-size: 2.8em;
+  font-size: 13.5px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ph-dial {
+  position: relative;
+  inline-size: min(100%, 19rem);
+  margin: auto;
+}
+.ph-dial > p {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+.ph-mark {
+  stroke: color-mix(in srgb, var(--ink) 22%, transparent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ph-mark.is-on {
+  stroke: var(--ink);
+}
+@media (min-width: 1100px) {
+  .ph {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
+  }
+  .ph-main {
+    grid-row: 1 / 3;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph-flower,
+  .ph-line,
+  .ph-pick-ball {
+    transition: none;
+  }
+  .ph-number {
+    animation: none;
+  }
+}
+
+/* ── Numbers that lead somewhere: the CEO's board and one's own tasks (ceo-board.tsx, my-summary.tsx) ── */
+.bd-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 767px) {
+  .bd-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.bd-card {
+  inline-size: 100%;
+  min-block-size: 6.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  text-align: start;
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.bd-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.bd-card[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent);
+}
+.bd-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.bd-card-value {
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 1.15;
+}
+.bd-card-note {
+  font-size: 12px;
+  color: var(--faint);
+}
+.bd-card.is-bad .bd-card-kicker,
+.bd-card.is-bad .bd-card-value,
+.bd-card.is-bad .bd-card-note {
+  color: var(--danger);
+}
+.bd-card.is-bad {
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--danger) 25%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--danger) 22%, transparent);
+}
+
+/* The row that narrows a project's tasks (features/tasks/components/board-command.tsx), and the board's quick add. */
+.bc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.bc-search,
+.bc-add {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.85rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.2s ease;
+}
+.bc-search {
+  max-inline-size: 26rem;
+  min-inline-size: 0;
+  flex: 1 1 14rem;
+}
+.bc-add {
+  flex: none;
+  color: var(--accent-ink);
+}
+.bc-search:focus-within,
+.bc-add:focus-within,
+.bc-add.is-typing {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.bc-search input,
+.bc-add input {
+  flex: 1;
+  min-inline-size: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 14px;
+  color: var(--text);
+}
+.bc-search input::placeholder,
+.bc-add input::placeholder {
+  color: var(--faint);
+}
+.bc-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.bc-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.4rem;
+  block-size: 1.4rem;
+  padding-inline: 0.3rem;
+  border-radius: 0.4rem;
+  font: 600 11px/1 ui-monospace, monospace;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 -1px 0 var(--line);
+}
+.bc-clear {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.bc-clear:hover {
+  color: var(--text);
+  background: var(--chip);
+}
+.bc-found {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.bc-tools {
+  display: flex;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 0 auto;
+  gap: 0.5rem;
+}
+/* What only changes how they look is apart from what narrows them. */
+.bc-tools > :last-child {
+  margin-inline-start: auto;
+}
+.bc-chip,
+.bc-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.85rem;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.bc-chip {
+  transition: color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.bc-chip:hover {
+  color: var(--text);
+}
+.bc-chip[aria-pressed="true"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.bc-seg {
+  gap: 0.15rem;
+  padding-inline: 0.3rem;
+}
+.bc-seg-label {
+  padding-inline: 0.45rem 0.2rem;
+  font-size: 12px;
+  color: var(--faint);
+}
+.bc-seg > button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  justify-content: center;
+  padding-inline: 0.6rem;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+.bc-seg > button:hover {
+  color: var(--text);
+}
+.bc-seg > button[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+/* The list view (features/tasks/components/task-list.tsx): groups with a lit mark, hairline rows that read as a line. */
+.tl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.tl-group-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.25rem 0.6rem;
+  border-radius: 0.6rem;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tl-group-head:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.tl-group-dot {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 999px;
+  background: var(--lane);
+}
+.tl-count {
+  min-inline-size: 1.4rem;
+  padding-inline: 0.4rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.4rem;
+  text-align: center;
+  color: var(--muted);
+  background: var(--chip);
+}
+.tl-rows {
+  display: flex;
+  flex-direction: column;
+  border-inline-start: 1px solid color-mix(in srgb, var(--lane) 45%, transparent);
+  margin-inline-start: 0.95rem;
+}
+.tl-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.25rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.15s ease;
+}
+.tl-row:hover,
+.tl-row:focus-within {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.tl-row.is-late {
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
+}
+.tl-row.is-finished .tl-title {
+  color: var(--muted);
+}
+.tl-prio {
+  flex-shrink: 0;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: var(--faint);
+}
+.tl-prio.is-high {
+  background: var(--danger);
+}
+.tl-prio.is-medium {
+  background: var(--st-review-ink);
+}
+.tl-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+/* The title's link covers the row, so the whole row opens the task; the chips and the status stay above it. */
+.tl-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.tl-title:focus-visible {
+  outline: none;
+}
+.tl-row:has(.tl-title:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tl-code {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.tl-reason {
+  font-size: 12px;
+  color: var(--danger);
+}
+/* The chips follow the title (as in the reference); the status and the person keep the row's far end. */
+.tl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-inline-end: auto;
+}
+.tl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tl-chip.is-bad {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.tl-chip.is-soon {
+  color: var(--st-review-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-review-ink) 40%, transparent);
+}
+.tl-chip.is-accent {
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.tl-status {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 2rem;
+  padding-inline: 0.7rem 0.45rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lane);
+  background: color-mix(in srgb, var(--lane) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 35%, transparent);
+  cursor: pointer;
+}
+.tl-status.is-still {
+  padding-inline: 0.7rem;
+  cursor: default;
+}
+.tl-status select {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tl-status select option {
+  color: var(--text);
+  background: var(--bg);
+}
+.tl-status:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--lane), 0 0 0 2px var(--accent);
+}
+.tl-people {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-inline-size: 1.75rem;
+}
+.tl-nobody {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 999px;
+  border: 1px dashed var(--line-strong, var(--line));
+}
+.tl-none,
+.tl-empty {
+  padding: 0.9rem 1.2rem;
+  font-size: 13px;
+  color: var(--faint);
+}
+.tl-empty {
+  text-align: center;
+  padding-block: 2.5rem;
+}
+.tl-more {
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tl-more:hover {
+  color: var(--text);
+}
+@media (max-width: 767px) {
+  .tl-row {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+  .tl-chips {
+    order: 3;
+    inline-size: 100%;
+    justify-content: flex-start;
+    padding-inline-start: 1.25rem;
+  }
+}
+
+/* Compact: more tasks on the screen, the rows get shorter. */
+[data-density="compact"] .tl-row {
+  min-block-size: 2.6rem;
+  padding-block: 0.3rem;
+}
+[data-density="compact"] .tl-group {
+  gap: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-card,
+  .bc-chip,
+  .tl-row {
+    transition: none;
+  }
+  .bd-card:hover {
+    transform: none;
+  }
+}
+
+/* The floating controls on a scrolled page (shared/shell/top-nav.tsx): a soft band of night fades in behind them. */
+
+/* Ratings: the "Rate now" list stays in view beside the ranking on a wide screen. Written here, after .rt-section,
+   because that rule's position: relative (for its lit top line) would beat Tailwind's lg:sticky and leave only the
+   offset, pushing the list down over the log. Sticky also holds the lit line, so nothing else changes. */
+@media (min-width: 1024px) {
+  .rt-section.rt-stick {
+    position: sticky;
+    top: 6rem;
+  }
+}
+
+/* The list's quick changes (task-list.tsx): the tick box, menus on the dot and the face, the date chip, the bar. */
+.tl-tick {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin-inline: -0.4rem -0.2rem;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.tl-row:hover .tl-tick,
+.tl-row:focus-within .tl-tick,
+.tl-row.is-picked .tl-tick,
+[data-picking] .tl-tick,
+.tl-tick:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  .tl-tick {
+    opacity: 1;
+  }
+}
+.tl-tick input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.tl-row.is-picked {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* A menu drawn as its dot or face: the real <select> lies on top, invisible, so a click (or the keyboard) opens it. */
+.tl-prio.is-pick,
+.tl-who {
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+}
+.tl-prio.is-pick {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  outline: 6px solid transparent;
+}
+.tl-prio.is-pick:hover {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 12%, transparent);
+}
+.tl-who {
+  display: inline-flex;
+  border-radius: 999px;
+}
+.tl-who:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.tl-prio.is-pick select,
+.tl-who select {
+  position: absolute;
+  inset: -0.5rem;
+  /* Its words are wider than it: cut, or they catch the presses meant for the task's name above it. */
+  overflow: clip;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 14px;
+}
+.tl-prio.is-pick:focus-within,
+.tl-who:focus-within {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.tl-date {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+}
+.tl-date input {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.tl-chip.is-edit {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, color 0.15s ease;
+}
+.tl-chip.is-edit:hover {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tl-chip.is-empty {
+  color: var(--faint);
+  box-shadow: inset 0 0 0 1px transparent;
+  opacity: 0;
+}
+.tl-row:hover .tl-chip.is-empty,
+.tl-chip.is-empty:focus-visible {
+  opacity: 1;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+@media (hover: none) {
+  .tl-chip.is-empty {
+    opacity: 1;
+  }
+}
+/* The ticked tasks' bar, floating at the bottom of the screen. */
+.tl-bulk {
+  position: sticky;
+  /* Above the short messages that pop up at the bottom (a toast), so it never hides under one. */
+  bottom: 4.75rem;
+  z-index: 20;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  max-inline-size: 100%;
+  padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.tl-bulk[aria-busy="true"] {
+  opacity: 0.7;
+}
+.tl-bulk-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.tl-bulk-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.75rem 0.4rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tl-bulk-pick select {
+  min-block-size: 2rem;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.tl-bulk-pick select option {
+  color: var(--text);
+  background: var(--bg);
+}
+.tl-bulk-pick:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.tl-bulk-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.25rem;
+  padding-inline: 0.7rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.tl-bulk-clear:hover {
+  color: var(--text);
+  background: var(--chip);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-tick,
+  .tl-chip.is-edit {
+    transition: none;
+  }
+}
+
+/* Dragging a row onto another group (task-list.tsx): the row lifts, the group it would land in lights up. */
+.tl-row[draggable="true"] {
+  cursor: grab;
+}
+.tl-row.is-dragging {
+  opacity: 0.45;
+}
+.tl-group {
+  border-radius: 1rem;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.tl-group.is-over {
+  background: color-mix(in srgb, var(--lane, var(--accent)) 9%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lane, var(--accent)) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-group {
+    transition: none;
+  }
+}
+
+/* ── The project's orbit view (tasks/components/task-orbit.tsx) ─────────────────────────────────────────────────
+   The reference: an orb at the centre of a faint circle, lines to a column of counted cards, the chosen card lit, a
+   fan of thin curves to an arc of items, and a glass panel with the chosen item. Wide screens draw it whole; narrower
+   ones stack the same parts (cards in a row, tasks as a list, the panel under them). */
+.ob {
+  display: grid;
+  gap: 1rem;
+}
+.ob-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+.ob-lines {
+  display: none;
+}
+.ob-halo {
+  fill: color-mix(in srgb, var(--text) 2.5%, transparent);
+  stroke: color-mix(in srgb, var(--text) 9%, transparent);
+  stroke-width: 1;
+}
+.ob-line,
+.ob-fan {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ob-draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+}
+.ob-line {
+  stroke: color-mix(in srgb, var(--text) 20%, transparent);
+  stroke-width: 1.1;
+  animation-delay: calc(var(--i) * 70ms);
+}
+.ob-line.is-lit {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+.ob-fan {
+  stroke: color-mix(in srgb, var(--accent) 42%, transparent);
+  stroke-width: 1;
+  animation-duration: 0.8s;
+  animation-delay: calc(150ms + var(--i) * 35ms);
+}
+.ob-fan.is-lit {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.ob-spark {
+  fill: var(--accent);
+  opacity: 0.9;
+}
+@keyframes ob-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ob-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--ob-dir, 1) * -10px));
+  }
+}
+:dir(rtl) .ob {
+  --ob-dir: -1;
+}
+
+/* The orb: the project, its progress as a ring, its name written round it. */
+.ob-orb {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.ob-orb-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ob-orb-name .num {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.ob-orb-body {
+  position: relative;
+  flex-shrink: 0;
+  inline-size: 96px;
+  block-size: 96px;
+  display: grid;
+  place-items: center;
+}
+.ob-orb-ring {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.ob-orb-ring text {
+  font-size: 7px;
+  fill: color-mix(in srgb, var(--text) 42%, transparent);
+}
+/* The name turns as a picture of its own (its own svg), so the browser only turns a finished layer: turning the text
+   inside the drawing laid the page out again on every frame. */
+.ob-orb-ring.is-turning {
+  will-change: transform;
+  /* Ten small steps a second (half a pixel each) look the same as a full-speed turn and cost a weak device far less. */
+  animation: ob-turn 80s steps(800) infinite;
+}
+@keyframes ob-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ob-orb-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 10%, transparent);
+  stroke-width: 2;
+}
+.ob-orb-done {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 70px 70px;
+}
+.ob-orb-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 58%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ob-orb-chips {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ob-orb-chips span {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--chip);
+}
+
+/* The group cards. */
+.ob-cards {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 0.25rem;
+  list-style: none;
+  overflow-x: auto;
+}
+.ob-cards li {
+  flex: none;
+  inline-size: 168px;
+  animation: ob-in 0.5s ease both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+.ob-card {
+  display: grid;
+  gap: 0.15rem;
+  inline-size: 100%;
+  min-block-size: 54px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.8rem;
+  text-align: start;
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, transparent);
+  transition: box-shadow 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.ob-card:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 60%, transparent);
+}
+.ob-card.is-lit {
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 1.5px var(--lane);
+}
+.ob-card.is-over {
+  transform: scale(1.04);
+  box-shadow:
+    inset 0 0 0 2px var(--accent);
+}
+.ob-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.ob-card-icon {
+  color: var(--lane);
+}
+.ob-card-count {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+.ob-card-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ob-card-late {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  color: var(--danger);
+}
+
+/* The chosen group's tasks. */
+.ob-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-tasks li {
+  animation: ob-in 0.45s ease both;
+  animation-delay: calc(200ms + var(--i) * 40ms);
+}
+.ob-none {
+  padding: 1rem 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ob-task {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  column-gap: 0.5rem;
+  row-gap: 0.15rem;
+  align-items: center;
+  inline-size: 100%;
+  padding: 0.35rem 0.5rem 0.35rem 0.25rem;
+  border-radius: 0.6rem;
+  text-align: start;
+  transition: background 0.15s ease;
+}
+.ob-task:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.ob-task[draggable="true"] {
+  cursor: grab;
+}
+.ob-task.is-lit {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ob-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 9999px;
+  justify-self: center;
+  background: var(--muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bg) 80%, transparent);
+}
+.ob-dot.is-high {
+  background: var(--danger);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--bg) 80%, transparent);
+}
+.ob-dot.is-medium {
+  background: var(--st-review-ink);
+}
+.ob-task.is-lit .ob-dot {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--accent);
+}
+.ob-task-title {
+  /* Next to its dot whatever its language (an English title in Arabic would otherwise run to the far side). */
+  justify-self: start;
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ob-task.is-lit .ob-task-title {
+  color: var(--accent-ink);
+}
+.ob-task-chips {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ob-chip {
+  padding: 0 0.4rem;
+  border-radius: 0.35rem;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  background: var(--chip);
+}
+.ob-chip.is-bad {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.ob-chip.is-soon {
+  color: var(--st-review-ink);
+  background: color-mix(in srgb, var(--st-review-ink) 14%, transparent);
+}
+.ob-chip.is-face {
+  color: var(--text);
+}
+.ob-pager {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ob-pager button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ob-pager button:disabled {
+  opacity: 0.35;
+}
+
+/* The panel: the chosen task (or group), then the input that adds a task. */
+.ob-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.1rem;
+  border-radius: 1.25rem;
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
+  animation: ob-panel 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+@keyframes ob-panel {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ob-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ob-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lane);
+}
+.ob-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+.ob-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ob-muted {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ob-badge {
+  padding: 1px 9px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.ob-badge.is-bad {
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 60%, transparent);
+}
+.ob-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-start: auto;
+  min-block-size: 2.25rem;
+  padding-inline: 0.85rem;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.ob-open:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ob-reason {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+  font-size: 12.5px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--st-blocked-ink) 12%, transparent);
+}
+.ob-big {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "label bars" "value bars" "note bars";
+  align-items: end;
+  column-gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  background: var(--chip);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lane) 28%, transparent);
+}
+.ob-big.is-bad {
+  --lane: var(--danger);
+}
+.ob-big-label {
+  grid-area: label;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ob-big-value {
+  grid-area: value;
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.15;
+  color: var(--text);
+}
+.ob-big-note {
+  grid-area: note;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ob-bars {
+  grid-area: bars;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 3px;
+}
+.ob-bars i {
+  inline-size: 4px;
+  block-size: 20px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+.ob-bars i.is-on {
+  background: var(--lane);
+}
+.ob-bars i.is-bad {
+  background: var(--danger);
+}
+.ob-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0;
+}
+.ob-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
+}
+.ob-facts dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ob-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ob-move {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.9rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.ob-move select {
+  flex: 1;
+  min-block-size: 2.25rem;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+.ob-move select option {
+  color: var(--text);
+  background: var(--bg);
+}
+.ob-move:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.ob-ask {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.9rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+:dir(rtl) .ob-ask {
+  padding: 0.3rem 0.9rem 0.3rem 0.3rem;
+}
+.ob-ask:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.ob-ask input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.25rem;
+  border: 0;
+  outline: none;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+}
+.ob-ask button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 9999px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* Room for the whole constellation with the panel at the end. The room is the page's own, not the screen's: the side
+   menu takes some of it, wide or narrow. */
+.ob-room {
+  container: orbit / inline-size;
+}
+@container orbit (min-width: 966px) {
+  .ob {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+    overflow-x: clip;
+  }
+  .ob-stage {
+    display: block;
+    block-size: var(--ob-h);
+  }
+  .ob-lines {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .ob-orb {
+    position: absolute;
+    inset-inline-start: 8px;
+    inline-size: 240px;
+    inset-block-start: calc(var(--y) - 70px);
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .ob-orb-name {
+    position: absolute;
+    inset-block-end: calc(100% + 0.6rem);
+    inset-inline: 0;
+    align-items: center;
+    text-align: center;
+  }
+  .ob-orb-body {
+    inline-size: 140px;
+    block-size: 140px;
+  }
+  .ob-orb-core {
+    inline-size: 88px;
+    font-size: 19px;
+  }
+  /* The two lists cover the stage (their items are placed on it), clicks pass through to what is under them. */
+  .ob-cards,
+  .ob-tasks {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: visible;
+    padding: 0;
+    pointer-events: none;
+  }
+  .ob-cards li,
+  .ob-tasks li {
+    pointer-events: auto;
+  }
+  .ob-cards li {
+    position: absolute;
+    inset-inline-start: 262px;
+    inline-size: 184px;
+    inset-block-start: calc(var(--y) - 27px);
+  }
+  .ob-card {
+    block-size: 54px;
+  }
+  .ob-tasks li {
+    position: absolute;
+    inset-inline-start: calc(var(--x) - 12px);
+    inset-block-start: calc(var(--y) - 17px);
+    inline-size: 250px;
+  }
+  .ob-task-title {
+    max-inline-size: 220px;
+  }
+  /* One line of chips, so a row never grows into the next one (the last chips are cut rather than wrapped). */
+  .ob-task-chips {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .ob-task-chips > * {
+    flex-shrink: 0;
+  }
+  .ob-none {
+    position: absolute;
+    inset-inline-start: 540px;
+    inset-block-start: calc(var(--ob-h) / 2 - 1rem);
+  }
+  .ob-pager {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+  }
+  .ob-panel {
+    position: sticky;
+    inset-block-start: 6rem;
+  }
+}
+@container orbit (min-width: 1150px) {
+  .ob {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+/* A laptop beside the open menu: the orb goes half past the edge, so the tasks and the panel keep their room (its name
+   and progress are at the top of the page). */
+@container orbit (min-width: 966px) and (max-width: 1149px) {
+  .ob-stage {
+    margin-inline-start: -150px;
+  }
+  .ob-orb-name,
+  .ob-orb-chips {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-line,
+  .ob-fan {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .ob-spark {
+    display: none;
+  }
+  .ob-orb-ring.is-turning,
+  .ob-cards li,
+  .ob-tasks li,
+  .ob-panel {
+    animation: none;
+  }
+}
+/* A tablet or a narrow laptop: the cards wrap instead of scrolling sideways. */
+@container orbit (min-width: 600px) and (max-width: 965px) {
+  .ob-cards {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+/* ── A project's track, opened (features/tasks/components/epic-stage.tsx): the way back, the track and its tasks. ── */
+.pos {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-block-end: 2rem;
+  animation: pos-in 0.7s 0.22s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+@keyframes pos-in {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pos-back {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-end: 0.35rem;
+  padding-inline: 0.85rem;
+  border-radius: 9999px;
+  font-size: 13px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+  transition:
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.pos-back:hover,
+.pos-back:focus-visible {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pos {
+    animation: none;
+  }
+}
+
+/* ── The CEO's dashboard (features/reports/components/ceo-board.tsx): big words, nodes on a line, plain edges ── */
+.cb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.cb-pill::before {
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+}
+.cb-display {
+  font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.2rem);
+  line-height: 1.2;
+  font-weight: 600;
+}
+.cb-title {
+  max-width: 34rem;
+  font-size: clamp(1.4rem, 1.1rem + 1.1vw, 2rem);
+  line-height: 1.3;
+  font-weight: 600;
+}
+.cb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  border-radius: 999px;
+  padding: 0 1.2rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+.cb-btn-solid {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.cb-btn-solid:hover {
+  background: var(--accent-hover);
+}
+.cb-btn-ghost {
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.cb-btn-ghost:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.cb-count {
+  border-radius: 999px;
+  padding: 0 0.45rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.cb-orb {
+  position: relative;
+  display: grid;
+  width: min(17rem, 70vw);
+  aspect-ratio: 1;
+  place-items: center;
+}
+.cb-orb svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.cb-orb circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.cb-orb circle + circle {
+  stroke: var(--accent);
+}
+.cb-orb-core {
+  display: flex;
+  inline-size: 84%;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.cb-card {
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 26px;
+  background: var(--card);
+  transition: border-color 0.15s ease;
+}
+a.cb-card:hover {
+  border-color: var(--accent);
+}
+.cb-frame {
+  border: 2px solid var(--accent);
+  border-radius: 26px;
+}
+.cb-faq {
+  border: 2px solid var(--line);
+  border-radius: 26px;
+}
+.cb-faq[open] {
+  border-color: var(--accent);
+}
+/* The two-way switch and the raised plan. */
+.cb-seg {
+  display: inline-flex;
+  gap: 0.25rem;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem;
+}
+.cb-seg button {
+  min-height: 2.25rem;
+  border-radius: 999px;
+  padding: 0 1rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.cb-seg button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+@media (min-width: 768px) {
+  .cb-plan-raised {
+    margin-top: -1rem;
+  }
+}
+.cb-plan-raised {
+  border-color: var(--accent);
+}
+.cb-portrait {
+  background: var(--chip);
+}
+.cb-close {
+  border-radius: 34px;
+  background: var(--chip);
+}
+/* The CEO's page name is its small badge, not the big lit title. */
+.site-panel main h1.cb-pill {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+/* ── The project's tracks (محاور, the epics; features/tasks/components/epic-sky.tsx, epic-stage.tsx) ──────────────
+   Track → task → sub-task (Yasser, 19 December 2026). The project (or the entered track) is the orb in the middle; its
+   tracks (or its tasks) are circles round it on a dotted line, each with a ring of how much is done; a task's sub-tasks
+   are small circles of its own, filled when ticked. Pointing at a circle shows its card. On a phone the circles line up
+   as rows with their card showing; from 1024 px they stand round the orb; from 1280 px a track's panel stands beside it. */
+.ep {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.ep-sky {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ep-lines {
+  display: none;
+}
+.ep-orbit {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line-strong) 55%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
+}
+.ep-line {
+  stroke: color-mix(in srgb, var(--accent) 26%, transparent);
+  stroke-width: 1;
+  animation: ep-fade 0.6s ease both;
+  animation-delay: calc(120ms + var(--i) * 60ms);
+}
+.ep-line.is-lit {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+/* The orb in the middle: the ring and the ball share one cell, the name and the numbers under them. */
+.ep-core {
+  display: grid;
+  justify-items: center;
+  align-self: center;
+  gap: 0.2rem;
+  text-align: center;
+}
+.ep-core > .ep-ring,
+.ep-core-ball {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+.ep-core-ball {
+  display: grid;
+  place-items: center;
+  inline-size: 84px;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--ep, var(--accent)) 12%, transparent);
+}
+.ep-core.is-epic .ep-core-ball {
+  inline-size: 96px;
+  font-size: 20px;
+}
+.ep-core-name {
+  margin-block-start: 0.35rem;
+  max-inline-size: 220px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ep-core-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* A ring round a planet: a faint track and the done share in the planet's colour. */
+.ep-ring {
+  overflow: visible;
+  pointer-events: none;
+}
+.ep-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line-strong) 60%, transparent);
+  stroke-width: 2;
+}
+.ep-ring-done {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* The planets. On a phone: rows (ball, name and numbers), the card under each. */
+.ep-planets {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .ep-planets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ep-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, transparent);
+  animation: ep-pop 0.5s cubic-bezier(0.3, 0.8, 0.3, 1.2) both;
+  animation-delay: calc(150ms + var(--i) * 60ms);
+}
+.ep-planet {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 0.75rem;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 1rem;
+  text-align: start;
+}
+.ep-planet:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ep-ball {
+  position: relative;
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--sz) + 18px);
+  block-size: calc(var(--sz) + 18px);
+}
+.ep-ball > .ep-ring {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.ep-ball > .ep-lead {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-shadow: 0 0 0 2.5px var(--card);
+}
+.ep-ball > i {
+  inline-size: var(--sz);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--ep) 12%, transparent);
+  transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1.3), box-shadow 0.25s ease;
+}
+.ep-planet:hover .ep-ball > i,
+.ep-planet:focus-visible .ep-ball > i {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--ep) 20%, transparent);
+}
+.ep-body.is-loose .ep-ball > i {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 50%, transparent);
+  outline: 1.5px dashed color-mix(in srgb, var(--muted) 55%, transparent);
+  outline-offset: 4px;
+}
+.ep-body.is-task .ep-ball > i.is-high {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.ep-body.is-lit .ep-ball > i {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+/* In a theme a track has the colour that was chosen for it, here as on the map: data-tone gives it (worlds.css). Some of
+   a theme's colours are nearly the paper's own: a hairline round them, and a thin line in them goes towards the text's. */
+html[data-world] .ep-body[data-tone] .ep-ball > i {
+  outline: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  outline-offset: -1px;
+}
+html[data-world] .ep-core[data-tone] .ep-core-ball {
+  outline: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  outline-offset: -1px;
+}
+html[data-world] :is(.ep-body, .ep-core)[data-tone] {
+  --ep-line: color-mix(in oklab, var(--ep) 60%, var(--text));
+}
+html[data-world] .ep-body[data-tone] .ep-card-bar > i {
+  background: var(--ep-line);
+}
+html[data-world] .ep-card-kicker {
+  color: var(--muted);
+}
+/* A task's sub-tasks as its moons, lit when ticked. */
+.ep-moon {
+  position: absolute;
+  inset-block-start: 50%;
+  left: 50%;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 9999px;
+  transform: translate(calc(-50% + var(--mx)), calc(-50% + var(--my)));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ep) 55%, transparent);
+  background: var(--bg);
+}
+.ep-moon.is-on {
+  background: var(--ep);
+}
+.ep-name {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.ep-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ep-late {
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* A planet's card. On a phone it shows under its row, short; on a computer it opens on hover or keyboard focus. */
+.ep-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0 0.85rem 0.8rem;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ep-card-kicker,
+.ep-card-title,
+.ep-card-hint {
+  display: none;
+}
+.ep-card-kicker {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ep);
+}
+.ep-card-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.ep-card-due.is-late {
+  color: var(--danger);
+}
+.ep-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ep-card-text {
+  overflow: hidden;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.ep-card-bar {
+  display: block;
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--line-strong) 55%, transparent);
+}
+.ep-card-bar > i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--ep);
+}
+.ep-card-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+/* Three boxes share the row by what they hold: a day with its month needs more room than a number. */
+.ep-card-stats.is-three {
+  grid-template-columns: repeat(3, minmax(min-content, auto));
+}
+.ep-card-stats > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.6rem;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--chip) 70%, transparent);
+}
+.ep-card-stats b {
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--text);
+}
+.ep-card-stats > .is-bad b {
+  color: var(--danger);
+}
+.ep-card-people {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ep-card-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ep-card-owner small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.ep-card-hint {
+  font-size: 11px;
+  color: var(--accent-ink);
+}
+
+.ep-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.ep-add,
+.ep-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent);
+  transition: background 0.15s ease;
+}
+.ep-add {
+  box-shadow: none;
+  outline: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1.5px;
+}
+.ep-add:hover,
+.ep-edit:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ep-edit {
+  align-self: flex-start;
+}
+.ep-empty {
+  margin: 0;
+  padding: 1.5rem 0;
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Inside a track: the way back and where you are. */
+.ep-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.ep-crumb-here {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ep-crumb-here > i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 9999px;
+  background: var(--ep);
+}
+.ep-crumb-here > b {
+  font-size: 15px;
+  color: var(--text);
+}
+.ep-split {
+  display: grid;
+  gap: 1rem;
+}
+.ep-panel {
+  --ep: var(--lane);
+}
+.ep-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.ep-panel-big {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.ep-panel-big > svg {
+  inline-size: 64px;
+  block-size: 64px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.ep-panel-big > span {
+  display: flex;
+  flex-direction: column;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ep-panel-big b {
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--text);
+}
+.ep-panel-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ep-panel-stats > span {
+  font-size: 11.5px;
+}
+.ep-panel-stats.is-three {
+  grid-template-columns: repeat(3, minmax(min-content, auto));
+}
+.ep-panel-stats > span > .size-6 {
+  margin-block-end: 0.15rem;
+}
+.ep-open {
+  margin-inline-start: 0;
+  align-self: flex-start;
+}
+
+/* The chosen task's track picker (epic-stage.tsx). */
+.ep-place {
+  display: grid;
+  /* The names line up when the status and the track sit one under the other. */
+  grid-template-columns: 3.2rem 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+/* All of a task's steps are ticked: complete it from here (epic-stage.tsx). */
+.ep-finish {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, var(--st-done-ink) 45%, transparent);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--st-done-ink) 12%, transparent);
+  color: var(--st-done-ink);
+  animation: ep-pop 0.35s ease-out both;
+}
+.ep-finish p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+.ep-finish b {
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+.ep-finish-btn {
+  grid-column: 1 / -1;
+  min-block-size: 40px;
+  border-radius: 999px;
+  background: var(--st-done-ink);
+  color: #06140d;
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition: filter 0.15s;
+}
+.ep-finish-btn:hover {
+  filter: brightness(1.1);
+}
+.ep-finish-btn:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ep-finish {
+    animation: none;
+  }
+}
+
+/* The chosen task's two ways out: edit it whole here, or open its page. */
+.ep-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ep-task-actions .ep-open {
+  align-self: auto;
+}
+.ep-edit-task {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 40px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  background: var(--lane, var(--color-accent));
+  color: #0b0b14;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: filter 0.15s;
+}
+.ep-edit-task:hover {
+  filter: brightness(1.1);
+}
+.ep-edit-task:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* A track's colour choice (epic-form.tsx). */
+.ep-swatch {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--ep);
+  /* A line round each: some of a theme's colours are nearly the paper's own. */
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+.ep-swatch.is-on {
+  box-shadow: 0 0 0 2.5px var(--text);
+}
+.ep-swatch:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A computer: the planets sit on the orbit round the orb; the cards open on hover. */
+@media (min-width: 1024px) {
+  .ep-sky {
+    display: block;
+    block-size: var(--ep-h);
+  }
+  .ep-lines {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    left: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .ep-core {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -62px);
+  }
+  .ep-core.is-epic {
+    transform: translate(-50%, -68px);
+  }
+  .ep-planets {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+  .ep-body {
+    position: absolute;
+    left: calc(50% + var(--x));
+    top: calc(50% + var(--y));
+    inline-size: 190px;
+    transform: translate(-50%, calc(var(--sz) / -2 - 9px));
+    background: none;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+  .ep-body:hover,
+  .ep-body:focus-within {
+    z-index: 10;
+  }
+  .ep-planet {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    text-align: center;
+  }
+  .ep-meta {
+    justify-content: center;
+  }
+  .ep-card {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 0.5rem);
+    inline-size: 290px;
+    padding: 0.9rem 1rem;
+    border-radius: 1rem;
+    text-align: start;
+    background: var(--card);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px color-mix(in srgb, var(--ep) 40%, var(--line-strong));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s 0.18s;
+  }
+  .ep-body.is-low .ep-card {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+    transform: translate(-50%, -6px);
+  }
+  .ep-body:hover .ep-card,
+  .ep-planet:focus-visible + .ep-card {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .ep-card-kicker,
+  .ep-card-title,
+  .ep-card-hint {
+    display: flex;
+  }
+  .ep-card-title {
+    display: block;
+  }
+  .ep-foot {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+  }
+  .ep-empty {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(50% + 110px);
+  }
+}
+/* A phone's rows use one planet size for all (the size from the work counts only on the orbit). */
+@media (max-width: 1023px) {
+  .ep-body {
+    --sz: 44px !important;
+  }
+}
+@media (min-width: 1280px) {
+  .ep-split {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  .ep-panel {
+    position: sticky;
+    inset-block-start: 6rem;
+  }
+}
+
+@keyframes ep-pop {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes ep-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A task's sub-tasks as a checklist (features/tasks/components/subtasks.tsx). */
+.st {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.st-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.st-head > b {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.st-bar {
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--line-strong) 55%, transparent);
+}
+.st-bar > i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: inline-size 0.3s ease;
+}
+.st-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline-end: 0.2rem;
+  border-radius: 0.6rem;
+}
+.st-row:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.st-tick {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding-inline: 0.4rem;
+  cursor: pointer;
+}
+.st-tick > input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+.st-tick > input:disabled ~ * {
+  cursor: default;
+}
+.st-box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 5px;
+  color: var(--on-accent);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.st-tick > input:checked + .st-box {
+  background: var(--accent);
+  box-shadow: none;
+}
+.st-tick > input:focus-visible + .st-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.st-title {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The completed ones, behind a line of their own. */
+.st-ended {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.3rem;
+  border-block-start: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+  color: var(--muted);
+}
+.st-ended:hover {
+  color: var(--text);
+}
+.st-ended > svg {
+  transition: transform 0.2s ease;
+}
+.st-ended[aria-expanded="false"] > svg {
+  transform: rotate(90deg);
+}
+[dir="ltr"] .st-ended[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+.st-ended > .num {
+  margin-inline-start: auto;
+}
+.st-row.is-done .st-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.st-del {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 9999px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.st-row:hover .st-del,
+.st-del:focus-visible {
+  opacity: 1;
+}
+.st-del:hover {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+@media (pointer: coarse) {
+  .st-del {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    opacity: 1;
+  }
+}
+.st-add {
+  display: flex;
+  gap: 0.4rem;
+}
+.st-add > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.st-add > input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.7rem;
+  font-size: 13px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--chip) 80%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.st-add > input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.st-add > button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 0.7rem;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.st-add > button:disabled {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ep-body,
+  .ep-line,
+  .ep-card,
+  .ep-ball > i {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Dropdowns in the site's own look (Yasser, 19 December 2026: "in drop down, make it suit our website"). Browsers that
+   can style a real <select> (Chrome 135+: appearance base-select) draw its list as one of our menus: a solid card with
+   rounded rows, the hovered row lit, the chosen one in the accent with a tick. It stays a real <select>, so the
+   keyboard, screen readers and forms work as before; other browsers keep their own list. The menus drawn as a dot or
+   a face (.tl-*, .ob-move) set their own look and are left as they are. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+  select::picker-icon {
+    content: "";
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    margin-inline-start: auto;
+    /* Physical sides: the arrow points down in both reading directions. */
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.18s ease;
+  }
+  select:open::picker-icon {
+    transform: translateY(2px) rotate(225deg);
+  }
+  ::picker(select) {
+    margin-block: 6px;
+    padding: 0.3rem;
+    min-inline-size: anchor-size(inline);
+    max-block-size: min(20rem, 60dvh);
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--pop);
+    color: var(--text);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+    scrollbar-width: thin;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-block-size: 2.5rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    color: var(--text);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--chip);
+    outline: none;
+  }
+  select option:checked {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  select option:disabled {
+    color: var(--faint);
+    cursor: default;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--accent);
+    font-size: 0.8rem;
+  }
+  select optgroup {
+    padding-block-start: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  select optgroup option {
+    font-weight: 400;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  select::picker-icon {
+    transition: none;
+  }
+}
+
+/* A closed task's note under its locked sub-tasks. */
+.st-closed {
+  margin-block-start: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+/* ── Ratings: the ranking (features/ratings/pages/ratings-page.tsx) ── the first three as nodes on one line, the first
+   the biggest; the rest as rows. ── */
+.rt-game {
+  position: relative;
+  padding: 1.25rem;
+  border: 2px solid var(--line);
+  border-radius: 34px;
+}
+@media (min-width: 640px) {
+  .rt-game {
+    padding: 1.5rem 1.75rem;
+  }
+}
+/* The count of who was rated. */
+.rt-hex {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--on-accent);
+}
+.rt-windows {
+  display: flex;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.rt-window {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-block-size: 2.25rem;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.rt-window:hover {
+  color: var(--text);
+}
+.rt-window[aria-checked="true"] {
+  color: var(--on-accent);
+  font-weight: 600;
+  background: var(--accent);
+}
+/* The first three: a picture in a thick ring, and under it the place, a node on the line. */
+.rt-stage {
+  position: relative;
+}
+.rt-stage::before {
+  position: absolute;
+  inset-block-end: calc(1.5rem - 1.5px);
+  inset-inline: 16.6%;
+  block-size: 3px;
+  background: var(--accent);
+  content: "";
+}
+.rt-spot-link {
+  border-radius: 26px;
+  outline-offset: 4px;
+}
+.rt-shield {
+  display: grid;
+  place-items: center;
+  inline-size: 4.25rem;
+  block-size: 4.25rem;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.rt-spot[data-place="1"] .rt-shield {
+  inline-size: 6.25rem;
+  block-size: 6.25rem;
+}
+.rt-shield-in {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--text);
+}
+.rt-shield-in > .av,
+.rt-shield-in > :not(svg) {
+  inline-size: 100% !important;
+  block-size: 100% !important;
+}
+.rt-spot-link:is(:hover, :focus-visible) .rt-shield {
+  transform: scale(1.05);
+}
+.rt-step {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  margin-block-start: 1rem;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+/* The rest, a row each. */
+.rt-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.25rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-size: 14px;
+  background: var(--chip);
+}
+.rt-tile.is-link:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+}
+.rt-tile-no {
+  inline-size: 1.75rem;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 13px;
+}
+.rt-pill > svg {
+  color: var(--star);
+  fill: currentColor;
+}
+/* My own place: it stays at the bottom of the card, in ink. */
+.rt-me-li {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 1;
+  margin-block-start: 0.5rem;
+}
+.rt-tile.is-me {
+  min-block-size: 3.5rem;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.rt-tile.is-me :is(.rt-tile-no, .text-muted, .rt-pill > svg) {
+  color: inherit;
+}
+@media (max-width: 639px) {
+  .rt-shield {
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
+  }
+  .rt-spot[data-place="1"] .rt-shield {
+    inline-size: 5rem;
+    block-size: 5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-shield {
+    transition: none;
+  }
+}
+
+/* ── The project's short video (features/projects/components/project-video.tsx) ── */
+.pv-player {
+  inline-size: 100%;
+  max-block-size: 60dvh;
+  border-radius: 0.9rem;
+  background: #000;
+}
+/* ── The site's own right-click menu (shared/shell/site-menu.tsx): a small dark glass card at the pointer. ───────── */
+a[data-href] {
+  cursor: pointer;
+}
+.sm-menu {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 13rem;
+  max-inline-size: 18rem;
+  padding: 0.35rem;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent);
+  visibility: hidden;
+}
+.sm-menu.is-placed {
+  visibility: visible;
+  animation: sm-in 0.12s ease-out both;
+}
+@keyframes sm-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.sm-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.25rem;
+  padding: 0 0.7rem;
+  border-radius: 0.55rem;
+  font-size: 13.5px;
+  text-align: start;
+  color: var(--text);
+}
+.sm-item > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.sm-item:is(:hover, :focus-visible) {
+  outline: none;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.sm-item:is(:hover, :focus-visible) > svg {
+  color: var(--accent-ink);
+}
+.sm-item.has-sep {
+  margin-block-start: 0.35rem;
+  position: relative;
+}
+.sm-item.has-sep::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0.4rem;
+  top: -0.2rem;
+  block-size: 1px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-menu.is-placed {
+    animation: none;
+  }
+}
+
+/* ── The site's own dropdown list (shared/ui/select-menu.tsx), in place of every browser's: the same card as the
+   right-click menu. It is a popover (the top layer), so the browser's popover defaults are undone first. ─────────── */
+.sel-menu,
+.sm-menu[popover] {
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+}
+.sel-menu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  max-inline-size: min(26rem, calc(100vw - 16px));
+  padding: 0.3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--pop);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--line), inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+  scrollbar-width: thin;
+  animation: sel-in 0.12s ease-out both;
+}
+.sel-menu[data-side="up"] {
+  animation-name: sel-in-up;
+}
+@keyframes sel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes sel-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.sel-group {
+  padding: 0.55rem 0.7rem 0.25rem;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+.sel-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.5rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  user-select: none;
+}
+.sel-row.is-active {
+  background: var(--chip);
+}
+.sel-row[aria-selected="true"] {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.sel-row[aria-disabled] {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+@media (pointer: coarse) {
+  .sel-row {
+    min-block-size: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sel-menu {
+    animation: none;
+  }
 }

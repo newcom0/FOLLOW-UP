@@ -34,7 +34,7 @@ export function ProjectBugsPage() {
 
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+      <LoadingBlock className="page-col flex flex-col gap-4">
         <Skeleton className="h-6 w-60" />
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-64" />
@@ -66,7 +66,7 @@ function ProjectBugs({ project, name, bugs, people, tasks }: { project: Project;
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
         <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
           <Link href="/" className="hover:text-text hover:underline">

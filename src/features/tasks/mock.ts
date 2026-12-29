@@ -10,8 +10,8 @@ import { codeOf, requireAction } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canSeeProject, takesWork } from "@/shared/lib/access";
 import type { TasksApi } from "./api";
-import { canAddTasks, canApprove, canBringIntoProject, canComment, canEditTask, canManageTasks, cleanHelpers, defaultStart, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, waitingOn } from "./rules";
-import type { Task, TaskEvent, TaskPatch } from "./types";
+import { canAddTasks, canApprove, canBringIntoProject, canComment, canEditSubtasks, canEditTask, canManageEpics, canManageTasks, cleanHelpers, defaultStart, isOnTask, LIMITS, peopleOn, makesLoop, openDependencies, planMove, statusOf, stepsClosed, waitingOn } from "./rules";
+import type { Epic, EpicInput, EpicPatch, Subtask, Task, TaskEvent, TaskPatch } from "./types";
 
 const data = getDb;
 
@@ -69,13 +69,11 @@ function checkFields(project: Project, f: Partial<TaskPatch> & { title?: string 
     }
   }
   if (f.due && f.start && f.due < f.start) invalid("due", "موعد التسليم قبل تاريخ البدء.", "The due date is before the start date.");
-  if (f.sprint_id !== undefined && f.sprint_id !== null) {
-    const sprint = data().sprints.find((s) => s.id === f.sprint_id && s.project_id === project.id);
-    if (!sprint) invalid("sprint_id", "الدورة ليست من هذا المشروع.", "The sprint is not in this project.");
-    if (sprint?.closed_at) invalid("sprint_id", "انتهت هذه الدورة: اختر دورة مفتوحة.", "This sprint has ended: choose an open one.");
-  }
   if (f.phase_id !== undefined && f.phase_id !== null && !project.phases.some((ph) => ph.id === f.phase_id)) {
     invalid("phase_id", "المرحلة ليست من هذا المشروع.", "The phase is not in this project.");
+  }
+  if (f.epic_id !== undefined && f.epic_id !== null && !data().epics.some((e) => e.id === f.epic_id && e.project_id === project.id)) {
+    invalid("epic_id", "المحور ليس من هذا المشروع.", "The track is not in this project.");
   }
 }
 
@@ -89,11 +87,13 @@ const approversOf = (project: Project) => data().users.filter((u) => u.active &&
 export const tasksMock: TasksApi = {
   async tasks(projectId) {
     projectFor(currentUser(), projectId);
+    settleFinished();
     return wait(data().tasks.filter((t) => t.project_id === projectId));
   },
 
   async myTasks() {
     const user = currentUser();
+    settleFinished();
     const db = data();
     const visible = new Set(db.projects.filter((p) => canSeeProject(user, p)).map((p) => p.id));
     // Theirs, and the ones they take part in.
@@ -101,6 +101,7 @@ export const tasksMock: TasksApi = {
   },
 
   async task(id) {
+    settleFinished();
     return wait(taskFor(currentUser(), id).task);
   },
 
@@ -139,8 +140,8 @@ export const tasksMock: TasksApi = {
       priority: fields.priority,
       due: fields.due || undefined,
       start,
-      sprint_id: project.uses_sprints ? fields.sprint_id : undefined,
       phase_id: fields.phase_id || undefined,
+      ...(fields.epic_id ? { epic_id: fields.epic_id } : {}),
       status,
       subtasks_done: 0,
       subtasks_total: 0,
@@ -220,13 +221,10 @@ export const tasksMock: TasksApi = {
       task.helper_ids = helpersAfter.length ? helpersAfter : undefined;
       notify(helpersAfter.filter((h) => !helpersBefore.includes(h)), "task_assigned", { actor_id: user.id, project_id: project.id, task_id: id, data: aboutTask(task, project) });
     }
-    if (p.sprint_id !== undefined && project.uses_sprints && (p.sprint_id ?? undefined) !== task.sprint_id) {
-      // In or out of a sprint (the Scrum board's backlog), with a line in the history: the sprints' names.
-      const name = (sid?: number) => data().sprints.find((s) => s.id === sid)?.name;
-      const sprintOfTask = data().sprints.find((s) => s.id === task.sprint_id);
-      if (sprintOfTask?.closed_at) invalid("sprint_id", "المهمة في دورة منتهية ولا تُنقل منها.", "The task is in an ended sprint and stays there.");
-      log({ task_id: id, actor_id: user.id, kind: "sprint", from: name(task.sprint_id), to: name(p.sprint_id ?? undefined) });
-      task.sprint_id = p.sprint_id ?? undefined;
+    // Into another track, or out of every track (no history line: the track is a way to group, like the board's columns).
+    if (p.epic_id !== undefined) {
+      if (p.epic_id === null) delete task.epic_id;
+      else task.epic_id = p.epic_id;
     }
     touch(task);
     commit();
@@ -278,6 +276,7 @@ export const tasksMock: TasksApi = {
     task.moved_at = nowIso();
     task.moved_by = user.id;
     if (target.tone === "done") {
+      finishSteps(task, user.id);
       // Someone who may approve moved it to done: that is the approval (a pending request is answered too).
       task.approval = {
         state: "approved",
@@ -348,6 +347,7 @@ export const tasksMock: TasksApi = {
       task.moved_at = nowIso();
       task.moved_by = user.id;
       task.blocked_reason = undefined;
+      finishSteps(task, user.id);
     } else {
       // Sent back: the task returns to where it was asked from (the brief: back to review or testing).
       a.state = "rejected";
@@ -437,7 +437,232 @@ export const tasksMock: TasksApi = {
     taskFor(currentUser(), taskId);
     return wait(data().events.filter((e) => e.task_id === taskId));
   },
+  async epics(projectId) {
+    projectFor(currentUser(), projectId);
+    return wait(data().epics.filter((e) => e.project_id === projectId));
+  },
+
+  async createEpic(projectId, input) {
+    const user = currentUser();
+    const project = projectFor(user, projectId);
+    if (!canManageEpics(user, project)) return fail(403, "FORBIDDEN", "يضيف المحاور من يدير مهام المشروع.", "Tracks are added by the people who manage the project's tasks.");
+    const db = data();
+    if (db.epics.filter((e) => e.project_id === projectId).length >= LIMITS.epics) invalid("title", `للمشروع ${LIMITS.epics} محوراً على الأكثر.`, `A project has at most ${LIMITS.epics} tracks.`);
+    const fields = checkEpic(project, { ...input });
+    const made = nowIso();
+    const id = ++db.seq.epic;
+    const epic: Epic = {
+      id,
+      project_id: project.id,
+      code: `TRK-${id}`,
+      title: fields.title!,
+      description: fields.description?.trim() ?? "",
+      tone: fields.tone ?? (id - 1) % 6,
+      ...(fields.owner_id ? { owner_id: fields.owner_id } : {}),
+      ...(fields.start ? { start: fields.start } : {}),
+      ...(fields.due ? { due: fields.due } : {}),
+      created_by: user.id,
+      created_at: made,
+      updated_at: made,
+    };
+    db.epics.push(epic);
+    commit();
+    return wait(epic);
+  },
+
+  async updateEpic(id, patch) {
+    const user = currentUser();
+    const { epic, project } = epicFor(user, id);
+    if (!canManageEpics(user, project)) return fail(403, "FORBIDDEN", "يعدّل المحاور من يدير مهام المشروع.", "Tracks are changed by the people who manage the project's tasks.");
+    const p = checkEpic(project, { ...patch, start: patch.start === undefined ? epic.start : patch.start, due: patch.due === undefined ? epic.due : patch.due });
+    if (p.title !== undefined) epic.title = p.title;
+    if (p.description !== undefined) epic.description = p.description.trim();
+    if (p.tone !== undefined) epic.tone = p.tone;
+    for (const key of ["owner_id", "start", "due"] as const) {
+      if (patch[key] === undefined) continue;
+      const v = patch[key];
+      if (v === null || v === "") delete epic[key];
+      else (epic as unknown as Record<string, unknown>)[key] = v;
+    }
+    epic.updated_at = nowIso();
+    commit();
+    return wait(epic);
+  },
+
+  async deleteEpic(id) {
+    const user = currentUser();
+    const { epic, project } = epicFor(user, id);
+    if (!canManageEpics(user, project)) return fail(403, "FORBIDDEN", "يحذف المحاور من يدير مهام المشروع.", "Tracks are removed by the people who manage the project's tasks.");
+    const db = data();
+    // Its tasks stay in the project, in no track.
+    for (const t of db.tasks) if (t.epic_id === epic.id) delete t.epic_id;
+    db.epics = db.epics.filter((e) => e.id !== epic.id);
+    commit();
+    return wait(undefined);
+  },
+
+  async projectSubtasks(projectId) {
+    projectFor(currentUser(), projectId);
+    const ids = new Set(data().tasks.filter((t) => t.project_id === projectId).map((t) => t.id));
+    return wait(inOrder(data().subtasks.filter((s) => ids.has(s.task_id))));
+  },
+
+  async subtasks(taskId) {
+    taskFor(currentUser(), taskId);
+    settleFinished();
+    return wait(inOrder(data().subtasks.filter((s) => s.task_id === taskId)));
+  },
+
+  async addSubtask(taskId, input) {
+    const user = currentUser();
+    const { task, project } = taskFor(user, taskId);
+    if (!canEditSubtasks(user, project, task)) return fail(403, "FORBIDDEN", "يضيف الخطوات من يعمل على المهمة أو يديرها.", "Steps are added by the people on the task or who manage it.");
+    stepsOpen(project, task);
+    const db = data();
+    const mine = db.subtasks.filter((s) => s.task_id === taskId);
+    if (mine.length >= LIMITS.subtasks) invalid("title", `للمهمة ${LIMITS.subtasks} مهمة فرعية على الأكثر.`, `A task has at most ${LIMITS.subtasks} sub-tasks.`);
+    const title = checkSubtaskTitle(input.title);
+    if (input.assignee_id !== undefined) checkSubtaskPerson(project, input.assignee_id);
+    const sub: Subtask = {
+      id: ++db.seq.subtask,
+      task_id: taskId,
+      title,
+      done: false,
+      ...(input.assignee_id ? { assignee_id: input.assignee_id } : {}),
+      position: Math.max(0, ...mine.map((s) => s.position)) + 1,
+      created_by: user.id,
+      created_at: nowIso(),
+    };
+    db.subtasks.push(sub);
+    recount(task);
+    commit();
+    return wait(sub);
+  },
+
+  async updateSubtask(id, patch) {
+    const user = currentUser();
+    const { sub, task, project } = subtaskFor(user, id);
+    if (!canEditSubtasks(user, project, task)) return fail(403, "FORBIDDEN", "يغيّر الخطوات من يعمل على المهمة أو يديرها.", "Steps are changed by the people on the task or who manage it.");
+    stepsOpen(project, task);
+    if (patch.title !== undefined) sub.title = checkSubtaskTitle(patch.title);
+    if (patch.assignee_id !== undefined) {
+      if (patch.assignee_id === null) delete sub.assignee_id;
+      else {
+        checkSubtaskPerson(project, patch.assignee_id);
+        sub.assignee_id = patch.assignee_id;
+      }
+    }
+    if (patch.done !== undefined && patch.done !== sub.done) {
+      sub.done = patch.done;
+      if (patch.done) Object.assign(sub, { done_by: user.id, done_at: nowIso() });
+      else {
+        delete sub.done_by;
+        delete sub.done_at;
+      }
+    }
+    recount(task);
+    commit();
+    return wait(sub);
+  },
+
+  async deleteSubtask(id) {
+    const user = currentUser();
+    const { sub, task, project } = subtaskFor(user, id);
+    if (!canEditSubtasks(user, project, task)) return fail(403, "FORBIDDEN", "يحذف الخطوات من يعمل على المهمة أو يديرها.", "Steps are removed by the people on the task or who manage it.");
+    stepsOpen(project, task);
+    const db = data();
+    db.subtasks = db.subtasks.filter((s) => s.id !== sub.id);
+    recount(task);
+    commit();
+    return wait(undefined);
+  },
 };
+
+/** A track the person can see (in a project they can see), with its project; 404 otherwise. */
+function epicFor(user: User, id: number): { epic: Epic; project: Project } {
+  const epic = data().epics.find((e) => e.id === id);
+  const project = epic && data().projects.find((p) => p.id === epic.project_id);
+  if (!epic || !project || !canSeeProject(user, project)) return fail(404, "NOT_FOUND", "لم يُعثر على المحور.", "Track not found.");
+  return { epic, project };
+}
+
+/** Checks a track's fields (new or changed): the title, the colour, the owner and the days. */
+function checkEpic<T extends Partial<EpicInput> | EpicPatch>(project: Project, f: T): T {
+  if (f.title !== undefined) {
+    const title = f.title.trim();
+    if (!title) invalid("title", "اكتب اسم المحور.", "Enter the track's name.");
+    if (title.length > LIMITS.epicTitle) invalid("title", `الاسم أطول من ${LIMITS.epicTitle} حرفاً.`, `The name is longer than ${LIMITS.epicTitle} letters.`);
+    f.title = title;
+  }
+  if (f.description !== undefined && f.description !== null && f.description.length > LIMITS.description) invalid("description", "الوصف أطول من المسموح.", "The description is too long.");
+  if (f.tone !== undefined && (!Number.isInteger(f.tone) || f.tone < 0 || f.tone > 5)) invalid("tone", "اختر لوناً من الألوان.", "Choose one of the colours.");
+  if (f.owner_id !== undefined && f.owner_id !== null) {
+    const person = data().users.find((u) => u.id === f.owner_id);
+    // Someone working in the project: its manager or a member.
+    const inProject = f.owner_id === project.pm_id || project.member_ids.includes(f.owner_id);
+    if (!person || !person.active || person.role === "admin" || !inProject) invalid("owner_id", "اختر المسؤول من أعضاء المشروع.", "Choose the owner from the project's members.");
+  }
+  if (f.start && f.due && f.due < f.start) invalid("due", "موعد الانتهاء قبل البدء.", "The end is before the start.");
+  return f;
+}
+
+/** A sub-task the person can see, with its task and project; 404 otherwise. */
+function subtaskFor(user: User, id: number) {
+  const sub = data().subtasks.find((s) => s.id === id);
+  if (!sub) return fail(404, "NOT_FOUND", "لم يُعثر على المهمة الفرعية.", "Sub-task not found.");
+  return { sub, ...taskFor(user, sub.task_id) };
+}
+
+function checkSubtaskTitle(raw: string) {
+  const title = (raw ?? "").trim();
+  if (!title) invalid("title", "اكتب المهمة الفرعية.", "Enter the sub-task.");
+  if (title.length > LIMITS.subtaskTitle) invalid("title", `أطول من ${LIMITS.subtaskTitle} حرفاً.`, `Longer than ${LIMITS.subtaskTitle} letters.`);
+  return title;
+}
+
+/** A sub-task's person: someone in the project (its manager or a member). */
+function checkSubtaskPerson(project: Project, id: number) {
+  if (id !== project.pm_id && !project.member_ids.includes(id)) invalid("assignee_id", "اختر من أعضاء المشروع.", "Choose someone in the project.");
+}
+
+/** A finished task: every step it still had open is done now, by the person who finished it. */
+function finishSteps(task: Task, by: number) {
+  let changed = false;
+  for (const sub of data().subtasks) {
+    if (sub.task_id !== task.id || sub.done) continue;
+    Object.assign(sub, { done: true, done_by: by, done_at: nowIso() });
+    changed = true;
+  }
+  if (changed) recount(task);
+  return changed;
+}
+
+/** Demo data saved before 19 December 2026 can hold finished tasks with open steps: they are put right when read. */
+function settleFinished() {
+  const db = data();
+  let changed = false;
+  for (const task of db.tasks) {
+    if (task.subtasks_done >= task.subtasks_total) continue;
+    const project = db.projects.find((p) => p.id === task.project_id);
+    if (project && statusOf(project, task.status)?.tone === "done") changed = finishSteps(task, task.moved_by ?? task.created_by ?? project.pm_id) || changed;
+  }
+  if (changed) commit();
+}
+
+/** No change to the steps of a finished or cancelled task. */
+function stepsOpen(project: Project, task: Task) {
+  if (stepsClosed(project, task)) fail(409, "BAD_STATE", "المهمة مغلقة، فمهامها الفرعية مقفلة. أعدها إلى العمل لتغييرها.", "The task is closed, so its sub-tasks are locked. Reopen it to change them.");
+}
+
+/** The task's counts follow its sub-tasks (the board's "2/5"). */
+function recount(task: Task) {
+  const mine = data().subtasks.filter((s) => s.task_id === task.id);
+  task.subtasks_total = mine.length;
+  task.subtasks_done = mine.filter((s) => s.done).length;
+  touch(task);
+}
+
+const inOrder = (list: Subtask[]) => list.slice().sort((a, b) => a.task_id - b.task_id || a.position - b.position);
 
 /**
  * A comment its writer may still change: theirs, on a task they can see, not deleted, and within the hour after it

@@ -8,7 +8,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { daysBetween, today as todayIso } from "@/shared/lib/utils";
-import { Empty, ErrorBox, Greeting, LoadingBlock, PriorityPill, Skeleton, StatusPill, usePaged } from "@/shared/ui";
+import { Empty, ErrorBox, Greeting, LoadingBlock, PageHead, PriorityPill, Skeleton, StatusPill, usePaged } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { MySummary, MySummarySkeleton, type ListPlace } from "../components/my-summary";
 import { TaskTimes } from "../components/task-times";
@@ -39,9 +39,9 @@ export function MyTasksPage() {
   const load = useLoad(() => (ceo ? new Promise<never>(() => {}) : Promise.all([tasksApi.myTasks(), projectsApi.projects()])), [ceo]);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <Greeting user={user} tone="plain" size="md" />
-      <h1 className="text-2xl font-semibold">{tr("مهامي", "My tasks")}</h1>
+      <PageHead title={tr("مهامي", "My tasks")} note={tr("كل ما أُسند إليك في كل المشاريع، الأقرب موعداً أولاً.", "Everything assigned to you in every project, the nearest due first.")} />
       {load.state.status === "loading" && (
         <LoadingBlock className="flex flex-col gap-6">
           {/* The summary's place first, then the rows of the list. */}
@@ -81,7 +81,6 @@ function MyTasks({ tasks, projects }: { tasks: Task[]; projects: ProjectSummary[
   // Inside a group: the nearest due date first, then by code.
   const sorted = [...tasks].sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999") || a.code.localeCompare(b.code));
   const open = tasks.filter((t) => groupOf(t) !== "done").length;
-
   /** A summary tile was pressed: bring that group into view (showing the done ones first if needed). */
   const show = (place: ListPlace) => {
     if (place === "done") setShowDone(true);

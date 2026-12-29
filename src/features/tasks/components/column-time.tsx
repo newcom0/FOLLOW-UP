@@ -32,13 +32,26 @@ export function ageText({ days, hours, minutes }: { days: number; hours: number;
  * shows how much it stays in the column … also let it show who moved the task"). It counts on by itself every minute.
  * Hovering the time shows the exact moment it arrived.
  */
-export function ColumnTime({ task, mover, className }: { task: Pick<Task, "moved_at" | "created_at">; mover?: User; className?: string }) {
+export function ColumnTime({ task, mover, className, short }: { task: Pick<Task, "moved_at" | "created_at">; mover?: User; className?: string; /** Only how long, in one small word: "9 days". The rest is said to who can't see it, and with the mouse on it. */ short?: boolean }) {
   const { tr, lang, dateTime } = useFmt();
   const now = useMinuteClock();
   const since = movedAt(task);
   if (!since || !now) return null;
-  const age = ageText(columnAge(since, new Date(now)), lang);
+  const long = columnAge(since, new Date(now));
+  // The hours don't matter any more once it is days.
+  const age = ageText(short && long.days ? { ...long, hours: 0 } : long, lang);
   const who = mover ? (lang === "en" && mover.name_en ? mover.name_en : mover.name) : undefined;
+  if (short)
+    return (
+      <time dateTime={since} title={`${tr(`في هذا العمود منذ ${dateTime(since)}`, `In this column since ${dateTime(since)}`)}${who ? tr(`، نقلها ${who}`, `, moved by ${who}`) : ""}`} className={cn("num inline-flex shrink-0 items-center gap-1 text-[11px] text-faint", className)}>
+        <Timer size={11} aria-hidden="true" className="shrink-0" />
+        <span>
+          <span className="sr-only">{tr("في هذا العمود منذ ", "In this column for ")}</span>
+          {age}
+          {who && <span className="sr-only">{tr(`، نقلها ${who}`, `, moved by ${who}`)}</span>}
+        </span>
+      </time>
+    );
 
   return (
     <p className={cn("flex min-w-0 items-start gap-1 text-[11px] leading-snug text-muted", className)}>

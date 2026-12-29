@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { safeNext } from "@/features/auth/safe-next";
-import { BOOT_SCRIPT, LOCALE_KEY, THEME_KEY } from "@/shared/lib/boot";
+import { BOOT_SCRIPT, DESIGN_KEY, LOCALE_KEY, LOOK_KEY } from "@/shared/lib/boot";
 import { cleanApiUrl } from "@/shared/lib/config";
 import { arDays, makeFmt } from "@/shared/lib/format";
 import { daysBetween, matches, today } from "@/shared/lib/utils";
@@ -86,6 +86,7 @@ describe("the start-up script in <head> (src/app/layout.tsx)", () => {
     expect(() => new Function(BOOT_SCRIPT)).not.toThrow();
     const html = BOOT_SCRIPT;
     expect(html).toContain(`localStorage.getItem("${LOCALE_KEY}")`);
-    expect(html).toContain(`localStorage.getItem("${THEME_KEY}")`);
+    expect(html).toContain(`localStorage.getItem("${LOOK_KEY}")`);
+    expect(html).toContain(`localStorage.getItem("${DESIGN_KEY}"`);
   });
 });

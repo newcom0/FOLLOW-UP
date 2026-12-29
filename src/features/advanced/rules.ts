@@ -217,6 +217,46 @@ export function diffRules(before: AdvancedRules, after: AdvancedRules): { key: s
 /** A role with its ticks in a fixed order, to compare two of them. */
 const normRole = (r: CustomRole) => ({ ...r, actions: [...r.actions].sort(), pages: [...r.pages].sort() });
 
+/** What someone changed (`from` → `to`), on top of what is there now: a field they left alone stays as it is now. */
+function ownOnTop<T extends object>(now: T, from: T, to: T): T {
+  const out = { ...now };
+  for (const k of [...Object.keys(from), ...Object.keys(to)] as (keyof T)[]) if (!same(norm(from[k]), norm(to[k]))) out[k] = to[k];
+  return out;
+}
+
+/** The same for the roles, one by one. A role they changed that was deleted meanwhile comes back, not saved. */
+export function rolesOnTop(now: CustomRole[], from: CustomRole[], to: CustomRole[]): CustomRole[] {
+  if (same(now, from)) return to;
+  const was = new Map(from.map((r) => [r.key, r]));
+  const mine = new Map(to.map((r) => [r.key, r]));
+  const there = new Set(now.map((r) => r.key));
+  const changed = (r: CustomRole) => {
+    const old = was.get(r.key);
+    return !old || !same(normRole(old), normRole(r));
+  };
+  return [
+    ...now.flatMap((r) => {
+      const old = was.get(r.key);
+      const own = mine.get(r.key);
+      return old ? (own ? [ownOnTop(r, old, own)] : []) : [own ?? r];
+    }),
+    ...to.filter((r) => !there.has(r.key) && changed(r)),
+  ];
+}
+
+/** The same for all the settings: somebody else saved some while this person was changing theirs. */
+export function rulesOnTop(now: AdvancedRules, from: AdvancedRules, to: AdvancedRules): AdvancedRules {
+  if (same(now, from)) return to;
+  const out: Record<string, unknown> = { ...now };
+  for (const k of Object.keys(DEFAULT_RULES) as (keyof AdvancedRules)[]) {
+    const [n, a, b] = [now[k], from[k], to[k]] as unknown[];
+    if (k === "roles") out[k] = rolesOnTop(now.roles, from.roles, to.roles);
+    else if (isObj(n) && isObj(a) && isObj(b)) out[k] = ownOnTop(n, a, b);
+    else if (!same(a, b)) out[k] = b;
+  }
+  return out as unknown as AdvancedRules;
+}
+
 /** How many settings differ from the defaults (the home's count). */
 export const changedCount = (r: AdvancedRules) => diffRules(DEFAULT_RULES, r).length;
 

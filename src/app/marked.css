@@ -1,0 +1,334 @@
+/* A project that a person made a priority of theirs (shared/lib/marked-projects.ts; Yasser, 29 December 2026). The same
+   everywhere: a second line round it, its name on the filled plate that a window's title has (window-names.css), and a
+   star. In the colours it is black and white, as the rest; a world gives the line its own metal (--mark). */
+html {
+  --mark: var(--text);
+}
+html[data-look="babylon"],
+html[data-look="iraq"] {
+  --mark: #e3b457;
+}
+html[data-look="christmas"] {
+  --mark: #f2cf74;
+}
+html[data-look="halloween"] {
+  --mark: #ff9a37;
+}
+html[data-look="galaxy"] {
+  --mark: #c3ccff;
+}
+html[data-look="cyberpunk"] {
+  --mark: #fcee0a;
+}
+
+/* ── The star, as a button ── */
+.nd-star,
+.mark-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease, scale 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.16s ease;
+}
+:is(.nd-star, .mark-star)[aria-pressed="true"] svg {
+  fill: currentcolor;
+}
+:is(.nd-star, .mark-star):active {
+  scale: 0.9;
+}
+.mark-star {
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.mark-star:hover {
+  background: var(--chip);
+}
+.mark-star.is-small {
+  /* Above the link that covers the whole card, and large enough for a finger. */
+  position: relative;
+  z-index: 10;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin: -0.4rem;
+  border-color: transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+.mark-star.is-small:hover {
+  color: var(--text);
+  background: var(--chip);
+}
+.mark-star[aria-pressed="true"],
+.mark-star.is-small[aria-pressed="true"] {
+  border-color: var(--text);
+  color: var(--card);
+  background: var(--text);
+}
+/* Once it is one, the word is there too. */
+.mark-star.is-small[aria-pressed="true"] {
+  inline-size: auto;
+  block-size: 1.6rem;
+  gap: 0.3rem;
+  margin: 0;
+  padding-inline: 0.55rem 0.65rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+/* ── On the map ── */
+/* On the circle's upper edge, on the side where one begins to read: the red point of what is late has the other. */
+.nd-star {
+  --at: calc(var(--r, 28px) * 0.74);
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--at) * -1 - 14px);
+  top: calc(var(--at) * -1 - 14px);
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--text);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+  opacity: 0;
+  scale: 0.5;
+  pointer-events: none;
+}
+[dir="rtl"] .nd-star {
+  left: calc(var(--at) - 14px);
+}
+.nd-star svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+.nd-node[data-out] > .nd-star[aria-pressed="true"],
+.nd-node[data-out][data-role="hub"] > .nd-star,
+.nd-node[data-out][data-big] > .nd-star,
+.nd-star:is(:hover, :focus-visible) {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+}
+/* The circle grows under the mouse, and its edge goes out with it. */
+.nd-node[data-role="leaf"][data-big] > .nd-star {
+  --at: calc(var(--r, 28px) * 0.89);
+}
+.nd-star[aria-pressed="true"],
+.nd-star:hover {
+  color: var(--name-ink, var(--card));
+  background: var(--name, var(--text));
+  box-shadow: none;
+}
+.nd-star:focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: 2px;
+}
+.nd-map[data-carry] .nd-star {
+  opacity: 0;
+}
+/* The line round it. */
+.nd-node[data-marked] > .nd-circle > .nd-disc::after {
+  position: absolute;
+  inset: -8px;
+  border: 3px solid var(--mark);
+  border-radius: 50%;
+  pointer-events: none;
+  content: "";
+}
+.nd-node[data-marked][data-role="past"] > .nd-circle > .nd-disc::after {
+  inset: -6px;
+  border-width: 2px;
+}
+/* Its name, lower by the line. */
+.nd-node[data-marked]:not([data-role="hub"]) > .nd-circle > .nd-words {
+  margin-block: 7px;
+}
+.nd-node[data-marked]:not([data-role="hub"]) > .nd-circle > .nd-words > .nd-name {
+  margin-block-end: 1px;
+  padding: var(--name-room, 0.1rem 0.6rem 0.2rem);
+  padding-block: 0.1rem 0.2rem;
+  border-radius: var(--name-round, 9px);
+  font-weight: 700;
+  text-shadow: none;
+  color: var(--name-ink, var(--card));
+  background: var(--name, var(--text));
+}
+
+/* In the galaxy one planet is before us at a time: its star is there without a mouse, right before its name, and what is
+   highlighted has a star on the way at the foot too. */
+html[data-look="galaxy"] .nd-star {
+  left: calc(var(--say-x, 0px) - 52px);
+  top: calc(var(--say-y, 0px) - 14px);
+  width: 38px;
+  height: 38px;
+  margin: -5px;
+  border: 0;
+  color: #ffffff;
+  background: rgb(9 10 28 / 0.72);
+  box-shadow: inset 0 0 0 1.5px var(--mark);
+}
+html[data-look="galaxy"][dir="rtl"] .nd-star {
+  left: calc(var(--say-x, 0px) + var(--say-w, 20rem) + 24px);
+}
+html[data-look="galaxy"] .nd-star svg {
+  width: 17px;
+  height: 17px;
+}
+html[data-look="galaxy"] .nd-star[aria-pressed="true"] {
+  color: #14152f;
+  background: var(--mark);
+}
+html[data-look="galaxy"] .nd-node:not([data-near]) > .nd-star {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-look="galaxy"] .nd-node[data-near] > .nd-star {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+}
+.nd-way-row > button[data-marked] > span::before {
+  margin-inline-end: 0.3em;
+  color: var(--mark);
+  content: "★";
+}
+
+/* ── A card in the lists of the other design ── */
+.pj-card[data-marked] {
+  border-color: var(--mark);
+  box-shadow: 0 0 0 2px var(--mark);
+}
+.pj-card[data-marked] .pj-name {
+  display: inline-block;
+  padding: 0.1rem 0.6rem 0.2rem;
+  border-radius: 9px;
+  color: var(--card);
+  background: var(--text);
+}
+
+/* ── In the dashboard's lists, and its own row at the top of it ── */
+.pr-sign {
+  display: inline-grid;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  vertical-align: -0.2em;
+  color: var(--card);
+  background: var(--text);
+}
+.pr-sign svg {
+  fill: currentcolor;
+}
+.pr-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.pr-strip h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.pr-strip ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0;
+}
+.pr-strip li {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+}
+.pr-strip li + li::before {
+  inline-size: 1.6rem;
+  block-size: 2px;
+  flex: none;
+  background: var(--text);
+  content: "";
+}
+.pr-node {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 1.1rem 0.35rem 0.35rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  transition: background-color 0.16s ease;
+}
+[dir="rtl"] .pr-node {
+  padding: 0.35rem 0.35rem 0.35rem 1.1rem;
+}
+.pr-node:hover {
+  background: var(--chip);
+}
+.pr-disc {
+  position: relative;
+  display: grid;
+  inline-size: 3.4rem;
+  block-size: 3.4rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+  /* The line that a priority has round it on the map too. */
+  box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--mark);
+}
+.pr-disc[data-late]::after {
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-end: -1px;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--danger);
+  content: "";
+}
+.pr-name {
+  display: block;
+  overflow: hidden;
+  max-inline-size: 16rem;
+  font-size: 14.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+@media (max-width: 639px) {
+  .pr-strip ul {
+    flex-direction: column;
+  }
+  .pr-strip li + li::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nd-star,
+  .mark-star,
+  .pr-node {
+    transition: none;
+  }
+}
+@media print {
+  .nd-star,
+  .mark-star {
+    display: none;
+  }
+}

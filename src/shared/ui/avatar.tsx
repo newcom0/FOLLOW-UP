@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { User } from "@/shared/api/types";
+import { fetchAhead } from "@/shared/lib/people";
 import { cn, initialOf } from "@/shared/lib/utils";
+import { PresenceMark } from "./presence-mark";
 import { avatarClass } from "./tones";
 
 const SIZE = {
@@ -19,8 +21,19 @@ type Person = Pick<User, "id" | "name"> & { avatar_url?: string };
 /**
  * A person's picture, or their first letter in their own colour when they have none (or it fails to load). The full
  * name is the tooltip and what screen readers hear; the picture itself has an empty alt, because the name is said once.
+ * `presence`: whether they are online, on its corner (shared/lib/presence.ts).
  */
-export function Avatar({ user, size = "md", className }: { user: Person; size?: keyof typeof SIZE; className?: string }) {
+export function Avatar({ presence, ...o }: { user: Person; size?: keyof typeof SIZE; className?: string; presence?: boolean }) {
+  if (!presence) return <Picture {...o} />;
+  return (
+    <span className="pm-box" data-size={o.size ?? "md"}>
+      <Picture {...o} />
+      <PresenceMark id={o.user.id} />
+    </span>
+  );
+}
+
+function Picture({ user, size = "md", className }: { user: Person; size?: keyof typeof SIZE; className?: string }) {
   // A picture that fails to load (an old link) falls back to the letter. Keyed by the address, so a new one is tried.
   const [broken, setBroken] = useState<string | null>(null);
   const src = user.avatar_url && user.avatar_url !== broken ? user.avatar_url : null;
@@ -69,7 +82,7 @@ export function AvatarStack<P extends Person>({ users, max = 5, hrefOf }: { user
       {shown.map((u) => {
         const href = hrefOf?.(u);
         return href ? (
-          <Link key={u.id} href={href} className="relative z-10 -ms-1.5 rounded-full transition-transform first:ms-0 hover:z-20 hover:-translate-y-0.5 focus-visible:z-20">
+          <Link key={u.id} href={href} prefetch={fetchAhead(href)} className="relative z-10 -ms-1.5 rounded-full transition-transform first:ms-0 hover:z-20 hover:-translate-y-0.5 focus-visible:z-20">
             <Avatar user={u} className="border-2 border-bg" />
           </Link>
         ) : (

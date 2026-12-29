@@ -1,5 +1,4 @@
 import { Camera, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
@@ -10,6 +9,7 @@ import { chatApi } from "../../api";
 import { SERVER_LIMITS as S } from "../../rules";
 import { squareIcon } from "../../servers";
 import type { Server } from "../../types";
+import { useOpenChat } from "../open-chat";
 
 /**
  * "Customize your server", like Discord's: a round place for its picture (optional) and its name, which starts as
@@ -17,7 +17,7 @@ import type { Server } from "../../types";
  */
 export function CreateServerDialog({ open, onClose, me, onCreated }: { open: boolean; onClose: () => void; me: User; onCreated: (s: Server) => void }) {
   const { tr, lang } = useFmt();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const first = (lang === "en" && me.name_en ? me.name_en : me.name).split(/\s+/)[0];
@@ -76,7 +76,7 @@ export function CreateServerDialog({ open, onClose, me, onCreated }: { open: boo
       onCreated(server);
       onClose();
       const general = server.channels[0];
-      router.push(`/chat/${general ? general.key : `s-${server.id}`}`);
+      openChat(`/chat/${general ? general.key : `s-${server.id}`}`);
     } catch (e) {
       if (e instanceof ApiError && e.errors?.name) setError(e.errors.name);
       else setFormError(errorText(e, tr));

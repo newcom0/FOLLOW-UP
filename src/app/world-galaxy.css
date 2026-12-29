@@ -1,0 +1,560 @@
+/* ── The galaxy (shared/scenes/galaxy.ts): "very advanced, very real… like travelling between planets" ───────────────
+   The circles are planets, made by the graphics card on a canvas of their own (shared/ui/nodes/dress/galaxy.ts): here
+   are only their words and icons, and the windows, dark as the space round them with one thin edge of light. */
+html[data-look="galaxy"] {
+  color-scheme: dark;
+  --bg: #070817;
+  --card: #10122a;
+  --text: #f1eefb;
+  --accent: #f3dcc3;
+  --on-accent: #20123f;
+  --danger: #ff9d9a;
+  --danger-soft: #45182c;
+  --st-blocked: #45182c;
+  --st-blocked-ink: #ffb9b6;
+  --line: color-mix(in srgb, #b9c8ff 20%, var(--bg));
+  --t0: #c3a8ff;  --t0-on: #1c0d42;
+  --t1: #a9dcff;  --t1-on: #06203a;
+  --t2: #f0cf7f;  --t2-on: #2c1c02;
+  --t3: #ffb0b3;  --t3-on: #3c0b1c;
+  --t4: #86e0b8;  --t4-on: #04281b;
+  --t5: #7fe4e4;  --t5-on: #03282c;
+  --edge: #8f9be8;
+}
+html[data-look="galaxy"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"], .cel-card) {
+  --bg: #0b0d20;
+  --card: #111430;
+  --line: color-mix(in srgb, #b9c8ff 17%, var(--bg));
+  background: var(--card);
+}
+html[data-look="galaxy"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card, .cel-card, .nd-det) {
+  border: 1px solid var(--edge);
+  box-shadow:
+    inset 0 1px 0 rgb(231 238 255 / 0.22),
+    0 0 0 1px rgb(7 8 23 / 0.9),
+    0 18px 60px -18px rgb(120 92 255 / 0.55);
+}
+
+/* The planets' canvas: over the lines, under the words. */
+.nd-globes {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+/* On the map one planet is before us at a time. Its circle is only the place to press; its words stand still beside it. */
+html[data-look="galaxy"] .nd-map {
+  cursor: default;
+}
+html[data-look="galaxy"] .nd-map[data-moving],
+html[data-look="galaxy"] .nd-map[data-moving] * {
+  cursor: grabbing;
+}
+html[data-look="galaxy"] .nd-circle {
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
+html[data-look="galaxy"] .nd-disc,
+html[data-look="galaxy"] .nd-disc[data-look] {
+  inset: auto;
+  left: calc(var(--r, 28px) * -1);
+  top: calc(var(--r, 28px) * -1);
+  width: calc(var(--r, 28px) * 2);
+  height: calc(var(--r, 28px) * 2);
+  color: #ffffff;
+  background: none;
+  box-shadow: none;
+  outline-color: transparent;
+}
+html[data-look="galaxy"] .nd-node[data-near] > .nd-circle > :is(.nd-disc, .nd-tale) {
+  pointer-events: auto;
+}
+html[data-look="galaxy"] .nd-node:is([data-role="past"], [data-role="dot"]) > .nd-circle {
+  display: none;
+}
+html[data-look="galaxy"] .nd-map[data-panel="page"] .nd-tale {
+  display: none;
+}
+/* The window beside it says the rest. */
+html[data-look="galaxy"] .nd-map[data-panel="side"] .nd-node[data-role="hub"] :is(.nd-tale-about, .nd-tale-facts) {
+  display: none;
+}
+/* There the words have less room: a name gets smaller before a long word in it is broken. */
+html[data-look="galaxy"] .nd-map[data-panel="side"] .nd-tale {
+  container-type: inline-size;
+}
+html[data-look="galaxy"] .nd-map[data-panel="side"] .nd-tale-name {
+  --most: 14cqi;
+}
+/* What an open one behind us holds, and the names under the circles, are for the maps with lines. */
+html[data-look="galaxy"] .nd-circle > .nd-words {
+  display: none;
+}
+
+/* Its name, a line about it and a few facts: they come in the way one reads, and go as soon as we leave. */
+@property --wipe {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+html[data-look="galaxy"] .nd-tale {
+  position: absolute;
+  left: var(--say-x, 0);
+  top: var(--say-y, 0);
+  display: flex;
+  width: var(--say-w, 20rem);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: #f4f3fa;
+  text-align: start;
+  text-shadow: 0 0 1px rgb(4 5 15 / 0.7), 0 1px 14px rgb(4 5 15 / 0.75), 0 0 44px rgb(4 5 15 / 0.7);
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
+}
+html[data-look="galaxy"] .nd-node:is([data-say="left"], [data-say="right"]) > .nd-circle > .nd-tale {
+  transform: translateY(-50%);
+}
+html[data-look="galaxy"] .nd-node[data-near] > .nd-circle > .nd-tale {
+  visibility: visible;
+  transition-delay: 0s;
+}
+/* On one side, whatever each of them is written in. */
+html[data-look="galaxy"][dir="ltr"] .nd-node:not([data-say="horizon"]) > .nd-circle > .nd-tale > * {
+  text-align: left;
+}
+html[data-look="galaxy"][dir="rtl"] .nd-node:not([data-say="horizon"]) > .nd-circle > .nd-tale > * {
+  text-align: right;
+}
+html[data-look="galaxy"] .nd-tale > * {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.26s, transform 0s 0.3s, --wipe 0s 0.3s;
+}
+html[data-look="galaxy"] .nd-node[data-near] > .nd-circle > .nd-tale > * {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s calc(0.12s + var(--i, 0) * 0.13s), transform 0.75s cubic-bezier(0.16, 0.9, 0.3, 1) calc(0.12s + var(--i, 0) * 0.13s), --wipe 0.95s cubic-bezier(0.3, 0.2, 0.25, 1);
+}
+html[data-look="galaxy"] .nd-tale-name {
+  --wipe: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  /* Room for the soft shadow of the letters, which would be cut off at its edge. */
+  max-inline-size: calc(100% + 1em);
+  padding: 0.42em 0.5em 0.6em;
+  margin: -0.42em -0.5em -0.5em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: min(clamp(34px, 4.1vw, 78px), var(--most, 100vw));
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+  overflow-wrap: break-word;
+  mask-image: linear-gradient(90deg, #000 calc(var(--wipe) * 135% - 35%), transparent calc(var(--wipe) * 135%));
+}
+html[data-look="galaxy"]:dir(rtl) .nd-tale-name {
+  letter-spacing: 0;
+  mask-image: linear-gradient(270deg, #000 calc(var(--wipe) * 135% - 35%), transparent calc(var(--wipe) * 135%));
+}
+html[data-look="galaxy"] .nd-node[data-near] > .nd-circle > .nd-tale > .nd-tale-name {
+  --wipe: 1;
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.1s, --wipe 1.05s cubic-bezier(0.3, 0.2, 0.25, 1);
+}
+html[data-look="galaxy"] .nd-tale[data-long] .nd-tale-name {
+  font-size: min(clamp(28px, 2.9vw, 54px), var(--most, 100vw));
+  line-height: 1.24;
+}
+html[data-look="galaxy"] .nd-tale[data-long="very"] .nd-tale-name {
+  font-size: clamp(23px, 2vw, 36px);
+  line-height: 1.34;
+}
+html[data-look="galaxy"] .nd-tale-face {
+  display: grid;
+  min-block-size: 2.4rem;
+  place-items: center start;
+  font-size: clamp(22px, 1.9vw, 34px);
+  font-weight: 600;
+}
+html[data-look="galaxy"] .nd-tale-face svg {
+  inline-size: clamp(26px, 1.9vw, 36px);
+  block-size: clamp(26px, 1.9vw, 36px);
+  stroke-width: 1.6;
+}
+html[data-look="galaxy"] .nd-tale-face .nd-person {
+  inline-size: 84px;
+  block-size: 84px;
+  font-size: 30px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+html[data-look="galaxy"] .nd-tale-note {
+  --i: 2;
+  font-size: clamp(15px, 1.05vw, 20px);
+  line-height: 1.5;
+  color: #dcdcf0;
+}
+html[data-look="galaxy"] .nd-tale-about {
+  --i: 3;
+  max-inline-size: 30rem;
+  font-size: clamp(14px, 0.86vw, 16.5px);
+  line-height: 1.7;
+  color: #c4c5dd;
+}
+html[data-look="galaxy"] .nd-tale-facts {
+  --i: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem clamp(1.3rem, 1.7vw, 2.2rem);
+  margin-block-start: 0.45rem;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+html[data-look="galaxy"] .nd-tale-facts > span {
+  display: grid;
+  justify-items: start;
+  max-inline-size: 13rem;
+  color: #b9bad4;
+}
+html[data-look="galaxy"] .nd-tale-facts b {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+html[data-look="galaxy"] .nd-tale-facts [data-bad] b {
+  color: var(--danger);
+}
+/* At home we stand over our own world: the name is on its horizon. */
+html[data-look="galaxy"] .nd-node[data-say="horizon"] > .nd-circle > .nd-tale {
+  align-items: center;
+  gap: 0.1rem;
+  text-align: center;
+}
+html[data-look="galaxy"] .nd-node[data-say="horizon"] .nd-tale-name {
+  font-size: clamp(30px, 3.1vw, 60px);
+}
+/* On a phone the words are under the planet, and end over the row of names. */
+html[data-look="galaxy"] .nd-node[data-say="under"] .nd-tale-about {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* Many words begin higher up: they never go over the row of names. */
+html[data-look="galaxy"] .nd-node[data-say="under"] > .nd-circle > .nd-tale {
+  gap: 0.35rem;
+  transform: translateY(min(0px, calc(var(--say-h, 100vh) - 100%)));
+}
+html[data-look="galaxy"] .nd-node[data-say="under"] .nd-tale-face {
+  min-block-size: 1.8rem;
+}
+
+/* Down on a planet the open one is the ground: the mouse takes it, but there is no circle. */
+html[data-look="galaxy"] .nd-node[data-below] > .nd-circle > .nd-disc > * {
+  display: none;
+}
+
+/* How far a project is: an orbit round the planet. */
+html[data-look="galaxy"] .nd-disc > .nd-ring {
+  inset: -5%;
+  inline-size: 110%;
+  block-size: 110%;
+}
+html[data-look="galaxy"] .nd-node > .nd-circle .nd-ring circle {
+  stroke: rgb(214 226 255 / 0.16);
+  stroke-width: 0.35;
+}
+html[data-look="galaxy"] .nd-node > .nd-circle .nd-ring .is-done {
+  stroke: #ffffff;
+  stroke-width: 0.8;
+}
+/* It stands half behind the mountains: so do its orbit and its signs. */
+html[data-look="galaxy"] .nd-node[data-sunk] .nd-disc > .nd-ring {
+  mask-image: linear-gradient(to left, #000 calc(var(--sunk) - 12%), transparent var(--sunk));
+}
+html[data-look="galaxy"] .nd-node[data-sunk] .nd-disc > .nd-presence {
+  inset-block: calc(14.6% - 0.6rem) auto;
+  inset-inline: calc(14.6% - 0.6rem) auto;
+}
+html[data-look="galaxy"] .nd-node:not([data-near]) > .nd-circle :is(.nd-ring, .nd-alert, .nd-badge, .nd-presence, .nd-lead) {
+  opacity: 0;
+}
+html[data-look="galaxy"] .nd-circle :is(.nd-ring, .nd-alert, .nd-badge, .nd-presence, .nd-lead) {
+  transition: opacity 0.4s;
+}
+html[data-look="galaxy"] .nd-node:not([data-kid]) > .nd-circle > .nd-badge {
+  top: calc(var(--say-y, 0px) - 6.2rem);
+  left: var(--say-x);
+  display: none;
+}
+html[data-look="galaxy"] .nd-node:not([data-kid]) > .nd-circle .nd-alert {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-width: 0;
+  box-shadow: 0 0 0 5px rgb(255 120 116 / 0.28);
+}
+
+/* The small ones that go round it: who works on a project, what the overview holds. */
+html[data-look="galaxy"] .nd-node[data-kid][data-near] > .nd-circle > .nd-words {
+  top: calc(var(--r, 24px) + 7px);
+  right: auto;
+  left: -64px;
+  display: flex;
+  width: 128px;
+  align-items: center;
+  text-align: center;
+  opacity: 1;
+  text-shadow: 0 0 3px #04050f, 0 0 6px #04050f, 0 0 12px #04050f;
+  transform: none;
+  pointer-events: none;
+}
+html[data-look="galaxy"] .nd-node[data-kid][data-role="leaf"][data-big] > .nd-circle .nd-words {
+  padding: 0;
+  background: none;
+}
+html[data-look="galaxy"] .nd-node[data-kid] .nd-name {
+  display: block;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-look="galaxy"] .nd-node[data-kid] .nd-disc:not([data-photo])[data-faced] {
+  background: radial-gradient(circle, rgb(9 6 32 / 0.42) 0 22%, transparent 66%);
+}
+html[data-look="galaxy"] .nd-node[data-kid] .nd-face svg {
+  inline-size: 24px;
+  block-size: 24px;
+  filter: drop-shadow(0 0 1.5px rgb(10 6 34 / 0.95)) drop-shadow(0 1px 4px rgb(10 6 34 / 0.8));
+}
+html[data-look="galaxy"] .nd-node[data-kid] .nd-face {
+  font-size: 15px;
+  text-shadow: 0 0 2px #0a0622, 0 0 4px #0a0622, 0 1px 6px #0a0622;
+}
+html[data-look="galaxy"] .nd-disc[data-photo] .nd-person {
+  inline-size: calc(var(--r, 28px) * 1.72);
+  block-size: calc(var(--r, 28px) * 1.72);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.75);
+}
+/* In the hand, and where it may go: the "Completed" planet waits at the other side with its name. */
+html[data-look="galaxy"] .nd-map[data-carry] .nd-node[data-near] > .nd-circle > .nd-tale > :is(*, .nd-tale-name) {
+  opacity: 0.08;
+  transition: opacity 0.3s;
+}
+html[data-look="galaxy"] .nd-map[data-carry] .nd-node[data-takes] > .nd-circle > .nd-words {
+  top: 108px;
+  left: -110px;
+  display: flex;
+  width: 220px;
+  align-items: center;
+  text-align: center;
+  opacity: 1;
+  text-shadow: 0 0 3px #04050f, 0 0 12px #04050f;
+  transform: none;
+}
+html[data-look="galaxy"] .nd-map[data-carry] .nd-node[data-takes] .nd-name {
+  font-size: 20px;
+}
+html[data-look="galaxy"] .nd-map[data-carry] .nd-node[data-takes] > .nd-circle .nd-disc {
+  outline: none;
+}
+
+/* The top of the picture is darker too: the light of the black hole is often behind it. */
+html[data-look="galaxy"] .nd-top::before {
+  position: absolute;
+  inset: 0 0 -2.6rem;
+  z-index: -1;
+  background: linear-gradient(rgb(3 4 12 / 0.66), rgb(3 4 12 / 0.42) 52%, rgb(3 4 12 / 0));
+  content: "";
+  pointer-events: none;
+}
+html[data-look="galaxy"] .nd-top :is(.nd-today, .nd-path) {
+  color: #dcdcf0;
+  text-shadow: 0 0 3px #04050f, 0 0 10px #04050f;
+}
+
+/* Where the keyboard is. */
+html[data-look="galaxy"] .nd-circle:focus-visible > .nd-disc {
+  outline: none;
+}
+html[data-look="galaxy"] .nd-circle:focus-visible > .nd-tale > .nd-tale-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+html[data-look="galaxy"] .nd-node[data-kid] > .nd-circle:focus-visible > .nd-disc {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+}
+
+/* The way through space, at the foot: every planet by its name, and a light that goes along with us. */
+.nd-way {
+  position: absolute;
+  inset-block-end: calc(0.9rem + env(safe-area-inset-bottom));
+  inset-inline: clamp(1.1rem, 3.6vw, 4.4rem);
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(0.9rem, 2.4vw, 2.6rem);
+  color: #cfd0e6;
+  text-shadow: 0 0 3px #04050f, 0 0 10px #04050f;
+}
+/* The foot of the picture is darker, as in a film, so that the names are read over any planet. */
+.nd-way::before {
+  position: absolute;
+  inset: -5.5rem -100vw -1.6rem;
+  z-index: -1;
+  background: linear-gradient(rgb(3 4 12 / 0), rgb(3 4 12 / 0.34) 42%, rgb(3 4 12 / 0.78));
+  content: "";
+  pointer-events: none;
+}
+.nd-way-now {
+  flex: none;
+  margin-block-start: -0.55rem;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.nd-way-now b {
+  font-size: 21px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.nd-way-row {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  min-inline-size: 0;
+  flex: 1;
+  scrollbar-width: none;
+}
+.nd-way-row > button {
+  position: relative;
+  min-inline-size: 5.6rem;
+  max-inline-size: 16rem;
+  flex: 1 1 0;
+  padding: 0.95rem 0.5rem 0.55rem;
+  border-block-start: 1px solid rgb(207 220 255 / 0.3);
+  margin-block-start: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.nd-way-row > button:not(:first-child, :last-of-type) {
+  max-inline-size: none;
+}
+.nd-way-row > button::before {
+  position: absolute;
+  inset-block-start: 0;
+  left: 50%;
+  inline-size: 1px;
+  block-size: 7px;
+  background: rgb(207 220 255 / 0.55);
+  content: "";
+}
+.nd-way-row > button > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-way-row > button:is(:hover, [data-here]) {
+  color: #ffffff;
+}
+.nd-way-row > button[data-here] {
+  font-weight: 650;
+}
+.nd-way-light {
+  position: absolute;
+  left: -4px;
+  top: 0.5px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px 1px rgb(255 226 190 / 0.95), 0 0 22px 3px rgb(255 190 130 / 0.55);
+  pointer-events: none;
+}
+html[data-look="galaxy"] .nd-map[data-panel="side"] .nd-way {
+  inset-inline-end: calc(var(--win-w, 26rem) + 3rem);
+}
+html[data-look="galaxy"] .nd-map[data-over] .nd-way {
+  display: none;
+}
+html[data-look="galaxy"] .nd-map[data-way] ~ .nd-invites,
+html[data-look="galaxy"] .nd-invites {
+  inset-block-end: 5.6rem;
+}
+html[data-look="galaxy"] .nd-tip {
+  inset-block-end: 5.9rem;
+  background: none;
+  color: #dcdcf0;
+  text-shadow: 0 0 3px #04050f, 0 0 12px #04050f;
+}
+/* What is said when it holds nothing, or could not be loaded. */
+html[data-look="galaxy"] .nd-say {
+  left: var(--say-x, 0);
+  top: calc(var(--say-y, 0px) + 7rem);
+  width: var(--say-w, 20rem);
+  align-items: flex-start;
+  font-size: 16px;
+  text-align: start;
+  color: var(--text);
+  background: none;
+  text-shadow: 0 0 3px #04050f, 0 0 12px #04050f;
+}
+@media (max-width: 859px) {
+  .nd-way::before {
+    inset-block-end: -1.4rem;
+    background: linear-gradient(rgb(3 4 12 / 0), rgb(3 4 12 / 0.5) 45%, rgb(3 4 12 / 0.5) 66%, rgb(3 4 12 / 0));
+  }
+  .nd-way-row > button {
+    padding-inline: 0.35rem;
+    font-size: 12.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-look="galaxy"] .nd-node .nd-tale > *,
+  html[data-look="galaxy"] .nd-node[data-near] > .nd-circle > .nd-tale > :is(*, .nd-tale-name) {
+    transform: none;
+    transition: opacity 0.2s;
+  }
+}
+
+/* The dashboard: small planets by the hand of the style sheet, lit from the same side. */
+html[data-look="galaxy"] {
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
+  --radius-3xl: 24px;
+  --line-w: 1.5px;
+}
+html[data-look="galaxy"] .page-node:not(.is-hollow) {
+  background: radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.75), transparent 42%), radial-gradient(circle at 34% 28%, var(--accent) 38%, color-mix(in srgb, var(--accent) 34%, #140a3c) 78%, #0a0622);
+  box-shadow: 0 0 22px -4px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+/* The circles with numbers have the light of the same sun: bright at one side, dusk at the other, the words in the middle. */
+html[data-look="galaxy"][data-design] :is(.dash-fact, .gx-stat, .bd-card) {
+  box-shadow:
+    inset -9px -13px 26px -6px rgb(24 8 70 / 0.62),
+    inset 7px 9px 20px -4px rgb(255 255 255 / 0.62),
+    0 0 26px -8px var(--node, var(--accent));
+}
+html[data-look="galaxy"] .nb-brand::after,
+html[data-look="galaxy"] .nb-group::before {
+  background: linear-gradient(#cfe4ff, #8f7bff);
+  box-shadow: 0 0 8px rgb(143 155 232 / 0.8);
+}
+/* The parts of the menu: a thin plate of ice with a star at its head. */
+html[data-look="galaxy"] :is(.nb-label, .nb-tag) {
+  --tag: #1b1c45;
+  --tag-ink: #e4ecff;
+  --tag-edge: #8f9be8;
+}

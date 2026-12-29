@@ -1,22 +1,23 @@
 // The chat's small rules: keys, limits, who may make and manage group chats, and finding @mentions in a message.
 // Pure functions, tested in Node.
 import type { Role, User } from "@/shared/api/types";
-import { isCeo, isViewer } from "@/shared/lib/access";
-import { matches } from "@/shared/lib/utils";
-import type { ChatKey, ChatKind, Conversation, MuteFor, PresetRoleColor, RoleColor, Server, ServerAuditAction, ServerPermission } from "./types";
+import { canStartDirect, isCeo, isViewer } from "@/shared/lib/access";
+import { daysBetween, matches } from "@/shared/lib/utils";
+import type { ChatKey, ChatKind, Conversation, Message, MuteFor, PresetRoleColor, RoleColor, Server, ServerAuditAction, ServerPermission } from "./types";
 
 /**
  * `groupName`: the most letters in a group's name. `groupOthers`: the fewest people in a group besides its maker.
  * `asFile`: a text longer than this is sent as a file, message.txt, like Discord (Ali, 7 December 2026).
- * `pins`: the most pinned messages in one chat (Discord's number).
+ * `pins`: the most pinned messages in one chat (Discord's number). `forward`: the most messages passed on at once
+ * (Telegram's number).
  */
-export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2, asFile: 1000, pins: 50 };
+export const CHAT_LIMITS = { body: 4000, groupName: 60, groupOthers: 2, asFile: 1000, pins: 50, forward: 100 };
 
 /** A text too long for a message (over `asFile` letters), as the file it is sent as. */
 export const longTextFile = (text: string) => new File([text], "message.txt", { type: "text/plain" });
 
-/** Files whose text the chat shows in the message (the first lines, then all of it): Markdown and plain text. */
-export const isTextFile = (name: string) => /\.(md|txt)$/i.test(name);
+/** A text file shown as its first lines in a message (.md, .txt and, since TSK-1229, .csv): the whole opens in the reading window. */
+export const isTextFile = (name: string) => /\.(md|txt|csv)$/i.test(name);
 
 const PREFIX: Record<ChatKind, string> = { project: "p", team: "t", direct: "d", group: "g", channel: "c", broadcast: "b" };
 
@@ -26,17 +27,12 @@ export const chatKey = (kind: ChatKind, id: number): ChatKey => `${PREFIX[kind]}
 /** The jobs that may make group chats: the monitoring officer (the client asked for her), PMs and team leaders. */
 const GROUP_MAKERS: Role[] = ["monitor", "pm", "lead"];
 
-/** Who may make a group chat. */
-/**
- * Start a private chat with someone. Only the monitoring officer talks to the CEO directly (the client, 22 November 2026:
- * "only the monitor can speak directly with the CEO in the chat"); everyone else sends a request (/requests), which
- * reaches the monitoring officer first. The CEO may start a chat with anyone, and that person may then answer.
- */
-export const canStartDirect = (user: Pick<User, "role">, other: Pick<User, "role">) => isCeo(user) || !isCeo(other) || user.role === "monitor";
+export { canStartDirect };
 
 /** Write in a private chat: always, except with the CEO, where you may answer only once the CEO has written. */
 export const canWriteInDirect = (user: Pick<User, "role">, other: Pick<User, "role">, otherHasWritten: boolean) => canStartDirect(user, other) || otherHasWritten;
 
+/** Who may make a group chat. */
 export function canCreateGroupChat(user: Pick<User, "role">) {
   return isCeo(user) || GROUP_MAKERS.includes(user.role);
 }
@@ -171,6 +167,35 @@ export function localDay(iso: string) {
 /** A broadcast channel's posts, like Telegram: a date pill above the first post of each day. */
 export function startsDay(before: { created_at: string } | undefined, m: { created_at: string }) {
   return !before || localDay(before.created_at) !== localDay(m.created_at);
+}
+
+/** Whole days between the day this was sent and today: 0 today, 1 yesterday. */
+export const daysAgo = (iso: string, now = new Date()) => daysBetween(localDay(iso), localDay(now.toISOString()));
+
+/**
+ * The first of the new messages when a chat is opened, like Telegram: a line above it says so. `unread` counts the
+ * others' messages; when more of them wait than are loaded, the first isn't here, and the chat opens at its end.
+ */
+export function firstUnread(messages: Pick<Message, "id" | "author_id" | "notice">[], unread: number, me: number): number | undefined {
+  if (unread <= 0) return undefined;
+  const theirs = messages.filter((m) => !m.notice && m.author_id !== me && m.id > 0);
+  return theirs.at(-unread)?.id;
+}
+
+/** The chats this person put on top come first, in the order they were put there; the rest keep their order. */
+export function onTop<T extends { key: string }>(list: T[], top: readonly string[]): T[] {
+  if (!top.length) return list;
+  const first = top.flatMap((k) => list.find((c) => c.key === k) ?? []);
+  return [...first, ...list.filter((c) => !top.includes(c.key))];
+}
+
+/** Whether this person may pass a message on to this chat: one they may write in. */
+export function canForwardTo(me: Pick<User, "id" | "role">, c: Conversation, people: Map<number, User>) {
+  if (c.kind === "broadcast") return canPostInBroadcast(me, c);
+  if (c.kind !== "direct") return true;
+  const other = people.get(c.member_ids.find((id) => id !== me.id) ?? me.id);
+  // Nobody writes to the CEO before the CEO does, so any message in it means they did.
+  return !!other && !other.deleted_at && canWriteInDirect(me, other, !!c.last_message);
 }
 
 // ───────────── Servers (docs/backend.md section 11b) ─────────────

@@ -1,0 +1,79 @@
+/* ── The national day of Iraq (shared/scenes/iraq.ts): the evening on the Tigris ──────────────────────────────────────
+   The four colours of the flag, each on its own: red to press, white windows, green and black in the circles, and a
+   ribbon that ties them. */
+html[data-look="iraq"] {
+  --bg: #0b1826;
+  --card: #12293a;
+  --text: #f7f1e4;
+  --accent: #d3222f;
+  --on-accent: #ffffff;
+  --danger: #ffb3aa;
+  --danger-soft: #4d1e26;
+  --t0: #c81e2b;  --t0-on: #ffffff;
+  --t1: #fbf6ea;  --t1-on: #17181c;
+  --t2: #0b7a43;  --t2-on: #ffffff;
+  --t3: #14161b;  --t3-on: #ffffff;
+  --t4: #dba53c;  --t4-on: #221503;
+  --t5: #0f6d74;  --t5-on: #ffffff;
+}
+html[data-look="iraq"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"], .cel-card) {
+  --bg: #f1eee6;
+  --card: #fdfbf6;
+  --text: #17191f;
+  --accent: #0b6b3b;
+  --on-accent: #ffffff;
+  --danger: #b3172a;
+  --danger-soft: #fbdedd;
+  background: var(--card);
+}
+/* Enamel in a thin gold edge. */
+html[data-look="iraq"] :is(.nd-disc:not([data-look]), .page-node:not(.is-hollow)) {
+  background: radial-gradient(ellipse 70% 50% at 40% 16%, rgb(255 255 255 / 0.2), transparent 72%), var(--accent);
+  box-shadow:
+    inset 0 0 0 2px #e3b457,
+    inset 0 0 0 4px rgb(0 0 0 / 0.18);
+}
+/* The main circle of the home is the flag, drawn under it (shared/ui/nodes/dress/flag.ts). The greeting stands on the
+   red and the name on the black: nothing on the white, where the flag has its own words. */
+html[data-look="iraq"] .nd-disc[data-root] {
+  background: none;
+  box-shadow: inset 0 0 0 2px #e3b457;
+}
+html[data-look="iraq"] .nd-hub.is-root {
+  block-size: calc(var(--r, 60px) * 2);
+  max-inline-size: calc(var(--r, 60px) * 1.5);
+  justify-content: space-between;
+  padding-block: calc(var(--r, 60px) * 0.23) calc(var(--r, 60px) * 0.2);
+}
+html[data-look="iraq"] .is-root .nd-hub-hello {
+  opacity: 1;
+}
+html[data-look="iraq"] .is-root .nd-hub-name {
+  -webkit-line-clamp: 1;
+  font-size: clamp(14px, calc(var(--r, 60px) * 0.3), 24px);
+}
+/* The menu's line: the ribbon. */
+html[data-look="iraq"] {
+  --line-w: 10px;
+}
+html[data-look="iraq"] .nb-brand::after,
+html[data-look="iraq"] .nb-group::before {
+  background: linear-gradient(90deg, #ce1126 0 30%, #ffffff 30% 43%, #0b8a4a 43% 57%, #ffffff 57% 70%, #0a0b0e 70%);
+}
+[dir="rtl"][data-look="iraq"] .nb-brand::after,
+[dir="rtl"][data-look="iraq"] .nb-group::before {
+  background: linear-gradient(-90deg, #ce1126 0 30%, #ffffff 30% 43%, #0b8a4a 43% 57%, #ffffff 57% 70%, #0a0b0e 70%);
+}
+
+/* The parts of the menu: white silk with the flag along its foot. */
+html[data-look="iraq"] :is(.nb-label, .nb-tag) {
+  --tag: #ffffff;
+  --tag-ink: #0b5a33;
+  --tag-edge: #e3b457;
+}
+html[data-look="iraq"] .nb-tag {
+  padding-block-end: 0.42rem;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(#ce1126 0 2.4px, #ffffff 2.4px 4.4px, #0a0b0e 4.4px) 0 100% / 100% 6.8px no-repeat, #ffffff;
+}

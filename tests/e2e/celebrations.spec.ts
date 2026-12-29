@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 // Every test starts with celebrations off (playwright.config.ts); these turn them on where they need them.
 const turnOn = (page: Page) => page.evaluate(() => localStorage.removeItem("p3.celebrations"));
@@ -23,7 +23,7 @@ async function freshTab(context: BrowserContext, name: RegExp) {
 test("the monitor celebrates the development team; a member sees it once, with her words", async ({ page, context }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الفرق", exact: true }).click();
+  await (await menuLink(page, "الفرق")).click();
   await page.getByRole("button", { name: "احتفل بفريق" }).click();
   const dialog = page.getByRole("dialog", { name: "احتفل بفريق" });
   await dialog.getByRole("button", { name: "احتفل" }).click();
@@ -87,9 +87,10 @@ test("celebrations can be turned off in the account menu", async ({ page }) => {
   await turnOn(page);
   await signInAs(page, /مصطفى جواد/);
   await page.getByRole("button", { name: /حسابي/ }).click();
-  const group = page.getByRole("group", { name: "الاحتفالات" });
-  await group.getByRole("menuitemradio", { name: "إيقاف" }).click();
-  await expect(group.getByRole("menuitemradio", { name: "إيقاف" })).toHaveAttribute("aria-checked", "true");
+  const celebrations = page.getByRole("menuitemcheckbox", { name: "الاحتفالات" });
+  await expect(celebrations).toBeChecked();
+  await celebrations.click();
+  await expect(celebrations).not.toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem("p3.celebrations"))).toBe("off");
 });
 
@@ -114,7 +115,12 @@ test("a new account made by the monitor gets a welcome card, once a day, in its 
   await page.getByLabel("البريد الإلكتروني").fill("nadia@demo.test");
   await page.getByLabel("كلمة المرور").fill("Welcome-2026!");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  // First which design she wants (asked once, at a person's first sign-in); the welcome card waits for her answer.
   const card = page.getByRole("dialog", { name: "أهلاً بك في الفريق يا نادية!" });
+  const question = page.getByRole("dialog", { name: "كيف تحب أن ترى المنصة؟" });
+  await expect(question).toBeVisible({ timeout: 20_000 });
+  await expect(card).toHaveCount(0);
+  await question.getByRole("button", { name: /لوحة تحكم/ }).click();
   await expect(card).toBeVisible({ timeout: 10_000 });
   await expect(card.getByText("أسبوعك الأول · اليوم 1 من 7")).toBeVisible();
   await expect(card.getByRole("link", { name: "ابدأ من مهامي" })).toHaveAttribute("href", "/my-tasks");
@@ -134,3 +140,27 @@ test("people who were already here get no welcome card", async ({ page }) => {
   await page.waitForTimeout(3500);
   await expect(page.getByRole("dialog", { name: /أهلاً بك في الفريق/ })).toHaveCount(0);
 });
+
+// Yasser, 27 December 2026: "when those celebrations show up the background and the theme are gone, it's only white or black".
+for (const look of ["christmas", "cyberpunk", "iraq", "galaxy"]) {
+  test(`the ${look} theme stays in sight behind a celebration, and its card is a window of the theme`, async ({ page }) => {
+    await page.addInitScript((l) => {
+      localStorage.removeItem("p3.celebrations");
+      localStorage.setItem("p3.look", l);
+      localStorage.setItem("p3.member-here", "1");
+    }, look);
+    await signInAs(page, /مريم العبيدي/);
+    const cover = page.locator(".cel-dialog[open]");
+    await expect(cover).toBeVisible();
+    await expect(page.locator(".look-scene canvas").first()).toBeVisible();
+    // The celebration covers the whole screen: nothing of it may be painted but its card.
+    await expect(cover).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(cover).toHaveCSS("background-image", "none");
+    await expect(cover).toHaveCSS("border-top-width", "0px");
+    const paint = await cover.locator(".cel-card").evaluate((card) => {
+      const { backgroundColor, backgroundImage } = getComputedStyle(card);
+      return backgroundColor + backgroundImage;
+    });
+    expect(paint).not.toBe("rgba(0, 0, 0, 0)none");
+  });
+}

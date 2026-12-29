@@ -9,7 +9,7 @@ import type { AdminUser } from "../types";
  * "Delete the account" for a stopped account (the monitor, 15 December 2026: "able to delete users"; canDeleteUser).
  * It asks once more, in plain words, because it can't be undone; then the account leaves every list.
  */
-export function DeleteUserButton({ user, onDeleted }: { user: AdminUser; onDeleted: () => void }) {
+export function DeleteUserButton({ user, onDeleted, size }: { user: AdminUser; onDeleted: () => void; size?: "sm" }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
   const [asking, setAsking] = useState(false);
@@ -34,7 +34,7 @@ export function DeleteUserButton({ user, onDeleted }: { user: AdminUser; onDelet
 
   return (
     <>
-      <Button variant="secondary" className="text-danger" onClick={() => setAsking(true)}>
+      <Button variant="secondary" size={size} className="text-danger" onClick={() => setAsking(true)}>
         <Trash2 size={15} aria-hidden="true" />
         {tr("احذف الحساب", "Delete the account")}
       </Button>

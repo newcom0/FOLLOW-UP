@@ -99,7 +99,7 @@ export function MicButton({ rec, holding, onHolding, onDrag }: { rec: VoiceRecor
     <div className="relative shrink-0">
       {recording && holding && (
         // Slide up to lock: the small pill above the button, like WhatsApp's.
-        <span aria-hidden="true" className="absolute start-1/2 bottom-full mb-2 flex -translate-x-1/2 flex-col items-center gap-0.5 rounded-full border border-line bg-card px-1.5 py-2 text-muted shadow-md rtl:translate-x-1/2">
+        <span aria-hidden="true" className="absolute start-1/2 bottom-full mb-2 flex -translate-x-1/2 flex-col items-center gap-0.5 rounded-full border border-line bg-pop px-1.5 py-2 text-muted shadow-md rtl:translate-x-1/2">
           <Lock size={14} />
           <ChevronUp size={14} className="motion-safe:animate-bounce" />
         </span>
@@ -113,12 +113,12 @@ export function MicButton({ rec, holding, onHolding, onDrag }: { rec: VoiceRecor
         onClick={onClick}
         onContextMenu={(e) => e.preventDefault()}
         className={cn(
-          "flex size-10 touch-none items-center justify-center rounded-full transition-[transform,background-color] outline-none select-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+          "flex size-11 touch-none items-center justify-center rounded-full transition-[transform,background-color] outline-none select-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card",
           recording && holding ? "scale-125 bg-danger text-on-accent shadow-lg" : recording ? "bg-danger text-on-accent hover:opacity-90" : "bg-accent text-on-accent hover:bg-accent-hover",
           rec.state === "asking" && "opacity-70",
         )}
       >
-        {recording && !holding ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+        {recording && !holding ? <Square size={15} fill="currentColor" aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
       </button>
     </div>
   );

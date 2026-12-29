@@ -15,7 +15,7 @@ globalThis.localStorage = {
 const { searchMock: api } = await import("@/features/search/mock");
 const { setDbForTests, getDb } = await import("@/mock/db");
 const { seed } = await import("@/mock/seed");
-const { canSeeProject } = await import("@/shared/lib/access");
+const { canSeeProject, NAV, navName } = await import("@/shared/lib/access");
 
 const as = (id: number) => {
   const user = getDb().users.find((u) => u.id === id)!;
@@ -27,6 +27,14 @@ const fails = (p: Promise<unknown>) => p.then(() => null, (e: ApiError) => e);
 beforeEach(() => {
   store.clear();
   setDbForTests(seed());
+});
+
+it("Today is called Dashboard in every design but Nodes, which has no dashboards", () => {
+  const dashboard = NAV.find((n) => n.key === "dashboard")!;
+  expect(navName(dashboard, "nodes")).toEqual({ ar: "اليوم", en: "Today" });
+  expect(navName(dashboard, "dashboard")).toEqual({ ar: dashboard.ar, en: dashboard.en });
+  const reports = NAV.find((n) => n.key === "reports")!;
+  expect(navName(reports, "nodes")).toEqual({ ar: reports.ar, en: reports.en });
 });
 
 describe("quick search", () => {

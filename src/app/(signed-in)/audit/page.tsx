@@ -1,6 +1,4 @@
 "use client";
 
-// app/ only routes: the page itself lives in its feature.
-import { AuditPage } from "@/features/admin";
-
-export default AuditPage;
+// app/ only routes: the page itself lives in its feature (../pages.tsx says which).
+export { AuditPage as default } from "../pages";

@@ -6,7 +6,7 @@ import { commit, getDb } from "@/mock/db";
 import { browserSessionId, currentUser, fail, nowIso, setBrowserSessionId, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import { DEMO_PASSWORD } from "@/mock/seed";
-import { hasAddedAdminRights } from "@/shared/lib/access";
+import { canSeePhone, hasAddedAdminRights } from "@/shared/lib/access";
 import { birthdayView } from "@/shared/lib/birthday";
 import { withSpecial } from "@/mock/special";
 import type { AuthApi } from "./api";
@@ -73,9 +73,10 @@ export const authMock: AuthApi = {
     return wait(undefined);
   },
 
-  // Birthdays: colleagues get the day and month only; the year only the person, the admin and the CEO (birthdayView).
+  // Phones: only for who may see them (canSeePhone). Birthdays: colleagues get the day and month only; the year only the person, the admin and the CEO (birthdayView).
   async users() {
     const viewer = currentUser();
-    return wait(getDb().users.map((u) => withSpecial(birthdayView(viewer, u))));
+    const { users, about } = getDb();
+    return wait(users.map((u) => ({ ...withSpecial(birthdayView(viewer, u)), phone: canSeePhone(viewer, u, about[u.id]?.show_phone) ? u.phone : undefined })));
   },
 };

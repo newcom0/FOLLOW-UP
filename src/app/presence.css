@@ -1,0 +1,132 @@
+/* Who is online (shared/ui/presence-mark.tsx) and the choice of one's own status (features/presence). The four colours are
+   the ones everybody knows from Discord; the shapes say the same without them. */
+:root {
+  --pm-online: #23a55a;
+  --pm-idle: #e0a020;
+  --pm-dnd: #e5383f;
+  --pm-offline: #80848e;
+}
+.pm-shape {
+  display: block;
+  inline-size: 0.72em;
+  block-size: 0.72em;
+  flex: none;
+  fill: var(--pm-offline);
+}
+.pm-shape[data-status="online"] {
+  fill: var(--pm-online);
+}
+.pm-shape[data-status="idle"] {
+  fill: var(--pm-idle);
+}
+.pm-shape[data-status="dnd"] {
+  fill: var(--pm-dnd);
+}
+
+/* On the corner of a picture, cut out of it with the colour of what is behind. */
+.pm-box {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  --pm: 0.7rem;
+}
+.pm-box[data-size="sm"] {
+  --pm: 0.55rem;
+}
+.pm-box[data-size="lg"] {
+  --pm: 0.8rem;
+}
+.pm-box[data-size="xl"] {
+  --pm: 1rem;
+}
+.pm-box[data-size="xxl"] {
+  --pm: 1.4rem;
+}
+.pm {
+  position: absolute;
+  inset-block-end: -0.1rem;
+  inset-inline-end: -0.1rem;
+  display: grid;
+  box-sizing: content-box;
+  inline-size: var(--pm);
+  block-size: var(--pm);
+  place-items: center;
+  padding: calc(var(--pm) * 0.24);
+  margin: calc(var(--pm) * -0.12);
+  border-radius: 50%;
+  background: var(--pm-on, var(--card));
+}
+.pm > .pm-shape {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* On a circle of the map: its lower edge, whatever its size. */
+.nd-presence {
+  --pm: clamp(0.62rem, calc(var(--r, 28px) * 0.36), 1rem);
+  --pm-on: var(--bg);
+  inset-block-end: calc(14.6% - 0.6rem);
+  inset-inline-end: calc(14.6% - 0.6rem);
+  margin: 0;
+}
+
+/* How long a status lasts. */
+.pm-last {
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.pm-last:hover,
+.pm-last:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.pm-last[aria-checked="true"] {
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* "My projects today" in the top bar: how many were chosen. */
+.pm-today > b {
+  min-inline-size: 1.25rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.25rem;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+@media (max-width: 1100px) {
+  .pm-today > span {
+    display: none;
+  }
+}
+
+/* The projects to choose from: one row each, all of it to press. */
+.pm-picks {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.pm-picks li + li {
+  border-block-start: 1px solid var(--line);
+}
+.pm-picks label {
+  display: flex;
+  min-block-size: 3.25rem;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.pm-picks label:hover,
+.pm-picks label:has(:checked) {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}

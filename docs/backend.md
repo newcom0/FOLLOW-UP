@@ -64,10 +64,13 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
 | **New, 23 December 2026:** pinned messages in the chat, like Discord (TSK-1241) | `GET /chats/:key/pins`, `PUT`/`DELETE /messages/:id/pin`, `Message.pinned`, `Message.notice`, and `pins` on `Conversation` and `Channel` (the site shows nothing about pins until `pins` is there) | 11g |
+| **New, 27 December 2026:** forwarding messages and searching in one chat, like Telegram (TSK-1463) | `POST /chats/:key/forward`, `GET /chats/:key/search`, `Message.forwarded`, and `can` on `Conversation` and `Channel` (the site shows neither button until `can` names it) | 11h |
 | **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
 | **New, 27 December 2026:** the system admin's rights added to one person's own job | `users.admin_rights` (default false), on `PATCH /admin/users/:id`, `GET /admin/users`, `GET /me`, the sign-in answer and `me` in `GET /site/live`; whoever has it passes every check the `admin` passes and keeps their own job | 14.0.1 |
 | **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
 | **24 December 2026:** PDF files open inside the site, with a Download button | nothing new: the CORS header that pictures already have, on every file address | 8 |
+| **New, 27 December 2026:** online, idle, do not disturb and offline (TSK-1401), and my projects today (TSK-1417) | `POST /presence/beat`, `POST /presence/leave`, `PUT /presence/me`, `PUT /presence/today`; the socket event `presence`; no push to someone in `dnd` | 30 |
+| **New, 27 December 2026:** the overview for the CEO, the monitor and the system admin (TSK-1400) | `GET /overview?from=`: the three histories in one list, every project's progress, the tasks in progress; the page key `overview` for custom roles | 31 |
 | **19 December 2026:** every list in pages | nothing required now (the site pages on its side); `?limit`/`?offset` with a total welcome on the long lists | 27 |
 | **New, 21 December 2026:** the monitor sends the CEO's answer on from her notification | `note_answered` with `queue: "monitor"` also carries `data.note_id` (the request's id). One line in `internal/monitoring/monitoring.go` (~673) | 16 |
 | **19 December 2026:** the CEO's answer to a forwarded request goes back to the monitoring officer, who sends it on | `POST /monitoring/requests/:id/return`, `returned_at`/`returned_by`/`returned_reply`/`return_note`, `note_answered` with `queue: "monitor"`, the writer's view of `ceo_reply` | 16 |
@@ -99,7 +102,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 |---|---|---|---|
 | 1 | Sign-in, `/me`, `/users`, the answer and error format, CORS | 1, 2 | sign people in |
 | 2 | Projects, tasks, statuses, comments, history, the task rules | 3, 4, 5 | run the boards (the heart of the product) |
-| 3 | Project setup: members, statuses, phases, sprints, templates | 6 | set projects up |
+| 3 | Project setup: members, statuses, phases | 6 | set projects up |
 | 4 | Notifications, made by the server on each action | 7 | tell people what happened |
 | 5 | Files, announcements, bugs, chat | 8 to 11 | do the rest of the daily work |
 | 6 | Dashboard and reports, performance | 12, 13 | give the management its numbers |
@@ -129,6 +132,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 19 | `PUT` | `/me/avatar` | signed in (only yourself) | Set or replace my picture (`multipart/form-data`, field `file`) → the updated `User` |
 | 19 | `DELETE` | `/me/avatar` | signed in (only yourself) | Remove my picture → the updated `User` |
 | 19 | `DELETE` | `/users/:id/avatar` | admin, ceo | Remove someone's picture that is not appropriate → that `User` |
+| 32 | `GET` | `/users/:id/profile` | signed in | Someone's profile: what they wrote about themself, their team, and their projects that this viewer sees too |
+| 32 | `PATCH` | `/me/profile` | signed in (only yourself) | Change what I wrote: a few words, city, skills, links, birth date, whether colleagues see my phone |
 | 5 | `GET` | `/projects` | see §2 | Projects this person may see, with counts |
 | 5 | `GET` | `/projects/:id` | see §2 | One project with its statuses, phases, members |
 | 6 | `POST` | `/projects` | ceo, pm, monitor | Create a project (a pm becomes its manager; the ceo and the monitor pick one) |
@@ -137,15 +142,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 7.1 | `DELETE` | `/projects/:id/watch` | sees the project (not the admin) | Turn Overwatch off for me |
 | 6 | `PUT` | `/projects/:id/statuses` | its pm, ceo | The project's statuses, in board order |
 | 6 | `PUT` | `/projects/:id/phases` | its pm, ceo | The project's phases |
-| 6 | `GET` | `/projects/:projectId/sprints` | see §2 | Sprints |
-| 6 | `POST` | `/projects/:projectId/sprints` | its pm, ceo | Add a sprint |
-| 6 | `PATCH` | `/sprints/:id` | its pm, ceo | Change a sprint |
-| 6 | `DELETE` | `/sprints/:id` | its pm, ceo | Remove an empty sprint |
-| 6 | `POST` | `/sprints/:id/close` | its pm, ceo | End a sprint, move what is left |
 | 6 | `GET` | `/projects/:projectId/history` | see §2 | The project's setup history |
-| 6 | `GET` | `/templates` | ceo, pm | Project templates |
-| 6 | `POST` | `/projects/:projectId/template` | its pm, ceo | Save a project as a template |
-| 6 | `DELETE` | `/templates/:id` | its maker, ceo | Remove a template |
 | 5 | `GET` | `/projects/:projectId/tasks` | see §2 | The board's tasks |
 | 5 | `GET` | `/me/tasks` | signed in | My tasks in every project |
 | 5 | `GET` | `/tasks/:id` | see §2 | One task |
@@ -195,6 +192,8 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 11 | `PATCH` | `/messages/:id` | its writer, within 60 minutes | Edit my message (`edited_at`) |
 | 11g | `GET` | `/chats/:key/pins` | its members | The pinned messages, the last pinned first |
 | 11g | `PUT`, `DELETE` | `/messages/:id/pin` | its members; a channel's admins; a broadcast's owner and admins | Pin a message, unpin it |
+| 11h | `POST` | `/chats/:key/forward` | whoever may write in that chat | Pass messages on to it |
+| 11h | `GET` | `/chats/:key/search?q=` | its members | Messages of one chat that have these words |
 | 11f | `POST` | `/broadcasts` | signed in (not admin) | Make a broadcast channel |
 | 11f | `GET` | `/broadcasts/discover` | signed in (not admin) | Channels I'm not in, most members first |
 | 11f | `POST` | `/broadcasts/:id/join` | signed in (not admin) | Join (all old posts count as read) |
@@ -268,6 +267,11 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 21.1 | `PATCH` | `/me/special` | a special member | Pick my badge and banner design |
 | 21.1 | `PUT` | `/me/banner` | a special member | My own banner picture (multipart `file`, at most 400 KB) |
 | 21.1 | `DELETE` | `/me/banner` | a special member | Back to the first banner design |
+| 30 | `POST` | `/presence/beat` | signed in | This tab is open (`idle`: nothing done in it); answers with everyone's status and today's projects |
+| 30 | `POST` | `/presence/leave` | signed in | This tab closes |
+| 30 | `PUT` | `/presence/me` | signed in | My status, for a while or until I change it |
+| 30 | `PUT` | `/presence/today` | who is given work | The projects I work on today |
+| 31 | `GET` | `/overview?from=` | ceo, monitor, admin | What was done since that day, every project's progress, and the tasks in progress |
 
 ### Who may do what (summary)
 
@@ -277,7 +281,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | Manage a project's tasks | ✓ | their projects | | projects they're in | | |
 | Approve a completion | ✓ | their projects | | projects they're in | | |
 | Comment, add files, report bugs | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| Create projects and templates | ✓ | ✓ | | | | |
+| Create projects | ✓ | ✓ | | | | |
 | Change a project's manager | ✓ | | | | | |
 | Dashboard, reports, performance | ✓ | ✓ | ✓ | ✓ | their own page | |
 | Review criteria | ✓ | | | | | |
@@ -368,7 +372,7 @@ The server must filter, not only the pages:
 - **Approve completion:** the managers above, and the `ceo`. *(Not confirmed by the client yet: BRIEF question 5.)*
 - **Comment:** everyone who can see the project, except `admin`.
 - **Create a project:** `ceo`, `pm` and `monitor` (the client, 21 November 2026: the monitoring officer creates projects too). A `pm` always becomes the new project's manager (`pm_id` = themselves, whatever was sent); the `ceo` and the `monitor` must send `pm_id`, an active `pm` **or `lead`** (the client, 29 November 2026: she can choose a team leader or a department head; 422 on `pm_id` otherwise). The monitor sees every project already; she doesn't manage the one she creates (its `pm_id` does). **The monitor may also choose the `ceo`** as `pm_id` when she creates a project (the client, 7 December 2026: "the monitor can choose the CEO as a project leader when creating a new project"); nobody else may (the `ceo` creating one, or a later change of leader: still an active `pm` or `lead`, 422). On `PATCH /projects/:id` a `pm_id` equal to the current one is **not a change** and is not checked (a project the CEO leads can be saved from its settings); the site now sends `pm_id` only when it changes. Rule: `mayLeadNewProject` in `src/features/projects/rules.ts`.
-- **Change a project's setup** (details, members, statuses, phases, sprints): the project's PM and the `ceo`. **Change the PM:** `ceo` only. *(Assumptions, to confirm with the client.)*
+- **Change a project's setup** (details, members, statuses, phases): the project's PM and the `ceo`. **Change the PM:** `ceo` only. *(Assumptions, to confirm with the client.)*
 
 ## 3. Task statuses
 
@@ -382,8 +386,8 @@ The server must filter, not only the pages:
   statuses can be added, renamed, moved and removed (see section 6).
 - **Cancelled tasks** (15 December 2026): a task in a `cancelled`-family status stays in the project and on the board
   (its own column), but it is no longer work. It counts **nowhere**: not open, not late, not blocked, not done, not
-  in `total` (so it doesn't lower a progress percentage), not in a person's or team's numbers, not in a sprint's
-  plan, no overdue notice. A task that waits for a cancelled one is no longer held up by it (it can be marked done).
+  in `total` (so it doesn't lower a progress percentage), not in a person's or team's numbers, no overdue
+  notice. A task that waits for a cancelled one is no longer held up by it (it can be marked done).
   The projects list may add `cancelled: number` next to `total` in its counts.
 
 ## 4. The task rules (the brief)
@@ -441,7 +445,7 @@ bring people in as before. Editing, approving and dependencies stay the managers
 
 - `title`: required, trimmed, ≤ 160 letters (422 on `title`). `description` ≤ 5000.
 - `assignee_id`: any active person but the admin (422 on `assignee_id`); someone outside the project **joins it** (section 2). On PATCH, `null` takes the task off the person.
-- `due` not before `start` (422 on `due`). `sprint_id` of the same project (422 on `sprint_id`), and only when the project `uses_sprints`.
+- `due` not before `start` (422 on `due`).
 - A new task starts in the project's first status, or a given one that is **not** blocked or done (422 on `status`).
 - `code` is made by the server (`TSK-…`), unique.
 - Edits log one event per changed field: `title`, `description` (without the texts), `assignee` (ids),
@@ -453,7 +457,7 @@ bring people in as before. Editing, approving and dependencies stay the managers
   changes (§17.1), `due` not before `start`, and a `due` change logs `due` and tells the assignee (`task_due_changed`).
   A `start` change logs `start` (since 14 December 2026, see "Start day, made and moved" below), with no notification.
   Like Jira (30 November 2026) it also uses, still with **no new call**: `POST /projects/:id/tasks` with only `title`,
-  `priority` and the group's `phase_id` / `assignee_id` / `sprint_id` ("+ Task" in a group: a task with no days);
+  `priority` and the group's `phase_id` / `assignee_id` ("+ Task" in a group: a task with no days);
   `PATCH /tasks/:id {start, due}` (a click on an empty row schedules it for 5 days); `PATCH /tasks/:id {assignee_id}`
   and the status change from the side panel; `PUT /tasks/:id/dependencies` (a link drawn from bar to bar, or removed from
   an arrow), with the same checks: no loop, at most 10, same project.
@@ -472,10 +476,10 @@ day I started it, and every task shows when it was created and when it moved, wi
 - **`start` on a new task.** The site fills the form with today **in the person's own time zone** and always sends
   `start` on `POST /projects/:id/tasks`; the person may choose another day. If a call leaves it out, the server sets
   the day the task is made, in the company's time zone (`Asia/Baghdad`); when `due` is earlier than that day, `start` =
-  `due` (so `due` is never before `start`). Tasks made from a project template (§6) keep no days, as before.
+  `due` (so `due` is never before `start`).
 - **`start` can move, not be emptied.** `PATCH /tasks/:id {start: ""}` (or `null`) on a task that has a `start` →
-  **422 on `start`** ("اختر تاريخ البدء." / "Choose the start date."). A task without one (made before this rule, or
-  from a template) may stay without one. A change logs `start` with the old and new days (`from` / `to`).
+  **422 on `start`** ("اختر تاريخ البدء." / "Choose the start date."). A task without one (made before this rule)
+  may stay without one. A change logs `start` with the old and new days (`from` / `to`).
 - **`Task.moved_at`** (new, ISO 8601 time): when the task last **changed status** (moved to another column). Set to
   `created_at` when the task is made (the very same value), and to the time of the change each time the status really
   changes: `POST /tasks/:id/status` that moves it (events `status`, `blocked`, `unblocked`, `approved`), and
@@ -509,7 +513,7 @@ replies: then it stays with `deleted: true` and an empty `body`, so the replies 
 **History** (`GET /tasks/:id/history`): every event `{id, task_id, actor_id, kind, from?, to?, note?, at}`.
 **It can't be edited or deleted by anyone through the API**, and normal users can't hide it (the brief).
 `kind`: `created` (`to`: the start day, 14 December 2026), `status`, `blocked`, `unblocked`, `approval_requested`, `approved`, `rejected`,
-`assignee`, `due`, `start` (old and new days), `priority`, `title`, `description`, `phase` (old and new phase ids), `sprint` (old and new sprint **names**; none = the backlog), `comment`, `attachment_added` (`to`: the file name),
+`assignee`, `due`, `start` (old and new days), `priority`, `title`, `description`, `phase` (old and new phase ids), `comment`, `attachment_added` (`to`: the file name),
 `attachment_removed` (`from`: the file name), `helpers` (`from` / `to`: the participants' ids, comma-separated), `dependency_added` (`to`: a task code), `dependency_removed` (`from`: a task code).
 
 **Participants** (the client, 7 December 2026: "choose more than one person in a task"). `Task.helper_ids?: number[]`:
@@ -551,11 +555,11 @@ Every change updates the task's `updated_at`.
 | `POST /auth/login` | anyone | `Session` |
 | `GET /me` | signed in | `User` |
 | `GET /users` | signed in | `User[]` |
+| `GET /users/:id/profile`, `PATCH /me/profile` | signed in; the change: their own only | `Profile` (section 32) |
 | `PUT /me/avatar`, `DELETE /me/avatar`, `DELETE /users/:id/avatar` | yourself; removing someone's: `admin`, `ceo` | `User` (section 19) |
 | `GET /projects` | signed in (filtered) | `ProjectSummary[]`, with `tasks_total`, `tasks_done`, `tasks_late`, `tasks_blocked` |
 | `GET /projects/:id` | can see it | `Project` |
 | `GET /projects/:id/tasks` | can see it | `Task[]` |
-| `GET /projects/:id/sprints` | can see it | `Sprint[]`, with `planned_ratio` for today |
 | `POST /projects/:id/tasks` | managers, and every member of the project (people in it only) | `Task` |
 | `GET /tasks/:id` | can see its project | `Task` |
 | `PATCH /tasks/:id` | managers | `Task` |
@@ -569,17 +573,12 @@ Every change updates the task's `updated_at`.
 | `POST /projects` | `ceo`, `pm` | `Project` |
 | `PATCH /projects/:id` | its PM, `ceo`; `monitor` for `{name, name_en}` only | `Project` |
 | `POST /projects/:id/end` `{note?}` | its PM (lead), `ceo`, `monitor` (the client, 29 November 2026) | `Project` with `state: "done"`; already done → 409 `BAD_STATE`; `note` ≤ 300 (422); logs a `state` event `active → done` with the note |
-| `POST /projects/:id/reopen` `{note?}` | the same people as `/end`: its PM (lead), `ceo`, `monitor` (the client, 7 December 2026: "the monitor can un-complete a completed project") | `Project` with `state: "active"` (back in the lists of projects at work; tasks, sprints and members as they were); not `done` → 409 `BAD_STATE`; others → 403; `note` ≤ 300 (422); logs a `state` event `done → active` with the note. Rule: `canReopenProject` |
+| `POST /projects/:id/reopen` `{note?}` | the same people as `/end`: its PM (lead), `ceo`, `monitor` (the client, 7 December 2026: "the monitor can un-complete a completed project") | `Project` with `state: "active"` (back in the lists of projects at work; tasks and members as they were); not `done` → 409 `BAD_STATE`; others → 403; `note` ≤ 300 (422); logs a `state` event `done → active` with the note. Rule: `canReopenProject` |
 | `GET /projects/:id/notes` | can see the project | `ProjectNote[]` oldest first: `{id, project_id, author_id, body, created_at}` (30 November 2026: the closing notes of a completed project) |
 | `POST /projects/:id/notes` `{body}` | `monitor`, `ceo` (403 others) | `ProjectNote` (201); only on a **completed** project (`state: "done"`, else 409 `BAD_STATE`); `body` trimmed, 1–2000 (422 on `body`) |
 | `DELETE /project-notes/:id` | its writer, `ceo` (403 others; 404 if the project can't be seen) | nothing |
 | `PUT /projects/:id/statuses` | its PM, `ceo` | `Project` |
 | `PUT /projects/:id/phases` | its PM, `ceo` | `Project` |
-| `POST /projects/:id/sprints` | its PM, `ceo` | `Sprint` |
-| `PATCH /sprints/:id` | its project's PM, `ceo` | `Sprint` |
-| `DELETE /sprints/:id` | its project's PM, `ceo` | nothing |
-| `POST /sprints/:id/close` `{move_to}` | its project's PM, `ceo` | `Sprint` (section 6) |
-| `GET /templates` | `ceo`, `pm` | `ProjectTemplate[]` |
 | `GET /performance` `?from&to` | `ceo`, `pm`, `monitor`, `lead` | `{people, teams}` (section 13) |
 | `GET /performance/people/:id` `?from&to` | see section 13 | `PersonDetail` |
 | `GET /performance/criteria`, `PUT …`, `POST …/approve` | read: signed in; change: `ceo` | `Criteria` |
@@ -592,8 +591,6 @@ Every change updates the task's `updated_at`.
 | `GET /projects/:id/github`, `PUT /projects/:id/github` | read: can see it; change: its PM, `ceo` | `GithubSettings` (section 15) |
 | `GET /tasks/:id/github`, `GET /bugs/:id/github` | can see its project | `GithubLinks` |
 | `GET /reports/overview` | `ceo`, `pm`, `monitor`, `lead` | `Overview` (section 12) |
-| `POST /projects/:id/template` `{name, description?}` | its PM, `ceo` | `ProjectTemplate` |
-| `DELETE /templates/:id` | its maker, `ceo` | nothing |
 | `GET /projects/:id/history` | can see it | `ProjectEvent[]` |
 | `GET /me/tasks` | signed in | `Task[]`: the tasks assigned to me **or that I take part in** (`helper_ids`), in projects I can see |
 | `GET /notifications` | signed in | `Notification[]`, mine only, newest first (the latest 100). The notifications page shows them 10 a page (`?page=2`); the paging is on the site, so nothing changes here |
@@ -653,7 +650,7 @@ already hides them on its side (`withoutDeleted` in `src/features/chat/rules.ts`
 in Explore and the group's manager need the server.
 
 **Counts:** a task is *late* when it has a `due` day before today and is not in a `done` status
-(`src/features/projects/counts.ts` `lateDays`). `planned_ratio` = days gone / sprint length, between 0 and 1 (`plannedRatio`).
+(`src/features/projects/counts.ts` `lateDays`). `planned_ratio` = days gone / the plan's length, between 0 and 1 (`plannedRatio`).
 
 ## 6. Project setup
 
@@ -661,7 +658,7 @@ in Explore and the group's manager need the server.
 they are optional). Shapes: `src/features/projects/types.ts`. Rules: `src/features/projects/rules.ts`.
 The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 
-**Creating** (`POST /projects {name, name_en?, description, pm_id, member_ids, start, end?, priority, uses_sprints}`):
+**Creating** (`POST /projects {name, name_en?, description, pm_id, member_ids, start, end?, priority}`):
 
 - `name` required, trimmed, ≤ 120 (422 on `name`). `description` ≤ 5000. `start` a required day. **`end` (the deadline)
   is optional since 14 December 2026** (the form has a tick box next to it, "له موعد إنجاز"): left out = no deadline,
@@ -674,7 +671,10 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 - `pm_id`: an active user with role `pm` or `lead` (422 on `pm_id`); the site calls it the project lead. A `lead` who runs a project has the same project powers as a `pm` there (everything that checks `pm_id`). `member_ids`: active users, never an `admin`
   (422 on `member_ids`). The PM is always added to `member_ids`.
 - The server makes `code` (`PRJ-…`), starts the project with the seven base statuses and `phases: []`, and sets
-  `state` to `planned` (start in the future) or `active`. Log `created`.
+  `state` to `active`, also when the start is in the future. **There is no `planned`** (Yasser, 29 December 2026: "remove the
+  planned… all old and new projects should be active"): old ones become `active`, and `planned` sent in a change → 422 on
+  `state`. Until the server does this, the site reads `planned` as `active` (`src/features/projects/from-server.ts`) and
+  makes a new project active right after creating it. Log `created`.
 
 **Changing** (`PATCH /projects/:id`, any of the fields above plus `state` and `note`):
 
@@ -691,6 +691,12 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
   project when she wants"): a body with only `name` and/or `name_en` → 200, same checks as above (422 on `name`), logged
   as a `details` event with her as the actor. Any other field from her → 403. Rule: `canRenameProject` in
   `src/features/projects/rules.ts`; the site shows her a "غيّر الاسم" (Rename) button on the project's board.
+- **The system admin's rights make a `planned` project active** (Yasser, 29 December 2026: "give me a permission to do it,
+  like change from planned to active"): a body with only `{ "state": "active" }` on a project whose state is `planned`, from
+  anyone with the system admin's rights (`HasAdminRights`: the `admin`, the `monitor`, or `admin_rights` on their own
+  job) → 200, logged as a `state` event with them as the actor. Any other field, or another state, from them → 403 as
+  before. Not needed any more once no project is `planned`. Rule: `canMakeActive` in `src/features/projects/rules.ts`;
+  the site offers it in a project's right-click menu and in the "today" window, and says so when the server answers 403.
 - **Members:** removing someone who still has open (not done) tasks in the project → **409 `BAD_STATE`**, with their
   name in the message: the tasks must go to another member first. The PM can't be removed while they are the PM.
 - **History events** (the brief's edge cases: a changed team or PM, a plan changed after work started):
@@ -712,47 +718,9 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 - A new phase has no `id`. Names not empty, ≤ 80, unique; at most 20 (422 on `phases`).
 - Removing a phase that tasks are in → **409**, with the count. Log `phases`.
 
-**Sprints** (`POST /projects/:id/sprints`, `PATCH /sprints/:id`, both `{name, start, end}`; `DELETE /sprints/:id`):
+**No sprints** (27 December 2026): the site no longer uses them. The server may drop their endpoints, fields (`uses_sprints`, `sprint_id`) and report rows, or keep them and ignore them; it must not require them.
 
-- Only for a project with `uses_sprints` (409 otherwise). `name` ≤ 60 (422 on `name`); days required, `end` not
-  before `start` (422 on `end`).
-- Sprints of one project **can't overlap** (422 on `start`, naming the other sprint).
-- Deleting a sprint that has tasks → **409**. Log `sprint_added` / `sprint_changed` / `sprint_removed`.
-- An **ended** sprint (`closed_at` set) can't be changed or deleted (409) and takes no tasks (422 on `sprint_id`); a
-  task in it stays there (moving it out → 422 on `sprint_id`).
-
-**The board** (the brief: "each project picks the board that fits it"): a project with `uses_sprints` gets the **Scrum
-board** (one sprint's planned, done and left tasks; the backlog = its tasks with no sprint; all its tasks), the others
-the Kanban board. *(Assumption: the sprint switch is the board choice; no separate setting.)*
-
-`Sprint`: `{id, project_id, name, start, end, planned_ratio, closed_at?, result?}`, `result` =
-`{planned, done, moved, moved_to?}`, kept when it ends.
-
-**Ending a sprint** (`POST /sprints/:id/close {move_to}`; the brief: unfinished tasks at the end of a sprint need handling):
-
-- Who: the project's PM and the `ceo` (403). Already ended → 409. Not started yet (`start` after today) → 409. It may
-  end early or after its `end` day: the team decides. *(Assumption.)*
-- `move_to`: another **open** sprint of the same project, or `null` for the backlog (422 on `move_to` otherwise).
-- Tasks in the sprint whose status is in the `done` family **stay**; every other task moves to `move_to` (or loses its
-  `sprint_id`), each with a task history line `sprint` (`from`, `to` = the sprints' **names**; no `to` = backlog).
-- Set `closed_at` and `result` (`planned` = tasks in it when it ended, `done`, `moved`, `moved_to`). Log
-  `sprint_closed` (`from` = its name, `to` = where the tasks went, `note` = `"done/planned"`). Answer: the `Sprint`.
-
-**Backlog → sprint:** `PATCH /tasks/:id {sprint_id}` (managers); `sprint_id: null` takes it out (back to the backlog).
-Every change logs a task history line `sprint` as above.
-
-**Templates** (the brief: "templates for recurring projects, so they can be created easily"):
-
-- `ProjectTemplate`: `{id, name, description, statuses, phases: string[], uses_sprints, tasks: [{title, description,
-  priority, phase?}], from_project?, created_by, created_at}`. **No people, dates, comments or files** are kept.
-- `GET /templates`: `ceo` and `pm` (the people who create projects; 403 for others).
-- `POST /projects/:id/template {name, description?}`: the project's managers who may create projects. `name` required,
-  ≤ 80, unique (422 on `name`); at most 200 tasks. Copies the statuses, phase names, `uses_sprints` and every task.
-- `DELETE /templates/:id`: its maker or the `ceo` (403). Projects made from it don't change.
-- `POST /projects` with `template_id`: the new project gets the template's statuses and phases (new ids) and one task
-  per template task: in the **first status**, **no assignee, no dates, no sprint** (in the backlog), with its phase;
-  each logs `created`. Unknown `template_id` → 422. The project history line `created` has the template's name as `note`.
-  *(Assumption: dependencies between tasks are not kept in templates yet.)*
+**No project templates** (27 December 2026): the site no longer uses them. The server may drop their endpoints and `template_id`, or keep them and ignore them.
 
 **History** (`GET /projects/:id/history`): `[{id, project_id, actor_id, kind, from?, to?, note?, at}]`. Like the
 task history, nobody can edit or hide it through the API.
@@ -840,7 +808,7 @@ completed". A switch on the project's page, **for the person themselves**: anyon
 Yasser: "for anyone in an open project, the site sends them a notification every day at 10 am reminding them to check tasks
 and make new ones; monitor and CEO can turn it off for themselves or change the period".
 
-- **Who:** every active person who is the manager or a member of a project that is not `done` (planned, active or paused),
+- **Who:** every active person who is the manager or a member of a project that is not `done` (active or paused),
   plus every active `monitor` and the `ceo` while any project is open (they follow every project). Never the system admin.
 - **When:** a scheduled job, **once a day at 10:00 Asia/Baghdad**. One `daily_checkin` per person per day; `data.due` = that day,
   `data.note` = how many open projects they are in. It opens `/my-tasks` (the projects page for the monitor and the CEO).
@@ -1526,13 +1494,47 @@ Stored: three nullable columns on `messages` are enough: `pinned_at`, `pinned_by
 makes the row a line: `notice_message_id IS NULL` in the `unread` and `last_message` queries), with an index on
 `(chat_key, pinned_at)`.
 
+## 11h. Forwarding messages and searching in one chat (like Telegram, 27 December 2026, TSK-1463)
+
+Two calls the chat's new window uses, in **every** kind of chat (`p-`, `t-`, `d-`, `g-`, `c-`, `b-`). Shapes:
+`src/features/chat/types.ts`; the rules `canForwardTo` and `CHAT_LIMITS.forward`: `src/features/chat/rules.ts`; the demo
+backend (`forward`, `search` in `src/features/chat/mock.ts`) is the reference.
+
+| Call | Body | Answer | Who |
+|---|---|---|---|
+| `POST /chats/:key/forward` | `{ "message_ids": [41, 42] }` | the new `Message[]` in the chat `:key`, oldest first | whoever may write in `:key` **and** may read each message |
+| `GET /chats/:key/search?q=…` | | `Message[]`, **newest first**, at most 100, with `files` like `GET /chats/:key/messages` | the chat's members (404 otherwise) |
+
+**New fields:**
+- `Conversation.can?: ("forward" | "search")[]` (`GET /chats`) and `Channel.can` (`GET /servers`): what the server has of
+  this section. The site shows each button **only when its word is there**, so nothing breaks before the server has the
+  calls, and they can come one at a time.
+- `Message.forwarded?: { "author_id": 4 }`: who wrote the message first; left out when it wasn't forwarded. On every call
+  that sends messages.
+
+**Rules:**
+- Forwarding makes a **new message by the person who forwards** (`author_id` = them, a new `id` and `created_at`), with
+  the same `body` and its own copies of the `files` (so deleting the first one leaves the copy whole). Not copied:
+  `reply_to`, `mentions` (nobody is called again), `reactions`, `pinned`, `edited_at`.
+- A forwarded message that is forwarded again keeps the **first** writer in `forwarded`.
+- All or nothing: every message is checked first. At most **100** at a time, none deleted, none that is only a line about
+  a pin (422 on `message_ids`); one the person can't read → 404; no right to write in `:key` → 403 (the same rules as
+  `POST /chats/:key/messages`: a broadcast channel's admins, a private chat with the `ceo` once the `ceo` wrote there).
+- A forwarded message can't be edited, only deleted.
+- It counts in `unread`, is `last_message`, sends the push and `chat_message {chat}` (section 25) like any new message.
+- Searching looks in `body` and in the files' names, without minding capitals or the Arabic letter forms ("احمد" finds
+  "أحمد"), like the site's other searches. Left out: deleted messages, lines about pins, and what the person hid for
+  themself. An empty `q` answers `[]`.
+
+Stored: one nullable column, `messages.forwarded_from` (the first writer's id).
+
 ## 12. Dashboard and reports
 
 Shapes: `src/features/reports/types.ts`. **The counting is `src/features/reports/compute.ts`** (pure functions, tested):
 the server must give the same numbers. The demo backend is `src/features/reports/mock.ts`.
 
 `GET /reports/overview` → `Overview`: `{today, projects: ProjectRow[], people: PersonRow[], teams: TeamRow[],
-sprints: SprintRow[], bugs: {open, late, closed, critical_open}}`.
+bugs: {open, late, closed, critical_open}}`.
 
 - **Who:** `ceo`, `pm`, `monitor`, `lead` (403 for `employee` and `admin`). **Everything is counted over the projects
   this person may see** (section 2): a PM or team leader sees their projects' numbers, the CEO and M&E all.
@@ -1541,8 +1543,6 @@ sprints: SprintRow[], bugs: {open, late, closed, critical_open}}`.
   *(Assumption: "late project" = overdue or more than 15 points behind the plan; to confirm with the client.)*
 - `PersonRow`: per assignee in those projects: `open, done, late, blocked, in_review`, `team_id`.
 - `TeamRow`: per team with tasks: `members` (active people with the `team_id`), `open, done, late, ratio`.
-- `SprintRow`: per sprint of those projects: `planned, done, left` (an ended sprint: its kept `result`), `closed`.
-  **Velocity** = the average `done` of the last 3 ended sprints (the site works it out).
 - `bugs`: open (not `closed`), late (past `due`, not closed), closed, critical and open.
 
 The dashboard also shows the 3 latest announcements (`GET /announcements`). The reports page downloads each table as
@@ -1631,6 +1631,10 @@ the number of tasks alone): 422 on `items`. **Any change clears the approval.** 
 people = everyone they may open (the CEO and M&E: everyone but the CEO and admin; a PM: their projects' people; a lead:
 their team). `GET /performance/people/:id?from&to` → `{perf, blocked, reviews, can_review}`: themselves, the CEO, M&E,
 or who may review them (404 otherwise).
+
+The person's page asks for `GET /performance/people/:id` **twice**: the chosen period, and the same number of days right
+before it ("higher / lower than the period before"). Any past `from`/`to` must be answered, also when nothing was assigned
+then (`assigned: 0`). If the second call fails, the page only leaves the comparison out.
 
 ## 14. Administration and the audit log
 
@@ -1814,7 +1818,7 @@ on it, never `UPDATE` or `DELETE`, and the new columns are written once with the
 Written for:
 `user_created`, `user_changed` (with every changed field), `user_stopped`, `user_restarted`, `user_unlocked`,
 `team_created`, `team_changed`, `settings_changed`, `login_failed`, `login_locked`, `project_created`,
-`project_pm_changed`, `sprint_closed`, `template_deleted`, `announcement_deleted`, `criteria_changed`,
+`project_pm_changed`, `announcement_deleted`, `criteria_changed`,
 `criteria_approved`, `review_finalized`, `picture_removed` (someone else's picture, section 19), `rating_deleted` (every removed quick
 rating), `rating_changed` (the CEO changing someone else's; section 21), `session_ended`, `sessions_ended`, `users_imported` (14.1, 14.2). (Task, project and bug histories stay where they are, sections 4, 6, 10.)
 
@@ -2226,8 +2230,9 @@ account menu of the CEO, the system admin and the monitor). Three things for the
      `projects`: `/projects/…` and `/tasks/…` (not the bugs); `reports`: `/reports/…`; `teams`: `/teams/…`;
      `ratings`: the ratings calls; `requests`: `/requests/…`; `performance`: `/reviews/…`.
    - Never for the CEO, and never a person's own bookkeeping (the same list as read-only mode: signing out, reading
-     notifications, chats, announcements and notes, notification choices, their picture, banner and phone, following a
-     project: `isOwnBookkeepingRoute` in internal/advanced).
+     notifications, chats, announcements and notes, notification choices, their picture, banner, phone and profile
+     (`/me/profile`), their online status and projects today (`/presence/…`), following a project:
+     `isOwnBookkeepingRoute` in internal/advanced).
 3. **`PATCH /admin/users/:id` from the monitor** also takes `{ custom_role: <key> | null }` **alone**: putting a person
    in a role of their own job, or taking them out. A role of another job → **403** (changing jobs stays the admin's).
    Not on the CEO, an admin or herself (as today). Audit as for the admin.
@@ -2314,14 +2319,14 @@ the tests: `tests/unit/birthdays.test.ts` and `tests/e2e/birthdays.spec.ts`.
 
 **The field.** `User` gets **`birth_date?: "YYYY-MM-DD"`** (the full date) and **`birthday?: "MM-DD"`** (the day and
 month only). The admin and the CEO set it with `POST /admin/users` and `PATCH /admin/users/:id` (`birth_date`; `null`
-clears it). Nobody else can change it, not even the person (as with the name and the job).
+clears it). Since 28 December 2026 a person also sets their own, in their profile (`PATCH /me/profile`, section 32).
 
 - **Optional, but asked for** *(our choice, to confirm with the client)*: the accounts already on the server have none,
   and a required field would block every change to them until someone knows the date. The admin's form suggests it,
   and the admin's list marks the active accounts without one, with a filter to find them. No date: no reminders.
 - **Checks (422 on `birth_date`, in the request's language):** a real day written `YYYY-MM-DD` (not 2026-02-30), not
   after today, and an age **from 16 to 80** on today (the company's time zone). The check: `birthDateProblem`; the
-  messages: `BIRTH_DATE_ERRORS` in `src/features/admin/rules.ts`.
+  messages: `BIRTH_DATE_ERRORS`, both in `src/shared/lib/birthday.ts`.
 - The audit log's `user_changed` line names the field (`birth_date`) but **writes neither the old nor the new date**.
 
 **Privacy (birthdays are personal).** Only the person themself, the `admin` and the `ceo` see the year (and so the age):
@@ -2333,7 +2338,7 @@ clears it). Nobody else can change it, not even the person (as with the name and
 | `/users` asked by the admin or the ceo | yes, everyone's | yes |
 | `/users` asked by anyone else | **only their own** | yes, everyone's who has a date |
 
-No other call returns either field, and no notification or export carries a year of birth (the reminders carry only the
+`GET /users/:id/profile` (section 32) follows the same table. No other call returns either field, and no notification or export carries a year of birth (the reminders carry only the
 day of that year's birthday).
 
 **The reminders.** Two kinds, **not required** (each person may turn them off; the CEO's notification table, section 17,
@@ -2719,7 +2724,7 @@ Laravel's routes for a week after.
 ## 26. Still open with the client
 
 Each assumption is written in its section above. The main ones to confirm: who approves completion (section 4), the
-required notifications (7), file sizes and types (8), what a team is (11, 12, 14), "late project" and velocity (12),
+required notifications (7), file sizes and types (8), what a team is (11, 12, 14), "late project" (12),
 the review criteria and who reviews whom (13), the sign-in lock and backups (14), how long the audit log keeps IP
 addresses and devices (14), GitHub one-way or two-way (15), whether a birth date must be required and whether the CEO gets the birthday
 reminders too (20), who gives and reads quick ratings and the 24-hour window to change one (21).
@@ -2742,3 +2747,232 @@ follow the person to other devices later, a `hidden` flag with `POST /notificati
 
 **The task history as a timeline (19 December 2026, TSK-1151):** the site only draws `GET /tasks/:id/history`
 differently. Nothing new on the server.
+
+## 28. Tracks (epics) and sub-tasks (19 December 2026)
+
+A project now has three levels of work: **track → task → sub-task**. A *track* (محور, "Track" in English; `epic` in the
+API, the word you know from Jira) is one big area of a project's work. A task belongs to one track or none. A
+*sub-task* is one small step of a task, ticked when done. The site works with them today on the demo data
+(`src/features/tasks/mock.ts` is the reference); against a server without these endpoints it falls back to the old
+view (status groups, sub-task counts only), so nothing breaks before you add them.
+
+**Track** `Epic`: `{id, project_id, code ("TRK-n"), title, description, tone (0–5, its circle's colour), owner_id?,
+start?, due?, created_by, created_at, updated_at}`.
+**Sub-task** `Subtask`: `{id, task_id, title, done, assignee_id?, position, created_by, created_at, done_by?, done_at?}`.
+**Task**: new optional `epic_id` (on `GET`, `POST /projects/:id/tasks`, and `PATCH /tasks/:id`, where `null` takes the
+task out of its track).
+
+| Method | Path | Who | Body → answer |
+|---|---|---|---|
+| `GET` | `/projects/:id/epics` | anyone who sees the project | → `Epic[]`, in the order they were made |
+| `POST` | `/projects/:id/epics` | the project's PM, `ceo`, `monitor`, a `lead` in it (= who manages its tasks) | `{title, description?, tone?, owner_id?, start?, due?}` → `Epic` (201) |
+| `PATCH` | `/epics/:id` | same | any of those fields; `null` clears `owner_id`, `start`, `due` → `Epic` |
+| `DELETE` | `/epics/:id` | same | → 204. Its tasks **stay**, with `epic_id` removed |
+| `GET` | `/projects/:id/subtasks` | anyone who sees the project | → every sub-task of the project's tasks, by `task_id` then `position` (one call for the project's view) |
+| `GET` | `/tasks/:id/subtasks` | anyone who sees the task | → `Subtask[]` by `position` |
+| `POST` | `/tasks/:id/subtasks` | who may edit the task **or is on it** (assignee, participants) | `{title, assignee_id?}` → `Subtask` (201), placed last |
+| `PATCH` | `/subtasks/:id` | same | `{title?, done?, assignee_id? (null = none)}` → `Subtask` |
+| `DELETE` | `/subtasks/:id` | same | → 204 |
+
+Rules (422 on the field named, like the other forms):
+- Track `title` trimmed, not empty, ≤ 80 letters; at most 30 tracks per project. `tone` an integer 0–5 (default: the
+  next colour). `owner_id` someone active in the project (its PM or a member), not the admin. `due` not before `start`.
+- A task's `epic_id` must be a track **of the same project** (422 on `epic_id`).
+- Sub-task `title` trimmed, not empty, ≤ 160 letters; at most 30 per task. `assignee_id` someone in the project.
+- Ticking (`done: true`) sets `done_by` (the person) and `done_at` (now); unticking clears both.
+- **The task's `subtasks_done` / `subtasks_total` are counted from its sub-tasks** after every add, tick, untick and
+  delete (the board's "2/5" and the reports use them), and the task's `updated_at` moves.
+- 404 for a track or sub-task in a project the person can't see; 403 for someone who may not change it.
+- The live updates (§25) should announce a changed track or sub-task like a changed task, so open screens refresh.
+- No history lines are needed for tracks or sub-tasks yet (a task changing track is not written in its history).
+
+### 28.1 A closed task's sub-tasks (19 December 2026)
+
+- Moving a task to a status with tone `done` (directly, or by approving its completion with `decideCompletion`) marks
+  **every** sub-task of the task done in the same change (`done: true`, `done_by` = the person who finished the task,
+  `done_at` = now), and the task's `subtasks_done` equals `subtasks_total` in the response.
+- While a task's status has tone `done` or `cancelled`, `POST /tasks/{id}/subtasks`, `PATCH /subtasks/{id}` and
+  `DELETE /subtasks/{id}` answer **409** `BAD_STATE` ("the task is closed; reopen it to change its sub-tasks").
+  Moving the task back to an open status opens its sub-tasks again (their ticks stay as they were).
+
+## 29. The project's short video (21 December 2026)
+
+Yasser: "a place for short videos in the project… a small planet… upload videos up to 60 seconds… one video for a
+project". Each project has at most **one** short video that shows the work. The front end shows it as a small circle
+beside the project in its sky (`features/projects/components/project-video.tsx`).
+
+**On the project.** `GET /projects/:id` (and the list, if cheap) carries `video`, or `null` when there is none:
+
+```json
+"video": { "url": "https://…/projects/8/video.mp4", "duration": 42.5, "size": 5242880, "name": "demo.mp4", "uploaded_by": 3, "uploaded_at": "2026-12-21T10:00:00Z" }
+```
+
+**Set or replace:** `PUT /projects/:id/video`, `multipart/form-data` with `file` (the video) and `duration` (seconds, as
+the browser read it). Answers the `video` object above. A new one replaces the old one (delete the old file).
+**Remove:** `DELETE /projects/:id/video` → 204.
+
+**Rules (the same in `features/projects/rules.ts`: `canSetProjectVideo`, `videoProblem`, `VIDEO_LIMITS`):**
+
+- Who: whoever manages the project (its leader `pm_id`, or the CEO). Everyone who may see the project may watch it.
+  Others get 403 `FORBIDDEN`.
+- Type: `video/mp4`, `video/webm` or `video/quicktime` (MOV). Anything else: 422 `VALIDATION`, field `file`.
+- Length: at most 60 seconds (half a second of slack for recordings stopped at "1:00"). Please measure it on the server
+  too (for example with ffprobe); do not trust `duration` alone. Too long: 422, field `file`.
+- Size: at most 95 MB on the site (the server takes 100 MB: Cloudflare refuses a bigger upload as a whole). Empty file:
+  422.
+- Serve the file with `Accept-Ranges` (so the player can jump in it) and to project members only. The video player can't
+  send the token, so `url` is a signed address, as for attachments: `GET /projects/:id/video/stream?expires&uid&signature`.
+
+The demo backend keeps the video in the browser tab only (it is gone after a reload); the real server keeps it.
+
+## 30. Who is online, and my projects today (27 December 2026)
+
+Yasser: "an online offline system like the one in Discord: online, idle, offline, do not disturb… if the site is closed
+the member won't appear online… a button that the members can press and choose what projects they are working on today".
+The front end is `features/presence` (the calls) and `shared/lib/presence.ts` (what every picture reads).
+
+**What is kept for a person:** the choice they made (`online`, `idle`, `dnd` or `invisible`), when it ends, their open
+tabs (each with its own id, whether it is idle, and when it was last heard), when they were last here, and the projects
+they said they work on today (with the day it was said for).
+
+**What others see** (`status`):
+
+| Open tabs | Their choice | Others see |
+|---|---|---|
+| none | any | `offline` |
+| at least one | `invisible` | `offline` (never told to anyone else that they are here) |
+| at least one | `dnd` | `dnd` |
+| at least one | `idle` | `idle` |
+| all of them idle | `online` | `idle` |
+| at least one not idle | `online` | `online` |
+
+A tab that was not heard for **90 seconds** is closed (the laptop slept, the network is gone).
+
+**The answer of every call here**, `PresenceNow`:
+
+```json
+{
+  "people": [
+    { "user_id": 5, "status": "online", "since": "2026-12-27T07:02:11Z", "projects": [{ "id": 1, "name": "منصة الحجز الإلكتروني", "name_en": "Booking platform" }] }
+  ],
+  "me": { "choice": "dnd", "until": "2026-12-27T15:00:00Z", "minutes": 480, "project_ids": [1] }
+}
+```
+
+- `people`: every active account. `since`: since when they are here, or (offline) when they were last here; left out when
+  never. `projects`: only the open projects that the **reader** may see.
+- `me.until` and `me.minutes`: only when the choice has an end. `me.project_ids`: `null` = not said yet today.
+
+| Call | Body | What it does |
+|---|---|---|
+| `POST /presence/beat` | `{ "tab": "…", "idle": false }` | This tab is open. Every 25 seconds, and at once when `idle` changes (5 minutes with nothing pressed, typed or moved in any tab). |
+| `POST /presence/leave` | `{ "tab": "…" }` | This tab closes. Sent with `fetch(..., { keepalive: true })` while the page goes away: answer 204 quickly. |
+| `PUT /presence/me` | `{ "choice": "dnd", "minutes": 480 }` | My status. `minutes`: 15, 60, 480, 1440, or `null` = until I change it. Anything else: 422. When the time is over the choice is `online` again. |
+| `PUT /presence/today` | `{ "project_ids": [1, 2] }` | My projects today; `[]` = none of them. 403 for the CEO, the system admin and the view-only employee; 422 for a project that is closed or not theirs. Open is every state but `done`. Theirs: they lead it (`pm_id`) or are in `member_ids`. It is asked again every day (the day of the office, Asia/Baghdad). |
+
+**Rules**
+
+- Signing out closes that session's tabs at once; so does ending a session (§14.1) or switching an account off.
+- `dnd`: no push message goes to them (§22); the notification itself is still made, so the bell counts it.
+- When someone's `status` or `projects` change, send the socket event `{ "type": "presence" }` (§25) to everyone who is
+  connected. Send no names in it: each screen asks again and is told only what it may see. Send at most one a second.
+- `presence` calls are not written in the audit log and don't count as a change of the data.
+- With the WebSocket open, the server may count the open socket as the tab's beat; the calls stay for when it is closed.
+
+## 31. The overview: the second main circle (27 December 2026)
+
+Yasser: "a second main node for the CEO, the monitor and the system admin… who is online, who is working on what, what this
+person did today, what happened to a project and what updates it got". The front end is `features/overview`; who is online
+and on what comes from §30, the rest from one call.
+
+`GET /overview?from=2026-12-21` → what happened since the start of that day (Asia/Baghdad):
+
+```json
+{
+  "happenings": [
+    { "on": "task", "at": "2026-12-27T06:00:00Z", "actor_id": 6, "project_id": 1,
+      "item": { "id": 6, "code": "TSK-099", "title": "…" }, "event": { "id": 22, "task_id": 6, "actor_id": 6, "kind": "approval_requested", "from": "in_review", "to": "completed", "at": "2026-12-27T06:00:00Z" } }
+  ],
+  "projects": [{ "id": 1, "name": "…", "name_en": "…", "state": "active", "statuses": [], "phases": [], "done": 2, "total": 10, "late": 2 }],
+  "doing": [{ "id": 4, "code": "TSK-104", "title": "…", "project_id": 1, "assignee_id": 4, "helper_ids": [5], "status": "in_progress", "due": "2026-12-28" }]
+}
+```
+
+- `happenings`: the lines of the tasks' (`on: "task"`), the projects' (`"project"`) and the bugs' (`"bug"`) histories, in
+  one list, the newest first. `event` is the same object as in that history, so the front end writes the same sentence.
+  Leave out the ones whose task or bug was deleted. The front end asks for seven days and cuts today and yesterday out
+  of them itself; at most 1000 lines, please.
+- `projects`: all of them. `done`, `total` and `late` count like everywhere else (cancelled tasks don't count).
+- `doing`: the tasks of the open projects whose status has the tone `progress`.
+- **403** for everyone but the CEO, the monitor, the system admin and whoever has the admin's rights added (§14.0.1).
+- A custom role (§17.1) that is based on one of these jobs may have the page hidden: its key is `overview` (also in
+  `NavRoles`, internal/advanced, so that `PUT /site/roles` takes it).
+
+## 32. Everyone's profile (28 December 2026)
+
+Yasser: "I want there to be profiles for every member when we click on one, with bio and birthdate and stuff". Every
+person's name on the site now opens their profile, for everyone who signs in; their work in numbers (section 13) stays a
+page of its own, for who may see it. The front end is `features/profile` (types: `types.ts`; limits: `about.ts`, pure,
+tested in `tests/unit/member-profile.test.ts`; the demo backend, the reference: `mock.ts`).
+
+**New for a person** (everything optional; an empty one is not kept): `bio` (300 letters), `city` (60), `skills` (12, each
+30 letters), `links` (4 addresses, each 200 letters) and `show_phone` (yes or no, no at first).
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /users/:id/profile` | signed in | `Profile`; 404 when there is no such person, or the account was deleted |
+| `PATCH /me/profile` | signed in, their own only (the view-only employee too; also in read-only mode) | my `Profile`; 422 per field |
+
+```json
+{
+  "person": { "id": 5, "name": "سارة علي", "role": "employee", "birthday": "01-04", "…": "as in GET /users" },
+  "bio": "…", "city": "كربلاء", "skills": ["React", "CSS"], "links": ["https://example.com/sara"], "show_phone": true,
+  "team": { "id": 1, "name": "فريق التطوير", "name_en": "Development team", "leads": false },
+  "projects": [{ "id": 1, "name": "منصة الحجز الإلكتروني", "name_en": "Booking platform", "leads": false, "done": false }]
+}
+```
+
+**What each viewer gets**
+
+- `person` follows the same rules as `GET /users`: colleagues get `birthday` (month and day), and only the person, the
+  admin and the CEO get `birth_date` with its year (section 20).
+- **The phone changes in `GET /users` too:** `phone` is sent only to the person, the admin (and the monitor, who has the
+  admin's rights), the CEO, and to everyone when its owner set `show_phone`. Before, everyone got it.
+- `projects`: the projects this person leads or is in, **that the viewer sees too**, the running ones first. A project
+  the viewer may not see is left out silently: the profile must not tell that it exists.
+
+**`PATCH /me/profile`** takes any of `bio`, `city`, `skills`, `links`, `show_phone` and `birth_date` (`"YYYY-MM-DD"` or
+`null`). Only what is sent changes; an empty text or list takes it away.
+
+- `links`: `http` and `https` only. Refuse every other kind (`javascript:`, `data:`…) with 422: a link like that would run
+  in the browser of whoever presses it. `github.com/sara` is accepted and kept as `https://github.com/sara`.
+- `birth_date`: the same check as section 20 (a real day, not in the future, 16 to 80 years). **New: a person may now set
+  their own**; before, only the admin and the CEO could. The audit log gets a `user_changed` line that says the field
+  `birth_date` changed, never the date.
+- The email, the phone, the job and the team are not changed here: they stay with the admin.
+
+## 33. Folders of projects (29 December 2026) — not on the server yet
+
+Yasser: "Put folders here and in the dashboard, and I can put projects in them; and when creating a project they can choose
+a folder or create a new one". The site has them now, kept in the browser for each person apart
+(`features/projects/folders.ts`, tested in `tests/unit/project-folders.test.ts`): the server is not asked for anything,
+nobody else sees them, and they don't follow the person to another device. For that the server needs:
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /project-folders` | signed in | my folders, in the order they were made |
+| `POST /project-folders` `{ "name", "project_ids" }` | signed in | the new folder, 201; 422 for `name` |
+| `PATCH /project-folders/:id` `{ "name"?, "project_ids"? }` | whose folder it is | the folder; 404 for anyone else's |
+| `DELETE /project-folders/:id` | whose folder it is | 204; its projects stay as they are |
+| `PUT /projects/:id/folders` `{ "folder_ids": [2, 5] }` (`[]`: in none) | who may see the project | 204 |
+
+```json
+{ "id": 2, "name": "العملاء", "project_ids": [4, 7] }
+```
+
+- `name`: 1 to 60 letters, trimmed, and no two of a person's folders with the same name (422 on `name`).
+- A project may be in several of a person's folders: putting it in one never takes it out of another.
+- `project_ids`: only projects this person may see (422 for another). One they can no longer see is left out of the answers.
+- A folder changes nothing for the project or for anyone else, so it is allowed in read-only mode and is not in the audit log.
+- Open with Yasser: whether folders should be the same for everyone. Then a folder has no owner, and whoever may create a
+  project may make and change folders.

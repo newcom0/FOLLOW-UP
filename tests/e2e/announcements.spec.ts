@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: /حسابي/ }).click();
@@ -10,7 +10,7 @@ test("the CEO posts; Sara is notified and opens it; the CEO then sees her under 
   // Three sign-ins in one test: more time than the usual 30 s.
   test.setTimeout(60_000);
   await signInAs(page, /مريم العبيدي/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "الإعلانات" }).click();
+  await (await menuLink(page, "الإعلانات")).click();
   await page.getByRole("button", { name: "إعلان جديد" }).click();
   const dialog = page.getByRole("dialog", { name: "إعلان جديد" });
   await dialog.getByLabel("العنوان").fill("تدريب على المنصة الجديدة");
@@ -40,11 +40,11 @@ test("an unseen announcement is marked 'new' until it is opened; employees can't
   await page.goto("/announcements");
   await expect(page.getByRole("button", { name: "إعلان جديد" })).toHaveCount(0);
   const card = page.getByRole("link", { name: /اجتماع عام يوم الخميس/ });
-  await expect(card.getByText("جديد")).toBeVisible();
+  await expect(card.getByText("جديد", { exact: true })).toBeVisible();
   await card.click();
   await expect(page.getByRole("heading", { level: 1, name: "اجتماع عام يوم الخميس" })).toBeVisible();
   await page.getByRole("link", { name: "الإعلانات" }).first().click();
-  await expect(page.getByRole("link", { name: /اجتماع عام يوم الخميس/ }).getByText("جديد")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /اجتماع عام يوم الخميس/ }).getByText("جديد", { exact: true })).toHaveCount(0);
 });
 
 test("the monitoring officer posts an announcement too", async ({ page }) => {

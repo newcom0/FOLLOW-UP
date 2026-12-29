@@ -23,6 +23,13 @@ export const extensionOf = (name: string) => (name.includes(".") ? name.split(".
 /** Images get a small preview; everything else gets an icon. */
 export const isImage = (mime: string) => /^image\/(png|jpe?g|gif|webp)$/.test(mime);
 
+/** Plain-text files (of the allowed ones) open in a reading window instead of only downloading (TSK-1229). */
+export const TEXT_EXTENSIONS = ["txt", "md", "csv"];
+/** A file that can be read on the page: by its name ("message (1).txt"), or by its type when the name has none. */
+export const isTextFile = (name: string, mime = "") => TEXT_EXTENSIONS.includes(extensionOf(name)) || (!extensionOf(name) && /^text\/(plain|markdown|csv)\b/.test(mime));
+/** The most of a text file shown in the reading window; the rest is in the download. */
+export const READ_LETTERS = 100_000;
+
 /** A PDF opens in a window of the site; by its type, or its name when the type wasn't kept. */
 export const isPdf = (file: { name: string; mime: string }) => file.mime === "application/pdf" || extensionOf(file.name) === "pdf";
 

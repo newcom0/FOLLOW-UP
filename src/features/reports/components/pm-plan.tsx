@@ -54,7 +54,7 @@ export function PmPlan({ today, people }: { today: string; people: Map<number, U
 
   return (
     <>
-      <section aria-labelledby="calendar-title" className="rounded-xl border border-line bg-card p-4">
+      <section aria-labelledby="calendar-title" className="gx-section">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="calendar-title" className="font-semibold">
             {tr("تقويم المهام", "Task calendar")}
@@ -110,7 +110,7 @@ export function PmPlan({ today, people }: { today: string; people: Map<number, U
         {dueCount === 0 && <p className="mt-2 text-sm text-muted">{tr("لا مهام مستحقة في هذه الأيام.", "Nothing is due in these days.")}</p>}
       </section>
 
-      <section aria-labelledby="board-title" className="rounded-xl border border-line bg-card p-4">
+      <section aria-labelledby="board-title" className="gx-section">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="board-title" className="font-semibold">
             {tr("كل المهام", "All tasks")}

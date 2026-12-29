@@ -7,7 +7,7 @@ import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, ErrorBox, errorText, Field, Input, PeoplePicker, Select, Skeleton, useToast } from "@/shared/ui";
+import { Button, Dialog, ErrorBox, errorText, Field, Input, PeoplePicker, Select, Skeleton, useShowFirstError, useToast } from "@/shared/ui";
 import { adminApi } from "../api";
 import { TEAM_JOBS } from "../health";
 import { ADMIN_LIMITS as L } from "../rules";
@@ -75,6 +75,7 @@ function TeamForm({ id, team, users, teams, onClose, onSaved, setBusy }: FormPro
   const [v, setV] = useState({ name: team?.name ?? "", name_en: team?.name_en ?? "", lead_id: team?.lead_id ? String(team.lead_id) : "", trial: !!team?.trial });
   const [members, setMembers] = useState(() => users.filter((u) => u.active && team && u.team_id === team.id).map((u) => u.id));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  useShowFirstError(errors);
 
   const nameOf = (x: { name: string; name_en?: string }) => (lang === "en" && x.name_en ? x.name_en : x.name);
   const teamName = (id?: number) => nameOf(teams.find((t) => t.id === id) ?? { name: "" });

@@ -72,7 +72,7 @@ test("the owner renames the server and picks a banner in its settings; Escape cl
   await expect(servers(page).getByRole("link", { name: "استوديو الحجز" })).toBeVisible();
 });
 
-test("the owner gives the server any colour, like Discord: the any-colour tile, a typed #FFFFFF, and its initials turn dark", async ({ page, isMobile }) => {
+test("the owner gives the server any colour, like Discord: the any-colour tile, a typed #FFFFFF, and its cover is that colour", async ({ page, isMobile }) => {
   test.skip(isMobile, "the settings are checked on a computer");
   await signInAs(page, /أحمد كريم/);
   await page.goto("/chat/c-1");
@@ -83,11 +83,12 @@ test("the owner gives the server any colour, like Discord: the any-colour tile, 
   await page.getByLabel("الرمز").fill("#FFFFFF");
   await page.getByRole("button", { name: "احفظ التغييرات" }).click();
   await expect(page.getByRole("region", { name: "تغييرات غير محفوظة" })).toBeHidden();
-  await page.keyboard.press("Escape");
-  // The server's tile in the list: white, with dark initials so they still read.
-  const tile = servers(page).getByRole("link", { name: "استوديو منصة الحجز" }).locator("span[style]").first();
-  await expect(tile).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(tile).toHaveCSS("color", "rgb(17, 18, 20)");
+  // Its cover is that colour, here and on its card where people look for servers; its circle in the list stays ink.
+  await page.reload();
+  await page.getByRole("button", { name: "استوديو منصة الحجز" }).first().click();
+  await page.getByRole("menuitem", { name: /إعدادات الخادم/ }).click();
+  await expect(page.getByLabel("الرمز")).toHaveValue(/#ffffff/i);
+  await expect(page.locator("div.h-24[style]")).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });
 
 test("the colour square and the rainbow bar, like Discord's: dragging past the square's top right corner gives the bar's pure colour (Ali, TSK-1105)", async ({ page, isMobile }) => {

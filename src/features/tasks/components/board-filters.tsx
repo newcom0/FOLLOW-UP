@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import Link from "next/link";
+import { useState } from "react";
 import type { Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import type { BoardShow } from "@/shared/lib/board-link";
@@ -10,25 +10,23 @@ import type { BoardFilter } from "../board-filter";
 
 const nameOf = (u: User, lang: string) => (lang === "en" && u.name_en ? u.name_en : u.name);
 
+/** How many faces of a large team show at first. */
+const FACES = 7;
+
 /**
  * The project's team as faces you can press (like Jira's board): a face shows only that person's tasks, on every view
- * (the board, the sprint, the timeline); pressing it again shows everyone. "Team" opens the members in the settings
- * for whoever manages the project.
+ * (the board, the list, the timeline); pressing it again shows everyone. A large team shows its first faces, and the
+ * rest after "+4".
  */
-export function TeamFilter({ members, assignee, onChange, settingsHref }: { members: User[]; assignee: number; onChange: (id: number) => void; settingsHref?: string }) {
-  const { tr, lang } = useFmt();
-  const label = <span className="hidden sm:inline">{tr("الفريق", "Team")}</span>;
+export function TeamFilter({ members, assignee, onChange }: { members: User[]; assignee: number; onChange: (id: number) => void }) {
+  const { tr, lang, num } = useFmt();
+  const [all, setAll] = useState(false);
+  const cut = !all && members.length > FACES + 1;
+  // The chosen one is always among them.
+  const faces = cut ? members.filter((u, i) => i < FACES || u.id === assignee) : members;
   return (
-    <div className="flex items-center gap-2 text-[13px] text-muted">
-      {settingsHref ? (
-        <Link href={settingsHref} className="rounded-md hover:text-text hover:underline">
-          {label}
-        </Link>
-      ) : (
-        label
-      )}
-      <div role="group" aria-label={tr("عرض مهام شخص", "Show a person's tasks")} className="flex items-center">
-        {members.map((u) => {
+      <div role="group" aria-label={tr("عرض مهام شخص", "Show a person's tasks")} className="flex flex-wrap items-center ps-1.5">
+        {faces.map((u) => {
           const on = assignee === u.id;
           return (
             <button
@@ -44,12 +42,16 @@ export function TeamFilter({ members, assignee, onChange, settingsHref }: { memb
                 assignee && !on && "opacity-45",
               )}
             >
-              <Avatar user={u} size="sm" className="size-7 text-xs" />
+              <Avatar user={u} size="sm" className="size-8 text-xs" />
             </button>
           );
         })}
+        {cut && (
+          <button type="button" onClick={() => setAll(true)} aria-label={tr("اعرض بقية الفريق", "Show the rest of the team")} className="num -ms-1.5 grid size-9 place-items-center rounded-full border-2 border-bg bg-chip text-xs font-semibold text-text hover:z-10">
+            +{num(members.length - faces.length)}
+          </button>
+        )}
       </div>
-    </div>
   );
 }
 

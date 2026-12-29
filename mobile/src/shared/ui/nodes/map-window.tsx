@@ -1,0 +1,220 @@
+// The window of the open node of the map, a twin of the website's file with the same props. It stands on the map, not over
+// the app, so the circles beside it still work: let down to its title it shows all of them, pulled up it takes the whole
+// place. The map draws it as the last child of a box that is as big as the map (it fills it, and lets every touch that is
+// not on the window through).
+import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Dimensions, StyleSheet, View } from "react-native";
+import { makeMutable } from "react-native-reanimated";
+import { canGoBack, go, here, hrefOf, onBack, replace } from "@/shared/phone/address";
+import { GROUND, topLayer } from "@/shared/phone/layers";
+import { useFmt } from "@/shared/lib/i18n";
+import { Paper } from "@/shared/theme/theme";
+import type { MapApi, MapPanel } from "@web/shared/ui/nodes/map-window";
+import { Panel, useEdges, useKeyboard, type PanelHandle, type Stop } from "../sheet";
+import { RoundButton, WindowHead } from "../window-bits";
+import { useSlotFull, useWindowSlots, WindowSlot, WindowSlotsProvider } from "../window-parts";
+import { BodyPlace, LeadPlace, PAD, SiteFoot, useWindowAs } from "../window-places";
+
+export type { MapApi, MapPanel };
+export const MapContext = createContext<MapApi | null>(null);
+
+/* ── How much of the map it covers, for who draws the map ── */
+let covered = 0;
+const listeners = new Set<() => void>();
+const cover = (h: number) => {
+  if (h === covered) return;
+  covered = h;
+  listeners.forEach((l) => l());
+};
+/** The height that the window takes from the bottom of the map where it stands now (not while it moves); 0: there is none. */
+export const useMapCovered = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => void listeners.delete(l);
+    },
+    () => covered,
+  );
+/** 0: the window is down, 1: open or higher. It changes on every frame of its way, for a worklet. */
+export const mapWindowShown = makeMutable(0);
+
+/**
+ * The phone's Back closes the window. On the website closing one is a step on ("/projects/5" after "/projects/5?open=…"),
+ * and there Back would open it again. Here it is the step back to where it was opened from, or that step in its place.
+ */
+function shutByBack(shut: () => void) {
+  const from = here().id;
+  shut();
+  const to = hrefOf(here());
+  if (here().id === from || !go(-1)) return;
+  if (here().id !== from) return void go(1);
+  if (canGoBack()) {
+    go(-1);
+    if (hrefOf(here()) === to) return;
+    go(1);
+  }
+  replace(to);
+}
+
+export function MapWindow({
+  title,
+  onClose,
+  size = "side",
+  actions,
+  children,
+  className,
+  bare,
+  low: startsLow = false,
+  ownTitle = false,
+}: {
+  title: ReactNode;
+  onClose: () => void;
+  size?: "side" | "page";
+  /** Buttons beside its title. */
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  /** The content fills the window and scrolls itself (a chat). */
+  bare?: boolean;
+  /** It starts let down: the nodes of this one matter more than what the window says. */
+  low?: boolean;
+  /** The content has a main title of its own (a page of the site). */
+  ownTitle?: boolean;
+}) {
+  const { tr } = useFmt();
+  const map = useContext(MapContext);
+  const [stop, setStop] = useState<Stop>(startsLow ? "low" : "open");
+  const low = stop === "low";
+
+  /* ── Closing ── */
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  const leave = map?.leave;
+  const panel = useRef<PanelHandle>(null);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
+  const [shut, down, byBack] = useMemo(() => {
+    const say = () => (leave ? leave(() => close.current()) : close.current());
+    // Down first, then its owner hears of it. Still there after that, it comes up again.
+    const after = (told: () => void) => () => {
+      told();
+      setTimeout(() => here.current && panel.current?.rise(), 160);
+    };
+    const go = (told: () => void) => () => (panel.current ? panel.current.close(after(told)) : told());
+    return [go(say), after(say), go(() => shutByBack(say))];
+  }, [leave]);
+  const behind = !!map?.behind;
+  useEffect(() => {
+    if (behind) return;
+    return onBack(() => {
+      byBack();
+      return true;
+    });
+  }, [behind, byBack]);
+
+  const setPanel = map?.setPanel;
+  useEffect(() => {
+    setPanel?.({ size, close: shut, low, ownTitle });
+    return () => setPanel?.(null);
+  }, [setPanel, size, shut, low, ownTitle]);
+
+  /* ── Its place ── */
+  const box = useRef<View>(null);
+  const [place, setPlace] = useState({ w: 0, h: 0, top: 0, below: 0 });
+  const measure = () =>
+    box.current?.measureInWindow((_x, top, w, h) => {
+      const below = Math.max(0, Dimensions.get("window").height - top - h);
+      setPlace((p) => (p.w === w && p.h === h && p.top === top && p.below === below ? p : { w, h, top, below }));
+    });
+  const edges = useEdges();
+  // What of the phone's edge is not already under another part of the app (its bar at the bottom).
+  const inset = Math.max(0, edges.bottom - place.below);
+  const keys = Math.max(0, useKeyboard(() => topLayer() === GROUND) - place.below);
+  const page = size === "page";
+  const gap = Math.max(0, edges.top - place.top) + (page ? 0 : 8);
+  const width = Math.min(place.w, 640);
+  useEffect(() => () => cover(0), []);
+
+  const as = useWindowAs("nd-win", width, { className, size, bare });
+  const slots = useWindowSlots("nd-win");
+  const hasLead = useSlotFull(slots, "lead"), hasTabs = useSlotFull(slots, "tabs"), hasFoot = useSlotFull(slots, "foot");
+  if (behind) return null;
+  return (
+    <View ref={box} pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={measure} collapsable={false}>
+      {place.h > 0 && (
+        <Paper on="window">
+          <View pointerEvents="box-none" style={[s.column, { width }]} accessibilityLabel={typeof title === "string" ? title : undefined} onAccessibilityEscape={shut}>
+            <Panel
+              ref={panel}
+              room={place.h}
+              width={width}
+              gap={gap}
+              inset={inset}
+              keys={keys}
+              stop={stop}
+              onStop={setStop}
+              low
+              full={!page}
+              most={page ? 1 : bare ? 0.8 : 0.74}
+              tall={page}
+              bare={bare}
+              onDown={down}
+              shown={mapWindowShown}
+              onRest={cover}
+              pad={hasTabs ? { ...PAD["nd-win"], top: 16 } : PAD["nd-win"]}
+              hasFoot={hasFoot}
+              head={
+                <WindowHead title={title} lines={2} side={PAD["nd-win"].side} onClose={shut}>
+                  {actions}
+                  <RoundButton
+                    icon={low ? ChevronUp : ChevronDown}
+                    size={20}
+                    expanded={!low}
+                    label={low ? tr("ارفع النافذة", "Pull the window up") : tr("أنزل النافذة لترى الدوائر", "Let the window down to see the circles")}
+                    onPress={() => setStop(low ? "open" : "low")}
+                  />
+                </WindowHead>
+              }
+              top={
+                <>
+                  {hasLead && (
+                    <LeadPlace as={as}>
+                      <WindowSlot slots={slots} place="lead" />
+                    </LeadPlace>
+                  )}
+                  <WindowSlot slots={slots} place="tabs" />
+                </>
+              }
+              foot={
+                hasFoot && (
+                  <SiteFoot as={as}>
+                    <WindowSlot slots={slots} place="foot" />
+                  </SiteFoot>
+                )
+              }
+            >
+              <WindowSlotsProvider value={slots}>
+                <BodyPlace as={as} kind="nd-win" bare={bare}>
+                  {children}
+                </BodyPlace>
+              </WindowSlotsProvider>
+            </Panel>
+          </View>
+        </Paper>
+      )}
+    </View>
+  );
+}
+
+/** On the website a window opened inside stands beside this node. A phone's windows all come from the bottom. */
+export function NearNode({ children }: { node?: string; children: ReactNode }) {
+  return children;
+}
+
+const s = StyleSheet.create({ column: { position: "absolute", top: 0, bottom: 0, alignSelf: "center" } });

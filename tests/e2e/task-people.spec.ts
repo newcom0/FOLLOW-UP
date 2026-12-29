@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, toThePage } from "./helpers";
 
 // Several people on a task (the client, 7 December 2026): the main person and participants, chosen in the task's form.
 // The participants show on the card and the task page, and the task is in their own tasks.
@@ -40,6 +40,7 @@ test("the PM gives a task to Sara with Ali and Zainab; their faces show, and Ali
   await page.getByLabel("البريد الإلكتروني").fill("ali@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   await page.goto("/my-tasks");
   await expect(page.getByRole("link", { name: /مراجعة تصميم صفحة الدفع/ }).first()).toBeVisible();

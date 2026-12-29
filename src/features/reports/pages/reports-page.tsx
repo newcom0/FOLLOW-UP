@@ -1,8 +1,9 @@
 import { Download } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 import { authApi } from "@/features/auth";
-import { PROJECT_STATE, projectsApi } from "@/features/projects";
-import { personHref } from "@/shared/lib/access";
+import { PROJECT_STATE } from "@/features/projects";
+import { profileHref } from "@/shared/lib/people";
 import { downloadCsv } from "@/shared/lib/csv";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
@@ -10,19 +11,17 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today as todayIso } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, PrintButton, ProgressBar, Select, Skeleton, Stat, usePaged } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LoadingBlock, MaybeLink, Pill, PrintButton, ProgressBar, Select, Skeleton, usePaged } from "@/shared/ui";
 import { reportsApi } from "../api";
-import { velocity } from "../compute";
 import { canSeeReports } from "../rules";
 import { ReportArchive } from "../components/report-archive";
 import { boardHref } from "@/shared/lib/board-link";
 
-type Tab = "projects" | "people" | "sprints" | "archive";
-const TAB_KEYS = ["projects", "people", "sprints", "archive"] as const;
+type Tab = "projects" | "people" | "archive";
+const TAB_KEYS = ["projects", "people", "archive"] as const;
 const TABS: { key: Tab; ar: string; en: string }[] = [
   { key: "projects", ar: "حسب المشروع", en: "By project" },
   { key: "people", ar: "حسب الفريق والموظف", en: "By team and person" },
-  { key: "sprints", ar: "حسب الدورة", en: "By sprint" },
   // The PDFs people upload, each with its date (TSK-1178).
   { key: "archive", ar: "أرشيف التقارير", en: "Reports archive" },
 ];
@@ -31,20 +30,22 @@ const th = "px-3 py-2 text-start text-xs font-medium whitespace-nowrap text-mute
 const td = "px-3 py-2 whitespace-nowrap";
 
 /**
- * The reports (the brief: per project, per team or employee, per sprint with planned, done, left and velocity). Each
- * table downloads as a CSV file for Excel. Every number is over the projects this person may see.
+ * The reports (the brief: per project, per team or employee). Each table downloads as a CSV file for Excel. Every
+ * number is over the projects this person may see.
  */
 export function ReportsPage() {
   const { tr, lang, num, pct, day } = useFmt();
   usePageTitle(tr("التقارير", "Reports"));
   const user = useUser();
   const allowed = canSeeReports(user);
-  const load = useLoad(() => (allowed ? Promise.all([reportsApi.overview(), authApi.users(), user.role === "pm" ? projectsApi.projects() : Promise.resolve([])]) : Promise.resolve(null)), [allowed]);
-  // In the address, so a link can open a tab already set: /reports?tab=people&team=1, ?tab=sprints&project=2.
+  const load = useLoad(() => (allowed ? Promise.all([reportsApi.overview(), authApi.users()]) : Promise.resolve(null)), [allowed]);
+  // In the address, so a link can open a tab already set: /reports?tab=people&team=1.
   const [tab, setTab] = useQueryParam<Tab>("tab", "projects", TAB_KEYS);
   const [team, setTeam] = useQueryParam<string>("team", "");
-  const [project, setProject] = useQueryParam<string>("project", "");
-  const projectId = Number(project) || undefined;
+  // On a phone the tabs are wider than the screen: the chosen one is always in view, also when a link opened it.
+  useEffect(() => {
+    document.getElementById(`report-${tab}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab]);
 
   const o = load.data?.[0];
   const people = new Map((load.data?.[1] ?? []).map((u) => [u.id, u]));
@@ -58,19 +59,13 @@ export function ReportsPage() {
     return t ? (lang === "en" && t.name_en ? t.name_en : t.name) : tr("بلا فريق", "No team");
   };
 
-  // Sprints: the projects that have any, and the chosen one (the first by default).
-  const sprintProjects = o ? o.projects.filter((p) => o.sprints.some((s) => s.project_id === p.id)) : [];
-  const chosen = sprintProjects.find((p) => p.id === projectId) ?? sprintProjects[0];
-  const sprintRows = o && chosen ? o.sprints.filter((s) => s.project_id === chosen.id) : [];
   const peopleRows = o ? o.people.filter((r) => !team || String(r.team_id ?? "none") === team) : [];
-  const maxSprint = Math.max(1, ...sprintRows.map((s) => s.planned));
   // Completed projects don't show in the table (the client, 30 November 2026); they have their own page, /?show=done.
   const projectRows = o ? o.projects.filter((p) => p.state !== "done") : [];
   // Each tab's list in pages, each with its own address key (the tab is in the address too). The CSV keeps every row.
   // Called before the "not allowed" return below, so the hooks run on every render.
   const { items: projectItems, pager: projectPager, top: projectTop } = usePaged(projectRows, { label: tr("صفحات تقرير المشاريع", "Projects report pages"), param: "projects-page", size: 25 });
   const { items: peopleItems, pager: peoplePager, top: peopleTop } = usePaged(peopleRows, { label: tr("صفحات تقرير الموظفين", "People report pages"), param: "people-page", size: 25 });
-  const { items: sprintItems, pager: sprintPager, top: sprintTop } = usePaged(sprintRows, { label: tr("صفحات الدورات", "Sprint pages"), param: "sprints-page", size: 20 });
 
   if (!allowed) return <Empty title={tr("التقارير للإدارة", "Reports are for management")} body={tr("افتح «مهامي» لترى مهامك.", 'Open "My tasks" to see your tasks.')} />;
 
@@ -81,21 +76,16 @@ export function ReportsPage() {
         [tr("الرمز", "Code"), tr("المشروع", "Project"), tr("الحالة", "State"), tr("المهام", "Tasks"), tr("المنجز", "Done"), tr("متأخرة", "Late"), tr("متوقفة", "Blocked"), tr("الإنجاز %", "Done %"), tr("المخطط %", "Planned %"), tr("الموعد", "End")],
         ...o.projects.map((p) => [p.code, projectName(p), tr(PROJECT_STATE[p.state].ar, PROJECT_STATE[p.state].en), p.total, p.done, p.late, p.blocked, Math.round(p.ratio * 100), Math.round(p.planned_ratio * 100), p.end ?? ""]),
       ]);
-    } else if (tab === "people") {
+    } else {
       downloadCsv("people-report.csv", [
         [tr("الموظف", "Person"), tr("الفريق", "Team"), tr("مفتوحة", "Open"), tr("منجزة", "Done"), tr("متأخرة", "Late"), tr("متوقفة", "Blocked"), tr("قيد المراجعة", "In review")],
         ...peopleRows.map((r) => [nameOf(r.user_id), teamName(r.team_id), r.open, r.done, r.late, r.blocked, r.in_review]),
-      ]);
-    } else if (chosen) {
-      downloadCsv(`sprints-${chosen.code}.csv`, [
-        [tr("الدورة", "Sprint"), tr("من", "From"), tr("إلى", "To"), tr("منتهية", "Ended"), tr("المخطط", "Planned"), tr("المنجز", "Done"), tr("المتبقي", "Left")],
-        ...sprintRows.map((s) => [s.name, s.start, s.end, s.closed ? tr("نعم", "yes") : tr("لا", "no"), s.planned, s.done, s.left]),
       ]);
     }
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">{tr("التقارير", "Reports")}</h1>
@@ -105,7 +95,7 @@ export function ReportsPage() {
         {/* The archive is files, not a table: nothing to print or download as CSV there. */}
         <div className={cn("flex flex-wrap items-center gap-2", tab === "archive" && "hidden")}>
           <PrintButton target={() => null} />
-          <Button variant="secondary" pill onClick={csv} disabled={!o || (tab === "sprints" && !chosen)}>
+          <Button variant="secondary" pill onClick={csv} disabled={!o}>
             <Download size={15} aria-hidden="true" />
             {tr("نزّل الجدول (CSV)", "Download the table (CSV)")}
           </Button>
@@ -162,7 +152,7 @@ export function ReportsPage() {
                         <Link href={`/projects/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
                           <span dir="auto">{projectName(p)}</span>
                         </Link>
-                        <span dir="ltr" className="ms-2 text-xs text-faint">
+                        <span dir="ltr" className="mx-2 text-xs text-faint">
                           {p.code}
                         </span>
                       </td>
@@ -243,10 +233,10 @@ export function ReportsPage() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {peopleItems.map((r) => (
-                    // The whole row opens the person's performance, when this viewer may open it.
+                    // The whole row opens the person's profile.
                     <tr key={r.user_id} className="relative hover:bg-card-2">
                       <td className={cn(td, "font-medium")}>
-                        <MaybeLink href={people.get(r.user_id) && personHref(user, people.get(r.user_id)!, load.data?.[2])} cover>
+                        <MaybeLink href={people.has(r.user_id) ? profileHref(r.user_id) : undefined} cover>
                           {nameOf(r.user_id)}
                         </MaybeLink>
                       </td>
@@ -274,47 +264,6 @@ export function ReportsPage() {
             <p className="text-xs text-faint">{tr("تُحسب مهام كل شخص في المشاريع التي تراها فقط. تقييم الأداء في صفحة «الأداء»، ولا يعتمد على عدد المهام وحده.", "Each person's tasks count only in the projects you can see. Performance reviews are on the Performance page and don't rest on task counts alone.")}</p>
           </div>
         )}
-
-        {o && tab === "sprints" &&
-          (!chosen ? (
-            <Empty title={tr("لا توجد دورات", "No sprints")} body={tr("لا يعمل أي من مشاريعك بالدورات بعد.", "None of your projects works in sprints yet.")} />
-          ) : (
-            <div className="flex flex-col gap-4">
-              <Select aria-label={tr("المشروع", "Project")} value={chosen.id} onChange={(e) => setProject(e.target.value)} className="h-9 w-auto self-start">
-                {sprintProjects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {projectName(p)}
-                  </option>
-                ))}
-              </Select>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat label={tr("السرعة", "Velocity")} value={num(Math.round(velocity(sprintRows) * 10) / 10)} note={tr("مهام منجزة لكل دورة منتهية (آخر 3)", "tasks done per ended sprint (last 3)")} />
-                <Stat label={tr("الدورات", "Sprints")} value={num(sprintRows.length)} note={tr(`منتهية ${num(sprintRows.filter((s) => s.closed).length)}`, `${sprintRows.filter((s) => s.closed).length} ended`)} />
-              </div>
-              <ul ref={sprintTop} aria-label={tr("الدورات: المخطط والمنجز", "Sprints: planned and done")} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
-                {/* The bars keep one scale over every sprint (maxSprint), not only this page's. */}
-                {sprintItems.map((s) => (
-                  // Each sprint opens its project's board on that sprint.
-                  <li key={s.sprint_id} className="relative flex flex-col gap-1.5 rounded-lg p-1 hover:bg-card-2">
-                    <div className="flex flex-wrap justify-between gap-2 text-sm">
-                      <Link href={boardHref(chosen.id, { sprint: s.sprint_id })} className="font-medium after:absolute after:inset-0 hover:underline">
-                        {s.name} {s.closed && <span className="text-xs text-faint">{tr("(منتهية)", "(ended)")}</span>}
-                      </Link>
-                      <span className="text-xs text-muted">
-                        {tr(`المخطط ${num(s.planned)} · المنجز ${num(s.done)} · المتبقي ${num(s.left)}`, `${s.planned} planned · ${s.done} done · ${s.left} left`)}
-                      </span>
-                    </div>
-                    {/* Two bars on one scale: planned (light) and done (strong). */}
-                    <div aria-hidden="true" className="relative h-3 rounded-full bg-chip">
-                      <div className="absolute inset-y-0 start-0 rounded-full bg-accent-soft" style={{ width: `${(s.planned / maxSprint) * 100}%` }} />
-                      <div className="absolute inset-y-0 start-0 rounded-full bg-accent" style={{ width: `${(s.done / maxSprint) * 100}%` }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {sprintPager}
-            </div>
-          ))}
       </div>
     </div>
   );

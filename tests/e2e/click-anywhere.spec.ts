@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { openCard, signInAs } from "./helpers";
 
 // The client, 29 November 2026: "I want to press anything I see and it takes me where it needs."
 // Project 1 has 10 tasks: 2 late (TSK-097, TSK-109), 1 blocked (TSK-097); Sara has TSK-118 and TSK-109.
 
 test("a project card's '2 late' opens that project's late tasks, and the filter can be dropped", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
-  await page.getByRole("link", { name: "2 متأخرة" }).first().click();
+  await page.getByRole("link", { name: "2 متأخرة", exact: true }).first().click();
   await expect(page).toHaveURL(/\/projects\/1\?show=late$/);
   await expect(page.getByRole("button", { name: /^متأخرة/, pressed: true })).toBeVisible();
   await expect(page.getByText("تعرض 2 من 10 مهمة:")).toBeVisible();
@@ -19,7 +19,7 @@ test("a project card's '2 late' opens that project's late tasks, and the filter 
   await expect(board.getByRole("link", { name: /TSK-118/ })).toBeVisible();
 });
 
-test("on the board, the counts, the red banner and the team's faces each show their tasks", async ({ page }) => {
+test("on the board, the counts, the late tile and the team's faces each show their tasks", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1?view=all");
   const board = page.getByRole("tabpanel");
@@ -31,7 +31,7 @@ test("on the board, the counts, the red banner and the team's faces each show th
   await page.getByRole("button", { name: /^متوقفة/ }).click(); // again: everything
   await expect(board.getByRole("link", { name: /TSK-109/ })).toBeVisible();
 
-  await page.getByRole("status").getByRole("button", { name: "مهام متأخرة: 2" }).click();
+  await page.getByRole("button", { name: /^متأخرة 2/ }).click();
   await expect(page).toHaveURL(/show=late/);
   await expect(board.getByRole("link", { name: /TSK-104/ })).toHaveCount(0);
 
@@ -43,21 +43,11 @@ test("on the board, the counts, the red banner and the team's faces each show th
   await expect(page.getByRole("button", { name: "مهام سارة علي" })).toHaveAttribute("aria-pressed", "false");
 });
 
-test("a task's phase, sprint and history open the board right there", async ({ page }) => {
+test("a task's phase opens the board right there", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
   await page.goto("/projects/1?view=all");
-  await page.getByRole("tabpanel").getByRole("link", { name: /TSK-097/ }).click();
+  await openCard(page.getByRole("tabpanel").getByRole("link", { name: /TSK-097/ }));
   await expect(page).toHaveURL(/\/tasks\/\d+$/);
-  const task = page.url();
-
-  // The history: "moved it to the sprint «الدورة 4»" opens that sprint.
-  await page.getByRole("tab", { name: "السجل" }).click();
-  await page.getByRole("button", { name: "اعرض التفاصيل كلها" }).click();
-  await page.getByRole("link", { name: "«الدورة 4»" }).click();
-  await expect(page).toHaveURL(/\/projects\/1\?view=sprint&sprint=1$/);
-  await expect(page.getByLabel("اختر الدورة")).toHaveValue("1");
-
-  await page.goto(task);
   await page.getByRole("link", { name: "التطوير", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/1\?view=all&phase=2$/);
   await expect(page.getByLabel("عرض مرحلة")).toHaveValue("2");

@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Lock, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { StatusTone } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, IconButton, Input, Select, StatusPill } from "@/shared/ui";
+import { Button, IconButton, Input, Select, StatusPill, WindowFoot } from "@/shared/ui";
 import { projectsApi } from "../../api";
 import { useSave } from "../../hooks/use-save";
 import { isBaseStatus, PROJECT_LIMITS as L } from "../../rules";
@@ -130,15 +130,17 @@ export function StatusesTab({ project }: { project: Project }) {
       </ol>
       {errors.statuses && <p className="text-[13px] text-danger">{errors.statuses}</p>}
       <FormError text={formError} />
-      <div className="flex flex-wrap gap-2">
+      <div>
         <Button variant="secondary" onClick={add} disabled={rows.length >= L.statuses}>
           <Plus size={15} aria-hidden="true" />
           {tr("أضف حالة", "Add a status")}
         </Button>
+      </div>
+      <WindowFoot>
         <Button onClick={submit} disabled={busy}>
           {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ الحالات", "Save statuses")}
         </Button>
-      </div>
+      </WindowFoot>
     </div>
   );
 }

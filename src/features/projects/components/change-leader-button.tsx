@@ -14,7 +14,7 @@ import type { Project } from "../types";
  * Sends only { pm_id, note }. The old leader stays a member; the team is told, and the history keeps the reason.
  * Those who manage the project (its leader, the CEO) change it from its settings instead, so they don't see this.
  */
-export function ChangeLeaderButton({ project, user, users, onDone }: { project: Project; user: User; users: User[]; onDone: () => void }) {
+export function ChangeLeaderButton({ project, user, users, onDone, full }: { project: Project; user: User; users: User[]; onDone: () => void; /** Its words always show, also where there is little room (a window of the Nodes map). */ full?: boolean }) {
   const { tr } = useFmt();
   const [open, setOpen] = useState(false);
   if (!canChangeLeader(user) || canManageProject(user, project)) return null;
@@ -24,7 +24,7 @@ export function ChangeLeaderButton({ project, user, users, onDone }: { project: 
       <Button variant="secondary" pill onClick={() => setOpen(true)}>
         <UserRoundCog size={15} aria-hidden="true" />
         {/* On a phone only the icon shows; screen readers still hear the name. */}
-        <span className="sr-only sm:not-sr-only">{tr("غيّر المسؤول", "Change the leader")}</span>
+        <span className={full ? undefined : "sr-only sm:not-sr-only"}>{tr("غيّر المسؤول", "Change the leader")}</span>
       </Button>
       {open && <LeaderDialog project={project} user={user} users={users} onClose={() => setOpen(false)} onSaved={onDone} />}
     </>

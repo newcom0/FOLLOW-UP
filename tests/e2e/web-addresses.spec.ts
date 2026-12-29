@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { messageMenu, signInAs } from "./helpers";
 
 // A web address people write opens in a new tab, everywhere on the site (Yasser, 28 December 2026: "I want them all to be
 // clickable"). Requests are tested in monitoring.spec.ts, chat messages in chat.spec.ts.
@@ -114,17 +114,18 @@ test("in the pinned messages the address opens, and the rest of the card shows t
   await page.getByRole("textbox", { name: /اكتب رسالة/ }).fill("خطة الأسبوع: https://example.com/week 👍");
   await page.getByRole("button", { name: "أرسل" }).click();
   const row = messages.getByRole("listitem").filter({ hasText: "خطة الأسبوع" });
-  await row.hover();
-  await row.getByRole("button", { name: "خيارات الرسالة" }).click();
+  await messageMenu(row);
   await page.getByRole("menuitem", { name: /ثبّت الرسالة/ }).click();
   const ask = page.getByRole("dialog", { name: "تثبيت الرسالة" });
   await opens(page, ask, "https://example.com/week");
   await ask.getByRole("button", { name: "ثبّتها" }).click();
-  await page.getByRole("button", { name: /^الرسائل المثبّتة: / }).click();
+  await page.getByRole("button", { name: "كل الرسائل المثبّتة", exact: true }).click();
   const pins = page.getByRole("dialog", { name: "الرسائل المثبّتة" });
   await opens(page, pins, "https://example.com/week");
   await expect(pins).toBeVisible();
-  // Its edge, away from the address in its middle.
-  await pins.getByRole("button", { name: /اعرض رسالة مصطفى جواد في المحادثة/ }).click({ position: { x: 6, y: 6 } });
+  // Its bottom edge, away from the address in its middle, from its round corner and from the unpin button.
+  const pinned = pins.getByRole("button", { name: /اعرض رسالة مصطفى جواد في المحادثة/ });
+  const at = (await pinned.boundingBox())!;
+  await pinned.click({ position: { x: at.width / 2, y: at.height - 5 } });
   await expect(pins).toBeHidden();
 });

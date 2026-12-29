@@ -49,7 +49,8 @@ http.interceptors.response.use(
     const body = res.data;
     if (body && body.success === false) throw new ApiError(res.status, body.message ?? "", body.errors, body.code);
     const method = (res.config.method ?? "get").toLowerCase();
-    if (method !== "get" && !res.config.url?.startsWith("/auth/")) dataChanged();
+    // (Nor saying that a tab is still open: who is online has its own news, shared/lib/presence.ts.)
+    if (method !== "get" && !/^\/(auth|presence)\//.test(res.config.url ?? "")) dataChanged();
     return { ...res, data: body?.success ? body.data : body };
   },
   (err: AxiosError<Envelope> | ApiError) => {

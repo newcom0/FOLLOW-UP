@@ -24,6 +24,15 @@
 # The app icons: kept a day (they change only with the logo).
 /icons/*
   Cache-Control: public, max-age=86400
+# The small pictures of the themes: asked about each time, so a new one shows at once.
+/themes/*
+  Cache-Control: no-cache
+# The pictures in the themes' scenes (scripts/art): kept a week.
+/art/*
+  Cache-Control: public, max-age=604800
+# The themes' music (scripts/music/make.mjs): kept a week.
+/music/*
+  Cache-Control: public, max-age=604800
 # The emoji pictures (scripts/make-emoji.mjs, scripts/make-emoji-apple.mjs): kept 30 days; they change only when a set
 # is made again.
 /emoji/*
@@ -32,3 +41,6 @@
   Cache-Control: public, max-age=2592000
 /emoji-apple/*
   Cache-Control: public, max-age=2592000
+# The same emoji as a font (scripts/make-emoji-font.mjs): a changed file has a new name, so browsers may keep them.
+/emoji-font/*
+  Cache-Control: public, max-age=31536000, immutable

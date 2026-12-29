@@ -87,7 +87,7 @@ describe("plannedRatio", () => {
     expect(plannedRatio("2026-11-10", "2026-11-20", "2026-11-16")).toBeCloseTo(0.6);
   });
 
-  it("stays between 0 and 1 before and after the sprint", () => {
+  it("stays between 0 and 1 before and after the plan", () => {
     expect(plannedRatio("2026-11-10", "2026-11-20", "2026-11-01")).toBe(0);
     expect(plannedRatio("2026-11-10", "2026-11-20", "2026-11-30")).toBe(1);
   });

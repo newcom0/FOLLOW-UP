@@ -44,6 +44,9 @@ ask for a new push address on their next start.
    browser asks for.
 4. `public/_redirects` (copied into `out/`) tells Cloudflare to serve the `_` page for every id. The page reads the real
    id from the address (`src/shared/lib/route-param.ts`).
+   Cloudflare looks at these rules **before** the files. So a page that has pages with ids under it (`/chat`, `/teams`…)
+   needs its own `/<page>/__next.*` rule at the top of the file, or its small data files look like an id. The local
+   server does the same (`scripts/address-rules.mjs`), and `tests/unit/address-rules.test.ts` checks every page.
 5. `public/_headers` adds safety headers, long caching for the files in `/_next/static/`, and no caching for the
    service worker (`/sw.js`), the manifest and the offline page (see below).
 

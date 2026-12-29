@@ -4,7 +4,7 @@ import { signInAs } from "./helpers";
 test("the CEO sees every project; an employee only their own", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
   await expect(page.getByRole("link", { name: /PRJ-/ })).toHaveCount(3);
-  // Planned projects have no filter button of their own (8 December 2026); they are in "All" (PRJ-3 is planned).
+  // No project is "planned" (29 December 2026): one that starts later is active too (PRJ-3 starts in 5 days).
   const choices = page.getByRole("group", { name: "عرض المشاريع" });
   await expect(choices.getByRole("button", { name: /^نشط/ })).toBeVisible();
   await expect(choices.getByRole("button", { name: /مخطط له/ })).toHaveCount(0);
@@ -19,17 +19,32 @@ test("the CEO sees every project; an employee only their own", async ({ page }) 
 
 test("a project's board: every status is a column, blocked tasks show why, late tasks are flagged", async ({ page }) => {
   await signInAs(page, /أحمد كريم/);
-  // The whole card is the link (click anywhere).
-  await page.getByRole("link", { name: /منصة الحجز الإلكتروني/ }).click();
+  await page.getByRole("link", { name: /منصة الحجز الإلكتروني/ }).first().click();
   await expect(page).toHaveURL(/\/projects\/1$/);
 
   for (const name of ["جديدة", "قيد الانتظار", "قيد التنفيذ", "قيد المراجعة", "قيد الاختبار", "مكتملة", "متوقفة"]) {
     await expect(page.getByRole("region", { name: `عمود ${name}` })).toBeVisible();
   }
   await expect(page.getByText("بانتظار صلاحية الوصول إلى المستودع")).toBeVisible();
-  await expect(page.getByText(/تحتاج إلى قرار/)).toBeVisible();
+  // What needs you here: the four cards over the board (open, late, blocked, in review).
+  const needs = page.getByRole("list", { name: "ما يحتاجك في هذا المشروع" });
+  for (const card of ["مهام مفتوحة", "متأخرة", "متوقفة", "قيد المراجعة"]) await expect(needs.getByRole("button", { name: new RegExp(card) })).toBeVisible();
   await expect(page.getByText(/متأخرة يومين/)).toBeVisible();
-  await expect(page.getByRole("progressbar", { name: /إنجاز الدورة 4/ })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "إنجاز منصة الحجز الإلكتروني" })).toBeVisible();
+});
+
+test("an address with a view that is not there opens the task board", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/2?view=kanban");
+  await expect(page.getByRole("tab", { name: "لوحة المهام" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "عمود جديدة" })).toBeVisible();
+});
+
+test("the old address /templates opens the projects", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/templates");
+  await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("a project with its own status shows it as a column", async ({ page }) => {

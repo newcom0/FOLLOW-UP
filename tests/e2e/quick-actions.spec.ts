@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, menuLink } from "./helpers";
 
 test("the monitoring officer gives a bug a developer and closes a tested one from Quick actions, without opening them", async ({ page }) => {
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
-  await page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "إجراءات سريعة" }).click();
+  await (await menuLink(page, "إجراءات سريعة")).click();
   await expect(page.getByRole("heading", { level: 1, name: "إجراءات سريعة" })).toBeVisible();
 
   // "All" first: every bug, the closed one too.
@@ -35,5 +35,5 @@ test("the monitoring officer gives a bug a developer and closes a tested one fro
 
 test("Quick actions is the monitoring officer's (the CEO opens it by its address, not from his top bar); others don't have it in their menu", async ({ page }) => {
   await signInAs(page, /سارة علي/);
-  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "إجراءات سريعة" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" }).getByRole("link", { name: "إجراءات سريعة", includeHidden: true })).toHaveCount(0);
 });

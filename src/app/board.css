@@ -1,0 +1,547 @@
+/* ── A project's page (features/tasks/pages/board-page.tsx) ───────────────────────────────────────────────────────────
+   One line for the project, one for the ways to see its tasks and what needs attention, one that narrows them; the tasks
+   have the rest of the screen, and the page itself does not scroll on a computer (Yasser, 29 December 2026: "I want this
+   better UX, it's messy and not the best for user experience"). */
+
+/* ── Its name, how far it is, where one goes from it ── */
+.bd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+.bd-head-name {
+  display: flex;
+  min-inline-size: min(100%, 14rem);
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.bd-title,
+.site-panel main h1.bd-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  font-size: clamp(1.35rem, 1.7vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+.bd-end {
+  margin-inline-start: 0.6rem;
+  padding-inline-start: 0.6rem;
+  border-inline-start: 1px solid var(--line-strong);
+}
+.bd-progress {
+  flex: none;
+}
+.bd-progress b {
+  font-size: 13px;
+  font-weight: 700;
+}
+.bd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.bd-actions > :last-child:not(:only-child) {
+  margin-inline-start: 0.4rem;
+}
+/* Where one goes from here: quiet words, no boxes. */
+.bd-actions > a {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.bd-actions > a:hover {
+  background: var(--chip);
+}
+.bd-more {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  z-index: 40;
+  display: flex;
+  min-inline-size: 15rem;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem;
+  border: 2px solid var(--text);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.35);
+}
+.bd-more > :is(a, button) {
+  inline-size: 100%;
+  min-block-size: 2.6rem;
+  justify-content: flex-start;
+  border-color: transparent;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+}
+.bd-more > :is(a, button):hover {
+  background: var(--chip);
+}
+.bd-more > button[aria-pressed] > :last-child {
+  margin-inline-start: auto;
+}
+.bd-more > button[aria-pressed="true"] > :last-child {
+  color: var(--card);
+  background: var(--text);
+}
+
+/* ── The ways to see its tasks, and what needs attention ── */
+.bd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.bd-facts {
+  display: flex;
+  align-items: center;
+}
+/* Small nodes on one line. */
+.bd-facts > li {
+  display: flex;
+  align-items: center;
+}
+.bd-facts > li + li::before {
+  inline-size: 1.1rem;
+  block-size: 2px;
+  margin-inline: 0.1rem;
+  background: var(--text);
+  content: "";
+}
+.bd-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  padding: 0.2rem 0.75rem 0.2rem 0.2rem;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+[dir="rtl"] .bd-fact {
+  padding: 0.2rem 0.2rem 0.2rem 0.75rem;
+}
+.bd-fact:hover {
+  color: var(--text);
+  background: var(--chip);
+}
+.bd-fact-n {
+  position: relative;
+  display: grid;
+  min-inline-size: 2.1rem;
+  block-size: 2.1rem;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.bd-fact[data-bad] {
+  font-weight: 600;
+  color: var(--text);
+}
+.bd-fact[data-bad] .bd-fact-n::after {
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-end: -3px;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--danger);
+  content: "";
+}
+.bd-fact[aria-pressed="true"] {
+  font-weight: 650;
+  color: var(--text);
+  background: var(--chip);
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+/* ── The columns ── */
+.gx-lanes {
+  display: flex;
+  min-block-size: 0;
+  min-inline-size: 100%;
+  inline-size: max-content;
+  flex: 1;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+.gx-lane {
+  display: flex;
+  min-block-size: 0;
+  inline-size: 12.75rem;
+  flex: 1 0 12.75rem;
+  flex-direction: column;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--text) 5.5%, transparent);
+  /* One that is out of sight is not laid out until it comes near: its size is the board's. */
+  content-visibility: auto;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.gx-lane[data-over] {
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+.gx-lane-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.85rem 0.35rem;
+}
+.gx-lane-name {
+  display: inline-flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.gx-lane-name::before {
+  inline-size: 8px;
+  block-size: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lane);
+  content: "";
+}
+.gx-lane-count {
+  min-inline-size: 1.35rem;
+  padding-inline: 0.4rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.35rem;
+  text-align: center;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.gx-lane-fold {
+  display: grid;
+  inline-size: 2rem;
+  block-size: 2rem;
+  margin-inline-start: auto;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--faint);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.gx-lane:hover .gx-lane-fold,
+.gx-lane-fold:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .gx-lane-fold {
+    opacity: 1;
+  }
+}
+.gx-lane-fold:hover {
+  color: var(--text);
+  background: var(--card);
+}
+.gx-lane-cards {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-y: auto;
+  padding: 0.15rem 0.45rem 0.6rem;
+}
+/* Its bar is thin, and shows only while the mouse is on that column. That there is more below is seen without it: the last
+   card fades. */
+.gx-lane-cards {
+  padding-inline-end: calc(0.45rem - 6px);
+  scrollbar-color: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+}
+.gx-side-bar {
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+:is(.gx-lane-cards, .gx-side-bar)::-webkit-scrollbar {
+  inline-size: 6px;
+  block-size: 8px;
+}
+:is(.gx-lane-cards, .gx-side-bar)::-webkit-scrollbar-track {
+  background: none;
+}
+:is(.gx-lane-cards, .gx-side-bar)::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: transparent;
+}
+.gx-lane:hover > .gx-lane-cards::-webkit-scrollbar-thumb,
+.gx-side-bar::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+}
+.gx-side-bar::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .gx-lane-cards,
+  .gx-side-bar {
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+  }
+}
+@property --fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes lane-fade {
+  from,
+  85% {
+    --fade: 2.5rem;
+  }
+  to {
+    --fade: 0px;
+  }
+}
+@supports (animation-timeline: scroll(self)) {
+  .gx-lane-cards {
+    mask: linear-gradient(#000 calc(100% - var(--fade)), transparent);
+    animation: lane-fade linear both;
+    animation-timeline: scroll(self);
+  }
+}
+/* A strip: an empty column, or one that was folded. */
+.gx-lane[data-strip] {
+  position: relative;
+  inline-size: 2.75rem;
+  flex: 0 0 2.75rem;
+}
+.gx-lane[data-strip] .gx-lane-head {
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.7rem 0 0.8rem;
+}
+.gx-lane[data-strip] .gx-lane-name {
+  order: 1;
+  font-weight: 600;
+  color: var(--muted);
+  writing-mode: vertical-rl;
+}
+.gx-lane[data-strip] .gx-lane-fold {
+  position: absolute;
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  align-items: end;
+  margin: 0;
+  padding-block-end: 0.8rem;
+  border-radius: inherit;
+  opacity: 1;
+}
+.gx-lane[data-strip] .gx-lane-fold:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+/* The sideways bar at the bottom of the screen, while the columns are wider than it. */
+.gx-side-bar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 10;
+  overflow-x: auto;
+  margin-block-start: -0.6rem;
+}
+
+/* ── A task ── */
+.gx-task {
+  position: relative;
+  flex: none;
+  transition: border-color 0.16s ease, translate 0.2s ease, box-shadow 0.2s ease;
+}
+html[dir="rtl"] .gx-task h3 {
+  text-align: right;
+}
+html[dir="ltr"] .gx-task h3 {
+  text-align: left;
+}
+.gx-task:hover {
+  border-color: var(--text);
+  translate: 0 -1px;
+  box-shadow: 0 10px 18px -14px rgb(0 0 0 / 0.45);
+}
+/* Late: the one thing on a board that is red. */
+.gx-task[data-late]::before {
+  position: absolute;
+  /* Between the round corners. */
+  inset-block: 1.35rem;
+  inset-inline-start: -1px;
+  inline-size: 3px;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  background: var(--danger);
+  content: "";
+}
+/* Its priority: no box round it, and not in red, which says "late" here. */
+.tc-priority {
+  margin-inline-start: auto;
+}
+.tc-priority svg {
+  color: var(--text);
+}
+.tc-priority > span {
+  gap: 0.3rem;
+  padding: 0;
+  border: 0;
+  font-size: 11.5px;
+  background: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-task,
+  .gx-lane {
+    transition: none;
+  }
+  .gx-task:hover {
+    translate: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .bd-facts {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+@media (max-width: 767px) {
+  .bd-head {
+    gap: 0.6rem 1rem;
+  }
+  .bd-actions {
+    inline-size: 100%;
+    flex-wrap: nowrap;
+  }
+  .bd-actions > :is(a, div > button),
+  .bd-actions > div > button {
+    padding-inline: 0.8rem;
+  }
+  .bd-actions > :last-child:not(:only-child) {
+    margin-inline-start: auto;
+  }
+  /* The window under "More" is as wide as the screen lets it, whichever side its button is on. */
+  .bd-actions > .relative {
+    position: static;
+  }
+  .bd-actions {
+    position: relative;
+  }
+  .bd-more {
+    inset-inline: 0;
+  }
+  @media (max-width: 379px) {
+    .bd-actions {
+      flex-wrap: wrap;
+    }
+  }
+  /* One row to narrow the tasks, that slides under a finger. */
+  .bc-bar {
+    display: block;
+  }
+  .bc-search {
+    max-inline-size: none;
+  }
+  .bc-tools {
+    /* The words only a screen reader says hang in here too; without it they made the whole page as wide as this row. */
+    position: relative;
+    flex-wrap: nowrap;
+    margin: 0.5rem -0.75rem 0;
+    padding-inline: 0.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bc-tools > * {
+    flex: none;
+  }
+  .bc-tools > [role="group"] {
+    flex-wrap: nowrap;
+  }
+  /* The number over its word: all four side by side. */
+  .bd-facts {
+    inline-size: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+    overflow: visible;
+  }
+  .bd-facts > li {
+    position: relative;
+    flex: 1 1 0;
+    justify-content: center;
+  }
+  .bd-facts > li + li::before {
+    position: absolute;
+    inset-block-start: 1.3rem;
+    inset-inline-end: calc(50% + 1.05rem);
+    inline-size: calc(100% - 2.1rem);
+    margin: 0;
+  }
+  .bd-fact,
+  [dir="rtl"] .bd-fact {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.3rem 0.25rem;
+    border-radius: 16px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .gx-lane {
+    inline-size: 16.5rem;
+    flex-basis: 16.5rem;
+  }
+}
+
+/* ── The right-click menu's two small windows: a task's track, a track's lead (tasks/components/track-windows.tsx) ── */
+.tw-pick {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.tw-pick:is(:hover, [aria-pressed="true"], [data-saving]) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.tw-pick:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+.tw-pick:disabled:not([data-saving]) {
+  opacity: 0.55;
+}
+.tw-dot {
+  flex: none;
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  margin-inline: 0.45rem;
+  border-radius: 50%;
+}
+.tw-dot.is-none {
+  border: 2px dashed var(--muted);
+}
+.tw-dot.is-person {
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  margin-inline: 0.1rem;
+}

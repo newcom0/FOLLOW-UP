@@ -11,9 +11,9 @@ import type { Server } from "../../types";
  * The people of the open channel, on the side like Discord's member list: grouped by their top role (in the server's
  * order), each name in its role's colour, then the people with no role. The owner has a crown. Each name opens the
  * person's card. In pages of 20: the whole list (in its group order) is paged first, then the page's people are grouped,
- * so a group can run over two pages; each heading keeps its group's full count.
+ * so a group can run over two pages; each heading keeps its group's full count. `className`: where it is not at the side.
  */
-export function MembersPanel({ ids, server, people }: { ids: number[]; server: Server; people: Map<number, User> }) {
+export function MembersPanel({ ids, server, people, className }: { ids: number[]; server: Server; people: Map<number, User>; className?: string }) {
   const { tr, lang } = useFmt();
   const card = usePersonCard();
   const nameOf = (u: User) => (lang === "en" && u.name_en ? u.name_en : u.name);
@@ -39,20 +39,20 @@ export function MembersPanel({ ids, server, people }: { ids: number[]; server: S
         panel.current = el;
       }}
       aria-label={tr("أعضاء القناة", "Channel members")}
-      className="relative hidden w-60 shrink-0 overflow-y-auto border-s border-line bg-card-2 px-2 py-4 lg:block"
+      className={className ?? "relative hidden w-60 shrink-0 overflow-y-auto border-s border-line bg-card-2 px-2 py-4 lg:block"}
     >
       {groups
         .map((g) => ({ ...g, shown: g.list.filter((u) => onPage.has(u.id)) }))
         .filter((g) => g.shown.length > 0)
         .map((g) => (
-          <section key={g.key} className="mb-4">
+          <section key={g.key} className="mb-4 [--word-in:0.5rem]">
             <h3 dir="auto" className="mb-1 px-2 text-[11px] font-bold tracking-wide text-muted uppercase">
               {g.title} — {g.list.length}
             </h3>
             <ul className="flex flex-col gap-0.5">
               {g.shown.map((u) => (
                 <li key={u.id} className="relative flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-chip/60">
-                  <Avatar user={u} size="md" />
+                  <Avatar user={u} size="md" presence />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex min-w-0 items-center gap-1 text-sm font-medium" style={{ color: memberColor(server.roles, server.member_roles[u.id]) }}>
                       <span className="truncate">

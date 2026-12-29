@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, test } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { reactTo, signInAs, toThePage } from "./helpers";
 
 // Broadcast channels (docs/backend.md section 11f), like Telegram's: the owner (and the admins they pick) post; anyone
 // who joins reads and reacts only.
@@ -16,6 +16,7 @@ async function zainabTab(context: BrowserContext) {
   await tab.getByLabel("البريد الإلكتروني").fill("zainab@demo.test");
   await tab.getByLabel("كلمة المرور").fill("123456");
   await tab.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(tab);
   await expect(tab.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   return tab;
 }
@@ -71,8 +72,7 @@ test("Mustafa makes a broadcast channel and posts; Zainab joins, can only react,
   if (!isMobile) await expect(zainab.getByRole("navigation", { name: "قائمة المحادثات" }).getByRole("link", { name: /نشرة الفريق/ })).toBeVisible();
 
   // She reacts.
-  await seen.getByRole("button", { name: "تفاعل مع رسالة مصطفى جواد" }).click();
-  await seen.getByRole("group", { name: "اختر تفاعلاً" }).getByRole("button", { name: "👍", exact: true }).click();
+  await reactTo(seen, "👍");
   await expect(seen.getByRole("list", { name: "التفاعلات" }).getByRole("button", { name: /^👍 (1|١): أنت$/ })).toBeVisible();
 
   // Mustafa sees it (the open chat refreshes every few seconds).

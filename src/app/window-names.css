@@ -1,0 +1,231 @@
+/* The main words of every window (Yasser, 28 December 2026: "all the windows, not just this one: highlight the main
+   words"). Its title is a filled plate. The name of each part is a smaller plate that hangs from a node, as the names in
+   the menu do (nodes-dashboard.css, .nb-label). Windows of the map, forms, and what opens from the top row alike.
+   A theme changes only the values at the end of this file: --name… for the title, --word… for the name of a part.
+   A heading inside a thing of a list (a card, a line, a button) is that thing's own name: it stays as it is, and so does
+   a small quiet one under another (.text-faint). Both plates stand on the page's side, whatever language they are in. */
+:is(.nd-win-head, .dlg-head, .look-panel-head, .theme-tip-head) > h2,
+:is(.nd-win-body, .dlg-body) .cb-title,
+.win-name {
+  direction: inherit;
+  unicode-bidi: plaintext;
+  flex: 0 1 auto;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline-end: auto;
+  padding: var(--name-room, 0.16rem 0.85rem 0.24rem);
+  border: var(--name-border, 0);
+  border-radius: var(--name-round, 11px);
+  font-weight: 700;
+  color: var(--name-ink, var(--card));
+  background: var(--name, var(--text));
+  clip-path: var(--name-cut, none);
+}
+/* A long title ends with "…" on its second line: nothing of a third one shows in the room under it. */
+.nd-win-head > h2 {
+  overflow: clip;
+  overflow-clip-margin: content-box;
+}
+
+:is(.nd-win-body, .dlg-body, .look-panel, .win-pop) :is(h2, h3, h4):where(:not(.win-name, .sr-only, .hidden, .gx-lane-name, .ob-title, .cb-title, .dlg-head > *, .look-panel-head > *, .theme-tip-head > *, .look-now > *, .pf-name > *, .tl-group > *, .text-faint, [data-plain], .text-center :not(.text-start *), li:not(:has(dialog[open])) *, article:not(.win-paper) *, nav *, a *, button *, summary *, table *)) {
+  position: relative;
+  direction: inherit;
+  unicode-bidi: plaintext;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 1.35rem - var(--word-in, 0rem));
+  margin-inline-start: calc(1.35rem + var(--word-in, 0rem));
+  padding: var(--word-room, 0.1rem 0.75rem 0.16rem);
+  border: var(--word-border, 2px solid var(--text));
+  border-radius: var(--word-round, 999px);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+  letter-spacing: normal;
+  color: var(--word-ink, var(--text));
+  background: var(--word, none);
+
+  & + :is(p, span) {
+    margin-block-start: 0.35rem;
+  }
+
+  /* A count or an icon in it is read on the plate too, not on the window. */
+  & :is(svg, .text-muted):not(.bg-chip, .bg-chip *) {
+    color: inherit;
+  }
+  /* Late: red, as everywhere. */
+  &.text-danger {
+    border-color: var(--word-bad, var(--danger));
+    color: var(--word-bad, var(--danger));
+  }
+  /* One that stays at the top while its list goes by under it. */
+  &.sticky {
+    position: sticky;
+    background: var(--word, var(--card));
+  }
+
+  /* Its node, and the arm between them. */
+  &::before,
+  &::after {
+    position: absolute;
+    inset-block-start: 50%;
+    content: "";
+  }
+  &::before {
+    inset-inline-start: calc(-1.35rem - var(--word-edge, 2px));
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border: var(--word-node-edge, 0);
+    border-radius: var(--word-node-round, 50%);
+    background: var(--word-node, var(--text));
+    transform: translateY(-50%) var(--word-node-turn, rotate(0deg));
+  }
+  &::after {
+    inset-inline-start: calc(-0.6rem - var(--word-edge, 2px));
+    inline-size: 0.6rem;
+    block-size: 2px;
+    background: var(--word-arm, var(--text));
+    transform: translateY(-50%);
+  }
+}
+/* The numbers of the company say the names of their parts large, in the middle (features/reports, ceo-board.tsx). */
+:is(.nd-win-body, .dlg-body) .cb-title {
+  margin-inline-end: 0;
+  padding: 0.2rem 1.4rem 0.35rem;
+  border-radius: var(--name-round, 14px);
+  font-size: 1.3rem;
+}
+/* The bell, the timeline's side panel and the audit log's drawer have their parts closer together. */
+.win-pop h3 {
+  margin-block: 0.5rem 0.35rem;
+}
+/* On a card that is filled with a colour (a person's health), its name is in that card's own ink. */
+.ph-paper > h2 {
+  --word: none;
+  --word-ink: var(--ink);
+  --word-border: 2px solid var(--ink);
+  --word-node: var(--ink);
+  --word-node-edge: 0;
+  --word-arm: var(--ink);
+}
+
+/* ── The themes ── (--word-edge is how wide the border of a part's plate is: its node and arm start from there) */
+html[data-look="onyx"] {
+  --name: linear-gradient(135deg, #b98c37, #f6dc94 45%, #c99c42 62%, #f0d288);
+  --name-ink: #1a1303;
+  --word-border: 2px solid #e3bd5e;
+  --word-node: #e3bd5e;
+  --word-arm: #e3bd5e;
+}
+html[data-look="aurora"] {
+  --name: linear-gradient(100deg, #6fe3c6, #63c3ea 55%, #b3a0f8);
+  --name-ink: #04221c;
+  --word-border: 2px solid #6fe3c6;
+  --word-node: #6fe3c6;
+  --word-arm: #6fe3c6;
+}
+/* Babylon: a tile of glazed brick in a gold frame, and for the parts one of ivory; the node is a lapis bead. */
+html[data-look="babylon"] {
+  --gold: linear-gradient(135deg, #8a5f1f, #f3d692 22%, #a87a2b 45%, #f0d08a 72%, #8a5f1f) border-box;
+  --name: linear-gradient(#1d4688, #143265) padding-box, var(--gold);
+  --name-ink: #f8e3b0;
+  --name-border: 2px solid transparent;
+  --name-round: 6px;
+  --word: linear-gradient(#fffdf6, #f4ead0) padding-box, var(--gold);
+  --word-ink: #17386f;
+  --word-border: 2px solid transparent;
+  --word-round: 5px;
+  --word-node: radial-gradient(circle at 40% 32%, #6f9be0, #17386f 62%);
+  --word-node-edge: 2px solid #c1913f;
+  --word-arm: #c1913f;
+}
+/* Christmas: a gift's label with an edge of candy cane; the node is a bauble. */
+html[data-look="christmas"] {
+  --cane-thin: repeating-linear-gradient(-45deg, #c4253b 0 6px, #ffffff 6px 12px) border-box;
+  --name: radial-gradient(ellipse at 30% 0, #cc3550, #b5203a 70%);
+  --name-ink: #ffffff;
+  --name-round: 9px;
+  --word: linear-gradient(#fff9ee, #fff9ee) padding-box, var(--cane-thin);
+  --word-ink: #9c1a30;
+  --word-border: 3px solid transparent;
+  --word-edge: 3px;
+  --word-round: 8px;
+  --word-node: radial-gradient(circle at 36% 30%, #ffffff, #1f8a5c 34%, #0f5a3a);
+  --word-arm: #5d8f86;
+}
+/* Halloween: boards of the crooked fence; the node is a pumpkin's colour. */
+html[data-look="halloween"] {
+  --name: linear-gradient(transparent 17%, rgb(120 48 0 / 0.3) 18% 20%, transparent 21% 82%, rgb(120 48 0 / 0.3) 83% 85%, transparent 86%), linear-gradient(#ff9a37, #e8780f);
+  --name-ink: #1c0d22;
+  --name-round: 0;
+  --name-room: 0.24rem 1.15rem 0.32rem;
+  --name-cut: polygon(0 12%, 34% 4%, 72% 10%, 97% 0, 100% 48%, 98% 100%, 60% 92%, 22% 98%, 1% 90%);
+  --word: linear-gradient(#4a2466, #351849);
+  --word-ink: #ffc98a;
+  --word-bad: #ffaf9f;
+  --word-border: 0;
+  --word-edge: 0px;
+  --word-round: 5px 9px 4px 10px / 9px 4px 10px 5px;
+  --word-node: radial-gradient(circle at 50% 60%, #ffd98a, #f0831e 50%, #c05c0c);
+  --word-arm: #4a2466;
+}
+/* The national day: green enamel edged in gold, and for the parts white silk with the flag along its foot. */
+html[data-look="iraq"] {
+  --name: linear-gradient(#0d7d45, #0b5f36);
+  --name-ink: #ffffff;
+  --name-border: 2px solid #e3b457;
+  --name-round: 8px;
+  --word: linear-gradient(#ce1126 0 2.4px, #ffffff 2.4px 4.4px, #0a0b0e 4.4px) 0 100% / 100% 6.8px no-repeat, #ffffff;
+  --word-ink: #0b5a33;
+  --word-border: 1.5px solid #e3b457;
+  --word-edge: 1px;
+  --word-round: 4px;
+  --word-room: 0.1rem 0.75rem 0.5rem;
+  --word-node: #0b7a43;
+  --word-node-edge: 2px solid #e3b457;
+  --word-arm: #e3b457;
+}
+/* The galaxy: the light of a nebula, and for the parts a thin plate of ice; the node is a planet. */
+html[data-look="galaxy"] {
+  --name: radial-gradient(ellipse at 85% 0, #7a5be0, transparent 62%), linear-gradient(110deg, #2b2f7a, #4b2f8f 60%, #6d3a8f);
+  --name-ink: #ffffff;
+  --name-border: 1px solid #a9b4f5;
+  --word: linear-gradient(#232556, #1b1c45);
+  --word-ink: #e4ecff;
+  --word-border: 1.5px solid #8f9be8;
+  --word-edge: 1px;
+  --word-node: radial-gradient(circle at 32% 28%, #f1e4ff, #a98bf0 38%, #46308f 78%);
+  --word-arm: #8f9be8;
+}
+/* Cyberpunk: a cut plate, black on burning yellow; the parts in light blue, their node a cell on its corner. */
+html[data-look="cyberpunk"] {
+  --name: #fcee0a;
+  --name-ink: #07060f;
+  --name-round: 0;
+  --name-room: 0.16rem 1.2rem 0.24rem;
+  --name-cut: polygon(0 0, 100% 0, 100% 55%, calc(100% - 10px) 100%, 0 100%);
+  --word: linear-gradient(90deg, rgb(25 227 255 / 0.2), rgb(25 227 255 / 0.04)), var(--card);
+  --word-ink: #8ff2ff;
+  --word-border: 1.5px solid #19e3ff;
+  --word-edge: 1px;
+  --word-round: 2px;
+  --word-node: #fcee0a;
+  --word-node-round: 0;
+  --word-node-turn: rotate(45deg) scale(0.82);
+  --word-arm: #19e3ff;
+}
+html[dir="rtl"][data-look="cyberpunk"] {
+  --name-cut: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 55%);
+}
+
+/* On paper there are no fills: the names are dark words. */
+@media print {
+  html,
+  html[data-look] {
+    --name: none;
+    --name-ink: #1a0e14;
+    --name-border: 0;
+    --name-cut: none;
+    --word: none;
+    --word-ink: #1a0e14;
+  }
+}

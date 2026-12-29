@@ -1,9 +1,14 @@
-// The person's own profile: their picture, and a special member's badge and banner (section 21.1). Pages call `profileApi`; the .env switch decides if it is the real server
+// Everyone's profile (section 32), and the person's own: their picture, and a special member's badge and banner (section 21.1). Pages call `profileApi`; the .env switch decides if it is the real server
 // (`profileHttp`) or the demo backend (./mock.ts). Both follow `ProfileApi`. docs/backend.md section 18.
 import { http, lazyApi } from "@/shared/api";
 import type { User } from "@/shared/api/types";
+import type { AboutChange, Profile } from "./types";
 
 export interface ProfileApi {
+  /** Anyone's profile, for everyone who signs in: `GET /users/{id}/profile`. 404 when there is no such person. */
+  profile(userId: number): Promise<Profile>;
+  /** What I write about myself: `PATCH /me/profile`. Answers my profile; 422 with the field that is wrong. */
+  updateMyAbout(change: AboutChange): Promise<Profile>;
   /** Sets or replaces my picture: the small square the browser made (WebP or JPEG). Answers me, with `avatar_url`. */
   setMyPicture(picture: Blob): Promise<User>;
   /** Removes my picture: my initial shows again. Answers me. */
@@ -31,6 +36,8 @@ export interface ProfileApi {
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
 
 export const profileHttp: ProfileApi = {
+  profile: (userId) => data(http.get<Profile>(`/users/${userId}/profile`)),
+  updateMyAbout: (change) => data(http.patch<Profile>("/me/profile", change)),
   setMyPicture: (picture) => {
     // A file goes as "multipart/form-data" with one field, `file` (like the attachments).
     const form = new FormData();

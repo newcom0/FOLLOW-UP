@@ -21,7 +21,7 @@ export function ProjectFilesPage() {
 
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <LoadingBlock className="page-col flex flex-col gap-4">
         <Skeleton className="h-6 w-60" />
         <Skeleton className="h-40" />
       </LoadingBlock>
@@ -30,7 +30,7 @@ export function ProjectFilesPage() {
   if (load.state.status === "error" || !project) return <ErrorBox error={load.state.status === "error" ? load.state.error : null} onRetry={load.reload} />;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
         <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
           <Link href="/" className="hover:text-text hover:underline">

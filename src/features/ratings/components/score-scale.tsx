@@ -4,7 +4,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { SCORE_WORDS, SCORES } from "../rules";
 
-const STAR = "fill-[#f2b01e] text-[#f2b01e]";
+const STAR = "fill-(--star,#f2b01e) text-(--star,#f2b01e)";
 
 /**
  * A score as five stars (the client, 30 November 2026: "make the rating stars, not numbers"), the first `value` of them

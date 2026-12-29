@@ -8,7 +8,7 @@ import { useSession, useUser } from "@/shared/lib/session";
 import { useRoleName } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, Dialog, Empty, ErrorBox, Input, LoadingBlock, Skeleton, usePaged } from "@/shared/ui";
+import { Avatar, ButtonLink, Choices, Dialog, Empty, ErrorBox, Input, LoadingBlock, PageHead, Skeleton, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { hasRequestButtons, RequestButtons } from "../components/request-buttons";
@@ -72,7 +72,7 @@ export function RequestTrackingPage() {
   if (!allowed) return <Empty title={tr("طلبات الموظفين لمسؤول المتابعة والتقييم", "Employee requests are for the monitoring officer")} />;
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-5xl flex-col gap-3">
+      <LoadingBlock className="page-col flex flex-col gap-3">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-9 w-full" />
         {[0, 1, 2, 3].map((i) => (
@@ -87,34 +87,25 @@ export function RequestTrackingPage() {
   const chips: { key: Filter; ar: string; en: string }[] = [{ key: "all", ar: "الكل", en: "All" }, ...REQUEST_STAGES];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">{tr("طلبات الموظفين", "Employee requests")}</h1>
-          <p className="text-sm text-muted">{tr("كل طلب أرسله الموظفون، وأين وصل الآن، حتى ما ينتظر رد المدير التنفيذي.", "Every request the staff sent and where it is now, also those waiting for the CEO's answer.")}</p>
-        </div>
+    <div className="page-col flex flex-col gap-4">
+      <PageHead title={tr("طلبات الموظفين", "Employee requests")} note={tr("كل طلب أرسله الموظفون، وأين وصل الآن، حتى ما ينتظر رد المدير التنفيذي.", "Every request the staff sent and where it is now, also those waiting for the CEO's answer.")}>
         <ButtonLink href="/monitoring?show=requests" variant="secondary" pill>
           {tr("الطلبات الواردة", "Incoming requests")}
         </ButtonLink>
-      </div>
+      </PageHead>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={tr("مراحل الطلبات", "Request stages")} className="flex flex-wrap gap-1.5">
-          {chips.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              role="tab"
-              aria-selected={filter === c.key}
-              onClick={() => setFilter(c.key)}
-              className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm", filter === c.key ? "border-accent bg-accent-soft font-medium text-accent-ink" : "border-line text-muted hover:text-text")}
-            >
-              {c.key !== "all" && <span aria-hidden="true" className={cn("size-2 rounded-full", STAGE_TONE[c.key].split(" ")[0])} />}
-              {tr(c.ar, c.en)}
-              <span className="num text-xs">{num(count(c.key))}</span>
-            </button>
-          ))}
-        </div>
+        <Choices
+          label={tr("مراحل الطلبات", "Request stages")}
+          value={filter}
+          onChange={setFilter}
+          items={chips.map((c) => ({
+            key: c.key,
+            label: tr(c.ar, c.en),
+            count: num(count(c.key)),
+            icon: c.key !== "all" && <span aria-hidden="true" className={cn("size-2 rounded-full bg-current", STAGE_TONE[c.key].split(" ")[1])} />,
+          }))}
+        />
         <label className="relative ms-auto w-full sm:w-64">
           <span className="sr-only">{tr("ابحث في الطلبات", "Search the requests")}</span>
           <Search size={15} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />

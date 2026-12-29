@@ -12,21 +12,24 @@ export const hasRequestButtons = (user: Parameters<typeof canTriageRequests>[0],
 /**
  * What the monitoring officer may do with a request now: send it to the CEO or answer it herself while it waits for her;
  * send the CEO's answer to the person who asked once there is one. The same buttons on the monitoring page and on
- * "employee requests" (Yasser, 23 December 2026: "the button is on another page"). `onPick` opens RequestDialog.
+ * "employee requests" (Yasser, 23 December 2026: "the button is on another page"), and in a request's window on the map
+ * (`big`). `onPick` opens RequestDialog.
  */
-export function RequestButtons({ note, onPick }: { note: MonitorNote; onPick: (mode: RequestMode) => void }) {
+export function RequestButtons({ note, big, onPick }: { note: MonitorNote; big?: boolean; onPick: (mode: RequestMode) => void }) {
   const { tr } = useFmt();
   const user = useUser();
   if (!hasRequestButtons(user, note)) return null;
+  const size = big ? "md" : "sm";
+  const icon = big ? 15 : 14;
   if (note.triage === "pending") {
     return (
       <>
-        <Button size="sm" variant="secondary" pill onClick={() => onPick("answer")}>
-          <MessageSquareReply size={14} aria-hidden="true" />
+        <Button size={size} className="pointer-coarse:h-10" variant="secondary" pill onClick={() => onPick("answer")}>
+          <MessageSquareReply size={icon} aria-hidden="true" />
           {tr("أجب بنفسك", "Answer yourself")}
         </Button>
-        <Button size="sm" pill onClick={() => onPick("forward")}>
-          <Forward size={14} aria-hidden="true" className="rtl:-scale-x-100" />
+        <Button size={size} className="pointer-coarse:h-10" pill onClick={() => onPick("forward")}>
+          <Forward size={icon} aria-hidden="true" className="rtl:-scale-x-100" />
           {tr("أرسل إلى المدير التنفيذي", "Send to the CEO")}
         </Button>
       </>
@@ -35,8 +38,8 @@ export function RequestButtons({ note, onPick }: { note: MonitorNote; onPick: (m
   // An answer that waits is the main thing to do; a comment left out of an answer already sent may still be sent.
   const waits = answerWaits(note);
   return (
-    <Button size="sm" variant={waits ? "primary" : "secondary"} pill onClick={() => onPick("return")}>
-      <Reply size={14} aria-hidden="true" className="rtl:-scale-x-100" />
+    <Button size={size} className="pointer-coarse:h-10" variant={waits ? "primary" : "secondary"} pill onClick={() => onPick("return")}>
+      <Reply size={icon} aria-hidden="true" className="rtl:-scale-x-100" />
       {!waits
         ? tr("أرسل تعليقاً للمدير التنفيذي إلى صاحب الطلب", "Send a comment of the CEO's to the person who asked")
         : note.returned_at

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EMOJI_GROUPS } from "@/features/chat/emoji";
 import { QUICK_REACTIONS } from "@/features/chat/rules";
@@ -37,8 +37,32 @@ describe("emoji drawn as pictures", () => {
     expect(SPECIAL_BADGES.filter((e) => !isPictureBadge(e) && !existsSync(`public/emoji-apple/${emojiKey(e)}.webp`))).toEqual([]);
   });
 
+  it("has the skin colours too, as a phone's keyboard sends them", () => {
+    for (const e of ["👍🏽", "🙏🏻", "☝🏿", "👩🏽‍💻", "🤷🏾‍♂️", "👩🏽‍🤝‍👨🏿"]) expect(existsSync(`public/emoji-apple/${emojiKey(e)}.webp`), e).toBe(true);
+  });
+
   it("the flat and 3D sets are gone", () => {
     expect(existsSync("public/emoji-flat")).toBe(false);
     expect(existsSync("public/emoji")).toBe(false);
+  });
+});
+
+// Yasser, 29 December 2026: "the emojis should all be the apple ones", also in the box one writes in.
+describe("the emoji font", () => {
+  const css = readFileSync("src/app/emoji-font.css", "utf8");
+  const files = readdirSync("public/emoji-font").filter((f) => f.endsWith(".ttf"));
+  const ranges = [...css.matchAll(/unicode-range: ([^;]+);/g)].flatMap((m) => m[1].split(", ").map((r) => r.slice(2).split("-").map((h) => parseInt(h, 16))));
+  const covered = (c: number) => ranges.some(([from, to = from]) => c >= from && c <= to);
+
+  it("its styles name exactly the files that are there, each under half a megabyte or little more", () => {
+    expect([...css.matchAll(/emoji-font\/([^"]+)"/g)].map((m) => m[1]).sort()).toEqual(files.sort());
+    for (const f of files) expect(statSync(`public/emoji-font/${f}`).size, f).toBeLessThan(700 * 1024);
+  });
+
+  it("covers every picture of the set, and is asked after the site's own font", () => {
+    const missing = readdirSync("public/emoji-apple").filter((f) => f.endsWith(".webp") && !f.slice(0, -5).split("-").every((h) => covered(parseInt(h, 16))));
+    expect(missing, "run node scripts/make-emoji-font.mjs").toEqual([]);
+    // Before it, plain digits would be looked for in the emoji font: a keycap (1️⃣) is made of one.
+    expect(readFileSync("src/app/styles.css", "utf8")).toContain('--font-sans: "Readex Pro Variable", "Readex Pro Fallback", "P3 Emoji", system-ui');
   });
 });

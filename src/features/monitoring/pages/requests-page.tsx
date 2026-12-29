@@ -9,7 +9,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, usePaged, useToast } from "@/shared/ui";
+import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, useToast, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NoteCard } from "../components/note-card";
 import { RequestActions } from "../components/request-actions";
@@ -59,7 +59,7 @@ export function RequestsPage() {
   if (!allowed) return <Empty title={tr("الطلبات تصل إليك في «ملاحظات المتابعة»", "Requests reach you in your monitoring notes")} />;
   if (load.state.status === "loading") {
     return (
-      <LoadingBlock className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+      <LoadingBlock className="page-col is-read flex flex-col gap-3">
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-32" />
       </LoadingBlock>
@@ -107,7 +107,7 @@ export function RequestsPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="page-col is-read flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
@@ -163,7 +163,7 @@ export function RequestsPage() {
         ) : (
           <ul ref={top} aria-label={tr("طلباتي", "My requests")} className="flex flex-col gap-3">
             {items.map((n) => (
-              <li key={n.id}>
+              <li key={n.id} id={`note-${n.id}`} className="scroll-mt-32">
                 <NoteCard
                   note={n}
                   open={opened === n.id}
@@ -181,7 +181,7 @@ export function RequestsPage() {
           {items.map((n) => {
             const seen = !!n.shared_with?.find((s) => s.id === user.id)?.seen_at;
             return (
-              <li key={n.id} className={cn("rounded-xl", !seen && "ring-2 ring-accent/40")}>
+              <li key={n.id} id={`note-${n.id}`} className={cn("scroll-mt-32 rounded-xl", !seen && "ring-2 ring-accent/40")}>
                 <NoteCard note={n} open={opened === n.id} onToggle={() => read(n)} />
               </li>
             );

@@ -5,20 +5,18 @@
 import { Lock, Plus, Save, ShieldCheck, Users } from "lucide-react";
 import { Suspense, useState } from "react";
 import { createPortal } from "react-dom";
-import { adminApi } from "@/features/admin";
 import { ROLES } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { BASE_JOBS } from "@/shared/lib/site";
-import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Dialog, Empty, ErrorBox, errorText, LoadingBlock, Skeleton, useToast } from "@/shared/ui";
-import { advancedApi } from "../api";
+import { Button, Empty, ErrorBox, LoadingBlock, PageHead, Skeleton } from "@/shared/ui";
 import { RoleBadge } from "../components/part-roles";
 import { PendingMark, RoleEditor } from "../components/role-editor";
-import { canEditRoles, checkRoles, duplicateRole, LIMITS, newRole, peopleWithRole, rolesDiff } from "../rules";
+import { RemoveRoleDialog, useRolesDraft } from "../components/roles-draft";
+import { canEditRoles, duplicateRole, LIMITS, newRole } from "../rules";
 import type { CustomRole } from "../types";
 
 export function PermissionsPage() {
@@ -36,7 +34,7 @@ export function PermissionsPage() {
 
 function PageSkeleton() {
   return (
-    <LoadingBlock className="mx-auto grid w-full max-w-7xl gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+    <LoadingBlock className="page-col grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
       <Skeleton className="h-96 rounded-2xl" />
       <Skeleton className="h-[32rem] rounded-2xl" />
     </LoadingBlock>
@@ -45,79 +43,43 @@ function PageSkeleton() {
 
 function Permissions() {
   const { tr, num } = useFmt();
-  const toast = useToast();
-  const load = useLoad(() => advancedApi.roles());
-  const users = useLoad(() => adminApi.users());
-  const [draft, setDraft] = useState<CustomRole[] | null>(null);
+  const draft = useRolesDraft();
   const [chosen, choose] = useQueryParam<string>("role", "");
-  const [saving, setSaving] = useState(false);
-  const [serverErr, setServerErr] = useState<Record<string, string>>({});
   const [removing, setRemoving] = useState<CustomRole | null>(null);
 
-  if (!load.data) {
+  if (!draft.ready) {
+    const { load } = draft;
     return load.state.status === "error" ? <ErrorBox error={load.state.error} onRetry={load.reload} /> : <PageSkeleton />;
   }
-  const data = load.data;
-  const saved = data.roles;
-  const roles = draft ?? saved;
-  const diff = rolesDiff(saved, roles);
-  const dirty = draft !== null && diff.count > 0;
-  const problems = checkRoles(roles);
-  const errors = { ...Object.fromEntries(Object.entries(problems).map(([k, p]) => [k, tr(p.ar, p.en)])), ...serverErr };
-  const hasErrors = Object.keys(problems).length > 0;
+  const { data, saved, roles, users, diff, dirty, errors, hasErrors, isBad, full, peopleOf, change, saving, save } = draft;
   const role = roles.find((r) => r.key === chosen) ?? roles[0];
-  const full = roles.length >= LIMITS.roles;
-  const peopleOf = (key: string) => peopleWithRole(users.data ?? [], key);
-
-  const put = (next: CustomRole[]) => {
-    setDraft(next);
-    setServerErr({});
-  };
-  const change = (r: CustomRole) => put(roles.map((x) => (x.key === r.key ? r : x)));
   const add = (r: CustomRole) => {
-    put([...roles, r]);
+    draft.add(r);
     choose(r.key);
   };
 
-  async function save() {
-    setSaving(true);
-    try {
-      // Names are kept without spaces at the ends; an empty description is no description.
-      await advancedApi.saveRoles(roles.map((r) => ({ ...r, name: r.name.trim(), name_en: r.name_en.trim(), description: r.description?.trim() || undefined })));
-      setDraft(null);
-      setServerErr({});
-      load.reload();
-      toast(tr("حُفظت الصلاحيات. تسري على أصحابها الآن.", "Permissions saved. They apply to their people now."));
-    } catch (e) {
-      const fields = (e as { errors?: Record<string, string> }).errors;
-      if (fields) setServerErr(fields);
-      toast(errorText(e, tr), "danger");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-28">
-      <header className="flex flex-wrap items-end gap-3">
-        <div className="me-auto flex flex-col gap-1">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <ShieldCheck size={22} aria-hidden="true" className="text-accent" />
-            {tr("الصلاحيات", "Permissions")}
-          </h1>
-          <p className="text-sm text-muted">{tr("لكل دور: الصفحات التي يراها، وما يقرؤه فقط وما يغيّره، والأعمال التي يحق له القيام بها. دون الحاجة إلى مبرمج.", "For each role: the pages it sees, what it only reads and what it changes, and the actions it may do. No developer needed.")}</p>
-          {data.updated_by && (
-            <p className="text-xs text-faint">
-              {tr(`آخر حفظ: ${data.updated_by.name}`, `Last saved by ${data.updated_by.name}`)}
-              {data.updated_at && <span className="num"> · {new Date(data.updated_at).toLocaleString(tr("ar-IQ", "en-GB"), { dateStyle: "medium", timeStyle: "short" })}</span>}
-            </p>
-          )}
-        </div>
+    <div className="page-col flex flex-col gap-5 pb-28">
+      <PageHead
+        title={tr("الصلاحيات", "Permissions")}
+        icon={<ShieldCheck size={22} aria-hidden="true" className="text-accent" />}
+        note={
+          <>
+            {tr("لكل دور: الصفحات التي يراها، وما يقرؤه فقط وما يغيّره، والأعمال التي يحق له القيام بها. دون الحاجة إلى مبرمج.", "For each role: the pages it sees, what it only reads and what it changes, and the actions it may do. No developer needed.")}
+            {data.updated_by && (
+              <span className="mt-1 block text-xs">
+                {tr(`آخر حفظ: ${data.updated_by.name}`, `Last saved by ${data.updated_by.name}`)}
+                {data.updated_at && <span className="num"> · {new Date(data.updated_at).toLocaleString(tr("ar-IQ", "en-GB"), { dateStyle: "medium", timeStyle: "short" })}</span>}
+              </span>
+            )}
+          </>
+        }
+      >
         <Button pill disabled={full} onClick={() => add(newRole("employee", data))}>
           <Plus size={16} aria-hidden="true" />
           {tr("دور جديد", "New role")}
         </Button>
-      </header>
+      </PageHead>
 
       <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:self-start">
@@ -128,7 +90,7 @@ function Permissions() {
                 {roles.map((r) => {
                   const on = r.key === role?.key;
                   const pending = diff.changed.includes(r.key);
-                  const bad = Object.keys(problems).some((k) => k.startsWith(`roles.${r.key}.`));
+                  const bad = isBad(r.key);
                   return (
                     <li key={r.key}>
                       <button
@@ -201,49 +163,30 @@ function Permissions() {
       </div>
 
       {removing && (
-        <Dialog
-          open
+        <RemoveRoleDialog
+          role={removing}
+          people={peopleOf(removing.key).length}
           onClose={() => setRemoving(null)}
-          title={tr(`حذف الدور «${removing.name}»`, `Delete the role "${removing.name_en || removing.name}"`)}
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => setRemoving(null)}>
-                {tr("إلغاء", "Cancel")}
-              </Button>
-              <Button
-                disabled={peopleOf(removing.key).length > 0}
-                className="bg-danger text-card hover:bg-danger/90"
-                onClick={() => {
-                  put(roles.filter((x) => x.key !== removing.key));
-                  choose("");
-                  setRemoving(null);
-                }}
-              >
-                {tr("احذف الدور", "Delete the role")}
-              </Button>
-            </>
-          }
-        >
-          <p className="text-sm">
-            {peopleOf(removing.key).length
-              ? tr(`لا يُحذف: لهذا الدور ${num(peopleOf(removing.key).length)} من الحسابات النشطة. أطفئ مفاتيحهم في «من في هذا الدور» أولاً.`, `It can't go yet: ${num(peopleOf(removing.key).length)} active accounts have it. Turn their switches off in "Who has this role" first.`)
-              : tr("لا حساب نشطاً له هذا الدور. يُحذف عند الحفظ، ويُكتب في السجل.", "No active account has this role. It goes when you save, and the history keeps it.")}
-          </p>
-        </Dialog>
+          onRemove={() => {
+            draft.remove(removing.key);
+            choose("");
+            setRemoving(null);
+          }}
+        />
       )}
 
       {/* The bar goes straight into <body>: the frame's settle-in effect would otherwise hold it inside the page. */}
       {dirty &&
         typeof document !== "undefined" &&
         createPortal(
-          <div role="region" aria-label={tr("حفظ الصلاحيات", "Save the permissions")} className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-card/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgb(0_0_0/0.08)] backdrop-blur md:bottom-0 md:left-[5.25rem]">
+          <div role="region" aria-label={tr("حفظ الصلاحيات", "Save the permissions")} className="save-bar">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2">
               <p className="me-auto flex min-w-0 items-center gap-2 text-sm font-semibold">
                 <PendingMark saving={saving} />
                 {hasErrors ? tr("صحّح الحقول المعلَّمة بالأحمر قبل الحفظ", "Fix the fields marked in red before saving") : saving ? tr("تُحفظ الصلاحيات…", "Saving the permissions…") : tr("تغييرات لم تُحفظ بعد", "Changes not saved yet")}
                 <span className="num font-normal text-muted">({num(diff.count)})</span>
               </p>
-              <Button variant="secondary" disabled={saving} onClick={() => put(saved)}>
+              <Button variant="secondary" disabled={saving} onClick={draft.undo}>
                 {tr("تراجع", "Undo")}
               </Button>
               <Button onClick={save} disabled={saving || hasErrors}>

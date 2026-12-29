@@ -220,10 +220,10 @@ export function AuditDrawer({
               <div className="flex items-start gap-3 px-4 pt-5 pb-4 sm:px-5">
                 {actor ? <Avatar user={actor} size="lg" /> : <NoOne failed={failed} />}
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <h2 id={titleId} className="text-base leading-snug font-semibold">
+                  <h2 id={titleId} className="win-name text-base leading-snug">
                     {actor ? (
                       <>
-                        {nameOf(actor)} <span className="font-normal text-muted">{actionOf(entry)}</span>
+                        {nameOf(actor)} <span className="font-normal">{actionOf(entry)}</span>
                       </>
                     ) : (
                       capital(actionOf(entry))
@@ -498,8 +498,8 @@ function NoOne({ failed }: { failed: boolean }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-line py-1">
-      <h3 className="px-4 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase sm:px-5">{title}</h3>
+    <section className="win-pop border-t border-line py-1 [--word-in:1rem] sm:[--word-in:1.25rem]">
+      <h3>{title}</h3>
       {children}
     </section>
   );

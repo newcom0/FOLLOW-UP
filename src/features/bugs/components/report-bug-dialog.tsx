@@ -10,7 +10,7 @@ import { Button, Dialog, Field, Input, PRIORITY, Select, Textarea, errorText, us
 import { bugsApi } from "../api";
 import { SEVERITY } from "../labels";
 import { BUG_LIMITS as L, canManageBugs, SEVERITY_ORDER } from "../rules";
-import type { Severity } from "../types";
+import type { Bug, Severity } from "../types";
 
 /**
  * Report a bug from inside its project or its task (Yasser, 14 December 2026): the project is already chosen, and from a
@@ -25,6 +25,7 @@ export function ReportBugDialog({
   task,
   user,
   people,
+  onCreated,
 }: {
   open: boolean;
   onClose: () => void;
@@ -33,6 +34,8 @@ export function ReportBugDialog({
   task?: Pick<Task, "id" | "code" | "title">;
   user: User;
   people: User[];
+  /** What to do with the new bug instead of opening its page. */
+  onCreated?: (bug: Bug) => void;
 }) {
   const { tr, lang } = useFmt();
   const toast = useToast();
@@ -86,7 +89,8 @@ export function ReportBugDialog({
       });
       toast(tr(`سُجّلت المشكلة ${bug.code}.`, `${bug.code} reported.`));
       onClose();
-      router.push(`/bugs/${bug.id}`);
+      if (onCreated) onCreated(bug);
+      else router.push(`/bugs/${bug.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
       else setFormError(errorText(e, tr));
@@ -191,7 +195,7 @@ export function ReportBugDialog({
             </>
           )}
         </div>
-        <p className="text-[13px] text-muted">{tr("الصور والملفات تُرفق من صفحة المشكلة بعد حفظها.", "Add screenshots and files on the bug's page after saving.")}</p>
+        <p className="text-[13px] text-muted">{tr("الصور والملفات تُرفق من المشكلة نفسها بعد حفظها.", "Add screenshots and files from the bug itself, after saving.")}</p>
         {formError && (
           <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
             {formError}

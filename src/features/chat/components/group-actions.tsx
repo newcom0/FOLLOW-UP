@@ -1,6 +1,5 @@
 import { LogOut, Settings2 } from "lucide-react";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { Button, Dialog, IconButton, errorText, useToast } from "@/shared/ui";
@@ -8,6 +7,7 @@ import { chatApi } from "../api";
 import { canManageGroupChat } from "../rules";
 import type { Conversation } from "../types";
 import { GroupDialog } from "./group-dialog";
+import { useOpenChat } from "./open-chat";
 
 /**
  * The buttons in a group's header: "manage" (rename, members) for the person who manages it and the CEO, and "leave"
@@ -16,7 +16,7 @@ import { GroupDialog } from "./group-dialog";
 export function GroupActions({ group, people, me }: { group: Conversation; people: User[]; me: User }) {
   const { tr } = useFmt();
   const toast = useToast();
-  const router = useRouter();
+  const openChat = useOpenChat();
   const [managing, setManaging] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ export function GroupActions({ group, people, me }: { group: Conversation; peopl
       await chatApi.leaveGroup(group.key);
       setLeaving(false);
       toast(tr("غادرت المجموعة.", "You left the group."));
-      router.push("/chat");
+      openChat("/chat");
     } catch (e) {
       setError(errorText(e, tr));
     } finally {

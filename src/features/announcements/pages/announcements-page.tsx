@@ -8,7 +8,7 @@ import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, Empty, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, usePaged } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, PageHead, usePaged } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
 import { canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "../rules";
@@ -24,18 +24,16 @@ export function AnnouncementsPage() {
   const [posting, setPosting] = useState(false);
   // In pages of 12 cards (the pinned ones come first, so they stay on page 1).
   const { items, pager, top } = usePaged(load.data?.[0] ?? [], { label: tr("صفحات الإعلانات", "Announcement pages"), size: 12 });
-
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{tr("الإعلانات", "Announcements")}</h1>
+    <div className="page-col is-read flex flex-col gap-5">
+      <PageHead title={tr("الإعلانات", "Announcements")} note={tr("ما تنشره الإدارة لكل الشركة، المهم أولاً.", "What the management posts to the whole company, the important ones first.")}>
         {canPostAnnouncements(user) && (postsByOwnRight(user) || may(user, "post_announcement")) && (
           <Button pill onClick={() => setPosting(true)}>
             <Plus size={16} aria-hidden="true" />
             {tr("إعلان جديد", "New announcement")}
           </Button>
         )}
-      </div>
+      </PageHead>
 
       {load.state.status === "loading" && (
         <LoadingBlock className="flex flex-col gap-3">
@@ -63,8 +61,10 @@ export function AnnouncementsPage() {
                   <Link href={`/announcements/${a.id}`} className="flex flex-wrap items-center gap-2 after:absolute after:inset-0 after:rounded-xl">
                     {a.important && (
                       <Pill tone="progress">
-                        <Pin size={12} aria-hidden="true" />
-                        {tr("مهم", "Important")}
+                        <span className="flex items-center gap-1">
+                          <Pin size={12} aria-hidden="true" />
+                          {tr("مهم", "Important")}
+                        </span>
                       </Pill>
                     )}
                     {!a.seen && <Pill tone="blocked">{tr("جديد", "New")}</Pill>}

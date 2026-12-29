@@ -6,7 +6,8 @@
 //
 // Each picture is saved as public/emoji-apple/<code>.webp, where <code> is the emoji's code points in hex joined by "-",
 // without the invisible FE0F (the key src/shared/ui/emoji-text.tsx makes). The package has 64 by 64 pictures only, so
-// they stay 64 by 64 (made bigger they would only blur). Default skin tone only.
+// they stay 64 by 64 (made bigger they would only blur). With every skin tone since 29 December 2026 (Yasser: "the emojis
+// should all be the apple ones"; a phone's keyboard sends them). Run scripts/make-emoji-font.mjs after it.
 //
 // Run again only to update the set (the package is about 100 MB):
 //   npm pack emoji-datasource-apple@16.0.0      (in an empty folder outside the project)
@@ -33,7 +34,7 @@ const key = (unified) =>
 await mkdir(OUT, { recursive: true });
 let done = 0;
 let skipped = 0;
-for (const e of list) {
+for (const e of list.flatMap((one) => [one, ...Object.values(one.skin_variations ?? {})])) {
   if (!e.has_img_apple) {
     skipped++;
     continue;

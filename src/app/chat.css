@@ -1,0 +1,853 @@
+/* ── The chat (features/chat), after the habits of Telegram and WhatsApp, in our own look (27 December 2026) ──────────
+   One bubble holds a whole message; mine is in the look's own colour, the others' is paper on a wall a little darker.
+   Everything is mixed from the look's variables, so each colour and each world gets its own chat. No shadow, no glow. */
+
+/* ── The wall behind the messages: our own circles and the lines between them, very faint. ── */
+.cm-room {
+  position: relative;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--text) 5.5%, var(--card));
+}
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-world="galaxy"], [data-world="cyberpunk"]) .cm-room {
+  background: color-mix(in srgb, #000 22%, var(--card));
+}
+.cm-room::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--text);
+  opacity: 0.055;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M38 42 92 70M98 78 84 132M108 70 168 40M176 48 186 108M90 146 142 168M152 164 182 122M30 52 24 118M28 132 72 142M34 196 78 152M150 178 158 220M158 0 170 28M182 200 220 184M0 184 24 196'/%3E%3Ccircle cx='32' cy='38' r='7'/%3E%3Ccircle cx='100' cy='72' r='10'/%3E%3Ccircle cx='174' cy='38' r='6'/%3E%3Ccircle cx='82' cy='142' r='9'/%3E%3Ccircle cx='188' cy='115' r='7'/%3E%3Ccircle cx='148' cy='170' r='6'/%3E%3Ccircle cx='24' cy='125' r='5'/%3E%3Ccircle cx='29' cy='200' r='6'/%3E%3Ccircle cx='176' cy='204' r='5'/%3E%3C/svg%3E") 0 0 / 220px 220px;
+}
+.cm-list {
+  display: flex;
+  flex-direction: column;
+  padding-block: 0.5rem 0.75rem;
+}
+
+/* ── A message's row ── */
+.cm-row {
+  /* The room's own colours, kept for what opens from inside my bubble (.cm-out). */
+  --mine: var(--accent);
+  --mine-ink: var(--on-accent);
+  --theirs: var(--card);
+  --o-bg: var(--bg);
+  --o-card: var(--card);
+  --o-card-2: var(--card-2);
+  --o-text: var(--text);
+  --o-muted: var(--muted);
+  --o-faint: var(--faint);
+  --o-chip: var(--chip);
+  --o-line: var(--line);
+  --o-line-strong: var(--line-strong);
+  --o-accent: var(--accent);
+  --o-accent-hover: var(--accent-hover);
+  --o-accent-ink: var(--accent-ink);
+  --o-accent-soft: var(--accent-soft);
+  --o-on-accent: var(--on-accent);
+  --o-danger: var(--danger);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 1px 0.9rem;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-world="galaxy"], [data-world="cyberpunk"]) .cm-row {
+  --theirs: color-mix(in srgb, var(--text) 9%, var(--card));
+}
+.cm-row[data-first] {
+  padding-block-start: 0.55rem;
+}
+.cm-row[data-side="mine"] {
+  flex-direction: row-reverse;
+}
+.cm-row[data-side="post"] {
+  justify-content: center;
+  padding-block: 0.3rem;
+}
+/* Lit for a moment after a jump to it, and chosen. */
+.cm-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.cm-row:is([data-flash], [data-checked])::before {
+  opacity: 1;
+  transition-duration: 0.12s;
+}
+.cm-wrap {
+  position: relative;
+  min-inline-size: 0;
+  max-inline-size: min(34rem, calc(100% - 8.25rem));
+  transform: translateX(var(--pull, 0));
+}
+.cm-row:not([data-pulling]) .cm-wrap {
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.cm-row[data-side="post"] .cm-wrap {
+  inline-size: 100%;
+  max-inline-size: 38rem;
+}
+@media (pointer: coarse) {
+  .cm-row {
+    padding-inline: 0.6rem;
+  }
+  .cm-row:not([data-side="post"]) .cm-wrap {
+    max-inline-size: calc(100% - 3.4rem);
+  }
+}
+
+/* ── The bubble ── */
+.cm-bubble {
+  --r: 1.15rem;
+  --join: 0.4rem;
+  --px: 0.75rem;
+  --py: 0.42rem;
+  --cm-on: var(--theirs);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: var(--py) var(--px);
+  border-radius: var(--r);
+  background: var(--cm-on);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+/* Beside its own menu, every bubble but the last of a run joins the next on the writer's side. */
+.cm-row[data-side="theirs"] .cm-bubble {
+  border-bottom-left-radius: var(--join);
+}
+.cm-row[data-side="theirs"]:not([data-first]) .cm-bubble {
+  border-top-left-radius: var(--join);
+}
+.cm-row[data-side="mine"] .cm-bubble {
+  border-bottom-right-radius: var(--join);
+}
+.cm-row[data-side="mine"]:not([data-first]) .cm-bubble {
+  border-top-right-radius: var(--join);
+}
+/* My own: the look's colour, and everything inside is mixed again from its ink. */
+.cm-row[data-side="mine"] .cm-bubble:not([data-bare]) {
+  --cm-on: var(--mine);
+  --bg: var(--mine);
+  --text: var(--mine-ink);
+  --accent: var(--mine-ink);
+  --on-accent: var(--mine);
+  --accent-ink: var(--mine-ink);
+  --danger: var(--mine-ink);
+  --card: color-mix(in srgb, var(--mine-ink) 11%, var(--mine));
+  --card-2: color-mix(in srgb, var(--mine-ink) 7%, var(--mine));
+  --chip: color-mix(in srgb, var(--mine-ink) 15%, var(--mine));
+  --accent-soft: color-mix(in srgb, var(--mine-ink) 15%, var(--mine));
+  --accent-hover: color-mix(in srgb, var(--mine-ink) 88%, var(--mine));
+  --muted: color-mix(in srgb, var(--mine-ink) 78%, var(--mine));
+  --faint: color-mix(in srgb, var(--mine-ink) 72%, var(--mine));
+  --line: color-mix(in srgb, var(--mine-ink) 20%, var(--mine));
+  --line-strong: color-mix(in srgb, var(--mine-ink) 45%, var(--mine));
+}
+/* What opens over the chat from inside a bubble keeps the room's colours. No weight: a world's own windows win. */
+:where(.cm-bubble) :where(dialog, .cm-out) {
+  --bg: var(--o-bg);
+  --card: var(--o-card);
+  --card-2: var(--o-card-2);
+  --text: var(--o-text);
+  --muted: var(--o-muted);
+  --faint: var(--o-faint);
+  --chip: var(--o-chip);
+  --line: var(--o-line);
+  --line-strong: var(--o-line-strong);
+  --accent: var(--o-accent);
+  --accent-hover: var(--o-accent-hover);
+  --accent-ink: var(--o-accent-ink);
+  --accent-soft: var(--o-accent-soft);
+  --on-accent: var(--o-on-accent);
+  --danger: var(--o-danger);
+  color: var(--text);
+}
+/* The tail, on the last of a run. */
+.cm-row[data-last]:not([data-side="post"]) .cm-bubble:not([data-bare])::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: 9px;
+  block-size: 14px;
+  background: var(--cm-on);
+  clip-path: path("M0 0 C0.5 6 3.5 11 9 13.2 C9.6 13.5 9.4 14 8.8 14 L0 14 Z");
+}
+.cm-row[data-last][data-side="mine"] .cm-bubble:not([data-bare]) {
+  border-bottom-right-radius: 0;
+}
+.cm-row[data-last][data-side="theirs"] .cm-bubble:not([data-bare]) {
+  border-bottom-left-radius: 0;
+}
+.cm-row[data-side="mine"] .cm-bubble::after {
+  left: calc(100% - 0.5px);
+}
+.cm-row[data-side="theirs"] .cm-bubble::after {
+  right: calc(100% - 0.5px);
+  transform: scaleX(-1);
+}
+.cm-bubble[data-bare] {
+  padding: 0.1rem 0.2rem;
+  background: none;
+}
+.cm-row[data-side="mine"] .cm-bubble[data-bare] {
+  align-items: flex-end;
+}
+.cm-bubble.post-card {
+  --px: 1rem;
+  --py: 0.75rem;
+  gap: 0.5rem;
+  inline-size: 100%;
+  line-height: 1.75;
+}
+
+/* The writer, in a group. */
+.cm-name {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.cm-name > b {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+.cm-forwarded {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+/* The message this one answers: its writer, then its first words, beside a line. */
+.cm-quote {
+  display: block;
+  max-inline-size: 100%;
+  padding: 0.2rem 0.6rem 0.25rem;
+  overflow: hidden;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: start;
+  transition: background-color 0.15s;
+}
+.cm-quote:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.cm-quote > :is(b, bdi, span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-quote > b {
+  font-weight: 600;
+}
+.cm-quote > :is(bdi, span) {
+  color: var(--muted);
+}
+
+/* The words, and the time at the end of their last line: it floats, so it stands beside them where there is room and
+   takes a line of its own where there is none. */
+.cm-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.cm-text::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.cm-text > p {
+  display: inline;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.cm-text.is-deleted > p {
+  font-size: 14px;
+  font-style: italic;
+  color: var(--muted);
+}
+.cm-text > .cm-meta {
+  float: inline-end;
+  margin-block: 0.42rem -0.2rem;
+  margin-inline-start: 0.7rem;
+}
+.cm-meta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 11px;
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+  user-select: none;
+}
+.cm-meta span {
+  display: inline-flex;
+  align-items: center;
+}
+.cm-meta > span {
+  gap: 0.25rem;
+}
+.cm-ticks {
+  position: relative;
+  display: inline-flex;
+  border-radius: 0.3rem;
+}
+.cm-ticks::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+.cm-ticks.is-all {
+  color: var(--text);
+}
+/* Under what has no words, or under the reactions. */
+.cm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.cm-foot > .cm-meta {
+  margin-inline-start: auto;
+}
+/* A recording: on the line of its length. */
+.cm-foot.is-beside {
+  margin-block-start: -1.35rem;
+  pointer-events: none;
+}
+.cm-foot.is-beside > .cm-meta {
+  pointer-events: auto;
+}
+.cm-foot.is-over {
+  position: absolute;
+  inset-block-end: 0.6rem;
+  inset-inline-end: 0.6rem;
+  padding: 0.08rem 0.5rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 0.55);
+}
+.cm-foot.is-over .cm-meta,
+.cm-foot.is-over .cm-ticks {
+  color: #fff;
+}
+.cm-bubble[data-bare] .cm-foot {
+  padding: 0.08rem 0.55rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--text) 9%, var(--theirs));
+}
+
+/* Pictures, from edge to edge but for a thin frame. */
+.cm-pics {
+  --out: calc(3px - var(--px));
+  display: grid;
+  gap: 3px;
+  margin-inline: var(--out);
+  overflow: hidden;
+  border-radius: calc(var(--r) - 3px);
+}
+.cm-pics:nth-child(2) {
+  margin-block-start: calc(3px - var(--py));
+}
+.cm-name:not(.sr-only) + .cm-pics {
+  margin-block-start: 0;
+}
+.cm-pics:has(+ .cm-foot.is-over) {
+  margin-block-end: calc(3px - var(--py));
+}
+.cm-bubble[data-pictures]:not(.post-card) {
+  max-inline-size: min(100%, 25rem);
+}
+.cm-pics.is-album {
+  grid-template-columns: 1fr 1fr;
+  inline-size: 24rem;
+  max-inline-size: calc(100% + 2 * var(--px) - 6px);
+}
+.post-card > .cm-pics.is-album {
+  inline-size: auto;
+}
+.cm-pics button {
+  display: block;
+  inline-size: 100%;
+  overflow: hidden;
+  background: var(--chip);
+}
+.cm-pics img {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 9rem;
+  max-block-size: min(26rem, 60vh);
+  object-fit: cover;
+}
+.cm-pics.is-album :is(button, img) {
+  block-size: 100%;
+}
+.cm-pics.is-album li {
+  aspect-ratio: 1;
+  min-inline-size: 0;
+}
+.cm-pics.is-odd li:first-child {
+  grid-column: 1 / -1;
+  aspect-ratio: 2;
+}
+.cm-pics.is-album img {
+  min-inline-size: 0;
+  max-block-size: none;
+}
+.cm-pics button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+/* A file: a round sign with its kind, the name and the size. */
+.cm-file {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-inline-size: 11rem;
+  padding: 0.15rem;
+  border-radius: 1.4rem 0.8rem 0.8rem 1.4rem;
+  line-height: 1.35;
+}
+[dir="rtl"] .cm-file {
+  border-radius: 0.8rem 1.4rem 1.4rem 0.8rem;
+}
+.cm-file-sign {
+  display: grid;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.cm-file:hover .cm-file-sign {
+  background: var(--accent-hover);
+}
+.cm-file:hover > span:last-child > :first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Beside the bubble ── */
+.cm-face {
+  flex: none;
+  inline-size: 2rem;
+}
+.cm-face-button {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+}
+.cm-face-button::before {
+  content: "";
+  position: absolute;
+  inset: -0.3rem;
+}
+.cm-tools {
+  position: absolute;
+  inset-block-end: 0.15rem;
+  display: flex;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.cm-row[data-side="mine"] .cm-tools {
+  right: calc(100% + 0.35rem);
+}
+.cm-row[data-side="theirs"] .cm-tools {
+  left: calc(100% + 0.35rem);
+}
+.cm-row[data-side="post"] .cm-tools {
+  inset-block: 0.4rem auto;
+  inset-inline-end: 0.4rem;
+  border-radius: 1rem;
+  background: var(--card);
+}
+.cm-row:is(:hover, [data-open], :has(.cm-tools :focus-visible)) .cm-tools {
+  opacity: 1;
+}
+.cm-tools button {
+  display: grid;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.cm-tools button:is(:hover, [aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+  color: var(--text);
+}
+.cm-pull {
+  position: absolute;
+  inset-block-start: 50%;
+  right: 0.7rem;
+  display: grid;
+  inline-size: 2rem;
+  block-size: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(-50%) scale(0.7);
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
+  pointer-events: none;
+}
+.cm-row[data-pulling] .cm-pull {
+  opacity: 0.7;
+}
+.cm-row[data-ready] .cm-pull {
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+@media (pointer: coarse) {
+  /* A tap opens the menu: these are for a screen reader. */
+  .cm-tools {
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Choosing messages: a check at the start of each row, and the whole row is the button. */
+.cm-row[data-choosing] {
+  padding-left: 3.25rem;
+}
+.cm-check {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  cursor: pointer;
+}
+.cm-check > span {
+  position: absolute;
+  left: 0.95rem;
+  bottom: 0.45rem;
+  display: grid;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--text) 45%, transparent);
+  border-radius: 50%;
+  color: transparent;
+}
+.cm-check[aria-checked="true"] > span {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.cm-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ── In the middle: a day, the first unread message, who pinned ── */
+.cm-line {
+  display: flex;
+  justify-content: center;
+  padding: 0.55rem 0.9rem 0.35rem;
+}
+.cm-pill {
+  padding: 0.18rem 0.75rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--text) 11%, var(--card));
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text);
+}
+.cm-line.is-new {
+  padding-inline: 0;
+}
+.cm-line.is-new > p {
+  inline-size: 100%;
+  padding-block: 0.25rem;
+  background: color-mix(in srgb, var(--text) 9%, var(--card));
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+/* The day at the top while the list moves. */
+.cm-day-now {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.cm-day-now[data-on] {
+  opacity: 1;
+}
+/* Back to the last message, and to where I was called by name. */
+.cm-jumps {
+  position: absolute;
+  inset-block-end: 0.9rem;
+  inset-inline-end: 0.9rem;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.cm-jumps > button {
+  position: relative;
+  display: grid;
+  inline-size: 2.85rem;
+  block-size: 2.85rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  animation: cm-rise 0.18s ease-out;
+}
+.cm-jumps > button:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--card));
+}
+.cm-jumps > button > b {
+  position: absolute;
+  inset-block-start: -0.45rem;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+  min-inline-size: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 1rem;
+  background: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3rem;
+  text-align: center;
+  color: var(--on-accent);
+}
+@keyframes cm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+/* ── The menu of a message or a chat (chat-menu.tsx): in the browser's top layer, over everything ── */
+.cm-layer {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+.cm-layer::backdrop {
+  background: none;
+}
+.cm-shade {
+  position: absolute;
+  inset: 0;
+}
+.cm-pop {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 1rem);
+  max-block-size: calc(100dvh - 1rem);
+  visibility: hidden;
+}
+.cm-pop.is-placed {
+  visibility: visible;
+  animation: cm-pop 0.13s ease-out;
+}
+@keyframes cm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.3rem) scale(0.98);
+  }
+}
+.cm-quick {
+  display: flex;
+  align-self: flex-start;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  background: var(--pop);
+}
+.cm-quick > button {
+  display: grid;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: transform 0.12s;
+}
+.cm-quick > button:hover {
+  background: var(--chip);
+  transform: scale(1.08);
+}
+.cm-quick > button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.cm-menu {
+  min-inline-size: 13.5rem;
+  padding: 0.35rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--pop);
+}
+.cm-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 2.4rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.65rem;
+  font-size: 14px;
+  text-align: start;
+}
+.cm-item > svg {
+  flex: none;
+  color: var(--muted);
+}
+.cm-item:is(:hover, :focus-visible) {
+  outline: none;
+  background: var(--chip);
+}
+.cm-item.is-danger,
+.cm-item.is-danger > svg {
+  color: var(--danger);
+}
+@media (pointer: coarse) {
+  .cm-item {
+    min-block-size: 2.9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-pop.is-placed,
+  .cm-jumps > button {
+    animation: none;
+  }
+  .cm-row .cm-wrap,
+  .cm-row::before {
+    transition: none;
+  }
+}
+
+/* ── The list of chats ── */
+.cl-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.9rem;
+  transition: background-color 0.12s;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.cl-row:hover {
+  background: var(--chip);
+}
+.cl-row[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--card));
+}
+.cl-count {
+  flex: none;
+  min-inline-size: 1.35rem;
+  padding-inline: 0.4rem;
+  border-radius: 1rem;
+  background: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-accent);
+}
+.cl-count.is-quiet {
+  background: color-mix(in srgb, var(--text) 16%, var(--card));
+  color: var(--text);
+}
+/* The folders: a line under the open one. */
+.cl-folders {
+  display: flex;
+  gap: 0.15rem;
+  padding-inline: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px var(--line);
+  /* More folders to the side: the row fades there. */
+  -webkit-mask-image: linear-gradient(to right, #0000, #000 1.4rem calc(100% - 1.4rem), #0000);
+  mask-image: linear-gradient(to right, #0000, #000 1.4rem calc(100% - 1.4rem), #0000);
+}
+.cl-folders > button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.6rem;
+  padding-inline: 0.65rem;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.cl-folders > button:is(:hover, [aria-pressed="true"]) {
+  color: var(--text);
+}
+.cl-folders > button[aria-pressed="true"] {
+  font-weight: 600;
+}
+.cl-folders > button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.65rem;
+  inset-block-end: 0;
+  block-size: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+/* The name beside a round button of the chat's own column, on the plate that names have everywhere (window-names.css):
+   it stands over the list of chats, so nothing of the list is read through it. */
+.rail-tip {
+  padding: var(--name-room, 0.35rem 0.8rem 0.45rem);
+  border: var(--name-border, 0);
+  border-radius: var(--name-round, 10px);
+  color: var(--name-ink, var(--card));
+  background: var(--name, var(--text));
+}

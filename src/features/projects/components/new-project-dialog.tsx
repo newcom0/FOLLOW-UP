@@ -4,20 +4,40 @@ import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
-import { useLoad } from "@/shared/lib/use-load";
-import { Button, Dialog, errorText, Field, Select, useToast } from "@/shared/ui";
+import { Button, Dialog, errorText, Field, Input, Select, useShowFirstError, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
-import { canChangePm, canUseTemplates, mayLeadNewProject } from "../rules";
+import { FOLDER_NAME, NO_FOLDER, putInFolder, saveFolder, useFolders } from "../folders";
+import { canChangePm, mayLeadNewProject } from "../rules";
+import { useFolderNameCheck, useFolderNote } from "./folder-windows";
 import { MemberPicker } from "./member-picker";
 import { ProjectFields } from "./project-fields";
 import { endOf, valuesOf, type ProjectValues } from "./project-values";
+import type { Project } from "../types";
+
+/** In the folder's list: make a new one. */
+const NEW = "new";
 
 /**
- * Create a project: its main fields and its members. It starts with the seven base statuses and no phases (the
- * project's settings page adds those), or from a template: its statuses, phases and tasks. After saving, the new
- * project's board opens.
+ * Create a project: its main fields, this person's folder for it (an old one or a new one) and its members. It starts with the seven base statuses and no phases (the
+ * project's settings page adds those). After saving, the new project's board opens.
  */
-export function NewProjectDialog({ open, onClose, user, people }: { open: boolean; onClose: () => void; user: User; people: User[] }) {
+export function NewProjectDialog({
+  open,
+  onClose,
+  user,
+  people,
+  folder,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  user: User;
+  people: User[];
+  /** The folder it is made from: chosen already. */
+  folder?: number;
+  /** Opens it another way than going to its page (the Nodes map). */
+  onCreated?: (project: Project) => void;
+}) {
   const { tr } = useFmt();
   const toast = useToast();
   const router = useRouter();
@@ -28,13 +48,15 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
   const fresh = () => valuesOf(undefined, pickPm ? undefined : user.id);
   const [v, setV] = useState<ProjectValues>(fresh);
   const [members, setMembers] = useState<number[]>([]);
+  const folders = useFolders();
+  const folderNote = useFolderNote();
+  const checkFolder = useFolderNameCheck();
+  const [into, setInto] = useState(String(folder ?? NO_FOLDER));
+  const [folderName, setFolderName] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  useShowFirstError(errors);
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [templateId, setTemplateId] = useState("");
-  // The templates load only while the window is open (and only for people who may use them).
-  const templates = useLoad(() => (open && canUseTemplates(user) ? projectsApi.templates() : Promise.resolve([])), [open]);
-  const template = templates.data?.find((x) => String(x.id) === templateId);
   const set = <K extends keyof ProjectValues>(k: K, value: ProjectValues[K]) => setV((old) => ({ ...old, [k]: value }));
 
   // Each time the window opens, it starts empty, not with what was typed last time.
@@ -44,7 +66,8 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
     if (open) {
       setV(fresh());
       setMembers([]);
-      setTemplateId("");
+      setInto(String(folder ?? NO_FOLDER));
+      setFolderName("");
       setErrors({});
       setFormError(undefined);
     }
@@ -57,6 +80,8 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
     if (!v.pm_id) missing.pm_id = tr("اختر مسؤول المشروع: مدير قسم أو قائد فريق.", "Choose the project lead: a department manager or a team leader.");
     if (!v.start) missing.start = tr("اختر تاريخ البدء.", "Choose the start date.");
     if (v.has_end && !v.end) missing.end = tr("اختر التاريخ المتوقع للإنجاز، أو أزل العلامة.", "Choose the expected end date, or untick it.");
+    const wrong = into === NEW && checkFolder(folderName);
+    if (wrong) missing.folder = wrong;
     if (Object.keys(missing).length) return setErrors(missing);
 
     setBusy(true);
@@ -72,13 +97,14 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
         start: v.start,
         end: endOf(v) || undefined,
         priority: v.priority,
-        uses_sprints: v.uses_sprints,
-        template_id: template?.id,
         ...(canMarkTrial(user) ? { trial: v.trial } : {}),
       });
+      if (into === NEW) saveFolder({ name: folderName, projects: [project.id] });
+      else if (Number(into)) putInFolder(project.id, Number(into));
       toast(tr(`أُنشئ المشروع ${project.code}.`, `Project ${project.code} created.`));
       onClose();
-      router.push(`/projects/${project.id}`);
+      if (onCreated) onCreated(project);
+      else router.push(`/projects/${project.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
       else setFormError(errorText(e, tr));
@@ -112,26 +138,6 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
           save();
         }}
       >
-        {!!templates.data?.length && (
-          <Field label={tr("ابدأ من قالب (اختياري)", "Start from a template (optional)")} htmlFor="project-template" error={errors.template_id}>
-            <Select
-              id="project-template"
-              value={templateId}
-              onChange={(e) => {
-                setTemplateId(e.target.value);
-                const chosen = templates.data?.find((x) => String(x.id) === e.target.value);
-                if (chosen) set("uses_sprints", chosen.uses_sprints);
-              }}
-            >
-              <option value="">{tr("بلا قالب", "No template")}</option>
-              {templates.data.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        )}
         <ProjectFields
           v={v}
           set={set}
@@ -139,17 +145,30 @@ export function NewProjectDialog({ open, onClose, user, people }: { open: boolea
           managers={people.filter((u) => mayLeadNewProject(u, user))}
           canPickPm={pickPm}
         />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={tr("المجلد (اختياري)", "Folder (optional)")} htmlFor="project-folder" hint={folderNote}>
+            <Select id="project-folder" value={into} onChange={(e) => setInto(e.target.value)}>
+              <option value={NO_FOLDER}>{tr("بلا مجلد", "No folder")}</option>
+              {folders.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+              <option value={NEW}>{tr("مجلد جديد…", "New folder…")}</option>
+            </Select>
+          </Field>
+          {into === NEW && (
+            <Field label={tr("اسم المجلد الجديد", "The new folder's name")} htmlFor="project-new-folder" error={errors.folder}>
+              <Input id="project-new-folder" dir="auto" maxLength={FOLDER_NAME} value={folderName} invalid={!!errors.folder} onChange={(e) => setFolderName(e.target.value)} />
+            </Field>
+          )}
+        </div>
         <MemberPicker people={people} value={members} onChange={setMembers} locked={v.pm_id ? [Number(v.pm_id)] : []} error={errors.member_ids} />
         <p className="text-[13px] text-muted">
-          {template
-            ? tr(
-                `من القالب «${template.name}»: ${template.statuses.length} حالات، ${template.phases.length} مراحل، ${template.tasks.length} مهام (بلا مسؤول ولا تواريخ).`,
-                `From the template "${template.name}": ${template.statuses.length} statuses, ${template.phases.length} phases, ${template.tasks.length} tasks (no assignee, no dates).`,
-              )
-            : tr(
-                "يبدأ المشروع بالحالات الأساسية السبع. تضاف الحالات الخاصة والمراحل والدورات من إعدادات المشروع.",
-                "The project starts with the seven base statuses. Add its own statuses, phases and sprints in the project's settings.",
-              )}
+          {tr(
+            "يبدأ المشروع بالحالات الأساسية السبع. تضاف الحالات الخاصة والمراحل من إعدادات المشروع.",
+            "The project starts with the seven base statuses. Add its own statuses and phases in the project's settings.",
+          )}
         </p>
         {formError && (
           <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">

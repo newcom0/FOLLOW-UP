@@ -32,6 +32,8 @@ function stopListening() {
 }
 if (typeof window !== "undefined" && "AudioContext" in window) {
   for (const e of EVENTS) window.addEventListener(e, unlock, { capture: true, passive: true });
+  // This file comes a moment after the page, so the first touch (the sign-in button) may be over already.
+  if (navigator.userActivation?.hasBeenActive) unlock();
 }
 
 /** One bell-like note: a sine with a quiet octave above it, a quick start and a soft fade. */

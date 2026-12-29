@@ -1,6 +1,4 @@
 "use client";
 
-// app/ only routes: the page itself lives in its feature.
-import { ProjectsPage } from "@/features/projects";
-
-export default ProjectsPage;
+// app/ only routes: the page itself lives in its feature (./pages.tsx says which).
+export { ProjectsPage as default } from "./pages";

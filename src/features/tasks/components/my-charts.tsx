@@ -88,7 +88,7 @@ export function StatusRing({ slices, total }: { slices: ToneSlice[]; total: numb
         {slices.length > 1 && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold shadow-card"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold whitespace-nowrap shadow-card"
             style={{ left: `${(label.x / 160) * 100}%`, top: `${(label.y / 160) * 100}%` }}
           >
             {pct(slices[labelled].share)}

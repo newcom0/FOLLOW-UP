@@ -1,12 +1,12 @@
-// Counting the dashboard and the reports from projects, tasks, people, teams, bugs and sprints. Pure functions (no
-// network, no React), tested in tests/unit/reports.test.ts. The demo backend uses them; the real server must give the
+// Counting the dashboard and the reports from projects, tasks, people, teams and bugs. Pure functions (no network,
+// no React), tested in tests/unit/reports.test.ts. The demo backend uses them; the real server must give the
 // same numbers (docs/backend.md, section 12).
 import { bugLateDays, isOpen, type Bug } from "@/features/bugs";
-import { countTasks, isCancelled, isDone, keysOfTone, lateDays, plannedRatio, sprintNumbers, type Project, type Sprint } from "@/features/projects";
+import { countTasks, isCancelled, isDone, keysOfTone, lateDays, plannedRatio, type Project } from "@/features/projects";
 import type { Task } from "@/features/tasks";
 import type { StatusTone, Team, User } from "@/shared/api/types";
 import { today as dayFrom, matches } from "@/shared/lib/utils";
-import type { BugCounts, Overview, PersonRow, ProjectRow, SprintRow, TeamRow } from "./types";
+import type { BugCounts, Overview, PersonRow, ProjectRow, TeamRow } from "./types";
 
 /** How far behind the plan a project may be before it counts as "behind" (points of progress). */
 export const BEHIND_BY = 0.15;
@@ -35,7 +35,7 @@ export function projectRow(project: Project, tasks: Task[], today: string): Proj
   };
 }
 
-export function overview(input: { projects: Project[]; tasks: Task[]; users: User[]; teams: Team[]; bugs: Bug[]; sprints: Sprint[]; today: string }): Overview {
+export function overview(input: { projects: Project[]; tasks: Task[]; users: User[]; teams: Team[]; bugs: Bug[]; today: string }): Overview {
   const { projects, users, teams, today } = input;
   const ids = new Set(projects.map((p) => p.id));
   const tasks = input.tasks.filter((t) => ids.has(t.project_id));
@@ -83,14 +83,6 @@ export function overview(input: { projects: Project[]; tasks: Task[]; users: Use
     })
     .filter((t) => t.open + t.done > 0);
 
-  const sprints: SprintRow[] = input.sprints
-    .filter((s) => ids.has(s.project_id))
-    .sort((a, b) => a.start.localeCompare(b.start))
-    .map((s) => {
-      const n = sprintNumbers(projectOf.get(s.project_id)!, s, tasks);
-      return { project_id: s.project_id, sprint_id: s.id, name: s.name, start: s.start, end: s.end, closed: !!s.closed_at, planned: n.planned, done: n.done, left: n.left };
-    });
-
   const bugs = input.bugs.filter((b) => ids.has(b.project_id));
   const bugCounts: BugCounts = {
     open: bugs.filter(isOpen).length,
@@ -99,13 +91,7 @@ export function overview(input: { projects: Project[]; tasks: Task[]; users: Use
     critical_open: bugs.filter((b) => isOpen(b) && b.severity === "critical").length,
   };
 
-  return { today, projects: projects.map((p) => projectRow(p, tasks, today)), people, teams: teamRows, sprints, bugs: bugCounts };
-}
-
-/** Velocity: tasks done per ended sprint, on average over the last `last` ended sprints (0 when none ended yet). */
-export function velocity(rows: SprintRow[], last = 3) {
-  const ended = rows.filter((r) => r.closed).slice(-last);
-  return ended.length ? ended.reduce((s, r) => s + r.done, 0) / ended.length : 0;
+  return { today, projects: projects.map((p) => projectRow(p, tasks, today)), people, teams: teamRows, bugs: bugCounts };
 }
 
 /** Everything added up for the dashboard's top numbers. */
@@ -114,7 +100,7 @@ export function totals(o: Overview) {
   const total = o.projects.reduce((s, p) => s + p.total, 0);
   const done = o.projects.reduce((s, p) => s + p.done, 0);
   return {
-    projects: { active: by("active"), done: by("done"), paused: by("paused"), planned: by("planned"), all: o.projects.length },
+    projects: { active: by("active"), done: by("done"), paused: by("paused"), all: o.projects.length },
     tasks: { total, done, left: total - done, late: o.projects.reduce((s, p) => s + p.late, 0), blocked: o.projects.reduce((s, p) => s + p.blocked, 0) },
     ratio: total ? done / total : 0,
     attention: o.projects.filter((p) => p.overdue || p.behind),

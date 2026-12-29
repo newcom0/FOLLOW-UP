@@ -1,0 +1,127 @@
+/* A person's folders of projects (features/projects/folders.ts; Yasser, 29 December 2026): on the projects page each is a
+   folder one can see, with its tab, and its projects as small rings. On the map it is a circle like the others. */
+.fd-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: 1.35rem 1rem;
+  padding-block-start: 0.7rem;
+}
+.fd-tile {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-block-size: 7.75rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.95rem 1.1rem 0.9rem;
+  border: 1.5px solid var(--text);
+  border-radius: 20px;
+  border-start-start-radius: 0;
+  background: var(--card);
+  transition: background-color 0.16s ease;
+}
+/* The tab. */
+.fd-tile::before {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: -1.5px;
+  box-sizing: border-box;
+  inline-size: 5.25rem;
+  block-size: 0.7rem;
+  /* In a theme, its own of the theme's six colours. */
+  border: 1.5px solid var(--tone, var(--text));
+  border-block-end: 0;
+  border-start-start-radius: 9px;
+  border-start-end-radius: 9px;
+  background: var(--tone, var(--text));
+  content: "";
+  transition: inline-size 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.fd-tile:is(:hover, :focus-visible)::before {
+  inline-size: 6.75rem;
+}
+.fd-tile:hover {
+  background: color-mix(in srgb, var(--text) 4%, var(--card));
+}
+.fd-tile:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+/* A project's card is over it. */
+.fd-tile.is-over {
+  outline: 2.5px solid var(--text);
+  outline-offset: 4px;
+}
+.fd-tile.is-over::before {
+  inline-size: 60%;
+}
+.fd-tile > * {
+  pointer-events: none;
+}
+.fd-name {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.fd-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.7rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.fd-late {
+  color: var(--danger);
+  font-weight: 500;
+}
+.fd-rings {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: auto;
+  padding-block-start: 0.7rem;
+}
+.fd-ring {
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  fill: none;
+  stroke-width: 3.5;
+  rotate: -90deg;
+}
+.fd-ring circle:first-child {
+  stroke: color-mix(in srgb, var(--text) 16%, transparent);
+}
+.fd-ring circle:last-child {
+  stroke: var(--text);
+}
+.fd-ring[data-late] circle:first-child {
+  stroke: color-mix(in srgb, var(--danger) 30%, transparent);
+}
+.fd-rest {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+/* A phone: two beside each other. */
+@media (max-width: 639px) {
+  .fd-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+  }
+  .fd-tile {
+    min-block-size: 6.75rem;
+    padding: 0.8rem 0.9rem 0.75rem;
+  }
+  .fd-tile::before {
+    inline-size: 4rem;
+  }
+}
+.pj-card[draggable="true"]:active {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-tile::before {
+    transition: none;
+  }
+}

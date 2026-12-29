@@ -1,13 +1,14 @@
 import { Bug, CornerDownLeft, FolderKanban, LayoutGrid, Megaphone, Search, SquareCheckBig, User as UserIcon, UsersRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { menuOf, personHref } from "@/shared/lib/access";
+import { menuOf, navName } from "@/shared/lib/access";
+import { useDesign } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
 import { cn, matches } from "@/shared/lib/utils";
 import { searchApi } from "../api";
 import type { SearchHit, SearchKind } from "../types";
-import { useManagedProjects } from "@/shared/lib/managed-projects";
+import { openProfile, profileHref } from "@/shared/lib/people";
 
 interface Row {
   key: string;
@@ -16,6 +17,8 @@ interface Row {
   code?: string;
   context?: string;
   href: string;
+  /** It is a person, by their id. */
+  person?: number;
 }
 
 const ICON = { page: LayoutGrid, project: FolderKanban, task: SquareCheckBig, bug: Bug, announcement: Megaphone, person: UserIcon, team: UsersRound };
@@ -37,8 +40,8 @@ const HREF: Record<Exclude<SearchKind, "person">, string> = { project: "/project
 export function QuickSearch() {
   const { tr, lang } = useFmt();
   const user = useUser();
-  const managed = useManagedProjects();
   const router = useRouter();
+  const design = useDesign();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
@@ -100,14 +103,14 @@ export function QuickSearch() {
   const name = (h: { title: string; title_en?: string }) => (lang === "en" && h.title_en ? h.title_en : h.title);
   const pages: Row[] = menuOf(user)
     // The menu pages; the bugs are found inside their projects and tasks, and each bug by its code or title.
-    .filter((n) => n.ready && !n.insideProjects && matches(q, n.ar, n.en))
+    .map((n) => ({ ...n, name: navName(n, design) }))
+    .filter((n) => n.ready && !n.insideProjects && matches(q, n.ar, n.en, n.name.ar, n.name.en))
     .slice(0, q ? 5 : 8)
-    .map((n) => ({ key: `page-${n.key}`, group: "page", title: tr(n.ar, n.en), href: n.href }));
-  const found: Row[] = (q.trim().length >= 2 ? hits : []).flatMap((h): Row[] => {
-    const href = h.kind === "person" ? personHref(user, { id: h.id, role: h.role, team_id: h.team_id }, managed) : HREF[h.kind] + h.id;
-    if (!href) return []; // A person whose work this viewer may not open.
+    .map((n) => ({ key: `page-${n.key}`, group: "page", title: tr(n.name.ar, n.name.en), href: n.href }));
+  const found: Row[] = (q.trim().length >= 2 ? hits : []).map((h): Row => {
+    const href = h.kind === "person" ? profileHref(h.id) : HREF[h.kind] + h.id;
     const context = lang === "en" && h.context_en ? h.context_en : h.context;
-    return [{ key: `${h.kind}-${h.id}`, group: h.kind, title: name(h), code: h.code, context, href }];
+    return { key: `${h.kind}-${h.id}`, group: h.kind, title: name(h), code: h.code, context, href, person: h.kind === "person" ? h.id : undefined };
   });
   const rows = [...pages, ...found];
   const pick = Math.min(active, Math.max(0, rows.length - 1));
@@ -115,7 +118,9 @@ export function QuickSearch() {
   const go = (row: Row | undefined) => {
     if (!row) return;
     close();
-    router.push(row.href);
+    // A person opens as a window over this page, like their name anywhere.
+    if (row.person) openProfile(row.person);
+    else router.push(row.href);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -140,13 +145,14 @@ export function QuickSearch() {
         ref={button}
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={tr("بحث سريع (Ctrl+K)", "Quick search (Ctrl+K)")}
+        // Its name is the words it shows ("Search Ctrl K"), so a person who speaks to the screen can say them.
+        aria-keyshortcuts="Control+K"
         aria-haspopup="dialog"
-        className="flex h-9 items-center gap-2 rounded-full px-2 text-sm text-muted hover:bg-chip hover:text-text xl:border xl:border-line xl:ps-3 xl:pe-2"
+        className="flex h-10 items-center gap-2 rounded-full px-2.5 text-sm text-muted transition-colors hover:text-text md:w-[clamp(11rem,28vw,24rem)] md:rounded-xl md:border md:border-line md:bg-card md:px-3 md:hover:border-line-strong"
       >
         <Search size={17} aria-hidden="true" />
-        <span className="hidden xl:inline">{tr("بحث", "Search")}</span>
-        <kbd dir="ltr" className="hidden rounded border border-line px-1 font-sans text-[11px] text-faint xl:inline">
+        <span className="sr-only md:not-sr-only md:inline">{tr("بحث", "Search")}</span>
+        <kbd dir="ltr" className="ms-auto hidden rounded border border-line px-1 font-sans text-[11px] text-faint md:inline">
           Ctrl K
         </kbd>
       </button>
@@ -154,7 +160,7 @@ export function QuickSearch() {
       {open && (
         // A press on the dimmed backdrop closes it, like Escape (the keyboard way).
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/35 px-3 pt-[12vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+        <div className="veil fixed inset-0 z-50 flex items-start justify-center bg-black/35 px-3 pt-[12vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
           <div role="dialog" aria-modal="true" aria-label={tr("بحث سريع", "Quick search")} className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-lg">
             <div className="flex items-center gap-2 border-b border-line px-3">
               <Search size={18} aria-hidden="true" className="shrink-0 text-muted" />

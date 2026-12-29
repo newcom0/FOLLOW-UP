@@ -63,7 +63,11 @@ export function ServerSidebar({
   useEffect(() => {
     if (!menu) return;
     const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setMenu(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // this menu only, not the window under it
+      setMenu(false);
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => {
@@ -117,7 +121,7 @@ export function ServerSidebar({
           {menu ? <X size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
         </button>
         {menu && (
-          <div role="menu" aria-label={tr(`قائمة ${server.name}`, `${server.name} menu`)} className="menu-pop absolute inset-x-2 top-full z-30 mt-1 flex flex-col rounded-xl border border-line bg-card p-1.5 shadow-xl">
+          <div role="menu" aria-label={tr(`قائمة ${server.name}`, `${server.name} menu`)} className="menu-pop absolute inset-x-2 top-full z-30 mt-1 flex flex-col rounded-xl border border-line bg-pop p-1.5 shadow-xl">
             {invite && (
               <button type="button" role="menuitem" onClick={() => (setMenu(false), onInvite())} className={cn(item, "text-accent-ink")}>
                 <UserPlus size={16} aria-hidden="true" />

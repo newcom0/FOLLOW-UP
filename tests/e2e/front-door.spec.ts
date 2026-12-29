@@ -1,50 +1,99 @@
 import { expect, test } from "@playwright/test";
+import { signInAs, toThePage } from "./helpers";
 
-test("the front door: the intro ring never blocks signing in, and the page shows the platform", async ({ page }) => {
+// 26 December 2026 ("make this for our login page and make it suite our site and node design"): big words, one bar to
+// sign in with, and ink moving behind them.
+test("the front door: one line to sign in with, and it works at once", async ({ page }) => {
   await page.goto("/login");
-  // The ring may still be counting: the form works at once (the ring lets clicks through).
+  await expect(page.getByRole("heading", { level: 1, name: "تسجيل الدخول" })).toBeVisible();
   await page.getByLabel("البريد الإلكتروني").fill("pm@demo.test");
   await page.getByLabel("كلمة المرور").fill("123456");
-  await expect(page.getByRole("heading", { level: 1, name: /كل مشروع وكل مهمة/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "هكذا يمضي العمل" })).toBeAttached();
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
 });
 
-test("with reduce motion there is no intro, and the sprint meter still answers the drag", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("the ink is behind the page, never covers the form, and stands still with reduce motion", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.locator(".intro")).toHaveCount(0);
-  const meter = page.getByLabel(/اليوم 6 من 10/);
-  await meter.fill("10");
-  await expect(page.getByText("اليوم 10 من 10")).toBeVisible();
-  await expect(page.getByText("على الخطة.")).toBeVisible();
-});
-
-test("the threads of light drop in behind the page, and are simply there with reduce motion", async ({ page }) => {
-  await page.goto("/login");
-  // Drawn once behind the page, with a frosted picture of them for the glass cards.
-  await expect(page.locator("canvas[data-drawn]")).toHaveCount(1);
-  // The curtain that uncovers them slides down the page once the intro is over.
-  const curtain = page.locator(".threads-curtain");
-  await expect.poll(() => curtain.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42), { timeout: 8000 }).toBeGreaterThan(300);
-  // Signing in is never covered: the form is on top and works.
+  // Moving, or the still picture where the test's browser has no graphics card.
+  await expect(page.locator(".door-ink")).toHaveAttribute("data-ink", /moving|still/);
+  await expect(page.locator("canvas")).toHaveCount(1);
   await expect(page.getByLabel("البريد الإلكتروني")).toBeEditable();
+  await page.getByLabel("البريد الإلكتروني").click();
+  await expect(page.getByLabel("البريد الإلكتروني")).toBeFocused();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  await expect(page.locator("canvas[data-drawn]")).toHaveCount(1);
-  await expect(page.locator(".threads-curtain")).toBeHidden();
+  await expect(page.locator(".door-ink")).toHaveAttribute("data-ink", "still");
+  await expect(page.locator("canvas")).toHaveCount(1);
+  await expect(page.getByLabel("البريد الإلكتروني")).toBeEditable();
+  // Nothing moves, so there is nothing to stop.
+  await expect(page.getByRole("button", { name: "أوقف حركة الحبر" })).toHaveCount(0);
+});
+
+test("what is missing or wrong is said under the bar, tied to its field", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await expect(page.getByLabel("البريد الإلكتروني")).toHaveAccessibleDescription("اكتب بريدك الإلكتروني.");
+  await expect(page.getByLabel("كلمة المرور")).toHaveAccessibleDescription("اكتب كلمة المرور.");
+  await page.getByLabel("البريد الإلكتروني").fill("pm@demo.test");
+  await page.getByLabel("كلمة المرور").fill("not-it");
+  await page.getByLabel("كلمة المرور").press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "غير صحيحة" })).toBeVisible();
+});
+
+test("the page wears the look chosen on this computer", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("p3.look", "night"));
+  await page.goto("/login");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-design", "nodes");
+  await expect(html).toHaveAttribute("data-look", "night");
+  await expect(html).toHaveClass(/dark/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#171415");
+});
+
+test("the theme is chosen here too, and the signed-in site wears it", async ({ page }) => {
+  await page.goto("/login");
+  const html = page.locator("html");
+  const open = page.getByRole("button", { name: "المظهر" });
+  await open.click();
+  const list = page.getByRole("dialog", { name: "المظهر" });
+  await list.getByRole("radiogroup", { name: "مناسبات خاصة" }).getByRole("radio", { name: /^عيد الميلاد/ }).click();
+  await expect(html).toHaveAttribute("data-look", "christmas");
+  // The page is still there to see it on, with its scene.
+  await expect(page.locator(".look-scene canvas").first()).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Nobody is known here: the members' stay locked.
+  await expect(list.getByRole("radio", { name: /^سايبربنك/ })).toHaveAttribute("aria-disabled", "true");
+  // Escape closes it, back on its button; so does a press on the page.
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(list).toBeHidden();
+  await signInAs(page, /سارة علي/);
+  await expect(html).toHaveAttribute("data-look", "christmas");
+});
+
+test("a theme that moves can be stopped, and stays stopped", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("p3.look", "halloween"));
+  await page.goto("/login");
+  await page.getByRole("button", { name: "المظهر" }).click();
+  await page.getByRole("switch", { name: "الثيم يتحرّك" }).uncheck();
+  expect(await page.evaluate(() => localStorage.getItem("p3.look-still"))).toBe("1");
+  await page.reload();
+  await page.getByRole("button", { name: "المظهر" }).click();
+  await expect(page.getByRole("switch", { name: "الثيم يتحرّك" })).not.toBeChecked();
 });
 
 // 25 November 2026 (Lighthouse on phones: 53): the sign-in page is in the first HTML, so it shows before the scripts
-// have loaded, and the intro ring starts with the first paint (CSS). The visits it would be wrong for are held back.
-test("the sign-in page and its intro ring are in the first HTML", async ({ request }) => {
+// have loaded. The visits it would be wrong for are held back.
+test("the sign-in page is in the first HTML", async ({ request }) => {
   const html = await (await request.get("/login")).text();
-  expect(html).toContain("كل مشروع وكل مهمة");
+  // Each word is by itself in the title (they come up one by one).
+  expect(html).toMatch(/<h1[^>]*>.*تسجيل.*الدخول.*<\/h1>/);
   expect(html).toContain('id="identifier"');
-  expect(html).toContain('class="intro"');
-
 });
 
 test("an English visitor gets the page in English, with no Arabic first and no warnings", async ({ page }) => {
@@ -56,18 +105,22 @@ test("an English visitor gets the page in English, with no Arabic first and no w
   // Until the app has drawn it in English, the Arabic first HTML is held back (never shown).
   await page.goto("/login", { waitUntil: "commit" });
   await page.waitForSelector("h1", { state: "attached" });
-  const shownInArabic = await page.evaluate(() => !document.documentElement.hasAttribute("data-hold") && /كل مشروع/.test(document.querySelector("h1")?.textContent ?? ""));
+  const shownInArabic = await page.evaluate(() => !document.documentElement.hasAttribute("data-hold") && /تسجيل الدخول/.test(document.querySelector("h1")?.textContent ?? ""));
   expect(shownInArabic).toBe(false);
-  await expect(page.getByRole("heading", { level: 1, name: /Every project and task/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-hold", /.*/);
   expect(problems).toEqual([]);
 });
 
-test("someone already signed in goes straight on from the sign-in page, to where it was asked", async ({ page }) => {
+test("someone already signed in goes straight on from the sign-in page: the main page, and what was asked for one step back", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /أحمد كريم/ }).click();
+  await toThePage(page);
   await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
   await page.goto("/login?next=%2Fmy-tasks");
-  await expect(page).toHaveURL(/\/my-tasks$/);
+  // Every sign-in opens on the main page (Yasser, 21 December 2026).
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByLabel("البريد الإلكتروني")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/my-tasks$/);
 });

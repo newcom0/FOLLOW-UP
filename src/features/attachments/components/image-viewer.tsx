@@ -89,7 +89,7 @@ export function ImageViewer({ images, index, onIndex, onClose }: { images: Viewe
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none bg-[#0b0609]/95 p-0 text-white backdrop:bg-black/60 open:flex open:flex-col"
+      className="picture-window m-0 h-dvh max-h-none w-screen max-w-none bg-[#0b0609]/95 p-0 text-white backdrop:bg-black/60 open:flex open:flex-col"
     >
       {img && (
         <>
