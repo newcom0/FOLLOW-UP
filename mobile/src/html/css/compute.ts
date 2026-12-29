@@ -666,7 +666,11 @@ function letters(k: Kind): Style {
   if (d.fontStyle === "italic") out.fontStyle = "italic";
   if (d.textTransform && d.textTransform !== "none") out.textTransform = d.textTransform;
   if (/tabular/.test(d.fontVariantNumeric ?? "")) out.fontVariant = ["tabular-nums"];
-  const rtl = k.dir === "rtl", a = d.textAlign, ends = a === "end" || a === (rtl ? "left" : "right");
+  const rtl = k.dir === "rtl", a = d.textAlign, asked = a === "end" || a === (rtl ? "left" : "right");
+  // In a grid it may ask for one end of its column (`justify-self`), and that is the column's: an Arabic title stands beside
+  // its dot also in an English page.
+  const self = k.cell?.self, turned = !!k.parent && k.parent.dir !== k.dir;
+  const ends = k.box.width === undefined && (self === "flex-start" || self === "flex-end") ? (self === "flex-end") !== turned : asked;
   // On Android a Text in a right-to-left box reads "right" as "the end": the start is left unsaid. (Its box always goes the
   // way that its words do: `box.direction`.)
   if (a === "center" || a === "justify") out.textAlign = a;
