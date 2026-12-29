@@ -34,7 +34,7 @@
 /music/*
   Cache-Control: public, max-age=604800
 # The emoji pictures (scripts/make-emoji.mjs, scripts/make-emoji-apple.mjs): kept 30 days; they change only when a set
-# is made again.
+# is made again, and then SET in src/shared/ui/emoji-text.tsx counts up, so everyone gets the new ones.
 /emoji/*
   Cache-Control: public, max-age=2592000
 /emoji-flat/*
