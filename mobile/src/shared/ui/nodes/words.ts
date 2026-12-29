@@ -64,3 +64,33 @@ export function breakUp(text: string, size: number, most: number): Lines & { tex
   const words = text.split(/\s+/).filter(Boolean);
   return { w: lines > 2 ? Math.max(w, most) : w, lines: 2, text: `${words.slice(0, breaks[0]).join(" ")}\n${words.slice(breaks[0]).join(" ")}` };
 }
+
+/** Every way to break these words into so many lines. */
+function* ways(words: string[], lines: number): Generator<string[]> {
+  if (lines === 1) yield [words.join(" ")];
+  else for (let i = 1; i <= words.length - lines + 1; i++) for (const rest of ways(words.slice(i), lines - 1)) yield [words.slice(0, i).join(" "), ...rest];
+}
+/**
+ * A name inside a circle, under something `head` high, all of it in the middle: as large as it goes in with every line
+ * within the circle where that line stands. Two lines, a third for a long name; smaller than `least` only for a long word.
+ * Null when it doesn't go in at all.
+ */
+export function inCircle(name: string, r: number, head: number, size: number, least: number): { text: string; size: number } | null {
+  const words = name.split(/\s+/).filter(Boolean).slice(0, 9), room = r - 4.5;
+  const fits = (lines: string[], now: number) => {
+    const top = head - (head + lines.length * 1.3 * now) / 2;
+    return lines.every((line, i) => {
+      const y = Math.abs(top + (i + 0.5) * 1.3 * now) + 0.36 * now;
+      return y < room && widthOf(line, now) * 1.02 <= 2 * Math.sqrt(room * room - y * y);
+    });
+  };
+  const look = (from: number, to: number, few: number, many: number) => {
+    for (let now = from; now >= to; now -= 0.5)
+      for (let lines = few; lines <= Math.min(many, words.length); lines++) {
+        const good = [...ways(words, lines)].filter((way) => fits(way, now)).sort((a, b) => Math.max(...a.map((l) => widthOf(l, 1))) - Math.max(...b.map((l) => widthOf(l, 1))));
+        if (good[0]) return { text: good[0].join("\n"), size: now };
+      }
+    return null;
+  };
+  return look(size, least, 1, 2) ?? look(size, least, 3, 3) ?? look(least, 8.5, 1, 3);
+}

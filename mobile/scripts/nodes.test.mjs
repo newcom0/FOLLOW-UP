@@ -18,7 +18,7 @@ registerHooks({
 });
 const nodes = path.join(app, "shared/ui/nodes");
 const load = (name) => import(pathToFileURL(find(`./${name}`, path.join(nodes, "x.ts"))).href);
-const [site, own, base, layout, { spread }, { arrange }, { breakUp, widthOf }] = await Promise.all([load("motion"), load("moves"), load("lines/base"), load("layout"), load("spread"), load("arrange"), load("words")]);
+const [site, own, base, layout, { spread }, { arrange }, { breakUp, inCircle, widthOf }] = await Promise.all([load("motion"), load("moves"), load("lines/base"), load("layout"), load("spread"), load("arrange"), load("words")]);
 
 /** The same chance every time. */
 function dice(seed) {
@@ -131,6 +131,16 @@ test("a name is never broken inside a word", () => {
       const room = Math.max(most, ...name.split(/\s+/).map((x) => widthOf(x, 13)));
       assert.ok(widthOf(parts[0], 13) <= room + 0.01, `${parts[0]} is wider than ${room}`);
     }
+});
+
+test("the open one's name stays inside its circle, and whole", () => {
+  for (const name of [...NAMES, "Announcements", "Notifications", "Online booking platform"])
+    for (const r of [44, 48, 60, 74])
+      for (const head of [0, r * 0.44 + 2, r * 0.72 + 2]) {
+        const at = inCircle(name, r, head, Math.min(16, Math.max(12, r * 0.235)), 11);
+        if (at) assert.equal(at.text.split("\n").join(" "), name.split(/\s+/).join(" "));
+        else assert.ok(name.length > 22 || /\S{12}/.test(name), `${name} (${name.length}) finds no room at ${r}`);
+      }
 });
 
 test("a function of the drawing thread uses only those above it in its file", () => {

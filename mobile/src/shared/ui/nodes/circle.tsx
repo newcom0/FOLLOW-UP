@@ -2,7 +2,7 @@
 // is; where it stands and how large it is this moment comes from the thread that draws (stage.ts), and only moves and
 // scales it. Fingers are not taken here but on the map (hand.ts); a screen reader finds each circle as a link or a button.
 import { Check, Plus } from "lucide-react";
-import { isValidElement, memo, use, type ReactElement, type ReactNode } from "react";
+import { isValidElement, memo, use, useMemo, type ReactElement, type ReactNode } from "react";
 import { Image, StyleSheet, View, type AccessibilityActionEvent, type TextStyle } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
@@ -19,7 +19,7 @@ import { Disc, R } from "./disc";
 import { Line, LOWER, plateOf, Star } from "./priority";
 import type { Role } from "./engine";
 import type { Spot } from "./stage";
-import { linesOf, widthOf } from "./words";
+import { inCircle, widthOf } from "./words";
 
 /** The map's own view reaches so far on each side of its middle: a screen reader leaves out what stands beyond a view. */
 export const SPAN = 2400;
@@ -158,17 +158,18 @@ export function halo({ look, world, c }: Theme): TextStyle {
  *  each text, so the name is written once more under itself. */
 const EDGES = [3];
 
+const isPerson = (face: ReactNode) => isValidElement(face) && !!(face as ReactElement<Within>).props.className?.includes("nd-person");
+
 /** The open one: what it is, written inside it. */
 function Open({ node, face, root, r, k, ink, flag, over, theme }: { node: MapNode; face: ReactNode; root: boolean; r: number; k: number; ink: string; flag: boolean; over: boolean; theme: Theme }) {
-  const wide = r * 1.56;
-  // Two lines, a third for a long one, and none cut inside a word: it is written smaller then.
-  const fit = (size: number, least: number) => {
+  const most = root ? (flag ? Math.min(24, Math.max(14, r * 0.3)) : Math.min(30, Math.max(17, r * 0.36))) : Math.min(16, Math.max(12, r * 0.235));
+  const head = root ? (node.note ? 20 : 0) : face === null ? 0 : (isPerson(face) ? 0.72 : 0.44) * r + 2;
+  const { text, size } = useMemo(() => {
     const longest = Math.max(...node.label.split(/\s+/).map((x) => widthOf(x, 1)));
-    let now = Math.max(least, Math.min(size, wide / longest));
-    while (!root && now > least && linesOf(node.label, now, wide).lines > 2) now -= 0.5;
-    return now;
-  };
-  const size = root ? fit(flag ? Math.min(24, Math.max(14, r * 0.3)) : Math.min(30, Math.max(17, r * 0.36)), 12) : fit(Math.min(16, Math.max(12, r * 0.235)), 11);
+    // The flag has a white band for its name: one line.
+    const plain = { text: node.label, size: Math.max(11, Math.min(most, (r * 1.56) / (flag ? widthOf(node.label, 1) : longest))) };
+    return flag ? plain : (inCircle(node.label, r, head, most, root ? 12 : 11) ?? plain);
+  }, [node.label, r, head, most, root, flag]);
   if (flag)
     return (
       <View style={[s.flag, { paddingTop: 0.2 * R, paddingBottom: 0.17 * R }]}>
@@ -184,8 +185,8 @@ function Open({ node, face, root, r, k, ink, flag, over, theme }: { node: MapNod
     <View style={s.open}>
       {root ? !!node.note && <Text allowFontScaling={false} numberOfLines={1} style={[s.hello, { fontSize: Math.min(14, Math.max(11.5, r * 0.2)) * k, lineHeight: 18 * k, color: ink }]}>{node.note}</Text> : face !== null && <Face face={face} ink={ink} icon={(over ? 0.7 : 0.44) * R} text={(over ? 0.44 : 0.3) * R} person={(over ? 1.2 : 0.72) * R} theme={theme} />}
       {!(over && face !== null) && (
-        <Text allowFontScaling={false} numberOfLines={3} style={[s.number, { width: wide * k, fontSize: size * k, lineHeight: size * 1.3 * k, color: ink }]}>
-          {node.label}
+        <Text allowFontScaling={false} numberOfLines={3} style={[s.number, { width: r * 1.94 * k, fontSize: size * k, lineHeight: size * 1.3 * k, color: ink }]}>
+          {text}
         </Text>
       )}
     </View>
