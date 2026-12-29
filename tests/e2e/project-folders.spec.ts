@@ -17,6 +17,7 @@ async function make(page: Page, name: string, projects: string[]) {
 
 test("a folder holds the projects put in it, and they leave the list", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
+  await expect(cards(page).first()).toBeVisible();
   const before = await cards(page).count();
   await make(page, "الشركة", ["منصة الحجز الإلكتروني"]);
   await expect(cards(page)).toHaveCount(before - 1);
@@ -62,6 +63,7 @@ test("a new project goes into the folder chosen in its form, an old one or a new
   await page.getByRole("button", { name: "مشروع جديد" }).click();
   const form = page.getByRole("dialog", { name: "مشروع جديد" });
   await form.getByLabel("اسم المشروع", { exact: true }).fill("مشروع في مجلد");
+  await form.getByLabel("تاريخ البدء").fill("2027-01-04");
   await form.locator("#project-folder").selectOption("new");
   await form.getByRole("button", { name: "أنشئ المشروع" }).click();
   await expect(form.getByText("اكتب اسم المجلد.")).toBeVisible();

@@ -9,6 +9,7 @@
 .fd-tile {
   position: relative;
   display: flex;
+  flex: 1;
   min-block-size: 7.75rem;
   flex-direction: column;
   gap: 0.2rem;
