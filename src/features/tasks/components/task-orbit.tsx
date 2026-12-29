@@ -26,6 +26,7 @@ import { cn, daysBetween } from "@/shared/lib/utils";
 import { Avatar, PRIORITY } from "@/shared/ui";
 import { arcPoints, arcRange, cardCenters, curve, ORBIT, ORBIT_PAGE, pages, stageHeight } from "../orbit-layout";
 import { canMoveTask, latestFirst, movedAt, openDependencies, statusOf, urgentFirst } from "../rules";
+import { readSort, sortTasks, type SortKey } from "../task-sort";
 import type { Task } from "../types";
 import { HelperFaces } from "./helper-faces";
 import { groupTasks, type ListGroup, type TaskGroup } from "./task-list";
@@ -68,6 +69,8 @@ export function TaskOrbit({
   user,
   today,
   group,
+  sort = "",
+  oneStatus = false,
   onMove,
   onAdd,
   start,
@@ -79,6 +82,10 @@ export function TaskOrbit({
   user: User;
   today: string;
   group: ListGroup;
+  /** A group's tasks by this date; "" keeps the usual order (the most urgent first). */
+  sort?: SortKey;
+  /** Only one state was asked for: the group that has those tasks is the lit one. */
+  oneStatus?: boolean;
   onMove: (task: Task, to: string) => void;
   /** Opens the new-task window with this title (when this person may add tasks). */
   onAdd?: (title: string) => void;
@@ -96,9 +103,12 @@ export function TaskOrbit({
   // The group lit at first: the work in hand (in progress), else the first with tasks.
   const firstKey = (groups.find((g) => g.tone === "progress" && g.tasks.length) ?? groups.find((g) => g.tasks.length && !g.finished) ?? groups[0])?.key;
   const [chosenKey, setChosenKey] = useState<string | undefined>(start?.status);
-  const chosen = groups.find((g) => g.key === chosenKey) ?? groups.find((g) => g.key === firstKey);
+  const pressed = groups.find((g) => g.key === chosenKey);
+  const lit = (oneStatus && groups.find((g) => g.tasks.length)) || groups.find((g) => g.key === firstKey);
+  const chosen = pressed && (pressed.tasks.length || !oneStatus) ? pressed : lit;
+  const byDate = readSort(sort);
   // Finished work: the latest first; open work: the late, then the most important, then the nearest due.
-  const list = chosen ? (chosen.finished ? latestFirst(chosen.tasks) : urgentFirst(chosen.tasks, today, (t) => isClosed(statusOf(project, t.status)?.tone))) : [];
+  const list = chosen ? (byDate ? sortTasks(chosen.tasks, byDate, () => project) : chosen.finished ? latestFirst(chosen.tasks) : urgentFirst(chosen.tasks, today, (t) => isClosed(statusOf(project, t.status)?.tone))) : [];
   // The page the starting task is on (its group's list, in the same order).
   const [page, setPage] = useState(() => Math.max(0, Math.floor(list.findIndex((t) => t.id === start?.id) / ORBIT_PAGE)));
   const [taskId, setTaskId] = useState<number | null>(start?.id ?? null);
@@ -106,6 +116,13 @@ export function TaskOrbit({
   const lastPage = pages(list.length) - 1;
   const at = Math.min(page, lastPage);
   const onPage = list.slice(at * ORBIT_PAGE, at * ORBIT_PAGE + ORBIT_PAGE);
+
+  // Another order starts at its first page.
+  const [seenSort, setSeenSort] = useState(sort);
+  if (seenSort !== sort) {
+    setSeenSort(sort);
+    setPage(0);
+  }
 
   const choose = (key: string) => {
     setChosenKey(key);
