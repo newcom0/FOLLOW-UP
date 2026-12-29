@@ -233,7 +233,12 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
       // (The hint may have letters of its own.)
       style={(!value && hinted && hinted !== kind.text.fontFamily ? { ...style, fontFamily: hinted } : style) as TextInputProps["style"]}
       value={value}
-      onChangeText={change}
+      onChange={(e) => {
+        // The cursor comes with the letter; onSelectionChange tells it only after ("@" would open its list one letter late).
+        const { text, selection } = e.nativeEvent;
+        if (selection) sel.current = selection;
+        change(text);
+      }}
       selection={asked}
       onSelectionChange={(e) => {
         sel.current = e.nativeEvent.selection;

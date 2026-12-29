@@ -88,3 +88,9 @@ kbd,
 .bd-head-name {
   gap: 0.3rem;
 }
+
+/* A window of the map as high as the screen covers the bar, which else lies over the map (shared/shell/nodes-frame.tsx). */
+.nd-top[data-covered] {
+  opacity: 0;
+  pointer-events: none;
+}

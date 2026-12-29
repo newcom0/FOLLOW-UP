@@ -38,6 +38,13 @@ export const useMapCovered = () =>
     },
     () => covered,
   );
+/** What of the map is under the bar at the top and the line with the open path. */
+const free = { current: Infinity };
+/**
+ * A window higher than that (a whole page, a chat with the keyboard) covers the bar, which else lies over the map: the bar
+ * steps aside. (The window lifted over it would lose the keyboard: the phone takes out what changes its place.)
+ */
+export const useBarCovered = () => useMapCovered() > free.current + 1;
 /** 0: the window is down, 1: open or higher. It changes on every frame of its way, for a worklet. */
 export const mapWindowShown = makeMutable(0);
 
@@ -144,6 +151,9 @@ export function MapWindow({
   // Its height is a part of what is under the app's bar (56) and the line with the open path (28): the map goes on under them.
   const bars = Math.max(0, edges.top + 84 - place.top);
   useEffect(() => () => cover(0), []);
+  useEffect(() => {
+    free.current = place.h - bars;
+  }, [place.h, bars]);
   // On a wide screen the map is still seen at both sides of it.
   const whole = page && !low && !behind && place.w > 0 && width === place.w;
   useEffect(() => {

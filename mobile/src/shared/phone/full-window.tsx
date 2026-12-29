@@ -51,17 +51,15 @@ export function FullWindow(props: Props) {
   const seen = useOnTop(), layer = useLayer(open, seen);
   const keys = useKeyboard(() => topLayer() === layer);
   if (!open || !seen) return null;
-  const inside = (el: object | null) => {
-    state.current.el = el;
-    if (el) setDark(isDark(lookOf(el)?.box.backgroundColor as string | undefined));
-  };
+  // The phone's clock is readable on it. One without a colour of its own (a celebration) lies on the dimmed page.
+  const shown = () => setDark(isDark((lookOf(state.current.el)?.box.backgroundColor as string | undefined) ?? "transparent"));
   const leave = () => {
     const e = makeEvent("cancel", own);
     (props.onCancel as Told)?.(e);
     if (!e.defaultPrevented) (own as { close: () => void }).close();
   };
   return (
-    <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "fade"} onRequestClose={backIn(leave)}>
+    <Modal visible onShow={shown} transparent statusBarTranslucent navigationBarTranslucent animationType={window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "fade"} onRequestClose={backIn(leave)}>
       <GestureHandlerRootView style={styles.fill}>
         <StatusBar style={dark ? "light" : "dark"} />
         <View style={[StyleSheet.absoluteFill, styles.behind]} />
@@ -69,7 +67,7 @@ export function FullWindow(props: Props) {
         <View style={[styles.fill, styles.middle, { marginBottom: keys, direction: here.kind.dir as "rtl" | "ltr" }]}>
           <HereCtx value={boxHere(here.kind)}>
             <Over>
-              <Inside {...rest} open ref={inside}>
+              <Inside {...rest} open ref={(el: object | null) => void (state.current.el = el)}>
                 {children}
               </Inside>
             </Over>
