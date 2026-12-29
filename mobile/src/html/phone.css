@@ -99,3 +99,28 @@ kbd,
 .door-field:focus-within label {
   transform: translateY(-0.75rem) scale(0.8);
 }
+
+/* A chat over the keyboard (features/chat): on a small phone less room is left than the page asks for on the website, and the
+   box of the message would lie under the keyboard. */
+.site-panel .chat-page {
+  min-block-size: 0;
+}
+/* The box of a message grows by five lines at most, by three on a small phone, so that the messages stay in sight. */
+.bg-chip > .field-sizing-content {
+  max-block-size: min(9.75rem, 15vh);
+}
+/* On one line again after a long message: its width is worked out anew (html/css/compute.ts, where a width is a basis). */
+.bg-chip > .field-sizing-content.flex-1 {
+  flex-basis: auto;
+  inline-size: 0;
+}
+/* With more than one line the words stand over the buttons. The paper clip is written before them and is put in its corner
+   from here: a field that changed its place among the others would lose the keyboard. */
+.bg-chip.flex-wrap.justify-between > button {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0.25rem;
+}
+.bg-chip.flex-wrap.justify-between > span {
+  margin-inline-start: auto;
+}

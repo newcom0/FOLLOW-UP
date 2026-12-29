@@ -140,6 +140,7 @@ const KEYBOARD: Record<string, TextInputProps["keyboardType"]> = { email: "email
 const PLACES = new Set(["email", "url", "password", "tel"]);
 const OWN_SIDE = new Set(["text", "search", "email", "url", "tel"]);
 
+const linesOf = (text: string) => text.split("\n").length;
 function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
   const long = tag === "textarea", type = (props.type as string) ?? "text";
   const [on, setOn] = useState(false), [free, setFree] = useState(String(props.defaultValue ?? "")), within = use(FocusWithin);
@@ -151,6 +152,30 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
   useLayoutEffect(() => {
     now.current = value;
   }, [value]);
+  // Enter in a box of many lines. The keyboard makes a new line and tells of the key, one before the other as it likes, and may
+  // put the last word right in the same step. The line is held until the code has drawn the words: then it is asked whether
+  // it wants Enter for itself (it sends a message). If not, the line is taken like any letter.
+  const [held, setHeld] = useState<string | null>(null), shown = held ?? value;
+  const told = useRef(false), line = useRef<{ text: string; at: number } | null>(null);
+  const entered = (text: string, at: number) => {
+    const before = text.slice(0, at - 1) + text.slice(at);
+    told.current = false;
+    line.current = null;
+    sel.current = { start: at - 1, end: at - 1 };
+    if (before !== now.current) change(before);
+    setHeld(text);
+  };
+  // The phone measures such a box by the words that the keyboard put in it. When the code puts others there (none, after a
+  // message was sent), it is measured again: at once, and when the phone has them too.
+  const typed = useRef(value), [measured, setMeasured] = useState(0);
+  useLayoutEffect(() => {
+    if (!long || shown === typed.current) return;
+    typed.current = shown;
+    const again = () => setMeasured((n) => 1 - n);
+    again();
+    const t = setTimeout(again, 80);
+    return () => clearTimeout(t);
+  }, [long, shown]);
   const input = useRef<{ focus(): void; blur(): void; setNativeProps(p: object): void } | null>(null);
   const change = (text: string) => {
     now.current = text;
@@ -189,7 +214,7 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
   const style = useMemo(() => {
     const s: Style = { paddingVertical: 0, paddingHorizontal: 0, ...kind.box, ...kind.text, writingDirection: says };
     // When the field gets a ring or a frame, Android puts back a padding of its own: ours is given again if it is a little different.
-    const hair = ((Number(s.borderWidth) || 0) * 3 + (Number(s.outlineWidth) || 0) * 7 + (s.boxShadow ? 5 : 0)) / 200;
+    const hair = ((Number(s.borderWidth) || 0) * 3 + (Number(s.outlineWidth) || 0) * 7 + (s.boxShadow ? 5 : 0) + measured) / 200;
     for (const side of ["paddingLeft", "paddingRight"]) if (typeof s[side] === "number") s[side] = s[side] + hair;
     // The phone's box has no minimum for letters that ask for more height than their line.
     delete s.lineHeight;
@@ -203,7 +228,21 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
     if (here.cell?.w !== undefined && s.width === undefined) s.width = here.cell.w;
     if (here.kind.layout === "row" && s.width === undefined && !s.flexGrow) s.minWidth ??= 0;
     return s;
-  }, [kind, long, props.rows, here, says]);
+  }, [kind, long, props.rows, here, says, measured]);
+  const key = (name: string) => {
+    const e = makeEvent("keydown", field.api(), { key: name, code: name });
+    send(field.el.current, "onKeyDown", e);
+    return e;
+  };
+  useLayoutEffect(() => {
+    if (held === null) return;
+    if (!key("Enter").defaultPrevented) {
+      sel.current = { start: sel.current.start + 1, end: sel.current.end + 1 };
+      change(held);
+    }
+    setHeld(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held]);
   if (kind.layout === "none") return null;
   const hint = props.placeholder as string | undefined, hinted = kind.pseudo.placeholder?.text.fontFamily, plain = PLACES.has(type) || props.dir === "ltr";
   const setEl = (el: unknown) => {
@@ -219,11 +258,6 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
       };
     }
   };
-  const key = (name: string) => {
-    const e = makeEvent("keydown", field.api(), { key: name, code: name });
-    send(field.el.current, "onKeyDown", e);
-    return e;
-  };
   return (
     <TextInput
       {...(nativeProps(tag, props) as object)}
@@ -232,10 +266,16 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
       ref={setEl}
       // (The hint may have letters of its own.)
       style={(!value && hinted && hinted !== kind.text.fontFamily ? { ...style, fontFamily: hinted } : style) as TextInputProps["style"]}
-      value={value}
+      value={shown}
       onChange={(e) => {
         // The cursor comes with the letter; onSelectionChange tells it only after ("@" would open its list one letter late).
         const { text, selection } = e.nativeEvent;
+        typed.current = text;
+        const at = selection?.start ?? 0, made = long && text[at - 1] === "\n" && linesOf(text) === linesOf(now.current) + 1;
+        if (made && (told.current || text.length === now.current.length + 1)) return entered(text, at);
+        told.current = false;
+        line.current = made ? { text, at } : null;
+        setHeld(null);
         if (selection) sel.current = selection;
         change(text);
       }}
@@ -267,7 +307,12 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
       }}
       onKeyPress={(e) => {
         const name = e.nativeEvent.key;
-        if (name !== "Enter" || long) key(name);
+        if (name !== "Enter") key(name);
+        else if (!long) return;
+        else if (line.current?.text === now.current) return entered(line.current.text, line.current.at);
+        // (A box that is full makes no line.)
+        else if (now.current.length >= Number(props.maxLength ?? Infinity)) key(name);
+        told.current = name === "Enter";
       }}
       onFocus={() => {
         setOn(true);
