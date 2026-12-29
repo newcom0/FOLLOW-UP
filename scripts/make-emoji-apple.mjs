@@ -13,6 +13,7 @@
 //   npm pack emoji-datasource-apple@16.0.0      (in an empty folder outside the project)
 //   tar -xzf emoji-datasource-apple-16.0.0.tgz
 //   node scripts/make-emoji-apple.mjs <that folder>/package
+// Did a picture change that was already live? Count SET up in src/shared/ui/emoji-text.tsx, or browsers keep the old one.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";

@@ -23,6 +23,15 @@ export const emojiKey = (emoji: string) =>
     .filter((h) => h !== "fe0f")
     .join("-");
 
+/**
+ * Counts up when a picture that was already live is drawn again. Browsers keep the pictures for 30 days (public/_headers),
+ * and a new address is the only way to make them take the new one: the scorpion of 17 December 2026 was still the old one
+ * for whoever had seen it before.
+ */
+const SET = 2;
+/** The picture's address. */
+export const emojiSrc = (emoji: string) => `/emoji-apple/${emojiKey(emoji)}.webp?v=${SET}`;
+
 /** Text cut into plain parts and emoji. */
 export function splitEmoji(text: string): { text?: string; emoji?: string }[] {
   const out: { text?: string; emoji?: string }[] = [];
@@ -38,7 +47,7 @@ export function splitEmoji(text: string): { text?: string; emoji?: string }[] {
 
 /** One emoji as a picture, as big as the text around it unless a size is given. */
 export function Emoji({ emoji, className }: { emoji: string; className?: string }) {
-  const src = `/emoji-apple/${emojiKey(emoji)}.webp`;
+  const src = emojiSrc(emoji);
   // Remembered per picture: the set does not have it, so the text emoji shows.
   const [missing, setMissing] = useState<string>();
   if (missing === src) return <span className={className}>{emoji}</span>;
