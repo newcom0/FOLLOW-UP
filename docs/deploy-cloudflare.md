@@ -47,7 +47,11 @@ ask for a new push address on their next start.
    Cloudflare looks at these rules **before** the files. So a page that has pages with ids under it (`/chat`, `/teams`…)
    needs its own `/<page>/__next.*` rule at the top of the file, or its small data files look like an id. The local
    server does the same (`scripts/address-rules.mjs`), and `tests/unit/address-rules.test.ts` checks every page.
-5. `public/_headers` adds safety headers, long caching for the files in `/_next/static/`, and no caching for the
+5. `mobile/scripts/publish-update.mjs` packs the phone app's code into `out/app-update/`, so the installed apps renew
+   themselves from the same address (mobile/README.md, "How the app renews itself"). It works only on Cloudflare
+   (`CF_PAGES`), takes a few minutes more, and never stops the website's build: when it fails, the build log has a line
+   that begins with `app update:`.
+6. `public/_headers` adds safety headers, long caching for the files in `/_next/static/`, and no caching for the
    service worker (`/sw.js`), the manifest and the offline page (see below).
 
 ## The installable app (phones, tablets, computers)
