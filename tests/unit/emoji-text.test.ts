@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EMOJI_GROUPS } from "@/features/chat/emoji";
 import { QUICK_REACTIONS } from "@/features/chat/rules";
 import { isPictureBadge, SPECIAL_BADGES } from "@/shared/lib/special";
-import { emojiKey, splitEmoji } from "@/shared/ui/emoji-text";
+import { emojiKey, emojiSrc, splitEmoji } from "@/shared/ui/emoji-text";
 
 // Yasser, 8 December 2026: emoji look the same on every device, as Fluent 3D pictures (public/emoji).
 describe("emoji drawn as pictures", () => {
@@ -39,6 +39,13 @@ describe("emoji drawn as pictures", () => {
 
   it("has the skin colours too, as a phone's keyboard sends them", () => {
     for (const e of ["👍🏽", "🙏🏻", "☝🏿", "👩🏽‍💻", "🤷🏾‍♂️", "👩🏽‍🤝‍👨🏿"]) expect(existsSync(`public/emoji-apple/${emojiKey(e)}.webp`), e).toBe(true);
+  });
+
+  // 29 December 2026: a browser that had seen the first scorpion kept showing it, since its address had not changed.
+  it("the address of a picture says which set it is from, so a changed one is taken again", () => {
+    const [file, set] = emojiSrc("🦂").split("?v=");
+    expect(existsSync(`public${file}`)).toBe(true);
+    expect(Number(set)).toBeGreaterThan(1);
   });
 
   it("the flat and 3D sets are gone", () => {
