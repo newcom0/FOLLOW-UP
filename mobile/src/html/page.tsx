@@ -46,11 +46,12 @@ export function Marked({ attrs, children }: { attrs: Record<string, string>; chi
 }
 
 /** Everything that the website draws stands in this. A window over the page takes it again: a new page in the same look. */
+// (The page's colour is <html>'s, behind a see-through <body>.)
 export function Body({ children, calm = false, clear, style }: { children: ReactNode; calm?: boolean; /** Without its own paper (a window over the page). */ clear?: boolean; style?: object }) {
   const body = useBody(calm);
   const [first] = useState(() => (el: unknown) => void (el && ready(el)));
   return (
-    <NativeView style={[{ flex: 1, direction: body.dir as "rtl", backgroundColor: clear ? undefined : (body.box.backgroundColor as string) }, style]}>
+    <NativeView style={[{ flex: 1, direction: body.dir as "rtl", backgroundColor: clear ? undefined : ((body.box.backgroundColor ?? body.parent?.box.backgroundColor) as string) }, style]}>
       <NativeView ref={first} collapsable={false} style={{ flex: 1 }} onTouchStart={pressed}>
         <HereCtx value={boxHere(body)}>
           <Over>{children}</Over>

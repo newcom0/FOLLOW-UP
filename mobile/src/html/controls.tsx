@@ -195,7 +195,7 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
     return s;
   }, [kind, long, props.rows, here]);
   if (kind.layout === "none") return null;
-  const hint = props.placeholder as string | undefined, plain = PLACES.has(type) || props.dir === "ltr";
+  const hint = props.placeholder as string | undefined, hinted = kind.pseudo.placeholder?.text.fontFamily, plain = PLACES.has(type) || props.dir === "ltr";
   const setEl = (el: unknown) => {
     field.el.current = el as object;
     input.current = el as typeof input.current;
@@ -211,7 +211,8 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
       {...({ __v: field.control } as object)}
       onLayout={undefined}
       ref={setEl}
-      style={style as TextInputProps["style"]}
+      // (The hint may have letters of its own.)
+      style={(!value && hinted && hinted !== kind.text.fontFamily ? { ...style, fontFamily: hinted } : style) as TextInputProps["style"]}
       value={value}
       onChangeText={change}
       selection={asked}

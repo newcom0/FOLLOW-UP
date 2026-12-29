@@ -6,7 +6,7 @@
 // --task=… (another task of Gradle).
 // The copy is only for building; what is committed is here. Only what changed is copied the next time.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +41,14 @@ copy(path.join(root, "public"), path.join(to, "public"));
 copy(mobile, path.join(to, "mobile"), { without: ["node_modules", "android", ".expo", "dist"] });
 // What the build makes stays in the copy, so that the next build is short.
 copy(path.join(mobile, "android"), path.join(to, "mobile/android"), { without: [".cxx", "build", ".gradle"] });
+// The line under a link stands a little lower than the font says, as on the website: Arabic letters keep their feet.
+const fonts = path.join(to, "mobile/android/app/src/main/res/font");
+for (const name of existsSync(fonts) ? readdirSync(fonts).filter((f) => f.endsWith(".ttf")) : []) {
+  const font = readFileSync(path.join(fonts, name)), tables = Array.from({ length: font.readUInt16BE(4) }, (_, i) => 12 + i * 16);
+  const at = (table) => font.readUInt32BE(tables.find((t) => font.toString("latin1", t, t + 4) === table) + 8);
+  font.writeInt16BE(Math.round(font.readUInt16BE(at("head") + 18) * -0.26), at("post") + 8);
+  writeFileSync(path.join(fonts, name), font);
+}
 // The packages are many small files: only when they are others than last time.
 const lock = readFileSync(path.join(mobile, "package-lock.json"), "utf8"), mark = path.join(to, "packages.txt");
 if (!existsSync(mark) || readFileSync(mark, "utf8") !== lock) {

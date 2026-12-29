@@ -65,6 +65,8 @@ export interface Grid {
   many?: { least: number; fit: boolean };
   row: number;
   col: number;
+  /** How high its rows are, where it says so (nothing: as high as what is in them). */
+  rows?: (number | undefined)[];
   /** Everything in one place, over each other. */
   areas?: Record<string, { col: number; cols: number; row: number }>;
 }
@@ -103,7 +105,7 @@ export interface Kind extends Subject {
   stands?: boolean;
   /** Where it stays in sight while what it stands in scrolls (../sticky.tsx). */
   stick?: { top?: number; bottom?: number; left?: number; right?: number };
-  cell?: { from: number; span: number; row: number; /** The row it says itself. */ at?: number; area?: string; self?: string };
+  cell?: { from: number; span: number; row: number; /** The row it says itself; down to the last one. */ at?: number; toEnd?: boolean; area?: string; self?: string };
   scroll: "" | "x" | "y" | "xy";
   lines: number;
   order: number;
@@ -425,6 +427,8 @@ function finish(k: Kind) {
     if (typeof wide === "number" && high === undefined) box.height = Math.min(wide, typeof box.maxWidth === "number" ? box.maxWidth : wide) / ratio;
     else if (typeof high === "number" && wide === undefined) box.width = high * ratio;
     else box.aspectRatio = ratio;
+    // (The phone finds the height before it holds the width back.)
+    if (box.aspectRatio && typeof box.maxWidth === "number" && box.height === undefined) box.maxHeight ??= box.maxWidth / ratio;
   }
 
   // Its size is only of what is in it: the space inside comes on top (everything else counts it in, as here always).
@@ -474,6 +478,7 @@ function finish(k: Kind) {
     if (/^\d+$/.test(raw.gridRowStart ?? "")) {
       k.cell.at = Number(raw.gridRowStart);
       if (/^\d+$/.test(raw.gridRowEnd ?? "")) k.cell.row = Math.max(1, Number(raw.gridRowEnd) - k.cell.at);
+      else if (raw.gridRowEnd === "-1") k.cell.toEnd = true;
     }
     if (raw.gridArea) k.cell.area = raw.gridArea;
     else if (raw.gridRowStart === "1" && raw.gridColumnStart === "1") k.cell.area = "*";
@@ -487,7 +492,11 @@ function finish(k: Kind) {
 
   if (k.tag === "td" || k.tag === "th") {
     box.flexShrink = 0;
-    if (k.layout === "block") box.justifyContent = raw.verticalAlign === "top" ? "flex-start" : raw.verticalAlign === "bottom" ? "flex-end" : "center";
+    if (k.layout === "block") {
+      box.justifyContent = raw.verticalAlign === "top" ? "flex-start" : raw.verticalAlign === "bottom" ? "flex-end" : "center";
+      // (A cell with only words is a Text itself.)
+      box.textAlignVertical = raw.verticalAlign === "top" ? "top" : raw.verticalAlign === "bottom" ? "bottom" : "center";
+    }
   }
 
   // How it lays out what is in it.
@@ -511,8 +520,10 @@ function finish(k: Kind) {
   } else if (k.layout === "block" && k.tag === "button") box.justifyContent = "center";
   const rg = size(raw.rowGap, k), cg = size(raw.columnGap, k);
   if (rg?.px) box.rowGap = rg.px;
-  // The phone rounds the width of words up: things that just fit beside each other would go to the next line for a hair.
-  if (cg?.px) box.columnGap = raw.flexWrap === "wrap" && k.layout === "row" ? round(cg.px - Math.min(2, cg.px * 0.12)) : cg.px;
+  if (cg?.px) box.columnGap = cg.px;
+  // A line of things that may go over to the next line, as wide as they are together: the phone adds them up twice, in
+  // another order, and the last one would go over for a hair. This is a part of the room, which is less the second time.
+  if (up?.layout === "row" && up.raw.flexWrap === "wrap" && box.position !== "absolute" && MARGINS.every((m) => box[m] === undefined)) box.marginEnd = "0.05%";
   if (box.rowGap !== undefined && box.rowGap === box.columnGap) {
     box.gap = box.rowGap;
     delete box.rowGap;
@@ -577,7 +588,7 @@ function finish(k: Kind) {
   const before = up?.text;
   const word: Style = {};
   // Nothing about letters is said here: they are its parent's.
-  if (up && down === up.down && k.em === up.em && k.dir === up.dir && !raw.textDecorationLine && !up.raw.textDecorationLine) k.text = up.text;
+  if (up && down === up.down && k.em === up.em && k.dir === up.dir && !k.attrs?.dir && !raw.textDecorationLine && !up.raw.textDecorationLine) k.text = up.text;
   else {
     k.text = letters(k);
     for (const n in k.text) if (!before || before[n] !== k.text[n]) word[n] = k.text[n];
@@ -585,6 +596,13 @@ function finish(k: Kind) {
   delete word.textAlign;
   if (box.backgroundColor) word.backgroundColor = box.backgroundColor;
   k.word = word;
+}
+const MARGINS = ["margin", "marginLeft", "marginRight", "marginHorizontal", "marginStart", "marginEnd"];
+/** The way of the box that it stands in: `auto` is only for the words. */
+function boxDir(k: Kind): string {
+  let p = k;
+  while (p.parent && p.attrs?.dir !== "ltr" && p.attrs?.dir !== "rtl") p = p.parent;
+  return p.dir;
 }
 /** What a step of a movement ("50% { opacity: 0 }") says, on this element. */
 const MOVED = ["opacity", "transform", "width", "height", "maxHeight", "left", "right", "top", "bottom", "backgroundColor", "borderRadius"];
@@ -636,11 +654,11 @@ function letters(k: Kind): Style {
   if (d.fontStyle === "italic") out.fontStyle = "italic";
   if (d.textTransform && d.textTransform !== "none") out.textTransform = d.textTransform;
   if (/tabular/.test(d.fontVariantNumeric ?? "")) out.fontVariant = ["tabular-nums"];
-  const rtl = k.dir === "rtl", a = d.textAlign;
-  // On Android a Text in a right-to-left box reads "right" as "the end": the start is left unsaid.
-  if (a === "center") out.textAlign = "center";
-  else if (a === "end" || a === (rtl ? "left" : "right")) out.textAlign = "right";
-  else if (a === "justify") out.textAlign = "justify";
+  const rtl = k.dir === "rtl", a = d.textAlign, ends = a === "end" || a === (rtl ? "left" : "right");
+  // On Android a Text in a right-to-left box reads "right" as "the end": the start is left unsaid. Words that go the other
+  // way than the page (`dir="auto"`: Arabic in an English page) begin where the page's lines end.
+  if (a === "center" || a === "justify") out.textAlign = a;
+  else if (ends === (boxDir(k) === k.dir)) out.textAlign = "right";
   const line = k.raw.textDecorationLine;
   if (line && line !== "none") {
     out.textDecorationLine = line;
@@ -679,7 +697,7 @@ function shadows(text: string, k: Kind, box: Style) {
     const line = !s.offsetX && !s.offsetY && !s.blurRadius && s.spreadDistance > 0;
     if (!line) return true;
     // A line drawn as a shadow: as a border (inside) or an outline (outside) it costs the phone much less.
-    if (s.inset && box.borderWidth === undefined && box.borderTopWidth === undefined && box.borderBottomWidth === undefined && box.borderLeftWidth === undefined && box.borderRightWidth === undefined && box.outlineWidth === undefined) {
+    if (s.inset && box.borderWidth === undefined && box.borderTopWidth === undefined && box.borderBottomWidth === undefined && box.borderLeftWidth === undefined && box.borderRightWidth === undefined && box.outlineWidth === undefined && !(k.raw.outlineStyle && k.raw.outlineStyle !== "none")) {
       box.outlineWidth = s.spreadDistance;
       box.outlineOffset = -s.spreadDistance;
       box.outlineColor = s.color;
@@ -808,7 +826,12 @@ function gridOf(k: Kind): Grid {
     if (v) return v.pct ? { pct: v.pct } : { px: v.px };
     return { auto: true };
   };
-  const text = raw.gridTemplateColumns;
+  const text = raw.gridTemplateColumns, high = raw.gridTemplateRows;
+  if (high && /\d(px|rem|em)/.test(high))
+    g.rows = split(high, " ").filter(Boolean).flatMap((part) => {
+      const m = /^repeat\((\d+),(.*)\)$/s.exec(part), one = split((m ? m[2] : part).trim(), " ").filter(Boolean).map((t) => (/^[\d.]+(px|rem|em)$/.test(t) ? size(t, k)?.px : undefined));
+      return m ? Array.from({ length: Number(m[1]) }, () => one).flat() : one;
+    });
   if (raw.gridTemplateAreas) {
     const rows = [...raw.gridTemplateAreas.matchAll(/"([^"]+)"/g)].map((m) => m[1].trim().split(/\s+/));
     g.areas = {};
