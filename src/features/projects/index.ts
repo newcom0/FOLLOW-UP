@@ -1,15 +1,17 @@
 // The projects feature's front door: other parts of the app import only from here.
 export { projectsApi, type ProjectsApi } from "./api";
 export { fromServer as projectFromServer } from "./from-server";
+export { makeActive, notActiveText } from "./make-active";
 export { seenProject } from "./seen";
 export { PROJECT_STATE } from "./project-state";
 export { countTasks, counted, groupByStatus, isCancelled, isDone, isFinished, keysOfTone, lateDays, plannedRatio, type ProjectCounts } from "./counts";
 export { canSetProjectVideo, VIDEO_LIMITS, videoProblem } from "./rules";
-export { canAddClosingNotes, canChangeLeader, canChangePm, canCreateProject, canDeleteClosingNote, canEndProject, canManageProject, canRenameProject, canReopenProject } from "./rules";
+export { canAddClosingNotes, canChangeLeader, canChangePm, canCreateProject, canDeleteClosingNote, canEndProject, canMakeActive, canManageProject, canRenameProject, canReopenProject } from "./rules";
 export { ReopenProjectButton } from "./components/reopen-project-button";
 export { RenameProjectButton } from "./components/rename-project-button";
 export { ChangeLeaderButton } from "./components/change-leader-button";
 export { ProjectNotes } from "./components/project-notes";
+export { ActiveMenu } from "./components/active-menu";
 export { FolderMenu } from "./components/folder-menu";
 export { FolderWindow } from "./components/folder-windows";
 export { folderHref, foldersOf, putInFolder, useFolders, type ProjectFolder } from "./folders";

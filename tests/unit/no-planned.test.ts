@@ -3,6 +3,7 @@ import { overviewHttp } from "@/features/overview/api";
 import { projectsHttp } from "@/features/projects/api";
 import { fromServer } from "@/features/projects/from-server";
 import { PROJECT_STATE } from "@/features/projects/project-state";
+import { canMakeActive } from "@/features/projects/rules";
 import { reportsHttp } from "@/features/reports/api";
 import { http } from "@/shared/api";
 
@@ -36,5 +37,18 @@ describe("no project is «planned»", () => {
     expect(patch).toHaveBeenCalledWith("/projects/1", { state: "active" });
     patch.mockRejectedValueOnce(new Error("403"));
     expect((await projectsHttp.createProject({} as never)).state).toBe("active");
+  });
+
+  it("may be made active by its leader, the CEO and whoever has the system admin's rights, and only while it is «planned» there", () => {
+    const old = { pm_id: 5, still_planned: true };
+    const may = (user: object, project: object = old) => canMakeActive({ id: 9, role: "employee", ...user } as never, project as never);
+    expect(may({ id: 5, role: "pm" })).toBe(true);
+    expect(may({ role: "ceo" })).toBe(true);
+    expect(may({ role: "admin" })).toBe(true);
+    expect(may({ admin_rights: true })).toBe(true);
+    expect(may({})).toBe(false);
+    expect(may({ role: "pm" })).toBe(false);
+    expect(may({ role: "viewer", admin_rights: true })).toBe(false);
+    expect(may({ admin_rights: true }, { pm_id: 5 })).toBe(false);
   });
 });

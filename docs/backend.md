@@ -691,6 +691,12 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
   project when she wants"): a body with only `name` and/or `name_en` → 200, same checks as above (422 on `name`), logged
   as a `details` event with her as the actor. Any other field from her → 403. Rule: `canRenameProject` in
   `src/features/projects/rules.ts`; the site shows her a "غيّر الاسم" (Rename) button on the project's board.
+- **The system admin's rights make a `planned` project active** (Yasser, 29 December 2026: "give me a permission to do it,
+  like change from planned to active"): a body with only `{ "state": "active" }` on a project whose state is `planned`, from
+  anyone with the system admin's rights (`HasAdminRights`: the `admin`, the `monitor`, or `admin_rights` on their own
+  job) → 200, logged as a `state` event with them as the actor. Any other field, or another state, from them → 403 as
+  before. Not needed any more once no project is `planned`. Rule: `canMakeActive` in `src/features/projects/rules.ts`;
+  the site offers it in a project's right-click menu and in the "today" window, and says so when the server answers 403.
 - **Members:** removing someone who still has open (not done) tasks in the project → **409 `BAD_STATE`**, with their
   name in the message: the tasks must go to another member first. The PM can't be removed while they are the PM.
 - **History events** (the brief's edge cases: a changed team or PM, a plan changed after work started):

@@ -3,7 +3,7 @@
 import type { ProjectsApi } from "./api";
 import type { Project, ProjectSummary } from "./types";
 
-type Seen = Pick<Project, "id" | "name" | "name_en" | "pm_id" | "member_ids" | "state" | "statuses">;
+type Seen = Pick<Project, "id" | "name" | "name_en" | "pm_id" | "member_ids" | "state" | "still_planned" | "statuses">;
 const projects = new Map<number, Seen>();
 export const seenProject = (id: number) => projects.get(id);
 
@@ -15,5 +15,6 @@ export function remembering(api: ProjectsApi): ProjectsApi {
     ...api,
     projects: () => api.projects().then((list) => list.map(keep)),
     project: (id) => api.project(id).then(keep),
+    updateProject: (id, patch) => api.updateProject(id, patch).then(keep),
   };
 }
