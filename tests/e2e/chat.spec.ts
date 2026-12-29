@@ -178,18 +178,27 @@ test("two tabs, two people: Ahmed's message appears in Sara's open chat without 
   await expect(ahmed.getByRole("list", { name: "الرسائل" }).getByText("تمام، أنا جاهزة")).toBeVisible();
 });
 
-/** Adds `n` messages from Ahmed to a chat, straight into this browser's demo data, then reloads. */
+/**
+ * Adds `n` messages from Ahmed to a chat, straight into this browser's demo data, then reloads. A page that is still
+ * loading may save its own copy over them (it marks the chat as read), so they are looked for afterwards, and added again.
+ */
 async function addMessages(page: import("@playwright/test").Page, chat: string, n: number) {
-  await page.evaluate(
-    ([chat, n]) => {
-      const saved = JSON.parse(localStorage.getItem("p3.mock.db")!);
-      const db = saved.db;
-      for (let i = 1; i <= n; i++) db.messages.push({ id: ++db.seq.message, chat, author_id: 2, body: `رسالة قديمة ${i}`, mentions: [], created_at: new Date(Date.now() - (n - i) * 60000).toISOString() });
-      localStorage.setItem("p3.mock.db", JSON.stringify(saved));
-    },
-    [chat, n] as const,
-  );
-  await page.reload();
+  await expect(async () => {
+    const there = await page.evaluate(
+      ([chat, n]) => {
+        const saved = JSON.parse(localStorage.getItem("p3.mock.db")!);
+        const db = saved.db;
+        if (db.messages.some((m: { chat: string; body: string }) => m.chat === chat && m.body === `رسالة قديمة ${n}`)) return true;
+        for (let i = 1; i <= n; i++) db.messages.push({ id: ++db.seq.message, chat, author_id: 2, body: `رسالة قديمة ${i}`, mentions: [], created_at: new Date(Date.now() - (n - i) * 60000).toISOString() });
+        localStorage.setItem("p3.mock.db", JSON.stringify(saved));
+        return false;
+      },
+      [chat, n] as const,
+    );
+    if (there) return;
+    await page.reload();
+    await expect(page.getByRole("list", { name: "الرسائل" }).getByText(`رسالة قديمة ${n}`, { exact: true })).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 test("a long chat opens with the newest messages; scrolling up loads the older ones; sending never moves the page", async ({ page }) => {

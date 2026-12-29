@@ -447,6 +447,11 @@ html[dir="ltr"] .gx-task h3 {
   .bd-more {
     inset-inline: 0;
   }
+  @media (max-width: 379px) {
+    .bd-actions {
+      flex-wrap: wrap;
+    }
+  }
   /* One row to narrow the tasks, that slides under a finger. */
   .bc-bar {
     display: block;
@@ -455,6 +460,8 @@ html[dir="ltr"] .gx-task h3 {
     max-inline-size: none;
   }
   .bc-tools {
+    /* The words only a screen reader says hang in here too; without it they made the whole page as wide as this row. */
+    position: relative;
     flex-wrap: nowrap;
     margin: 0.5rem -0.75rem 0;
     padding-inline: 0.75rem;

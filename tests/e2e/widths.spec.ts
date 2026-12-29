@@ -9,7 +9,7 @@ test.skip(({ isMobile }) => isMobile, "the widths are set by the test itself");
 test.setTimeout(120_000);
 
 const PAGES: Record<string, string[]> = {
-  ceo: ["/dashboard", "/projects/1", "/projects/1/bugs", "/bugs", "/chat", "/announcements", "/reports", "/performance", "/teams", "/teams/1", "/inbox", "/notifications", "/admin", "/admin/security", "/admin/health", "/audit", "/advanced"],
+  ceo: ["/dashboard", "/projects/1", "/projects/1?view=list", "/projects/1?view=timeline", "/projects/1?view=orbit", "/projects/1?view=tracks", "/projects/1/bugs", "/bugs", "/chat", "/announcements", "/reports", "/performance", "/teams", "/teams/1", "/inbox", "/notifications", "/admin", "/admin/security", "/admin/health", "/audit", "/advanced"],
   monitor: ["/monitoring", "/monitoring/report", "/requests", "/users", "/quick-actions"],
   pm: ["/my-tasks", "/projects/1/settings", "/projects/1/files", "/performance/criteria"],
   admin: ["/admin", "/admin/structure", "/admin/import", "/audit"],

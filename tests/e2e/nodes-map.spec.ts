@@ -145,7 +145,7 @@ test("every level holds only its own things, and has one place for the completed
   const others = (own: RegExp) => expect.poll(async () => (await held()).filter((k) => !own.test(k)).sort());
   await page.goto("/");
   await expect(node(page, "p1")).toBeVisible({ timeout: 20_000 });
-  await others(/^p\d+$/).toEqual(["about", "done", "new-project"]);
+  await others(/^p\d+$/).toEqual(["about", "done", "new-folder", "new-project"]);
   await page.goto("/projects/1");
   await expect(node(page, "t2")).toBeVisible({ timeout: 20_000 });
   await others(/^t\d+$/).toEqual(["about", "done", "new-track"]);

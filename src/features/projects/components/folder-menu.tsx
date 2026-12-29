@@ -2,7 +2,7 @@ import { FolderInput, FolderPen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { addMenuItems, type MenuItem } from "@/shared/lib/menu-items";
-import { folderOf, foldersNow, type ProjectFolder } from "../folders";
+import { foldersNow, foldersOf, type ProjectFolder } from "../folders";
 import { seenProject } from "../seen";
 import { FolderWindow, ProjectFolderWindow } from "./folder-windows";
 
@@ -20,7 +20,7 @@ export function FolderMenu() {
         const project = id ? seenProject(id) : undefined;
         // A completed one has its own place.
         if (project && project.state !== "done")
-          items.push({ key: "project-folder", label: folderOf(foldersNow(), project.id) ? tr("غيّر مجلد المشروع", "Change the project's folder") : tr("ضع المشروع في مجلد", "Put the project in a folder"), icon: FolderInput, run: () => setOpen({ what: "project", project }) });
+          items.push({ key: "project-folder", label: foldersOf(foldersNow(), project.id).length ? tr("مجلدات المشروع", "The project's folders") : tr("ضع المشروع في مجلد", "Put the project in a folder"), icon: FolderInput, run: () => setOpen({ what: "project", project }) });
         const asked = !project && at?.pathname === "/" ? Number(at.searchParams.get("folder")) : 0;
         const folder = asked ? foldersNow().find((f) => f.id === asked) : undefined;
         if (folder) items.push({ key: "folder", label: tr("عدّل المجلد", "Edit the folder"), icon: FolderPen, run: () => setOpen({ what: "folder", folder }) });
