@@ -1,7 +1,7 @@
 // What stands on a planet and goes with it: the place to press, its orbit filled as far as a project is, the red point of
 // something late, and the small ones that go round it with their names. The planet itself is on the graphics card's canvas.
 import { memo } from "react";
-import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import Animated, { useAnimatedStyle, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
@@ -81,11 +81,14 @@ export const Planet = memo(function Planet({ path, node, r, places, mirror, onPr
     const p = places.value[path];
     return p ? { opacity: 1, transform: [{ translateX: p[0] - r }, { translateY: p[1] - r }, { scale: p[2] }] } : { opacity: 0 };
   });
+  // The ground has no signs. As we land on it, it is as large as the ground already and not yet told to be it: its orbit as one
+  // picture was 195 MB then, and Android closes an app that draws over 100.
+  const screen = useWindowDimensions(), ground = below || r > Math.max(screen.width, screen.height);
   const signs = useAnimatedStyle(() => ({ opacity: withTiming(near ? 1 : 0, { duration: 400 }) }), [near]);
   // A planet is round; what is pressed beside it is space.
   const on = (then: (e: GestureResponderEvent) => void) => (e: GestureResponderEvent) => {
     const { locationX: x, locationY: y } = e.nativeEvent;
-    if (below || Math.hypot(x - r, y - r) < r * 1.04) then(e);
+    if (ground || Math.hypot(x - r, y - r) < r * 1.04) then(e);
   };
   return (
     <Animated.View pointerEvents={near ? "box-none" : "none"} style={[s.at, { width: r * 2, height: r * 2 }, goes]}>
@@ -99,7 +102,7 @@ export const Planet = memo(function Planet({ path, node, r, places, mirror, onPr
         onLongPress={on(onStay)}
         onPress={on(onPress)}
       />
-      {!below && (
+      {!ground && (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, signs]}>
           {node.ring !== undefined && <Orbit r={r} part={node.ring} sunk={sunk} mirror={mirror} />}
           {node.alert && <View style={[s.alert, { top: r * 0.292 - 8.8, [mirror ? "left" : "right"]: r * 0.292 - 8.8 }]} />}

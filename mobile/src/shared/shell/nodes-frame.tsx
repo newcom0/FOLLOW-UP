@@ -1,5 +1,6 @@
 // The frame of the Nodes design: one row with the way home, the open path and the round buttons, and under it the one map
 // that never goes away (nodes-frame.tsx on the website).
+import { List } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { RoomBox, useRoomBox } from "@/html";
@@ -9,9 +10,10 @@ import { useUser } from "@/shared/lib/session";
 import { LookScene } from "@/shared/scenes";
 import { NodesMark } from "@/shared/ui";
 import { useBarCovered } from "@/shared/ui/nodes/map-window";
+import { type PhoneBits, PhoneBitsContext } from "@/shared/ui/nodes/phone/open-level";
+import { setWay, useWay } from "@/shared/ui/nodes/phone/way";
 import { AccountMenu } from "./account-menu";
 import type { FrameProps } from "./app-frame";
-import { DesignButton } from "./design-switch";
 import { SiteNotices } from "./site-notices";
 import { ThemesButton } from "./themes-button";
 
@@ -25,6 +27,23 @@ export function NodesFrame({ children, search, actions, profile, status, switche
   const path = usePathname();
   const home = useSearchParams().get("at") === "home";
   const { el: row, box } = useRoomBox();
+  const line = useWay() === "line";
+  const account = <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />;
+  // As pages: the head of each page is its own (ui/nodes/phone), and what stands in it comes from here. The design is in
+  // the account's menu; so are the themes, whose window belongs to their button (@web/shared/shell/themes-button.tsx).
+  const bits: PhoneBits = { controls: <div className="nd-controls">{search}<ThemesButton />{actions}{account}</div>, notices: <SiteNotices user={user} />, invites };
+  if (line)
+    return (
+      <PhoneBitsContext value={bits}>
+        <div data-home={home || undefined} data-pages="" className="site-panel nodes-panel relative flex flex-1 flex-col">
+          {!space && <LookScene place="map" />}
+          <div className="nd-nowhere">
+            <RoomBox box={box} className="nd-row" />
+          </div>
+          {row && nodesMap?.({ page: children, row, map, setMap })}
+        </div>
+      </PhoneBitsContext>
+    );
   return (
     <div data-home={home || undefined} className="site-panel nodes-panel relative flex flex-1 flex-col">
       {!space && <LookScene place="map" />}
@@ -36,9 +55,11 @@ export function NodesFrame({ children, search, actions, profile, status, switche
         <div className="nd-controls">
           {search}
           <ThemesButton />
-          <DesignButton />
+          <button type="button" onClick={() => setWay("line")} aria-label={tr("اعرضها كصفحات", "Show it as pages")} className="relative flex size-10 flex-none items-center justify-center rounded-full text-muted">
+            <List size={18} aria-hidden="true" />
+          </button>
           {actions}
-          <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />
+          {account}
         </div>
       </TopBar>
       <SiteNotices user={user} />

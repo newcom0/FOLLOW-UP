@@ -55,16 +55,22 @@ export function DashboardFrame({ search, actions, profile, status, switches, bad
         </main>
       </Page>
     );
+  // An open chat has the whole screen: its own head says what it is and goes back.
+  const chat = OPEN_CHAT.test(path);
   return (
     <div className="site-panel nb-panel relative flex flex-1 flex-col">
       <LookScene place="site" />
-      <TopNav user={user} home={home} search={search} actions={actions} profile={profile} status={status} switches={switches} badge={badge} />
-      <SiteNotices user={user} />
+      {!chat && (
+        <>
+          <TopNav user={user} home={home} search={search} actions={actions} profile={profile} status={status} switches={switches} badge={badge} />
+          <SiteNotices user={user} />
+        </>
+      )}
       {/* The page ends where the keyboard begins, so what is being written is in sight. */}
       <View style={[styles.fill, keys > 0 && { paddingBottom: keys }]}>
         <Screens draw={draw} />
       </View>
-      {!keys && !OPEN_CHAT.test(path) && <PhoneBar items={pages} active={active} />}
+      {!keys && !chat && <PhoneBar items={pages} active={active} />}
     </div>
   );
 }

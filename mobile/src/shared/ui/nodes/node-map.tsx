@@ -27,6 +27,8 @@ import { down, moved, up } from "./hand";
 import { circleTouched } from "./heard";
 import type { Rect } from "./layout";
 import { useMapCovered } from "./map-window";
+import { PhoneMap } from "./phone/phone-map";
+import { useWay } from "./phone/way";
 import type { Told } from "./stage";
 
 export { onCircleTouch } from "./heard";
@@ -78,15 +80,23 @@ export interface NodeMapProps {
 export interface Touched {
   touched: RefObject<(() => void) | null>;
 }
-/** The map of the theme that is on: planets along a way through space in the galaxy, circles on their arms in all others. */
+/** On a phone the open path as pages (phone/phone-map.tsx); or, for who wants it, the map of the theme that is on: planets along a way through space in the galaxy, circles on their arms in all others. */
 export function NodeMap({ children, ...props }: NodeMapProps) {
-  const galaxy = useLook() === "galaxy", mirror = useFmt().lang === "ar", touched = useRef<(() => void) | null>(null);
+  const galaxy = useLook() === "galaxy", mirror = useFmt().lang === "ar", touched = useRef<(() => void) | null>(null), line = useWay() === "line";
   // The windows stand beside the map and not in it: with a theme that brings the other map, an open window stays open.
   return (
     // Also a touch on the open window, which the map's own hand never sees, puts a card away.
     <View pointerEvents="box-none" collapsable={false} onTouchStart={() => touched.current?.()} style={[StyleSheet.absoluteFill, { direction: mirror ? "rtl" : "ltr" }, galaxy ? s.behind : s.cut]}>
-      {galaxy ? <GalaxyMap {...props} touched={touched} /> : <CircleMap {...props} touched={touched} />}
-      {children}
+      {line ? (
+        <PhoneMap {...props} touched={touched}>
+          {children}
+        </PhoneMap>
+      ) : (
+        <>
+          {galaxy ? <GalaxyMap {...props} touched={touched} /> : <CircleMap {...props} touched={touched} />}
+          {children}
+        </>
+      )}
     </View>
   );
 }
