@@ -49,6 +49,7 @@
     "looks": "node scripts/make-looks.mjs",
     "sounds": "node scripts/make-press-sounds.mjs",
     "icons": "node scripts/make-icons.mjs",
+    "letters": "node scripts/make-letters.mjs",
     "doctor": "npx expo-doctor"
   },
   "private": true

@@ -7,8 +7,8 @@ It is not a second site to keep up. The app runs the **website's own screens**: 
 data. A change on the website reaches the installed apps by itself (below: *How the app renews itself*). Only what must be
 different on a phone is written here.
 
-**Not finished yet.** The map, the windows, the scenes, the sounds and the files are still being joined and tried; English,
-the map design and every theme still have to be checked page by page. It has been tried on an Android test phone only.
+It has been tried on an Android test phone, page by page beside the website: both designs, every theme, Arabic and English.
+Notifications while the app is closed need a part of the backend that is not there yet, and an iPhone has not been tried.
 
 ## Run it on your computer
 
@@ -28,7 +28,7 @@ You need Node and Android Studio (its SDK, one test phone in its Device Manager,
 | `npm run missing` | lists website files that the app uses and that still ask for something only a browser has |
 | `npm test` | checks the map's sums and that nothing kept is lost when the app is stopped, without a phone |
 | `npm run apk` | makes the file to send (below) |
-| `npm run icons`, `looks`, `sounds` | make the icon, the themes' colours and the small sounds again from the website's. `looks` reads a built website (`npm run build` in the repository's folder first) |
+| `npm run icons`, `looks`, `sounds`, `letters` | make the icon, the themes' colours, the small sounds and the widths of the font's letters again. `looks` reads a built website (`npm run build` in the repository's folder first) |
 
 ## How it works
 

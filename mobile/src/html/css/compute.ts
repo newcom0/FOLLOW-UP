@@ -460,7 +460,11 @@ function finish(k: Kind) {
     if (AT.some((s) => box[s] !== undefined || box.start !== undefined || box.end !== undefined))
       // (In a style of its own: the phone may have the one it had already, when this part came later.)
       for (let p = k.parent; p?.stands; p = p.parent) if (p.box.position !== "static") p.box = { ...p.box, position: "static" };
-  } else k.stands = !turns && (!raw.position || raw.position === "static");
+  } else {
+    k.stands = !turns && (!raw.position || raw.position === "static");
+    // Said in so many words: a small window in it is placed by a box further out.
+    if (raw.position === "static") box.position = "static";
+  }
   if (raw.zIndex && raw.zIndex !== "auto" && (fixed || turns || !k.stands)) box.zIndex = Number(raw.zIndex);
   const row = up?.layout === "row", col = up?.layout === "col";
   // A grid that only runs on ("grid-auto-flow: column") with columns that share the room: each takes the same.
@@ -469,7 +473,10 @@ function finish(k: Kind) {
   else if (row || col) {
     const grow = Number(raw.flexGrow ?? 0), basis = size(raw.flexBasis, k);
     if (grow) box.flexGrow = grow;
-    if (basis) box.flexBasis = basis.pct ? `${basis.pct}%` : basis.px;
+    // (`flex: 1` in a column that is only as high as what is in it: a browser starts from the height of its content. The phone
+    // would start from nothing as soon as it knows a limit, and the part would be gone.)
+    const loose = col && raw.flexBasis === "0" && up!.box.height === undefined && !up!.box.flexGrow && !up!.box.minHeight;
+    if (basis) box.flexBasis = basis.pct ? `${basis.pct}%` : loose ? "auto" : basis.px;
     // A browser never makes a thing in a row smaller than what is in it; React Native would. So a thing with a size of
     // its own keeps it, and in a column only what may scroll or was told it can (min-height: 0) gives way.
     const given = raw.flexShrink !== undefined ? Number(raw.flexShrink) : 1;

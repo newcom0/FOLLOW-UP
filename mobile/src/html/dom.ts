@@ -72,6 +72,23 @@ const scrolls = (el: El) => {
   const o = el as unknown as { scrollHeight: number; clientHeight: number; scrollWidth: number; clientWidth: number };
   return !!scrollerOf(el) && (o.scrollHeight > o.clientHeight + 1 || o.scrollWidth > o.clientWidth + 1);
 };
+/**
+ * A small window that hangs from its button (`z-index` in the page) lies over what comes after it. On the phone a part only
+ * lies over its own brothers: so all that it stands in is lifted with it, up to what scrolls. Gives back how to undo it.
+ */
+export function lift(from: El | null | undefined, z: number): () => void {
+  const all: El[] = [];
+  for (let p = from; p && !scrollerOf(p) && tagOf(p) !== "main" && all.length < 24; p = p.parentElement as El | null) all.push(p);
+  const say = (el: El, style: object) => (el as unknown as { setNativeProps(p: object): void }).setNativeProps({ style });
+  const put = (el: El, zIndex: unknown) => say(el, { zIndex });
+  // What it has to look past to find its place (css/compute.ts) may have been drawn before it was there: told now.
+  for (const el of all) {
+    if (!lookOf(el)?.stands) break;
+    say(el, { position: "static" });
+  }
+  all.forEach((el) => put(el, z));
+  return () => all.forEach((el) => put(el, lookOf(el)?.box.zIndex ?? null));
+}
 /** `el.style`: what the code writes on an element is worked out with its look and put on it at once. */
 const written = new WeakMap<object, Record<string, string>>();
 function styleOf(el: El) {

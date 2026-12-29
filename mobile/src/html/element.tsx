@@ -11,6 +11,7 @@ import Animated from "react-native-reanimated";
 import type { Style, Track } from "./css/compute";
 import { theSheet } from "./css/compute";
 import { Beside } from "./beside";
+import { lift } from "./dom";
 import { click, elementAt, longPress, makeEvent, movedSince, send, touchAt } from "./events";
 import { footed } from "./css/feet";
 import { asksPlace, kindOf, wordsOf, type Extra, type Kind, type Props } from "./kinds";
@@ -726,8 +727,21 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
   ) : (
     <NativeView {...native} style={style}>{body}</NativeView>
   );
-  return needsHere ? <HereCtx value={boxHere(kind)}>{drawn}</HereCtx> : drawn;
+  const whole = needsHere ? <HereCtx value={boxHere(kind)}>{drawn}</HereCtx> : drawn;
+  return kind.raw.position === "absolute" && Number(kind.box.zIndex) >= 20 ? <Lifted z={Number(kind.box.zIndex)}>{whole}</Lifted> : whole;
 }
+/** A small window over the page, while it is there (./dom.ts, lift). */
+function Lifted({ z, children }: { z: number; children: ReactNode }) {
+  const at = useRef<ComponentRef<typeof NativeView>>(null);
+  useLayoutEffect(() => lift((at.current as unknown as Element | null)?.parentElement, z), [z]);
+  return (
+    <>
+      <NativeView ref={at} collapsable={false} style={NOWHERE} />
+      {children}
+    </>
+  );
+}
+const NOWHERE = { position: "absolute", width: 0, height: 0 } as const;
 /** `<bdi>` keeps an English name whole inside an Arabic line. */
 const isolate = (tag: string, props: Props, children: ReactNode): ReactNode => (tag === "bdi" && !props.dir && onlyStrings(children) && children !== undefined ? ["\u2068", ...(Array.isArray(children) ? children : [children]), "\u2069"].join("") : children);
 
