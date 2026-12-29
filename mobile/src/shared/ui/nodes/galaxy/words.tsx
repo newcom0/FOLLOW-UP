@@ -5,6 +5,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View, type GestureRespon
 import Svg, { Path } from "react-native-svg";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
 import { tap } from "@/shared/phone/haptics";
+import { blur } from "@/shared/theme/blur";
 import { FONT } from "@/shared/theme/tw";
 import type { Tale as Place } from "../free";
 import { STAR_PATH } from "../priority";
@@ -105,7 +106,7 @@ export const Tale = memo(function Tale({ node, face, root, brief, tale, on, wide
   const side: TextStyle = { textAlign: mid ?? "left" };
   const small = fluid(15, 0.0105, 20, wide), tiny = fluid(14, 0.0086, 16.5, wide);
   // Its shadow needs air, or it is cut off at the edge of the words.
-  const big: TextStyle = { ...side, fontFamily: FONT, fontWeight: "700", fontSize: size, lineHeight: line, letterSpacing: mirror ? 0 : -0.012 * size, color: "#f4f3fa", paddingTop: size * 0.42, paddingBottom: size * (0.6 - FEET), paddingHorizontal: size * 0.5, ...SHADOW, textShadowRadius: 14, includeFontPadding: false };
+  const big: TextStyle = { ...side, fontFamily: FONT, fontWeight: "700", fontSize: size, lineHeight: line, letterSpacing: mirror ? 0 : -0.012 * size, color: "#f4f3fa", paddingTop: size * 0.42, paddingBottom: size * (0.6 - FEET), paddingHorizontal: size * 0.5, ...SHADOW, textShadowRadius: blur(14), includeFontPadding: false };
   const said = (text: string, size: number, line: number, color: string, most?: number) => (
     <Text numberOfLines={most} style={[s.words, side, { maxWidth: 480, fontSize: size, lineHeight: size * line, marginBottom: -size * FEET, color }]}>
       {text}
@@ -156,7 +157,7 @@ const s = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 12 },
   star: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#c3ccff", backgroundColor: "rgba(9,10,28,0.72)" },
   marked: { backgroundColor: "#c3ccff" },
-  words: { fontFamily: FONT, fontWeight: "400", includeFontPadding: false, ...SHADOW, textShadowRadius: 9 },
+  words: { fontFamily: FONT, fontWeight: "400", includeFontPadding: false, ...SHADOW, textShadowRadius: blur(9) },
   facts: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, marginTop: 7 },
   fact: { fontSize: 13.5, lineHeight: 19.6, color: "#b9bad4" },
   value: { fontSize: 15.5, lineHeight: 28, marginTop: -2.75, marginBottom: -2.75, fontWeight: "600", color: "#ffffff" },

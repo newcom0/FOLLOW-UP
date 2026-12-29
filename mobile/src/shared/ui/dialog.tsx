@@ -104,7 +104,7 @@ export function Dialog({
       label={typeof title === "string" ? title : undefined}
       pad={hasTabs ? { ...PAD.dlg, top: 16 } : PAD.dlg}
       hasFoot={asks || !!footer || hasFoot}
-      head={<WindowHead title={title} side={PAD.dlg.side} onClose={() => sheet.current?.leave()} />}
+      head={<WindowHead title={title} of="dlg" onClose={() => sheet.current?.leave()} />}
       top={
         <>
           {hasLead && (

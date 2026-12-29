@@ -4,6 +4,7 @@ import { memo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { tap } from "@/shared/phone/haptics";
+import { blur } from "@/shared/theme/blur";
 import { Text } from "@/shared/theme/text";
 import { FONT } from "@/shared/theme/tw";
 
@@ -78,7 +79,7 @@ const s = StyleSheet.create({
   line: { position: "absolute", top: 4, left: 0, right: 0, height: 1, backgroundColor: "rgba(207,220,255,0.3)" },
   name: { position: "absolute", top: 4, height: 43, paddingTop: 12, paddingHorizontal: 5.6 },
   tick: { position: "absolute", top: 0, width: 1, height: 7, backgroundColor: "rgba(207,220,255,0.55)" },
-  word: { fontFamily: FONT, fontWeight: "400", fontSize: 12.5, lineHeight: 25, textAlign: "center", color: "#cfd0e6", includeFontPadding: false, textShadowColor: "rgba(4,5,15,0.95)", textShadowRadius: 8 },
+  word: { fontFamily: FONT, fontWeight: "400", fontSize: 12.5, lineHeight: 25, textAlign: "center", color: "#cfd0e6", includeFontPadding: false, textShadowColor: "rgba(4,5,15,0.95)", textShadowRadius: blur(8) },
   here: { color: "#ffffff", fontWeight: "600" },
   marked: { color: "#c3ccff" },
   light: { position: "absolute", top: 0.5, left: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: "#ffffff", boxShadow: "0 0 8px 1px rgba(255,226,190,0.95), 0 0 22px 3px rgba(255,190,130,0.55)" },

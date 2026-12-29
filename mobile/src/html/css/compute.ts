@@ -7,7 +7,7 @@ import { colorText, readColor } from "./color.ts";
 import { expand } from "./expand.ts";
 import { matches, matchesOne, split, type Compound, type Selector, type Subject } from "./select.ts";
 import { dress, type Skin } from "./skin.ts";
-import { fill, measure, setFirst, type Bounded, type Place, type Scope } from "./value.ts";
+import { blurBy, fill, measure, setFirst, type Bounded, type Place, type Scope } from "./value.ts";
 
 export type Style = Record<string, unknown>;
 
@@ -683,7 +683,7 @@ function letters(k: Kind): Style {
     if (s) {
       out.textShadowColor = s.color;
       out.textShadowOffset = { width: s.offsetX, height: s.offsetY };
-      out.textShadowRadius = s.blurRadius;
+      out.textShadowRadius = Number(s.blurRadius) * blurBy;
     }
   }
   if (d.userSelect === "text" || d.userSelect === "all") out.userSelect = "text";

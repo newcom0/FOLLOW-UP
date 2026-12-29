@@ -692,8 +692,8 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
   }
   const allWords = simple ? words : !!inside && (inside.words || (LINES.has(tag) && inside.parts > 0 && !flex)) && !inside.boxes && !(flex && inside.parts);
 
-  // A line of text can be its own box: one part instead of two.
-  if (allWords && !flex && !before && !after && !under && !kind.scroll && !kind.stick && !touch && !moving && kind.layout !== "grid") {
+  // A line of text can be its own box: one part instead of two. (A text of the phone has a colour behind it, but no picture.)
+  if (allWords && !flex && !before && !after && !under && !kind.box.backgroundImage && !kind.scroll && !kind.stick && !touch && !moving && kind.layout !== "grid") {
     const both = style === kind.box ? ((kind as Memo).both ??= { ...style, ...lineStyle(kind) }) : { ...style, ...lineStyle(kind) };
     return lines(kind, both, isolate(tag, props, children), native);
   }

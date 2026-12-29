@@ -181,7 +181,7 @@ export function MapWindow({
               pad={hasTabs ? { ...PAD["nd-win"], top: 16 } : PAD["nd-win"]}
               hasFoot={hasFoot}
               head={
-                <WindowHead title={title} lines={2} side={PAD["nd-win"].side} onClose={shut}>
+                <WindowHead title={title} of="nd-win" onClose={shut}>
                   {actions}
                   <RoundButton
                     icon={low ? ChevronUp : ChevronDown}

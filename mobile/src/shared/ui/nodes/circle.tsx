@@ -9,6 +9,7 @@ import Svg, { Path } from "react-native-svg";
 import { boxHere, HereCtx, kindOf, pictureOf } from "@/html";
 import type { Look } from "@/shared/lib/look";
 import { useStatusOf, type PresenceStatus } from "@/shared/lib/presence";
+import { blur } from "@/shared/theme/blur";
 import { Text } from "@/shared/theme/text";
 import { mix, themeOf, type Theme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
@@ -120,7 +121,7 @@ export const Circle = memo(function Circle(p: CircleProps) {
         <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[past ? s.beside : up ? s.over : s.under, { zIndex: lifted ? 7 : 5 }, words]}>
           <View style={plate?.box}>
             {!plate && theme.world && EDGES.map((edge) => (
-              <Text key={edge} maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, s.edge, !past && { textAlign: "center" }, { color: c.bg, textShadowColor: c.bg, textShadowRadius: edge }]}>
+              <Text key={edge} maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, s.edge, !past && { textAlign: "center" }, { color: c.bg, textShadowColor: c.bg, textShadowRadius: blur(edge) }]}>
                 {node.label}
               </Text>
             ))}
@@ -146,13 +147,13 @@ const BOX = 190, HIGH = 70;
 const halos = new Map<Look, TextStyle>();
 export function halo({ look, world, c }: Theme): TextStyle {
   let own = halos.get(look);
-  if (!own) halos.set(look, (own = world ? { textShadowColor: c.bg, textShadowRadius: 7, textShadowOffset: { width: 0, height: 0 } } : {}));
+  if (!own) halos.set(look, (own = world ? { textShadowColor: c.bg, textShadowRadius: blur(7), textShadowOffset: { width: 0, height: 0 } } : {}));
   return own;
 }
 
 /** A name can stand on a lion or on a lantern: the website gives it seven shadows on top of each other. The phone has one for
- *  each text, so the name is written under itself, twice. */
-const EDGES = [3, 5];
+ *  each text, so the name is written once more under itself. */
+const EDGES = [3];
 
 /** The open one: what it is, written inside it. */
 function Open({ node, face, root, r, k, ink, flag, over, theme }: { node: MapNode; face: ReactNode; root: boolean; r: number; k: number; ink: string; flag: boolean; over: boolean; theme: Theme }) {

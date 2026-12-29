@@ -2,9 +2,12 @@
 // parent's table: the same words in the same place are worked out once.
 import { makeKind, theSheet, useSheet, type Env, type Kind } from "./css/compute";
 import type { Sheet } from "./css/compute";
+import { setBlurBy } from "./css/value";
 import sheet from "./sheet.json";
+import { BLUR } from "@/shared/theme/blur";
 
 useSheet(sheet as unknown as Sheet);
+setBlurBy(BLUR);
 
 export type Props = Record<string, unknown> & { className?: string; children?: unknown; style?: Record<string, unknown> };
 const NONE: readonly string[] = [];

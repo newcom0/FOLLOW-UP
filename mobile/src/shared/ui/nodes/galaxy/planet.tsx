@@ -7,6 +7,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from "r
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
 import { useStatusOf } from "@/shared/lib/presence";
 import { KINDS } from "@/shared/space/kinds";
+import { blur } from "@/shared/theme/blur";
 import { Text } from "@/shared/theme/text";
 import { FONT } from "@/shared/theme/tw";
 import { Face } from "./face";
@@ -198,6 +199,6 @@ const s = StyleSheet.create({
   small: { width: 12, height: 12, boxShadow: "0 0 0 3px rgba(7,8,23,1)" },
   badge: { position: "absolute", minWidth: 21.6, height: 21.6, borderRadius: 11, paddingHorizontal: 4.8, alignItems: "center", justifyContent: "center", backgroundColor: "#10122a", boxShadow: "0 0 0 3px #070817, inset 0 0 0 1.5px #f1eefb" },
   count: { fontFamily: FONT, fontWeight: "600", fontSize: 12, lineHeight: 16, color: "#f1eefb", includeFontPadding: false, fontVariant: ["tabular-nums"] },
-  name: { position: "absolute", width: 128, textAlign: "center", fontFamily: FONT, fontWeight: "600", fontSize: 13, lineHeight: 26, color: "#f4f3fa", includeFontPadding: false, textShadowColor: "#04050f", textShadowRadius: 8 },
+  name: { position: "absolute", width: 128, textAlign: "center", fontFamily: FONT, fontWeight: "600", fontSize: 13, lineHeight: 26, color: "#f4f3fa", includeFontPadding: false, textShadowColor: "#04050f", textShadowRadius: blur(8) },
   waits: { position: "relative", width: 220, fontSize: 20, lineHeight: 34 },
 });

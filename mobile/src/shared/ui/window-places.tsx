@@ -20,7 +20,7 @@ export const PAD = {
   "nd-win": { side: whole(18.4), top: 4, bottom: 18.4 },
 } as const;
 
-const Div = hostOf("div");
+const Div = hostOf("div"), H2 = hostOf("h2");
 /** In a dialog all of them begin where its title does (the website's lead and foot stand 3 points further out). */
 const SIDES = { paddingInline: PAD.dlg.side };
 /** The elements that a window is on the website. `width`: how wide it is, for what follows its size (`sm:`). */
@@ -47,6 +47,17 @@ function Filled({ rim, children }: { rim: number; children: ReactNode }) {
     </View>
   );
 }
+
+const HEADS: Record<WindowKind, As[]> = {
+  dlg: [{ tag: "dialog", open: true }, { tag: "div", className: "dlg" }, { tag: "div", className: "dlg-head" }],
+  "nd-win": [{ tag: "section", className: "nd-win" }, { tag: "header", className: "nd-win-head" }],
+};
+/** The title, on the plate that every theme of the website gives it (app/window-names.css). */
+export const TitlePlace = ({ of, children }: { of: WindowKind; children: ReactNode }) => (
+  <Stand as={HEADS[of]}>
+    <H2 dir="auto">{children}</H2>
+  </Stand>
+);
 
 /** Under the title. */
 export const LeadPlace = ({ as, children }: { as: As[]; children: ReactNode }) => (

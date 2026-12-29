@@ -56,7 +56,7 @@ function Asked({ title, note, choices, onPick, onGone }: Question & { onPick: (k
       label={title}
       hasFoot={false}
       pad={{ side: 10, top: 0, bottom: 12 }}
-      head={<WindowHead title={title} side={PAD.dlg.side} onClose={() => sheet.current?.leave()} />}
+      head={<WindowHead title={title} of="dlg" onClose={() => sheet.current?.leave()} />}
       top={note ? <Text style={s.lead}>{note}</Text> : undefined}
     >
       {choices.map(({ key, icon: Icon, label, note: more }, i) => (
@@ -125,7 +125,7 @@ function Working({ title, note, store, onLeave, onGone }: { title: string; note?
   const far = useSyncExternalStore(store.subscribe, store.far), over = useSyncExternalStore(store.subscribe, store.over);
   const sheet = useRef<{ leave: () => void }>(null);
   return (
-    <Sheet own open={!over} onClose={onLeave} onGone={onGone} handle={sheet} widest={480} label={title} hasFoot={false} pad={PAD.dlg} head={<WindowHead title={title} side={PAD.dlg.side} onClose={() => sheet.current?.leave()} />}>
+    <Sheet own open={!over} onClose={onLeave} onGone={onGone} handle={sheet} widest={480} label={title} hasFoot={false} pad={PAD.dlg} head={<WindowHead title={title} of="dlg" onClose={() => sheet.current?.leave()} />}>
       {!!note && (
         <Text numberOfLines={2} style={s.note}>
           {note}

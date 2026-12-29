@@ -73,7 +73,7 @@ function Window<T, R = never>({ asking, title, foot, ...p }: { asking: Asking<T>
       label={title}
       hasFoot={!!foot}
       foot={foot && <FootPlace of="dlg">{foot}</FootPlace>}
-      head={<WindowHead title={title} side={PAD.dlg.side} onClose={() => sheet.current?.leave()} />}
+      head={<WindowHead title={title} of="dlg" onClose={() => sheet.current?.leave()} />}
     />
   );
 }
