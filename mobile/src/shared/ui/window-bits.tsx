@@ -1,11 +1,13 @@
 // The small parts of the app's own windows (dialog.tsx, nodes/map-window.tsx, phone/pickers.tsx), in the website's sizes
 // (app/windows.css): the words of a title, the round buttons beside it, and the buttons at the foot (button.tsx).
-import { X, type LucideIcon } from "lucide-react-native";
+import { X, type LucideIcon } from "lucide-react";
 import { Children, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useFmt } from "@/shared/lib/i18n";
+import { Text } from "@/shared/theme/text";
 import { FONT } from "@/shared/theme/tw";
 import { useStyles, useTheme, type Theme } from "@/shared/theme/theme";
+import { PAD, TitlePlace, type WindowKind } from "./window-places";
 
 /** The app's letters. Without "visible" a phone cuts the tails of the last line (في, أوضح) at the edge of its line. */
 export const WORDS = { fontFamily: FONT, overflow: "visible" } as const;
@@ -41,22 +43,18 @@ export function RoundButton({ icon: Icon, label, onPress, size = 18, disabled, f
       accessibilityState={{ disabled, expanded }}
       style={({ pressed }) => [bits.round, pressed && { backgroundColor: c.chip }, disabled && bits.off]}
     >
-      <Icon size={size} color={c.muted} strokeWidth={2} style={flip ? bits.flip : undefined} />
+      <Icon size={size} color={c.muted} strokeWidth={2} style={(flip ? bits.flip : undefined) as never} />
     </Pressable>
   );
 }
 
-/** The title of a window, with its buttons and its ✕. `side`: the space at the sides of what is in it. */
-export function WindowHead({ title, side, onClose, children, lines = 3 }: { title?: ReactNode; side: number; onClose: () => void; children?: ReactNode; lines?: number }) {
+/** The title of a window, with its buttons and its ✕. */
+export function WindowHead({ title, of, onClose, children }: { title?: ReactNode; of: WindowKind; onClose: () => void; children?: ReactNode }) {
   const s = useStyles(make);
   const { tr } = useFmt();
   return (
-    <View style={[s.head, { paddingStart: side }]}>
-      <View style={s.title}>
-        <Words header lines={lines} style={s.titleWords}>
-          {title}
-        </Words>
-      </View>
+    <View style={[s.head, { paddingStart: PAD[of].side }]}>
+      <View style={s.title}>{!!title && <TitlePlace of={of}>{title}</TitlePlace>}</View>
       {children}
       <RoundButton icon={X} size={19} label={tr("إغلاق", "Close")} onPress={onClose} />
     </View>
@@ -90,8 +88,7 @@ const bits = StyleSheet.create({
 const make = ({ c, dark, world }: Theme) =>
   StyleSheet.create({
     head: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 60, paddingTop: 15, paddingBottom: 7, paddingEnd: 10 },
-    title: { flex: 1, minWidth: 0, marginEnd: 4 },
-    titleWords: { ...WORDS, fontWeight: "600", fontSize: 18, lineHeight: 27, color: c.text },
+    title: { flex: 1, flexDirection: "row", minWidth: 0, marginEnd: 4 },
     button: { minHeight: 44, paddingHorizontal: 18, borderRadius: c.radius.lg, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
     main: { backgroundColor: c.accent },
     mainIn: { backgroundColor: c.accentHover },

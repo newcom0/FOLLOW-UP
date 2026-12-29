@@ -2,16 +2,18 @@
 // the app, so the circles beside it still work: let down to its title it shows all of them, pulled up it takes the whole
 // place. The map draws it as the last child of a box that is as big as the map (it fills it, and lets every touch that is
 // not on the window through).
-import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Dimensions, StyleSheet, View } from "react-native";
+import { Dimensions, StyleSheet, View, type HostInstance } from "react-native";
 import { makeMutable } from "react-native-reanimated";
 import { canGoBack, go, here, hrefOf, onBack, replace } from "@/shared/phone/address";
 import { GROUND, topLayer } from "@/shared/phone/layers";
 import { useFmt } from "@/shared/lib/i18n";
+import { coverScenes } from "@/shared/scenes/cover";
 import { Paper } from "@/shared/theme/theme";
 import type { MapApi, MapPanel } from "@web/shared/ui/nodes/map-window";
-import { Panel, useEdges, useKeyboard, type PanelHandle, type Stop } from "../sheet";
+import { useKeyboard } from "@/shared/phone/keyboard";
+import { elementOf, Panel, useEdges, type PanelHandle, type Stop } from "../sheet";
 import { RoundButton, WindowHead } from "../window-bits";
 import { useSlotFull, useWindowSlots, WindowSlot, WindowSlotsProvider } from "../window-parts";
 import { BodyPlace, LeadPlace, PAD, SiteFoot, useWindowAs } from "../window-places";
@@ -36,6 +38,13 @@ export const useMapCovered = () =>
     },
     () => covered,
   );
+/** What of the map is under the bar at the top and the line with the open path. */
+const free = { current: Infinity };
+/**
+ * A window higher than that (a whole page, a chat with the keyboard) covers the bar, which else lies over the map: the bar
+ * steps aside. (The window lifted over it would lose the keyboard: the phone takes out what changes its place.)
+ */
+export const useBarCovered = () => useMapCovered() > free.current + 1;
 /** 0: the window is down, 1: open or higher. It changes on every frame of its way, for a worklet. */
 export const mapWindowShown = makeMutable(0);
 
@@ -125,7 +134,7 @@ export function MapWindow({
   }, [setPanel, size, shut, low, ownTitle]);
 
   /* ── Its place ── */
-  const box = useRef<View>(null);
+  const box = useRef<HostInstance>(null);
   const [place, setPlace] = useState({ w: 0, h: 0, top: 0, below: 0 });
   const measure = () =>
     box.current?.measureInWindow((_x, top, w, h) => {
@@ -139,7 +148,19 @@ export function MapWindow({
   const page = size === "page";
   const gap = Math.max(0, edges.top - place.top) + (page ? 0 : 8);
   const width = Math.min(place.w, 640);
+  // Its height is a part of what is under the app's bar (56) and the line with the open path (28): the map goes on under them.
+  const bars = Math.max(0, edges.top + 84 - place.top);
   useEffect(() => () => cover(0), []);
+  useEffect(() => {
+    free.current = place.h - bars;
+  }, [place.h, bars]);
+  // On a wide screen the map is still seen at both sides of it.
+  const whole = page && !low && !behind && place.w > 0 && width === place.w;
+  useEffect(() => {
+    if (!whole) return;
+    coverScenes(true);
+    return () => coverScenes(false);
+  }, [whole]);
 
   const as = useWindowAs("nd-win", width, { className, size, bare });
   const slots = useWindowSlots("nd-win");
@@ -149,7 +170,7 @@ export function MapWindow({
     <View ref={box} pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={measure} collapsable={false}>
       {place.h > 0 && (
         <Paper on="window">
-          <View pointerEvents="box-none" style={[s.column, { width }]} accessibilityLabel={typeof title === "string" ? title : undefined} onAccessibilityEscape={shut}>
+          <View {...elementOf("section", { className: "nd-win", "data-map-window": size, "data-low": low || undefined, "data-bare": bare || undefined })} pointerEvents="box-none" style={[s.column, { width }]} accessibilityLabel={typeof title === "string" ? title : undefined} onAccessibilityEscape={shut}>
             <Panel
               ref={panel}
               room={place.h}
@@ -161,7 +182,7 @@ export function MapWindow({
               onStop={setStop}
               low
               full={!page}
-              most={page ? 1 : bare ? 0.8 : 0.74}
+              most={page ? 1 : (bare ? 0.8 : 0.74) * (1 - bars / place.h)}
               tall={page}
               bare={bare}
               onDown={down}
@@ -170,7 +191,7 @@ export function MapWindow({
               pad={hasTabs ? { ...PAD["nd-win"], top: 16 } : PAD["nd-win"]}
               hasFoot={hasFoot}
               head={
-                <WindowHead title={title} lines={2} side={PAD["nd-win"].side} onClose={shut}>
+                <WindowHead title={title} of="nd-win" onClose={shut}>
                   {actions}
                   <RoundButton
                     icon={low ? ChevronUp : ChevronDown}

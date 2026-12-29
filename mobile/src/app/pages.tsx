@@ -54,9 +54,12 @@ const PAGES: [RegExp, ComponentType][] = [
   [/^\/permissions$/, P.PermissionsPage],
 ];
 
+const pageAt = (path: string) => PAGES.find(([at]) => at.test(path))?.[1];
+/** Whether there is a page at this address. */
+export const isPage = (path: string) => !!pageAt(path);
+
 /** The page of the screen it is drawn in. */
 export function PageHere() {
-  const { path } = usePlace();
-  const Page = PAGES.find(([at]) => at.test(path))?.[1] ?? NotFound;
+  const Page = pageAt(usePlace().path) ?? NotFound;
   return <Page />;
 }

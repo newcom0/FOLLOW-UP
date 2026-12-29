@@ -5,6 +5,7 @@
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import { Screen, ScreenStack } from "react-native-screens";
+import { Safe } from "./safe";
 import { useBody, colorOf } from "@/html";
 import { back, PlaceContext, useTrail, type Place } from "@/shared/phone/address";
 import { useCalm } from "@/shared/phone/calm";
@@ -41,7 +42,9 @@ export function Screens({ draw }: { draw: (place: Place) => ReactNode }) {
           gestureEnabled={i > 0}
           onDismissed={() => back()}
         >
-          <PlaceContext value={p.place}>{draw(p.place)}</PlaceContext>
+          <PlaceContext value={p.place}>
+            <Safe>{draw(p.place)}</Safe>
+          </PlaceContext>
         </Screen>
       ))}
     </ScreenStack>

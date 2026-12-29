@@ -1,72 +1,84 @@
 // The sound of a pressed circle on the phone. The website makes it at the moment of the press (src/shared/music/press.ts);
 // a phone's app can't, so the same sounds were made once, by the same code, and packed (scripts/make-press-sounds.mjs).
-// The notes of the open theme wait in ready players, so a press is heard at once; the other themes' are not even loaded.
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+// The notes of the open theme are read beside the app's work by a small part of our own (modules/press-sound, Android's
+// player for short sounds), so a press is heard at once and nothing waits for it; the other themes' are not even loaded.
+import { requireOptionalNativeModule } from "expo";
 import type { Look } from "@/shared/lib/look";
+import { assetFile } from "@/shared/phone/files";
 import { tap } from "@/shared/phone/haptics";
-import "@/shared/phone/sound-mode";
 import { pressNow } from "./press-choice";
 import { PRESS_FILES, PRESS_LEVEL } from "./press-files";
 import { pressOf, pressSoundOf, type Press, type Voice } from "./press-notes";
 import { hushed } from "./player";
 
-/** The theme's first drawing comes before its sounds, and then they come one by one: none of it may be felt. */
-const FIRST = 900, NEXT = 90;
+interface Phone {
+  load(path: string): Promise<number>;
+  play(note: number, loud: number): boolean;
+  empty(): void;
+}
+const phone = requireOptionalNativeModule<Phone>("PressSound");
+/** The theme's first drawing comes before its sounds. */
+const FIRST = 900;
 
-const ready = new Map<number, AudioPlayer>();
+/** Each file's number at the phone. */
+const notes = new Map<number, number>();
 let voice: Voice | null = null;
 let look: Look | null = null;
 let making: ReturnType<typeof setTimeout> | undefined;
+/** Goes up when all are given back: what was still being read then is not ours any more. */
+let round = 0;
+/** The round that is being read now. */
+let reading = -1;
+/** Pressed before it was read (another theme is tried out): heard as soon as it is there, if that is soon. */
+let wanted: { file: number; until: number } | null = null;
+const SOON = 700;
 
-function playerOf(file: number): AudioPlayer {
-  let player = ready.get(file);
-  if (!player) {
-    const made = (player = createAudioPlayer(file, { updateInterval: 60_000 }));
-    made.volume = PRESS_LEVEL;
-    // Back at its beginning as soon as it is over: from there it starts quickest.
-    made.addListener("playbackStatusUpdate", ({ didJustFinish }) => {
-      if (!didJustFinish || ready.get(file) !== made) return;
-      made.pause();
-      void made.seekTo(0).catch(() => {});
-    });
-    ready.set(file, made);
-  }
-  return player;
-}
 function empty() {
   clearTimeout(making);
-  for (const player of ready.values()) player.release();
-  ready.clear();
+  round++;
+  notes.clear();
+  phone?.empty();
 }
-/** One after another, the notes that are not there yet. */
+async function read(of: Voice) {
+  if (reading === round) return;
+  const mine = (reading = round), { open, back } = PRESS_FILES[of], files = [...open, ...back];
+  try {
+    for (;;) {
+      const next = (f: number) => !notes.has(f), file = wanted && files.includes(wanted.file) && next(wanted.file) ? wanted.file : files.find(next);
+      if (file === undefined) return;
+      const { uri } = await assetFile(file);
+      if (mine !== round) return;
+      const note = await phone!.load(decodeURI(uri.replace("file://", "")));
+      if (mine !== round) return;
+      notes.set(file, note);
+      if (wanted?.file !== file) continue;
+      if (performance.now() < wanted.until) phone!.play(note, PRESS_LEVEL);
+      wanted = null;
+    }
+  } finally {
+    if (reading === mine) reading = -1;
+  }
+}
 function prepare(wait: number) {
   clearTimeout(making);
+  if (!phone) return;
   making = setTimeout(() => {
-    if (!voice || !pressNow() || document.hidden) return;
-    const { open, back } = PRESS_FILES[voice], file = [...open, ...back].find((f) => !ready.has(f));
-    if (file === undefined) return;
-    playerOf(file);
-    prepare(NEXT);
+    if (voice && pressNow() && !document.hidden) read(voice).catch(() => {}); // No sound on this phone.
   }, wait);
 }
 
 /** One sound of a theme. */
 export function sound(of: Look, { note, back }: Press) {
-  if (hushed() || document.hidden) return;
-  try {
-    const mine = pressSoundOf(of).voice;
-    if (mine !== voice) {
-      empty();
-      voice = mine;
-    }
-    const files = PRESS_FILES[mine][back ? "back" : "open"], player = playerOf(files[note % files.length]);
-    // Pressed again while it still rings, or after it has: from its beginning.
-    if (player.playing || player.currentTime > 0) void player.seekTo(0).catch(() => {});
-    player.play();
-    if (ready.size < 2) prepare(NEXT);
-  } catch {
-    // No sound on this phone.
+  if (!phone || hushed() || document.hidden) return;
+  const mine = pressSoundOf(of).voice;
+  if (mine !== voice) {
+    empty();
+    voice = mine;
   }
+  const files = PRESS_FILES[mine][back ? "back" : "open"], file = files[note % files.length], ready = notes.get(file);
+  if (ready !== undefined) return void phone.play(ready, PRESS_LEVEL);
+  wanted = { file, until: performance.now() + SOON };
+  prepare(0);
 }
 
 /** Something of the app's own was pressed: its sound in the open theme, unless the person turned it off. */
@@ -84,7 +96,7 @@ export function listenPress(now: Look) {
   if (mine !== voice) empty();
   voice = mine;
   prepare(FIRST);
-  // Away from the screen the players cost memory for nothing.
+  // Away from the screen they cost memory for nothing.
   const seen = () => (document.hidden ? empty() : prepare(FIRST));
   // The bar at the bottom and the menu are the website's own markup, and their click says what it was on.
   const press = (e: MouseEvent) => {

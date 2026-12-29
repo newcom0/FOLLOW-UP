@@ -4,13 +4,16 @@
 //
 // A panel is always as high as it can ever be, and only slides: what is too much of it is under the end of the screen, and
 // its foot slides the other way to stay in sight. So nothing in it is laid out again while it moves.
-import { useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, memo, type ContextType, type ReactElement, type ReactNode, type Ref } from "react";
-import { Dimensions, FlatList, Keyboard, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View, type FlatListProps, type LayoutChangeEvent, type ListRenderItem, type NativeSyntheticEvent } from "react-native";
+import { useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, memo, type ContextType, type ReactElement, type ReactNode, type Ref } from "react";
+import { Dimensions, FlatList, Keyboard, Modal, Pressable, StyleSheet, useWindowDimensions, View, type FlatListProps, type GestureResponderEvent, type HostInstance, type LayoutChangeEvent, type ListRenderItem, type NativeSyntheticEvent } from "react-native";
 import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Easing, interpolate, ReduceMotion, useAnimatedProps, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 import { initialWindowMetrics, SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { boxHere, HereCtx, Over } from "@/html";
+import { boxHere, HereCtx, Over, Sticks } from "@/html";
+import { PlaceContext, useOnTop, usePlace } from "@/shared/phone/address";
+import { backIn } from "@/shared/phone/back";
+import { useKeyboard } from "@/shared/phone/keyboard";
 import { LayerHost, topLayer, useLayer } from "@/shared/phone/layers";
 import { pick, warn } from "@/shared/phone/haptics";
 import { useFmt } from "@/shared/lib/i18n";
@@ -42,26 +45,6 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 const SPRING = { mass: 1, stiffness: 330, damping: 33, reduceMotion: ReduceMotion.Never } as const;
 const KEYS = { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 
-/** How much of the window the keyboard covers, from its bottom. `mine` says whether it is this window's keyboard. */
-export function useKeyboard(mine: () => boolean): number {
-  const [high, setHigh] = useState(0);
-  const ours = useRef(mine);
-  useEffect(() => {
-    ours.current = mine;
-  });
-  useEffect(() => {
-    const ios = Platform.OS === "ios";
-    const up = Keyboard.addListener(ios ? "keyboardWillChangeFrame" : "keyboardDidShow", (e) => {
-      if (ours.current()) setHigh(Math.max(0, Dimensions.get("window").height - e.endCoordinates.screenY));
-    });
-    const down = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setHigh(0));
-    return () => {
-      up.remove();
-      down.remove();
-    };
-  }, []);
-  return high;
-}
 /** The phone's own edges (the clock, the line at the bottom), also where nobody gave them. */
 export const useEdges = () => useContext(SafeAreaInsetsContext) ?? initialWindowMetrics?.insets ?? { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -70,6 +53,26 @@ const same = (a: number, b: number) => Math.abs(a - b) < 0.6;
 function rubber(by: number) {
   "worklet";
   return 70 * (1 - 1 / (by / 130 + 1));
+}
+
+/** What is no higher than this is a row: a label with its value, a button, two or three lines of words. */
+const ROW = 76;
+/** The end of the lowest row that a line across the screen at `at` goes through; 0: it cuts none. */
+function rowAt(el: Element, at: number): number {
+  let end = 0;
+  for (const part of Array.from(el.children)) {
+    const { top, bottom } = part.getBoundingClientRect();
+    if (top < at - 1 && bottom > at + 1) end = Math.max(end, bottom - top <= ROW ? bottom : rowAt(part, at));
+  }
+  return end;
+}
+/** How much further down than `end` a window has to go so that it cuts no row of what is in it. */
+function toRow(content: Element, end: number): number {
+  const line = content.getBoundingClientRect().top + end;
+  let at = line;
+  // (The end of one row may lie in a longer one beside it.)
+  for (let i = 0; i < 3; i++) at = Math.max(at, rowAt(content, at));
+  return at === line ? 0 : at - line + (rowAt(content, at + 8) ? 0 : 8);
 }
 
 export interface PanelProps<T = never> {
@@ -137,7 +140,17 @@ export function Panel<T = never>(p: PanelProps<T>) {
   const above = edge.top + size.head + size.top;
   const own = above + bodyHigh + size.foot + (hasFoot ? 0 : inset);
   const ready = room > 0 && size.head > 0 && (bare || tall || bodyHigh > 0);
-  const opened = Math.min(tall || bare ? high : own, Math.min(high, most * room));
+  const first = Math.min(tall || bare ? high : own, Math.min(high, most * room));
+  // With a higher stop over it, it does not end in the middle of a row: a name whose value is under the edge reads as a
+  // mistake. The phone's three buttons at its foot cover a row too, its thin line does not. (Not while somebody writes:
+  // then the keyboard says how high it is.)
+  const content = useRef<HostInstance>(null);
+  const [more, setMore] = useState(0);
+  const cut = p.full && !tall && !bare && !list && size.body > 0 && own > first ? first - above - size.foot - (hasFoot || inset < 40 ? 0 : inset) : 0;
+  useLayoutEffect(() => {
+    if (!keys) setMore(cut > 0 && content.current ? toRow(content.current as unknown as Element, cut) : 0);
+  }, [cut, size.body, keys]);
+  const opened = cut > 0 ? Math.min(first + more, own, high) : first;
   const canFull = !!p.full && (bare || tall || own > opened + 8);
   // The keyboard takes its part of the room; then the edge of the phone is under the keyboard.
   const end = keys > 0 ? room - keys + inset : room;
@@ -320,8 +333,9 @@ export function Panel<T = never>(p: PanelProps<T>) {
 
   /* ── The line that is written in stays in sight ── */
   const view = useAnimatedRef<Animated.ScrollView>();
-  const content = useRef<View>(null);
-  const line = useRef<View | null>(null);
+  const line = useRef<HostInstance | null>(null);
+  // Its box as it was when last looked at, and how far down in which box the finger was put.
+  const box = useRef<{ top: number; h: number } | null>(null), finger = useRef<{ el: unknown; y: number } | null>(null);
   const seen = high - above - size.foot - under;
   const reveal = () => {
     const el = line.current;
@@ -329,9 +343,21 @@ export function Panel<T = never>(p: PanelProps<T>) {
     el.measureLayout(
       content.current,
       (_x, top, _w, h) => {
-        const now = scrolled.value;
-        const to = h + 28 > seen || top - 14 < now ? top - 14 : top + h + 18 > now + seen ? top + h + 18 - seen : now;
-        if (!same(to, now)) view.current?.scrollTo({ y: Math.max(0, to), animated: !still() });
+        const now = scrolled.value, was = box.current, spot = finger.current?.el === el ? finger.current : null;
+        const begins = top - 14, ends = top + h + 18 - seen;
+        // How far its end went down since: a new line in it, or something more over it.
+        const by = was ? top + h - was.top - was.h : 0, grew = !same(by, 0);
+        if (was && spot) spot.y += h - was.h;
+        box.current = { top, h };
+        let to = begins < now ? begins : ends > now ? ends : now;
+        // A box grows with its text, and one with a long text is higher than what is in sight. Then not its beginning but
+        // the line in it counts: first where the finger was put, and while the text grows it stays where it is.
+        if (h + 28 > seen) {
+          if (grew) to = now + by;
+          else to = spot ? Math.min(top + spot.y - 40, Math.max(top + spot.y + 44 - seen, now)) : now;
+          to = Math.min(ends, Math.max(begins, to));
+        }
+        if (!same(to, now)) view.current?.scrollTo({ y: Math.max(0, to), animated: !grew && !still() });
       },
       () => {},
     );
@@ -347,10 +373,11 @@ export function Panel<T = never>(p: PanelProps<T>) {
     return () => clearTimeout(t);
   }, [keys, seen]);
   const onFocus = (e: NativeSyntheticEvent<unknown>) => {
-    line.current = e.target as unknown as View;
+    line.current = e.target as unknown as HostInstance;
     if (keys) setTimeout(() => show.current(), 30);
   };
-  const onBlur = () => void (line.current = null);
+  const onBlur = () => void (line.current = box.current = null);
+  const onTouchStart = (e: GestureResponderEvent) => void (finger.current = { el: e.target, y: e.nativeEvent.locationY });
 
   /* ── What is drawn ── */
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
@@ -432,8 +459,10 @@ export function Panel<T = never>(p: PanelProps<T>) {
                   scrollIndicatorInsets={bar}
                   style={styles.scroll}
                 >
-                  <View ref={content} collapsable={false} onLayout={measure("body")} style={padding} {...({ onFocus, onBlur } as object)}>
-                    {p.children}
+                  <View ref={content} collapsable={false} onLayout={measure("body")} style={padding} {...({ onFocus, onBlur, onTouchStart } as object)}>
+                    <Sticks of={() => view.current} less={under}>
+                      {p.children}
+                    </Sticks>
                   </View>
                   {after}
                 </Animated.ScrollView>
@@ -450,7 +479,7 @@ export function Panel<T = never>(p: PanelProps<T>) {
   );
 }
 
-/** What is in a window that goes down stays as it was: its owner may have let go of its data already. */
+/** A window that goes down stays as it was, its title and buttons too: its owner may have let go of its data already. */
 const Still = memo(function Still({ children }: { still: boolean; children: ReactNode }) {
   return children;
 }, (_, next) => next.still);
@@ -468,6 +497,10 @@ export interface SheetProps<T = never> extends Pick<PanelProps<T>, "head" | "top
   handle?: Ref<{ leave: () => void }>;
   /** What it is, for a screen reader. */
   label?: string;
+  /** The class names of the website's window, for code that looks for it. */
+  className?: string;
+  /** All in it is the app's own (a list to choose from): Back is only for it, not for a small menu or ticks under it. */
+  own?: boolean;
 }
 
 /** One window from the bottom of the screen, over everything that is open. What is in it keeps its context. */
@@ -497,8 +530,11 @@ export function Sheet<T = never>(p: SheetProps<T>) {
   );
 }
 
-function Up<T>({ open, onClose, mayClose, onAway, widest = 560, handle, label, ...p }: SheetProps<T> & { onAway: () => void }) {
-  const layer = useLayer(open);
+function Up<T>({ open, onClose, mayClose, onAway, widest = 560, handle, label, className, own, ...p }: SheetProps<T> & { onAway: () => void }) {
+  // It belongs to its page: when another one opens over that (an alert was pressed), it is not over the new one too, and
+  // takes no messages and lists from it. It is there again with its page.
+  const seen = useOnTop();
+  const layer = useLayer(open, seen);
   const look = useLook();
   const { lang, tr } = useFmt();
   const { width, height } = useWindowDimensions();
@@ -533,23 +569,33 @@ function Up<T>({ open, onClose, mayClose, onAway, widest = 560, handle, label, .
     panel.current?.close(closed);
   };
   useImperativeHandle(handle, () => ({ leave }));
+  // One that belongs to no page (the themes, the search, all of them on the map) goes away when a page opens under it.
+  const free = !useContext(PlaceContext), { path } = usePlace(), openedAt = useRef(path);
+  useEffect(() => {
+    if (openedAt.current === path) return;
+    openedAt.current = path;
+    if (free) leave();
+  }, [path]);
 
   const away = useRef(onAway);
   useEffect(() => {
     away.current = onAway;
   });
   useEffect(() => {
-    if (open) return;
+    // Taken down with its page while it was on its way down: nobody says any more that it has arrived.
+    if (open) return void (!seen && down.current && closed());
     if (down.current || !panel.current) return away.current();
     down.current = true;
     panel.current.close(() => away.current());
-  }, [open]);
+  }, [open, seen]);
   // The keyboard of what is under it goes away.
-  useEffect(() => Keyboard.dismiss(), []);
+  useEffect(() => {
+    if (seen) Keyboard.dismiss();
+  }, [seen]);
 
   const wide = Math.min(width, widest);
   return (
-    <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={still() ? "none" : "fade"} onRequestClose={leave}>
+    <Modal visible={seen} transparent statusBarTranslucent navigationBarTranslucent animationType={still() ? "none" : "fade"} onRequestClose={own ? leave : backIn(leave)}>
       <GestureHandlerRootView style={{ flex: 1, direction: lang === "ar" ? "rtl" : "ltr" }}>
         <Paper on="window">
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: fade(themeOf(look, "page").c.bg, 0.78) }, veil]}>
@@ -562,11 +608,11 @@ function Up<T>({ open, onClose, mayClose, onAway, widest = 560, handle, label, .
             />
           </Animated.View>
           <Page here={page}>
-          <View pointerEvents="box-none" style={[styles.column, { width: wide }]} accessibilityViewIsModal accessibilityLabel={label} onAccessibilityEscape={leave}>
-            <Panel<T> {...p} ref={panel} room={height} width={wide} gap={edges.top + 10} inset={edges.bottom} keys={keys} stop="open" onRefuse={leave} onDown={closed} shown={shown}>
-              <Still still={!open}>{p.children}</Still>
-            </Panel>
-          </View>
+            <View {...elementOf("dialog", { open: true, className })} pointerEvents="box-none" style={[styles.column, { width: wide }]} accessibilityViewIsModal accessibilityLabel={label} onAccessibilityEscape={leave}>
+              <Still still={!open}>
+                <Panel<T> {...p} ref={panel} room={height} width={wide} gap={edges.top + 10} inset={edges.bottom} keys={keys} stop="open" onRefuse={leave} onDown={closed} shown={shown} />
+              </Still>
+            </View>
           </Page>
           <LayerHost layer={layer} />
           <ToastHost layer={layer} keys={keys} foot={p.hasFoot} />
@@ -575,6 +621,9 @@ function Up<T>({ open, onClose, mayClose, onAway, widest = 560, handle, label, .
     </Modal>
   );
 }
+
+/** A view of the phone that is an element for the website's code too, which asks for `dialog[open]`, `closest("[data-map-window]")`. */
+export const elementOf = (tag: string, props: Record<string, unknown>) => ({ __t: tag, __p: props, collapsable: false }) as object;
 
 /** (The app's own windows may be asked for where there is no page: a picker of the root.) */
 function Page({ here, children }: { here: ContextType<typeof HereCtx> | null; children: ReactNode }) {

@@ -1,13 +1,16 @@
 // A wheel of values, one under another, that a finger turns: the middle one is chosen. For hours, minutes, months, years.
-import { memo, useEffect, useMemo, useRef } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { memo, useLayoutEffect, useMemo, useRef } from "react";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { Text } from "@/shared/theme/text";
 import { fade, useStyles, type Theme } from "@/shared/theme/theme";
 import { WORDS } from "@/shared/ui/window-bits";
 import { pick } from "./haptics";
 
 const ROW = 44, SEEN = 5;
+/** Rows and days are as high as they are: with a large font on the phone their words grow only so far, as the pages' do. */
+export const LARGEST = 1.15;
 export const WHEEL_HIGH = ROW * SEEN;
 
 export const Wheel = memo(function Wheel({ values, at, onTurn, label, wide }: { values: readonly string[]; at: number; onTurn: (i: number) => void; label: string; wide?: boolean }) {
@@ -23,8 +26,9 @@ export const Wheel = memo(function Wheel({ values, at, onTurn, label, wide }: { 
     onTurn(i);
   };
   const to = (i: number, animated = true) => list.current?.scrollToOffset({ offset: Math.min(last, Math.max(0, i)) * ROW, animated });
-  // Put somewhere else by its owner (a month that has no such value).
-  useEffect(() => {
+  // Put somewhere else by its owner (a month that has no such value). At once: a moment later the finger may have turned it
+  // further, and that would look like the owner's wish too and stop the wheel.
+  useLayoutEffect(() => {
     if (at === mine.current) return;
     mine.current = at;
     now.value = at;
@@ -54,7 +58,7 @@ export const Wheel = memo(function Wheel({ values, at, onTurn, label, wide }: { 
         initialScrollIndex={at}
         renderItem={({ item, index }) => (
           <Pressable onPress={() => to(index)} style={s.row}>
-            <Text style={[s.value, index === at && s.on]}>{item}</Text>
+            <Text maxFontSizeMultiplier={LARGEST} style={[s.value, index === at && s.on]}>{item}</Text>
           </Pressable>
         )}
         extraData={at}

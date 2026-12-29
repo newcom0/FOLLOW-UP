@@ -4,17 +4,21 @@
 //
 // Three things the browser does and React Native doesn't are done here: words among boxes are gathered into lines of text,
 // `display: grid` becomes rows with widths, and what scrolls becomes a ScrollView.
-import { Children, Component, Fragment, createContext, isValidElement, use, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type Context, type ReactElement, type ReactNode, type Ref } from "react";
-import { Pressable, ScrollView, Text, unstable_NativeText as NativeText, unstable_NativeView as NativeView, type LayoutChangeEvent } from "react-native";
+import { Children, Component, Fragment, cloneElement, createContext, isValidElement, use, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type Context, type ReactElement, type ReactNode, type Ref } from "react";
+import { AccessibilityInfo, PixelRatio, Pressable, ScrollView, Text, unstable_NativeText as NativeText, unstable_NativeView as NativeView, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import TextAncestor from "react-native/Libraries/Text/TextAncestorContext";
 import Animated from "react-native-reanimated";
 import type { Style, Track } from "./css/compute";
 import { theSheet } from "./css/compute";
 import { Beside } from "./beside";
-import { click, longPress, makeEvent, send, touchAt } from "./events";
+import { lift } from "./dom";
+import { click, elementAt, longPress, makeEvent, movedSince, send, touchAt } from "./events";
+import { footed } from "./css/feet";
 import { asksPlace, kindOf, wordsOf, type Extra, type Kind, type Props } from "./kinds";
 import { motionOf } from "./motion";
 import { Under } from "./skin";
+import { Follow, ScrollsCtx, useScrolls, useSticky } from "./sticky";
+import { asWide, isNamed, isPlace, isWide, slopOf, wideIn } from "./wide";
 import { onScrollHeld, scrollIsHeld } from "@/shared/phone/touches";
 
 export interface Cell {
@@ -41,7 +45,7 @@ export interface Here {
 export const HereCtx = createContext<Here>(null as unknown as Here);
 const InText = TextAncestor as unknown as Context<boolean>;
 
-type Memo = Kind & { asBox?: Here; asText?: Here; asks?: Map<string, number>; line?: Style; both?: Style; anon?: Style; outer?: Style; inner?: Style; cells?: Map<string, Style>; inText?: Style; inWords?: Style; free?: boolean; parts?: Map<unknown, Kind> };
+type Memo = Kind & { asBox?: Here; asText?: Here; asks?: Map<string, number>; line?: Style; both?: Style; anon?: Style; outer?: Style; inner?: Style; cells?: Map<string, Style>; rooms?: Map<number, Kind>; inText?: Style; inWords?: Style; free?: boolean; parts?: Map<unknown, Kind>; wide?: object };
 export const boxHere = (k: Kind): Here => ((k as Memo).asBox ??= { kind: k, text: false });
 const textHere = (k: Kind): Here => ((k as Memo).asText ??= { kind: k, text: true });
 
@@ -152,7 +156,7 @@ class Placed extends Component<{ tag: string; props: Props; here: Here; need: nu
       before.unshift(...mine);
       if (tagOfFiber(parent)) break;
     }
-    const extra: Extra = { states: statesOf(tag, props), at: round(at), last, before: need & 2 ? before.slice(-4).map((b) => kindOf(here.kind, b.tag, b.props, { states: checkedOf(b) })) : undefined };
+    const extra: Extra = { states: statesOf(tag, props), at: round(at), last, before: need & 2 ? before.slice(-4).map((b) => kindOf(here.kind, b.tag, b.props, { states: checkedOf(b) })) : undefined, dir: ownDir(props) };
     const k = kindOf(here.kind, tag, props, extra);
     return drawn ? drawn(k) : paint(tag, props, k, here);
   }
@@ -182,7 +186,7 @@ export function draw(tag: string, props: Props): ReactNode {
   if (need & 4) return <FocusBox tag={tag} props={props} here={here} />;
   if (need) return <Placed tag={tag} props={props} here={here} need={need} />;
   const states = props.disabled || statesAsked(tag, props.className).length ? statesOf(tag, props) : NOTHING;
-  const dir = props.dir === "auto" ? firstDir(props.children) : undefined;
+  const dir = ownDir(props);
   return paint(tag, props, kindOf(parent, tag, props, states.length || dir ? { states, dir } : undefined), here);
 }
 
@@ -192,10 +196,12 @@ function FocusBox({ tag, props, here }: { tag: string; props: Props; here: Here 
   const [on, setOn] = useState(false), up = use(FocusWithin);
   const tell = useMemo(() => (now: boolean) => (setOn(now), up?.(now)), [up]);
   const need = asksPlace(tag, props, here.kind);
-  const inner = need ? <Placed tag={tag} props={props} here={here} need={need} /> : paint(tag, props, kindOf(here.kind, tag, props, { states: statesOf(tag, props, on ? ["focus-within"] : NOTHING) }), here);
+  const inner = need ? <Placed tag={tag} props={props} here={here} need={need} /> : paint(tag, props, kindOf(here.kind, tag, props, { states: statesOf(tag, props, on ? ["focus-within"] : NOTHING), dir: ownDir(props) }), here);
   return <FocusWithin value={tell}>{inner}</FocusWithin>;
 }
 
+/** `dir="auto"`: the words say it. */
+const ownDir = (props: Props) => (props.dir === "auto" ? firstDir(props.children) : undefined);
 /** The direction of the first letter that has one. */
 export function firstDir(node: unknown): "rtl" | "ltr" | undefined {
   if (typeof node === "string") {
@@ -207,8 +213,15 @@ export function firstDir(node: unknown): "rtl" | "ltr" | undefined {
       const d = firstDir(n);
       if (d) return d;
     }
-  } else if (isValidElement(node)) return firstDir((node as El).props.children);
+  } else if (isValidElement(node)) {
+    return firstDir(wordsOfOne(node as El));
+  }
   return undefined;
+}
+/** What it says. (<EmojiText text="…"> and <MessageText m={…}>: their words are not their children.) */
+function wordsOfOne({ type, props }: El): unknown {
+  const said = (type as Partial<Tagged>).tag === undefined ? (props.text ?? (props.m as { body?: unknown } | undefined)?.body) : undefined;
+  return typeof said === "string" ? said : props.children;
 }
 
 /* ── What is inside: words, boxes, or both ── */
@@ -221,6 +234,8 @@ interface Inside {
   atoms: number;
   boxes: number;
   parts: number;
+  /** All the components, known or not. */
+  own: number;
 }
 /* What a component draws is known once it has drawn: bare words (<EmojiText>), a name in a line (<PersonName>), a small
    box in a line (<Avatar>), or a box of its own. Remembered by the component and the class it was given, as the same link
@@ -234,11 +249,13 @@ const nameOf = (props: Props | null | undefined, flex: boolean) => `${flex ? "|"
 const wordy = new WeakSet<object>();
 export const drawsWords = (part: object) => void wordy.add(part);
 const drawsAs = (n: unknown, flex: boolean): DrawsAs | undefined => (!isPart(n) ? undefined : wordy.has(n.type as unknown as object) ? "bare" : seenAs.get(n.type as unknown as object)?.get(nameOf(n.props, flex)));
-/** Looks once at what its components drew; where they belong in one line, it is drawn again as a line. */
-class Learn extends Component<{ kind: Kind; flex: boolean; mixed: boolean; again: (inner: ReactNode) => ReactNode; children: ReactNode }, { seen: boolean }> {
+/** Looks once at what its components drew; where they belong in one line, it is drawn again as a line. (It stays around
+ *  them when they are known: without it they would all be made anew, and lose what they hold.) */
+class Learn extends Component<{ kind: Kind; flex: boolean; mixed: boolean; known?: boolean; children: ReactNode }, { seen: boolean }> {
   state = { seen: false };
   componentDidMount() {
-    const { kind, flex, mixed } = this.props;
+    const { kind, flex, mixed, known } = this.props;
+    if (known) return;
     let bare = false, inLine = mixed ? 1 : 0;
     const say = (top: Fiber | null, as: DrawsAs) => {
       if (as === "bare") bare = true;
@@ -264,9 +281,11 @@ class Learn extends Component<{ kind: Kind; flex: boolean; mixed: boolean; again
     if (bare || (!flex && inLine > 1)) this.setState({ seen: true });
   }
   render() {
-    return this.state.seen ? this.props.again(this.props.children) : this.props.children;
+    return this.state.seen ? regather(this.props.children, this.props.kind, this.props.flex) : this.props.children;
   }
 }
+/** In a grid, and where things have an order, each stands in a place of its own. */
+const learnt = (n: ReactNode, kind: Kind) => (isPart(n) ? <Learn key={n.key} kind={kind} flex mixed={false} known={drawsAs(n, true) !== undefined}>{n}</Learn> : n);
 function look(node: unknown, kind: Kind, out: Inside, flex: boolean) {
   if (node === null || node === undefined || typeof node === "boolean" || node === "") return;
   if (typeof node === "string" || typeof node === "number") {
@@ -282,6 +301,7 @@ function look(node: unknown, kind: Kind, out: Inside, flex: boolean) {
   if (type === Fragment) return look(props.children, kind, out, flex);
   const tag = (type as Tagged | undefined)?.tag;
   if (tag === undefined) {
+    out.own++;
     const as = drawsAs(node, flex);
     if (as === "bare" || (!flex && as === "words")) out.words = true;
     else if (!flex && as === "atom") out.atoms++;
@@ -320,11 +340,13 @@ const onlyStrings = (n: unknown): boolean => typeof n !== "object" || n === null
 
 const lineStyle = (k: Kind): Style => ((k as Memo).line ??= { ...k.text, writingDirection: k.dir });
 const SCALE = 1.15;
+/** Each look with room for the feet of its letters (./css/feet.ts). */
+const feet = new WeakMap<Style, Style>();
 
 /** A line (or more) of text. */
 /** Joined letters are never spaced, as in Chrome (and the phone measures them wrong when they are). */
 const JOINED = /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/;
-const hasJoined = (n: unknown): boolean => (typeof n === "string" ? JOINED.test(n) : Array.isArray(n) && n.some(hasJoined));
+const hasJoined = (n: unknown): boolean => (typeof n === "string" ? JOINED.test(n) : Array.isArray(n) ? n.some(hasJoined) : isValidElement(n) && hasJoined(wordsOfOne(n as El)));
 /* Android turns a line by its first letter, whatever the page says. Where that would be the wrong way, a sign that nobody
    sees goes first. (`dir="auto"` asks for the first letter itself.) */
 const RTL = "\u200f", LTR = "\u200e";
@@ -357,10 +379,12 @@ function turned(body: ReactNode, k: Kind): ReactNode {
   const sign = k.dir === "rtl" ? RTL : LTR;
   return typeof body === "string" ? sign + body : typeof body === "number" ? sign + String(body) : [sign, <Fragment key="in">{body}</Fragment>];
 }
-function lines(k: Kind, look: Style, children: ReactNode, more?: Record<string, unknown>, key?: string) {
+function lines(k: Kind, look: Style, children: ReactNode, more?: Record<string, unknown>, key?: string, within = k.parent) {
   const said = clean(children, k), body = turned(said, k), spaced = look.letterSpacing as number | undefined;
   // (And letters drawn closer are measured a hair too narrow: a number that may not break would lose its end.)
-  const style = spaced && (hasJoined(said) || (spaced < 0 && k.lines === 1)) ? { ...look, letterSpacing: 0 } : look;
+  let stands = feet.get(look);
+  if (!stands) feet.set(look, (stands = footed(look, PixelRatio.get(), within?.layout === "row" && within.box.flexWrap === "wrap" && (look.alignSelf ?? within.box.alignItems) === "center")));
+  const style = spaced && (hasJoined(said) || (spaced < 0 && k.lines === 1)) ? { ...stands, letterSpacing: 0 } : stands;
   const { userSelect, ...rest } = style;
   const el = (
     <NativeText key={key} {...more} style={userSelect ? rest : style} selectable={userSelect ? true : undefined} accessible={false} allowFontScaling maxFontSizeMultiplier={SCALE} numberOfLines={k.lines || undefined} ellipsizeMode="tail">
@@ -378,13 +402,13 @@ function lines(k: Kind, look: Style, children: ReactNode, more?: Record<string, 
 function anon(k: Kind, children: ReactNode, key?: string) {
   const row = k.layout === "row", nowrap = k.down.whiteSpace === "nowrap" && k.raw.textOverflow !== "ellipsis" && k.box.overflow !== "hidden";
   const style = ((k as Memo).anon ??= row ? { ...lineStyle(k), flexShrink: nowrap ? 0 : 1 } : lineStyle(k));
-  return lines(k, style, children, undefined, key);
+  return lines(k, style, children, undefined, key, k);
 }
 
 /** Gathers the words between the boxes into lines. */
 /** The same, now that it is known what its components draw. */
 function regather(children: ReactNode, k: Kind, flex: boolean): ReactNode {
-  const own: Inside = { words: false, blank: false, atoms: 0, boxes: 0, parts: 0 };
+  const own: Inside = { words: false, blank: false, atoms: 0, boxes: 0, parts: 0, own: 0 };
   look(children, k, own, flex);
   if (flex || own.words || own.boxes || own.atoms < 2) return gather(children, k, flex);
   return <NativeView pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: own.blank ? k.em * 0.28 : 0 }}>{Children.toArray(children).filter((c) => typeof c !== "string")}</NativeView>;
@@ -410,7 +434,7 @@ function gather(children: ReactNode, k: Kind, flex: boolean): ReactNode[] {
         each(el.props.children as ReactNode, `${from}${el.key}`);
         continue;
       }
-      const own: Inside = { words: false, blank: false, atoms: 0, boxes: 0, parts: 0 };
+      const own: Inside = { words: false, blank: false, atoms: 0, boxes: 0, parts: 0, own: 0 };
       const bare = drawsAs(el, flex) === "bare";
       if (bare) own.words = true;
       else if (!flex) look(el, k, own, false);
@@ -438,7 +462,7 @@ export function nativeProps(tag: string, props: Props): Record<string, unknown> 
   // (`collapsable={false}` keeps it too, but then what is in it can no longer stand over or under what is beside it.)
   const n: Record<string, unknown> = { __t: tag, __p: props, testID: "b" };
   if (props.id) n.nativeID = props.id;
-  const label = props["aria-label"] ?? props.alt;
+  const label = props["aria-label"] ?? props.alt ?? (pressable(tag, props) ? named(props) : undefined);
   if (label) n.accessibilityLabel = label;
   if (props.role) n.role = props.role === "alert" ? "alert" : props.role === "presentation" ? "none" : props.role;
   if (props["aria-hidden"] === true || props["aria-hidden"] === "true") {
@@ -454,12 +478,33 @@ export function nativeProps(tag: string, props: Props): Record<string, unknown> 
   if (props.__v) n.__v = props.__v;
   return n;
 }
+let last = { x: 0, y: 0 };
 function finger(pointer: string, touch: string, props: Props) {
   return (native: { currentTarget: unknown; target: unknown; nativeEvent: object }) => {
-    const e = makeEvent(pointer.slice(2).toLowerCase(), native.target, { ...touchAt(native), currentTarget: native.currentTarget, nativeEvent: native.nativeEvent });
+    const at = touchAt(native), x = at.clientX as number, y = at.clientY as number, down = pointer === "onPointerDown";
+    const e = makeEvent(pointer.slice(2).toLowerCase(), elementAt(native.target), { ...at, movementX: down ? 0 : x - last.x, movementY: down ? 0 : y - last.y, currentTarget: native.currentTarget, nativeEvent: native.nativeEvent });
+    last = { x, y };
     for (const h of [props[pointer], props[touch]]) if (typeof h === "function") h(e);
   };
 }
+/** Words that only a screen reader reads (`sr-only`): they are not drawn, so what they name says them itself. */
+const isSaid = (n: unknown) => isValidElement(n) && wordsOf((n as El).props.className).includes("sr-only");
+function wordsIn(node: unknown): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(wordsIn).filter(Boolean).join(" ");
+  return isValidElement(node) ? wordsIn((node as El).props.children) : "";
+}
+const named = (props: Props) => (holds(props.children, isSaid) ? wordsIn(props.children).replace(/\s+/g, " ").trim() : "") || (props.title as string | undefined);
+/** Words that are only said, when they change ("Recording started"). */
+function Said({ words }: { words: string }) {
+  const was = useRef("");
+  useEffect(() => {
+    if (words && words !== was.current) AccessibilityInfo.announceForAccessibility(words);
+    was.current = words;
+  }, [words]);
+  return null;
+}
+
 const pressable = (tag: string, props: Props) => !!(props.onClick || props.onContextMenu || props.onDoubleClick || tag === "button" || tag === "summary" || (tag === "a" && props.href) || (tag === "label" && !props["data-still"]));
 
 /** The style of a box that stands in a column of a grid. */
@@ -503,7 +548,7 @@ const hidden = (k: Kind) => k.layout === "none" || (k.raw.clipPath === "inset(50
 /** The element of this kind, in this place. */
 export function paint(tag: string, props: Props, kind: Kind, here: Here): ReactNode {
   here.tell?.(kind);
-  if (hidden(kind)) return null;
+  if (hidden(kind)) return kind.layout !== "none" && (props.role === "status" || props.role === "alert" || props["aria-live"]) ? <Said words={wordsIn(props.children).trim()} /> : null;
   const { children, ref } = props as { children?: ReactNode; ref?: unknown };
   if (kind.layout === "contents") return <HereCtx value={{ ...boxHere(kind), cell: here.cell, kind: { ...kind, layout: here.kind.layout } }}>{children}</HereCtx>;
   const { before, after } = kind.pseudo;
@@ -511,25 +556,29 @@ export function paint(tag: string, props: Props, kind: Kind, here: Here): ReactN
 
   /* In a line of text: words with their own look, or a small box that stands in the line. */
   if (here.text) {
-    const plain = kind.layout === "inline" || ((kind.layout === "block" || kind.layout === "row") && !kind.box.backgroundColor && !kind.skin && !kind.box.borderWidth && !kind.box.padding && !kind.box.paddingLeft && kind.box.width === undefined && !before && !after && hasWords(children) && kind.box.position !== "absolute");
+    // (A few words on a plate of their own, with round corners, are a small box: the phone colours only the letters' place.)
+    const plate = kind.layout === "inline" && !!kind.box.backgroundColor && !!(kind.box.paddingLeft || kind.box.padding || kind.box.paddingHorizontal) && ((n) => n > 0 && n < 25)(wordsIn(children).trim().length);
+    const plain = (kind.layout === "inline" && !plate) || ((kind.layout === "block" || kind.layout === "row") && !kind.box.backgroundColor && !kind.skin && !kind.box.borderWidth && !kind.box.padding && !kind.box.paddingLeft && kind.box.width === undefined && !before && !after && hasWords(children) && kind.box.position !== "absolute");
     if (plain) {
       const word = before?.content || after?.content ? [before?.content, children, after?.content] : children;
       const body = tag === "bdi" || (props.dir && tag !== "p") ? [kind.dir === "ltr" && props.dir === "ltr" ? "\u2066" : "\u2068", word, "\u2069"].map((n, i) => <Fragment key={i}>{n as ReactNode}</Fragment>) : word;
       const own = Object.keys(kind.word).length > 0;
       if (touch)
-        return (
+        return apart(
+          kind,
+          here.kind,
           <HereCtx value={textHere(kind)}>
-            <Text {...nativeProps(tag, props)} ref={ref as never} style={kind.word} onPress={(e) => click(e.currentTarget, touchAt(e))} onLongPress={props.onContextMenu ? (e) => void longPress(e.currentTarget, touchAt(e)) : undefined}>
+            <Text {...nativeProps(tag, props)} {...(isWide(kind) ? WIDE : null)} ref={ref as never} style={kind.word} onPress={(e) => void (movedSince(e) || click(elementAt(e.target), touchAt(e)))} onLongPress={props.onContextMenu ? (e) => void longPress(elementAt(e.target), touchAt(e)) : undefined}>
               {clean(body as ReactNode, kind)}
             </Text>
-          </HereCtx>
+          </HereCtx>,
         );
       const inner = own || ref ? (
         <Text {...nativeProps(tag, props)} ref={ref as never} style={kind.word}>
           {clean(body as ReactNode, kind)}
         </Text>
       ) : clean(body as ReactNode, kind);
-      return onlyStrings(body) && !(own || ref) ? inner : <HereCtx value={textHere(kind)}>{inner}</HereCtx>;
+      return apart(kind, here.kind, onlyStrings(body) && !(own || ref) ? inner : <HereCtx value={textHere(kind)}>{inner}</HereCtx>);
     }
     return <InText value={false}>{box(tag, props, kind, inLine(kind, !!children && hasWords(children)), touch)}</InText>;
   }
@@ -544,6 +593,19 @@ export function paint(tag: string, props: Props, kind: Kind, here: Here): ReactN
     );
   }
   return box(tag, props, kind, cell ? inCell(kind, cell) : kind.box, touch);
+}
+/** Words in a line that keep away from the words beside them (a margin): an empty letter as wide as that. */
+export function apart(k: Kind, up: Kind, words: ReactNode): ReactNode {
+  const [first, last] = up.dir === "rtl" ? [k.box.marginRight, k.box.marginLeft] : [k.box.marginLeft, k.box.marginRight];
+  const room = (v: unknown) => (typeof v === "number" && v >= 1 ? <NativeText style={{ fontSize: v, letterSpacing: 0 }}>{"\u2003"}</NativeText> : null);
+  // A line at one of their sides, and the room between it and the words.
+  const edge = (at: "Left" | "Right") => {
+    const w = k.box[`border${at}Width`];
+    return typeof w === "number" && w > 0 ? <NativeView style={{ width: w, height: k.em, backgroundColor: k.box[`border${at}Color`] as string, transform: [{ translateY: k.em * 0.14 }] }} /> : null;
+  };
+  const [start, end] = up.dir === "rtl" ? (["Right", "Left"] as const) : (["Left", "Right"] as const), from = edge(start), to = edge(end);
+  const a = room(first), b = room(last), c = from && room(k.box[`padding${start}`]), d = to && room(k.box[`padding${end}`]);
+  return a || b || from || to ? <>{a}{from}{c}{words}{d}{to}{b}</> : words;
 }
 /** A box in a line of text stands with its own words on the line's words, not with its foot on them. */
 function inLine(k: Kind, words: boolean): Style {
@@ -604,7 +666,14 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
   const { before, after } = kind.pseudo;
   const native = nativeProps(tag, props);
   native.__k = kind;
+  if (touch && isWide(kind)) native.__w = true;
+  if (!touch && !kind.scroll && (isPlace(kind) || isNamed(props)) && style.pointerEvents !== "none") Object.assign(native, ((kind as Memo).wide ??= asWide(kind)));
   if (ref) native.ref = ref;
+  // One that is half see-through (a button that cannot be pressed now), or becomes so under a finger, fades as one picture:
+  // Android would fade its colour and its words each by itself, and the colour would shine through the words.
+  if (kind.box.backgroundColor && (touch || (Number(kind.box.opacity ?? 1) < 1 && !kind.scroll))) native.needsOffscreenAlphaCompositing = true;
+  // A layer that lets the finger through, but not where its own buttons are.
+  if (style.pointerEvents === "none" && holds(children, (el) => typeof (el.type as Tagged).tag === "string" && kindOf(kind, (el.type as Tagged).tag, el.props).raw.pointerEvents === "auto", 7)) style = { ...style, pointerEvents: "box-none" };
   const moving = motionOf(kind);
   const flex = kind.layout === "row" || kind.layout === "col" || kind.layout === "grid";
 
@@ -618,14 +687,14 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
   let inside: Inside | null = null;
   let words = simple && String(children).trim() !== "";
   if (!simple && children !== undefined && children !== null) {
-    inside = { words: false, blank: false, atoms: 0, boxes: 0, parts: 0 };
+    inside = { words: false, blank: false, atoms: 0, boxes: 0, parts: 0, own: 0 };
     look(children, kind, inside, flex);
     words = inside.words;
   }
   const allWords = simple ? words : !!inside && (inside.words || (LINES.has(tag) && inside.parts > 0 && !flex)) && !inside.boxes && !(flex && inside.parts);
 
-  // A line of text can be its own box: one part instead of two.
-  if (allWords && !flex && !before && !after && !under && !kind.scroll && !touch && !moving && kind.layout !== "grid") {
+  // A line of text can be its own box: one part instead of two. (A text of the phone has a colour behind it, but no picture.)
+  if (allWords && !flex && !before && !after && !under && !kind.box.backgroundImage && !kind.scroll && !kind.stick && !touch && !moving && kind.layout !== "grid") {
     const both = style === kind.box ? ((kind as Memo).both ??= { ...style, ...lineStyle(kind) }) : { ...style, ...lineStyle(kind) };
     return lines(kind, both, isolate(tag, props, children), native);
   }
@@ -636,8 +705,6 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
     const a = kind.down.textAlign, side = a === "center" ? "center" : a === "end" ? "flex-end" : "flex-start";
     style = { ...style, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: side, columnGap: inside.blank ? kind.em * 0.28 : 0 };
   } else if (inside?.blank) inner = Children.toArray(children).filter((c) => typeof c !== "string");
-  if (inside?.parts && !allWords) inner = <Learn kind={kind} flex={flex} mixed={inside.words || inside.atoms > 0} again={(all) => regather(all, kind, flex)}>{inner}</Learn>;
-
   const moved = flex && !simple && holds(children, saysOrder, 7), ends = flex && kind.layout !== "grid" && !!(before?.order || after?.order);
   if (moved || ends) {
     const list: { n: ReactNode; o: number }[] = Children.toArray(inner).map((n) => ({ n, o: orderOf(n, kind) }));
@@ -647,19 +714,34 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
     }
     inner = inOrder(list);
   }
-  if (kind.layout === "grid" && kind.grid && someone(inner) && (kind.grid.many || kind.grid.tracks.length > 1 || kind.grid.areas))
+  const grid = kind.layout === "grid" && !!kind.grid && someone(inner) && (!!kind.grid.many || kind.grid.tracks.length > 1 || !!kind.grid.areas);
+  if (inside?.own && !allWords && !grid) inner = Array.isArray(inner) && (moved || ends) ? inner.map((n) => learnt(n, kind)) : <Learn kind={kind} flex={flex} mixed={inside.words || inside.atoms > 0} known={!inside.parts}>{inner}</Learn>;
+  if (grid)
     return <GridBox kind={kind} style={style} native={native} touch={touch} before={under ? [under, pseudo(before, "b")] : pseudo(before, "b")} after={pseudo(after, "a")}>{inner}</GridBox>;
   if (kind.layout === "grid" && holds(children, (el) => typeof (el.type as Tagged).tag === "string" && kindOf(kind, (el.type as Tagged).tag, el.props).cell?.area === "*", 7)) inner = stacked(children, kind);
 
   const body = under || ((before || after) && !ends) ? [under, ends ? null : pseudo(before, "b"), <Fragment key="in">{inner}</Fragment>, ends ? null : pseudo(after, "a")] : inner;
   const needsHere = inner !== null && inner !== undefined && typeof inner !== "string" && !(allWords && onlyStrings(children));
-  const drawn = kind.scroll ? <Scroll kind={kind} style={style} native={native} props={props}>{body}</Scroll> : touch ? <Press style={style} native={native} moving={moving}>{body}</Press> : moving ? (
+  const drawn = kind.scroll ? <Scroll kind={kind} style={style} native={native} props={props}>{body}</Scroll> : kind.stick ? <Stuck kind={kind} style={style} native={native} touch={touch}>{body}</Stuck> : touch ? <Press style={style} native={native} moving={moving}>{body}</Press> : moving ? (
     <Animated.View {...native} style={[style, moving]}>{body}</Animated.View>
   ) : (
     <NativeView {...native} style={style}>{body}</NativeView>
   );
-  return needsHere ? <HereCtx value={boxHere(kind)}>{drawn}</HereCtx> : drawn;
+  const whole = needsHere ? <HereCtx value={boxHere(kind)}>{drawn}</HereCtx> : drawn;
+  return kind.raw.position === "absolute" && Number(kind.box.zIndex) >= 20 ? <Lifted z={Number(kind.box.zIndex)}>{whole}</Lifted> : whole;
 }
+/** A small window over the page, while it is there (./dom.ts, lift). */
+function Lifted({ z, children }: { z: number; children: ReactNode }) {
+  const at = useRef<ComponentRef<typeof NativeView>>(null);
+  useLayoutEffect(() => lift((at.current as unknown as Element | null)?.parentElement, z), [z]);
+  return (
+    <>
+      <NativeView ref={at} collapsable={false} style={NOWHERE} />
+      {children}
+    </>
+  );
+}
+const NOWHERE = { position: "absolute", width: 0, height: 0 } as const;
 /** `<bdi>` keeps an English name whole inside an Arabic line. */
 const isolate = (tag: string, props: Props, children: ReactNode): ReactNode => (tag === "bdi" && !props.dir && onlyStrings(children) && children !== undefined ? ["\u2068", ...(Array.isArray(children) ? children : [children]), "\u2069"].join("") : children);
 
@@ -690,26 +772,51 @@ function stacked(children: ReactNode, k: Kind) {
 
 /* ── Pressing ── */
 const PRESSED = { opacity: 0.62 };
+const WIDE = { __w: true };
+/** Tags that a screen reader calls a button when they only listen: not a whole window, or it would read nothing in it. */
+const PLAIN = new Set(["dialog", "ul", "ol", "main", "section"]);
+interface Pressed {
+  currentTarget: unknown;
+  target?: unknown;
+  nativeEvent: object;
+}
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 function Press({ style, native, moving, children }: { style: Style; native: Record<string, unknown>; moving: Style | null; children?: ReactNode }) {
   const held = useRef(false);
-  const props = native.__p as Props, tag = native.__t as string;
+  const props = native.__p as Props, tag = native.__t as string, kind = native.__k as Kind | undefined;
+  const press = (e: Pressed) => {
+    if (movedSince(e)) return;
+    // A screen reader presses the whole of a message: that is the way to its menu, for the small buttons are not drawn.
+    const byHand = "touches" in e.nativeEvent;
+    if (!byHand && tag !== "a" && tag !== "button" && props.onContextMenu) return void longPress(e.currentTarget);
+    click((isPlace(kind) && wideIn(e.currentTarget)) || elementAt(e.target ?? e.currentTarget), touchAt(e));
+  };
   const more = {
     ...native,
-    accessibilityRole: native.role ? undefined : tag === "a" ? ("link" as const) : tag === "button" || props.onClick ? ("button" as const) : undefined,
+    hitSlop: slopOf(kind),
+    accessible: PLAIN.has(tag) ? false : undefined,
+    accessibilityRole: native.role || PLAIN.has(tag) ? undefined : tag === "a" ? ("link" as const) : tag === "button" || props.onClick ? ("button" as const) : undefined,
     accessibilityState: props["aria-pressed"] !== undefined || props["aria-selected"] !== undefined || props["aria-expanded"] !== undefined || props["aria-checked"] !== undefined ? { selected: !!(props["aria-pressed"] ?? props["aria-selected"]), expanded: props["aria-expanded"] as boolean, checked: props["aria-checked"] as boolean } : undefined,
-    onPress: (e: { currentTarget: unknown; nativeEvent: object }) => void click(e.currentTarget, touchAt(e)),
-    onLongPress: (e: { currentTarget: unknown; nativeEvent: object }) => {
+    onPress: press,
+    onLongPress: (e: Pressed) => {
       // Nobody wanted it: it was only a slow press.
-      held.current = !longPress(e.currentTarget, touchAt(e));
+      held.current = !longPress((isPlace(kind) && wideIn(e.currentTarget)) || elementAt(e.target ?? e.currentTarget), touchAt(e));
     },
-    onPressOut: (e: { currentTarget: unknown; nativeEvent: object }) => {
-      if (held.current) click(e.currentTarget, touchAt(e));
+    onPressOut: (e: Pressed) => {
+      if (held.current) press(e);
       held.current = false;
     },
   };
   if (moving) return <AnimatedPressable {...(more as object)} style={[style, moving]}>{children}</AnimatedPressable>;
   return <Pressable {...(more as object)} style={({ pressed }) => (pressed ? [style, PRESSED] : style)}>{children}</Pressable>;
+}
+
+/** `position: sticky` (./sticky.tsx). */
+function Stuck({ kind, style, native, touch, children }: { kind: Kind; style: Style; native: Record<string, unknown>; touch: boolean; children?: ReactNode }) {
+  const { style: moved, me, measure } = useSticky(kind.stick!), given = native.ref as Ref<unknown>, own = native.onLayout as ((e: LayoutChangeEvent) => void) | undefined;
+  useImperativeHandle(given, () => me.current, [me]);
+  const more = { ...native, ref: me, onLayout: (e: LayoutChangeEvent) => (own?.(e), measure()) };
+  return touch ? <Press style={style} native={more} moving={moved}>{children}</Press> : <Animated.View {...(more as object)} style={[style, moved]}>{children}</Animated.View>;
 }
 
 /* ── Scrolling ── */
@@ -719,8 +826,20 @@ export const RoomAcross = createContext(0);
 /** Further than any list goes: the phone stops it at the end. */
 const AT_RIGHT = { x: 1e6, y: 0 };
 type ScrollBox = ComponentRef<typeof ScrollView>;
+/** React Native puts a `scrollTo({ x, y })` of its own on every list. The website's code means the browser's (./dom.ts): `{ left, top }`. */
+function asPage(el: ScrollBox): ScrollBox {
+  delete (el as { scrollTo?: unknown }).scrollTo;
+  return el;
+}
+const GROWS = { flexGrow: 1 };
+/** Something in it is wider than its room: then what scrolls both ways has to go across too. (Else lines may break.) */
+const isWider = (children: ReactNode, k: Kind) =>
+  holds(children, (el) => {
+    const w = typeof (el.type as Tagged).tag === "string" ? kindOf(k, (el.type as Tagged).tag, el.props).box.width : 0;
+    return typeof w === "number" && w > k.room + 1;
+  }, 6);
 function Scroll({ kind, style, native, props, children }: { kind: Kind; style: Style; native: Record<string, unknown>; props: Props; children?: ReactNode }) {
-  const across = kind.scroll === "x";
+  const across = kind.scroll === "x", both = kind.scroll === "xy" && isWider(props.children as ReactNode, kind);
   const [outer, inner] = useMemo(() => {
     const o: Style = { flexGrow: 0, flexShrink: 1 }, i: Style = across ? { flexDirection: kind.layout === "row" ? "row" : "column" } : { flexGrow: 1 };
     for (const n in style) (OUTER.test(n) ? o : i)[n] = style[n];
@@ -733,51 +852,83 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
   // Something is being carried over it: it moves only when it is told to.
   const held = useSyncExternalStore(onScrollHeld, scrollIsHeld);
   // In Arabic a list across the page starts at its right end, and keeps its place from there when it grows.
-  const right = across && kind.dir === "rtl", me = useRef<ScrollBox>(null), at = useRef({ fromRight: 0, all: 0, room: 0, still: 0 });
+  const right = (across || both) && kind.dir === "rtl", me = useRef<ScrollBox>(null), side = useRef<ScrollBox>(null), at = useRef({ fromRight: 0, all: 0, room: 0, still: 0, x: -1, was: -1 });
   const [room, setRoom] = useState(0);
-  useImperativeHandle(native.ref as Ref<ScrollBox>, () => me.current!, []);
+  useImperativeHandle(native.ref as Ref<ScrollBox>, () => asPage(me.current!), []);
+  // (The phone scrolls one way at a time. What goes both ways is a list across the page in one that goes down.)
+  const sideways = both ? side : me;
+  const { scrolls, many } = useScrolls(() => sideways.current?.getInnerViewRef());
+  const laid = () => scrolls.laid.forEach((l) => l());
+  /** The code sent it somewhere, so far from its right end: that is its place from now on, also when it is still growing. */
+  const went = (fromRight: number) => {
+    at.current.fromRight = Math.max(0, fromRight);
+  };
+  const keep = () => {
+    const a = at.current, x = Math.max(0, a.all - a.room - a.fromRight);
+    if (Math.abs(x - a.x) >= 1) [a.was, a.x] = [a.x, x];
+    sideways.current?.getScrollResponder?.()?.scrollTo({ x, animated: false });
+  };
   const fromRight = right
     ? {
         contentOffset: AT_RIGHT,
         onContentSizeChange: (all: number) => {
           at.current.all = all;
           at.current.still = performance.now() + 120;
-          me.current?.scrollTo({ x: Math.max(0, all - at.current.room - at.current.fromRight), animated: false });
+          keep();
+          laid();
         },
         onLayout: (e: { nativeEvent: { layout: { width: number } } }) => {
           setRoom((at.current.room = e.nativeEvent.layout.width));
-          if (at.current.all) me.current?.scrollTo({ x: Math.max(0, at.current.all - at.current.room - at.current.fromRight), animated: false });
+          laid();
+          if (at.current.all) keep();
         },
       }
     : across
       ? { onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setRoom(e.nativeEvent.layout.width) }
-      : null;
+      : { onContentSizeChange: laid, onLayout: laid };
   const onScroll = props.onScroll as ((e: unknown) => void) | undefined;
+  const moved =
+    right || onScroll
+      ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          const a = at.current, { contentSize: all, layoutMeasurement: seen, contentOffset: to } = e.nativeEvent;
+          // (While it is only growing, nobody moved it: it tells of the place it had, or of the one it was just given.)
+          if (right && Math.abs(all.width - a.all) < 1 && performance.now() > a.still && Math.abs(to.x - a.x) >= 1 && Math.abs(to.x - a.was) >= 1) {
+            a.fromRight = Math.max(0, all.width - seen.width - to.x);
+            [a.was, a.x] = [-1, to.x];
+          }
+          onScroll?.(makeEvent("scroll", me.current, { currentTarget: me.current, nativeEvent: e.nativeEvent }));
+        }
+      : undefined;
+  const own = (
+    <ScrollsCtx value={scrolls}>
+      {across ? <RoomAcross value={room}>{children}</RoomAcross> : children}
+      {many > 0 && <Follow of={() => me.current} scrolls={scrolls} way={across ? "x" : "y"} />}
+      {many > 0 && both && <Follow of={() => side.current} scrolls={scrolls} way="x" />}
+    </ScrollsCtx>
+  );
   return (
     <ScrollView
       {...native}
-      {...fromRight}
+      {...(both ? { onContentSizeChange: laid, onLayout: laid, __v: { ...(native.__v as object), across: () => side.current, went: right ? went : undefined } } : right ? { ...fromRight, __v: { ...(native.__v as object), went } } : fromRight)}
       ref={me}
       horizontal={across}
       scrollEnabled={!held}
       style={outer}
-      contentContainerStyle={inner}
+      contentContainerStyle={both ? GROWS : inner}
       nestedScrollEnabled
       keyboardShouldPersistTaps="handled"
       showsHorizontalScrollIndicator={false}
       showsVerticalScrollIndicator={!across && !/none/.test(kind.raw.scrollbarWidth ?? "")}
       scrollEventThrottle={16}
-      onScroll={
-        right || onScroll
-          ? (e) => {
-              // (While it is only growing, nobody moved it.)
-              if (right && Math.abs(e.nativeEvent.contentSize.width - at.current.all) < 1 && performance.now() > at.current.still) at.current.fromRight = Math.max(0, e.nativeEvent.contentSize.width - e.nativeEvent.layoutMeasurement.width - e.nativeEvent.contentOffset.x);
-              onScroll?.(makeEvent("scroll", e.currentTarget, { currentTarget: e.currentTarget, nativeEvent: e.nativeEvent }));
-            }
-          : undefined
-      }
+      onScroll={both ? onScroll && moved : moved}
     >
-      {across ? <RoomAcross value={room}>{children}</RoomAcross> : children}
+      {both ? (
+        <ScrollView {...({ __k: kind } as object)} {...fromRight} ref={side} horizontal scrollEnabled={!held} contentContainerStyle={inner} nestedScrollEnabled keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={moved}>
+          {own}
+        </ScrollView>
+      ) : (
+        own
+      )}
     </ScrollView>
   );
 }
@@ -788,12 +939,20 @@ const num = (v: unknown) => (typeof v === "number" ? v : 0);
 function GridRow({ gap, align, children }: { gap: number; align?: string; children: ReactNode }) {
   return <NativeView style={{ flexDirection: "row", columnGap: gap, alignItems: (align as "center") ?? "stretch" }}>{children}</NativeView>;
 }
+/** What stands in a grid, also what is given together in a `<>`. */
+function kidsOf(children: ReactNode, from = ""): ReactNode[] {
+  return Children.toArray(children).flatMap((n): ReactNode[] => {
+    if (!isValidElement(n)) return typeof n !== "string" || n.trim() ? [n] : [];
+    if (n.type === Fragment) return kidsOf((n as El).props.children as ReactNode, `${from}${n.key}`);
+    return [from ? cloneElement(n, { key: `${from}${n.key}` }) : n];
+  });
+}
 function GridBox({ kind, style, native, touch, before, after, children }: { kind: Kind; style: Style; native: Record<string, unknown>; touch: boolean; before: ReactNode; after: ReactNode; children: ReactNode }) {
   const g = kind.grid!, pads = num(style.padding) * 2 + num(style.paddingLeft) + num(style.paddingRight) + num(style.borderWidth) * 2 + num(style.borderLeftWidth) + num(style.borderRightWidth);
   const guess = typeof style.width === "number" ? style.width - pads : kind.room;
   const [seen, setSeen] = useState<number | null>(null);
   const room = seen ?? guess;
-  const list = Children.toArray(children).filter((c) => typeof c !== "string" || c.trim());
+  const list = kidsOf(children);
   // What a component in it draws is known once it has drawn: when that wants a place of its own, the grid is laid again.
   const [, again] = useState(0), late = useRef(false);
   useLayoutEffect(() => {
@@ -801,6 +960,12 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
     late.current = false;
     again((n) => n + 1);
   });
+  // A list of names and what they are (<dl>): its first column is as wide as its widest name.
+  const [names, setNames] = useState({ lang: kind.lang, wide: 0 }), wide = names.lang === kind.lang ? names.wide : 0;
+  const measure = (e: LayoutChangeEvent) => {
+    const w = Math.ceil(e.nativeEvent.layout.width * 10) / 10;
+    setNames((was) => (was.lang === kind.lang && w < was.wide + 0.2 ? was : { lang: kind.lang, wide: w }));
+  };
   const ask = (n: ReactNode) => {
     if (!isValidElement(n) || (n.type as Tagged).tag) return undefined;
     const parts = ((kind as Memo).parts ??= new Map());
@@ -838,6 +1003,10 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
 
   let inner: ReactNode, look: Style;
   const { columnGap: _c, rowGap: _r, gap: _g, ...rest } = style;
+  if (g.rows && widths && list.every((n) => ((c) => c && c.from > 0 && c.at)(cellKind(n, kind)?.cell))) {
+    look = rest;
+    return finish(<>{setOut(list, kind, widths)}</>);
+  }
   if (g.areas) {
     // "label bars" / "value bars": columns side by side, each with its own things one under the other.
     const cols: ReactNode[][] = tracks.map(() => []);
@@ -846,10 +1015,10 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
       cols[Math.min(cols.length - 1, g.areas[area ?? ""]?.col ?? 0)].push(n);
     }
     look = { ...rest, flexDirection: "row", columnGap: g.col };
-    inner = cols.map((c, i) => <NativeView key={i} style={{ rowGap: g.row, justifyContent: i ? "center" : "flex-start", ...(tracks[i]?.fr ? { flexGrow: tracks[i].fr, flexShrink: 1, flexBasis: 0, minWidth: 0 } : { flexShrink: 0 }) }}>{c}</NativeView>);
-  } else if (widths && !list.some((n) => rowsOf(n, kind) > 1)) {
+    inner = cols.map((c, i) => <NativeView key={i} style={{ rowGap: g.row, justifyContent: i ? "center" : "flex-start", ...(tracks[i]?.fr ? { flexGrow: tracks[i].fr, flexShrink: 1, flexBasis: 0, minWidth: 0 } : { flexShrink: 0 }) }}>{c.map((n) => learnt(n, kind))}</NativeView>);
+  } else if (widths && !list.some((n) => rowsOf(n, kind) > 1) && !strays(list, kind, widths.length)) {
     look = { ...rest, flexDirection: "row", flexWrap: "wrap", columnGap: g.col, rowGap: g.row, alignContent: (style.alignContent as "center") ?? "stretch" };
-    if (equal && !list.some((n) => ask(n))) return finish(<HereCtx value={{ kind, text: false, cell: cellOf(kind, widths[0], room, g.col) }}>{list}</HereCtx>);
+    if (equal && !list.some((n) => ask(n))) return finish(<HereCtx value={{ kind, text: false, cell: cellOf(kind, widths[0], room, g.col) }}>{list.map((n) => learnt(n, kind))}</HereCtx>);
     let at = 0;
     inner = list.map((n, i) => {
       const own = cellKind(n, kind)?.cell;
@@ -857,7 +1026,7 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
       if (at + span > widths.length) at = 0;
       const w = widths.slice(at, at + span).reduce((s, x) => s + x, 0) + g.col * (span - 1);
       at = (at + span) % widths.length;
-      return <HereCtx key={isValidElement(n) ? n.key : i} value={{ kind, text: false, cell: cellOf(kind, span > 1 ? (w - g.col * (span - 1)) / span : w, room, g.col), tell: ask(n) }}>{n}</HereCtx>;
+      return <HereCtx key={isValidElement(n) ? n.key : i} value={{ kind, text: false, cell: cellOf(kind, span > 1 ? (w - g.col * (span - 1)) / span : w, room, g.col), tell: ask(n) }}>{learnt(n, kind)}</HereCtx>;
     });
   } else {
     // Columns as wide as what is in them, or things over more than one row: each has its row and its column first.
@@ -865,11 +1034,12 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
     const cell = (it: Item) => {
       const t = tracks[it.col], span = Math.min(it.cols, tracks.length - it.col), w = widths ? widths.slice(it.col, it.col + span).reduce((s, x) => s + x, 0) + g.col * (span - 1) : t.px;
       const c: Cell = w !== undefined && (span === 1 || widths) ? { w: span > 1 ? (w - g.col * (span - 1)) / span : w, all: room, gap: g.col } : span > 1 || t.fr ? { grow: span > 1 ? 1 : t.fr, least: t.least, only } : { auto: true };
-      return (
+      const thing = (
         <HereCtx key={it.key} value={{ kind, text: false, cell: c, tell: ask(it.node) }}>
-          {it.node}
+          {learnt(it.node, kind)}
         </HereCtx>
       );
+      return kind.tag === "dl" && c.auto ? <NativeView key={it.key} onLayout={measure} style={{ flexShrink: 0, minWidth: wide }}>{thing}</NativeView> : thing;
     };
     const many = Math.max(0, ...items.map((i) => i.row + i.rows)), align = style.alignItems as string | undefined;
     /** The things of one row; a column that is empty in it still takes what it takes. */
@@ -878,12 +1048,16 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
       let at = left;
       for (const it of [...row].sort((a, b) => a.col - b.col)) {
         const grow = tracks.slice(at, it.col).reduce((s, t) => s + (t.fr ?? 0), 0);
-        if (grow) out.push(<NativeView key={`f${at}`} style={{ flexGrow: grow, flexBasis: 0 }} />);
+        const kept = it.col > at ? (widths ?? tracks.map((t) => t.px ?? 0)).slice(at, it.col).reduce((s, w) => s + w, 0) : 0;
+        if (kept && (widths || !grow)) out.push(<NativeView key={`f${at}`} style={{ width: kept + g.col * (it.col - at - 1) }} />);
+        else if (grow) out.push(<NativeView key={`f${at}`} style={{ flexGrow: grow, flexBasis: 0 }} />);
         out.push(cell(it));
         at = it.col + it.cols;
       }
       return out;
     };
+    // Rows without a height of their own share what a taller one beside them needs more.
+    const shares = align === "center" && !kind.box.alignContent && /^(auto\s*)*$/.test(kind.raw.gridTemplateRows ?? "");
     const rows = (from: number, to: number, left: number, right: number): ReactNode[] => {
       const out: ReactNode[] = [];
       for (let r = from; r < to; ) {
@@ -898,7 +1072,7 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
         const end = r + tall.rows, side = (x: number, y: number) => {
           const part = rows(r, end, x, y);
           const grow = tracks.slice(x, y).reduce((s, t) => s + (t.fr ?? 0), 0);
-          return part.length ? <NativeView key={`s${x}`} style={{ rowGap: g.row, justifyContent: (kind.box.alignContent as "center") ?? "center", ...(widths ? { width: widths.slice(x, y).reduce((s, w) => s + w, 0) + g.col * (y - x - 1) } : grow ? { flexGrow: grow, flexShrink: 1, flexBasis: only ? "auto" : 0, minWidth: 0 } : { flexShrink: 0 }), alignItems: (kind.raw.justifyItems === "start" ? "flex-start" : kind.raw.justifyItems === "center" ? "center" : "stretch") as "stretch" }}>{part}</NativeView> : null;
+          return part.length ? <NativeView key={`s${x}`} style={{ rowGap: g.row, ...(shares ? { justifyContent: "space-around", alignSelf: "stretch" } : { justifyContent: (kind.box.alignContent as "center") ?? "center" }), ...(widths ? { width: widths.slice(x, y).reduce((s, w) => s + w, 0) + g.col * (y - x - 1) } : grow ? { flexGrow: grow, flexShrink: 1, flexBasis: only ? "auto" : 0, minWidth: 0 } : { flexShrink: 0 }), alignItems: (kind.raw.justifyItems === "start" ? "flex-start" : kind.raw.justifyItems === "center" ? "center" : "stretch") as "stretch" }}>{part}</NativeView> : null;
         };
         out.push(
           <GridRow key={`b${r}`} gap={g.col} align={align ?? "stretch"}>
@@ -926,6 +1100,42 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
     return <NativeView {...native} onLayout={onLayout} style={look}>{all}</NativeView>;
   }
 }
+/** A grid where everything says its own row and column (a calendar): row after row, and under them what goes all the way down. */
+function setOut(list: ReactNode[], kind: Kind, widths: number[]): ReactNode[] {
+  const { rows = [], col, row } = kind.grid!, from = (c: number) => widths.slice(0, c).reduce((s, w) => s + w + col, 0);
+  const all = list.map((node, i) => {
+    const { cell } = cellKind(node, kind)!, c = cell!.from - 1, span = cell!.span === -1 ? widths.length - c : Math.min(cell!.span, widths.length - c);
+    return { node, i, c, w: from(c + span) - from(c) - col, r: cell!.at! - 1, down: cell!.toEnd, self: cell!.self };
+  });
+  type One = (typeof all)[number];
+  const put = ({ node, i, w, self }: One, style: Style) => {
+    const free = !!self && self !== "stretch", rooms = ((kind as Memo).rooms ??= new Map<number, Kind>());
+    let own = rooms.get(w);
+    if (!own) rooms.set(w, (own = { ...kind, asBox: undefined, asText: undefined, parts: undefined, kids: new Map(), room: w } as Kind));
+    return (
+      <NativeView key={isValidElement(node) ? (node.key ?? i) : i} pointerEvents="box-none" style={{ flexDirection: "row", width: w, justifyContent: free ? (self as "center") : "flex-start", ...style }}>
+        <HereCtx value={{ kind: own, text: false, cell: free ? undefined : { grow: 1 } }}>{learnt(node, own)}</HereCtx>
+      </NativeView>
+    );
+  };
+  const many = Math.max(rows.length, ...all.map((x) => x.r + 1));
+  return [
+    ...all.filter((x) => x.down).map((x) => put(x, { position: "absolute", start: from(x.c), top: 0, bottom: 0 })),
+    ...Array.from({ length: many }, (_, r) => {
+      let at = 0;
+      const here = all.filter((x) => x.r === r && !x.down).sort((a, b) => a.c - b.c);
+      return (
+        <NativeView key={`r${r}`} pointerEvents="box-none" style={{ flexDirection: "row", height: rows[r], marginTop: r ? row : 0 }}>
+          {here.map((x) => {
+            const left = from(x.c) - at;
+            at = from(x.c) + x.w;
+            return put(x, left ? { marginStart: left } : {});
+          })}
+        </NativeView>
+      );
+    }),
+  ];
+}
 interface Item {
   node: ReactNode;
   key: string | number;
@@ -936,10 +1146,23 @@ interface Item {
 }
 const cellKind = (n: ReactNode, k: Kind): Kind | undefined => {
   if (!isValidElement(n)) return undefined;
-  const el = n as El, tag = (el.type as Tagged).tag;
+  const el = n as El, tag = (el.type as Tagged).tag, own = el.props.style as Record<string, unknown> | undefined;
+  // (<Link style={{ gridColumn }}>: what it is given says its place.)
+  if (!tag && (own?.gridColumn !== undefined || own?.gridRow !== undefined)) return kindOf(k, "div", { className: el.props.className, style: own });
   return tag ? kindOf(k, tag, tag === "svg" ? {} : el.props) : (k as Memo).parts?.get(el.type);
 };
 const rowsOf = (n: ReactNode, k: Kind) => (cellKind(n, k)?.cell?.at ? 2 : (cellKind(n, k)?.cell?.row ?? 1));
+/** Something in it says a column that it would not come to by itself. */
+const strays = (list: ReactNode[], k: Kind, many: number) => {
+  let at = 0;
+  return list.some((n) => {
+    const c = cellKind(n, k)?.cell, span = c?.span === -1 ? many : Math.min(c?.span ?? 1, many);
+    if (at + span > many) at = 0;
+    const off = !!c && c.from > 0 && c.from <= many && c.from - 1 !== at;
+    at = (at + span) % many;
+    return off;
+  });
+};
 const isFree = (n: ReactNode, k: Kind) => cellKind(n, k)?.box.position === "absolute";
 /** Gives each thing its row and column, as the browser fills a grid: one after the other, over the places taken. */
 function placeIn(list: ReactNode[], k: Kind, many: number): Item[] {

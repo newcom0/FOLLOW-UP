@@ -20,7 +20,7 @@ export const PAD = {
   "nd-win": { side: whole(18.4), top: 4, bottom: 18.4 },
 } as const;
 
-const Div = hostOf("div");
+const Div = hostOf("div"), H2 = hostOf("h2");
 /** In a dialog all of them begin where its title does (the website's lead and foot stand 3 points further out). */
 const SIDES = { paddingInline: PAD.dlg.side };
 /** The elements that a window is on the website. `width`: how wide it is, for what follows its size (`sm:`). */
@@ -48,6 +48,17 @@ function Filled({ rim, children }: { rim: number; children: ReactNode }) {
   );
 }
 
+const HEADS: Record<WindowKind, As[]> = {
+  dlg: [{ tag: "dialog", open: true }, { tag: "div", className: "dlg" }, { tag: "div", className: "dlg-head" }],
+  "nd-win": [{ tag: "section", className: "nd-win" }, { tag: "header", className: "nd-win-head" }],
+};
+/** The title, on the plate that every theme of the website gives it (app/window-names.css). */
+export const TitlePlace = ({ of, children }: { of: WindowKind; children: ReactNode }) => (
+  <Stand as={HEADS[of]}>
+    <H2 dir="auto">{children}</H2>
+  </Stand>
+);
+
 /** Under the title. */
 export const LeadPlace = ({ as, children }: { as: As[]; children: ReactNode }) => (
   <Filled rim={11.2}>
@@ -71,9 +82,10 @@ const PLAIN = { padding: 0, overflow: "visible", flex: "none" }, WHOLE = { flex:
 export function BodyPlace({ as, kind, bare, children }: { as: As[]; kind: WindowKind; bare?: boolean; children: ReactNode }) {
   // How wide it is, said before it is measured: its columns are right from the first moment.
   const side = PAD[kind].side + edgeOf(useTheme()).side, { width } = as[0].style as { width: number };
+  const style = useMemo(() => (bare ? WHOLE : { ...PLAIN, maxWidth: width - 2 * side }), [bare, width, side]);
   return (
     <Stand as={as}>
-      <Div className={kind === "dlg" ? "dlg-body" : bare ? "nd-win-body is-bare" : "nd-win-body"} style={bare ? WHOLE : { ...PLAIN, maxWidth: width - 2 * side }}>
+      <Div className={kind === "dlg" ? "dlg-body" : bare ? "nd-win-body is-bare" : "nd-win-body"} style={style}>
         {children}
       </Div>
     </Stand>

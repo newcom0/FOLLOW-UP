@@ -1,20 +1,22 @@
 // A PDF that opens from the site. One the site made shows its pages here, with "Print" and "Download", as on the website.
 // One that somebody uploaded opens in the phone's own app for PDF files (it zooms, searches and prints), and the
 // website's window is only there while it comes, or to say that it couldn't.
-import { FileText } from "lucide-react-native";
+import { FileText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PdfWindow as WebWindow, type PdfDocument } from "@web/shared/ui/pdf-window";
+import { hostOf } from "@/html";
 import { useFmt } from "@/shared/lib/i18n";
 import { saveFile } from "@/shared/lib/save-file";
 import { uriOf } from "@/shared/phone/files";
 import { openOrSave } from "@/shared/phone/save";
-import { useStyles, useTheme, type Theme } from "@/shared/theme/theme";
+import { useStyles, type Theme } from "@/shared/theme/theme";
 import { Sheet } from "./sheet";
-import { FootButton, WindowHead, WORDS } from "./window-bits";
-import { FootPlace, PAD } from "./window-places";
+import { FootButton, WindowHead } from "./window-bits";
+import { FootPlace } from "./window-places";
 
 export type { PdfDocument };
+const Span = hostOf("span");
 type Props = Parameters<typeof WebWindow>[0];
 
 export function PdfWindow(p: Props) {
@@ -37,7 +39,6 @@ export function PdfWindow(p: Props) {
 /** The pages one under the other. Only the ones near the screen are in the memory: a long list has a hundred. */
 function Pages({ title, fileName, file, pages, onPrint, onClose }: Props & Required<PdfDocument>) {
   const { tr } = useFmt();
-  const { c } = useTheme();
   const s = useStyles(make);
   const sheet = useRef<{ leave: () => void }>(null);
   const wide = Math.min(useWindowDimensions().width, 760) - 2 * SIDE;
@@ -56,6 +57,7 @@ function Pages({ title, fileName, file, pages, onPrint, onClose }: Props & Requi
   return (
     <Sheet<string>
       open
+      own
       onClose={onClose}
       handle={sheet}
       widest={760}
@@ -66,14 +68,14 @@ function Pages({ title, fileName, file, pages, onPrint, onClose }: Props & Requi
       head={
         <WindowHead
           title={
-            <View style={s.title}>
-              <FileText size={18} color={c.accentInk} />
-              <Text accessibilityRole="header" numberOfLines={1} style={s.titleWords}>
+            <Span className="flex min-w-0 items-center gap-2">
+              <FileText size={18} className="shrink-0" />
+              <Span dir="auto" className="line-clamp-1 break-all">
                 {title}
-              </Text>
-            </View>
+              </Span>
+            </Span>
           }
-          side={PAD.dlg.side}
+          of="dlg"
           onClose={() => sheet.current?.leave()}
         />
       }
@@ -112,7 +114,5 @@ function Pages({ title, fileName, file, pages, onPrint, onClose }: Props & Requi
 const SIDE = 14, GAP = 12;
 const make = ({ c }: Theme) =>
   StyleSheet.create({
-    title: { flexDirection: "row", alignItems: "center", gap: 8 },
-    titleWords: { ...WORDS, flex: 1, fontWeight: "600", fontSize: 18, lineHeight: 27, color: c.text },
     page: { width: "100%", backgroundColor: "#ffffff", borderWidth: 1, borderColor: c.line },
   });

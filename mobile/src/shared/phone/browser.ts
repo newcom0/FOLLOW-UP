@@ -27,7 +27,12 @@ function hears() {
     dispatchEvent(e: { type: string }) {
       for (const l of [...(all.get(e.type) ?? [])]) {
         if (once.delete(l)) all.get(e.type)!.delete(l);
-        l(e);
+        // As in a browser: one that goes wrong doesn't keep the others from hearing.
+        try {
+          l(e);
+        } catch (wrong) {
+          console.error(wrong);
+        }
       }
       return true;
     },
@@ -54,12 +59,13 @@ define(win, "location", () => {
     protocol: "https:",
     pathname: now.path,
     search: now.search,
-    hash: "",
-    href: ORIGIN + address.hrefOf(now),
+    hash: now.hash,
+    href: ORIGIN + address.hrefOf(now) + now.hash,
     assign: (to: string) => address.push(to),
     replace: (to: string) => address.replace(to),
-    reload: () => {},
-    toString: () => ORIGIN + address.hrefOf(now),
+    // The page after a mistake asks for it (app/safe.tsx).
+    reload: () => tell("reload"),
+    toString: () => ORIGIN + address.hrefOf(now) + now.hash,
   };
 });
 win.history = {
@@ -154,13 +160,31 @@ define(doc, "visibilityState", () => (shown() ? "visible" : "hidden"));
 define(doc, "hidden", () => !shown());
 define(doc, "dir", () => doc.documentElement.dir);
 g.document = doc;
+
+/* ── The kinds of elements and events that the website asks for with `instanceof` ── */
+const kind = (yes: (x: Record<string, unknown>) => boolean) =>
+  class {
+    static [Symbol.hasInstance](x: unknown) {
+      return typeof x === "object" && x !== null && yes(x as Record<string, unknown>);
+    }
+  };
+const tagged = (tag: string) => kind((x) => x.tagName === tag);
+g.HTMLInputElement ??= tagged("INPUT");
+g.HTMLTextAreaElement ??= tagged("TEXTAREA");
+g.HTMLOptGroupElement ??= tagged("OPTGROUP");
+g.HTMLMediaElement ??= kind((x) => x.tagName === "AUDIO" || x.tagName === "VIDEO");
+g.KeyboardEvent ??= kind((x) => /^key/.test(String(x.type)));
+g.PointerEvent ??= kind((x) => /^pointer/.test(String(x.type)));
+// Words on the phone are chosen with the phone's own handles: the page never has a choice of its own.
+win.getSelection = () => ({ isCollapsed: true, rangeCount: 0, anchorNode: null, focusNode: null, toString: () => "", removeAllRanges() {} });
 let was = shown();
 AppState.addEventListener("change", () => {
   if (shown() === was) return;
   was = shown();
   doc.dispatchEvent({ type: "visibilitychange" });
   tell(was ? "focus" : "blur");
-  if (!was) tell("pagehide");
+  // Away: the others see the person leave. Back again: as a page that the browser had kept.
+  (win.dispatchEvent as (e: object) => void)({ type: was ? "pageshow" : "pagehide", persisted: true });
 });
 
 /* ── The screen, and what the person set on their phone ── */

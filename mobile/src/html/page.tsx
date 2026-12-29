@@ -4,7 +4,7 @@ import { unstable_NativeView as NativeView, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ready } from "./dom";
 import { boxHere, HereCtx } from "./element";
-import { makeEvent, touchAt } from "./events";
+import { makeEvent, touchAt, touchStarts } from "./events";
 import { bodyKind, markedKind, type Kind, type Page } from "./kinds";
 import { Over } from "./portal";
 
@@ -28,7 +28,10 @@ function read(): Page {
 export const usePage = () => useSyncExternalStore((l) => root().watch(l), read);
 
 /** Every press, told to who closes when it is somewhere else (`document.addEventListener("pointerdown")`). */
-const pressed = (e: { target: unknown; nativeEvent: object }) => void document.dispatchEvent(makeEvent("pointerdown", e.target, { ...touchAt(e), nativeEvent: e.nativeEvent }) as unknown as Event);
+const pressed = (e: { target: unknown; nativeEvent: object }) => {
+  touchStarts(e);
+  void document.dispatchEvent(makeEvent("pointerdown", e.target, { ...touchAt(e), nativeEvent: e.nativeEvent }) as unknown as Event);
+};
 
 /** The kind of <body> now. */
 export function useBody(calm: boolean): Kind {
@@ -43,11 +46,12 @@ export function Marked({ attrs, children }: { attrs: Record<string, string>; chi
 }
 
 /** Everything that the website draws stands in this. A window over the page takes it again: a new page in the same look. */
+// (The page's colour is <html>'s, behind a see-through <body>.)
 export function Body({ children, calm = false, clear, style }: { children: ReactNode; calm?: boolean; /** Without its own paper (a window over the page). */ clear?: boolean; style?: object }) {
   const body = useBody(calm);
   const [first] = useState(() => (el: unknown) => void (el && ready(el)));
   return (
-    <NativeView style={[{ flex: 1, direction: body.dir as "rtl", backgroundColor: clear ? undefined : (body.box.backgroundColor as string) }, style]}>
+    <NativeView style={[{ flex: 1, direction: body.dir as "rtl", backgroundColor: clear ? undefined : ((body.box.backgroundColor ?? body.parent?.box.backgroundColor) as string) }, style]}>
       <NativeView ref={first} collapsable={false} style={{ flex: 1 }} onTouchStart={pressed}>
         <HereCtx value={boxHere(body)}>
           <Over>{children}</Over>

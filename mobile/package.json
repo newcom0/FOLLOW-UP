@@ -23,6 +23,7 @@
     "expo-sharing": "~58.0.25",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "expo-updates": "~58.0.25",
     "lucide-react-native": "^1.92.0",
     "react": "19.3.0",
     "react-native": "0.88.2",
@@ -43,11 +44,12 @@
     "apk": "node scripts/build-android.mjs release",
     "typecheck": "node scripts/typecheck.mjs",
     "missing": "node scripts/missing.mjs",
-    "test": "node --test scripts/nodes.test.mjs",
+    "test": "node --test scripts/nodes.test.mjs scripts/nodes-hand.test.mjs scripts/keep.test.mjs",
     "styles": "node --no-warnings scripts/make-styles.mjs",
     "looks": "node scripts/make-looks.mjs",
     "sounds": "node scripts/make-press-sounds.mjs",
     "icons": "node scripts/make-icons.mjs",
+    "letters": "node scripts/make-letters.mjs",
     "doctor": "npx expo-doctor"
   },
   "private": true

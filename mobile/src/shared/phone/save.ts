@@ -3,7 +3,7 @@
 // remembered. The website's own `<a download>` and shared/lib/save-file.ts lead here (./install-files.ts).
 import { Directory, File as DiskFile } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { ExternalLink, FolderDown, FolderPen, Share2 } from "lucide-react-native";
+import { ExternalLink, FolderDown, FolderPen, Share2 } from "lucide-react";
 import { Platform } from "react-native";
 import { ask, done, said, working } from "./ask";
 import { blobAt, blobOf, fileFromUri, isLocal, newPlace, safeName, typeOfName, uriOf } from "./files";

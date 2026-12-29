@@ -40,6 +40,8 @@ export interface Cast {
   kid: boolean;
   goes: boolean;
   takes: boolean;
+  /** The side on which the star on its edge stands: left (-1), right (1), or it has none to press (0). */
+  star: -1 | 0 | 1;
   /** Its place, from the one it came out of, and its size there. */
   x: number;
   y: number;
@@ -105,12 +107,16 @@ export interface Ball {
 export interface Hand {
   mode: "none" | "wait" | "press" | "held" | "pan" | "pinch" | "pull";
   path: string;
+  /** It came down on that circle's star. */
+  star: boolean;
   /** Where it came down, where it is, and for how long. */
   x0: number;
   y0: number;
   x: number;
   y: number;
   time: number;
+  /** When it came down, by the clock: a busy phone may draw nothing while it stays. */
+  born: number;
   /** From the finger to the middle of the circle in it. */
   dx: number;
   dy: number;
@@ -129,7 +135,7 @@ export interface Hand {
 }
 
 /** What the map tells the app. */
-export type Told = (what: "touch" | "open" | "hold" | "lift" | "over" | "drop" | "away" | "home" | "empty", path: string, on: string) => void;
+export type Told = (what: "touch" | "open" | "mark" | "hold" | "lift" | "over" | "drop" | "away" | "home" | "empty", path: string, on: string) => void;
 
 export interface Stage {
   view: number;
@@ -297,21 +303,23 @@ function falling(stage: Stage, pen: Pen) {
   pen.fill();
 }
 
-/** Something that can be completed is in the hand: its place shows where, and closes when it is over it. */
+/** Something that can be completed, or put in a folder, is in the hand: its places show where, and one closes when it is over it. */
 function carry(stage: Stage, pen: Pen) {
   "worklet";
   const { hand, balls, plan } = stage;
   if (hand.mode !== "pull") return;
   const b = ballOf(stage, hand.path);
-  const taker = b?.cast.goes ? balls.find((o) => o.cast.takes && !o.ends && o.cast.parent === b.cast.parent) : null;
-  if (!taker) return;
-  pen.begin();
-  pen.oval(taker.x, taker.y, taker.size + 6, taker.size + 6, 0);
+  if (!b?.cast.goes) return;
   pen.strokeStyle = plan.text;
   pen.lineWidth = 2.5;
   pen.round = false;
-  pen.dash = hand.onto ? "" : "6,5";
-  pen.stroke();
+  for (const o of balls) {
+    if (o === b || !o.cast.takes || o.ends || o.cast.parent !== b.cast.parent) continue;
+    pen.begin();
+    pen.oval(o.x, o.y, o.size + 6, o.size + 6, 0);
+    pen.dash = hand.onto === o.cast.path ? "" : "6,5";
+    pen.stroke();
+  }
   pen.dash = "";
 }
 
@@ -529,7 +537,7 @@ function frame(stage: Stage, now: number) {
   }
   // Only the lights move: half as many pictures are as smooth, for half of the work.
   if (stage.slow && now - stage.last < 28) return void requestAnimationFrame(stage.tick);
-  const dt = stage.last ? between((now - stage.last) / 1000, 0, 0.05) : 1 / 60;
+  const went = stage.last ? (now - stage.last) / 1000 : 1 / 60, dt = between(went, 0, 0.05);
   stage.last = now;
   stage.clock += dt;
   stage.idle += dt;
@@ -538,12 +546,9 @@ function frame(stage: Stage, now: number) {
   if (alive) stage.beat += dt;
 
   // A finger that stays on a circle asks what it is.
-  if (hand.mode === "press" || hand.mode === "wait") {
-    hand.time += dt;
-    if (hand.mode === "press" && hand.time > 0.36) {
-      hand.mode = "held";
-      scheduleOnRN(stage.tell, "hold", hand.path, "");
-    }
+  if (hand.mode === "press" && (hand.time += went) > 0.36) {
+    hand.mode = "held";
+    scheduleOnRN(stage.tell, "hold", hand.path, "");
   }
   if (stage.glide) glide(stage, dt);
 
@@ -594,7 +599,7 @@ export function makeStage(view: number, camera: SharedValue<View>, tell: Told): 
     slow: false,
     last: 0,
     glide: null,
-    hand: { mode: "none", path: "", x0: 0, y0: 0, x: 0, y: 0, time: 0, dx: 0, dy: 0, apart: 0, vx: 0, vy: 0, last: 0, onto: "", tapAt: -9, tapX: 0, tapY: 0 },
+    hand: { mode: "none", path: "", x0: 0, y0: 0, x: 0, y: 0, time: 0, born: 0, dx: 0, dy: 0, apart: 0, vx: 0, vy: 0, last: 0, onto: "", star: false, tapAt: -9, tapX: 0, tapY: 0 },
     dropped: null,
     ties: {},
     pen: null,
@@ -613,6 +618,12 @@ export function play(stage: Stage, plan: Plan) {
   const next: Ball[] = [];
   const byPath: Record<string, Ball> = {}, old: Record<string, Ball> = {};
   for (const b of was) old[b.cast.path] = b;
+  // New data can come while a circle is in the hand, or lies on the one that takes it while its question is open: it stays there.
+  const { hand, dropped } = stage, on = dropped ? plan.casts.find((c) => c.path === dropped.on && c.takes) : undefined;
+  if (hand.mode === "pull" && !plan.casts.some((c) => c.path === hand.path && c.role === "leaf")) {
+    hand.mode = "none";
+    hand.onto = "";
+  }
   for (const cast of plan.casts) {
     const parent = cast.parent === null ? null : (byPath[cast.parent] ?? null);
     const b = old[cast.path];
@@ -620,11 +631,16 @@ export function play(stage: Stage, plan: Plan) {
       const m = b.m;
       // Its size goes from what it is to what it will be.
       if (m.r !== cast.r) m.g = (m.g * m.r) / cast.r;
-      m.hx = cast.x;
-      m.hy = cast.y;
+      const lies = on && dropped && dropped.path === cast.path && !b.ends ? on : null;
+      m.hx = (lies ?? cast).x;
+      m.hy = (lies ?? cast).y;
       m.r = cast.r;
-      m.held = false;
-      if (b.ends > 0 || b.cast.role !== cast.role || (m.goal !== 1 && stage.hand.path !== cast.path)) m.goal = 1;
+      m.held = hand.mode === "pull" && hand.path === cast.path;
+      if (lies && dropped) {
+        // Its own place, for when the answer is no.
+        dropped.x = cast.x;
+        dropped.y = cast.y;
+      } else if (b.ends > 0 || b.cast.role !== cast.role || (m.goal !== 1 && hand.path !== cast.path && hand.onto !== cast.path)) m.goal = 1;
       if (b.ends > 0) m.wait = 0;
       if (b.cast.role !== cast.role) b.bend = -1;
       if (b.cast.x !== cast.x || b.cast.y !== cast.y) b.bend = -1;
@@ -655,7 +671,7 @@ export function play(stage: Stage, plan: Plan) {
       next.push(b);
     }
   stage.balls = next;
-  if (stage.dropped && !byPath[stage.dropped.path]) stage.dropped = null;
+  if (dropped && (!on || !byPath[dropped.path])) stage.dropped = null;
   stage.plan = plan;
   if (!before || before.key !== plan.key) {
     stage.user = { x: 0, y: 0, z: 1 };

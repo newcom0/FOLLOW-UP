@@ -22,7 +22,7 @@ const here = new Set<number>();
 function load(weight: number): Promise<void> {
   let one = coming.get(weight);
   if (!one) {
-    one = Skia.Data.fromURI(Image.resolveAssetSource(FILES[weight]()).uri).then((data) => {
+    one = Skia.Data.fromURI(Image.resolveAssetSource(FILES[weight]!())!.uri).then((data) => {
       const face = Skia.Typeface.MakeFreeTypeFaceFromData(data);
       if (!face) return;
       shelf ??= Skia.TypefaceFontProvider.Make();

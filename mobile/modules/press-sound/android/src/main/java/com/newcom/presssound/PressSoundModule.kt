@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.SoundPool
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.concurrent.ConcurrentHashMap
@@ -16,13 +18,14 @@ import java.util.concurrent.ConcurrentHashMap
 class PressSoundModule : Module() {
   private var pool: SoundPool? = null
   private val ready = ConcurrentHashMap.newKeySet<Int>()
+  private val asked = HashMap<Int, Promise>()
   private val audio by lazy { appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
 
   override fun definition() = ModuleDefinition {
     Name("PressSound")
 
-    /** Reads a sound file; the answer is its number for `play`. */
-    AsyncFunction("load") { path: String -> notes().load(path, 1) }
+    /** Reads a sound file; the answer is its number for `play`, and comes when it can be played. */
+    AsyncFunction("load") { path: String, promise: Promise -> load(path, promise) }
 
     /** Plays it over whatever else is heard. False: it is still being read, or the phone is on silent. */
     Function("play") { note: Int, loud: Float ->
@@ -47,14 +50,31 @@ class PressSoundModule : Module() {
     )
     .build()
     .also { made ->
-      made.setOnLoadCompleteListener { _, note, status -> if (status == 0 && pool === made) ready.add(note) }
+      made.setOnLoadCompleteListener { _, note, status -> read(made, note, status == 0) }
       pool = made
     }
 
   @Synchronized
+  private fun load(path: String, promise: Promise) {
+    val note = notes().load(path, 1)
+    if (note == 0) promise.reject(Unreadable()) else asked[note] = promise
+  }
+
+  @Synchronized
+  private fun read(from: SoundPool, note: Int, good: Boolean) {
+    if (pool !== from) return
+    if (good) ready.add(note)
+    asked.remove(note)?.let { if (good) it.resolve(note) else it.reject(Unreadable()) }
+  }
+
+  @Synchronized
   private fun empty() {
+    asked.values.forEach { it.reject(Unreadable()) }
+    asked.clear()
     ready.clear()
     pool?.release()
     pool = null
   }
 }
+
+private class Unreadable : CodedException("This sound can't be read.")

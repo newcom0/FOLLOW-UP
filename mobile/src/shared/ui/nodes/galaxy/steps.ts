@@ -68,7 +68,7 @@ export function twigsOf(steps: Step[], panel: Scene["panel"]): Twig[] {
     const own: Twig = { path: s.path, parent: i ? steps[i - 1].path : null, role, weight: node.weight ?? 0.5, arm: "ink", done: node.look === "done", tone: at >= 0 ? all[at].tone : i ? 0 : undefined, second: !!node.second };
     if (at >= 0) all[at] = own;
     else all.push(own);
-    s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second }));
+    s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
     if (i && i === last) for (const n of s.nodes) n.kids?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: 0.2, arm: x.look === "done" ? "soft" : "ink", done: x.look === "done", kid: true }));
   });
   // A page over the map hides what its node holds.

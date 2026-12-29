@@ -6,7 +6,7 @@ export interface Pickers {
   date(ask: { type: string; value: string; min?: string; max?: string; title: string }): Promise<string | null | undefined>;
   color(ask: { value: string }): Promise<string | null | undefined>;
   files(ask: { accept?: string; multiple: boolean; capture: boolean }): Promise<unknown[] | null>;
-  dateWords(type: string, value: string, lang: string): string;
+  dateWords(type: string, value: string, lang: string, small?: boolean): string;
   dateHint(type: string, lang: string): string;
 }
 const none = async () => undefined;

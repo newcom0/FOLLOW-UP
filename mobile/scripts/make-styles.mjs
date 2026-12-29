@@ -155,6 +155,8 @@ export async function makeStyles({ say = console.log } = {}) {
   };
   const lost = [];
   const loose = [];
+  // From here on they are "!important": they win over what an element says in its own style.
+  sheet.strong = found.filter((f) => !f.at[0]).length;
   for (const f of found) {
     walk(f.s.sel, null, null);
     // ":where(.divide-y > *)" and nothing else: what is in it, so that the phone sees which parent it is about.

@@ -2,14 +2,15 @@
 // the form (./layout), on the phone's graphics card. What the finger does to it comes from the page's touches, as the
 // website's comes from the mouse; the ink itself never takes one.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, useWindowDimensions, View, type HostInstance } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useLook } from "@/shared/lib/look";
+import { Behind } from "@/shared/scenes/behind";
 import { GlassPane } from "@/shared/scenes/glass";
 import type { Fitted } from "@/shared/scenes/stage";
 import { themeOf } from "@/shared/theme/theme";
 import { createFluid, type Fluid, type InkColors, type Quality, type Rgb } from "./fluid";
 import { onRing, openingNodes, ringRound, turnFor, type Box, type Point } from "./layout";
-import { partsOf } from "./parts";
+import { partsNow, placesOf } from "./parts";
 import { StillInk } from "./still";
 
 const LIGHT: Quality = { water: 112, ink: 384, rounds: 10 }, FULL: Quality = { water: 176, ink: 640, rounds: 18 };
@@ -35,18 +36,25 @@ interface Touch {
   clientY: number;
 }
 
-/** What plays it: the fluid, the node that goes round, and the finger. */
-function flow(canvas: HTMLCanvasElement, page: () => unknown, first: InkColors): (Fitted & { play: (on: boolean) => void; color: (c: InkColors) => void }) | null {
+/**
+ * What plays it: the fluid, the node that goes round, and the finger. It fills the window (shared/scenes/behind.tsx),
+ * so the places of fingers and words in the window are its own.
+ */
+function flow(canvas: HTMLCanvasElement, first: InkColors): (Fitted & { play: (on: boolean) => void; color: (c: InkColors) => void }) | null {
   let w = 0, h = 0, small = true;
   let fluid: Fluid | null = null;
   let raf = 0, last = 0, t = 0, angle = -Math.PI / 2, measured = 0, touched = performance.now(), wanted = true, colors = first;
   let before: Point | null = null, finger: Point | null = null, fingerWas: Point | null = null;
-  let dry: Box[] = [], ring = ringRound({ x: 0, y: 0, w: 1, h: 1 }, 1, 1), nodes: ReturnType<typeof openingNodes> = [];
+  let parts = partsNow(), dry: Box[] = [], ring = ringRound({ x: 0, y: 0, w: 1, h: 1 }, 1, 1), nodes: ReturnType<typeof openingNodes> = [];
 
-  const measure = () => {
-    const { middle, words } = partsOf(page());
+  const place = () => {
+    const { middle, words } = placesOf(parts);
     dry = words;
     ring = ringRound(middle ?? { x: 0, y: h * 0.2, w, h: h * 0.6 }, w, h);
+  };
+  const measure = () => {
+    parts = partsNow();
+    place();
     measured = performance.now();
   };
   const size = () => (small ? 9 : 13);
@@ -113,10 +121,13 @@ function flow(canvas: HTMLCanvasElement, page: () => unknown, first: InkColors):
     last = performance.now() - 16;
     raf = requestAnimationFrame(frame);
   };
-  const moved = (e: Touch) => {
-    finger = { x: e.clientX, y: e.clientY };
+  const wake = () => {
     touched = performance.now();
     play();
+  };
+  const moved = (e: Touch) => {
+    finger = { x: e.clientX, y: e.clientY };
+    wake();
   };
   // A finger starts a new line where it lands.
   const down = (e: Touch) => {
@@ -125,8 +136,14 @@ function flow(canvas: HTMLCanvasElement, page: () => unknown, first: InkColors):
   };
   const up = () => (finger = fingerWas = null);
   const seen = () => (document.hidden ? rest() : play());
+  // The words went somewhere else over it. While it stands still nobody else looks whether there are new ones.
+  const scrolled = () => {
+    if (raf || performance.now() - measured < 400) place();
+    else measure();
+    if (!raf && w) show(size());
+  };
 
-  const heard = [["pointermove", moved], ["pointerdown", down], ["pointerup", up], ["pointercancel", up]] as const;
+  const heard = [["pointermove", moved], ["pointerdown", down], ["pointerup", up], ["pointercancel", up], ["input", wake], ["scroll", scrolled]] as const;
   fluid = createFluid(canvas, LIGHT);
   if (!fluid) return null;
   fluid.setColors(colors);
@@ -167,15 +184,25 @@ function flow(canvas: HTMLCanvasElement, page: () => unknown, first: InkColors):
   };
 }
 
+interface InkProps {
+  playing: boolean;
+  onMoving: (moving: boolean) => void;
+}
 /**
  * It is behind everything and never takes a touch. `onMoving` says whether it moves (else it is a still picture: less
  * motion was asked for, or the phone cannot draw it well), so that the page shows its stop button only when it has a use.
  */
-export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving: boolean) => void }) {
-  const box = useRef<HostInstance>(null), look = useLook(), { width: w, height: h } = useWindowDimensions();
+export function Ink(props: InkProps) {
+  return (
+    <Behind>
+      <InkBehind {...props} />
+    </Behind>
+  );
+}
+function InkBehind({ playing, onMoving }: InkProps) {
+  const look = useLook(), { width: w, height: h } = useWindowDimensions();
   const [still, setStill] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches), [failed, setFailed] = useState(false);
   const flows = useRef<ReturnType<typeof flow>>(null), wanted = useRef(playing), on = useRef(look), slow = useRef(0);
-  const page = () => (box.current as unknown as { parentElement?: unknown } | null)?.parentElement;
 
   useEffect(() => {
     const asked = window.matchMedia("(prefers-reduced-motion: reduce)"), now = () => setStill(asked.matches);
@@ -196,7 +223,7 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
   useEffect(() => onMoving(!quiet), [quiet, onMoving]);
 
   const make = useCallback((canvas: HTMLCanvasElement) => {
-    flows.current = flow(canvas, page, colorsOf(on.current));
+    flows.current = flow(canvas, colorsOf(on.current));
     if (!wanted.current) flows.current?.play(false);
     return flows.current;
   }, []);
@@ -204,10 +231,10 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
   const { bg, ndSoft, ndInk } = themeOf(look, "page").c;
   const [middle, setMiddle] = useState<Box | null>(null);
   useEffect(() => {
-    if (quiet) setMiddle(partsOf(page()).middle);
+    if (quiet) setMiddle(placesOf(partsNow()).middle);
   }, [quiet, w, h]);
   return (
-    <View ref={box} pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { zIndex: -1, backgroundColor: bg }]}>
+    <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { zIndex: -1, backgroundColor: bg }]}>
       {quiet ? (
         <StillInk middle={middle ?? { x: 0, y: h * 0.2, w, h: h * 0.6 }} w={w} h={h} soft={ndSoft} ink={ndInk} />
       ) : (

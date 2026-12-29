@@ -17,6 +17,8 @@ export type { Body, Role, Scene };
 /** One circle of the map, as on the website; `look` is what is drawn in it. */
 export interface Twig extends WebTwig {
   look?: "add" | "done" | "todo";
+  /** A star stands on its edge, which a finger can press (a project: a priority of this person). */
+  star?: boolean;
 }
 /** What is open, with the circles as the phone draws them. */
 export interface Act extends Omit<Scene, "twigs"> {
@@ -33,6 +35,8 @@ export class MapEngine {
   /** The thread that draws keeps everything that moves in here. */
   readonly stage: SharedValue<Stage | null> = makeMutable<Stage | null>(null);
   private spots = new Map<string, SharedValue<Spot>>();
+  /** The open circle, which its window hangs from. */
+  private windowed = "";
   private laid: Laid | null = null;
   private scene: Act | null = null;
   private size = { w: 0, h: 0 };
@@ -63,6 +67,14 @@ export class MapEngine {
     });
   }
 
+  /** Draws once more what is there. */
+  again() {
+    this.on((s) => {
+      "worklet";
+      if (s.plan) wake(s, 0.05);
+    });
+  }
+
   /** The place of a circle, for the views that draw it. */
   spot(path: string): SharedValue<Spot> {
     let at = this.spots.get(path);
@@ -83,7 +95,7 @@ export class MapEngine {
       const at = laid.places.get(t.path);
       if (!at) continue;
       const tone = t.tone === undefined || !c.tones.length ? c.ndInk : c.tones[t.tone % c.tones.length].bg;
-      casts.push({ path: t.path, parent: t.parent, role: t.role, arm: t.arm, kid: !!t.kid, goes: !!t.goes, takes: !!t.takes, x: at.x, y: at.y, r: at.r, up: at.up, w: at.w, h: at.h, crossed: at.crossed, fill: fillOf(t, look, tone, theme), tone, seed: t.tone ?? 0, late: t.role === "leaf" ? late++ : 0, at: this.spot(t.path) });
+      casts.push({ path: t.path, parent: t.parent, role: t.role, arm: t.arm, kid: !!t.kid, goes: !!t.goes, takes: !!t.takes, star: !t.star || t.role !== "hub" ? 0 : scene.mirror ? 1 : -1, x: at.x, y: at.y, r: at.r, up: at.up, w: at.w, h: at.h, crossed: at.crossed, fill: fillOf(t, look, tone, theme), tone, seed: t.tone ?? 0, late: t.role === "leaf" ? late++ : 0, at: this.spot(t.path) });
     }
     const open = scene.twigs.find((t) => t.role === "hub");
     const plan: Plan = {
@@ -109,6 +121,9 @@ export class MapEngine {
     });
     // The window that is open on the circle: a line goes down to it.
     const { panel, low } = scene;
+    // The one that was open before has no window any more (a link opens the project first, then the task in it).
+    if (this.windowed && this.windowed !== open?.path) this.pull(this.windowed, null);
+    this.windowed = open?.path ?? "";
     if (open) this.pull(open.path, panel && !low && frame.w < SHEET_W ? { l: 0, r: frame.w, t: laid.window + 24, b: frame.h } : null);
   }
 

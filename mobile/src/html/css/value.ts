@@ -20,6 +20,10 @@ export interface Place {
 let first: Record<string, string> = {};
 export const setFirst = (all: Record<string, string>) => void (first = all);
 
+/** A text's shadow is counted in another way by the phone (shared/theme/blur.ts). */
+export let blurBy = 1;
+export const setBlurBy = (by: number) => void (blurBy = by);
+
 export function lookUp(name: string, scope: Scope | null): string | null {
   if (name in first) {
     const own = scope?.own?.[name];
