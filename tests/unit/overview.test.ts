@@ -66,7 +66,10 @@ describe("its circles", () => {
     expect(typeof parts[2].face).toBe("object");
   });
   it("who is online, and one circle for the others", () => {
-    expect(onlineNodes(known).map((n) => [n.key, n.note, n.hint])).toEqual([["u1", "", "Online"], ["u7", "No project chosen", "Online"], ["u5", "P1", "Idle"], ["offline", "1 person", undefined]]);
+    expect(onlineNodes(known).map((n) => [n.key, n.note, n.hint])).toEqual([["u1", "", "Online"], ["u7", "No project chosen", "Online"], ["u5", "1 project", "Idle"], ["offline", "1 person", undefined]]);
+    // Each with the projects they chose today beside them, and one opens the project. No names there on a phone, so it is said under them.
+    expect(onlineNodes(known).map((n) => n.kids?.map((k) => [k.label, k.href]))).toEqual([[], [], [["P1", "/projects/1"]], undefined]);
+    expect(onlineNodes(known, false).map((n) => n.note)).toEqual(["", "No project chosen", "P1", "1 person"]);
     expect(offlineNodes(known).map((n) => [n.key, n.note])).toEqual([["u6", "Last here 2 h ago"]]);
   });
   it("who works on what: the open projects, then the ones who have not said", () => {

@@ -15,7 +15,7 @@ export interface Place {
 }
 
 /** The small circles a node shows beside it (who works on a project): their size, how far apart, and the room for a name. */
-export const KID = { r: 16, pitch: 40, words: 126, rim: 10 };
+export const KID = { r: 16, pitch: 40, words: 148, rim: 10 };
 
 export interface Shape {
   /** The hub's radius, and a usual node's. */

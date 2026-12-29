@@ -456,7 +456,7 @@ html[data-look="aurora"] {
 /* The small circles beside one (who works on a project): each with its name next to it, on the side away from the middle. */
 .nd-node[data-kid] > .nd-circle .nd-words {
   top: 50%;
-  width: 126px;
+  width: 148px;
   /* The side is one of the map, not of the language. */
   direction: ltr;
 }
