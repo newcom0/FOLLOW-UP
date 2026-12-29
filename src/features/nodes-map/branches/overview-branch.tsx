@@ -5,7 +5,8 @@ import { canSeeOverview, countsOf, PersonDay, ProjectDay, useOverview } from "@/
 import { useFmt } from "@/shared/lib/i18n";
 import { usePresence } from "@/shared/lib/presence";
 import { useUser } from "@/shared/lib/session";
-import { MapWindow, type MapLevel, type MapNode } from "@/shared/ui";
+import { useMedia } from "@/shared/lib/use-media";
+import { MAP_WIDE, MapWindow, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "../faces";
 import { useLevels, useMap, type BranchProps } from "../map-context";
 import { NotMine } from "../not-mine";
@@ -26,6 +27,8 @@ function Open({ node }: BranchProps) {
   const f = useFmt();
   const { tr } = f;
   const presence = usePresence();
+  // The small circles have their names beside them where there is room.
+  const named = useMedia(MAP_WIDE);
   const load = useOverview();
   const { data } = load;
   const asked = here.query.get("see");
@@ -41,8 +44,8 @@ function Open({ node }: BranchProps) {
     const all: MapLevel[] = [{ node: { ...node, label: node.label || tr("نظرة عامة", "Overview"), href: overviewHref() }, nodes: parts, state: "ready" }];
     if (!see) return all;
     const known = data && { data, presence, f };
-    const of: Record<Part, () => MapNode[]> = { online: () => onlineNodes(known!), work: () => workNodes(known!), did: () => didNodes(known!), updates: () => updateNodes(known!) };
-    all.push({ node: parts.find((p) => p.key === see)!, nodes: known ? of[see]() : [], state, retry: load.reload, empty: see === "online" ? tr("لا أحد متصل الآن.", "Nobody is online now.") : tr("لا شيء هنا بعد.", "Nothing here yet.") });
+    const of: Record<Part, () => MapNode[]> = { online: () => onlineNodes(known!, named), work: () => workNodes(known!), did: () => didNodes(known!), updates: () => updateNodes(known!) };
+    all.push({ node: parts.find((p) => p.key === see)!, nodes: known ? of[see]() : [], loose: see === "online", state, retry: load.reload, empty: see === "online" ? tr("لا أحد متصل الآن.", "Nobody is online now.") : tr("لا شيء هنا بعد.", "Nothing here yet.") });
     if (!known) return all;
     const inner = all[1].nodes;
     if (offline) all.push({ node: inner.find((n) => n.key === "offline") ?? { key: "offline", label: tr("غير المتصلين", "Offline"), href: overviewHref({ see: "offline" }), look: "done" }, nodes: offlineNodes(known), state, empty: tr("كلهم متصلون الآن.", "Everyone is online now.") });
@@ -55,7 +58,7 @@ function Open({ node }: BranchProps) {
     if (person) all.push({ node: held.find((n) => n.key === `u${person.id}`) ?? { key: `u${person.id}`, label: nameOf(person, f.lang), href: overviewHref({ see, person: person.id }), face: personFace(person, f.lang), photo: true, person: person.id }, nodes: [], state });
     else if (project) all.push({ node: held.find((n) => n.key === `p${project.id}`) ?? { key: `p${project.id}`, label: nameOf(project, f.lang), href: overviewHref({ see, project: project.id }) }, nodes: [], state });
     return all;
-  }, [node, load.state.status, load.reload, data, presence, f, tr, see, offline, on, person, project]);
+  }, [node, load.state.status, load.reload, data, presence, named, f, tr, see, offline, on, person, project]);
   useLevels(1, levels);
 
   if (!data || !see || (!person && !project)) return null;

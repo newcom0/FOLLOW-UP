@@ -53,6 +53,8 @@ export interface Scene {
   mirror: boolean;
   /** Circles with nothing in them are small. */
   plain: boolean;
+  /** The ones without small circles beside them stand nearer (layout.ts, stack()). */
+  loose?: boolean;
 }
 
 export interface Body {
@@ -300,7 +302,7 @@ export class MapEngine {
           ? { x0: -106, x1: Math.max(300, free - gap - EDGE - 16), y0: -(h / 2 - 8), y1: h / 2 - 8 }
           : { x0: -Math.max(300, free - gap - EDGE - 16), x1: 106, y0: -(h / 2 - 8), y1: h / 2 - 8 };
       const small = leaves.map((t) => heldBy.get(t.path) ?? []);
-      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: (panel === "side" || form) && !sheet, top: leaves.findIndex((t) => !t.top) < 0 ? leaves.length : leaves.findIndex((t) => !t.top), kids: small.map((all) => all.length) }).places;
+      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: (panel === "side" || form) && !sheet, top: leaves.findIndex((t) => !t.top) < 0 ? leaves.length : leaves.findIndex((t) => !t.top), kids: small.map((all) => all.length), loose: scene.loose }).places;
       small.forEach((all, i) => {
         const at = places[i];
         const stand = !all.length ? [] : down ? round(all.length, at) : beside(all.length, at.r, shape, side > 0 ? 1 : -1);
