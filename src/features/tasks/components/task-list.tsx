@@ -8,8 +8,10 @@ import { cn, daysBetween } from "@/shared/lib/utils";
 import { Avatar, errorText, PRIORITY, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { type BulkSkip, type BulkSkips, cleanHelpers, DONE_SHOWN, latestFirst, listTools, openDependencies, planBulkEdit, planBulkMove, statusOf } from "../rules";
+import { readSort, sortTasks, type SortKey } from "../task-sort";
 import type { Task, TaskPatch } from "../types";
 import { HelperFaces } from "./helper-faces";
+import { useSortWords } from "./task-order";
 
 export type ListGroup = "status" | "person" | "phase";
 export const LIST_GROUPS: ListGroup[] = ["status", "person", "phase"];
@@ -81,6 +83,8 @@ export function TaskList({
   user,
   today,
   group,
+  sort = "",
+  oneStatus = false,
   onMove,
   onChanged,
 }: {
@@ -91,6 +95,10 @@ export function TaskList({
   user: User;
   today: string;
   group: ListGroup;
+  /** Every group's tasks by this date; "" keeps the usual order (finished work the latest first). */
+  sort?: SortKey;
+  /** Only one state was asked for: its group is open, and the groups with nothing are left out. */
+  oneStatus?: boolean;
   onMove: (task: Task, to: string) => void;
   /** After a change made here (to read the tasks again). */
   onChanged: () => void;
@@ -129,9 +137,13 @@ export function TaskList({
 
   const groups = groupTasks(project, tasks, group, byId, nameOf, tr, lang);
   // An empty person or phase group says nothing: it is left out (an empty status stays, so the flow reads whole).
-  const visible = groups.filter((g) => group === "status" || g.tasks.length > 0);
+  const visible = groups.filter((g) => (group === "status" && !oneStatus) || g.tasks.length > 0);
+  const byDate = readSort(sort);
+  const sortWords = useSortWords(sort);
+  const isOpenGroup = (g: TaskGroup) => open[g.key] ?? (!g.finished || oneStatus || byDate?.by === "done");
+  const inOrder = (g: TaskGroup) => (byDate ? sortTasks(g.tasks, byDate, () => project) : g.finished ? latestFirst(g.tasks) : g.tasks);
   // The rows in the order they show, for Shift + tick (a run of rows).
-  const order = visible.flatMap((g) => ((open[g.key] ?? !g.finished) ? (g.finished ? latestFirst(g.tasks) : g.tasks).slice(0, shown[g.key] ?? (g.finished ? DONE_SHOWN : Infinity)) : []));
+  const order = visible.flatMap((g) => (isOpenGroup(g) ? inOrder(g).slice(0, shown[g.key] ?? (g.finished ? DONE_SHOWN : Infinity)) : []));
 
   const pick = (task: Task, on: boolean, run: boolean) => {
     const next = new Set(picked);
@@ -250,9 +262,9 @@ export function TaskList({
   return (
     <div className="flex flex-col gap-6" data-picking={picked.size > 0 || undefined}>
       {visible.map((g) => {
-        const isOpen = open[g.key] ?? !g.finished;
+        const isOpen = isOpenGroup(g);
         const limit = shown[g.key] ?? (g.finished ? DONE_SHOWN : Infinity);
-        const list = (g.finished ? latestFirst(g.tasks) : g.tasks).slice(0, limit);
+        const list = inOrder(g).slice(0, limit);
         const more = g.tasks.length - list.length;
         const mark = { "--lane": g.tone ? `var(--st-${g.tone}-ink)` : "var(--accent)" } as React.CSSProperties;
         return (
@@ -299,6 +311,8 @@ export function TaskList({
                       late={lateDays(project, task, today)}
                       waiting={openDependencies(project, task, allTasks).length}
                       today={today}
+                      // The due day has its own chip in the row already.
+                      sortDate={byDate && byDate.by !== "due" ? sortWords?.dateOf(project, task) : undefined}
                       tools={listTools(user, project, task)}
                       drag={canDrag(task)}
                       dragging={dragId === task.id}
@@ -395,6 +409,7 @@ function Row({
   late,
   waiting,
   today,
+  sortDate,
   tools,
   drag,
   dragging,
@@ -412,6 +427,8 @@ function Row({
   late: number;
   waiting: number;
   today: string;
+  /** The date the list is sorted by, in words. */
+  sortDate?: string;
   tools: ReturnType<typeof listTools>;
   drag: boolean;
   dragging: boolean;
@@ -501,6 +518,7 @@ function Row({
       </span>
 
       <span className="tl-chips">
+        {sortDate && <span className="tl-chip num">{sortDate}</span>}
         {task.priority === "high" && !finished && <span className="tl-chip is-bad">{tr("عاجلة", "Urgent")}</span>}
         {task.approval?.state === "pending" && (
           <span className="tl-chip is-accent">

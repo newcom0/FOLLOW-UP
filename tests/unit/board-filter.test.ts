@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { filterTasks, isFiltered, NO_FILTER } from "@/features/tasks/board-filter";
-import { boardHref } from "@/shared/lib/board-link";
+import { filterTasks, fitsMine, fitsShow, isFiltered, isOneStatus, NO_FILTER, SHOW_NAMES, showChoices, type Shown } from "@/features/tasks/board-filter";
+import { BOARD_SHOWS, boardHref } from "@/shared/lib/board-link";
 import { seed } from "@/mock/seed";
 
 const db = seed(new Date(2026, 10, 16));
@@ -22,11 +22,48 @@ describe("what the board shows", () => {
     expect(codes({ ...NO_FILTER, show: "open" })).not.toContain("TSK-085"); // done
   });
 
+  it("each family of statuses: together they are every task, and none is in two of them", () => {
+    const families = BOARD_SHOWS.filter(isOneStatus);
+    expect(families).toHaveLength(8);
+    const found = families.flatMap((show) => codes({ ...NO_FILTER, show }));
+    expect(found.sort()).toEqual(tasks.map((t) => t.code).sort());
+    expect(codes({ ...NO_FILTER, show: "done" })).toContain("TSK-085");
+    expect(codes({ ...NO_FILTER, show: "new" })).toContain("TSK-118");
+    expect(codes({ ...NO_FILTER, show: "progress" })).toContain("TSK-109");
+  });
+
+  it("a task whose status the project no longer has is with the first column's; one whose project isn't known is open and new", () => {
+    const lost = { ...tasks[0], status: "gone", due: "2020-01-01" };
+    expect(fitsShow(booking, lost, "new", today)).toBe(true);
+    expect(fitsShow(undefined, lost, "open", today)).toBe(true);
+    expect(fitsShow(undefined, lost, "new", today)).toBe(true);
+    expect(fitsShow(undefined, lost, "late", today)).toBe(false);
+  });
+
   it("one person, one phase, and all of them together", () => {
     expect(codes({ ...NO_FILTER, assignee: 5 })).toEqual(["TSK-109", "TSK-118"]);
     expect(codes({ ...NO_FILTER, phase: "1" })).toEqual(["TSK-085", "TSK-118", "TSK-121"]);
     expect(codes({ show: "late", assignee: 5, phase: "2" })).toEqual(["TSK-109"]);
     expect(isFiltered({ ...NO_FILTER, phase: "none" })).toBe(true);
+  });
+});
+
+describe("the choices that are offered", () => {
+  const offered = (counts: Partial<Record<Shown, number>>, chosen: Parameters<typeof showChoices>[1] = "") => showChoices((s) => counts[s] ?? 0, chosen).map((c) => c.show);
+
+  it("the ones people ask for always, another when it holds a task or is chosen, and all of them have a name", () => {
+    expect(offered({})).toEqual(["open", "late", "new", "progress", "done"]);
+    expect(offered({ blocked: 2 })).toEqual(["open", "late", "new", "progress", "blocked", "done"]);
+    expect(offered({}, "cancelled")).toContain("cancelled");
+    for (const show of BOARD_SHOWS) if (show) expect(SHOW_NAMES[show]).toHaveLength(2);
+  });
+
+  it("on My tasks, one that waits for its approval is in review too", () => {
+    const asked = { ...tasks.find((t) => t.code === "TSK-109")!, approval: { state: "pending" as const, from: "in_progress", to: "completed", requested_by: 5, requested_at: "" } };
+    expect(fitsMine(booking, asked, "review", today)).toBe(true);
+    expect(fitsMine(booking, asked, "progress", today)).toBe(true);
+    expect(fitsMine(booking, { ...asked, status: "completed" }, "review", today)).toBe(false);
+    expect(fitsMine(booking, asked, "all", today)).toBe(true);
   });
 });
 

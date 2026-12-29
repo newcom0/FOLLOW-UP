@@ -97,3 +97,25 @@ test("dragging a row onto a person's group gives the task to that person", async
   await expect(page.getByText(`${code}: أُسندت إلى سارة علي`)).toBeVisible();
   await expect(sara.locator(".tl-row", { hasText: code })).toBeVisible();
 });
+
+// Ali, 29 December 2026: the same choice of a state, and the order by a date, on a project's tasks.
+test("a project's list shows one state, sorted by the date the tasks were completed", async ({ page }) => {
+  await openList(page, /أحمد كريم/);
+  const codes = () => page.locator(".tl-row .tl-code").allTextContents();
+  await page.getByLabel("اعرض حالة").selectOption({ label: "المكتملة (2)" });
+  await expect(page).toHaveURL(/show=done/);
+  await expect(page.locator(".tl-group")).toHaveCount(1);
+  await page.getByLabel("رتّب المهام").selectOption({ label: "حسب تاريخ الإكمال" });
+  await expect.poll(codes).toEqual(["TSK-085", "TSK-088"]);
+  await expect(row(page, "TSK-085").getByText(/اكتملت/)).toBeVisible();
+  await page.getByRole("button", { name: "الأحدث أولاً" }).click();
+  await expect.poll(codes).toEqual(["TSK-088", "TSK-085"]);
+
+  // The board keeps the same choice and the same order.
+  await page.getByRole("tab", { name: /لوحة المهام/ }).click();
+  await expect(page).toHaveURL(/sort=done-asc/);
+  await expect(page.getByLabel("اعرض حالة")).toHaveValue("done");
+  await expect.poll(() => page.locator(".gx-lanes").innerText().then((text) => text.match(/TSK-\d+/g))).toEqual(["TSK-088", "TSK-085"]);
+  await page.getByRole("button", { name: "اعرض كل المهام" }).click();
+  await expect(page).not.toHaveURL(/show=/);
+});

@@ -155,7 +155,8 @@ Between features: `bugs` uses `tasks`, `attachments`, `projects` and `auth`; `ta
   people, only what the person may see (docs/backend.md section 18).
 - **Links everywhere:** numbers, rows and names open their pages (a person's name only when the viewer may open their
   performance: `personHref` in `src/shared/lib/access.ts`). Tabs and filters live in the address (`useQueryParam`,
-  e.g. `/reports?tab=people&team=1`, `/bugs?show=late`, `/inbox?show=done`), so a link opens a page already set.
+  e.g. `/reports?tab=people&team=1`, `/bugs?show=late`, `/inbox?show=done`), so a link opens a page already set. Tasks are
+  filtered by state and sorted by a date the same way: `/my-tasks?state=late&sort=created-desc`, `/projects/1?view=list&show=done&sort=done-asc`.
 - **The audit log** (`/audit`, the admin and the CEO, `src/features/admin`): a search box and filters (action, kind,
   person, IP, days) kept in the address, each line with its IP and device, failed sign-ins marked in red. Pressing a line
   opens a side panel (the whole screen on a phone; `?entry=<id>` in the address, Back or Escape closes it): who, what,
