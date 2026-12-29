@@ -1,6 +1,6 @@
 import { FolderCheck } from "lucide-react";
 import { useState } from "react";
-import { PROJECT_STATE, projectsApi, type ProjectSummary } from "@/features/projects";
+import { canMakeActive, makeActive, notActiveText, PROJECT_STATE, projectsApi, type ProjectSummary } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import { setPresence, usePresence } from "@/shared/lib/presence";
@@ -51,34 +51,51 @@ function TodayForm({ chosen, onDone }: { chosen: number[] | null; onDone: () => 
   const [busy, setBusy] = useState(false);
   // Said in the window itself, where the person looks, and it stays until the next try.
   const [problem, setProblem] = useState("");
+  // The ones the server refused that this person may make active.
+  const [stuck, setStuck] = useState<ProjectSummary[]>([]);
   const mine = state.status === "ready" ? state.data.filter((p) => mayWorkOn(me, p)) : [];
   const { items, pager, top } = usePaged(mine, { size: 8, param: null, label: tr("صفحات مشاريعي", "My projects pages") });
   const nameOf = (p: ProjectSummary) => (lang === "en" && p.name_en ? p.name_en : p.name);
 
-  const save = async () => {
+  const save = async (ids: ReadonlySet<number>) => {
     setBusy(true);
     setProblem("");
+    setStuck([]);
     try {
       // A project that ended since is no longer there to choose.
-      const { now, refused } = await saveToday(mine.filter((p) => picked.has(p.id)), presenceApi.setToday);
+      const { now, refused } = await saveToday(mine.filter((p) => ids.has(p.id)), presenceApi.setToday);
       if (now) setPresence(now);
       if (!refused.length) {
         toast(tr("حُفظت مشاريعك لهذا اليوم", "Your projects for today are saved"));
         return onDone();
       }
       const names = refused.map((p) => `«${nameOf(p)}»`).join(tr("، ", ", "));
-      if (now) setPicked(new Set([...picked].filter((id) => !refused.some((p) => p.id === id))));
+      if (now) setPicked(new Set([...ids].filter((id) => !refused.some((p) => p.id === id))));
+      const mineToFix = refused.filter((p) => canMakeActive(me, p));
+      setStuck(mineToFix);
       setProblem(
         (now ? tr("حُفظت مشاريعك النشطة. ", "Your active projects are saved. ") : "") +
-          tr(
-            `لم يقبل الخادم ${names} لأنه غير نشط عنده بعد. على مسؤول المشروع أن يفتح إعداداته، ويختار الحالة «نشط»، ثم يحفظ.`,
-            `The server didn't take ${names}: it is not active there yet. Whoever leads the project opens its settings, chooses the state “Active” and saves.`,
-          ),
+          tr(`لم يقبل الخادم ${names} لأنه غير نشط عنده بعد. `, `The server didn't take ${names}: it is not active there yet. `) +
+          (mineToFix.length === refused.length
+            ? ""
+            : tr("على مسؤول المشروع أن يفتح إعداداته، ويختار الحالة «نشط»، ثم يحفظ.", "Whoever leads the project opens its settings, chooses the state “Active” and saves.")),
       );
     } catch (e) {
       setProblem(errorText(e, tr));
     }
     setBusy(false);
+  };
+
+  /** Makes the refused ones active, then saves them with the rest. */
+  const activate = async () => {
+    setBusy(true);
+    try {
+      for (const p of stuck) await makeActive(p.id);
+    } catch (e) {
+      setProblem(notActiveText(e, tr));
+      return setBusy(false);
+    }
+    await save(new Set([...picked, ...stuck.map((p) => p.id)]));
   };
 
   if (state.status === "loading") return <p className="py-6 text-center text-sm text-muted">{tr("تُحمَّل مشاريعك…", "Loading your projects…")}</p>;
@@ -99,7 +116,7 @@ function TodayForm({ chosen, onDone }: { chosen: number[] | null; onDone: () => 
       className="win-stack"
       onSubmit={(e) => {
         e.preventDefault();
-        void save();
+        void save(picked);
       }}
     >
       <p className="text-sm text-muted">{tr("يراها فريقك وإدارتك، وتبدأ من جديد كل يوم.", "Your team and your managers see it, and it starts again every day.")}</p>
@@ -135,6 +152,11 @@ function TodayForm({ chosen, onDone }: { chosen: number[] | null; onDone: () => 
         <p role="alert" className="text-sm leading-relaxed font-medium text-danger">
           {problem}
         </p>
+      )}
+      {stuck.length > 0 && (
+        <Button variant="secondary" className="self-start" disabled={busy} onClick={() => void activate()}>
+          {stuck.length > 1 ? tr("فعّلها واحفظها لليوم", "Make them active and save them for today") : tr("فعّله واحفظه لليوم", "Make it active and save it for today")}
+        </Button>
       )}
       <WindowFoot>
         <Button type="submit" form="today-projects" disabled={busy}>

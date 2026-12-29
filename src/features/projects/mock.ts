@@ -11,7 +11,7 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isFinished } from "./counts";
-import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canManageProject, canRenameProject, canReopenProject, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
+import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canMakeActive, canManageProject, canRenameProject, canReopenProject, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, ProjectVideo } from "./types";
 
 /** The demo keeps each project's video in this tab only (a link to the file in the browser's memory), not in the saved data. */
@@ -238,7 +238,10 @@ export const projectsMock: ProjectsApi = {
     const trialOnly = keys.length > 0 && keys.every((k) => k === "trial");
     const nameOnly = keys.every((k) => k === "name" || k === "name_en") && canRenameProject(user, seen);
     const leaderOnly = keys.every((k) => k === "pm_id" || k === "note") && !canManageProject(user, seen) && canChangeLeader(user);
-    const project = nameOnly || leaderOnly || trialOnly ? seen : manageable(user, id);
+    // One the server still keeps as "planned" (a real server's; the demo makes none) may be made active by the system admin too.
+    const activeOnly = keys.length === 1 && patch.state === "active" && canMakeActive(user, seen);
+    const project = nameOnly || leaderOnly || trialOnly || activeOnly ? seen : manageable(user, id);
+    if (patch.state) delete project.still_planned;
     const p: ProjectPatch = { ...patch };
     if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangeLeader(user)) {
       return fail(403, "FORBIDDEN", "تغيير مسؤول المشروع من صلاحية المدير التنفيذي ومن أنشأه من المتابعة.", "Only the CEO, or the monitoring officer who created it, can change the project's leader.");

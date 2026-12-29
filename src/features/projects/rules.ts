@@ -5,7 +5,7 @@
 // - the CEO and department managers create projects; a PM who creates one manages it;
 // - a project's setup is changed by its PM or the CEO; only the CEO hands a project to another PM.
 import type { User } from "@/shared/api/types";
-import { canManageProjectSetup, isCeo } from "@/shared/lib/access";
+import { canManageProjectSetup, hasAdminRights, isCeo } from "@/shared/lib/access";
 import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 
 /**
@@ -19,6 +19,13 @@ export function canCreateProject(user: Pick<User, "role">) {
 
 /** Change a project's details, members, statuses, phases and GitHub (the rule lives in shared/lib/access.ts). */
 export const canManageProject = canManageProjectSetup;
+
+/**
+ * Make a project active that the server still keeps as "planned" (the site has no such state any more): whoever manages
+ * it, and anyone with the system admin's rights (Yasser, 29 December 2026: "give me a permission to do it, like change
+ * from planned to active"). Only this one change: the rest of its setup stays its managers'.
+ */
+export const canMakeActive = (user: Pick<User, "id" | "role" | "admin_rights">, project: { pm_id: number; still_planned?: boolean }) => !!project.still_planned && (canManageProject(user, project) || hasAdminRights(user));
 
 /**
  * Who can run a project (its `pm_id`): an active department manager or team leader (the client, 29 November 2026:

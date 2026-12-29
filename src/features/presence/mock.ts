@@ -69,7 +69,8 @@ export const presenceMock: PresenceApi = {
   async setToday(project_ids) {
     const me = currentUser();
     if (!saysToday(me)) fail(403, "FORBIDDEN", "هذا لمن لهم مشاريع يعملون عليها.", "This is for people who work on projects.");
-    const mine = getDb().projects.filter((p) => mayWorkOn(me, p));
+    // As the real server for now: one it still keeps as "planned" is refused.
+    const mine = getDb().projects.filter((p) => mayWorkOn(me, p) && !p.still_planned);
     if (!project_ids.every((id) => mine.some((p) => p.id === id))) invalid("project_ids", "اختر من مشاريعك المفتوحة.", "Choose from your open projects.");
     change(me.id, (p) => ({ ...p, today: { day: today(), project_ids: [...new Set(project_ids)] } }));
     return wait(answer(me), 60);
