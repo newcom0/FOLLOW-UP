@@ -378,11 +378,11 @@ function turned(body: ReactNode, k: Kind): ReactNode {
   const sign = k.dir === "rtl" ? RTL : LTR;
   return typeof body === "string" ? sign + body : typeof body === "number" ? sign + String(body) : [sign, <Fragment key="in">{body}</Fragment>];
 }
-function lines(k: Kind, look: Style, children: ReactNode, more?: Record<string, unknown>, key?: string) {
+function lines(k: Kind, look: Style, children: ReactNode, more?: Record<string, unknown>, key?: string, within = k.parent) {
   const said = clean(children, k), body = turned(said, k), spaced = look.letterSpacing as number | undefined;
   // (And letters drawn closer are measured a hair too narrow: a number that may not break would lose its end.)
   let stands = feet.get(look);
-  if (!stands) feet.set(look, (stands = footed(look, PixelRatio.get())));
+  if (!stands) feet.set(look, (stands = footed(look, PixelRatio.get(), within?.layout === "row" && within.box.flexWrap === "wrap" && (look.alignSelf ?? within.box.alignItems) === "center")));
   const style = spaced && (hasJoined(said) || (spaced < 0 && k.lines === 1)) ? { ...stands, letterSpacing: 0 } : stands;
   const { userSelect, ...rest } = style;
   const el = (
@@ -401,7 +401,7 @@ function lines(k: Kind, look: Style, children: ReactNode, more?: Record<string, 
 function anon(k: Kind, children: ReactNode, key?: string) {
   const row = k.layout === "row", nowrap = k.down.whiteSpace === "nowrap" && k.raw.textOverflow !== "ellipsis" && k.box.overflow !== "hidden";
   const style = ((k as Memo).anon ??= row ? { ...lineStyle(k), flexShrink: nowrap ? 0 : 1 } : lineStyle(k));
-  return lines(k, style, children, undefined, key);
+  return lines(k, style, children, undefined, key, k);
 }
 
 /** Gathers the words between the boxes into lines. */

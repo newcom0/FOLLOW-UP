@@ -78,3 +78,8 @@ kbd,
 .ph-pick {
   font-size: 11px;
 }
+
+/* The line above a project's name is as high as its small copy button there, and as its words here. */
+.bd-head-name {
+  gap: 0.3rem;
+}
