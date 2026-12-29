@@ -70,6 +70,7 @@ const FILES: number[] = [
   require("../../../assets/press/synth-back-4.wav"),
   require("../../../assets/press/chime-chat.wav"),
   require("../../../assets/press/chime-notification.wav"),
+  require("../../../assets/press/chime-nudge.wav"),
 ];
 const all = (places: number[]) => places.map((i) => FILES[i]);
 
@@ -89,4 +90,5 @@ export const PRESS_LEVEL = 0.519;
 export const CHIME_FILES = {
   chat: { file: FILES[66], level: 0.123 },
   notification: { file: FILES[67], level: 0.211 },
+  nudge: { file: FILES[68], level: 0.262 },
 };

@@ -1,4 +1,4 @@
-// Makes the small sound files of the app: the sound of a pressed circle in each theme, and the two chimes of the alerts.
+// Makes the small sound files of the app: the sound of a pressed circle in each theme, and the chimes of the alerts.
 // The website makes them while they are heard (src/shared/music/press.ts and src/shared/pwa/sound.ts, with the browser's
 // Web Audio); the phone has no Web Audio, so they are made here once. It runs the website's OWN code on a small Web Audio
 // written below, so a sound is decided in one place. Run it again after one of them changes:
@@ -261,7 +261,7 @@ export function chimes(rate = RATE, secs = 1.2) {
   globalThis.window = { addEventListener() {}, removeEventListener() {}, AudioContext: Page };
   globalThis.AudioContext = Page;
   try {
-    return ["chat", "notification"].map((kind) => {
+    return ["chat", "notification", "nudge"].map((kind) => {
       made.length = 0;
       website("shared/pwa/sound.ts").playChime(kind, true);
       const all = made[0].destination.render(Math.round((secs + 0.02) * rate));

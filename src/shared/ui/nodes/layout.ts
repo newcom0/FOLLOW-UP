@@ -1,6 +1,11 @@
 // Where the nodes stand (the Nodes design; node-map.tsx draws them). Plain numbers in, plain numbers out, so it is
 // tested on its own (tests/unit/nodes.test.ts). Everything is measured from the hub, the big circle in the middle.
 
+/** Narrower than this, a window comes up from the bottom instead of standing beside its node (a phone on its side is too low for that). */
+export const SHEET_W = 860;
+/** The question a page asks the screen for that: is there room beside the nodes, so also for the names of small circles? */
+export const MAP_WIDE = `(min-width: ${SHEET_W}px)`;
+
 /** One node: its circle and the box of words beside it (above it in the upper half, so its arm never crosses them). */
 export interface Place {
   x: number;

@@ -1,4 +1,4 @@
-// The two soft sounds of the app itself (a message, a notification): the website makes them in the browser, here they
+// The soft sounds of the app itself (a message, a notification, a nudge): the website makes them in the browser, here they
 // were made once by the same code and packed (shared/music/press-files.ts).
 import { createAudioPlayer } from "expo-audio";
 import { CHIME_FILES } from "@/shared/music/press-files";

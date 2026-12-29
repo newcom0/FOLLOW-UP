@@ -9,7 +9,8 @@ import { useMedia } from "@/shared/lib/use-media";
 import { cn } from "@/shared/lib/utils";
 import { PresenceMark } from "../presence-mark";
 import { Details } from "./details";
-import { MapEngine, SHEET_W, TONES, type Role, type Twig } from "./engine";
+import { MapEngine, TONES, type Role, type Twig } from "./engine";
+import { MAP_WIDE } from "./layout";
 
 /** One node: a page, a project, a track, a task, a person… */
 export interface MapNode {
@@ -85,7 +86,6 @@ const FULL = { wide: 13, small: 7 };
 const FULL_KIN = 6, FULL_LOOSE = 8;
 const KIN = { most: 7, least: 4, rows: 20, small: 4 };
 const NODES = { one: "دائرة واحدة", two: "دائرتان", few: "دوائر", many: "دائرة" };
-export const MAP_WIDE = `(min-width: ${SHEET_W}px)`;
 /** A window stands beside its node: on a computer, and on a phone that lies on its side (engine.ts, sheet()). */
 const BESIDE = `${MAP_WIDE}, (max-height: 543px)`;
 /** Room for a second main circle beside the ring of the home. */

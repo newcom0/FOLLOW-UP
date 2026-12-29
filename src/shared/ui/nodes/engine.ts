@@ -5,7 +5,7 @@ import { isStill, isWorld, type Look } from "@/shared/lib/look";
 import { DRESS, FREE, type Dress, type Knot, type Layer, type Orb } from "./dress";
 import type { FreeMap, Room } from "./free-map";
 import type { Seen } from "@/shared/space/flight";
-import { beside, bottomOf, corner, dots, fan, leftOf, plan, rightOf, round, shapeFor, topOf, type Field, type Place, type Rect, type Shape, type Way } from "./layout";
+import { beside, bottomOf, corner, dots, fan, leftOf, plan, rightOf, round, shapeFor, SHEET_W, topOf, type Field, type Place, type Rect, type Shape, type Way } from "./layout";
 import { armOf, DOTS, dotAt, look, mover, rest, ringAt, step, type Eye, type Mover } from "./motion";
 
 /** hub: the open node in the middle. past: an open node behind it. leaf: what the hub holds. dot: what a past one holds. */
@@ -85,8 +85,6 @@ export interface Body {
 const LAID = { deep: 1, show: 1 };
 const NOWHERE: Seen = { x: 0, y: 0, r: 0, far: 9, at: [0, 0, -9], ahead: false };
 
-/** Narrower than this, a window comes up from the bottom instead of standing beside its node (a phone on its side is too low for that). */
-export const SHEET_W = 860;
 const SHEET_H = 480;
 /** What a window that is let down still takes of the bottom. */
 const LOW = 76;
