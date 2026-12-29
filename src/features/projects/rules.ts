@@ -103,7 +103,8 @@ export const PROJECT_LIMITS = {
 /** The project's short video (types.ts ProjectVideo): one per project, at most a minute, a common video type. */
 export const VIDEO_LIMITS = {
   seconds: 60,
-  bytes: 150 * 1024 * 1024,
+  // Cloudflare, in front of the server, takes at most 100 MB for a whole upload (29 December 2026).
+  bytes: 95 * 1024 * 1024,
   types: ["video/mp4", "video/webm", "video/quicktime"],
 } as const;
 

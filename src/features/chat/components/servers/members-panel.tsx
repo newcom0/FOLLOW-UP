@@ -45,7 +45,7 @@ export function MembersPanel({ ids, server, people, className }: { ids: number[]
         .map((g) => ({ ...g, shown: g.list.filter((u) => onPage.has(u.id)) }))
         .filter((g) => g.shown.length > 0)
         .map((g) => (
-          <section key={g.key} className="mb-4">
+          <section key={g.key} className="mb-4 [--word-in:0.5rem]">
             <h3 dir="auto" className="mb-1 px-2 text-[11px] font-bold tracking-wide text-muted uppercase">
               {g.title} — {g.list.length}
             </h3>

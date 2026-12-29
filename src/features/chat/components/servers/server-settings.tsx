@@ -233,7 +233,7 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
             <Input id={`${id}-name`} dir="auto" maxLength={S.name} value={name} invalid={!!error} onChange={(e) => setName(e.target.value)} />
           </Field>
           <div className="border-t border-line pt-6">
-            <p className="font-semibold">{tr("الصورة", "Icon")}</p>
+            <h4 className="font-semibold">{tr("الصورة", "Icon")}</h4>
             <p className="mt-1 text-sm text-muted">{tr("ننصح بصورة لا تقل عن 512×512، وتُقصّ من وسطها مربعاً.", "We recommend an image of at least 512×512; its middle is cut square.")}</p>
             <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => void setIcon(e.target.files?.[0] ?? null)} />
             <div className="mt-3 flex flex-wrap gap-2">
@@ -249,9 +249,9 @@ function ProfileSection({ server, onChanged }: { server: Server; onChanged: () =
           </div>
           <fieldset className="border-t border-line pt-6">
             <legend className="sr-only">{tr("لون الغلاف", "Banner")}</legend>
-            <p aria-hidden="true" className="mb-3 font-semibold">
+            <h4 aria-hidden="true" className="mb-3 font-semibold">
               {tr("الغلاف", "Banner")}
-            </p>
+            </h4>
             <p className="-mt-2 mb-3 text-sm text-muted">{tr("لون خادمك في غلافه، وخلف حروف اسمه حين لا تكون له صورة.", "Your server's colour, in its banner and behind its initials when it has no icon.")}</p>
             <div role="radiogroup" aria-label={tr("لون الغلاف", "Banner colour")} className="grid grid-cols-5 gap-2.5">
               {BANNERS.map((b) => (

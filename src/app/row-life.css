@@ -4,6 +4,7 @@
    an arm grows from it to the words and a drop runs along it. A world has something of its own place.
      .am-dot::before  what fills the circle     .am-dot::after  what goes round it
      .am-row::before  the arm to the words      ::after         the drop, or in a world what passes behind the words
+   One row at a time: where the mouse is, or else where the keyboard is.
    With "reduce motion" a row only changes its colour (account.css, windows.css). */
 html {
   /* The way the words are read: 1 to the right, -1 to the left. */
@@ -64,17 +65,24 @@ html[dir="rtl"] {
     --fill: var(--card);
     --fill-on: var(--text);
   }
-  :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot {
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot {
     color: var(--fill-on, var(--card));
   }
-  :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot::before {
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot::before {
     transform: none;
   }
-  :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot::after {
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot::after {
     animation: row-ring 1.3s ease-out 0.15s infinite;
   }
-  :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot > * {
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot > * {
     transform: scale(1.14);
+  }
+  /* The sign of my status keeps its own colour: an edge parts it from what fills the circle. */
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot > .pm-shape {
+    overflow: visible;
+    stroke: var(--card);
+    stroke-width: 2.4;
+    paint-order: stroke;
   }
 
   /* ── The words, and the way on ── */
@@ -82,10 +90,14 @@ html[dir="rtl"] {
   .am-go {
     transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
-  :is(button, a).am-row:is(:hover, :focus-visible) > .am-label {
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-label {
     transform: translateX(calc(var(--to) * 0.3rem));
   }
-  :is(button, a).am-row:is(:hover, :focus-visible) > .am-go:not(.is-down) {
+  /* What is set now is read on what passes behind it. */
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > :is(.am-value, .am-go) {
+    color: var(--text);
+  }
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-go:not(.is-down) {
     animation: row-go 0.9s ease-in-out infinite;
   }
 
@@ -100,7 +112,7 @@ html[dir="rtl"] {
     transform-origin: calc(50% - var(--to) * 50%) 50%;
     transition: transform 0.22s ease-out 0.06s, opacity 0.1s linear;
   }
-  :is(button, a).am-row:is(:hover, :focus-visible)::before {
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *)))::before {
     opacity: 1;
     transform: none;
   }
@@ -112,7 +124,7 @@ html[dir="rtl"] {
     border-radius: 50%;
     background: var(--arm, var(--text));
   }
-  :is(button, a).am-row:is(:hover, :focus-visible)::after {
+  :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *)))::after {
     animation: row-drop 1.3s cubic-bezier(0.5, 0, 0.3, 1) 0.15s infinite both;
   }
   /* A choice under "my status" has no circle of its own: the drop comes to its words from the line. */
@@ -120,7 +132,7 @@ html[dir="rtl"] {
     content: none;
   }
   .am-more .am-row::after {
-    inset-inline-start: calc(var(--am-text) - 1.75rem);
+    inset-inline-start: calc(var(--am-text) - 2.1rem);
   }
   /* Nor has a thing to do in a window: its line draws itself under it. */
   .win-actions :is(button, a):not(dialog *)::after {
@@ -131,14 +143,14 @@ html[dir="rtl"] {
     transform-origin: calc(50% - var(--to) * 50%) 50%;
     transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
-  .win-actions :is(button, a):not(dialog *):is(:hover, :focus-visible)::after {
+  .win-actions :is(button, a):not(dialog *):is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *)))::after {
     opacity: 1;
     transform: none;
   }
   .win-actions :is(button, a):not(dialog *) > svg {
     transition: transform 0.32s cubic-bezier(0.3, 1.7, 0.5, 1);
   }
-  .win-actions :is(button, a):not(dialog *):is(:hover, :focus-visible) > svg {
+  .win-actions :is(button, a):not(dialog *):is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > svg {
     transform: scale(1.18) translateX(calc(var(--to) * 0.12rem));
   }
 
@@ -152,11 +164,15 @@ html[dir="rtl"] {
     transform: none;
     transition: opacity 0.25s ease;
   }
-  html:is([data-world], [data-look="onyx"], [data-look="aurora"]) :is(:is(button, a).am-row, .win-actions :is(button, a):not(dialog *)):is(:hover, :focus-visible)::after {
+  /* A light that crosses the row rests outside it, so it doesn't flash when the mouse leaves. */
+  html:is([data-look="onyx"], [data-look="babylon"], [data-look="cyberpunk"]) :is(:is(button, a).am-row, .win-actions :is(button, a):not(dialog *))::after {
+    transform: translateX(calc(var(--to) * -100%));
+  }
+  html:is([data-world], [data-look="onyx"], [data-look="aurora"]) :is(:is(button, a).am-row, .win-actions :is(button, a):not(dialog *)):is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *)))::after {
     opacity: var(--pass-clear, 1);
     animation: var(--pass-move);
   }
-  html[data-world] :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot:not([data-picture]) {
+  html[data-world] :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot:not([data-picture]) {
     border-color: transparent;
     background: none;
   }
@@ -172,21 +188,24 @@ html[dir="rtl"] {
     transform: scale(0.5) rotate(-60deg);
     transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s linear;
   }
-  html[data-look="babylon"] :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot:not([data-picture])::after {
+  html[data-look="babylon"] :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot:not([data-picture])::after {
     opacity: 1;
     transform: none;
     animation: row-turn 9s linear infinite;
   }
   /* Christmas: the circle is a bauble that swings, and the lights of its string change places. */
-  html[data-look="christmas"] :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot {
+  html[data-look="christmas"] :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot {
     transform-origin: 50% -20%;
     animation: row-swing 1.5s ease-in-out infinite;
   }
-  html[data-look="christmas"] :is(button, a).am-row:is(:hover, :focus-visible)::before {
+  html[data-look="christmas"] :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *)))::before {
     animation: row-lights 0.9s steps(3) infinite;
   }
-  /* Halloween: the lantern flickers. */
-  html[data-look="halloween"] :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot::before {
+  /* Halloween: the lantern flickers, and the menu's line doesn't show through it. */
+  html[data-look="halloween"] :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot:not([data-picture]) {
+    background: var(--card);
+  }
+  html[data-look="halloween"] :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot::before {
     animation: row-flicker 1.1s steps(1) infinite;
   }
   /* The galaxy: a moon goes round the planet. */
@@ -198,7 +217,7 @@ html[dir="rtl"] {
     transform: rotate(-24deg) scaleY(0.36);
     transition: opacity 0.3s ease;
   }
-  html[data-look="galaxy"] :is(button, a).am-row:is(:hover, :focus-visible) > .am-dot:not([data-picture])::after {
+  html[data-look="galaxy"] :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-dot:not([data-picture])::after {
     opacity: 1;
     animation: row-orbit 2.6s linear infinite;
   }
@@ -211,7 +230,7 @@ html[dir="rtl"] {
   html[data-look="cyberpunk"] .am-row > .am-dot:not([data-picture])::after {
     content: none;
   }
-  html[data-look="cyberpunk"] :is(button, a).am-row:is(:hover, :focus-visible) > .am-label {
+  html[data-look="cyberpunk"] :is(button, a).am-row:is(:hover, :focus-visible:not(:where(:is(.am, .win-actions):has(:is(button, a):hover) *))) > .am-label {
     color: #fcee0a;
     animation: row-glitch 2.6s steps(1) infinite;
   }
@@ -282,23 +301,24 @@ html[data-look="iraq"] {
   --ring: #e3b457;
   --arm: linear-gradient(#ce1126 0 2px, #ffffff 2px 4px, #0a0b0e 4px);
   --arm-w: 6px;
-  --pass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-width='3.4'%3E%3Cpath stroke='%23ce1126' d='M0 6.6C10 1.6 20 1.6 30 6.6S50 11.6 60 6.6'/%3E%3Cpath stroke='%23fff' d='M0 10C10 5 20 5 30 10S50 15 60 10'/%3E%3Cpath stroke='%230a0b0e' d='M0 13.4C10 8.4 20 8.4 30 13.4S50 18.4 60 13.4'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 60px 100% repeat-x;
+  --pass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-width='3.4'%3E%3Cpath stroke='%23ce1126' d='M-30 6.6C-20 11.6-10 11.6 0 6.6S20 1.6 30 6.6 50 11.6 60 6.6 80 1.6 90 6.6'/%3E%3Cpath stroke='%23fff' d='M-30 10C-20 15-10 15 0 10S20 5 30 10 50 15 60 10 80 5 90 10'/%3E%3Cpath stroke='%230a0b0e' d='M-30 13.4C-20 18.4-10 18.4 0 13.4S20 8.4 30 13.4 50 18.4 60 13.4 80 8.4 90 13.4'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 60px 100% repeat-x;
   --pass-room: calc(100% - 12px) -60px -4px;
   --pass-move: row-ribbon 1.6s linear infinite;
 }
+/* Behind the small words of a choice the ribbon is faint. */
+html[data-look="iraq"] .am-more {
+  --pass-clear: 0.18;
+}
 /* A planet, and the stars that go by. */
 html[data-look="galaxy"] {
-  --fill: radial-gradient(circle at 32% 28%, #f1e4ff, #a98bf0 30%, #5637a8 62%, #1a0f45);
+  --fill: radial-gradient(circle at 22% 16%, #e3d4ff, #8a66e0 14%, #5637a8 46%, #1a0f45);
   --fill-on: #ffffff;
   --arm: linear-gradient(90deg, #a98bf0, #dfe6ff, #a98bf0);
   --pass:
-    linear-gradient(-90deg, transparent, #dfe6ff) 40px 30% / 34px 1px no-repeat,
-    linear-gradient(-90deg, transparent, #dfe6ff) 160px 30% / 34px 1px no-repeat,
-    linear-gradient(-90deg, transparent, #dfe6ff) 280px 30% / 34px 1px no-repeat,
-    linear-gradient(-90deg, transparent, #dfe6ff) 400px 30% / 34px 1px no-repeat,
+    linear-gradient(calc(var(--to) * 90deg), transparent 86px, #dfe6ff) 0 4px / 120px 1px repeat-x,
     radial-gradient(circle, #ffffff 0.9px, transparent 1.3px) 0 0 / 40px 19px,
     radial-gradient(circle, #b9a6ff 1.2px, transparent 1.7px) 17px 9px / 60px 27px;
-  --pass-room: 0 -120px 0 0;
+  --pass-room: 0 -120px;
   --pass-clear: 0.6;
   --pass-move: row-stars 1.8s linear infinite;
 }
@@ -365,9 +385,12 @@ html[data-look="cyberpunk"] {
 @keyframes row-swing {
   0%,
   100% {
+    transform: none;
+  }
+  25% {
     transform: rotate(9deg);
   }
-  50% {
+  75% {
     transform: rotate(-9deg);
   }
 }
@@ -443,7 +466,7 @@ html[data-look="cyberpunk"] {
 }
 @keyframes row-stars {
   to {
-    transform: translateX(-120px);
+    transform: translateX(calc(var(--to) * 120px));
   }
 }
 @keyframes row-glitch {

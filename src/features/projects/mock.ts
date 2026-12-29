@@ -101,7 +101,7 @@ export const projectsMock: ProjectsApi = {
     if (!canSetProjectVideo(user, project)) return fail(403, "FORBIDDEN", "فيديو المشروع لمن يدير المشروع.", "The project's video is for who manages the project.");
     const problem = videoProblem({ type: file.type.split(";")[0], size: file.size, duration });
     if (problem === "long") invalid("file", "الفيديو أطول من دقيقة.", "The video is longer than a minute.");
-    if (problem) invalid("file", "اختر فيديو MP4 أو WebM أو MOV حتى 150 ميغابايت.", "Choose an MP4, WebM or MOV video up to 150 MB.");
+    if (problem) invalid("file", "اختر فيديو MP4 أو WebM أو MOV حتى 95 ميغابايت.", "Choose an MP4, WebM or MOV video up to 95 MB.");
     const old = videos.get(projectId);
     if (old) URL.revokeObjectURL(old.url);
     const v: ProjectVideo = { url: URL.createObjectURL(file), duration, size: file.size, name: file.name, uploaded_by: user.id, uploaded_at: nowIso() };

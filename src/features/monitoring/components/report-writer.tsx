@@ -111,7 +111,7 @@ export function ReportWriter({ about, users, onSaved }: { about: { type: "team" 
   };
 
   return (
-    <article ref={paper} aria-label={tr("التقرير", "The report")} className="flex flex-col gap-5">
+    <article ref={paper} aria-label={tr("التقرير", "The report")} className="win-paper flex flex-col gap-5">
       <h2 dir="auto" className="hidden text-xl font-semibold print:block">
         {heading}
       </h2>

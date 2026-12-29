@@ -2762,8 +2762,10 @@ the browser read it). Answers the `video` object above. A new one replaces the o
 - Type: `video/mp4`, `video/webm` or `video/quicktime` (MOV). Anything else: 422 `VALIDATION`, field `file`.
 - Length: at most 60 seconds (half a second of slack for recordings stopped at "1:00"). Please measure it on the server
   too (for example with ffprobe); do not trust `duration` alone. Too long: 422, field `file`.
-- Size: at most 150 MB. Empty file: 422.
-- Serve the file with `Accept-Ranges` (so the player can jump in it) and to project members only.
+- Size: at most 95 MB on the site (the server takes 100 MB: Cloudflare refuses a bigger upload as a whole). Empty file:
+  422.
+- Serve the file with `Accept-Ranges` (so the player can jump in it) and to project members only. The video player can't
+  send the token, so `url` is a signed address, as for attachments: `GET /projects/:id/video/stream?expires&uid&signature`.
 
 The demo backend keeps the video in the browser tab only (it is gone after a reload); the real server keeps it.
 

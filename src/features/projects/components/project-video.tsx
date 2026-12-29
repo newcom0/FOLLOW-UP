@@ -62,7 +62,7 @@ export function ProjectVideoButton({ project }: { project: Project }) {
         p === "long"
           ? tr(`الفيديو ${secs(duration)}، والحد دقيقة واحدة. قصّه ثم ارفعه.`, `The video is ${secs(duration)}; the limit is one minute. Trim it, then upload it.`)
           : p === "big"
-            ? tr("الملف أكبر من 150 ميغابايت.", "The file is bigger than 150 MB.")
+            ? tr("الملف أكبر من 95 ميغابايت.", "The file is bigger than 95 MB.")
             : p === "empty"
               ? tr("تعذّرت قراءة هذا الفيديو. جرّب ملفاً آخر.", "This video can't be read. Try another file.")
               : tr("اختر فيديو MP4 أو WebM أو MOV.", "Choose an MP4, WebM or MOV video."),

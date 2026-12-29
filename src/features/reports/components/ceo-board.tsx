@@ -498,7 +498,7 @@ function Staff({ o, people }: { o: Overview; people: Map<number, User> }) {
   const { items, pager, top } = usePaged(o.people, { size: 6, param: null, label: tr("صفحات ملخص الموظفين", "Staff summary pages") });
   return (
     <section aria-labelledby="staff-title" className="flex flex-col gap-6">
-      <h2 id="staff-title" className="text-center text-lg font-semibold">
+      <h2 id="staff-title" className="cb-title self-center text-center">
         {tr("ملخص الموظفين", "Staff summary")}
       </h2>
       <ul ref={top} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

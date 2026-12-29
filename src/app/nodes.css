@@ -721,12 +721,10 @@ html[data-look="aurora"] {
 .nd-win-head h2 {
   display: -webkit-box;
   overflow: hidden;
-  flex: 1;
   min-inline-size: 0;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-size: 16.5px;
-  font-weight: 650;
   line-height: 1.45;
   text-align: start;
 }

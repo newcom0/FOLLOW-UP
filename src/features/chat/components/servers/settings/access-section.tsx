@@ -73,9 +73,9 @@ export function AccessSection({ server, onChanged }: { server: Server; onChanged
       </div>
       <fieldset className="flex flex-col gap-3 border-t border-line pt-6">
         <legend className="sr-only">{tr("قواعد الخادم", "Server rules")}</legend>
-        <p aria-hidden="true" className="font-semibold">
+        <h4 aria-hidden="true" className="font-semibold">
           {tr("قواعد الخادم", "Server rules")}
-        </p>
+        </h4>
         <p className="-mt-2 text-sm text-muted">{tr("تظهر لمن يطلب الانضمام أو يدخل، وفي صفحة الخادم.", "Shown to people who ask to join or join, and on the server's page.")}</p>
         <ol className="flex flex-col gap-2">
           {rules.map((r, i) => (

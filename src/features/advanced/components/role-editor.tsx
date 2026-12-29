@@ -77,7 +77,7 @@ export function RoleEditor({
     <div className="flex flex-col gap-4">
       <section aria-labelledby={`${id}-who`} className="rounded-2xl border border-line bg-card">
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
-          <h2 id={`${id}-who`} className="me-auto flex min-w-0 items-center gap-2 text-base font-semibold">
+          <h2 id={`${id}-who`} data-plain className="me-auto flex min-w-0 items-center gap-2 text-base font-semibold">
             <RoleBadge role={role} className="shrink-0 whitespace-nowrap" />
             <span className="text-xs font-normal text-muted">{tr(`يبدأ مثل: ${jobName(role.base, tr)}`, `Starts like: ${jobName(role.base, tr)}`)}</span>
             {changed.size > 0 && <PendingMark saving={saving} />}
