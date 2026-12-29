@@ -10,7 +10,7 @@ import { FONT } from "@/shared/theme/tw";
 /** A name needs so much, and the light so much air over it. */
 const NAME = 89.6, AIR = 18;
 
-export const WayRow = memo(function WayRow({ stops, at, part, mirror, wide, bottom, onGo }: { stops: { path: string; name: string }[]; at: string; part: SharedValue<number>; mirror: boolean; /** The map's width. */ wide: number; bottom: number; onGo: (path: string) => void }) {
+export const WayRow = memo(function WayRow({ stops, at, part, mirror, wide, bottom, onGo }: { stops: { path: string; name: string; marked: boolean }[]; at: string; part: SharedValue<number>; mirror: boolean; /** The map's width. */ wide: number; bottom: number; onGo: (path: string) => void }) {
   const [room, setRoom] = useState(0);
   const n = stops.length, now = stops.findIndex((x) => x.path === at), one = Math.max(NAME, room / n), all = one * n;
   /** Where the middle of the i-th name is, from the left. */
@@ -51,6 +51,7 @@ export const WayRow = memo(function WayRow({ stops, at, part, mirror, wide, bott
                 >
                   <View style={[s.tick, { left: one / 2 }]} />
                   <Text numberOfLines={1} style={[s.word, i === now && s.here]}>
+                    {x.marked && <Text style={s.marked}>★ </Text>}
                     {x.name}
                   </Text>
                 </Pressable>
@@ -79,5 +80,6 @@ const s = StyleSheet.create({
   tick: { position: "absolute", top: 0, width: 1, height: 7, backgroundColor: "rgba(207,220,255,0.55)" },
   word: { fontFamily: FONT, fontWeight: "400", fontSize: 12.5, lineHeight: 25, textAlign: "center", color: "#cfd0e6", includeFontPadding: false, textShadowColor: "rgba(4,5,15,0.95)", textShadowRadius: 8 },
   here: { color: "#ffffff", fontWeight: "600" },
+  marked: { color: "#c3ccff" },
   light: { position: "absolute", top: 0.5, left: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: "#ffffff", boxShadow: "0 0 8px 1px rgba(255,226,190,0.95), 0 0 22px 3px rgba(255,190,130,0.55)" },
 });

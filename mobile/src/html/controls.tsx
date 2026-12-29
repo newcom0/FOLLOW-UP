@@ -4,10 +4,11 @@ import { createContext, isValidElement, use, useEffect, useImperativeHandle, use
 import { Pressable, TextInput, unstable_NativeText as NativeText, unstable_NativeView as NativeView, type TextInputProps } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { colorOf, type Style } from "./css/compute";
-import { boxHere, draw, FocusWithin, HereCtx, nativeProps, statesOf, type Here, type Tagged } from "./element";
+import { boxHere, draw, firstDir, FocusWithin, HereCtx, nativeProps, statesOf, type Here, type Tagged } from "./element";
 import { click, defaults, makeEvent, send, under, upFrom, type Control, type PhoneEvent, type Step } from "./events";
 import { asksPlace, kindOf, type Kind, type Props } from "./kinds";
 import { pickers } from "./pickers";
+import { letPageScroll } from "@/shared/phone/field-touch";
 
 /* ── Labels and forms ── */
 const byId = new Map<string, Control>();
@@ -136,6 +137,7 @@ const unseen = (k: Kind) => k.layout === "none" || k.raw.clipPath === "inset(50%
 /* ── Writing ── */
 const KEYBOARD: Record<string, TextInputProps["keyboardType"]> = { email: "email-address", number: "numeric", tel: "phone-pad", url: "url", numeric: "number-pad", decimal: "decimal-pad" };
 const PLACES = new Set(["email", "url", "password", "tel"]);
+const OWN_SIDE = new Set(["text", "search", "email", "url", "tel"]);
 
 function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
   const long = tag === "textarea", type = (props.type as string) ?? "text";
@@ -175,12 +177,18 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
     },
     () => input.current?.focus(),
   );
+  useEffect(() => letPageScroll(input.current), []);
   // Asked once: afterwards the person moves the cursor.
   useEffect(() => {
     if (asked) setAsked(undefined);
   }, [asked]);
+  // Words stand on their own side, whatever the page's language is (styles.css, unicode-bidi: plaintext).
+  const says = value && OWN_SIDE.has(type) && props.dir !== "ltr" && props.dir !== "rtl" ? (firstDir(value) ?? kind.dir) : kind.dir;
   const style = useMemo(() => {
-    const s: Style = { paddingVertical: 0, paddingHorizontal: 0, ...kind.box, ...kind.text, writingDirection: kind.dir };
+    const s: Style = { paddingVertical: 0, paddingHorizontal: 0, ...kind.box, ...kind.text, writingDirection: says };
+    // When the field gets a ring or a frame, Android puts back a padding of its own: ours is given again if it is a little different.
+    const hair = ((Number(s.borderWidth) || 0) * 3 + (Number(s.outlineWidth) || 0) * 7 + (s.boxShadow ? 5 : 0)) / 200;
+    for (const side of ["paddingLeft", "paddingRight"]) if (typeof s[side] === "number") s[side] = s[side] + hair;
     // The phone's box has no minimum for letters that ask for more height than their line.
     delete s.lineHeight;
     if (long) {
@@ -189,11 +197,11 @@ function Written({ tag, props }: { tag: "input" | "textarea"; props: Props }) {
       if (props.rows && s.minHeight === undefined && s.height === undefined) s.minHeight = Number(props.rows) * ((kind.text.lineHeight as number) ?? kind.em * 1.5) + 20;
       if (kind.text.lineHeight) s.lineHeight = kind.text.lineHeight;
     }
-    if (s.textAlign === undefined) s.textAlign = kind.dir === "rtl" ? "right" : "left";
+    if (s.textAlign === undefined) s.textAlign = says === "rtl" ? "right" : "left";
     if (here.cell?.w !== undefined && s.width === undefined) s.width = here.cell.w;
     if (here.kind.layout === "row" && s.width === undefined && !s.flexGrow) s.minWidth ??= 0;
     return s;
-  }, [kind, long, props.rows, here]);
+  }, [kind, long, props.rows, here, says]);
   if (kind.layout === "none") return null;
   const hint = props.placeholder as string | undefined, hinted = kind.pseudo.placeholder?.text.fontFamily, plain = PLACES.has(type) || props.dir === "ltr";
   const setEl = (el: unknown) => {

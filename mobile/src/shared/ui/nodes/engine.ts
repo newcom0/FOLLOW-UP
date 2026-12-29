@@ -17,6 +17,8 @@ export type { Body, Role, Scene };
 /** One circle of the map, as on the website; `look` is what is drawn in it. */
 export interface Twig extends WebTwig {
   look?: "add" | "done" | "todo";
+  /** A star stands on its edge, which a finger can press (a project: a priority of this person). */
+  star?: boolean;
 }
 /** What is open, with the circles as the phone draws them. */
 export interface Act extends Omit<Scene, "twigs"> {
@@ -83,7 +85,7 @@ export class MapEngine {
       const at = laid.places.get(t.path);
       if (!at) continue;
       const tone = t.tone === undefined || !c.tones.length ? c.ndInk : c.tones[t.tone % c.tones.length].bg;
-      casts.push({ path: t.path, parent: t.parent, role: t.role, arm: t.arm, kid: !!t.kid, goes: !!t.goes, takes: !!t.takes, x: at.x, y: at.y, r: at.r, up: at.up, w: at.w, h: at.h, crossed: at.crossed, fill: fillOf(t, look, tone, theme), tone, seed: t.tone ?? 0, late: t.role === "leaf" ? late++ : 0, at: this.spot(t.path) });
+      casts.push({ path: t.path, parent: t.parent, role: t.role, arm: t.arm, kid: !!t.kid, goes: !!t.goes, takes: !!t.takes, star: !t.star || t.role !== "hub" ? 0 : scene.mirror ? 1 : -1, x: at.x, y: at.y, r: at.r, up: at.up, w: at.w, h: at.h, crossed: at.crossed, fill: fillOf(t, look, tone, theme), tone, seed: t.tone ?? 0, late: t.role === "leaf" ? late++ : 0, at: this.spot(t.path) });
     }
     const open = scene.twigs.find((t) => t.role === "hub");
     const plan: Plan = {

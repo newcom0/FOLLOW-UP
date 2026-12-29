@@ -17,7 +17,14 @@ export interface DragEndEvent {
 }
 type Said = (e: DragEndEvent) => string | undefined | void;
 export type Announcements = Partial<Record<"onDragStart" | "onDragOver" | "onDragEnd" | "onDragCancel" | "onDragMove", Said>>;
-export type KeyboardCoordinateGetter = (e: { code: string }, o: { currentCoordinates: { x: number; y: number } }) => { x: number; y: number } | undefined;
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+/** Only for the keyboard, which moves nothing here. */
+export type KeyboardCoordinateGetter = (e: { code: string }, o: { currentCoordinates: { x: number; y: number }; context: { collisionRect: Box | null; droppableRects: Map<Id, Box> } }) => { x: number; y: number } | undefined;
 
 interface Board {
   lifted: Id | null;
@@ -40,6 +47,7 @@ const EDGE = 56;
 const inside = (r: DOMRect, x: number, y: number) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 interface Props {
   sensors?: unknown;
+  collisionDetection?: CollisionDetection;
   accessibility?: unknown;
   onDragStart?: (e: { active: Active }) => void;
   onDragEnd?: (e: DragEndEvent) => void;
@@ -206,3 +214,6 @@ export function useDraggable({ id, disabled }: { id: Id; disabled?: boolean }) {
 export const MouseSensor = "mouse", TouchSensor = "touch", KeyboardSensor = "keyboard";
 export const useSensor = (kind: string, options?: unknown) => ({ kind, options });
 export const useSensors = (...all: unknown[]) => all;
+/* Which column is meant: here always the one under the finger, found by the board itself (find()). */
+export type CollisionDetection = (args: unknown) => { id: Id }[];
+export const pointerWithin: CollisionDetection = () => [], rectIntersection: CollisionDetection = () => [];

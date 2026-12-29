@@ -2,11 +2,12 @@
 // phone nothing can be pressed outside of its own box, so here the box takes the press for its link: it looks for one when
 // a finger comes down. What can be pressed in the card (a button) is nearer to the finger, and comes first.
 import type { Style } from "./css/compute";
-import { click, movedSince, touchAt, under, type El } from "./events";
+import { click, elementAt, longPress, movedSince, propsOf, touchAt, under, type El } from "./events";
 import type { Kind } from "./kinds";
 
 interface Touch {
   currentTarget: unknown;
+  target?: unknown;
   nativeEvent: object;
 }
 export const isPlace = (k: Kind | undefined) => !!k && /^(relative|absolute|fixed|sticky)$/.test(k.raw.position ?? "");
@@ -51,16 +52,44 @@ function dark(was: number) {
   if (lit.on) shine(lit.el, was);
   lit = null;
 }
+/** A box that says which project, task or track it is: held, it has a menu, also where it isn't a link. */
+export const isNamed = (p: Record<string, unknown>) => p["data-project"] !== undefined || p["data-task"] !== undefined || p["data-track"] !== undefined;
+
+/** A finger that rests on it. */
+const STAYS = 480;
+let stay: { timer: ReturnType<typeof setTimeout>; done: boolean } | null = null;
+const leave = () => {
+  if (stay) clearTimeout(stay.timer);
+  stay = null;
+};
+
 /** What such a box listens to. */
 export function asWide(k: Kind) {
   const was = typeof k.box.opacity === "number" ? k.box.opacity : 1;
   return {
-    onStartShouldSetResponder: (e: Touch) => !!wideIn(e.currentTarget),
-    onResponderGrant: (e: Touch) => light(e.currentTarget, was),
-    onResponderTerminate: () => dark(was),
-    onResponderRelease: (e: Touch) => {
+    onStartShouldSetResponder: (e: Touch) => !!wideIn(e.currentTarget) || isNamed(propsOf(e.currentTarget) ?? {}),
+    onResponderGrant: (e: Touch) => {
+      const { currentTarget: box, target } = e, link = wideIn(box), at = touchAt(e);
+      if (link) light(box, was);
+      leave();
+      const mine = { done: false, timer: setTimeout(() => {
+        mine.done = longPress(link ?? elementAt(target ?? box), at);
+        if (mine.done) dark(was);
+      }, STAYS) };
+      stay = mine;
+    },
+    onResponderMove: (e: Touch) => {
+      if (stay && movedSince(e)) leave();
+    },
+    onResponderTerminate: () => {
+      leave();
       dark(was);
-      const link = movedSince(e) ? null : wideIn(e.currentTarget);
+    },
+    onResponderRelease: (e: Touch) => {
+      const held = stay?.done;
+      leave();
+      dark(was);
+      const link = held || movedSince(e) ? null : wideIn(e.currentTarget);
       if (link) click(link, touchAt(e));
     },
   };

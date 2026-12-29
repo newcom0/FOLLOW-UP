@@ -69,7 +69,7 @@ function open(look = "ink") {
     return { x: (s.x - eye.x) * eye.z + FRAME.w / 2, y: (s.y - eye.y) * eye.z + FRAME.h / 2, s: s.s, o: s.o };
   };
   const touch = {
-    down: (...f) => down(stage(), f.map((p, id) => ({ id, x: p.x, y: p.y }))),
+    down: (...f) => down(stage(), f.map((p, id) => ({ id, x: p.x, y: p.y })), now),
     move: (...f) => moved(stage(), f.map((p, id) => ({ id, x: p.x, y: p.y })), now),
     up: (...left) => up(stage(), left.map((p, id) => ({ id, x: p.x, y: p.y })), now, false),
   };
@@ -157,6 +157,16 @@ test("a finger that stays asks for the details, and does not open", () => {
   run(9);
   map.touch.down(map.at("me/two"));
   run(0.6);
+  map.touch.up();
+  assert.deepEqual(map.told, ["touch me/two", "hold me/two"]);
+});
+
+test("a finger that stayed asks for the details too when the phone was too busy to draw", () => {
+  const map = open();
+  map.show(home);
+  run(9);
+  map.touch.down(map.at("me/two"));
+  now += 900;
   map.touch.up();
   assert.deepEqual(map.told, ["touch me/two", "hold me/two"]);
 });

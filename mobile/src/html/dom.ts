@@ -116,6 +116,7 @@ export function ready(el: unknown) {
   const restOf = (el: El) => (lookOf(el)?.dir === "rtl" ? Math.max(0, el.scrollWidth - el.clientWidth) : 0);
   Object.defineProperty(proto, "scrollLeft", { configurable: true, get(this: El) { const el = acrossOf(this); return (leftOf?.get?.call(el) ?? 0) - restOf(el); }, set(this: El, x: number) { const el = acrossOf(this); scrollerOf(el)?.scrollTo({ x: x + restOf(el), animated: false }); } });
   const moveTo = (el: El, o: ScrollToOptions) => {
+    if (o.left !== undefined && o.behavior !== "smooth") (controlOf(el)?.went as ((n: number) => void) | undefined)?.(-o.left);
     const side = acrossOf(el), animated = o.behavior === "smooth", x = (o.left ?? el.scrollLeft) + restOf(side);
     if (side === el) return void scrollerOf(el)?.scrollTo({ x, y: o.top ?? el.scrollTop, animated });
     if (o.left !== undefined) scrollerOf(side)?.scrollTo({ x, animated });

@@ -30,6 +30,8 @@ export interface Sheet {
   blocks: string[][];
   /** From the weakest to the strongest. [selector, block, pseudo, conditions] */
   rules: [sel: Selector, block: number, pseudo: number, cond: number][];
+  /** The first of the rules that are "!important". */
+  strong: number;
   by: { c: Record<string, number[]>; t: Record<string, number[]>; a: Record<string, number[]>; u: number[] };
   /** Attributes the styles ask about: 1 when their value matters, 0 when only that they are there. */
   attrs: Record<string, number>;
@@ -255,11 +257,16 @@ function cascade(k: Kind, rules: number[], inline: Record<string, string> | null
     if (p.charCodeAt(0) === 45 && p.charCodeAt(1) === 45) (own ??= {})[p] = v;
     else lines.push([p, v]);
   };
+  let said = !inline;
   for (const r of rules) {
+    if (!said && r >= sheet.strong) {
+      for (const p in inline) take(p, inline[p]);
+      said = true;
+    }
     const b = sheet.blocks[sheet.rules[r][1]];
     for (let i = 0; i < b.length; i += 2) take(b[i], b[i + 1]);
   }
-  if (inline) for (const p in inline) take(p, inline[p]);
+  if (!said) for (const p in inline) take(p, inline[p]);
   const scope: Scope = { own, up: up?.scope ?? null };
   if (own) {
     const done: Record<string, string> = {};
@@ -297,6 +304,7 @@ const unitless = (v: string) => /^[\d.]+$/.test(v) || (/^calc\(/.test(v) && !/[a
 
 // The names of the four sides and corners, put together once and not for every element.
 const SIDES = ["Top", "Right", "Bottom", "Left"], AT = ["top", "right", "bottom", "left"];
+const SIDEWAYS = [["left", "right"], ["right", "left"]] as const, UPRIGHT = [["top", "bottom"], ["bottom", "top"]] as const;
 const EDGES = SIDES.map((s) => [`margin${s}`, `padding${s}`, `border${s}Width`, `border${s}Style`, `border${s}Color`] as const);
 const ROUNDS = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"].map((s) => `border${s}Radius`);
 const EQUAL: [string, string[]][] = [["borderRadius", ROUNDS], ["borderWidth", EDGES.map((e) => e[2])], ["borderColor", EDGES.map((e) => e[4])], ["padding", EDGES.map((e) => e[1])]];
@@ -415,8 +423,16 @@ function finish(k: Kind) {
       if (n === "width" && !fixed && !box.alignSelf && up?.layout !== "row") box.alignSelf = "flex-start";
       continue;
     }
-    const had = box[n];
-    put(n, size(v, k));
+    const had = box[n], now = size(v, k), sides = n === "width" ? SIDEWAYS : n === "height" ? UPRIGHT : null;
+    // "100% - 34px" of something placed by itself, with one side given: the other side says the same, whatever the room is.
+    if (fixed && sides && now?.pct && now.px && now.most === undefined && now.least === undefined) {
+      const from = sides.find(([s, o]) => raw[s] !== undefined && raw[s] !== "auto" && (raw[o] === undefined || raw[o] === "auto")), side = from && size(raw[from[0]], k);
+      if (side && side.most === undefined && side.least === undefined) {
+        put(from[1], { px: -side.px - now.px, pct: 100 - side.pct - now.pct });
+        continue;
+      }
+    }
+    put(n, now);
     // "max-width" beside a width that has its own most: the smaller one.
     if (had !== undefined && (n === "maxWidth" || n === "maxHeight") && typeof had === "number" && typeof box[n] === "number") box[n] = Math.min(had, box[n] as number);
   }

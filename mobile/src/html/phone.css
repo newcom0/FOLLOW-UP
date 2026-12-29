@@ -27,3 +27,9 @@
 html[data-world] .nb-top {
   background: transparent;
 }
+
+/* A phone has no keys to press. */
+kbd,
+.bc-kbd {
+  display: none;
+}

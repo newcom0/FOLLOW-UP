@@ -51,6 +51,16 @@ export function under(stage: Stage, sx: number, sy: number): Ball | null {
   return best;
 }
 
+/** From the middle of a circle to its star, in parts of its size. */
+export const STAR = 0.74;
+/** The circle on whose star the finger is. */
+function starred(stage: Stage, sx: number, sy: number): Ball | null {
+  "worklet";
+  const x = mapX(stage, sx), y = mapY(stage, sy), thumb = 22 / stage.eye.z;
+  for (const b of stage.balls) if (b.cast.star && !b.ends && Math.sqrt((x - b.x - b.cast.star * STAR * b.size) ** 2 + (y - b.y + STAR * b.size) ** 2) <= thumb) return b;
+  return null;
+}
+
 function swell(b: Ball | null, on: boolean) {
   "worklet";
   if (!b || b.ends) return;
@@ -59,7 +69,7 @@ function swell(b: Ball | null, on: boolean) {
   if (on) b.m.gv = Math.max(b.m.gv, b.cast.role === "hub" ? 0.9 : 2.4);
 }
 
-/** The circle goes with the finger; over the one that takes it, that one opens. */
+/** The circle goes with the finger; over one that takes it (the completed ones, a folder), that one opens. */
 function pull(stage: Stage, x: number, y: number) {
   "worklet";
   const { hand } = stage, b = ballOf(stage, hand.path);
@@ -71,14 +81,22 @@ function pull(stage: Stage, x: number, y: number) {
   m.x = mapX(stage, x) + hand.dx - parent.x;
   m.y = mapY(stage, y) + hand.dy - parent.y;
   m.vx = m.vy = 0;
-  const taker = b.cast.goes ? stage.balls.find((o) => o.cast.takes && !o.ends && o.cast.parent === b.cast.parent) : undefined;
   const bx = parent.x + m.x, by = parent.y + m.y;
-  const near = !!taker && Math.sqrt((taker.x - bx) ** 2 + (taker.y - by) ** 2) < taker.m.r * 1.25 + b.size * 0.6;
-  const onto = near ? taker!.cast.path : "";
+  let taker: Ball | undefined, far = Infinity;
+  for (const o of b.cast.goes ? stage.balls : []) {
+    if (o === b || !o.cast.takes || o.ends || o.cast.parent !== b.cast.parent) continue;
+    const d = Math.sqrt((o.x - bx) ** 2 + (o.y - by) ** 2);
+    if (d < far) [taker, far] = [o, d];
+  }
+  const onto = taker && far < taker.m.r * 1.25 + b.size * 0.6 ? taker.cast.path : "";
   if (onto !== hand.onto) {
-    if (taker) taker.m.goal = near ? 1.35 : 1;
+    const was = hand.onto ? ballOf(stage, hand.onto) : undefined;
+    if (was) was.m.goal = 1;
     hand.onto = onto;
-    if (near) scheduleOnRN(stage.tell, "over", hand.path, onto);
+    if (onto) {
+      taker!.m.goal = 1.35;
+      scheduleOnRN(stage.tell, "over", hand.path, onto);
+    }
   }
   wake(stage, 0.4);
 }
@@ -105,7 +123,7 @@ export function back(stage: Stage, path: string) {
   wake(stage, 0.9);
 }
 
-export function down(stage: Stage, all: Finger[]) {
+export function down(stage: Stage, all: Finger[], ms: number) {
   "worklet";
   const { hand } = stage;
   if (!stage.plan) return;
@@ -127,13 +145,15 @@ export function down(stage: Stage, all: Finger[]) {
     hand.vx = hand.vy = 0;
     return;
   }
-  const { x, y } = all[0], b = under(stage, x, y);
+  const { x, y } = all[0], star = starred(stage, x, y), b = star ?? under(stage, x, y);
   hand.x0 = hand.x = x;
   hand.y0 = hand.y = y;
   hand.vx = hand.vy = 0;
   hand.time = 0;
+  hand.born = ms;
   hand.last = 0;
   hand.path = b?.cast.path ?? "";
+  hand.star = !!star;
   hand.mode = b ? "press" : "wait";
   if (b) {
     hand.dx = b.x - mapX(stage, x);
@@ -238,10 +258,14 @@ export function up(stage: Stage, all: Finger[], ms: number, cancelled: boolean) 
   }
   const { mode, path } = hand, b = ballOf(stage, path);
   hand.mode = "none";
-  if (mode === "press" && b && !cancelled) {
+  if (mode === "press" && b && !cancelled && ms - hand.born > 600) {
+    // It stayed long enough to ask, but the phone was too busy to say so while it did.
+    swell(b, false);
+    scheduleOnRN(stage.tell, "hold", path, "");
+  } else if (mode === "press" && b && !cancelled) {
     // It opens; it stays large until the map has changed, or goes back when nothing came of it.
     swell(b, false);
-    scheduleOnRN(stage.tell, "open", path, "");
+    scheduleOnRN(stage.tell, hand.star ? "mark" : "open", path, "");
   } else if (mode === "held") swell(b, false);
   else if (mode === "press") swell(b, false);
   else if (mode === "pull" && b) {

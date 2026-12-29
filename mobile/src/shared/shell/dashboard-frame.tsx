@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useMemo, useRef, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { Marked, Sticks } from "@/html";
-import { activeNavKey, inAccountMenu, navFor } from "@/shared/lib/access";
+import { activeNavKey, inAccountMenu, menuOf } from "@/shared/lib/access";
 import { useUser } from "@/shared/lib/session";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { LookScene } from "@/shared/scenes";
@@ -40,8 +40,8 @@ export function DashboardFrame({ search, actions, profile, status, switches, bad
   const keys = useKeyboard(() => topLayer() === GROUND);
   const pages = useMemo(() => {
     const off = hidden.split(",");
-    return navFor(user.role).filter((n) => !off.includes(n.key) && !inAccountMenu(n, user.role) && !n.insideProjects);
-  }, [user.role, hidden]);
+    return menuOf(user).filter((n) => !off.includes(n.key) && !inAccountMenu(n, user.role) && !n.insideProjects);
+  }, [user, hidden]);
   const draw = (place: Place) =>
     OWN_SCROLL.test(place.path) ? (
       <Marked attrs={OPEN_CHAT.test(place.path) ? OPEN : LIST}>

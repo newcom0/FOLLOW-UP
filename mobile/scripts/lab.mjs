@@ -8,7 +8,7 @@
 // Places are in the phone's own points (1080 × 2400). Prints the app's errors and warnings.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdirSync, rmSync, statSync, writeFileSync, mkdirSync as make } from "node:fs";
+import { mkdirSync, rmSync, statSync, writeFileSync, mkdirSync as make, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,6 +35,15 @@ const letPass = () => {
     return false;
   }
 };
+/** The one that had it was stopped before it could give it back. */
+const left = () => {
+  const who = Number(readFileSync(path.join(lock, "who"), "utf8"));
+  try {
+    return !(who && process.kill(who, 0));
+  } catch (e) {
+    return e.code === "ESRCH";
+  }
+};
 if (mine) writeFileSync(first, String(process.pid));
 for (;;) {
   if (letPass()) {
@@ -43,11 +52,12 @@ for (;;) {
   }
   try {
     make(lock);
+    writeFileSync(path.join(lock, "who"), String(process.pid));
     if (mine) rmSync(first, { force: true });
     break;
   } catch {
     try {
-      if (Date.now() - statSync(lock).mtimeMs > 4 * 60_000) rmSync(lock, { recursive: true, force: true });
+      if (Date.now() - statSync(lock).mtimeMs > 4 * 60_000 || left()) rmSync(lock, { recursive: true, force: true });
     } catch {}
     if (Date.now() > until) throw new Error("The test phone stayed busy for 15 minutes.");
     // Still waiting: still first.

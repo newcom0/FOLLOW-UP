@@ -15,6 +15,7 @@ import { FONT } from "@/shared/theme/tw";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
 import { NAME, NOTE } from "./arrange";
 import { Disc, R } from "./disc";
+import { Line, LOWER, plateOf, Star } from "./priority";
 import type { Role } from "./engine";
 import type { Spot } from "./stage";
 import { linesOf, widthOf } from "./words";
@@ -59,6 +60,7 @@ export const Circle = memo(function Circle(p: CircleProps) {
   const bg = big || !node.look ? own.bg : node.look === "add" ? c.bg : node.look === "todo" ? c.card : c.ndSoft;
   const ink = cell ? (node.look === "done" ? c.text : own.bg) : big || !node.look ? own.ink : c.text;
   const k = R / r;
+  const { mark } = node, marked = !!mark?.on && !dot, plate = marked ? plateOf(theme) : null, low = marked ? LOWER : 0;
 
   const disc = useAnimatedStyle(() => {
     const s = at.value;
@@ -68,13 +70,13 @@ export const Circle = memo(function Circle(p: CircleProps) {
     const s = at.value;
     return past
       ? { opacity: s.o * s.f, transform: [{ translateX: SPAN + s.x + s.s + 33 }, { translateY: SPAN + s.y - 20 }] }
-      : { opacity: s.o * s.f, transform: [{ translateX: SPAN + s.x - BOX / 2 }, { translateY: SPAN + (up ? s.y - s.s - 5 - HIGH : s.y + s.s + 5) }] };
+      : { opacity: s.o * s.f, transform: [{ translateX: SPAN + s.x - BOX / 2 }, { translateY: SPAN + (up ? s.y - s.s - 5 - low - HIGH : s.y + s.s + 5 + low) }] };
   });
 
   const face = node.look === "add" && node.face === undefined ? <Plus /> : (node.look === "todo" || node.look === "done") && node.checked !== undefined ? node.checked && <Check /> : node.face;
   const faced = face !== undefined && face !== null && face !== false;
   const said = [node.label, root ? undefined : node.note, node.hint ?? (node.badge ? String(node.badge) : undefined)].filter(Boolean).join("، ");
-  const act = (e: AccessibilityActionEvent) => (e.nativeEvent.actionName === "details" ? p.onDetails(path) : p.onPress(path));
+  const act = (e: AccessibilityActionEvent) => (e.nativeEvent.actionName === "details" ? p.onDetails(path) : e.nativeEvent.actionName === "mark" ? mark?.press() : p.onPress(path));
 
   return (
     <>
@@ -87,7 +89,7 @@ export const Circle = memo(function Circle(p: CircleProps) {
         accessibilityRole={node.checked !== undefined ? "checkbox" : node.href ? "link" : "button"}
         accessibilityLabel={said}
         accessibilityState={{ checked: node.checked, expanded: hub || past ? true : undefined, selected: hub || undefined, disabled: !node.press && !node.href && !hub ? true : undefined }}
-        accessibilityActions={[{ name: "activate" }, { name: "details", label: p.details }]}
+        accessibilityActions={[{ name: "activate" }, { name: "details", label: p.details }, ...(mark ? [{ name: "mark", label: mark.tip }] : [])]}
         onAccessibilityAction={act}
         testID={`node:${path}`}
       >
@@ -95,9 +97,12 @@ export const Circle = memo(function Circle(p: CircleProps) {
           !cell && <View style={[s.dot, { backgroundColor: bg }]} />
         ) : (
           <>
+            {marked && <Line k={k} past={past} theme={theme} />}
             <Disc look={look} bg={bg} ink={ink} k={k} kind={kind} ring={past ? undefined : node.ring} thin={hub} mirror={mirror} />
             {hub ? <Open node={node} face={faced ? face : null} root={root} r={r} k={k} ink={ink} flag={kind === "flag"} over={over} theme={theme} /> : faced && <Face face={face} ink={ink} bold={node.look === "done"} icon={0.82 * R} text={(kid ? 10.5 : Math.min(18, Math.max(12, r * 0.46))) * k} person={(kid ? 1.8 : 1.62) * R} theme={theme} />}
             {node.alert && <View style={[s.alert, { width: 15.2 * k, height: 15.2 * k, borderRadius: 7.6 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.danger, top: 0.292 * R - 8.8 * k, [mirror ? "left" : "right"]: 0.292 * R - 8.8 * k }]} />}
+            {node.lead !== undefined && !past && <Lead face={node.lead} size={Math.min(36, Math.max(24, r * 0.78)) * k} edge={3 * k} mirror={mirror} ink={ink} theme={theme} />}
+            {mark && (hub || (marked && !past)) && <Star on={mark.on} k={k} mirror={mirror} theme={theme} />}
             {node.person !== undefined && !big && !kid && <Status id={node.person} size={Math.min(16, Math.max(9.9, r * 0.36)) * k} edge={c.bg} mirror={mirror} k={k} />}
             {!!node.badge && (
               <View style={[s.badge, { left: 1.35 * R, top: -0.15 * R, height: 27.6 * k, minWidth: 27.6 * k, borderRadius: 14 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.bg }]}>
@@ -113,9 +118,11 @@ export const Circle = memo(function Circle(p: CircleProps) {
       </Animated.View>
       {!hub && !dot && !kid && (
         <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[past ? s.beside : up ? s.over : s.under, { zIndex: lifted ? 7 : 5 }, words]}>
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, past ? { width: 104 } : { maxWidth: w + 14, textAlign: "center" }, halo(theme), { color: c.text }]}>
-            {node.label}
-          </Text>
+          <View style={plate?.box}>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, past ? { width: 104 } : { maxWidth: w + (marked ? 0 : 14), textAlign: "center" }, plate ? plate.words : [halo(theme), { color: c.text }]]}>
+              {node.label}
+            </Text>
+          </View>
           {!!node.note && !past && (
             <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[s.note, { maxWidth: w + 14, color: c.muted }, halo(theme)]}>
               {node.note}
@@ -217,6 +224,16 @@ function Inside({ face, ink, icon, person, bold, theme }: { face: ReactNode; ink
   return (
     <View style={{ minWidth: icon, minHeight: icon, alignItems: "center", justifyContent: "center" }}>
       <HereCtx value={boxHere(kindOf(disc, "span", { className: "nd-face" }))}>{face}</HereCtx>
+    </View>
+  );
+}
+
+/** Who answers for it: their small round picture on its edge. */
+function Lead({ face, size, edge, mirror, ink, theme }: { face: ReactNode; size: number; edge: number; mirror: boolean; ink: string; theme: Theme }) {
+  const all = size + edge * 2, off = 0.292 * R - all / 2;
+  return (
+    <View style={{ position: "absolute", top: off, [mirror ? "right" : "left"]: off, width: all, height: all, borderRadius: all / 2, backgroundColor: theme.c.bg, alignItems: "center", justifyContent: "center" }}>
+      <Inside face={face} ink={ink} icon={size * 0.5} person={size} theme={theme} />
     </View>
   );
 }

@@ -176,6 +176,14 @@ export function click(el: unknown, at?: Record<string, unknown>) {
   for (const s of upFrom(el)) if (defaults[s.tag]?.(s, e)) break;
   return e;
 }
+/** What the site can do with a held thing that has no menu of its own (shared/shell/site-menu.tsx); it answers whether it can. */
+let ofSite: ((el: El) => boolean) | null = null;
+export function onHeld(show: (el: El) => boolean) {
+  ofSite = show;
+  return () => {
+    if (ofSite === show) ofSite = null;
+  };
+}
 /**
  * A long press is the website's right click. Answers whether somebody wanted it. In a browser a held finger already means
  * something of its own (choosing words, the menu of a picture), and the website leaves it alone there; here it only means
@@ -184,5 +192,6 @@ export function click(el: unknown, at?: Record<string, unknown>) {
 export function longPress(el: unknown, at?: Record<string, unknown>): boolean {
   const pointerType = lookOf(el)?.text.userSelect ? "touch" : "mouse";
   for (const s of upFrom(el)) if (s.props.onContextMenu) return send(el, "onContextMenu", makeEvent("contextmenu", el, { ...at, button: 2, pointerType })), true;
-  return false;
+  // (On words that can be chosen the phone's own way of choosing them comes first.)
+  return pointerType === "mouse" && !!el && !!ofSite?.(el as El);
 }

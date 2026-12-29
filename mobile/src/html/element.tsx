@@ -17,7 +17,7 @@ import { asksPlace, kindOf, wordsOf, type Extra, type Kind, type Props } from ".
 import { motionOf } from "./motion";
 import { Under } from "./skin";
 import { Follow, ScrollsCtx, useScrolls, useSticky } from "./sticky";
-import { asWide, isPlace, isWide, slopOf, wideIn } from "./wide";
+import { asWide, isNamed, isPlace, isWide, slopOf, wideIn } from "./wide";
 import { onScrollHeld, scrollIsHeld } from "@/shared/phone/touches";
 
 export interface Cell {
@@ -552,7 +552,9 @@ export function paint(tag: string, props: Props, kind: Kind, here: Here): ReactN
 
   /* In a line of text: words with their own look, or a small box that stands in the line. */
   if (here.text) {
-    const plain = kind.layout === "inline" || ((kind.layout === "block" || kind.layout === "row") && !kind.box.backgroundColor && !kind.skin && !kind.box.borderWidth && !kind.box.padding && !kind.box.paddingLeft && kind.box.width === undefined && !before && !after && hasWords(children) && kind.box.position !== "absolute");
+    // (A few words on a plate of their own, with round corners, are a small box: the phone colours only the letters' place.)
+    const plate = kind.layout === "inline" && !!kind.box.backgroundColor && !!(kind.box.paddingLeft || kind.box.padding || kind.box.paddingHorizontal) && ((n) => n > 0 && n < 25)(wordsIn(children).trim().length);
+    const plain = (kind.layout === "inline" && !plate) || ((kind.layout === "block" || kind.layout === "row") && !kind.box.backgroundColor && !kind.skin && !kind.box.borderWidth && !kind.box.padding && !kind.box.paddingLeft && kind.box.width === undefined && !before && !after && hasWords(children) && kind.box.position !== "absolute");
     if (plain) {
       const word = before?.content || after?.content ? [before?.content, children, after?.content] : children;
       const body = tag === "bdi" || (props.dir && tag !== "p") ? [kind.dir === "ltr" && props.dir === "ltr" ? "\u2066" : "\u2068", word, "\u2069"].map((n, i) => <Fragment key={i}>{n as ReactNode}</Fragment>) : word;
@@ -591,8 +593,15 @@ export function paint(tag: string, props: Props, kind: Kind, here: Here): ReactN
 /** Words in a line that keep away from the words beside them (a margin): an empty letter as wide as that. */
 export function apart(k: Kind, up: Kind, words: ReactNode): ReactNode {
   const [first, last] = up.dir === "rtl" ? [k.box.marginRight, k.box.marginLeft] : [k.box.marginLeft, k.box.marginRight];
-  const room = (v: unknown) => (typeof v === "number" && v >= 1 ? <NativeText style={{ fontSize: v, letterSpacing: 0 }}>{"\u2003"}</NativeText> : null), a = room(first), b = room(last);
-  return a || b ? <>{a}{words}{b}</> : words;
+  const room = (v: unknown) => (typeof v === "number" && v >= 1 ? <NativeText style={{ fontSize: v, letterSpacing: 0 }}>{"\u2003"}</NativeText> : null);
+  // A line at one of their sides, and the room between it and the words.
+  const edge = (at: "Left" | "Right") => {
+    const w = k.box[`border${at}Width`];
+    return typeof w === "number" && w > 0 ? <NativeView style={{ width: w, height: k.em, backgroundColor: k.box[`border${at}Color`] as string, transform: [{ translateY: k.em * 0.14 }] }} /> : null;
+  };
+  const [start, end] = up.dir === "rtl" ? (["Right", "Left"] as const) : (["Left", "Right"] as const), from = edge(start), to = edge(end);
+  const a = room(first), b = room(last), c = from && room(k.box[`padding${start}`]), d = to && room(k.box[`padding${end}`]);
+  return a || b || from || to ? <>{a}{from}{c}{words}{d}{to}{b}</> : words;
 }
 /** A box in a line of text stands with its own words on the line's words, not with its foot on them. */
 function inLine(k: Kind, words: boolean): Style {
@@ -654,7 +663,7 @@ function box(tag: string, props: Props, kind: Kind, style: Style, touch: boolean
   const native = nativeProps(tag, props);
   native.__k = kind;
   if (touch && isWide(kind)) native.__w = true;
-  if (!touch && !kind.scroll && isPlace(kind) && style.pointerEvents !== "none") Object.assign(native, ((kind as Memo).wide ??= asWide(kind)));
+  if (!touch && !kind.scroll && (isPlace(kind) || isNamed(props)) && style.pointerEvents !== "none") Object.assign(native, ((kind as Memo).wide ??= asWide(kind)));
   if (ref) native.ref = ref;
   // A layer that lets the finger through, but not where its own buttons are.
   if (style.pointerEvents === "none" && holds(children, (el) => typeof (el.type as Tagged).tag === "string" && kindOf(kind, (el.type as Tagged).tag, el.props).raw.pointerEvents === "auto", 7)) style = { ...style, pointerEvents: "box-none" };
@@ -771,7 +780,7 @@ function Press({ style, native, moving, children }: { style: Style; native: Reco
     onPress: press,
     onLongPress: (e: Pressed) => {
       // Nobody wanted it: it was only a slow press.
-      held.current = !longPress(elementAt(e.target ?? e.currentTarget), touchAt(e));
+      held.current = !longPress((isPlace(kind) && wideIn(e.currentTarget)) || elementAt(e.target ?? e.currentTarget), touchAt(e));
     },
     onPressOut: (e: Pressed) => {
       if (held.current) press(e);
@@ -797,6 +806,11 @@ export const RoomAcross = createContext(0);
 /** Further than any list goes: the phone stops it at the end. */
 const AT_RIGHT = { x: 1e6, y: 0 };
 type ScrollBox = ComponentRef<typeof ScrollView>;
+/** React Native puts a `scrollTo({ x, y })` of its own on every list. The website's code means the browser's (./dom.ts): `{ left, top }`. */
+function asPage(el: ScrollBox): ScrollBox {
+  delete (el as { scrollTo?: unknown }).scrollTo;
+  return el;
+}
 const GROWS = { flexGrow: 1 };
 /** Something in it is wider than its room: then what scrolls both ways has to go across too. (Else lines may break.) */
 const isWider = (children: ReactNode, k: Kind) =>
@@ -820,15 +834,19 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
   // In Arabic a list across the page starts at its right end, and keeps its place from there when it grows.
   const right = (across || both) && kind.dir === "rtl", me = useRef<ScrollBox>(null), side = useRef<ScrollBox>(null), at = useRef({ fromRight: 0, all: 0, room: 0, still: 0, x: -1, was: -1 });
   const [room, setRoom] = useState(0);
-  useImperativeHandle(native.ref as Ref<ScrollBox>, () => me.current!, []);
+  useImperativeHandle(native.ref as Ref<ScrollBox>, () => asPage(me.current!), []);
   // (The phone scrolls one way at a time. What goes both ways is a list across the page in one that goes down.)
   const sideways = both ? side : me;
   const { scrolls, many } = useScrolls(() => sideways.current?.getInnerViewRef());
   const laid = () => scrolls.laid.forEach((l) => l());
+  /** The code sent it somewhere, so far from its right end: that is its place from now on, also when it is still growing. */
+  const went = (fromRight: number) => {
+    at.current.fromRight = Math.max(0, fromRight);
+  };
   const keep = () => {
     const a = at.current, x = Math.max(0, a.all - a.room - a.fromRight);
     if (Math.abs(x - a.x) >= 1) [a.was, a.x] = [a.x, x];
-    sideways.current?.scrollTo({ x, animated: false });
+    sideways.current?.getScrollResponder?.()?.scrollTo({ x, animated: false });
   };
   const fromRight = right
     ? {
@@ -871,7 +889,7 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
   return (
     <ScrollView
       {...native}
-      {...(both ? { onContentSizeChange: laid, onLayout: laid, __v: { ...(native.__v as object), across: () => side.current } } : fromRight)}
+      {...(both ? { onContentSizeChange: laid, onLayout: laid, __v: { ...(native.__v as object), across: () => side.current, went: right ? went : undefined } } : right ? { ...fromRight, __v: { ...(native.__v as object), went } } : fromRight)}
       ref={me}
       horizontal={across}
       scrollEnabled={!held}
@@ -964,7 +982,7 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
     }
     look = { ...rest, flexDirection: "row", columnGap: g.col };
     inner = cols.map((c, i) => <NativeView key={i} style={{ rowGap: g.row, justifyContent: i ? "center" : "flex-start", ...(tracks[i]?.fr ? { flexGrow: tracks[i].fr, flexShrink: 1, flexBasis: 0, minWidth: 0 } : { flexShrink: 0 }) }}>{c.map((n) => learnt(n, kind))}</NativeView>);
-  } else if (widths && !list.some((n) => rowsOf(n, kind) > 1)) {
+  } else if (widths && !list.some((n) => rowsOf(n, kind) > 1) && !strays(list, kind, widths.length)) {
     look = { ...rest, flexDirection: "row", flexWrap: "wrap", columnGap: g.col, rowGap: g.row, alignContent: (style.alignContent as "center") ?? "stretch" };
     if (equal && !list.some((n) => ask(n))) return finish(<HereCtx value={{ kind, text: false, cell: cellOf(kind, widths[0], room, g.col) }}>{list.map((n) => learnt(n, kind))}</HereCtx>);
     let at = 0;
@@ -995,12 +1013,16 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
       let at = left;
       for (const it of [...row].sort((a, b) => a.col - b.col)) {
         const grow = tracks.slice(at, it.col).reduce((s, t) => s + (t.fr ?? 0), 0);
-        if (grow) out.push(<NativeView key={`f${at}`} style={{ flexGrow: grow, flexBasis: 0 }} />);
+        const kept = it.col > at ? (widths ?? tracks.map((t) => t.px ?? 0)).slice(at, it.col).reduce((s, w) => s + w, 0) : 0;
+        if (kept && (widths || !grow)) out.push(<NativeView key={`f${at}`} style={{ width: kept + g.col * (it.col - at - 1) }} />);
+        else if (grow) out.push(<NativeView key={`f${at}`} style={{ flexGrow: grow, flexBasis: 0 }} />);
         out.push(cell(it));
         at = it.col + it.cols;
       }
       return out;
     };
+    // Rows without a height of their own share what a taller one beside them needs more.
+    const shares = align === "center" && !kind.box.alignContent && /^(auto\s*)*$/.test(kind.raw.gridTemplateRows ?? "");
     const rows = (from: number, to: number, left: number, right: number): ReactNode[] => {
       const out: ReactNode[] = [];
       for (let r = from; r < to; ) {
@@ -1015,7 +1037,7 @@ function GridBox({ kind, style, native, touch, before, after, children }: { kind
         const end = r + tall.rows, side = (x: number, y: number) => {
           const part = rows(r, end, x, y);
           const grow = tracks.slice(x, y).reduce((s, t) => s + (t.fr ?? 0), 0);
-          return part.length ? <NativeView key={`s${x}`} style={{ rowGap: g.row, justifyContent: (kind.box.alignContent as "center") ?? "center", ...(widths ? { width: widths.slice(x, y).reduce((s, w) => s + w, 0) + g.col * (y - x - 1) } : grow ? { flexGrow: grow, flexShrink: 1, flexBasis: only ? "auto" : 0, minWidth: 0 } : { flexShrink: 0 }), alignItems: (kind.raw.justifyItems === "start" ? "flex-start" : kind.raw.justifyItems === "center" ? "center" : "stretch") as "stretch" }}>{part}</NativeView> : null;
+          return part.length ? <NativeView key={`s${x}`} style={{ rowGap: g.row, ...(shares ? { justifyContent: "space-around", alignSelf: "stretch" } : { justifyContent: (kind.box.alignContent as "center") ?? "center" }), ...(widths ? { width: widths.slice(x, y).reduce((s, w) => s + w, 0) + g.col * (y - x - 1) } : grow ? { flexGrow: grow, flexShrink: 1, flexBasis: only ? "auto" : 0, minWidth: 0 } : { flexShrink: 0 }), alignItems: (kind.raw.justifyItems === "start" ? "flex-start" : kind.raw.justifyItems === "center" ? "center" : "stretch") as "stretch" }}>{part}</NativeView> : null;
         };
         out.push(
           <GridRow key={`b${r}`} gap={g.col} align={align ?? "stretch"}>
@@ -1095,6 +1117,17 @@ const cellKind = (n: ReactNode, k: Kind): Kind | undefined => {
   return tag ? kindOf(k, tag, tag === "svg" ? {} : el.props) : (k as Memo).parts?.get(el.type);
 };
 const rowsOf = (n: ReactNode, k: Kind) => (cellKind(n, k)?.cell?.at ? 2 : (cellKind(n, k)?.cell?.row ?? 1));
+/** Something in it says a column that it would not come to by itself. */
+const strays = (list: ReactNode[], k: Kind, many: number) => {
+  let at = 0;
+  return list.some((n) => {
+    const c = cellKind(n, k)?.cell, span = c?.span === -1 ? many : Math.min(c?.span ?? 1, many);
+    if (at + span > many) at = 0;
+    const off = !!c && c.from > 0 && c.from <= many && c.from - 1 !== at;
+    at = (at + span) % many;
+    return off;
+  });
+};
 const isFree = (n: ReactNode, k: Kind) => cellKind(n, k)?.box.position === "absolute";
 /** Gives each thing its row and column, as the browser fills a grid: one after the other, over the places taken. */
 function placeIn(list: ReactNode[], k: Kind, many: number): Item[] {

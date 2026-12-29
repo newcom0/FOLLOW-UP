@@ -16,7 +16,8 @@ import { LookScene } from "@/shared/scenes";
 import { GlassPane } from "@/shared/scenes/glass";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
 import { useEdges } from "../sheet";
-import { Details } from "./details";
+import { BAR, TRAIL } from "./arrange";
+import { Details, inCard } from "./details";
 import type { MapEngine } from "./engine";
 import type { Tale as Place } from "./free";
 import { makeVoyager } from "./galaxy/card";
@@ -75,6 +76,7 @@ export function GalaxyMap({ levels, panel, low = false, form = false, label, onO
   const rested = useRef<string | null>(null);
   useEffect(() => {
     touched.current = () => {
+      if (inCard()) return;
       rested.current = null;
       setCard(null);
     };
@@ -181,6 +183,10 @@ export function GalaxyMap({ levels, panel, low = false, form = false, label, onO
     if (node?.press) return node.press();
     if (node?.href) onOpen(node.href);
   }, []);
+  const mark = useCallback((path: string) => {
+    pick();
+    now.current.nodes.get(path)?.mark?.press();
+  }, []);
   /** What it is about, in a card beside the finger; without one (a screen reader asked) beside the planet. */
   const stay = useCallback((path: string, e?: GestureResponderEvent) => {
     const { x, y } = now.current, rest = journey.rest(path);
@@ -234,7 +240,8 @@ export function GalaxyMap({ levels, panel, low = false, form = false, label, onO
         // A second finger, or the phone, may have ended it: then nothing is asked.
         else if (journey.letGo() && ended) {
           felt();
-          now.current.nodes.get(path)?.finish?.(() => {});
+          const on = now.current.twigs.find((t) => t.takes)?.path ?? "";
+          now.current.nodes.get(path)?.finish?.(() => {}, on.slice(on.lastIndexOf("/") + 1));
         }
         after = setTimeout(() => (hand.current = false), 60);
       });
@@ -259,7 +266,7 @@ export function GalaxyMap({ levels, panel, low = false, form = false, label, onO
   const moons = useMemo(() => twigs.filter((t) => t.kid && shown.includes(t.parent!) && laid.sizes[t.path]).map((t) => t.path), [twigs, shown, laid]);
   const taker = carry?.taker && nodes.has(carry.taker) && laid.sizes[carry.taker] ? carry.taker : null;
   useLayoutEffect(() => journey.ask([...shown, ...moons, ...(taker ? [taker] : [])]), [journey, shown, moons, taker]);
-  const stops = useMemo(() => twigs.filter((t) => t.role === "hub" || (t.role === "leaf" && !t.kid && t.parent === open.path)).map((t) => ({ path: t.path, name: nodes.get(t.path)?.label ?? "" })), [twigs, nodes, open]);
+  const stops = useMemo(() => twigs.filter((t) => t.role === "hub" || (t.role === "leaf" && !t.kid && t.parent === open.path)).map((t) => ({ path: t.path, name: nodes.get(t.path)?.label ?? "", marked: !!nodes.get(t.path)?.mark?.on })), [twigs, nodes, open]);
 
   const hub = open?.path ?? "", level = open?.level;
   const nothing = !panel && !told.flies && here === hub && !!level && level.state !== "loading" && (level.state === "error" || (!!level.empty && !open.nodes.some((n) => !n.keep)));
@@ -288,7 +295,7 @@ export function GalaxyMap({ levels, panel, low = false, form = false, label, onO
                 const node = nodes.get(p)!, on = p === near && !told.flies, seen = journey.seen(p), tale = laid.tales[p];
                 return [
                   <Planet key={`${p} `} path={p} node={node} r={laid.sizes[p]} places={places} mirror={mirror} near={on} {...seen} onPress={(e) => press(p, e)} onStay={(e) => stay(p, e)} onHold={(v) => journey.hold(p, v)} />,
-                  tale && <Tale key={p} node={node} face={faceOf(node)} root={!last && p === hub} brief={!!panel && p === hub} tale={tale} on={on && !carry} wide={w} high={h} mirror={mirror} still={calm} spoken={said(p, node)} onPress={(e) => press(p, e)} onStay={(e) => stay(p, e)} onHold={(v) => journey.hold(p, v)} after={p === hub ? say : undefined} />,
+                  tale && <Tale key={p} node={node} face={faceOf(node)} root={!last && p === hub} brief={!!panel && p === hub} tale={tale} on={on && !carry} wide={w} high={h} mirror={mirror} still={calm} spoken={said(p, node)} onPress={(e) => press(p, e)} onStay={(e) => stay(p, e)} onHold={(v) => journey.hold(p, v)} onMark={() => mark(p)} after={p === hub ? say : undefined} />,
                 ];
               })}
               {moons.map((p) => {
@@ -301,7 +308,7 @@ export function GalaxyMap({ levels, panel, low = false, form = false, label, onO
           )}
         </View>
       </GestureDetector>
-      {card && tip && <Details key={card.path} node={tip} look="galaxy" me={beside(card.x, card.y)} others={[under(card.x, card.y), ...(words ? [wordsAt(words)] : [])]} field={{ w, h, top: 0, bottom: floor }} calm={calm} onPlace={untied} />}
+      {card && tip && <Details key={card.path} node={tip} look="galaxy" me={beside(card.x, card.y)} others={[under(card.x, card.y), ...(words ? [wordsAt(words)] : [])]} field={{ w, h, top: bars ? 0 : Math.max(0, edges.top + BAR + TRAIL - y), bottom: floor }} calm={calm} onPlace={untied} onDone={() => setCard(null)} />}
     </View>
   );
 }

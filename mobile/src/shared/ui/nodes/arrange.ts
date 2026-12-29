@@ -6,10 +6,17 @@ import { breakUp, widthOf } from "./words";
 import { RIM, spread, UNDER, type Item, type Room } from "./spread";
 import type { Act, Twig } from "./engine";
 
+/** What a priority's plate adds to its name: at both sides together, and over and under it with the line round the circle. */
+export const PLATE_W = 20, PLATE_H = 12;
+/** The bar at the top of the app, and the line with the open path under it. */
+export const BAR = 56, TRAIL = 28;
+
 /** The words of a circle: what is under it, and how much room they take. */
 export interface Words {
   label: string;
   note?: string;
+  /** A priority: its name stands on a plate, lower by the line round the circle. */
+  mark?: { on: boolean };
 }
 /** A circle's place from the one it came out of, and the room of its words. */
 export interface Spot0 extends Place {
@@ -92,10 +99,10 @@ export function arrange(scene: Act, words: (path: string) => Words, frame: Frame
   const room: Room = { x0: -wide / 2, x1: wide / 2, y0: home ? -hubY + 2 : -HUB - 2, y1: Math.max(270, under) - 6 };
   const most = nameRoom(leaves.length);
   const items = leaves.map((t): Item & { lines: number } => {
-    const { label, note } = words(t.path), name = breakUp(label, NAME * text, most * text);
+    const { label, note, mark } = words(t.path), plate = mark?.on ? 1 : 0, name = breakUp(label, NAME * text, most * text - plate * PLATE_W);
     // In steps, so that a number that changes in a note moves nothing.
-    const w = Math.ceil(Math.max(name.w, note ? Math.min(most, widthOf(note, NOTE)) * text : 0) / 8) * 8;
-    return { weight: t.weight, w, h: Math.round((name.lines * NAME_H + (note ? NOTE_H : 0)) * text) + 2, kids: (heldBy.get(t.path) ?? []).length, lines: name.lines };
+    const w = Math.ceil(Math.max(name.w + plate * PLATE_W, note ? Math.min(most, widthOf(note, NOTE)) * text : 0) / 8) * 8;
+    return { weight: t.weight, w, h: Math.round((name.lines * NAME_H + (note ? NOTE_H : 0)) * text) + 2 + plate * PLATE_H, kids: (heldBy.get(t.path) ?? []).length, lines: name.lines };
   });
   const found = spread(items.map(({ weight, w, h, kids }) => ({ weight, w, h, kids })), room, r, home, mirror);
   leaves.forEach((t, i) => {

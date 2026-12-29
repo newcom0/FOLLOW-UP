@@ -18,9 +18,9 @@ import { useTheme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import type { MapLevel, MapNode } from "@web/shared/ui/nodes/node-map";
 import { useEdges } from "../sheet";
-import { arrange, SHEET_W, type Frame } from "./arrange";
+import { BAR, TRAIL, arrange, SHEET_W, type Frame } from "./arrange";
 import { Circle, halo, SPAN } from "./circle";
-import { Details } from "./details";
+import { Details, inCard } from "./details";
 import { MapEngine, TONES, type Role, type Twig } from "./engine";
 import { GalaxyMap } from "./galaxy-map";
 import { down, moved, up } from "./hand";
@@ -37,8 +37,8 @@ const FULL: [least: number, count: number][] = [[600, 10], [470, 8], [0, 7]];
 /** Fewer when they show small circles round them; and how many of those one shows, the rest behind "+3". */
 const FULL_KIN = 6, SMALL = 4;
 const NODES = { one: "دائرة واحدة", two: "دائرتان", few: "دوائر", many: "دائرة" };
-/** The bar at the top of the app, and the line with the open path under it. */
-const BAR = 56, TRAIL = 28;
+/** So much lower than its middle the words of that line end: under them the map begins to be seen. */
+const FEET = 14;
 
 /** The nodes of a level that are in sight: a page of them, "more" for the next page, and the ones always there. */
 function inSight(level: MapLevel, openKey: string | undefined, page: number, most: number, open: MapNode | undefined) {
@@ -109,6 +109,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
 
   const deep = levels.length > 1;
   const top = bars?.top ?? Math.max(0, edges.top + BAR + (deep ? TRAIL : 0) - place.y), bottom = bars?.bottom ?? Math.max(0, edges.bottom - place.below);
+  const clear = top + (deep && !bars ? FEET : 0);
   const tall = place.h - top - bottom, text = Math.min(1.3, Math.max(1, PixelRatio.getFontScale()));
   const most = FULL.find(([least]) => tall >= least)?.[1] ?? 7;
 
@@ -141,10 +142,10 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
       const parent = i ? steps[i - 1].path : null, role: Role = i === last ? "hub" : "past", { node } = s.level;
       // The open node keeps its place among the others beside it, and its colour.
       const at = all.findIndex((t) => t.path === s.path);
-      const own: Twig = { path: s.path, parent, role, weight: node.weight ?? 0.5, arm: "ink", done: node.look === "done", look: node.look, tone: at >= 0 ? all[at].tone : i ? 0 : undefined };
+      const own: Twig = { path: s.path, parent, role, weight: node.weight ?? 0.5, arm: "ink", done: node.look === "done", look: node.look, tone: at >= 0 ? all[at].tone : i ? (node.tone ?? 0) % TONES : undefined, star: !!node.mark };
       if (at >= 0) all[at] = own;
       else all.push(own);
-      s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", look: n.look, ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
+      s.nodes.forEach((n, k) => all.push({ tone: (n.tone ?? k) % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", look: n.look, ...(i === last && { goes: !!n.finish, takes: n.takes || n.holds }) }));
       if (i && i === last) for (const n of s.nodes) n.kids?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: 0.2, arm: x.look === "done" ? "soft" : "ink", done: x.look === "done", look: x.look, kid: true }));
     });
     // A page's window hides what its node holds.
@@ -157,7 +158,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
   const act = useMemo(() => ({ twigs, panel, low, form, loading, mirror, plain }), [twigs, panel, low, form, loading, mirror, plain]);
   const frame: Frame = useMemo(() => ({ w: place.w, h: place.h, top, bottom, covered: panel && !low ? covered : 0, text }), [place.w, place.h, top, bottom, covered, panel, low, text]);
   // Only what changes a place counts: a new number in a badge finds none again.
-  const sums = `${frame.w} ${frame.h} ${top} ${bottom} ${frame.covered} ${text} ${panel} ${low} ${mirror}|${twigs.map((t) => `${t.path} ${t.role} ${t.weight} ${t.arm} ${t.kid ? "" : `${nodes.get(t.path)?.label}${nodes.get(t.path)?.note ?? ""}`}`).join("|")}`;
+  const sums = `${frame.w} ${frame.h} ${top} ${bottom} ${frame.covered} ${text} ${panel} ${low} ${mirror}|${twigs.map((t) => `${t.path} ${t.role} ${t.weight} ${t.arm} ${t.kid ? "" : `${nodes.get(t.path)?.label}${nodes.get(t.path)?.note ?? ""}${nodes.get(t.path)?.mark?.on ? "*" : ""}`}`).join("|")}`;
   const known = useRef<{ sums: string; laid: ReturnType<typeof arrange> } | null>(null);
   const laid = useMemo(() => {
     if (!frame.w || !frame.h) return null;
@@ -170,7 +171,9 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
   // Back closes the card before it moves the map.
   useEffect(() => (tip ? onBack(() => setTip(null)) : undefined), [tip]);
   useEffect(() => {
-    touched.current = () => setTip(null);
+    touched.current = () => {
+      if (!inCard()) setTip(null);
+    };
     return () => void (touched.current = null);
   }, [touched]);
   const [lifted, setLifted] = useState<string | null>(null);
@@ -180,7 +183,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
     if (node?.press) return node.press();
     if (node?.href) onOpen(node.href);
   };
-  const told: Told = (what, path) => {
+  const told: Told = (what, path, on) => {
     if (what === "touch") {
       setTip(null);
       setLifted(null);
@@ -188,6 +191,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
       circleTouched(path, twigs.findIndex((t) => t.path === path), !twigs.some((t) => t.path === path && t.role === "leaf"));
     } else if (what === "empty") setTip(null);
     else if (what === "open") press(path);
+    else if (what === "mark") nodes.get(path)?.mark?.press();
     else if (what === "hold") {
       pick();
       setTip({ path, eye: camera.value });
@@ -198,7 +202,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
     else if (what === "drop") {
       felt();
       const no = () => engine.back(path), finish = nodes.get(path)?.finish;
-      if (finish) finish(no);
+      if (finish) finish(no, on.slice(on.lastIndexOf("/") + 1));
       else no();
     } else setAway(what === "away");
   };
@@ -239,13 +243,13 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
     return () => onEngine?.(null);
   }, [engine, onEngine]);
   useLayoutEffect(() => {
-    if (laid) engine.show(act, laid, frame, theme);
-  }, [engine, act, laid, frame, theme, still, calm]);
+    if (laid) engine.show(act, laid, { ...frame, top: clear }, theme);
+  }, [engine, act, laid, frame, clear, theme, still, calm]);
 
   const hand = useManualGesture({
     onTouchesDown: (e) => {
       "worklet";
-      if (stage.value) down(stage.value, e.allTouches);
+      if (stage.value) down(stage.value, e.allTouches, performance.now());
       if (e.numberOfTouches > 1) GestureStateManager.activate(e.handlerTag);
     },
     onTouchesMove: (e) => {
@@ -269,7 +273,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
     return { transform: [{ translateX: place.w / 2 - x * z - SPAN * z }, { translateY: place.h / 2 - y * z - SPAN * z }, { scale: z }] };
   });
 
-  const cut = Math.max(0, top - 6);
+  const cut = Math.max(0, clear - 6);
 
   /* ── What is said ── */
   const many = hub?.level.nodes.filter((n) => n.look !== "add").length ?? 0;
@@ -335,7 +339,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
           <Pill label={tr("أعدها إلى الوسط", "Back to the middle")} onPress={() => engine.centre()} />
         </Animated.View>
       )}
-      {tip && tipNode && me && <Details key={tip} node={tipNode} look={look} me={me} others={twigs.flatMap((t) => (t.path === tip || t.role === "dot" ? [] : (engine.rectOf(t.path, eye, true) ?? [])))} field={{ w: place.w, h: place.h, top, bottom }} calm={calm} onPlace={onPlace} />}
+      {tip && tipNode && me && <Details key={tip} node={tipNode} look={look} me={me} others={twigs.flatMap((t) => (t.path === tip || t.role === "dot" ? [] : (engine.rectOf(t.path, eye, true) ?? [])))} field={{ w: place.w, h: place.h, top, bottom }} calm={calm} onPlace={onPlace} onDone={() => setTip(null)} />}
     </View>
   );
 }
