@@ -94,3 +94,8 @@ kbd,
   opacity: 0;
   pointer-events: none;
 }
+
+/* A label hears of its field's words, not of its cursor (html/element.tsx): the box round both tells it. */
+.door-field:focus-within label {
+  transform: translateY(-0.75rem) scale(0.8);
+}
