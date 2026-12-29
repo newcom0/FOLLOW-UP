@@ -1,5 +1,7 @@
 // The projects feature's front door: other parts of the app import only from here.
 export { projectsApi, type ProjectsApi } from "./api";
+export { fromServer as projectFromServer } from "./from-server";
+export { seenProject } from "./seen";
 export { PROJECT_STATE } from "./project-state";
 export { countTasks, counted, groupByStatus, isCancelled, isDone, isFinished, keysOfTone, lateDays, plannedRatio, type ProjectCounts } from "./counts";
 export { canSetProjectVideo, VIDEO_LIMITS, videoProblem } from "./rules";
@@ -13,6 +15,8 @@ export { EndProjectButton } from "./components/end-project-button";
 export { EndProjectDialog } from "./components/end-project-dialog";
 export { NewProjectDialog } from "./components/new-project-dialog";
 export { OverwatchButton } from "./components/overwatch-button";
+export { MarkButton, PrioritySign } from "./components/mark-button";
+export { PriorityProjects } from "./components/priority-projects";
 export { ProjectVideoButton } from "./components/project-video";
 export { ProjectSettingsPage } from "./pages/project-settings-page";
 export { ProjectsPage } from "./pages/projects-page";

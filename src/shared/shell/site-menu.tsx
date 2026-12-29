@@ -1,27 +1,21 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ClipboardPaste, Copy, ExternalLink, Image as ImageIcon, Link2, RotateCw, Scissors, SquareArrowOutUpRight, TextSelect } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardPaste, Copy, ExternalLink, Image as ImageIcon, Link2, RotateCw, Scissors, SquareArrowOutUpRight, Star, StarOff, TextSelect } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFmt } from "@/shared/lib/i18n";
+import { flipMark, isMarked } from "@/shared/lib/marked-projects";
+import { menuItemsFor, type MenuItem as Item } from "@/shared/lib/menu-items";
 import { cn } from "@/shared/lib/utils";
 
-/** One line of the menu; `sep` puts a thin line above it. */
-interface Item {
-  key: string;
-  label: string;
-  icon: React.ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
-  run: () => void | Promise<void>;
-  sep?: boolean;
-}
-
 /** What a link leads to on this site, for the menu's words ("Open the task"…), or null for any other place. */
-function placeOf(href: string): "task" | "project" | "person" | "team" | "chat" | null {
+function placeOf(href: string): "task" | "track" | "project" | "person" | "team" | "chat" | null {
   try {
     const u = new URL(href, location.href);
     if (u.origin !== location.origin) return null;
     if (/^\/tasks\/[^/]+/.test(u.pathname)) return "task";
+    if (/^\/projects\/[^/]+/.test(u.pathname) && u.searchParams.has("track")) return "track";
     if (/^\/projects\/[^/]+/.test(u.pathname) || u.searchParams.has("project")) return "project";
     if (/^\/(people|users)\/[^/]+/.test(u.pathname)) return "person";
     if (/^\/teams\/[^/]+/.test(u.pathname)) return "team";
@@ -30,6 +24,17 @@ function placeOf(href: string): "task" | "project" | "person" | "team" | "chat" 
     /* not an address */
   }
   return null;
+}
+
+/** The project a link opens, itself and not a track or a task of it: the menu makes that one a priority. */
+export function projectIn(href: string): number | null {
+  try {
+    const u = new URL(href, location.href);
+    const id = u.origin === location.origin && !u.searchParams.has("track") ? /^\/projects\/(\d+)\/?$/.exec(u.pathname)?.[1] : undefined;
+    return id ? Number(id) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** A link's address, also while its address is put aside under the mouse (see the hover part below). */
@@ -42,8 +47,8 @@ const hrefOf = (a: HTMLAnchorElement) => a.getAttribute("href") ?? a.dataset.hre
  * black; that is from the browser, I don't want it either").
  *
  * The menu: on a link (open, open in a new tab, copy the link; worded for a task, project, person, team or chat), on a
- * picture (copy it, open it), on chosen words (copy), in a text box (cut, copy, paste, select all), and always back,
- * forward, reload and copy this page's address. Shift + right-click still opens the browser's own menu. Arrow keys move
+ * picture (copy it, open it), on a project (its link, its circle, its card, or its own page): make it a priority, on a
+ * task and a track what the tasks feature adds (shared/lib/menu-items.ts), on chosen words (copy), in a text box (cut, copy, paste, select all), and always back, forward, reload and copy this page's address. Shift + right-click still opens the browser's own menu. Arrow keys move
  * in it, Escape or a click outside closes it.
  *
  * The address box: while the mouse is over a link, its address is put aside (`data-href`) so the browser has none to
@@ -164,6 +169,7 @@ export function SiteMenu() {
           const place = placeOf(href);
           const open = {
             task: tr("افتح المهمة", "Open the task"),
+            track: tr("افتح المحور", "Open the track"),
             project: tr("افتح المشروع", "Open the project"),
             person: tr("افتح صفحة الشخص", "Open the person's page"),
             team: tr("افتح الفريق", "Open the team"),
@@ -185,6 +191,16 @@ export function SiteMenu() {
             { key: "copy-link", label: tr("انسخ الرابط", "Copy the link"), icon: Link2, run: () => void copy(href) },
           );
         }
+        // The project under the mouse: what the link opens, else whose card or circle this is, else the project whose page we are on.
+        const to = link && hrefOf(link);
+        const project = (to && projectIn(to)) || Number(t.closest<HTMLElement>("[data-project]")?.dataset.project) || (!to && !img && /^\/projects\/(\d+)/.exec(location.pathname)?.[1]);
+        if (project) {
+          const id = Number(project), on = isMarked(id);
+          items.push({ key: "priority", label: on ? tr("أزل أولوية المشروع", "Remove the project's priority") : tr("اجعل المشروع أولوية", "Make the project a priority"), icon: on ? StarOff : Star, sep: items.length > 0, run: () => flipMark(id) });
+        }
+        // What the features add for it: a task's track, a track's name and lead (features/tasks/components/track-menu.tsx).
+        const at = to ? new URL(to, location.href) : img ? null : new URL(location.href);
+        menuItemsFor({ el: t, at: at?.origin === location.origin ? at : null }).forEach((it, i) => items.push({ ...it, sep: i ? it.sep : items.length > 0 }));
         if (img?.src) {
           items.push(
             {

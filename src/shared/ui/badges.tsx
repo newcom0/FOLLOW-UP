@@ -36,18 +36,18 @@ export function StatusPill({ status, className }: { status: TaskStatus; classNam
 }
 
 /** A priority: signal bars (one for low, two for medium, three for high) before its name. */
-export function PriorityPill({ priority }: { priority: Priority }) {
+export function PriorityPill({ priority, bare }: { priority: Priority; /** Only the bars: its name is said, and shows with the mouse on them. */ bare?: boolean }) {
   const { tr } = useFmt();
   const p = PRIORITY[priority];
   const lit = priority === "high" ? 3 : priority === "medium" ? 2 : 1;
   return (
-    <span className={TAG}>
+    <span className={TAG} title={bare ? tr(`الأولوية: ${p.ar}`, `Priority: ${p.en}`) : undefined}>
       <svg aria-hidden="true" viewBox="0 0 12 12" className={cn("size-3 shrink-0", p.text)}>
         {[0, 1, 2].map((i) => (
           <rect key={i} x={1 + i * 4} y={8 - i * 3} width="2.5" height={3 + i * 3} rx="0.75" fill="currentColor" opacity={i < lit ? 1 : 0.25} />
         ))}
       </svg>
-      {tr(p.ar, p.en)}
+      {bare ? <span className="sr-only">{tr(p.ar, p.en)}</span> : tr(p.ar, p.en)}
     </span>
   );
 }

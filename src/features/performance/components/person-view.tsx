@@ -9,7 +9,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, LoadingBlock, PageHead, PersonName, PresenceLine, PrintButton, ProgressBar, Skeleton, Stat } from "@/shared/ui";
+import { Avatar, Button, Empty, ErrorBox, LinkedText, LoadingBlock, PageHead, PersonName, PresenceLine, PrintButton, ProgressBar, Skeleton, Stat } from "@/shared/ui";
 import { performanceApi } from "../api";
 import { presetPeriods } from "../metrics";
 import { stepPeriod } from "../person-health";
@@ -123,20 +123,21 @@ export function PersonView({ userId, me }: { userId: number; me: User }) {
           </h2>
           <ul className="flex flex-col gap-1">
             {detail.blocked.map((b) => (
-              <li key={b.task_id}>
-                <Link href={`/tasks/${b.task_id}`} className="flex flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-chip">
+              // The link covers the whole row (click anywhere); web addresses in the reason sit above it.
+              <li key={b.task_id} className="relative flex flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-chip">
+                <Link href={`/tasks/${b.task_id}`} className="flex flex-wrap items-center gap-2 after:absolute after:inset-0 after:rounded-lg">
                   <span dir="ltr" className="text-xs text-muted">
                     {b.code}
                   </span>
                   <span dir="auto" className="font-medium">
                     {b.title}
                   </span>
-                  {b.reason && (
-                    <span dir="auto" className="text-danger">
-                      — {b.reason}
-                    </span>
-                  )}
                 </Link>
+                {b.reason && (
+                  <span dir="auto" className="text-danger">
+                    — <LinkedText text={b.reason} linkClassName="relative z-10 text-inherit decoration-current/40 hover:decoration-current" />
+                  </span>
+                )}
               </li>
             ))}
           </ul>

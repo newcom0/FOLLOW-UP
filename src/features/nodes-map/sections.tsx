@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { inAccountMenu, NAV, navFor, navName } from "@/shared/lib/access";
+import { inAccountMenu, NAV, menuOf, navName } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePresence } from "@/shared/lib/presence";
 import { useUser } from "@/shared/lib/session";
@@ -22,7 +22,7 @@ export function useMyPages() {
   const user = useUser();
   const live = useSiteLive();
   const hidden = hiddenNavKeys(live, user).join(",");
-  return useMemo(() => navFor(user.role).filter((n) => !hidden.split(",").includes(n.key)), [user.role, hidden]);
+  return useMemo(() => menuOf(user).filter((n) => !hidden.split(",").includes(n.key)), [user, hidden]);
 }
 
 /**

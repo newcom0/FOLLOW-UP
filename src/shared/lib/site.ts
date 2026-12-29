@@ -6,7 +6,7 @@
 // The last answer is kept in the browser, so a new tab knows them before the server answers (the welcome splash).
 import { useSyncExternalStore } from "react";
 import type { Role, User } from "../api/types";
-import { navFor, pageOfPath, ROLES } from "./access";
+import { isAddedAdminPage, menuOf, NAV, pageOfPath, ROLES } from "./access";
 import type { Lang } from "./format";
 import { useFmt } from "./i18n";
 
@@ -107,7 +107,7 @@ export interface SiteLive {
   /** The CEO's custom roles (names, colours, what each may do and see). */
   roles: CustomRole[];
   /** The person's job as the server has it now (an admin may have given them a custom role since they signed in). */
-  me?: Pick<User, "role" | "custom_role">;
+  me?: Pick<User, "role" | "custom_role" | "admin_rights">;
   /** The shortest password allowed for new and changed passwords (the CEO's security.password_min; 8 when missing). */
   password_min?: number;
 }
@@ -116,16 +116,17 @@ export const ALL_FEATURES_ON = Object.fromEntries(FEATURE_KEYS.map((k) => [k, tr
 
 export const DEFAULT_LIVE: SiteLive = { features: ALL_FEATURES_ON, banner: null, read_only: { on: false, message: "" }, roles: [] };
 
-type Person = Pick<User, "role" | "custom_role">;
+type Person = Pick<User, "role" | "custom_role" | "admin_rights">;
 
 /**
  * The page of this address, when the person's custom role may only read it (TSK-1181); null when they may change things
- * on it. Never for the CEO.
+ * on it. Never for the CEO, and never one of the system admin's pages for someone with those rights added to their job.
  */
 export function readOnlyPage(live: Pick<SiteLive, "roles">, user: Person, path: string): string | null {
   if (user.role === "ceo") return null;
   const role = customRoleOf(live, user);
   const page = pageOfPath(path);
+  if (NAV.some((n) => n.key === page && isAddedAdminPage(n, user))) return null;
   return role && page && role.read_pages?.includes(page) ? page : null;
 }
 
@@ -152,13 +153,14 @@ export const customRoleOf = (live: Pick<SiteLive, "roles">, user: Person) => (us
 
 /**
  * The menu items to hide for a person: the switched-off features' items, and the pages their custom role doesn't
- * see. Never for the CEO (the CEO rule).
+ * see. Never for the CEO (the CEO rule). A custom role can't hide the system admin's pages from someone who has those
+ * rights added to their job.
  */
 export function hiddenNavKeys(live: Pick<SiteLive, "features" | "roles">, user: Person): string[] {
   if (user.role === "ceo") return [];
   const off = FEATURE_KEYS.filter((k) => live.features[k] === false && FEATURE_NAV[k]).map((k) => FEATURE_NAV[k]!);
   const role = customRoleOf(live, user);
-  const notMine = role ? navFor(user.role).filter((n) => !role.pages.includes(n.partOf ?? n.key)).map((n) => n.key) : [];
+  const notMine = role ? menuOf(user).filter((n) => !role.pages.includes(n.partOf ?? n.key) && !isAddedAdminPage(n, user)).map((n) => n.key) : [];
   return [...new Set([...off, ...notMine])];
 }
 

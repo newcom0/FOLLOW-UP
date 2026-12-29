@@ -1,6 +1,6 @@
 import { Check, Copy, Download, FileText } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Dialog, Skeleton } from "@/shared/ui";
+import { Dialog, LinkedText, Skeleton } from "@/shared/ui";
 import { useFmt } from "@/shared/lib/i18n";
 import { READ_LETTERS, sizeText } from "../rules";
 
@@ -97,7 +97,8 @@ export function TextViewer({ name, size, url, text: given, onClose }: { name: st
       {typeof read === "string" &&
         (whole ? (
           <pre dir="auto" style={MONO} className="max-h-[60vh] overflow-auto rounded-lg bg-card-2 p-4 text-start text-[13px] leading-7 break-words whitespace-pre-wrap select-text [unicode-bidi:plaintext]">
-            {shown}
+            {/* The file as it is: only its web addresses become links. */}
+            <LinkedText text={shown} rest={(t) => t} />
             {cut && "\n…"}
           </pre>
         ) : (

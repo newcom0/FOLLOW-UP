@@ -4,6 +4,7 @@ export { BoardPage } from "./pages/board-page";
 export { MyTasksPage } from "./pages/my-tasks-page";
 export { TaskDetails, TaskPage } from "./pages/task-page";
 export { EpicForm } from "./components/epic-form";
+export { TrackMenu } from "./components/track-menu";
 export { hasTaskWords, taskEventText } from "./components/history";
 export { TaskForm } from "./components/task-form";
 export { StepForm } from "./components/step-form";

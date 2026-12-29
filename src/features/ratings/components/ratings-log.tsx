@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn, matches } from "@/shared/lib/utils";
-import { Avatar, usePaged } from "@/shared/ui";
+import { Avatar, LinkedText, usePaged } from "@/shared/ui";
 import { factorsOf, praiseOf, reasonWords } from "../rules";
 import type { Rating } from "../types";
 import { ScoreMark } from "./score-scale";
@@ -101,7 +101,7 @@ export function RatingsLog({
                     })}
                   </p>
                   <p dir="auto" className="line-clamp-2 text-[13px] text-text/85 select-text">
-                    {r.reason}
+                    <LinkedText text={r.reason} />
                   </p>
                   <p className="text-xs text-faint">
                     {tr(`المقيِّم: ${name(rater)}`, `By ${name(rater)}`)} · <time dateTime={r.created_at} title={dateTime(r.created_at)}>{ago(r.created_at)}</time>

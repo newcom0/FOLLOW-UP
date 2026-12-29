@@ -16,10 +16,13 @@ export function SiteRules() {
     if (!data) return;
     setSiteLive(data);
     const me = data.me;
-    if (session && me && (me.role !== session.user.role || (me.custom_role ?? null) !== (session.user.custom_role ?? null))) {
+    if (!session || !me) return;
+    // A server that doesn't send the added admin rights here leaves them as /me said.
+    const admin_rights = me.admin_rights ?? session.user.admin_rights;
+    if (me.role !== session.user.role || (me.custom_role ?? null) !== (session.user.custom_role ?? null) || !!admin_rights !== !!session.user.admin_rights) {
       const { custom_role: _old, ...rest } = session.user;
       void _old;
-      setSession({ ...session, user: { ...rest, role: me.role, ...(me.custom_role ? { custom_role: me.custom_role } : {}) } });
+      setSession({ ...session, user: { ...rest, role: me.role, admin_rights, ...(me.custom_role ? { custom_role: me.custom_role } : {}) } });
     }
   }, [data, session]);
   return null;

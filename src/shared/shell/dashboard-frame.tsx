@@ -1,6 +1,6 @@
 import { usePathname } from "next/navigation";
 import { Suspense, useLayoutEffect, useMemo } from "react";
-import { activeNavKey, inAccountMenu, navFor } from "@/shared/lib/access";
+import { activeNavKey, inAccountMenu, menuOf } from "@/shared/lib/access";
 import { useUser } from "@/shared/lib/session";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { LookScene } from "@/shared/scenes";
@@ -32,8 +32,8 @@ export function DashboardFrame({ children, search, actions, profile, status, swi
   const active = activeNavKey(path);
   const pages = useMemo(() => {
     const off = hidden.split(",");
-    return navFor(user.role).filter((n) => !off.includes(n.key) && !inAccountMenu(n, user.role) && !n.insideProjects);
-  }, [user.role, hidden]);
+    return menuOf(user).filter((n) => !off.includes(n.key) && !inAccountMenu(n, user.role) && !n.insideProjects);
+  }, [user, hidden]);
   // Each part of the site comes in when you move to it; moving inside a part (one chat to another) keeps it.
   const part = path.split("/")[1] ?? "";
 

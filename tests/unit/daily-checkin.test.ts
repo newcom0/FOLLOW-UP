@@ -51,7 +51,7 @@ describe("the morning reminder", () => {
     expect(checkins(5)).toBe(1);
     remindCheckin(5, at(1, 10));
     expect(checkins(5)).toBe(2);
-    expect(getDb().notifications.at(-1)!.data.note).toBe("1"); // Sara is in PRJ-1 only (PRJ-3 is planned: also open)
+    expect(getDb().notifications.at(-1)!.data.note).toBe("1"); // Sara is in PRJ-1 only (PRJ-3 starts later: also open)
   });
 
   it("the monitor and the CEO hear it too; the admin and people with no open project don't", () => {

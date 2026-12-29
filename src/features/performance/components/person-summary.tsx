@@ -5,7 +5,7 @@ import { ScoreBars, type Rating } from "@/features/ratings";
 import type { User } from "@/shared/api/types";
 import { arN, enN, G, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
-import { Avatar, Button, Facts, PresenceLine, PrintButton, TodayLine, usePaged, WindowFoot, WindowPart } from "@/shared/ui";
+import { Avatar, Button, Facts, LinkedText, PresenceLine, PrintButton, TodayLine, usePaged, WindowFoot, WindowPart } from "@/shared/ui";
 import { healthMetrics } from "../person-health";
 import type { Period, PersonDetail, PersonPerf, Review } from "../types";
 import { PeriodPicker } from "./period-picker";
@@ -219,7 +219,7 @@ function LastRatings({ ratings, people, href }: { ratings: Rating[]; people: Map
                   <span>{ago(r.created_at)}</span>
                 </span>
                 <p dir="auto" className="line-clamp-2 leading-relaxed">
-                  {r.reason}
+                  <LinkedText text={r.reason} />
                 </p>
               </li>
             );

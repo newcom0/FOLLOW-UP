@@ -1,5 +1,6 @@
 // The dashboard and the reports. Pages call `reportsApi`; the .env switch decides if it is the real server or the
 // demo backend (./mock.ts). Both follow `ReportsApi`.
+import { projectFromServer } from "@/features/projects";
 import { http, lazyApi } from "@/shared/api";
 import { API_URL } from "@/shared/lib/config";
 import { fromServerReport, type ServerArchivedReport } from "./archive-shape";
@@ -27,7 +28,7 @@ const one = (p: Promise<{ data: ServerArchivedReport }>) => data(p).then((r) => 
 const many = (p: Promise<{ data: ServerArchivedReport[] }>) => data(p).then((list) => list.map((r) => fromServerReport(r, API_URL)));
 
 export const reportsHttp: ReportsApi = {
-  overview: () => data(http.get<Overview>("/reports/overview")),
+  overview: () => data(http.get<Overview>("/reports/overview")).then((o) => ({ ...o, projects: o.projects.map(projectFromServer) })),
   archive: () => many(http.get<ServerArchivedReport[]>("/reports/archive")),
   addToArchive: ({ title, report_date, file }, onProgress) => {
     const form = new FormData();

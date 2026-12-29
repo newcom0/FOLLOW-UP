@@ -4,6 +4,7 @@ import { SCORE_WORDS, type Rating } from "@/features/ratings";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { LinkedText } from "@/shared/ui";
 import { healthMetrics, linePoints, scallopPath, stepPeriod, type HealthKey, type HealthMetric } from "../person-health";
 import type { Period, PersonPerf, Review } from "../types";
 
@@ -199,7 +200,7 @@ function RatingLine({ ratings, people }: { ratings: Rating[] | null; people: Map
             </button>
           </div>
           <p dir="auto" className="ph-reason">
-            {r.reason}
+            <LinkedText text={r.reason} linkClassName="text-inherit decoration-current/50 hover:decoration-current" />
           </p>
         </>
       )}

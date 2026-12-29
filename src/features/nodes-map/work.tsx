@@ -6,6 +6,7 @@ import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
 import type { BoardShow } from "@/shared/lib/board-link";
+import { flipMark } from "@/shared/lib/marked-projects";
 import { PRIORITY, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "./faces";
 import type { Here } from "./place";
@@ -51,8 +52,14 @@ export const wantsDone = (here: Here) => here.query.get("done") === "1";
 const tasksWord = (n: number, f: Fmt) => (n ? f.tr(arN(n, W.task), enN(n, W.task)) : f.tr("لا مهام بعد", "No tasks yet"));
 const doneOf = (done: number, total: number, f: Fmt) => (total ? f.tr(`أُنجز ${done} من ${total}`, `${done} of ${total} done`) : undefined);
 
+/** The star of a project's circle: `marks` are this person's priorities (shared/lib/marked-projects.ts). */
+export const starOf = (p: Pick<Project, "id" | "name" | "name_en">, marks: readonly number[], f: Fmt): MapNode["mark"] => {
+  const on = marks.includes(p.id), name = nameOf(p, f.lang);
+  return { on, project: p.id, label: f.tr(`أولوية: ${name}`, `Priority: ${name}`), tip: on ? f.tr("أزل الأولوية", "Remove the priority") : f.tr("اجعله أولوية", "Make it a priority"), press: () => flipMark(p.id) };
+};
+
 /** `people`: to name who runs it in its details. */
-export function projectNode(p: ProjectSummary, f: Fmt, today: string, people?: Map<number, User>): MapNode {
+export function projectNode(p: ProjectSummary, f: Fmt, today: string, people?: Map<number, User>, marks?: readonly number[]): MapNode {
   const over = !!p.end && p.state !== "done" && p.end < today;
   const red = p.tasks_late + p.tasks_blocked > 0 || over;
   const ratio = p.tasks_total ? p.tasks_done / p.tasks_total : 0;
@@ -81,6 +88,7 @@ export function projectNode(p: ProjectSummary, f: Fmt, today: string, people?: M
       ...(p.end ? [{ label: f.tr("الموعد النهائي", "Deadline"), value: f.day(p.end), bad: over }] : []),
     ],
     about: brief(p.description),
+    mark: marks && starOf(p, marks, f),
     hint: hear(f, p.code, doneOf(p.tasks_done, p.tasks_total, f), ...[late, blocked, passed].filter((x) => x !== note)),
   };
 }
@@ -92,6 +100,7 @@ export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt,
   const s = epicStats(tasks, (t) => isFinished(project, t), today);
   const blocked = keysOfTone(project, "blocked");
   const stopped = tasks.filter((t) => blocked.has(t.status)).length;
+  const lead = track?.owner_id ? people?.get(track.owner_id) : undefined;
   return {
     key: `t${track?.id ?? 0}`,
     label: track?.title ?? f.tr("بلا محور", "No track"),
@@ -100,6 +109,8 @@ export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt,
     weight: Math.min(1, 0.4 + Math.min(s.total, 12) / 24 + (s.late + stopped ? 0.1 : 0)),
     face: s.total ? `${s.done}/${s.total}` : "0",
     ring: s.total ? s.ratio : undefined,
+    tone: track?.tone,
+    lead: lead && personFace(lead, f.lang),
     look: s.total && !s.open ? "done" : undefined,
     alert: s.late + stopped > 0,
     more: [
@@ -107,11 +118,11 @@ export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt,
       { label: f.tr("متأخرة", "Late"), value: String(s.late), bad: s.late > 0 },
       { label: f.tr("متوقفة", "Blocked"), value: String(stopped), bad: stopped > 0 },
       { label: f.tr("المهام الفرعية", "Sub-tasks"), value: `${s.subDone}/${s.subTotal}` },
-      ...(track?.owner_id && people?.get(track.owner_id) ? [{ label: f.tr("المسؤول", "Lead"), value: nameOf(people.get(track.owner_id)!, f.lang) }] : []),
+      ...(lead ? [{ label: f.tr("المسؤول", "Lead"), value: nameOf(lead, f.lang) }] : []),
       ...(track?.due ? [{ label: f.tr("التسليم", "Due"), value: f.day(track.due), bad: s.open > 0 && track.due < today }] : []),
     ],
     about: brief(track?.description),
-    hint: hear(f, doneOf(s.done, s.total, f), s.late > 0 && stopped > 0 && blockedNote(stopped, f)),
+    hint: hear(f, lead && f.tr(`المسؤول ${nameOf(lead, f.lang)}`, `led by ${nameOf(lead, f.lang)}`), doneOf(s.done, s.total, f), s.late > 0 && stopped > 0 && blockedNote(stopped, f)),
   };
 }
 

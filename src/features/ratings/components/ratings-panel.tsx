@@ -10,7 +10,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, errorText, ErrorBox, PersonName, Pill, Select, Skeleton, usePaged, useToast, WindowFoot } from "@/shared/ui";
+import { Avatar, Button, Dialog, errorText, ErrorBox, LinkedText, PersonName, Pill, Select, Skeleton, usePaged, useToast, WindowFoot } from "@/shared/ui";
 import { ratingsApi } from "../api";
 import { canChangeRating, editTimeLeft, factorsOf, REASON_TYPES, REASON_WORDS, reasonWords, SCORE_WORDS, scoreStep, summarize, trendOf } from "../rules";
 import type { Rating, ReasonType, Subject } from "../types";
@@ -275,7 +275,7 @@ function RatingLine({ rating: r, rater, editor, mine, now, onEdit, onRemove, inW
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p dir="auto" className="text-sm leading-relaxed whitespace-pre-wrap">
-          {r.reason}
+          <LinkedText text={r.reason} />
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span className="flex items-center gap-1.5">

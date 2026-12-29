@@ -1,6 +1,6 @@
 import type { User } from "@/shared/api/types";
 import { useFmt, type Fmt } from "@/shared/lib/i18n";
-import { Avatar, PersonName, usePaged } from "@/shared/ui";
+import { Avatar, LinkedText, PersonName, usePaged } from "@/shared/ui";
 import { PROJECT_STATE } from "../../project-state";
 import type { ProjectEvent, ProjectEventKind, ProjectState } from "../../types";
 
@@ -39,7 +39,8 @@ export function projectEventText(e: ProjectEvent, fmt: Fmt, people: Map<number, 
   };
   // Days inside the stored text ("2026-11-01 → 2026-12-20") are shown in the person's language.
   const days = (s?: string) => (s ?? "-").replace(/\d{4}-\d{2}-\d{2}/g, (d) => day(d));
-  const state = (s?: string) => (s && s in PROJECT_STATE ? tr(PROJECT_STATE[s as ProjectState].ar, PROJECT_STATE[s as ProjectState].en) : "-");
+  // "planned" is only in old lines: no project has that state any more.
+  const state = (s?: string) => (s === "planned" ? tr("مخطط له", "Planned") : s && s in PROJECT_STATE ? tr(PROJECT_STATE[s as ProjectState].ar, PROJECT_STATE[s as ProjectState].en) : "-");
 
   switch (e.kind) {
     case "created":
@@ -95,7 +96,9 @@ export function ProjectHistory({ events, people }: { events: ProjectEvent[]; peo
                   <p className="text-[13px] text-muted">
                     {/* <bdi> keeps an Arabic reason in the right order inside an English line (and the other way round). */}
                     {tr("السبب: ", "Reason: ")}
-                    <bdi>{e.note}</bdi>
+                    <bdi>
+                      <LinkedText text={e.note} />
+                    </bdi>
                   </p>
                 )}
                 <time dateTime={e.at} className="text-xs text-faint">

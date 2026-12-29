@@ -4,6 +4,7 @@ import type { Project } from "@/features/projects";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { isWorld, useLook } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, Field, Input, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
@@ -39,6 +40,9 @@ export function EpicForm({
   const [title, setTitle] = useState(epic?.title ?? "");
   const [description, setDescription] = useState(epic?.description ?? "");
   const [tone, setTone] = useState(epic?.tone ?? count % 6);
+  // Only a theme has six colours to choose from; in the plain looks a track is black, whatever is chosen (Yasser, 29
+  // December 2026: "only show them in themes"). One made there still takes the next colour, for who wears a theme.
+  const colours = isWorld(useLook());
   const [owner, setOwner] = useState(epic?.owner_id ? String(epic.owner_id) : "");
   const [start, setStart] = useState(epic?.start ?? "");
   const [due, setDue] = useState(epic?.due ?? "");
@@ -93,15 +97,6 @@ export function EpicForm({
     }
   };
 
-  const COLORS: [string, string][] = [
-    ["أزرق", "Blue"],
-    ["وردي", "Rose"],
-    ["أخضر", "Green"],
-    ["ذهبي", "Gold"],
-    ["بنفسجي", "Violet"],
-    ["سماوي", "Sky"],
-  ];
-
   return (
     <Dialog
       open={open}
@@ -148,18 +143,19 @@ export function EpicForm({
         <Field label={tr("الوصف", "Description")} htmlFor="epic-desc" error={errors.description}>
           <Textarea id="epic-desc" rows={3} value={description} invalid={!!errors.description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">{tr("اللون", "Colour")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {COLORS.map((c, i) => (
-              <label key={c[1]} className={cn("ep-swatch", tone === i && "is-on")} style={{ "--ep": epicColor(i) } as React.CSSProperties}>
-                <input type="radio" name="epic-tone" className="sr-only" checked={tone === i} onChange={() => setTone(i)} />
-                <span aria-hidden="true" />
-                {tr(...c)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {colours && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">{tr("اللون", "Colour")}</legend>
+            <div className="flex flex-wrap gap-2.5">
+              {/* The theme's own six, as they are: each theme has others, so they have no names. */}
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <label key={i} className={cn("ep-swatch", tone === i && "is-on")} style={{ "--ep": epicColor(i) } as React.CSSProperties}>
+                  <input type="radio" name="epic-tone" className="sr-only" aria-label={tr(`اللون ${i + 1}`, `Colour ${i + 1}`)} checked={tone === i} onChange={() => setTone(i)} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <Field label={tr("المسؤول", "Owner")} htmlFor="epic-owner" error={errors.owner_id}>
           <Select id="epic-owner" value={owner} invalid={!!errors.owner_id} onChange={(e) => setOwner(e.target.value)}>
             <option value="">{tr("بلا مسؤول", "No owner")}</option>

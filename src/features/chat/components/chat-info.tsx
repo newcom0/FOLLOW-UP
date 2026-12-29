@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Role, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { roleName } from "@/shared/lib/site";
-import { Avatar, Dialog, errorText, PersonName, tabPanel, usePaged, useToast, WindowFoot, WindowLead, WindowTabs, type WindowTab } from "@/shared/ui";
+import { Avatar, Dialog, errorText, LinkedText, PersonName, tabPanel, usePaged, useToast, WindowFoot, WindowLead, WindowTabs, type WindowTab } from "@/shared/ui";
 import { chatApi } from "../api";
 import { ChatShared, type SharedKind } from "./chat-shared";
 import { canStartDirect, parseKey } from "../rules";
@@ -102,7 +102,7 @@ export function ChatInfo({
       <div className="flex flex-col gap-4">
         {chat.kind === "broadcast" && chat.description && (
           <p dir="auto" className="text-sm leading-relaxed text-muted">
-            {chat.description}
+            <LinkedText text={chat.description} />
           </p>
         )}
         <section {...tabPanel("chat-info", tab)} className="flex min-h-48 flex-col gap-3">

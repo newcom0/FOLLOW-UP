@@ -13,7 +13,7 @@ import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn, today } from "@/shared/lib/utils";
-import { Button, ButtonLink, Empty, ErrorBox, Field, Input, LoadingBlock, PeoplePicker, Pill, ProgressBar, Select, Skeleton, Stat, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, ButtonLink, Empty, ErrorBox, Field, Input, LinkedText, LoadingBlock, PeoplePicker, Pill, ProgressBar, Select, Skeleton, Stat, Textarea, errorText, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { againstPlan, draftSummary } from "../report";
 import { canWriteNotes, NOTE_LIMITS as L } from "../rules";
@@ -346,9 +346,9 @@ export function ReportBuilderPage() {
                 <Textarea id="rb-comments" dir="auto" rows={4} maxLength={L.body} value={comments} invalid={!!errors.comments} onChange={(e) => setComments(e.target.value)} />
               </Field>
             </div>
-            {/* What prints: her words as plain text. */}
+            {/* What prints: her words as text (web addresses stay links in the PDF). */}
             <p dir="auto" className="hidden text-sm leading-relaxed whitespace-pre-line print:block">
-              {body()}
+              <LinkedText text={body()} />
             </p>
           </div>
 

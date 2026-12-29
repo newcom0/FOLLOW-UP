@@ -66,6 +66,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **New, 23 December 2026:** pinned messages in the chat, like Discord (TSK-1241) | `GET /chats/:key/pins`, `PUT`/`DELETE /messages/:id/pin`, `Message.pinned`, `Message.notice`, and `pins` on `Conversation` and `Channel` (the site shows nothing about pins until `pins` is there) | 11g |
 | **New, 27 December 2026:** forwarding messages and searching in one chat, like Telegram (TSK-1463) | `POST /chats/:key/forward`, `GET /chats/:key/search`, `Message.forwarded`, and `can` on `Conversation` and `Channel` (the site shows neither button until `can` names it) | 11h |
 | **New, 23 December 2026:** a deleted account leaves every member list (TSK-1240); its data stays in the database | no new call: `member_ids`, `admin_ids`, `member_count`, `GET /servers/:id/members` and `GET /chats/:key/reads` skip accounts with `deleted_at` | 14 |
+| **New, 27 December 2026:** the system admin's rights added to one person's own job | `users.admin_rights` (default false), on `PATCH /admin/users/:id`, `GET /admin/users`, `GET /me`, the sign-in answer and `me` in `GET /site/live`; whoever has it passes every check the `admin` passes and keeps their own job | 14.0.1 |
 | **New, 22 December 2026:** one person may post announcements, whatever their job | `users.can_post_announcements`, on `PATCH /admin/users/:id`, `GET /admin/users` and `GET /me` | 9 |
 | **24 December 2026:** PDF files open inside the site, with a Download button | nothing new: the CORS header that pictures already have, on every file address | 8 |
 | **New, 27 December 2026:** online, idle, do not disturb and offline (TSK-1401), and my projects today (TSK-1417) | `POST /presence/beat`, `POST /presence/leave`, `PUT /presence/me`, `PUT /presence/today`; the socket event `presence`; no push to someone in `dnd` | 30 |
@@ -210,7 +211,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 13 | `POST` | `/reviews/:id/finalize` | its reviewer, ceo | Make it final (the person is told) |
 | 14 | `GET` | `/admin/users` | admin, ceo | Accounts with their sign-in state |
 | 14 | `POST` | `/admin/users` | admin, ceo | Add an account (an optional `birth_date`, §20) |
-| 14 | `PATCH` | `/admin/users/:id` | admin, ceo | Change, stop, restart, unlock; give or clear a custom role (`custom_role`, §17.1); set or clear `birth_date` (§20) |
+| 14 | `PATCH` | `/admin/users/:id` | admin, ceo | Change, stop, restart, unlock; give or clear a custom role (`custom_role`, §17.1); set or clear `birth_date` (§20); add or remove the admin's rights (`admin_rights`, §14.0.1) |
 | 14 | `GET` | `/teams` | signed in | Teams |
 | 14 | `POST` | `/admin/teams` | admin, ceo, monitor | Add a team `{name, name_en?, lead_id?, member_ids?, trial?}` (`trial`: monitor, ceo only, 24) |
 | 14 | `PATCH` | `/admin/teams/:id` | admin, ceo, monitor | Change a team: its name, leader and people |
@@ -670,7 +671,10 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
 - `pm_id`: an active user with role `pm` or `lead` (422 on `pm_id`); the site calls it the project lead. A `lead` who runs a project has the same project powers as a `pm` there (everything that checks `pm_id`). `member_ids`: active users, never an `admin`
   (422 on `member_ids`). The PM is always added to `member_ids`.
 - The server makes `code` (`PRJ-…`), starts the project with the seven base statuses and `phases: []`, and sets
-  `state` to `planned` (start in the future) or `active`. Log `created`.
+  `state` to `active`, also when the start is in the future. **There is no `planned`** (Yasser, 29 December 2026: "remove the
+  planned… all old and new projects should be active"): old ones become `active`, and `planned` sent in a change → 422 on
+  `state`. Until the server does this, the site reads `planned` as `active` (`src/features/projects/from-server.ts`) and
+  makes a new project active right after creating it. Log `created`.
 
 **Changing** (`PATCH /projects/:id`, any of the fields above plus `state` and `note`):
 
@@ -798,7 +802,7 @@ completed". A switch on the project's page, **for the person themselves**: anyon
 Yasser: "for anyone in an open project, the site sends them a notification every day at 10 am reminding them to check tasks
 and make new ones; monitor and CEO can turn it off for themselves or change the period".
 
-- **Who:** every active person who is the manager or a member of a project that is not `done` (planned, active or paused),
+- **Who:** every active person who is the manager or a member of a project that is not `done` (active or paused),
   plus every active `monitor` and the `ceo` while any project is open (they follow every project). Never the system admin.
 - **When:** a scheduled job, **once a day at 10:00 Asia/Baghdad**. One `daily_checkin` per person per day; `data.due` = that day,
   `data.note` = how many open projects they are in. It opens `/my-tasks` (the projects page for the monitor and the CEO).
@@ -1654,6 +1658,51 @@ On the server (FOLLOW-UP_Backend):
 The site: her account menu has «إدارة النظام» and «سجل العمليات»; the rules are `hasAdminRights` (shared/lib/access.ts),
 `canAdminister`, `rolesToGive`, `canChangeAccount` and `canStopUser` (features/admin/rules.ts).
 
+### 14.0.1 The system admin's rights added to one person's job (27 December 2026)
+
+Two people (Yasser and Ali) need the system admin's work **and** their own. Giving them the job `admin` would take away
+their projects, tasks and chats, so the rights are **added** to the account and the job stays. **On the server since
+27 December 2026.** The site shows nothing of this on a server that doesn't send the field.
+
+**The field:** a new `users` column `admin_rights` (boolean, default false), the same way as `can_post_announcements`.
+
+- Send it, always as true or false, in `GET /admin/users`, `GET /me`, the sign-in answer, and `me` in `GET /site/live`.
+  The switch in the account's window shows only when `GET /admin/users` has the field.
+- `PATCH /admin/users/:id` takes `admin_rights` from whoever may change the account (`admin`, `ceo`, `monitor`, and people
+  who have the rights themselves); **403** for everyone else.
+- Nobody changes their **own** `admin_rights`: **409** `BAD_STATE`, the same guard as their own role.
+- Audit: an `admin_rights` line on `user_changed`, `to: "yes"` or `"no"`.
+- It has no effect on a `viewer` (they stay view only), and adds nothing to a `ceo`, `monitor` or `admin`.
+
+**What it gives:** everything the job `admin` may do, on top of the person's job. One helper keeps it in one place:
+
+```go
+// internal/access/access.go
+func HasAdminRights(u *store.User) bool {
+	return u.Role == "admin" || u.Role == "monitor" || (u.AdminRights && !u.IsViewer())
+}
+```
+
+1. `internal/access/access.go`: use it in `CanAdminister` (that opens every `/admin` call: users, teams, settings, health,
+   import, sessions, unlock, pictures), `CanSeeProject`, `CanSeeTeam`, `CanPostAnnouncements` and `CanManageAnnouncement`.
+2. `internal/advanced/advanced.go`: `HandleGetRoles` and `HandleSaveRoles` (`GET`/`PUT /site/roles`).
+3. `internal/store/store.go`: the birth year in `UserJSON` (`canSee`), and `ActiveAdminIDs` (they are told
+   `account_locked` too).
+4. `internal/announcements/announcements.go` `HandleCreate`: like `can_post_announcements`, a custom role with
+   `post_announcement` off doesn't stop them.
+5. `ReadOnlyMiddleware` (advanced.go): a custom role's `read_pages` must not answer `READ_ONLY_PAGE` to them on `/admin/…`,
+   `/site/roles` and `/announcements`.
+6. The monitor's two limits (`u.Role == "monitor"`) stay hers alone: someone with the rights added may give any job and
+   change any account, like the system admin.
+
+**What must NOT change:** the checks that **refuse** the `admin` (`u.Role == "admin"` in `CanTakePart`, `CanAddTasks`,
+`MadeTask`, task assignees, project members, group chats, broadcast channels, reminders and ratings) stay on the job
+alone. Someone with the rights added is still given tasks, chats and is rated as before. "At least one active admin
+stays" also counts real `admin` accounts only.
+
+The site: `hasAddedAdminRights`, `hasAdminRights` and `menuOf` in `src/shared/lib/access.ts`; tests:
+`tests/unit/added-admin-rights.test.ts`.
+
 **Users** (`GET /admin/users` → `AdminUser[]` with `failed_logins`, `locked_until?`, `last_login_at?`;
 `POST /admin/users`; `PATCH /admin/users/:id`): the `admin` (and the CEO) only (403), **except** that the
 `monitor` may also `GET /admin/users` and `POST /admin/users` (the client, 24 November 2026: her "Users" page, /users).
@@ -2175,8 +2224,9 @@ account menu of the CEO, the system admin and the monitor). Three things for the
      `projects`: `/projects/…` and `/tasks/…` (not the bugs); `reports`: `/reports/…`; `teams`: `/teams/…`;
      `ratings`: the ratings calls; `requests`: `/requests/…`; `performance`: `/reviews/…`.
    - Never for the CEO, and never a person's own bookkeeping (the same list as read-only mode: signing out, reading
-     notifications, chats, announcements and notes, notification choices, their picture, banner and phone, following a
-     project: `isOwnBookkeepingRoute` in internal/advanced).
+     notifications, chats, announcements and notes, notification choices, their picture, banner, phone and profile
+     (`/me/profile`), their online status and projects today (`/presence/…`), following a project:
+     `isOwnBookkeepingRoute` in internal/advanced).
 3. **`PATCH /admin/users/:id` from the monitor** also takes `{ custom_role: <key> | null }` **alone**: putting a person
    in a role of their own job, or taking them out. A role of another job → **403** (changing jobs stays the admin's).
    Not on the CEO, an admin or herself (as today). Audit as for the admin.
@@ -2812,7 +2862,7 @@ A tab that was not heard for **90 seconds** is closed (the laptop slept, the net
 | `POST /presence/beat` | `{ "tab": "…", "idle": false }` | This tab is open. Every 25 seconds, and at once when `idle` changes (5 minutes with nothing pressed, typed or moved in any tab). |
 | `POST /presence/leave` | `{ "tab": "…" }` | This tab closes. Sent with `fetch(..., { keepalive: true })` while the page goes away: answer 204 quickly. |
 | `PUT /presence/me` | `{ "choice": "dnd", "minutes": 480 }` | My status. `minutes`: 15, 60, 480, 1440, or `null` = until I change it. Anything else: 422. When the time is over the choice is `online` again. |
-| `PUT /presence/today` | `{ "project_ids": [1, 2] }` | My projects today; `[]` = none of them. 403 for the CEO, the system admin and the view-only employee; 422 for a project that is closed or not theirs. It is asked again every day (the day of the office, Asia/Baghdad). |
+| `PUT /presence/today` | `{ "project_ids": [1, 2] }` | My projects today; `[]` = none of them. 403 for the CEO, the system admin and the view-only employee; 422 for a project that is closed or not theirs. Open is every state but `done`. Theirs: they lead it (`pm_id`) or are in `member_ids`. It is asked again every day (the day of the office, Asia/Baghdad). |
 
 **Rules**
 
@@ -2848,8 +2898,9 @@ and on what comes from §30, the rest from one call.
   of them itself; at most 1000 lines, please.
 - `projects`: all of them. `done`, `total` and `late` count like everywhere else (cancelled tasks don't count).
 - `doing`: the tasks of the open projects whose status has the tone `progress`.
-- **403** for everyone but the CEO, the monitor and the system admin.
-- A custom role (§17.1) that is based on one of these jobs may have the page hidden: its key is `overview`.
+- **403** for everyone but the CEO, the monitor, the system admin and whoever has the admin's rights added (§14.0.1).
+- A custom role (§17.1) that is based on one of these jobs may have the page hidden: its key is `overview` (also in
+  `NavRoles`, internal/advanced, so that `PUT /site/roles` takes it).
 
 ## 32. Everyone's profile (28 December 2026)
 

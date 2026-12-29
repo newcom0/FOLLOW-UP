@@ -4,7 +4,7 @@ import { useDraft } from "@/shared/lib/draft";
 import { useFmt } from "@/shared/lib/i18n";
 import { useSession } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
-import { Button, Textarea, errorText } from "@/shared/ui";
+import { Button, LinkedText, Textarea, errorText } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NOTE_LIMITS } from "../rules";
 import type { MonitorNote, NoteComment } from "../types";
@@ -66,7 +66,7 @@ export function RequestComments({ note }: { note: MonitorNote }) {
                   )}
                 </span>
                 <p dir="auto" className="whitespace-pre-line">
-                  {c.body}
+                  <LinkedText text={c.body} />
                 </p>
               </li>
             );

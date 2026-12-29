@@ -841,3 +841,13 @@ html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-wor
   border-radius: 3px 3px 0 0;
   background: var(--accent);
 }
+
+/* The name beside a round button of the chat's own column, on the plate that names have everywhere (window-names.css):
+   it stands over the list of chats, so nothing of the list is read through it. */
+.rail-tip {
+  padding: var(--name-room, 0.35rem 0.8rem 0.45rem);
+  border: var(--name-border, 0);
+  border-radius: var(--name-round, 10px);
+  color: var(--name-ink, var(--card));
+  background: var(--name, var(--text));
+}

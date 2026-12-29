@@ -1,5 +1,5 @@
 import type { User } from "@/shared/api/types";
-import { navFor } from "@/shared/lib/access";
+import { menuOf } from "@/shared/lib/access";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 
 /**
@@ -9,5 +9,5 @@ import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
  */
 export function useBugsOn(user: User) {
   const live = useSiteLive();
-  return navFor(user.role).some((n) => n.key === "bugs") && !hiddenNavKeys(live, user).includes("bugs");
+  return menuOf(user).some((n) => n.key === "bugs") && !hiddenNavKeys(live, user).includes("bugs");
 }

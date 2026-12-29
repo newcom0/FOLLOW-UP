@@ -1,6 +1,6 @@
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, Dialog } from "@/shared/ui";
+import { Button, Dialog, LinkedText } from "@/shared/ui";
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
 
@@ -73,7 +73,7 @@ export function PinDialog({ m, people, onClose, onPin }: { m: Message; people: M
         <blockquote className="rounded-xl border border-line bg-card-2 p-3 text-sm">
           <b className="font-semibold">{who ? (lang === "en" && who.name_en ? who.name_en : who.name) : "-"}</b>
           <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
-            {messageSummary(m, tr)}
+            <LinkedText text={messageSummary(m, tr)} />
           </p>
         </blockquote>
       </div>

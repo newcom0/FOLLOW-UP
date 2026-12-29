@@ -83,7 +83,10 @@ export function planetSize(tasks: number, min = 58, max = 92) {
 
 /** A track's shade: six steps of the look's one ink, from full to light, all at least 3:1 on the page. */
 export const EPIC_SHADES = [100, 86, 76, 68, 61, 55] as const;
-export const epicColor = (tone: number) => `color-mix(in srgb, var(--accent) ${EPIC_SHADES[((tone % 6) + 6) % 6]}%, var(--card))`;
+/** In a theme the colour that was chosen, one of its own six (--t0 to --t5, app/worlds.css); in the plain looks a shade. */
+export const epicColor = (tone: number) => `var(--t${epicTone(tone)}, color-mix(in srgb, var(--accent) ${EPIC_SHADES[epicTone(tone)]}%, var(--card)))`;
+/** Which of the six it is (data-tone: in a theme the circle takes that colour, and what is written on it goes with it). */
+export const epicTone = (tone: number) => ((tone % 6) + 6) % 6;
 
 /** The SVG arc that draws a share (0–1) of a circle of radius `r` round (`c`, `c`), from the top, clockwise. */
 export function ratioArc(c: number, r: number, ratio: number): string {

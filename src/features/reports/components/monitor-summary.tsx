@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { PrioritySign } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
+import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { Input, Pill, ProgressBar, Select } from "@/shared/ui";
 import { followUp, type FollowUpFilter } from "../compute";
 import type { Overview } from "../types";
@@ -20,7 +22,8 @@ export function MonitorSummary({ o }: { o: Overview }) {
   const { tr, lang, num, pct, day } = useFmt();
   const [filter, setFilter] = useState<FollowUpFilter>("all");
   const [query, setQuery] = useState("");
-  const rows = useMemo(() => followUp(o.projects, filter, query), [o.projects, filter, query]);
+  const marks = useMarkedProjects();
+  const rows = useMemo(() => markedFirst(followUp(o.projects, filter, query), marks), [o.projects, filter, query, marks]);
   const projectName = (p: { name: string; name_en?: string }) => (lang === "en" && p.name_en ? p.name_en : p.name);
 
   return (
@@ -54,6 +57,7 @@ export function MonitorSummary({ o }: { o: Overview }) {
                     <span dir="ltr" className="num text-xs text-faint">
                       {p.code}
                     </span>
+                    <PrioritySign id={p.id} />
                     <span dir="auto" className="font-medium">
                       {projectName(p)}
                     </span>

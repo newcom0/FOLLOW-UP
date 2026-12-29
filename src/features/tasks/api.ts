@@ -1,6 +1,7 @@
 // Tasks: the board's list, one task, changes, the status flow, comments and history. Pages call `tasksApi`; the .env
 // switch decides if it is the real server (`tasksHttp`) or the demo backend (./mock.ts). Both follow `TasksApi`.
 import { http, lazyApi } from "@/shared/api";
+import { remembering } from "./seen";
 import type { Epic, EpicInput, EpicPatch, MoveResult, Subtask, SubtaskInput, SubtaskPatch, Task, TaskComment, TaskEvent, TaskInput, TaskMove, TaskPatch } from "./types";
 
 export interface TasksApi {
@@ -70,4 +71,4 @@ export const tasksHttp: TasksApi = {
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.
 export const tasksApi: TasksApi =
-  process.env.NEXT_PUBLIC_USE_MOCK === "true" ? lazyApi(() => import("./mock").then((m) => m.tasksMock)) : tasksHttp;
+  process.env.NEXT_PUBLIC_USE_MOCK === "true" ? lazyApi(() => import("./mock").then((m) => remembering(m.tasksMock))) : remembering(tasksHttp);

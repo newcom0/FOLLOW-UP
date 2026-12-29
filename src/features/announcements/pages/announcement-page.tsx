@@ -89,13 +89,13 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
           {/* dir="auto": text people write takes its own direction, so Arabic reads right in the English site too. */}
           {!inWindow ? (
             <h1 dir="auto" className="text-2xl leading-snug font-semibold">
-              {a.title}
+              <LinkedText text={a.title} />
             </h1>
           ) : (
             // The window's head has room for two lines: a longer title is whole here.
             a.title.length > 70 && (
               <p dir="auto" className="leading-snug font-semibold">
-                {a.title}
+                <LinkedText text={a.title} />
               </p>
             )
           )}

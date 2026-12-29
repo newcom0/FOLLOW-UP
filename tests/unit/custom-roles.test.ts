@@ -128,7 +128,7 @@ describe("the demo backend", () => {
     expect((await fails(adminMock.updateUser(6, { custom_role: "nope" })))?.errors).toHaveProperty("role");
     as(7);
     const live = await api.live();
-    expect(live.me).toEqual({ role: "employee", custom_role: "role-coord" });
+    expect(live.me).toEqual({ role: "employee", custom_role: "role-coord", admin_rights: false });
     expect(live.roles[0].pages).not.toContain("performance");
   });
 

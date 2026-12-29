@@ -282,10 +282,10 @@ html[data-look="galaxy"] .nd-node[data-sunk] .nd-disc > .nd-presence {
   inset-block: calc(14.6% - 0.6rem) auto;
   inset-inline: calc(14.6% - 0.6rem) auto;
 }
-html[data-look="galaxy"] .nd-node:not([data-near]) > .nd-circle :is(.nd-ring, .nd-alert, .nd-badge, .nd-presence) {
+html[data-look="galaxy"] .nd-node:not([data-near]) > .nd-circle :is(.nd-ring, .nd-alert, .nd-badge, .nd-presence, .nd-lead) {
   opacity: 0;
 }
-html[data-look="galaxy"] .nd-circle :is(.nd-ring, .nd-alert, .nd-badge, .nd-presence) {
+html[data-look="galaxy"] .nd-circle :is(.nd-ring, .nd-alert, .nd-badge, .nd-presence, .nd-lead) {
   transition: opacity 0.4s;
 }
 html[data-look="galaxy"] .nd-node:not([data-kid]) > .nd-circle > .nd-badge {

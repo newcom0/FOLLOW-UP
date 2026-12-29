@@ -27,7 +27,7 @@ test("a project's task board opens in the wide window; a task opened from it clo
   await page.goto("/projects/1?open=about");
   // It never stands quite still, so no click() that waits for that.
   await page.locator('.nd-circle[data-node="whole-board"]').dispatchEvent("click");
-  await expect(page).toHaveURL(/\/projects\/1\?full=1$/);
+  await expect(page).toHaveURL(/\/projects\/1\?view=all&full=1$/);
   await expect(wide(page).getByRole("tablist", { name: "طريقة العرض" })).toBeVisible({ timeout: 20_000 });
   await expect(hub(page)).toHaveAttribute("data-node", "whole-board");
 

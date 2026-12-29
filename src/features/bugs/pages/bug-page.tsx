@@ -14,7 +14,7 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { Avatar, Button, CopyText, Dialog, ErrorBox, Field, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName, type Fact, Facts, tabPanel, WindowFoot, WindowLead, WindowPart, WindowTabs } from "@/shared/ui";
+import { Avatar, Button, CopyText, Dialog, ErrorBox, Field, LinkedText, LoadingBlock, Pill, PriorityPill, Skeleton, Textarea, errorText, usePaged, useToast, PersonName, type Fact, Facts, tabPanel, WindowFoot, WindowLead, WindowPart, WindowTabs } from "@/shared/ui";
 import { bugsApi } from "../api";
 import { BugEditDialog } from "../components/bug-edit-dialog";
 import { BUG_STATUS, MOVE_LABEL, SEVERITY } from "../labels";
@@ -154,7 +154,9 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
                 {e.note && (
                   <p className="text-[13px] text-muted">
                     {tr("السبب: ", "Reason: ")}
-                    <bdi>{e.note}</bdi>
+                    <bdi>
+                      <LinkedText text={e.note} />
+                    </bdi>
                   </p>
                 )}
                 <time dateTime={e.at} className="text-xs text-faint">
@@ -305,7 +307,7 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
               <WindowPart title={tr("ماذا حدث", "What happened")}>
                 {bug.description ? (
                   <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
-                    {bug.description}
+                    <LinkedText text={bug.description} />
                   </p>
                 ) : (
                   <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>
@@ -358,7 +360,7 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
         </nav>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 dir="auto" className="max-w-3xl text-2xl leading-snug font-semibold">
-            {bug.title}
+            <LinkedText text={bug.title} />
           </h1>
           {edit}
         </div>
@@ -380,7 +382,7 @@ function BugView({ bug, project, task, people, history, inWindow }: Loaded & { i
             </h2>
             {bug.description ? (
               <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
-                {bug.description}
+                <LinkedText text={bug.description} />
               </p>
             ) : (
               <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>

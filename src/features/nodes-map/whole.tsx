@@ -22,6 +22,8 @@ export interface Whole {
   at: RegExp;
   /** The page's address, where it is not the node's own. */
   href?: string;
+  /** What the page opens on, when it has several views. */
+  view?: string;
   /** The node's address, where it is not the page's own. */
   hub?: (path: string) => string;
   ar: string;
@@ -62,6 +64,7 @@ const WHOLES: Whole[] = [
     page: /^\/projects\/\d+$/,
     at: /^\/projects\/\d+\?open=about$/,
     hub: (path) => `${path}?open=about`,
+    view: "all",
     ar: "لوحة المهام",
     en: "Task board",
     note: ["اسحب المهمة إلى حالتها", "Drag a task to its state"],
@@ -303,7 +306,7 @@ export const withWhole = (href: string) => {
   return `${path}?${query}`;
 };
 
-const nodeOf = (w: Whole, hub: string, f: Fmt): MapNode => ({ key: `whole-${w.key}`, label: f.tr(w.ar, w.en), note: f.tr(...w.note), href: withWhole(w.href ?? hereOf(hub).path), weight: w.weight ?? 0.35, face: w.face, keep: true });
+const nodeOf = (w: Whole, hub: string, f: Fmt): MapNode => ({ key: `whole-${w.key}`, label: f.tr(w.ar, w.en), note: f.tr(...w.note), href: withWhole((w.href ?? hereOf(hub).path) + (w.view ? `?view=${w.view}` : "")), weight: w.weight ?? 0.35, face: w.face, keep: true });
 
 /** The open path with these pages on it: each is a node of the part it belongs to, and the open one (`open`) is the last. */
 export function withWholes(levels: MapLevel[], open: Whole | null, user: User, pages: string[], f: Fmt): MapLevel[] {

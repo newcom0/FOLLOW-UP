@@ -2,6 +2,7 @@ import { CircleCheck, Plus } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
 import { useFmt } from "@/shared/lib/i18n";
+import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
@@ -29,7 +30,8 @@ export function ProjectsPage() {
   const may = useMay();
   const projects = useLoad(() => Promise.all([projectsApi.projects(), authApi.users()]));
   const [creating, setCreating] = useState(false);
-  const all = projects.data?.[0] ?? [];
+  const marks = useMarkedProjects();
+  const all = markedFirst(projects.data?.[0] ?? [], marks);
   const shown = all.filter((p) => fits(p, show));
   // Big cards: 12 a page (four rows of three on a wide screen). The counts above stay the whole list's.
   const { items, pager, top } = usePaged(shown, { label: tr("صفحات المشاريع", "Project pages"), size: 12, resetOn: show });

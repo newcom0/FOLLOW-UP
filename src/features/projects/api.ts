@@ -1,6 +1,8 @@
 // Projects and their setup. Pages call `projectsApi`; the .env switch decides if it is the real server
 // (`projectsHttp`) or the demo backend (./mock.ts). Both follow `ProjectsApi`, so switching changes no page.
 import { http, lazyApi } from "@/shared/api";
+import { fromServer } from "./from-server";
+import { remembering } from "./seen";
 import type {
   PhaseInput,
   Project,
@@ -44,21 +46,27 @@ export interface ProjectsApi {
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
+const one = (p: Promise<{ data: Project }>) => data(p).then(fromServer);
 
 export const projectsHttp: ProjectsApi = {
-  projects: () => data(http.get<ProjectSummary[]>("/projects")),
-  project: (id) => data(http.get<Project>(`/projects/${id}`)),
-  watch: (id, on) => data(on ? http.put<Project>(`/projects/${id}/watch`) : http.delete<Project>(`/projects/${id}/watch`)),
+  projects: () => data(http.get<ProjectSummary[]>("/projects")).then((list) => list.map(fromServer)),
+  project: (id) => one(http.get<Project>(`/projects/${id}`)),
+  watch: (id, on) => one(on ? http.put<Project>(`/projects/${id}/watch`) : http.delete<Project>(`/projects/${id}/watch`)),
 
-  createProject: (input) => data(http.post<Project>("/projects", input)),
-  updateProject: (id, patch) => data(http.patch<Project>(`/projects/${id}`, patch)),
-  endProject: (id, note) => data(http.post<Project>(`/projects/${id}/end`, { note })),
-  reopenProject: (id, note) => data(http.post<Project>(`/projects/${id}/reopen`, { note })),
+  createProject: async (input) => {
+    const made = await one(http.post<Project>("/projects", input));
+    // One that starts later is made "planned" by the server: it is made active at once. Whoever may not change it (the
+    // monitoring officer) still has the project, and reads it as active.
+    return made.still_planned ? one(http.patch<Project>(`/projects/${made.id}`, { state: "active" })).catch(() => made) : made;
+  },
+  updateProject: (id, patch) => one(http.patch<Project>(`/projects/${id}`, patch)),
+  endProject: (id, note) => one(http.post<Project>(`/projects/${id}/end`, { note })),
+  reopenProject: (id, note) => one(http.post<Project>(`/projects/${id}/reopen`, { note })),
   notes: (projectId) => data(http.get<ProjectNote[]>(`/projects/${projectId}/notes`)),
   addNote: (projectId, body) => data(http.post<ProjectNote>(`/projects/${projectId}/notes`, { body })),
   deleteNote: (noteId) => data(http.delete<void>(`/project-notes/${noteId}`)),
-  saveStatuses: (id, statuses) => data(http.put<Project>(`/projects/${id}/statuses`, { statuses })),
-  savePhases: (id, phases) => data(http.put<Project>(`/projects/${id}/phases`, { phases })),
+  saveStatuses: (id, statuses) => one(http.put<Project>(`/projects/${id}/statuses`, { statuses })),
+  savePhases: (id, phases) => one(http.put<Project>(`/projects/${id}/phases`, { phases })),
   history: (projectId) => data(http.get<ProjectEvent[]>(`/projects/${projectId}/history`)),
   setVideo: (projectId, file, duration, onProgress) => {
     const form = new FormData();
@@ -71,4 +79,4 @@ export const projectsHttp: ProjectsApi = {
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.
 export const projectsApi: ProjectsApi =
-  process.env.NEXT_PUBLIC_USE_MOCK === "true" ? lazyApi(() => import("./mock").then((m) => m.projectsMock)) : projectsHttp;
+  process.env.NEXT_PUBLIC_USE_MOCK === "true" ? lazyApi(() => import("./mock").then((m) => remembering(m.projectsMock))) : remembering(projectsHttp);

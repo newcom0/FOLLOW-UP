@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, Star } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { arCountWords } from "@/shared/lib/format";
@@ -26,6 +26,10 @@ export interface MapNode {
   /** What its circle holds: an icon, a number, or (`photo`) a person's round picture. */
   face?: React.ReactNode;
   photo?: boolean;
+  /** Who answers for it: their small round picture on its edge. */
+  lead?: React.ReactNode;
+  /** Its own of a theme's six colours (0–5); else they are given in turn. */
+  tone?: number;
   /** Whose circle it is: whether they are online stands on its edge. */
   person?: number;
   /** A ring inside its edge, filled this far (0–1). */
@@ -51,6 +55,8 @@ export interface MapNode {
   second?: MapNode[];
   /** Small circles beside it while it stands round the open one: who works on a project. A press opens one like any other. */
   kids?: MapNode[];
+  /** The person may make it a priority of theirs: a star on its edge, which comes with the mouse and stays while it is on. */
+  mark?: { on: boolean; /** Whose it is, for the right-click menu. */ project: number; label: string; tip: string; press: () => void };
   /** Let go on the one of these with `takes` (its "Completed" circle), it asks to go there; `back` when it may not. */
   finish?: (back: () => void) => void;
   takes?: boolean;
@@ -196,10 +202,10 @@ export function NodeMap({
       const role: Role = i === last ? "hub" : "past";
       // The open node keeps its place among the others beside it, and its colour.
       const at = all.findIndex((t) => t.path === s.path);
-      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", done: s.level.node.look === "done", tone: at >= 0 ? all[at].tone : i ? 0 : undefined, second: !!s.level.node.second };
+      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", done: s.level.node.look === "done", tone: at >= 0 ? all[at].tone : i ? (s.level.node.tone ?? 0) % TONES : undefined, second: !!s.level.node.second };
       if (at >= 0) all[at] = own;
       else all.push(own);
-      s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
+      s.nodes.forEach((n, k) => all.push({ tone: (n.tone ?? k) % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, ...(n.mark?.on && { top: true }), ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
       if (i && i === last) for (const n of s.nodes) n.kids?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: 0.2, arm: x.look === "done" ? "soft" : "ink", done: x.look === "done", kid: true }));
       // Alone at home: the second main circle has its own round it already.
       if (!last && two) for (const n of s.nodes) n.second?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: x.weight ?? 0.5, arm: "ink" }));
@@ -305,6 +311,8 @@ export function NodeMap({
         else els.current.delete(path);
       }}
       data-takes={node.takes || undefined}
+      data-marked={(node.mark?.on && role !== "dot") || undefined}
+      data-project={node.mark?.project}
       className="nd-node"
       aria-hidden={role === "dot" || undefined}
     >
@@ -325,6 +333,7 @@ export function NodeMap({
           if (node.href) onOpen(node.href);
         }}
       />
+      {node.mark && (role === "hub" || role === "leaf") && <MarkStar mark={node.mark} onGrow={(on) => grow(path, on)} />}
       {inner}
     </li>
   );
@@ -371,7 +380,10 @@ export function NodeMap({
   const told = !now ? "" : now.level.state === "loading" ? tr("يُحمَّل…", "Loading…") : now.level.state === "error" ? "" : many ? tr(`${now.level.node.label}: ${arCountWords(many, NODES)}`, `${now.level.node.label}: ${many} ${many === 1 ? "circle" : "circles"}`) : (now.level.empty ?? now.level.node.label);
 
   // In the galaxy: every planet by its name, at the foot of the map.
-  const way = free && panel !== "page" ? twigs.filter((t) => t.role === "hub" || (t.role === "leaf" && !t.kid && t.parent === steps[last].path)).map((t) => ({ path: t.path, name: (t.role === "hub" ? steps[last].level.node : steps[last].nodes.find((n) => `${steps[last].path}/${n.key}` === t.path))?.label ?? "" })) : [];
+  const way = free && panel !== "page" ? twigs.filter((t) => t.role === "hub" || (t.role === "leaf" && !t.kid && t.parent === steps[last].path)).map((t) => {
+        const node = t.role === "hub" ? steps[last].level.node : steps[last].nodes.find((n) => `${steps[last].path}/${n.key}` === t.path);
+        return { path: t.path, name: node?.label ?? "", marked: !!node?.mark?.on };
+      }) : [];
 
   return (
     <div ref={box} className="nd-map" data-panel={panel ?? undefined} data-way={way.length > 1 || undefined} onPointerDown={() => point(null, 0)} onWheel={() => point(null, 0)}>
@@ -397,7 +409,7 @@ export function NodeMap({
 }
 
 /** The way through space at the foot of the galaxy: every planet by its name, a light that goes along with the camera, and how far we are. */
-function Way({ stops, at, onGo }: { stops: { path: string; name: string }[]; at: string; onGo: (path: string) => void }) {
+function Way({ stops, at, onGo }: { stops: { path: string; name: string; marked: boolean }[]; at: string; onGo: (path: string) => void }) {
   const now = stops.findIndex((s) => s.path === at);
   // Only for the mouse and the finger: the planets themselves are the links that the keyboard and screen readers follow.
   return (
@@ -407,13 +419,32 @@ function Way({ stops, at, onGo }: { stops: { path: string; name: string }[]; at:
       </span>
       <div className="nd-way-row">
         {stops.map((s) => (
-          <button key={s.path} type="button" tabIndex={-1} data-here={s.path === at || undefined} onClick={() => onGo(s.path)}>
+          <button key={s.path} type="button" tabIndex={-1} data-here={s.path === at || undefined} data-marked={s.marked || undefined} onClick={() => onGo(s.path)}>
             <span dir="auto">{s.name}</span>
           </button>
         ))}
         <i className="nd-way-light" />
       </div>
     </div>
+  );
+}
+
+/** The star on a circle's edge. It stands beside the circle's link and not in it: pressing it never opens the circle. */
+function MarkStar({ mark, onGrow }: { mark: NonNullable<MapNode["mark"]>; onGrow: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      className="nd-star"
+      aria-pressed={mark.on}
+      aria-label={mark.label}
+      title={mark.tip}
+      onClick={mark.press}
+      // On its way from the circle to the star the mouse has not left it.
+      onPointerMove={(e) => e.pointerType === "mouse" && onGrow(true)}
+      onPointerLeave={() => onGrow(false)}
+    >
+      <Star aria-hidden="true" />
+    </button>
   );
 }
 
@@ -483,6 +514,11 @@ function Circle({ node, role, second, root, free, reach, said, onGrow, onReach, 
           )
         )}
         {node.alert && role !== "dot" && <i aria-hidden="true" className="nd-alert" />}
+        {node.lead && role !== "dot" && (
+          <span aria-hidden="true" className="nd-lead">
+            {node.lead}
+          </span>
+        )}
         {node.person !== undefined && !big && role !== "dot" && <PresenceMark id={node.person} className="nd-presence" />}
       </span>
       {free && (role === "hub" || role === "leaf") && <Tale node={{ ...node, face }} root={root} />}

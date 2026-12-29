@@ -3,7 +3,7 @@ import { ApiError } from "@/shared/api";
 import { useDraft } from "@/shared/lib/draft";
 import { useFmt } from "@/shared/lib/i18n";
 import { FilePicker, uploadFiles } from "@/features/attachments";
-import { Button, Dialog, Field, Textarea, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, Field, LinkedText, Textarea, errorText, useToast } from "@/shared/ui";
 import { monitoringApi } from "../api";
 import { NOTE_LIMITS as L, replyWaits, unsentCeoComments } from "../rules";
 import type { MonitorNote } from "../types";
@@ -119,14 +119,14 @@ export function RequestDialog({ note, mode, keep, onClose, onDone }: { note: Mon
               {note.title}
             </b>
             <p dir="auto" className="mt-1 line-clamp-4 whitespace-pre-line text-muted">
-              {note.body}
+              <LinkedText text={note.body} />
             </p>
           </div>
           {back && hasReply && (
             <div className="rounded-lg border-s-4 border-accent bg-card-2 px-3 py-2 text-sm">
               <b className="text-xs font-medium text-accent-ink">{tr("رد المدير التنفيذي", "The CEO's answer")}</b>
               <p dir="auto" className="mt-1 whitespace-pre-line">
-                {note.ceo_reply}
+                <LinkedText text={note.ceo_reply ?? ""} />
               </p>
             </div>
           )}
@@ -147,7 +147,7 @@ export function RequestDialog({ note, mode, keep, onClose, onDone }: { note: Mon
                     className="mt-0.5 size-4 shrink-0 accent-(--accent)"
                   />
                   <span dir="auto" className="justify-self-start whitespace-pre-line">
-                    {c.body}
+                    <LinkedText text={c.body} />
                   </span>
                   <time dateTime={c.created_at} className="col-start-2 text-xs text-muted">
                     {ago(c.created_at)}

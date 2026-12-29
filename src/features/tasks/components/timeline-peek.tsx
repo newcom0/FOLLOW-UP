@@ -7,7 +7,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useMay } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, errorText, Input, PersonName, PriorityPill, Select, StatusPill, TONE_CLASS, useToast } from "@/shared/ui";
+import { Avatar, errorText, Input, LinkedText, PersonName, PriorityPill, Select, StatusPill, TONE_CLASS, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { canEditTask, canMoveTask, openDependencies, statusOf, waitingOn } from "../rules";
 import type { Task, TaskPatch } from "../types";
@@ -139,12 +139,12 @@ export function TimelinePeek({
         </div>
         {task.blocked_reason && (
           <p className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
-            <b>{tr("سبب التوقف:", "Blocked:")}</b> {task.blocked_reason}
+            <b>{tr("سبب التوقف:", "Blocked:")}</b> <LinkedText text={task.blocked_reason} linkClassName="text-inherit decoration-current/40 hover:decoration-current" />
           </p>
         )}
         {task.cancel_reason && (
           <p className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
-            <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> {task.cancel_reason}
+            <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> <LinkedText text={task.cancel_reason} linkClassName="text-inherit decoration-current/40 hover:decoration-current" />
           </p>
         )}
 
@@ -261,7 +261,7 @@ export function TimelinePeek({
           <section className="flex flex-col gap-1.5">
             <h3 className="text-xs font-semibold text-muted">{tr("الوصف", "Description")}</h3>
             <p dir="auto" className="line-clamp-6 text-sm leading-relaxed whitespace-pre-wrap">
-              {task.description}
+              <LinkedText text={task.description} />
             </p>
           </section>
         )}

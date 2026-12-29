@@ -257,6 +257,61 @@ test("a request's file opens with one tap and the card stays open; a name in web
   await expect(title).toHaveAttribute("aria-expanded", "true");
 });
 
+test("a web address in a request opens in a new tab for the CEO and the card stays open (28 December 2026)", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  // Nothing is really fetched from outside: the address answers from here.
+  await context.route("https://example.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>new site</title>" }));
+  const switchTo = async (who: RegExp) => {
+    await page.getByRole("button", { name: /حسابي/ }).click();
+    await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+    await page.getByRole("button", { name: who }).click();
+    await expect(page.getByRole("navigation", { name: "القائمة الرئيسية" })).toBeVisible();
+  };
+  await signInAs(page, /سارة علي/);
+  await page.goto("/requests");
+  await page.getByRole("button", { name: "طلب جديد" }).click();
+  await page.getByLabel("الموضوع").fill("الموقع");
+  await page.getByLabel("العنوان").fill("مراجعة الموقع الجديد");
+  await page.getByLabel("الطلب").fill("الموقع الجديد جاهز:\n\nhttps://example.com/login?next=%2F\n\nنحتاج موافقتكم.");
+  await page.getByRole("button", { name: "أرسل الطلب" }).click();
+  await expect(page.getByRole("list", { name: "طلباتي" }).getByText("مراجعة الموقع الجديد")).toBeVisible();
+
+  // The monitoring officer sends it on, with an address in her note too.
+  await switchTo(/هدى ناصر/);
+  await page.goto("/monitoring?show=requests");
+  const waiting = page.getByRole("list", { name: "الطلبات الواردة" }).getByRole("article").filter({ hasText: "مراجعة الموقع الجديد" });
+  await waiting.getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await page.getByLabel("ملاحظة للمدير التنفيذي (اختيارية)").fill("الشرح هنا: https://example.com/guide.");
+  await page.getByRole("dialog").getByRole("button", { name: "أرسل إلى المدير التنفيذي" }).click();
+  await expect(waiting.getByRole("button", { name: "أجب بنفسك" })).toHaveCount(0);
+
+  await switchTo(/مريم العبيدي/);
+  await page.goto("/inbox");
+  const card = page.getByRole("list", { name: "ملاحظات المتابعة" }).getByRole("article").filter({ hasText: "مراجعة الموقع الجديد" });
+  const title = card.getByRole("button", { name: "مراجعة الموقع الجديد" });
+  await title.click();
+  await expect(title).toHaveAttribute("aria-expanded", "true");
+  for (const address of ["https://example.com/login?next=%2F", "https://example.com/guide"]) {
+    // A real press: it must reach the address, not the card's own button, which covers the card and would close it.
+    const opened = context.waitForEvent("page");
+    await card.getByRole("link", { name: address, exact: true }).click();
+    const tab = await opened;
+    await expect(tab).toHaveURL(address);
+    await tab.close();
+    await expect(title).toHaveAttribute("aria-expanded", "true");
+  }
+  // The words around it are still the card: pressing them closes it, as before.
+  await card.getByText("نحتاج موافقتكم.").click({ position: { x: 5, y: 5 }, force: true });
+  await expect(title).toHaveAttribute("aria-expanded", "false");
+
+  // An address in a comment opens too.
+  await title.click();
+  const thread = card.getByRole("region", { name: /تعليقات المتابعة/ });
+  await thread.getByLabel("اكتب تعليقاً").fill("انظري www.example.com/notes");
+  await thread.getByRole("button", { name: "علّق" }).click();
+  await expect(thread.getByRole("link", { name: "www.example.com/notes" })).toHaveAttribute("href", "https://www.example.com/notes");
+});
+
 test("on a forwarded request the monitoring officer and the CEO comment to each other; the person who asked doesn't see it (15 December 2026)", async ({ page }) => {
   test.setTimeout(90_000);
   const switchTo = async (who: RegExp) => {

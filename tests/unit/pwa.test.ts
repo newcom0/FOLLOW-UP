@@ -1,9 +1,9 @@
 import { createPublicKey } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { takeKeys } from "@/shared/pwa/claim";
-import { iosCanAddToHome, isIos, isPhoneSize, workerAllowed, workerBuild } from "@/shared/pwa/detect";
+import { iosCanAddToHome, isIos, isPhoneSize, TAKE_OVER_MS, takeNewVersion, workerAllowed, workerBuild } from "@/shared/pwa/detect";
 import { browserKind } from "@/shared/pwa/install";
 import { keyBytes } from "@/shared/pwa/push";
 
@@ -152,5 +152,29 @@ describe("the install steps for each browser", () => {
     expect(browserKind(ua.samsung)).toBe("samsung");
     expect(browserKind(ua.firefoxAndroid)).toBe("firefox-android");
     expect(browserKind("SomethingElse/1.0")).toBe("other");
+  });
+});
+
+describe("the Reload button of a new version", () => {
+  const worker = (state: ServiceWorkerState) => ({ state, postMessage: vi.fn() });
+
+  it("asks the waiting worker to take over, and loads the page even if it is held up", () => {
+    vi.useFakeTimers();
+    const w = worker("installed"), reload = vi.fn();
+    takeNewVersion(w, reload);
+    expect(w.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
+    expect(reload).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(TAKE_OVER_MS);
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("loads the page at once when it already took over from another tab, or a newer one came", () => {
+    for (const state of ["activated", "redundant"] as const) {
+      const w = worker(state), reload = vi.fn();
+      takeNewVersion(w, reload);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(w.postMessage).not.toHaveBeenCalled();
+    }
   });
 });

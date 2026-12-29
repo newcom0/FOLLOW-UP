@@ -3,12 +3,13 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useWorkingOn } from "@/shared/lib/presence";
 import { today } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, CopyText, PeopleRow, PersonName, Pill, PriorityPill, Facts, WindowActions, WindowFoot, WindowLead } from "@/shared/ui";
+import { Avatar, ButtonLink, CopyText, LinkedText, PeopleRow, PersonName, Pill, PriorityPill, Facts, WindowActions, WindowFoot, WindowLead } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import { canManageProject } from "../rules";
 import type { Project } from "../types";
 import { ChangeLeaderButton } from "./change-leader-button";
 import { EndProjectButton } from "./end-project-button";
+import { MarkButton } from "./mark-button";
 import { OverwatchButton } from "./overwatch-button";
 import { ProjectVideoButton } from "./project-video";
 import { RenameProjectButton } from "./rename-project-button";
@@ -41,7 +42,7 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
 
       {project.description ? (
         <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
-          {project.description}
+          <LinkedText text={project.description} />
         </p>
       ) : (
         <p className="text-sm text-muted">{tr("لم يُكتب وصف لهذا المشروع بعد.", "Nobody has described this project yet.")}</p>
@@ -73,6 +74,10 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
           <p className="text-xs leading-relaxed text-muted">{tr("إشعار بكل مهمة جديدة وكل مهمة تُنجز هنا.", "A notification for every new and finished task here.")}</p>
         </div>
       )}
+      <div className="flex items-center gap-3">
+        <MarkButton project={project} />
+        <p className="text-xs leading-relaxed text-muted">{tr("يظهر لك أولاً وبشكل بارز. لا يراه غيرك.", "It stands out and comes first, for you only.")}</p>
+      </div>
       <WindowActions>
         <ProjectVideoButton key={project.video?.url ?? ""} project={project} />
         <RenameProjectButton project={project} user={user} onDone={nothing} full />

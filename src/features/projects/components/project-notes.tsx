@@ -4,7 +4,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, ErrorBox, errorText, PersonName, Skeleton, Textarea, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Button, ErrorBox, errorText, LinkedText, PersonName, Skeleton, Textarea, usePaged, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { canAddClosingNotes, canDeleteClosingNote } from "../rules";
 import type { Project } from "../types";
@@ -85,7 +85,7 @@ export function ProjectNotes({ project, user, people, inWindow }: { project: Pic
                     )}
                   </p>
                   <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap">
-                    {n.body}
+                    <LinkedText text={n.body} />
                   </p>
                 </div>
               </li>

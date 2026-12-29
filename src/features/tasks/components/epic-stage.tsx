@@ -6,9 +6,9 @@ import type { User } from "@/shared/api/types";
 import { enN, G } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, AvatarStack, errorText, Select, StatusPill, useToast } from "@/shared/ui";
+import { Avatar, AvatarStack, errorText, LinkedText, Select, StatusPill, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
-import { EPIC_TASK_PAGE, epicColor, epicStats, NO_EPIC, ratioArc, ringSpots, stepsOf, tasksOf } from "../epics";
+import { EPIC_TASK_PAGE, epicColor, epicTone, epicStats, NO_EPIC, ratioArc, ringSpots, stepsOf, tasksOf } from "../epics";
 import { canEditTask, canMoveTask, planMove, statusOf, urgentFirst } from "../rules";
 import type { Epic, Subtask, Task } from "../types";
 import { Ring } from "./epic-sky";
@@ -123,7 +123,7 @@ export function EpicStage({
           <ArrowRight size={15} aria-hidden="true" className="ltr:rotate-180" />
           {tr("كل المحاور", "All tracks")}
         </button>
-        <span className="ep-crumb-here" style={{ "--ep": color } as React.CSSProperties}>
+        <span className="ep-crumb-here" data-track={epic?.id} style={{ "--ep": color } as React.CSSProperties}>
           <i aria-hidden="true" />
           {epic && (
             <span dir="ltr" className="num">
@@ -159,7 +159,7 @@ export function EpicStage({
           )}
 
           {/* The track in the middle. */}
-          <div className="ep-core is-epic" style={{ "--ep": color } as React.CSSProperties} role="img" aria-label={tr(`${title}: أُنجز ${pct(stats.ratio)}`, `${title}: ${pct(stats.ratio)} done`)}>
+          <div className="ep-core is-epic" data-tone={epic ? epicTone(epic.tone) : undefined} style={{ "--ep": color } as React.CSSProperties} role="img" aria-label={tr(`${title}: أُنجز ${pct(stats.ratio)}`, `${title}: ${pct(stats.ratio)} done`)}>
             <Ring size={136} ratio={stats.ratio} color={color} />
             <span className="ep-core-ball num">{pct(stats.ratio)}</span>
             <span className="ep-core-name" dir="auto">
@@ -189,7 +189,7 @@ export function EpicStage({
                   className={cn("ep-body is-task", s.y > 40 && "is-low", t.id === taskId && "is-lit")}
                   style={{ "--x": `${rtl ? -s.x : s.x}px`, "--y": `${s.y}px`, "--ep": tone ? `var(--st-${tone}-ink)` : "var(--accent)", "--sz": `${size}px`, "--i": i } as React.CSSProperties}
                 >
-                  <button type="button" className="ep-planet" aria-pressed={t.id === taskId} onClick={() => setTaskId(t.id === taskId ? null : t.id)} aria-describedby={cardId}>
+                  <button type="button" className="ep-planet" data-task={t.id} aria-pressed={t.id === taskId} onClick={() => setTaskId(t.id === taskId ? null : t.id)} aria-describedby={cardId}>
                     <span className="ep-ball" aria-hidden="true">
                       {/* Its sub-tasks as moons: lit when ticked. */}
                       {moons.map((m, k) => (
@@ -300,13 +300,13 @@ export function EpicStage({
               </h2>
               {epic?.description && (
                 <p className="ep-text" dir="auto">
-                  {epic.description}
+                  <LinkedText text={epic.description} />
                 </p>
               )}
               <div className="ep-panel-big">
                 <svg viewBox="0 0 64 64" aria-hidden="true">
                   <circle cx="32" cy="32" r="27" className="ep-ring-track" />
-                  {stats.ratio > 0 && <path d={ratioArc(32, 27, stats.ratio)} className="ep-ring-done" style={{ stroke: color }} />}
+                  {stats.ratio > 0 && <path d={ratioArc(32, 27, stats.ratio)} className="ep-ring-done" style={{ stroke: `var(--ep-line, ${color})` }} />}
                 </svg>
                 <span>
                   <b className="num">{pct(stats.ratio)}</b>
@@ -412,7 +412,7 @@ function TaskSide({ task, project, user, users, subtasks, epics, today, onChange
       </h2>
       {task.description && (
         <p className="ep-text" dir="auto">
-          {task.description}
+          <LinkedText text={task.description} />
         </p>
       )}
       <div className="ep-card-stats ep-panel-stats is-three">

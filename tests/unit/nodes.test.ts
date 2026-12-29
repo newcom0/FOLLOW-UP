@@ -51,6 +51,35 @@ describe("the nodes' places (the Nodes design)", () => {
   });
 });
 
+// Yasser, 29 December 2026: "the priority ones should be on top and organised".
+describe("the first ones that belong together", () => {
+  const rooms: [string, Way, Field, number][] = [
+    ["a wide computer", "left", { x0: -1500, x1: 106, y0: -457, y1: 457 }, 1920],
+    ["a laptop", "right", { x0: -106, x1: 946, y0: -300, y1: 300 }, 1366],
+  ];
+  for (const [name, way, field, w] of rooms)
+    for (const [n, top] of [[4, 1], [8, 2], [13, 3], [13, 5], [5, 5]] as const)
+      it(`${top} of ${n} on ${name}: one straight row over all the others, one size, evenly apart`, () => {
+        const s = shapeFor(n, w, false);
+        const all = fan(weights(n), field, s, way, { top }).places;
+        const row = all.filter((p) => p.fixed);
+        // Where all of them are priorities, the last one is with the others: nothing is under the row then.
+        expect(row).toHaveLength(Math.min(top, n - 1));
+        expect(new Set(row.map((p) => Math.round(p.y))).size).toBe(1);
+        expect(new Set(row.map((p) => p.r)).size).toBe(1);
+        const steps = row.slice(1).map((p, i) => Math.round(Math.abs(p.x - row[i].x)));
+        expect(new Set(steps).size).toBeLessThanOrEqual(1);
+        for (const p of all) if (!p.fixed) expect(p.y).toBeGreaterThan(row[0].y);
+        const boxes = all.map((p) => box(p, s));
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(Math.min(Math.min(a.r, b.r) - Math.max(a.l, b.l), Math.min(a.b, b.b) - Math.max(a.t, b.t))).toBeLessThan(1)));
+      });
+  it("on a phone, and beside a window, they only come first", () => {
+    const s = shapeFor(6, 390, false);
+    expect(fan(weights(6), { x0: -195, x1: 195, y0: -46, y1: 540 }, s, "down", { top: 2 }).places.some((p) => p.fixed)).toBe(false);
+    expect(fan(weights(6), rooms[1][2], shapeFor(6, 1366, false), "right", { top: 2, lane: true }).places.some((p) => p.fixed)).toBe(false);
+  });
+});
+
 describe("what an opened node holds", () => {
   // The room beside the hub on a wide computer, a laptop, a laptop with a window open, and under it on a phone.
   const rooms: [string, Way, Field, number][] = [

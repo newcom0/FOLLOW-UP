@@ -1,7 +1,8 @@
 // The data shapes of projects, shared by the real API, the fake one and the pages.
 import type { Priority, StatusTone, TaskStatus } from "@/shared/api/types";
 
-export type ProjectState = "planned" | "active" | "paused" | "done";
+/** There is no "planned" (Yasser, 29 December 2026): a project is active from the day it is made (./from-server.ts). */
+export type ProjectState = "active" | "paused" | "done";
 
 /** A stage of a project. Optional (the brief): a project with no phases has `phases: []`. */
 export interface Phase {
@@ -24,6 +25,8 @@ export interface Project {
    */
   end?: string;
   state: ProjectState;
+  /** The server still keeps it as "planned", so it may refuse it where only active projects are taken (./from-server.ts). */
+  still_planned?: boolean;
   priority: Priority;
   /** The statuses of this project, in board order. */
   statuses: TaskStatus[];

@@ -1,6 +1,6 @@
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, Pill } from "@/shared/ui";
+import { Button, LinkedText, Pill } from "@/shared/ui";
 import type { Review } from "../types";
 
 /** One periodic review: its period, who wrote it, the total and each criterion's score, the notes, and (a draft of mine) going on with it. */
@@ -38,7 +38,7 @@ export function ReviewCard({ review: r, reviewer, mine, onContinue, inWindow }: 
       </ul>
       {r.note && (
         <p dir="auto" className="whitespace-pre-wrap text-muted">
-          {r.note}
+          <LinkedText text={r.note} />
         </p>
       )}
       {r.state === "draft" && mine && (

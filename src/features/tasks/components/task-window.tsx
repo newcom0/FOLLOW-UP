@@ -4,7 +4,7 @@ import { AttachmentsPanel } from "@/features/attachments";
 import { GithubPanel } from "@/features/github";
 import { canManageProject } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, CopyText, Facts, PriorityPill, StatusPill, tabPanel, WindowFoot, WindowLead, WindowPart, WindowTabs } from "@/shared/ui";
+import { Button, CopyText, Facts, LinkedText, PriorityPill, StatusPill, tabPanel, WindowFoot, WindowLead, WindowPart, WindowTabs } from "@/shared/ui";
 import type { TaskParts } from "../pages/task-page";
 import { statusOf } from "../rules";
 import { Subtasks } from "./subtasks";
@@ -71,7 +71,7 @@ export function TaskWindow({ task, project, user, users, people, subtasks, epics
             <WindowPart title={tr("الوصف والمطلوب", "Description")}>
               {task.description ? (
                 <p dir="auto" className="leading-relaxed whitespace-pre-wrap select-text">
-                  {task.description}
+                  <LinkedText text={task.description} />
                 </p>
               ) : (
                 <p className="text-sm text-faint">{tr("لا يوجد وصف.", "No description.")}</p>
