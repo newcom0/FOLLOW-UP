@@ -15,6 +15,8 @@ export interface MenuPress {
   el: Element;
   /** The place on this site its link leads to ("/tasks/4"), or, pressed beside every link and picture, the page we are on. */
   at: URL | null;
+  /** The project under the mouse, itself and not something in it. */
+  project: number | null;
 }
 
 type Source = (press: MenuPress) => MenuItem[];

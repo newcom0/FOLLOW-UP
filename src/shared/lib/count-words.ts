@@ -16,6 +16,7 @@ export const W = {
   person: pair("شخص واحد", "شخصان", "أشخاص", "شخصاً", ["person", "people"]),
   otherPerson: pair("شخص آخر", "شخصان آخران", "أشخاص آخرون", "شخصاً آخر", ["other person", "other people"]),
   project: pair("مشروع واحد", "مشروعان", "مشاريع", "مشروعاً", ["project", "projects"]),
+  folder: pair("مجلد واحد", "مجلدان", "مجلدات", "مجلداً", ["folder", "folders"]),
   task: pair("مهمة واحدة", "مهمتان", "مهام", "مهمة", ["task", "tasks"]),
   subtask: pair("مهمة فرعية واحدة", "مهمتان فرعيتان", "مهام فرعية", "مهمة فرعية", ["sub-task", "sub-tasks"]),
   track: pair("محور واحد", "محوران", "محاور", "محوراً", ["track", "tracks"]),

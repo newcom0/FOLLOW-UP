@@ -4,16 +4,21 @@ import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
-import { Button, Dialog, errorText, useShowFirstError, useToast } from "@/shared/ui";
+import { Button, Dialog, errorText, Field, Input, Select, useShowFirstError, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
+import { FOLDER_NAME, NO_FOLDER, putInFolder, saveFolder, useFolders } from "../folders";
 import { canChangePm, mayLeadNewProject } from "../rules";
+import { useFolderNameCheck, useFolderNote } from "./folder-windows";
 import { MemberPicker } from "./member-picker";
 import { ProjectFields } from "./project-fields";
 import { endOf, valuesOf, type ProjectValues } from "./project-values";
 import type { Project } from "../types";
 
+/** In the folder's list: make a new one. */
+const NEW = "new";
+
 /**
- * Create a project: its main fields and its members. It starts with the seven base statuses and no phases (the
+ * Create a project: its main fields, this person's folder for it (an old one or a new one) and its members. It starts with the seven base statuses and no phases (the
  * project's settings page adds those). After saving, the new project's board opens.
  */
 export function NewProjectDialog({
@@ -21,12 +26,15 @@ export function NewProjectDialog({
   onClose,
   user,
   people,
+  folder,
   onCreated,
 }: {
   open: boolean;
   onClose: () => void;
   user: User;
   people: User[];
+  /** The folder it is made from: chosen already. */
+  folder?: number;
   /** Opens it another way than going to its page (the Nodes map). */
   onCreated?: (project: Project) => void;
 }) {
@@ -40,6 +48,11 @@ export function NewProjectDialog({
   const fresh = () => valuesOf(undefined, pickPm ? undefined : user.id);
   const [v, setV] = useState<ProjectValues>(fresh);
   const [members, setMembers] = useState<number[]>([]);
+  const folders = useFolders();
+  const folderNote = useFolderNote();
+  const checkFolder = useFolderNameCheck();
+  const [into, setInto] = useState(String(folder ?? NO_FOLDER));
+  const [folderName, setFolderName] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   useShowFirstError(errors);
   const [formError, setFormError] = useState<string>();
@@ -53,6 +66,8 @@ export function NewProjectDialog({
     if (open) {
       setV(fresh());
       setMembers([]);
+      setInto(String(folder ?? NO_FOLDER));
+      setFolderName("");
       setErrors({});
       setFormError(undefined);
     }
@@ -65,6 +80,8 @@ export function NewProjectDialog({
     if (!v.pm_id) missing.pm_id = tr("اختر مسؤول المشروع: مدير قسم أو قائد فريق.", "Choose the project lead: a department manager or a team leader.");
     if (!v.start) missing.start = tr("اختر تاريخ البدء.", "Choose the start date.");
     if (v.has_end && !v.end) missing.end = tr("اختر التاريخ المتوقع للإنجاز، أو أزل العلامة.", "Choose the expected end date, or untick it.");
+    const wrong = into === NEW && checkFolder(folderName);
+    if (wrong) missing.folder = wrong;
     if (Object.keys(missing).length) return setErrors(missing);
 
     setBusy(true);
@@ -82,6 +99,8 @@ export function NewProjectDialog({
         priority: v.priority,
         ...(canMarkTrial(user) ? { trial: v.trial } : {}),
       });
+      if (into === NEW) saveFolder({ name: folderName, projects: [project.id] });
+      else if (Number(into)) putInFolder(project.id, Number(into));
       toast(tr(`أُنشئ المشروع ${project.code}.`, `Project ${project.code} created.`));
       onClose();
       if (onCreated) onCreated(project);
@@ -126,6 +145,24 @@ export function NewProjectDialog({
           managers={people.filter((u) => mayLeadNewProject(u, user))}
           canPickPm={pickPm}
         />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={tr("المجلد (اختياري)", "Folder (optional)")} htmlFor="project-folder" hint={folderNote}>
+            <Select id="project-folder" value={into} onChange={(e) => setInto(e.target.value)}>
+              <option value={NO_FOLDER}>{tr("بلا مجلد", "No folder")}</option>
+              {folders.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+              <option value={NEW}>{tr("مجلد جديد…", "New folder…")}</option>
+            </Select>
+          </Field>
+          {into === NEW && (
+            <Field label={tr("اسم المجلد الجديد", "The new folder's name")} htmlFor="project-new-folder" error={errors.folder}>
+              <Input id="project-new-folder" dir="auto" maxLength={FOLDER_NAME} value={folderName} invalid={!!errors.folder} onChange={(e) => setFolderName(e.target.value)} />
+            </Field>
+          )}
+        </div>
         <MemberPicker people={people} value={members} onChange={setMembers} locked={v.pm_id ? [Number(v.pm_id)] : []} error={errors.member_ids} />
         <p className="text-[13px] text-muted">
           {tr(

@@ -3,7 +3,7 @@
 import type { ProjectsApi } from "./api";
 import type { Project, ProjectSummary } from "./types";
 
-type Seen = Pick<Project, "id" | "pm_id" | "member_ids" | "state" | "statuses">;
+type Seen = Pick<Project, "id" | "name" | "name_en" | "pm_id" | "member_ids" | "state" | "statuses">;
 const projects = new Map<number, Seen>();
 export const seenProject = (id: number) => projects.get(id);
 

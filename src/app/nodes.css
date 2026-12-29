@@ -496,13 +496,13 @@ html[data-look="aurora"] {
   font-size: 12.5px;
 }
 
-/* Something that can be completed is in the hand: its place shows where, and opens when it is near. */
-.nd-map[data-carry] .nd-node[data-takes] > .nd-circle .nd-disc {
+/* Something that can be completed, or put in a folder, is in the hand: its places show where, and one opens when it is near. */
+.nd-map[data-carry] .nd-node:is([data-takes], [data-holds]) > .nd-circle .nd-disc {
   color: var(--text);
   outline: 2.5px dashed var(--text);
   outline-offset: 5px;
 }
-.nd-map[data-carry] .nd-node[data-takes][data-over] > .nd-circle .nd-disc {
+.nd-map[data-carry] .nd-node:is([data-takes], [data-holds])[data-over] > .nd-circle .nd-disc {
   outline-style: solid;
 }
 .nd-map[data-carry] .nd-circle {

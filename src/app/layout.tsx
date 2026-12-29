@@ -25,6 +25,7 @@ import "./world-iraq.css";
 import "./world-cyberpunk.css";
 import "./world-galaxy.css";
 import "./marked.css";
+import "./folders.css";
 import "./music.css";
 import "./theme-reminder.css";
 import type { Metadata, Viewport } from "next";

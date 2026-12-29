@@ -379,7 +379,7 @@ export class FreeMap {
       const out = s - of;
       let show = flight ? (of === s || (flight.way === "along" && Math.abs(out) < 0.5) ? arrives : 0) : this.ground ? part(out, -0.72, -0.3) * (1 - part(out, 0.34, 0.7)) : part(out, -0.8, -0.42) * (1 - part(out, 0.55, 0.75));
       if (moon) show *= flight ? part(flight.at, 0.72, 1) : 1 - part(Math.abs(out), 0.1, 0.36);
-      if (path === this.taker || (this.takes > 0.01 && b.twig.takes && at !== Math.round(s))) {
+      if (path === this.taker || (this.takes > 0.01 && b.twig.takes && !b.twig.holds && at !== Math.round(s))) {
         // It waits at the other side for the one in the hand.
         const { side } = this.shots[Math.round(s)], [x, y, r] = [-side * this.room!.w * 0.27, 0, 92];
         seen = { x, y, r, at: placeAt(lens, x, y, r), far: 2, ahead: true };

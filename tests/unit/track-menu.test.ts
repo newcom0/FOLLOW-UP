@@ -31,7 +31,7 @@ describe("what an address opens", () => {
 describe("the menu asks the features", () => {
   it("in turn, and no longer after one is taken away", () => {
     const item = (key: string) => ({ key, label: key, icon: () => null, run: () => {} });
-    const press = { el: {} as Element, at: null };
+    const press = { el: {} as Element, at: null, project: null };
     const first = addMenuItems(() => [item("a")]);
     const second = addMenuItems(({ at }) => (at ? [] : [item("b")]));
     expect(menuItemsFor(press).map((i) => i.key)).toEqual(["a", "b"]);

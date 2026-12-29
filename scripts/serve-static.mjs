@@ -50,7 +50,9 @@ createServer((req, res) => {
   const status = file ? 200 : 404;
   file ??= fileFor("/404");
   if (!file) return res.writeHead(404).end("Not found");
-  const headers = { ...headersFor(path), "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" };
+  // A missing file is never kept, as on Cloudflare: a browser that asked for a script during a copy of a new build kept
+  // the "not found" for a year, and the page stayed on its loading circle.
+  const headers = { ...headersFor(path), ...(status === 404 && { "Cache-Control": "no-store" }), "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" };
   if (TEXT.has(extname(file)) && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "")) {
     res.writeHead(status, { ...headers, "Content-Encoding": "gzip", Vary: "Accept-Encoding" });
     return createReadStream(file).pipe(createGzip()).pipe(res);

@@ -58,8 +58,10 @@ export interface MapNode {
   /** The person may make it a priority of theirs: a star on its edge, which comes with the mouse and stays while it is on. */
   mark?: { on: boolean; /** Whose it is, for the right-click menu. */ project: number; label: string; tip: string; press: () => void };
   /** Let go on the one of these with `takes` (its "Completed" circle), it asks to go there; `back` when it may not. */
-  finish?: (back: () => void) => void;
+  finish?: (back: () => void, /** The key of the one it was let go on. */ on: string) => void;
   takes?: boolean;
+  /** Takes them too, beside the "Completed" one: a folder. Not in space, where only one can be in front. */
+  holds?: boolean;
 }
 
 /** An open node and what it holds. */
@@ -205,7 +207,7 @@ export function NodeMap({
       const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", done: s.level.node.look === "done", tone: at >= 0 ? all[at].tone : i ? (s.level.node.tone ?? 0) % TONES : undefined, second: !!s.level.node.second };
       if (at >= 0) all[at] = own;
       else all.push(own);
-      s.nodes.forEach((n, k) => all.push({ tone: (n.tone ?? k) % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, ...(n.mark?.on && { top: true }), ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
+      s.nodes.forEach((n, k) => all.push({ tone: (n.tone ?? k) % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, ...(n.mark?.on && { top: true }), ...(i === last && { goes: !!n.finish, takes: n.takes || n.holds, holds: n.holds }) }));
       if (i && i === last) for (const n of s.nodes) n.kids?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: 0.2, arm: x.look === "done" ? "soft" : "ink", done: x.look === "done", kid: true }));
       // Alone at home: the second main circle has its own round it already.
       if (!last && two) for (const n of s.nodes) n.second?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: x.weight ?? 0.5, arm: "ink" }));
@@ -238,7 +240,7 @@ export function NodeMap({
 
   useLayoutEffect(() => {
     if (!box.current || !world.current || !canvas.current) return;
-    const made = new MapEngine(box.current, world.current, canvas.current, (p) => els.current.get(p), setAway, (path, back) => (nodesAt.current.get(path)?.finish ?? ((no: () => void) => no()))(back), setStop);
+    const made = new MapEngine(box.current, world.current, canvas.current, (p) => els.current.get(p), setAway, (path, back, on) => (nodesAt.current.get(path)?.finish ?? ((no: () => void) => no()))(back, on.slice(on.lastIndexOf("/") + 1)), setStop);
     engine.current = made;
     onEngine?.(made);
     return () => {
@@ -311,6 +313,7 @@ export function NodeMap({
         else els.current.delete(path);
       }}
       data-takes={node.takes || undefined}
+      data-holds={node.holds || undefined}
       data-marked={(node.mark?.on && role !== "dot") || undefined}
       data-project={node.mark?.project}
       className="nd-node"
