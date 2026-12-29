@@ -1,0 +1,242 @@
+/* Made by scripts/make-emoji-font.mjs: don't change it by hand. Apple's emoji as a font, for text that can't hold pictures
+   (the boxes one writes in, titles). A browser loads only the parts whose emoji are on the page. */
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/colours.52ffcf0b.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f3fb-1f3ff;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-17.42a0202f.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+1f3fb-1f3ff, U+1fac3-1fac5, U+1faf1-1faf5, U+1faf7-1faf8;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-16.cfbc7e58.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+1f3fb-1f3ff, U+1f9d6-1f9dd;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-15.7aa30ee6.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+27a1, U+1f3fb-1f3ff, U+1f468-1f469, U+1f9bc-1f9bd, U+1f9ce-1f9cf, U+1f9d1, U+1f9d3, U+1f9d5;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-14.30125208.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+1f3fb-1f3ff, U+1f468-1f469, U+1f9b0-1f9b3, U+1f9b5-1f9b6, U+1f9b8-1f9b9, U+1f9bb, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-13.5181a593.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+27a1, U+1f3fb-1f3ff, U+1f468-1f469, U+1f935-1f936, U+1f938-1f939, U+1f93d-1f93e, U+1f977, U+1f9af, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-12.8df1a8bd.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+1f3fb-1f3ff, U+1f64d-1f64e, U+1f6a3, U+1f6b4-1f6b5, U+1f6c0, U+1f6cc, U+1f91b-1f91c, U+1f930-1f931, U+1f934;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-11.35fcb388.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+1f3fb-1f3ff, U+1f468-1f469, U+1f473, U+1f478, U+1f47c, U+1f482-1f483, U+1f486-1f487, U+1f48f, U+1f491, U+1f52c, U+1f574, U+1f57a, U+1f595, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-10.1f89f19c.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+1f3cc, U+1f3ed, U+1f3fb-1f3ff, U+1f442-1f443, U+1f44a, U+1f468-1f469, U+1f46b-1f46e, U+1f470-1f472, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-9.802a45cf.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+270a, U+1f33e, U+1f37c, U+1f384-1f385, U+1f393, U+1f3c2, U+1f3c4, U+1f3c7, U+1f3ca-1f3cb, U+1f3fb-1f3ff, U+1f468-1f469, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-8.3e96c67a.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+2696, U+26f9, U+2708, U+1f373, U+1f3a4, U+1f3a8, U+1f3fb-1f3ff, U+1f468-1f469, U+1f680, U+1f692, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-7.56863f82.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2764, U+1f3fb-1f3ff, U+1f468-1f469, U+1f48b, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-6.7a5c3922.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+1f3fb-1f3ff, U+1f9cd;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-5.cc58b7b6.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+2695, U+27a1, U+1f3c3, U+1f3eb, U+1f3fb-1f3ff, U+1f468-1f469, U+1f477, U+1f575, U+1f6b6, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-4.52a58f8b.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+1f3fb-1f3ff, U+1f468-1f469, U+1f481, U+1f4bb-1f4bc, U+1f527, U+1f645-1f647, U+1f926, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-3.b3236306.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+270d, U+1f3fb-1f3ff, U+1f466-1f469, U+1f474-1f476, U+1f485, U+1f64b, U+1f933, U+1f937, U+1f9d1-1f9d2, U+1f9d4, U+1faf6;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-2.2e4cb206.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+1f3fb-1f3ff, U+1f44f-1f450, U+1f468-1f469, U+1f4aa, U+1f64c, U+1f64f, U+1f91d, U+1f932, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/tones-1.25448e8c.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+261d, U+270b-270c, U+1f3fb-1f3ff, U+1f446-1f449, U+1f44b-1f44e, U+1f590, U+1f596, U+1f90c, U+1f90f, U+1f918-1f91a, U+1f91e-1f91f, U+1faf0;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/flags.7b834e76.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f1e6-1f1ff;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-joined-1.9fa3905d.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2620, U+2640, U+2642, U+2695-2696, U+26a7, U+2708, U+2744, U+2764, U+27a1, U+2b1b, U+1f308, U+1f33e, U+1f344, U+1f34b, U+1f373, U+1f37c, U+1f393, U+1f3a4, U+1f3a8, U+1f3c3-1f3c4, U+1f3ca-1f3cc, U+1f3eb, U+1f3ed, U+1f3f3-1f3f4, U+1f408, U+1f415, U+1f426, U+1f43b, U+1f441, U+1f466-1f469, U+1f48b, U+1f525, U+1f527, U+1f52c, U+1f5e8, U+1f680, U+1f692, U+1f7e9, U+1f7eb, U+1f9af-1f9b3, U+1f9ba, U+1f9bc-1f9bd, U+e0062-e0063, U+e0065, U+e0067, U+e006c, U+e006e, U+e0073-e0074, U+e0077, U+e007f;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-joined-2.da7bcee5.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2194-2195, U+2640, U+2642, U+2695-2696, U+2708, U+2764, U+27a1, U+1f32b, U+1f468-1f469, U+1f46e-1f471, U+1f473, U+1f477, U+1f481-1f482, U+1f486-1f487, U+1f48b, U+1f4ab, U+1f575, U+1f635-1f636, U+1f642, U+1f645-1f647, U+1f64d-1f64e, U+1f692, U+1f6a3, U+1f6b4-1f6b6, U+1f935, U+1f938-1f939, U+1f93c-1f93e, U+1f9af-1f9b3, U+1f9b8-1f9b9, U+1f9bc-1f9bd, U+1f9cd-1f9cf;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-joined-3.77f60739.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+2696, U+26d3, U+26f9, U+2708, U+2764, U+27a1, U+1f33e, U+1f373, U+1f37c, U+1f384, U+1f393, U+1f3a4, U+1f3a8, U+1f3ed, U+1f4a5, U+1f525, U+1f52c, U+1f680, U+1f692, U+1f91d, U+1f9af-1f9b3, U+1f9bc-1f9bd, U+1f9d1-1f9d2, U+1f9d4, U+1f9d6-1f9df, U+1fa79;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-signs-1.1f7b9cd0.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+23, U+2a, U+30-39, U+a9, U+ae, U+20e3, U+2122, U+2139, U+2194-2199, U+21a9-21aa, U+23cf, U+23ed-23ef, U+23f2, U+23f8-23fa, U+24c2, U+25aa-25ab, U+25b6, U+25c0, U+25fb-25fc, U+2601-2604, U+2618, U+2620, U+2622-2623, U+2626, U+262a, U+262e-262f, U+2638-263a, U+265f-2660, U+2663, U+2665-2666, U+2668, U+267e, U+2692, U+2694, U+2696-2697, U+269b-269c, U+26a7, U+26b0-26b1, U+26cf, U+26d1, U+26d3, U+26e9, U+26f1, U+26f4, U+26f7-26f9, U+2709, U+2712, U+271d, U+2721, U+2733-2734, U+2747, U+2934-2935, U+3030, U+303d;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-signs-2.cf172541.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+3297, U+3299, U+1f170-1f171, U+1f17e-1f17f, U+1f202, U+1f237, U+1f321, U+1f325-1f326, U+1f328-1f32c, U+1f336, U+1f37d, U+1f397, U+1f399-1f39b, U+1f39e-1f39f, U+1f3cb-1f3ce, U+1f3d4-1f3da, U+1f3de, U+1f3f3, U+1f3f5, U+1f43f, U+1f441, U+1f4fd, U+1f549-1f54a, U+1f570, U+1f573-1f574, U+1f576-1f579, U+1f58c-1f58d, U+1f5b2, U+1f5bc, U+1f5d2, U+1f5dc-1f5de, U+1f5e1, U+1f5e3, U+1f5e8, U+1f5f3, U+1f6cb, U+1f6cd-1f6cf, U+1f6e1-1f6e5, U+1f6e9, U+1f6f0, U+1f6f3;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-1.296192d4.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+231a, U+23e9-23ec, U+25fd-25fe, U+2614, U+2648-2653, U+267f, U+2693, U+26be, U+26c4, U+26ce, U+26f2-26f3, U+26fa, U+26fd, U+270a, U+2754-2755, U+27b0, U+27bf, U+2b1b-2b1c, U+1f004, U+1f0cf, U+1f18e, U+1f191-1f194, U+1f196, U+1f198, U+1f19a, U+1f201, U+1f21a, U+1f22f, U+1f232-1f236, U+1f238-1f23a, U+1f250-1f251, U+1f300-1f302, U+1f306-1f307, U+1f30b-1f30c, U+1f30e-1f318, U+1f31a-1f31e, U+1f320, U+1f32d-1f32e, U+1f330, U+1f332-1f333, U+1f33c, U+1f33e;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-2.9aa83342.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f343-1f344, U+1f346, U+1f348, U+1f34f-1f350, U+1f358-1f359, U+1f35c-1f35d, U+1f360-1f368, U+1f36e-1f36f, U+1f371-1f372, U+1f374, U+1f376-1f37c, U+1f37e-1f380, U+1f383-1f385, U+1f38b-1f393, U+1f3a0-1f3a3, U+1f3a5-1f3a6, U+1f3a9-1f3ab, U+1f3ad, U+1f3b0-1f3b4, U+1f3b7-1f3bd, U+1f3bf, U+1f3c2, U+1f3c4, U+1f3c7-1f3ca, U+1f3cf, U+1f3d1-1f3d2, U+1f3e3-1f3e4, U+1f3e6-1f3ea, U+1f3ed, U+1f3ef, U+1f3f4, U+1f3f8-1f3f9, U+e0062-e0063, U+e0065, U+e0067, U+e006c, U+e006e, U+e0073-e0074, U+e0077, U+e007f;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-3.b32c800d.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f3fa, U+1f400-1f40c, U+1f40f-1f413, U+1f415-1f41a, U+1f41c, U+1f420-1f421, U+1f423-1f425, U+1f429, U+1f42b, U+1f432, U+1f434, U+1f437, U+1f439-1f43a, U+1f43d-1f43e, U+1f442-1f445, U+1f44a, U+1f451-1f465, U+1f46a-1f473, U+1f478-1f47a, U+1f47c, U+1f47e-1f47f, U+1f482-1f484, U+1f486-1f48a;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-4.4ecc5f26.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f48b-1f492, U+1f49f-1f4a0, U+1f4a3, U+1f4a6-1f4a8, U+1f4ae, U+1f4b0-1f4ba, U+1f4bd-1f4c0, U+1f4c3-1f4c4, U+1f4c7, U+1f4d1, U+1f4db-1f4dc, U+1f4df, U+1f4e1, U+1f4e4-1f4f0, U+1f4f2-1f4fc, U+1f4ff-1f500, U+1f502-1f503, U+1f505-1f50a, U+1f50f, U+1f517-1f51b, U+1f51e-1f524, U+1f529-1f52d;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-5.d5d83e9e.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f52e-1f533, U+1f536-1f53d, U+1f54d-1f54e, U+1f551-1f567, U+1f57a, U+1f595, U+1f5fb, U+1f5fd-1f5ff, U+1f619, U+1f638-1f640, U+1f648-1f64a, U+1f64d-1f64e, U+1f681-1f685, U+1f688-1f68b, U+1f68d-1f690, U+1f694, U+1f696, U+1f698-1f699, U+1f69b-1f6a1, U+1f6a3-1f6a8;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-6.05643236.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f6a9-1f6aa, U+1f6ac-1f6b1, U+1f6b3-1f6b5, U+1f6b7-1f6c5, U+1f6cc, U+1f6d0-1f6d2, U+1f6d5-1f6d7, U+1f6dc-1f6df, U+1f6eb-1f6ec, U+1f6f4, U+1f6f6-1f6fc, U+1f7e4-1f7eb, U+1f7f0, U+1f911, U+1f91b-1f91c, U+1f927, U+1f92e, U+1f930-1f931, U+1f934-1f936, U+1f938-1f93a, U+1f93c-1f944, U+1f94a-1f950, U+1f952-1f954, U+1f956, U+1f958;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-7.c735e289.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f95a-1f95c, U+1f95e-1f963, U+1f967-1f96c, U+1f96e-1f96f, U+1f972, U+1f977, U+1f97b-1f980, U+1f982-1f984, U+1f986-1f988, U+1f98c-1f9af, U+1f9b4-1f9bf, U+1f9c1-1f9c2, U+1f9c4-1f9cc;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-8.c54ea5da.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f9ce-1f9cf, U+1f9d3, U+1f9d5-1f9df, U+1f9e2-1f9e9, U+1f9eb-1f9ec, U+1f9ee-1f9ef, U+1f9f1-1f9ff, U+1fa70-1fa74, U+1fa77-1fa7c, U+1fa80-1fa89, U+1fa8f-1faaa;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/seldom-9.6def2d52.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1faab-1fabf, U+1fac1-1fac6, U+1face-1fadc, U+1fadf, U+1fae2-1fae3, U+1fae5-1fae9, U+1faf1-1faf5, U+1faf7-1faf8;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/everyday-joined-1.55b18467.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+2640, U+2642, U+2695, U+1f3eb, U+1f468-1f469, U+1f4a8, U+1f4bb-1f4bc, U+1f527, U+1f62e, U+1f64b, U+1f926, U+1f937, U+1f9d1;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/everyday-signs-1.fbce6267.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+203c, U+2049, U+2328, U+23f1, U+2600, U+260e, U+2611, U+261d, U+267b, U+2699, U+26a0, U+26c8, U+26f0, U+2702, U+2708, U+270c-270d, U+270f, U+2714, U+2716, U+2744, U+2763-2764, U+27a1, U+2b05-2b07, U+1f324, U+1f327, U+1f396, U+1f3db-1f3dd, U+1f3df, U+1f3f7, U+1f56f, U+1f575, U+1f587, U+1f58a-1f58b, U+1f590, U+1f5a5, U+1f5a8, U+1f5b1, U+1f5c2-1f5c4, U+1f5d1, U+1f5d3, U+1f5ef, U+1f5fa, U+1f6e0;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/everyday-1.045ccbfe.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+231b, U+23f0, U+23f3, U+2615, U+26a1, U+26aa-26ab, U+26bd, U+26c5, U+26d4, U+26ea, U+26f5, U+2705, U+270b, U+2728, U+274c, U+274e, U+2753, U+2757, U+2795-2797, U+2b50, U+2b55, U+1f195, U+1f197, U+1f199, U+1f303-1f305, U+1f308-1f30a, U+1f30d, U+1f319, U+1f31f, U+1f32f, U+1f331, U+1f334-1f335, U+1f337-1f33b, U+1f33d, U+1f33f-1f342, U+1f345, U+1f347, U+1f349-1f34e, U+1f351-1f357, U+1f35a-1f35b, U+1f35e-1f35f, U+1f369-1f36d, U+1f370, U+1f373, U+1f375, U+1f381-1f382, U+1f386-1f38a, U+1f3a4, U+1f3a7-1f3a8, U+1f3ac, U+1f3ae-1f3af;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/everyday-2.8aa5fd33.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+1f3b5-1f3b6, U+1f3be, U+1f3c0-1f3c1, U+1f3c3, U+1f3c5-1f3c6, U+1f3d0, U+1f3d3, U+1f3e0-1f3e2, U+1f3e5, U+1f3eb-1f3ec, U+1f3ee, U+1f3f0, U+1f40d-1f40e, U+1f414, U+1f41b, U+1f41d-1f41f, U+1f422, U+1f426-1f428, U+1f42a, U+1f42c-1f431, U+1f433, U+1f435-1f436, U+1f438, U+1f43b-1f43c, U+1f440, U+1f446-1f449, U+1f44b-1f450, U+1f466-1f469, U+1f474-1f477, U+1f47b, U+1f47d, U+1f480-1f481, U+1f485, U+1f493-1f49e, U+1f4a1-1f4a2, U+1f4a4-1f4a5, U+1f4a9-1f4ad, U+1f4af, U+1f4bb-1f4bc;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/everyday-3.debc2484.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f4c1-1f4c2, U+1f4c5-1f4c6, U+1f4c8-1f4d0, U+1f4d2-1f4da, U+1f4dd-1f4de, U+1f4e0, U+1f4e2-1f4e3, U+1f4f1, U+1f501, U+1f504, U+1f50b-1f50e, U+1f510-1f516, U+1f51c-1f51d, U+1f525-1f528, U+1f534-1f535, U+1f54b-1f54c, U+1f550, U+1f596, U+1f5a4, U+1f5fc, U+1f600-1f618, U+1f61a-1f623;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/everyday-4.30bdcf4c.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+1f624-1f637, U+1f641-1f647, U+1f64b-1f64c, U+1f64f, U+1f680, U+1f686-1f687, U+1f68c, U+1f691-1f693, U+1f695, U+1f697, U+1f69a, U+1f6a2, U+1f6ab, U+1f6b2, U+1f6b6, U+1f6f5, U+1f7e0-1f7e3, U+1f90c-1f910, U+1f912-1f91a, U+1f91d-1f926, U+1f928-1f92d, U+1f92f, U+1f932-1f933, U+1f937, U+1f945, U+1f947-1f949, U+1f951, U+1f955, U+1f957;
+}
+@font-face {
+  font-family: "P3 Emoji";
+  font-display: swap;
+  src: url("/emoji-font/everyday-5.6af009db.ttf") format("truetype") tech(color-CBDT);
+  unicode-range: U+200d, U+1f959, U+1f95d, U+1f964-1f966, U+1f96d, U+1f970-1f971, U+1f973-1f976, U+1f978-1f97a, U+1f981, U+1f985, U+1f989-1f98b, U+1f9c0, U+1f9c3, U+1f9cd, U+1f9d0-1f9d2, U+1f9d4, U+1f9e0-1f9e1, U+1f9ea, U+1f9ed, U+1f9f0, U+1fa75-1fa76, U+1fac0, U+1fae0-1fae1, U+1fae4, U+1faf0, U+1faf6;
+}

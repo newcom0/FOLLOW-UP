@@ -41,3 +41,6 @@
   Cache-Control: public, max-age=2592000
 /emoji-apple/*
   Cache-Control: public, max-age=2592000
+# The same emoji as a font (scripts/make-emoji-font.mjs): a changed file has a new name, so browsers may keep them.
+/emoji-font/*
+  Cache-Control: public, max-age=31536000, immutable

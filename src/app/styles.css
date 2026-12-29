@@ -180,7 +180,7 @@ html {
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   /* Readex Pro from @fontsource-variable/readex-pro (src/app/layout.tsx); until it arrives, Arial sized to match it. */
-  --font-sans: "Readex Pro Variable", "Readex Pro Fallback", system-ui, sans-serif;
+  --font-sans: "Readex Pro Variable", "Readex Pro Fallback", "P3 Emoji", system-ui, sans-serif; /* P3 Emoji: Apple's emoji, emoji-font.css */
   --shadow-card: var(--shadow);
 }
 
