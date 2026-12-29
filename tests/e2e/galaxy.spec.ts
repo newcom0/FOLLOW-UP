@@ -94,6 +94,8 @@ test("a pressed planet is gone into: one stands on its ground, what it holds is 
   await expect(ground.locator("> .nd-circle")).toHaveAttribute("data-node", "projects");
   // Its name is read over the ground, and what stands in the sky is reached as in space.
   await expect(near(page).locator(".nd-tale-name")).toBeVisible();
+  // The projects have come: until then the second name is the shared tools, which stand after them a moment later.
+  await expect(row(page).nth(1)).toHaveText("منصة الحجز الإلكتروني");
   await row(page).nth(1).click();
   await expect(now(page)).toHaveText("2");
   await expect(near(page).locator(".nd-tale-name")).toBeVisible();
