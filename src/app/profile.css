@@ -30,6 +30,7 @@ html[dir="rtl"] .pf-value button[dir="ltr"] {
 }
 .pf-name {
   display: flex;
+  flex: 1;
   min-inline-size: 0;
   flex-direction: column;
   gap: 0.2rem;
@@ -53,6 +54,37 @@ html[dir="rtl"] .pf-value button[dir="ltr"] {
 .pf-name p > :first-child:not(:last-child) {
   color: var(--text);
   font-weight: 500;
+}
+
+/* Talking to them (write-to.tsx): their chat, and a nudge whose choices open under it. */
+.write-to {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.write-to > [role="dialog"] {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-start: 0;
+  inline-size: min(21rem, calc(100vw - 3rem));
+  box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.45);
+}
+/* From the end of the line where it stands at the end of one, and on a phone, where it has the whole line. */
+.page-head .write-to > [role="dialog"] {
+  inset-inline: auto 0;
+}
+@media (max-width: 639px) {
+  .write-to {
+    inline-size: 100%;
+  }
+  .write-to > [role="dialog"] {
+    inset-inline: auto 0;
+  }
+}
+.pf-write {
+  margin-block-start: 0.55rem;
 }
 
 .pf-thread {

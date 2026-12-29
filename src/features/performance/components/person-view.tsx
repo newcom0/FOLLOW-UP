@@ -2,6 +2,7 @@ import { Ban, Cake, Plus, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { authApi } from "@/features/auth";
+import { WriteTo } from "@/features/profile";
 import { RatingsPanel, summarize, trendOf, type Rating } from "@/features/ratings";
 import type { User } from "@/shared/api/types";
 import { canSeeTeam } from "@/shared/lib/access";
@@ -85,6 +86,7 @@ export function PersonView({ userId, me }: { userId: number; me: User }) {
           )
         }
       >
+        {subject && <WriteTo person={subject} />}
         <PeriodPicker value={period} onChange={setPeriod} today={today} />
         <PrintButton target={() => null} />
         {detail.can_review && (

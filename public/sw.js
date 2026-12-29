@@ -133,7 +133,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 // Push from the server (Web Push, when the backend sends it: docs/backend.md, "Push notifications"). The payload is
-// JSON: { title, body, url, tag?, icon?, lang?, dir? }. The same `tag` as the open app uses ("chat-p-3", "n-42"), so
+// JSON: { title, body, url, tag?, icon?, lang?, dir?, vibrate? }. The same `tag` as the open app uses ("chat-p-3", "n-42"), so
 // a message the open app already showed is replaced, not shown twice.
 self.addEventListener("push", (event) => {
   let data = {};
@@ -142,6 +142,10 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
+  // A nudge in the chat (src/features/chat/nudge.ts): one emoji and an unseen mark at its end. It shakes the phone longer
+  // than a message, and says what it is.
+  const nudge = typeof data.body === "string" && data.body.endsWith("\u2063");
+  if (nudge) data.body = data.body.slice(0, -1) + (data.lang === "en" ? " Nudged you" : " تنبيه لك");
   event.waitUntil(
     self.registration.showNotification(data.title || "منصة المشاريع", {
       body: data.body || "",
@@ -149,6 +153,7 @@ self.addEventListener("push", (event) => {
       badge: "/icons/badge-96.png?v=2",
       tag: data.tag,
       renotify: !!data.tag,
+      vibrate: nudge ? [200, 80, 200, 80, 400] : data.vibrate,
       lang: data.lang || "ar",
       dir: data.dir || "auto",
       data: { url: data.url || "/notifications" },

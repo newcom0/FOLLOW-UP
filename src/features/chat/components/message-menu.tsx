@@ -4,6 +4,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { stableUrl } from "@/shared/lib/stable-url";
 import { cn } from "@/shared/lib/utils";
 import { Emoji, useToast } from "@/shared/ui";
+import { withoutMark } from "../nudge";
 import { QUICK_REACTIONS } from "../rules";
 import type { Message } from "../types";
 import { ChatMenu, type MenuItem, type Spot } from "./chat-menu";
@@ -49,7 +50,7 @@ export function MessageMenu({ m, me, act, at, onClose, onOtherEmoji }: { m: Mess
     at.link !== undefined && { key: "open", label: tr("افتح في لسان جديد", "Open in a new tab"), icon: <ExternalLink size={ICON} />, run: () => window.open(at.link, "_blank", "noopener") },
     at.link !== undefined && { key: "link", label: tr("انسخ الرابط", "Copy the link"), icon: <Link2 size={ICON} />, run: copy(at.link, tr("نُسخ الرابط", "Link copied")) },
     !!at.words && { key: "words", label: tr("انسخ المحدّد", "Copy the selected text"), icon: <Copy size={ICON} />, run: copy(at.words, tr("نُسخ النص", "Text copied")) },
-    live && !at.words && !!m.body && { key: "copy", label: tr("انسخ النص", "Copy the text"), icon: <Copy size={ICON} />, run: copy(m.body, tr("نُسخ النص", "Text copied")) },
+    live && !at.words && !!m.body && { key: "copy", label: tr("انسخ النص", "Copy the text"), icon: <Copy size={ICON} />, run: copy(withoutMark(m.body), tr("نُسخ النص", "Text copied")) },
     !!picture && {
       key: "picture",
       label: tr("انسخ الصورة", "Copy the picture"),

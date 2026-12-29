@@ -8,6 +8,7 @@ import type { Conversation } from "../types";
 import { ChatFolders, type Folder, inFolder } from "./chat-folders";
 import { ConversationList } from "./conversation-list";
 import { useOpenChat } from "./open-chat";
+import { PeopleFound } from "./people-found";
 
 /** All the person's chats in a small window, to find one by its name, a member's name or its kind. */
 export function FindChatDialog({ open, onClose, list, people, me }: { open: boolean; onClose: () => void; list: Conversation[]; people: Map<number, User>; me: number }) {
@@ -38,6 +39,7 @@ export function FindChatDialog({ open, onClose, list, people, me }: { open: bool
           ) : (
             <p className="p-6 text-center text-sm text-muted">{tr("لا محادثة تطابق البحث.", "No chat matches the search.")}</p>
           )}
+          {(only === "all" || only === "direct") && <PeopleFound key={q} q={q} list={list} people={people} me={me} onOpened={onClose} />}
         </div>
         <p role="status" className="sr-only">
           {tr(`النتائج: ${shown.length}`, `${shown.length} results`)}

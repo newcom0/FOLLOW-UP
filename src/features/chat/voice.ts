@@ -2,6 +2,7 @@
 // server's checks are the attachments feature's (src/features/attachments/rules.ts), as a recording is a message file.
 import { MAX_VOICE_SECONDS, VOICE_PEAKS, type Attachment } from "@/features/attachments";
 import type { Lang } from "@/shared/lib/format";
+import { nudgeOf, withoutMark } from "./nudge";
 import type { Message } from "./types";
 
 /**
@@ -108,9 +109,11 @@ export const voiceOf = (m: Pick<Message, "files">): (Attachment & { voice: NonNu
   m.files.find((f): f is Attachment & { voice: NonNullable<Attachment["voice"]> } => !!f.voice);
 
 /** A short line for a message where its text would go (the chat list, a reply): its text, or what it carries. */
-export function messageSummary(m: Pick<Message, "body" | "files" | "deleted">, tr: (ar: string, en: string) => string) {
+export function messageSummary(m: Pick<Message, "body" | "files" | "deleted"> & Partial<Pick<Message, "chat" | "forwarded">>, tr: (ar: string, en: string) => string) {
   if (m.deleted) return tr("حُذفت هذه الرسالة", "This message was deleted");
-  if (m.body) return m.body;
+  const nudge = nudgeOf(m);
+  if (nudge) return `${tr("تنبيه", "Nudge")} ${nudge}`;
+  if (m.body) return withoutMark(m.body);
   const voice = voiceOf(m);
   if (voice) return `${tr("رسالة صوتية", "Voice message")} (${clock(voice.voice.duration_s)})`;
   return tr("ملف مرفق", "A file");

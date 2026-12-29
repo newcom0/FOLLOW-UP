@@ -3,7 +3,7 @@
 import { ClipboardCheck, Star } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { performanceApi, PersonSummary, ReviewDialog, ReviewsPanel, stepPeriod, type Period, type Review, type TroubledTask } from "@/features/performance";
-import { MemberProfile } from "@/features/profile";
+import { MemberProfile, WriteTo } from "@/features/profile";
 import { isFinished, lateDays, projectsApi } from "@/features/projects";
 import { RatingDialog, ratingsApi, RatingsPanel, summarize, type RatingTarget } from "@/features/ratings";
 import { tasksApi } from "@/features/tasks";
@@ -217,6 +217,7 @@ export function PersonPart({
               <PersonSummary
                 person={person}
                 job={job}
+                write={<WriteTo person={person} />}
                 teamHref={!inTeam && person.team_id && canSeeTeam(me, { id: person.team_id }) ? `/teams/${person.team_id}` : undefined}
                 detail={detail}
                 before={work.data?.[1]?.perf ?? null}

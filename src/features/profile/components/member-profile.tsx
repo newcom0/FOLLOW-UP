@@ -1,8 +1,7 @@
-import { BarChart3, CalendarDays, Cake, FolderKanban, Link2, Mail, MapPin, MessagesSquare, Pencil, Phone, Sparkles, SunMedium, UsersRound } from "lucide-react";
+import { BarChart3, CalendarDays, Cake, FolderKanban, Link2, Mail, MapPin, Pencil, Phone, Sparkles, SunMedium, UsersRound } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { canSeeTeam, canStartDirect, personHref } from "@/shared/lib/access";
+import { canSeeTeam, personHref } from "@/shared/lib/access";
 import { birthdayOf, nextBirthday } from "@/shared/lib/birthday";
 import { useFmt } from "@/shared/lib/i18n";
 import { useManagedProjects } from "@/shared/lib/managed-projects";
@@ -11,11 +10,12 @@ import { useUser } from "@/shared/lib/session";
 import { roleName } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
-import { Avatar, Button, ButtonLink, CopyPictureButton, CopyText, ErrorBox, errorText, LoadingBlock, PresenceLine, ProfileBanner, Skeleton, SpecialBadge, usePaged, useToast, WindowFoot } from "@/shared/ui";
+import { Avatar, Button, ButtonLink, CopyPictureButton, CopyText, ErrorBox, LoadingBlock, PresenceLine, ProfileBanner, Skeleton, SpecialBadge, usePaged, WindowFoot } from "@/shared/ui";
 import { linkName } from "../about";
 import { profileApi } from "../api";
 import type { Profile } from "../types";
 import { ProfileDialog } from "./profile-dialog";
+import { WriteTo } from "./write-to";
 
 /**
  * Someone's profile, for everyone who signs in (Yasser, 28 December 2026: "profiles for every member when we click on
@@ -78,6 +78,7 @@ function Known({ profile, onLeave, alone, page }: { profile: Profile; onLeave?: 
             <span>{roleName(person, lang)}</span>
           </p>
           <PresenceLine id={person.id} />
+          <WriteTo person={person} onLeave={onLeave} className="pf-write" />
         </div>
       </div>
       {!person.active && <p className="mt-3 text-sm text-muted">{tr("هذا الحساب موقوف: عمله القديم باقٍ، ولا يدخل صاحبه الآن.", "This account is stopped: the old work stays, and its owner can't sign in now.")}</p>}
@@ -225,46 +226,20 @@ function Projects({ list, nameOf }: { list: Profile["projects"]; nameOf: (x: { n
   );
 }
 
-/** What can be done from here: write to them, see their work in numbers, or (on one's own) change it. */
+/** What can be done from here: see their work in numbers, or (on one's own) change it. */
 function Doing({ profile, mine, alone, onEdit, onLeave }: { profile: Profile; mine: boolean; alone: boolean; onEdit: () => void; onLeave?: () => void }) {
   const { tr } = useFmt();
-  const toast = useToast();
-  const router = useRouter();
   const me = useUser();
   const managed = useManagedProjects();
-  const { person } = profile;
-  const [busy, setBusy] = useState(false);
-  const work = alone ? personHref(me, person, managed) : undefined;
-  const writes = !mine && person.active && canStartDirect(me, person);
+  const work = alone ? personHref(me, profile.person, managed) : undefined;
 
-  const message = async () => {
-    setBusy(true);
-    try {
-      // The chat's own code, only when it is needed.
-      const { chatApi } = await import("@/features/chat");
-      const chat = await chatApi.startDirect(person.id);
-      onLeave?.();
-      router.push(`/chat/${chat.key}`);
-    } catch (e) {
-      toast(errorText(e, tr), "danger");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!mine && !writes && !work) return null;
+  if (!mine && !work) return null;
   return (
     <WindowFoot>
       {mine && (
         <Button onClick={onEdit}>
           <Pencil size={15} aria-hidden="true" />
           {tr("عدّل ملفي", "Edit my profile")}
-        </Button>
-      )}
-      {writes && (
-        <Button onClick={() => void message()} disabled={busy}>
-          <MessagesSquare size={16} aria-hidden="true" />
-          {busy ? tr("تُفتح المحادثة…", "Opening the chat…") : tr("رسالة خاصة", "Private message")}
         </Button>
       )}
       {work && (
