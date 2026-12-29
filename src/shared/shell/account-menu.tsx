@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Avatar, MeHead, MenuChoice, MenuRow } from "@/shared/ui";
-import { inAccountMenu, navFor } from "@/shared/lib/access";
+import { inAccountMenu, menuOf } from "@/shared/lib/access";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { resetDemoData } from "@/shared/api";
 import type { User } from "@/shared/api/types";
@@ -151,7 +151,7 @@ export function AccountMenu({
   const hasOwnPerformance = user.role !== "ceo" && user.role !== "admin";
   // Pages that open from here instead of the top bar (the CEO's advanced settings).
   const hidden = hiddenNavKeys(useSiteLive(), user);
-  const settings = navFor(user.role).filter((n) => inAccountMenu(n, user.role) && n.ready && !hidden.includes(n.key));
+  const settings = menuOf(user).filter((n) => inAccountMenu(n, user.role) && n.ready && !hidden.includes(n.key));
 
   return (
     <div ref={box} className="relative">

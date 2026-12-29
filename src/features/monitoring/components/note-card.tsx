@@ -7,7 +7,7 @@ import { useSession } from "@/shared/lib/session";
 import { useRoleName } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
 import { NoteFiles } from "@/features/attachments";
-import { Avatar, MaybeLink, Pill, PrintButton, WindowFoot } from "@/shared/ui";
+import { Avatar, LinkedText, MaybeLink, Pill, PrintButton, WindowFoot } from "@/shared/ui";
 import { answerGoesThroughMonitor, canDiscussRequest, ceoComments, replyWaits } from "../rules";
 import type { MonitorNote, ReportFacts } from "../types";
 import { RequestComments } from "./request-comments";
@@ -192,7 +192,7 @@ export function NoteCard({
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           {note.subject && (
             <span>
-              {tr("الموضوع", "Subject")}: <b dir="auto" className="font-medium text-text">{note.subject}</b>
+              {tr("الموضوع", "Subject")}: <b dir="auto" className="font-medium text-text"><LinkedText text={note.subject} linkClassName={inner} /></b>
             </span>
           )}
           {!!note.people?.length && (
@@ -225,7 +225,7 @@ export function NoteCard({
       {note.facts && <ReportFigures facts={note.facts} rows={inWindow} />}
       {open && (
         <p dir="auto" className={cn("whitespace-pre-line", inWindow ? "text-[15px] leading-relaxed" : "text-sm leading-relaxed text-muted")}>
-          {note.body}
+          <LinkedText text={note.body} linkClassName={inner} />
         </p>
       )}
       {/* Above the card's whole-card button, or a tap on a file closes the card instead of opening it (TSK-1146). */}
@@ -239,7 +239,7 @@ export function NoteCard({
         <div className={cn(quote, "border-line-strong")}>
           <b className="text-xs font-medium text-muted">{tr("ملاحظة مسؤول المتابعة للمدير التنفيذي", "The monitoring officer's note to the CEO")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
-            {note.forward_note}
+            <LinkedText text={note.forward_note} linkClassName={inner} />
           </p>
         </div>
       )}
@@ -247,7 +247,7 @@ export function NoteCard({
         <div className={cn(quote, "border-accent")}>
           <b className="text-xs font-medium text-accent-ink">{tr("رد مسؤول المتابعة", "The monitoring officer's answer")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
-            {note.monitor_reply}
+            <LinkedText text={note.monitor_reply} linkClassName={inner} />
           </p>
         </div>
       )}
@@ -275,7 +275,7 @@ export function NoteCard({
         <div className={cn(quote, "border-accent")}>
           <b className="text-xs font-medium text-accent-ink">{tr("رد المدير التنفيذي", "The CEO's answer")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
-            {note.ceo_reply}
+            <LinkedText text={note.ceo_reply} linkClassName={inner} />
           </p>
         </div>
       )}
@@ -298,7 +298,7 @@ export function NoteCard({
         <div className={cn(quote, "border-line-strong")}>
           <b className="text-xs font-medium text-muted">{tr("كلمة مسؤول المتابعة", "A word from the monitoring officer")}</b>
           <p dir="auto" className="mt-1 whitespace-pre-line">
-            {note.return_note}
+            <LinkedText text={note.return_note} linkClassName={inner} />
           </p>
         </div>
       )}

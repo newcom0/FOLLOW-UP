@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
-import { Avatar, Button, ErrorBox, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
+import { Avatar, Button, ErrorBox, LinkedText, Skeleton, errorText, usePaged, useToast } from "@/shared/ui";
 import { chatApi } from "../../../api";
 import type { Server } from "../../../types";
 import { SectionHead } from "./parts";
@@ -46,7 +46,7 @@ export function BansSection({ server, people, onChanged }: { server: Server; peo
                     {nameOf(u)}
                   </span>
                   <span className="text-xs text-muted">
-                    {b.reason ? <span dir="auto">{b.reason}</span> : tr("بلا سبب مكتوب", "No reason written")}
+                    {b.reason ? <span dir="auto"><LinkedText text={b.reason} /></span> : tr("بلا سبب مكتوب", "No reason written")}
                     {" · "}
                     {tr(`حظره ${nameOf(people.get(b.by))} ${ago(b.at)}`, `banned by ${nameOf(people.get(b.by))} ${ago(b.at)}`)}
                   </span>

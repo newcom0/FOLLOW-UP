@@ -1,4 +1,4 @@
-import { Cake, Megaphone, Trash2 } from "lucide-react";
+import { Cake, Megaphone, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { canRemovePicture, profileApi } from "@/features/profile";
 import { ApiError } from "@/shared/api";
@@ -6,15 +6,29 @@ import type { Role, Team, User } from "@/shared/api/types";
 import { birthDateRange } from "@/shared/lib/birthday";
 import { useFmt } from "@/shared/lib/i18n";
 import { updateSessionUser, useUser } from "@/shared/lib/session";
-import { today } from "@/shared/lib/utils";
+import { cn, today } from "@/shared/lib/utils";
 import { PASSWORD_MIN_DEFAULT, passwordProblem } from "@/shared/lib/password";
 import { Avatar, Button, Dialog, errorText, Field, Input, PasswordInput, Select, useToast } from "@/shared/ui";
 import { adminApi } from "../api";
 import { ROLES as ROLE_WORDS } from "@/shared/lib/access";
 import { useSiteLive } from "@/shared/lib/site";
-import { isLocked, rolesToGive } from "../rules";
+import { ADMIN_RIGHTS_JOBS, isLocked, rolesToGive } from "../rules";
 import { DeleteUserButton } from "./delete-user";
 import type { AdminUser, UserInput } from "../types";
+
+/** One right given to this person on top of their job: the whole row is the tick box. */
+function RightRow({ icon: Icon, title, text, checked, disabled, onChange }: { icon: LucideIcon; title: string; text: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className={cn("flex items-center gap-3 rounded-xl border border-line px-4 py-3 sm:col-span-2", disabled ? "opacity-70" : "cursor-pointer hover:bg-card-2")}>
+      <Icon size={17} aria-hidden="true" className="shrink-0 text-accent" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-xs text-muted">{text}</span>
+      </span>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="size-5 shrink-0 accent-(--accent)" />
+    </label>
+  );
+}
 
 /**
  * Adding a user, or changing one: name, email, role, title, team, birth date (optional, but suggested: the birthday
@@ -43,7 +57,10 @@ export function UserDialog({ user, teams, me, onClose, onSaved, onCreated, formO
   const passwordMin = useSiteLive().password_min ?? PASSWORD_MIN_DEFAULT;
   // The right to post announcements: only on a server that has it, and only for a job that can't post already.
   const [announces, setAnnounces] = useState(!!user?.can_post_announcements);
-  const asksAnnounces = user?.can_post_announcements !== undefined && ["pm", "lead", "employee"].includes(v.role);
+  // The system admin's rights on top of the job (27 December 2026), the same way. They include the announcements.
+  const [adminRights, setAdminRights] = useState(!!user?.admin_rights);
+  const asksAdmin = user?.admin_rights !== undefined && ADMIN_RIGHTS_JOBS.includes(v.role);
+  const asksAnnounces = user?.can_post_announcements !== undefined && ["pm", "lead", "employee"].includes(v.role) && !(asksAdmin && adminRights);
   const set = <K extends keyof UserInput>(k: K, value: UserInput[K]) => setV((o) => ({ ...o, [k]: value }));
   const self = user?.id === me;
   const actor = useUser();
@@ -81,7 +98,10 @@ export function UserDialog({ user, teams, me, onClose, onSaved, onCreated, formO
     return run(() => {
       // An empty birth date is sent as null: none (or cleared).
       const input = { ...v, birth_date: v.birth_date || null, ...(password ? { password } : {}) };
-      const right = asksAnnounces && announces !== user?.can_post_announcements ? { can_post_announcements: announces } : {};
+      const right = {
+        ...(asksAnnounces && announces !== user?.can_post_announcements ? { can_post_announcements: announces } : {}),
+        ...(asksAdmin && adminRights !== user?.admin_rights ? { admin_rights: adminRights } : {}),
+      };
       return user ? adminApi.updateUser(user.id, { ...input, ...right }) : adminApi.createUser(input).then((made) => onCreated?.(made));
     }, user ? (password ? tr("حُفظ المستخدم وكلمة مروره الجديدة.", "User and new password saved.") : tr("حُفظ المستخدم.", "User saved.")) : tr("أُضيف المستخدم.", "User added."));
   };
@@ -199,15 +219,28 @@ export function UserDialog({ user, teams, me, onClose, onSaved, onCreated, formO
             invalid={!!errors.birth_date}
           />
         </Field>
+        {asksAdmin && (
+          <RightRow
+            icon={ShieldCheck}
+            title={tr("أضف صلاحيات مسؤول النظام", "Add the system admin's rights")}
+            text={
+              self
+                ? tr("لا تغيّر صلاحياتك بنفسك: يفعل ذلك مسؤول آخر.", "You can't change your own rights: another admin does.")
+                : tr("يبقى دوره وكل ما عنده كما هو، وتُضاف إليه كل صفحات مسؤول النظام وصلاحياته.", "Their role and everything they have stay as they are; all the system admin's pages and rights are added.")
+            }
+            checked={adminRights}
+            disabled={self}
+            onChange={setAdminRights}
+          />
+        )}
         {asksAnnounces && (
-          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-4 py-3 hover:bg-card-2 sm:col-span-2">
-            <Megaphone size={17} aria-hidden="true" className="shrink-0 text-accent" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">{tr("يستطيع نشر الإعلانات", "May post announcements")}</span>
-              <span className="block text-xs text-muted">{tr("ينشر لكل الشركة، ولا يتغير شيء آخر في صلاحياته.", "Posts to the whole company; nothing else about their rights changes.")}</span>
-            </span>
-            <input type="checkbox" checked={announces} onChange={(e) => setAnnounces(e.target.checked)} className="size-5 shrink-0 accent-(--accent)" />
-          </label>
+          <RightRow
+            icon={Megaphone}
+            title={tr("يستطيع نشر الإعلانات", "May post announcements")}
+            text={tr("ينشر لكل الشركة، ولا يتغير شيء آخر في صلاحياته.", "Posts to the whole company; nothing else about their rights changes.")}
+            checked={announces}
+            onChange={setAnnounces}
+          />
         )}
       </form>
       {user?.avatar_url && canRemovePicture(actor, user) && (

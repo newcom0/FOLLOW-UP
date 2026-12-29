@@ -150,7 +150,7 @@ export const adminMock: AdminApi = {
 
   async users() {
     const viewer = adder();
-    return wait(adminUsers().map((u) => ({ ...u, can_post_announcements: !!u.can_post_announcements, ...birthdayView(viewer, u) })));
+    return wait(adminUsers().map((u) => ({ ...u, can_post_announcements: !!u.can_post_announcements, admin_rights: !!u.admin_rights, ...birthdayView(viewer, u) })));
   },
 
   async createUser(input) {
@@ -227,7 +227,7 @@ export const adminMock: AdminApi = {
       if (problem) invalid("password", problem.ar, problem.en);
     }
     const self = id === actor.id;
-    const roleChanges = (patch.role !== undefined && patch.role !== user.role) || (patch.custom_role !== undefined && (patch.custom_role ?? undefined) !== user.custom_role);
+    const roleChanges = (patch.role !== undefined && patch.role !== user.role) || (patch.custom_role !== undefined && (patch.custom_role ?? undefined) !== user.custom_role) || (patch.admin_rights !== undefined && patch.admin_rights !== !!user.admin_rights);
     if (self && (roleChanges || patch.active === false)) {
       return fail(409, "BAD_STATE", "لا تغيّر دورك ولا توقف حسابك بنفسك: يفعل ذلك مسؤول آخر.", "Don't change your own role or stop your own account: another admin does.");
     }
@@ -270,6 +270,10 @@ export const adminMock: AdminApi = {
     if (patch.can_post_announcements !== undefined && patch.can_post_announcements !== !!user.can_post_announcements) {
       changes.push({ field: "can_post_announcements", to: patch.can_post_announcements ? "yes" : "no" });
       user.can_post_announcements = patch.can_post_announcements;
+    }
+    if (patch.admin_rights !== undefined && patch.admin_rights !== !!user.admin_rights) {
+      changes.push({ field: "admin_rights", to: patch.admin_rights ? "yes" : "no" });
+      user.admin_rights = patch.admin_rights;
     }
     if (patch.team_id !== undefined && (patch.team_id ?? undefined) !== user.team_id) {
       changes.push({ field: "team", from: teamName(user.team_id), to: teamName(patch.team_id ?? undefined) });

@@ -6,7 +6,7 @@ import { today } from "@/shared/lib/utils";
 import type { Happening, Overview } from "./types";
 
 /** Everyone's status and work in one place: the CEO, the monitor and the system admin (Yasser, 27 December 2026). */
-export const canSeeOverview = (user: Pick<User, "role">) => isCeo(user) || hasAdminRights(user);
+export const canSeeOverview = (user: Pick<User, "role" | "admin_rights">) => isCeo(user) || hasAdminRights(user);
 
 export type OverviewPeriod = "today" | "yesterday" | "week";
 export const PERIODS: OverviewPeriod[] = ["today", "yesterday", "week"];

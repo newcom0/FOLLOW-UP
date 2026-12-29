@@ -6,7 +6,7 @@ import type { User } from "@/shared/api/types";
 import { enN, G } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, AvatarStack, errorText, Select, StatusPill, useToast } from "@/shared/ui";
+import { Avatar, AvatarStack, errorText, LinkedText, Select, StatusPill, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { EPIC_TASK_PAGE, epicColor, epicStats, NO_EPIC, ratioArc, ringSpots, stepsOf, tasksOf } from "../epics";
 import { canEditTask, canMoveTask, planMove, statusOf, urgentFirst } from "../rules";
@@ -300,7 +300,7 @@ export function EpicStage({
               </h2>
               {epic?.description && (
                 <p className="ep-text" dir="auto">
-                  {epic.description}
+                  <LinkedText text={epic.description} />
                 </p>
               )}
               <div className="ep-panel-big">
@@ -412,7 +412,7 @@ function TaskSide({ task, project, user, users, subtasks, epics, today, onChange
       </h2>
       {task.description && (
         <p className="ep-text" dir="auto">
-          {task.description}
+          <LinkedText text={task.description} />
         </p>
       )}
       <div className="ep-card-stats ep-panel-stats is-three">

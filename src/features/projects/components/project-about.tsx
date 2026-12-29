@@ -3,7 +3,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useWorkingOn } from "@/shared/lib/presence";
 import { today } from "@/shared/lib/utils";
-import { Avatar, ButtonLink, CopyText, PeopleRow, PersonName, Pill, PriorityPill, Facts, WindowActions, WindowFoot, WindowLead } from "@/shared/ui";
+import { Avatar, ButtonLink, CopyText, LinkedText, PeopleRow, PersonName, Pill, PriorityPill, Facts, WindowActions, WindowFoot, WindowLead } from "@/shared/ui";
 import { PROJECT_STATE } from "../project-state";
 import { canManageProject } from "../rules";
 import type { Project } from "../types";
@@ -41,7 +41,7 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
 
       {project.description ? (
         <p dir="auto" className="leading-relaxed whitespace-pre-wrap">
-          {project.description}
+          <LinkedText text={project.description} />
         </p>
       ) : (
         <p className="text-sm text-muted">{tr("لم يُكتب وصف لهذا المشروع بعد.", "Nobody has described this project yet.")}</p>

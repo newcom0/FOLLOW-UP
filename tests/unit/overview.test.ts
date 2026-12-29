@@ -1,5 +1,5 @@
 // The overview (Yasser, 27 December 2026): who may open it, what is counted, and its circles on the Nodes map.
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overviewMock } from "@/features/overview/mock";
 import { byPerson, canSeeOverview, countsOf, doingNow, firstDay, inProject, presentFirst, within } from "@/features/overview/rules";
 import type { Happening, Overview } from "@/features/overview/types";
@@ -85,6 +85,7 @@ describe("its circles", () => {
 
 describe("the demo server", () => {
   const as = (id: number) => localStorage.setItem("p3.session", JSON.stringify({ token: `demo-${id}` }));
+  afterEach(() => void vi.useRealTimers());
   beforeEach(() => {
     localStorage.clear();
     resetDb();
@@ -101,6 +102,12 @@ describe("the demo server", () => {
   });
   it("tells what was done, the newest first, never something still to come, and nothing about a deleted task", async () => {
     as(1);
+    // The same at any hour: early in the morning, what the demo did today at nine is not there yet.
+    const noon = new Date().setHours(12, 0, 0, 0);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(noon).setHours(6) });
+    const early = (await overviewMock.since(firstDay())).happenings;
+    expect(early.every((h) => h.at <= new Date().toISOString())).toBe(true);
+    vi.setSystemTime(noon);
     const { happenings, doing } = await overviewMock.since(firstDay());
     expect(happenings.map((h) => h.at)).toEqual(happenings.map((h) => h.at).sort().reverse());
     expect(happenings.every((h) => h.at <= new Date().toISOString())).toBe(true);

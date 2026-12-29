@@ -59,7 +59,7 @@ export const advancedMock: AdvancedApi = {
 
   async live() {
     const user = currentUser();
-    return wait({ ...liveFor(current(), user.role), me: { role: user.role, ...(user.custom_role ? { custom_role: user.custom_role } : {}) } });
+    return wait({ ...liveFor(current(), user.role), me: { role: user.role, admin_rights: !!user.admin_rights, ...(user.custom_role ? { custom_role: user.custom_role } : {}) } });
   },
 
   async roles() {

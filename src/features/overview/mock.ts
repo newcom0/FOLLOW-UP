@@ -12,7 +12,9 @@ export const overviewMock: OverviewApi = {
   async since(day) {
     if (!canSeeOverview(currentUser())) return fail(403, "FORBIDDEN", "النظرة العامة للمدير التنفيذي والمتابعة ومسؤول النظام.", "The overview is for the CEO, monitoring and the system admin.");
     const db = getDb();
-    const later = (e: { at: string }) => today(0, new Date(e.at)) >= day;
+    // The demo's work of today has fixed hours: early in the morning some of it has not happened yet.
+    const now = new Date().toISOString();
+    const later = (e: { at: string }) => today(0, new Date(e.at)) >= day && e.at <= now;
     const projects = new Map(db.projects.map((p) => [p.id, p]));
     const tasks = new Map(db.tasks.map((t) => [t.id, t]));
     const bugs = new Map(db.bugs.map((b) => [b.id, b]));

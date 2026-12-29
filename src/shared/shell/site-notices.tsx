@@ -7,6 +7,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import type { Banner } from "@/shared/lib/site";
 import { readOnlyPage, useSiteLive } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
+import { LinkedText } from "@/shared/ui";
 
 /** The CEO's banner. Also the live preview in the advanced settings (`preview`: no close button, not announced). */
 export function BannerBar({ banner, preview, onClose }: { banner: Pick<Banner, "text" | "text_en" | "tone">; preview?: boolean; onClose?: () => void }) {
@@ -22,7 +23,7 @@ export function BannerBar({ banner, preview, onClose }: { banner: Pick<Banner, "
     >
       <Megaphone size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
       <p dir="auto" className="min-w-0 flex-1 leading-relaxed whitespace-pre-line">
-        {text.trim() || tr("نص الإعلان…", "The banner's text…")}
+        <LinkedText text={text.trim() || tr("نص الإعلان…", "The banner's text…")} linkClassName="text-inherit decoration-current/50 hover:decoration-current" />
       </p>
       {onClose && (
         <button type="button" onClick={onClose} aria-label={tr("إخفاء الإعلان", "Hide the banner")} className="-m-1 shrink-0 rounded-full p-1 opacity-70 hover:bg-black/5 hover:opacity-100">
@@ -56,7 +57,7 @@ export function SiteNotices({ user }: { user: Pick<User, "role" | "custom_role">
           <Lock size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
           <p dir="auto" className="min-w-0 flex-1">
             <b className="font-semibold">{role === "ceo" ? tr("وضع القراءة فقط مفعّل للجميع غيرك.", "Read-only mode is on for everyone but you.") : tr("المنصة في وضع القراءة فقط.", "The platform is read-only.")}</b>{" "}
-            <span className="text-muted">{role === "ceo" ? tr("تُرفض تعديلاتهم حتى توقفه.", "Their changes are refused until you turn it off.") : roText}</span>
+            <span className="text-muted">{role === "ceo" ? tr("تُرفض تعديلاتهم حتى توقفه.", "Their changes are refused until you turn it off.") : <LinkedText text={roText} />}</span>
           </p>
         </div>
       )}

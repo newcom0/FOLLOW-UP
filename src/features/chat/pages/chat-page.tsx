@@ -10,7 +10,7 @@ import { usePoll } from "@/shared/lib/poll";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { useRouteParam } from "@/shared/lib/route-param";
-import { AvatarStack, Empty, ErrorBox, IconButton, LoadingBlock, Skeleton, SpecialBadge } from "@/shared/ui";
+import { AvatarStack, Empty, ErrorBox, IconButton, LinkedText, LoadingBlock, Skeleton, SpecialBadge } from "@/shared/ui";
 import { chatApi } from "../api";
 import { BroadcastActions, BroadcastReadOnlyBar } from "../components/broadcasts/broadcast-bar";
 import { CreateBroadcastDialog } from "../components/broadcasts/broadcast-dialog";
@@ -186,25 +186,28 @@ export function ChatPage() {
         {/* The name and the faces are one button: the chat's details and its members (and from there its
             project, team or person). */}
         {channel ? (
-          <button
-            type="button"
-            onClick={() => setInfo({})}
-            aria-label={tr(`معلومات القناة #${channel.name}`, `About #${channel.name}`)}
-            className="-my-1 flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1 text-start transition-colors hover:bg-chip/60"
-          >
-            <ChannelIcon channel={channel} size={20} className="shrink-0 text-faint" />
-            <span dir="auto" className="min-w-0 truncate font-semibold">
-              {channel.name}
-            </span>
+          // The button covers the whole strip (click anywhere); web addresses in the topic sit above it.
+          <div className="relative -my-1 flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-chip/60">
+            <button
+              type="button"
+              onClick={() => setInfo({})}
+              aria-label={tr(`معلومات القناة #${channel.name}`, `About #${channel.name}`)}
+              className="flex min-w-0 items-center gap-2 text-start after:absolute after:inset-0 after:rounded-xl"
+            >
+              <ChannelIcon channel={channel} size={20} className="shrink-0 text-faint" />
+              <span dir="auto" className="min-w-0 truncate font-semibold">
+                {channel.name}
+              </span>
+            </button>
             {channel.topic && (
               <>
                 <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line-strong max-sm:hidden" />
                 <span dir="auto" className="min-w-0 shrink-[9999] truncate text-sm text-muted max-sm:hidden">
-                  {channel.topic}
+                  <LinkedText text={channel.topic} linkClassName="relative z-10" />
                 </span>
               </>
             )}
-          </button>
+          </div>
         ) : (
         <button
           type="button"

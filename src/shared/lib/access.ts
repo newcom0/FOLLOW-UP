@@ -19,6 +19,13 @@ export const isCeo = (user: Pick<User, "role">) => user.role === "ceo";
  */
 export const isViewer = (user: Pick<User, "role">) => user.role === "viewer";
 
+/**
+ * The system admin's rights ADDED to someone's own job (Yasser, 27 December 2026: "add on them system admin, not make
+ * them; whatever they had, add on it the system admin permissions"). The job itself stays, so nothing is lost: making
+ * someone a real system admin takes their projects, tasks and chats away. Never the view-only employee.
+ */
+export const hasAddedAdminRights = (user: Pick<User, "role" | "admin_rights">) => !!user.admin_rights && !isViewer(user);
+
 /** May the person be given work (a task, a project's membership)? Not the system admin, not the view-only employee. */
 export const takesWork = (user: Pick<User, "role">) => user.role !== "admin" && !isViewer(user);
 
@@ -52,8 +59,8 @@ export const isMember = (user: Pick<User, "id">, project: Members) =>
   project.pm_id === user.id || project.member_ids.includes(user.id);
 
 /** The brief: the CEO, M&E and the admin see every project; a PM the ones they run; others the ones they're in. */
-export function canSeeProject(user: Pick<User, "id" | "role">, project: Members) {
-  if (isCeo(user) || user.role === "monitor" || user.role === "admin" || isViewer(user)) return true;
+export function canSeeProject(user: Pick<User, "id" | "role" | "admin_rights">, project: Members) {
+  if (isCeo(user) || hasAdminRights(user) || isViewer(user)) return true;
   return isMember(user, project);
 }
 
@@ -99,7 +106,7 @@ export function canTakePart(user: Pick<User, "id" | "role">, project: Members) {
  * The full birth date, with the year: the person themself, the admin (who keeps the accounts) and the CEO. Everyone
  * else sees only the day and month (birthdayView in shared/lib/birthday.ts uses this; docs/backend.md section 20).
  */
-export function canSeeBirthDate(viewer: Pick<User, "id" | "role">, person: Pick<User, "id">) {
+export function canSeeBirthDate(viewer: Pick<User, "id" | "role" | "admin_rights">, person: Pick<User, "id">) {
   return isCeo(viewer) || hasAdminRights(viewer) || viewer.id === person.id;
 }
 
@@ -202,8 +209,9 @@ export const inAccountMenu = (item: Pick<NavItem, "inAccountMenu" | "accountMenu
  * admin, and the monitor (Yasser, 21 December 2026: "make the monitor see and do what the system admin sees and does").
  * The monitor keeps her own work too (monitoring, ratings, projects). Two limits stay hers: she never makes anyone CEO,
  * and the CEO's own account is changed by the CEO or the system admin only.
+ * Also anyone who has these rights added to their own job (27 December 2026), without the monitor's two limits.
  */
-export const hasAdminRights = (user: Pick<User, "role">) => user.role === "admin" || user.role === "monitor";
+export const hasAdminRights = (user: Pick<User, "role" | "admin_rights">) => user.role === "admin" || user.role === "monitor" || hasAddedAdminRights(user);
 
 /** What a page is called: in the Nodes design there is no dashboard, what it says about today is a section of its own. */
 export const navName = (item: Pick<NavItem, "key" | "ar" | "en">, design: Design): { ar: string; en: string } => (design === "nodes" && item.key === "dashboard" ? { ar: "اليوم", en: "Today" } : { ar: item.ar, en: item.en });
@@ -211,6 +219,15 @@ export const navName = (item: Pick<NavItem, "key" | "ar" | "en">, design: Design
 /** The menu of a job. The CEO sees every item, also the ones added later (the CEO rule above). */
 export function navFor(role: Role) {
   return role === "ceo" ? NAV.filter((n) => !n.notForCeo) : NAV.filter((n) => n.roles.includes(role));
+}
+
+/** Does this page come with the system admin's rights added to the person's own job? */
+export const isAddedAdminPage = (item: Pick<NavItem, "roles">, user: Pick<User, "role" | "admin_rights">) => hasAddedAdminRights(user) && item.roles.includes("admin");
+
+/** The menu of a person: their job's, and the system admin's pages too when those rights were added to it. */
+export function menuOf(user: Pick<User, "role" | "admin_rights">) {
+  const job = navFor(user.role);
+  return isCeo(user) ? job : NAV.filter((n) => job.includes(n) || isAddedAdminPage(n, user));
 }
 
 /**
@@ -234,8 +251,8 @@ export function activeNavKey(path: string) {
  * The team page (name, leader, members): management, monitoring, PMs and the admin see every team; others their own.
  * Here (not in the ratings feature) because quick search finds teams too, and features may not import each other in a loop.
  */
-export const canSeeTeam = (user: Pick<User, "id" | "role" | "team_id">, team: { id: number }) =>
-  isCeo(user) || ["monitor", "pm", "admin", "viewer"].includes(user.role) || (!!user.team_id && user.team_id === team.id);
+export const canSeeTeam = (user: Pick<User, "id" | "role" | "team_id" | "admin_rights">, team: { id: number }) =>
+  isCeo(user) || hasAdminRights(user) || ["pm", "viewer"].includes(user.role) || (!!user.team_id && user.team_id === team.id);
 
 /** A monitoring note or a request, as far as who may see it goes (monitoring's notes; also their files). */
 interface NoteAccess {

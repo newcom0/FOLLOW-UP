@@ -8,7 +8,7 @@ import { useUser } from "@/shared/lib/session";
 import { useMay } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Button, EmojiText, Empty, ErrorBox, LoadingBlock, Pill, Skeleton, PageHead, usePaged } from "@/shared/ui";
+import { Button, Empty, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, PageHead, usePaged } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
 import { canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "../rules";
@@ -53,44 +53,39 @@ export function AnnouncementsPage() {
             {items.map((a) => {
               const author = load.data?.[1].find((u) => u.id === a.author_id);
               return (
-                <li key={a.id}>
-                  {/* The whole card opens the announcement (click anywhere). */}
-                  <Link
-                    href={`/announcements/${a.id}`}
-                    className={cn(
-                      "flex flex-col gap-2 rounded-xl border bg-card p-4 transition-colors hover:border-accent",
-                      a.important ? "border-accent/40" : "border-line",
+                <li
+                  key={a.id}
+                  className={cn("relative flex flex-col gap-2 rounded-xl border bg-card p-4 transition-colors hover:border-accent", a.important ? "border-accent/40" : "border-line")}
+                >
+                  {/* The link covers the card (click anywhere opens the announcement); web addresses in its text sit above it. */}
+                  <Link href={`/announcements/${a.id}`} className="flex flex-wrap items-center gap-2 after:absolute after:inset-0 after:rounded-xl">
+                    {a.important && (
+                      <Pill tone="progress">
+                        <span className="flex items-center gap-1">
+                          <Pin size={12} aria-hidden="true" />
+                          {tr("مهم", "Important")}
+                        </span>
+                      </Pill>
                     )}
-                  >
-                    <span className="flex flex-wrap items-center gap-2">
-                      {a.important && (
-                        <Pill tone="progress">
-                          <span className="flex items-center gap-1">
-                            <Pin size={12} aria-hidden="true" />
-                            {tr("مهم", "Important")}
-                          </span>
-                        </Pill>
-                      )}
-                      {!a.seen && <Pill tone="blocked">{tr("جديد", "New")}</Pill>}
-                      <span dir="auto" className={cn("text-base", a.seen ? "font-medium" : "font-semibold")}>
-                        {a.title}
-                      </span>
-                    </span>
-                    {a.body && (
-                      <span dir="auto" className="line-clamp-2 text-sm text-muted">
-                        <EmojiText text={a.body} />
-                      </span>
-                    )}
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">
-                      <span className="flex items-center gap-1">
-                        <Megaphone size={12} aria-hidden="true" />
-                        {author ? (lang === "en" && author.name_en ? author.name_en : author.name) : "-"} · {ago(a.created_at)}
-                      </span>
-                      {canManageAnnouncement(user, a) && (
-                        <span>{tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}</span>
-                      )}
+                    {!a.seen && <Pill tone="blocked">{tr("جديد", "New")}</Pill>}
+                    <span dir="auto" className={cn("text-base", a.seen ? "font-medium" : "font-semibold")}>
+                      {a.title}
                     </span>
                   </Link>
+                  {a.body && (
+                    <p dir="auto" className="line-clamp-2 text-sm text-muted">
+                      <LinkedText text={a.body} linkClassName="relative z-10" />
+                    </p>
+                  )}
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">
+                    <span className="flex items-center gap-1">
+                      <Megaphone size={12} aria-hidden="true" />
+                      {author ? (lang === "en" && author.name_en ? author.name_en : author.name) : "-"} · {ago(a.created_at)}
+                    </span>
+                    {canManageAnnouncement(user, a) && (
+                      <span>{tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}</span>
+                    )}
+                  </span>
                 </li>
               );
             })}

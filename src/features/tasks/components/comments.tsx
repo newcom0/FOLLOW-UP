@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CornerDownLeft, PencilLine, Trash2 } from "lucide-react";
-import { Avatar, Button, EmojiText, Field, Textarea, errorText, useToast, PersonName, Mention, usePaged } from "@/shared/ui";
+import { Avatar, Button, EmojiText, Field, LinkedText, Textarea, errorText, useToast, PersonName, Mention, usePaged } from "@/shared/ui";
 import { CodeLink } from "@/features/search";
 import { FilePicker, MAX_COMMENT_FILES, OwnerFiles, uploadFiles } from "@/features/attachments";
 import { ApiError } from "@/shared/api";
@@ -473,8 +473,8 @@ function CommentItem({ comment: c, people, me, onChanged, small, children }: { c
           <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-wrap select-text">
             {splitMentions(c.body, names).map((part, i) =>
               typeof part === "string" ? (
-                // "TSK-104", "BUG-3", "PRJ-1" in the comment open what they name.
-                splitCodes(part).map((x, k) => (typeof x === "string" ? <EmojiText key={`t-${i}-${k}`} text={x} /> : <CodeLink key={`${i}-${k}`} {...x} />))
+                // Web addresses open in a new tab; "TSK-104", "BUG-3", "PRJ-1" in the comment open what they name.
+                <LinkedText key={i} text={part} rest={(t) => splitCodes(t).map((x, k) => (typeof x === "string" ? <EmojiText key={k} text={x} /> : <CodeLink key={k} {...x} />))} />
               ) : (
                 <Mention key={i} name={part.mention} people={people} />
               ),
