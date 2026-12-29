@@ -22,7 +22,7 @@ export interface Place {
 }
 
 /** The website's own address: a link to it written in a message opens here (app/root.tsx has the ones that come from outside). */
-const SITES = ["https://stage-d9p.pages.dev", "https://follow2.newcom0.dev", "followup://"];
+const SITES = ["https://follow.newcom0.dev", "https://follow.ama8.uk", "followup://"];
 const ORIGIN = "https://app.local";
 
 let count = 0;
@@ -96,6 +96,15 @@ export function restart(href: string) {
   places = [placeOf(href, "root")];
   at = 0;
   tell();
+}
+/** The app starts again in a moment, with new code (../pwa/new-version.tsx): the person stays on the same page. */
+const AGAIN = "p3.app.again";
+export const startHereAgain = () => localStorage.setItem(AGAIN, JSON.stringify({ href: hrefOf(here()), at: Date.now() }));
+export function wasHere(): string | null {
+  const kept = localStorage.getItem(AGAIN);
+  localStorage.removeItem(AGAIN);
+  const { href, at: when } = JSON.parse(kept ?? "{}") as { href?: string; at?: number };
+  return href && Date.now() - when! < 60_000 ? href : null;
 }
 export const canGoBack = () => at > 0;
 export const canGoForward = () => at < places.length - 1;

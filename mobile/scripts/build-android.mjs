@@ -29,18 +29,26 @@ const copy = (from, dest, { without = [], how = "/MIR" } = {}) => {
   if (run("robocopy", [from, dest, how, "/MT:16", "/NFL", "/NDL", "/NJH", "/NJS", "/NP", "/XD", ...without], root) >= 8) throw new Error(`Could not copy ${from}`);
 };
 
-if (!existsSync(path.join(mobile, "android"))) {
-  if (run(process.execPath, [path.join(mobile, "node_modules/expo/bin/cli"), "prebuild", "--platform", "android", "--no-install"], mobile)) process.exit(1);
-}
+// The Android project, from app.json and app.config.js as they are now.
+if (run(process.execPath, [path.join(mobile, "node_modules/expo/bin/cli"), "prebuild", "--platform", "android", "--no-install"], mobile, { CI: "1" })) process.exit(1);
 // The website's styles as they are now.
 if (run(process.execPath, ["--no-warnings", path.join(mobile, "scripts/make-styles.mjs")], mobile)) process.exit(1);
 console.log(`Copying to ${to}`);
 mkdirSync(to, { recursive: true });
 copy(path.join(root, "src"), path.join(to, "src"));
 copy(path.join(root, "public"), path.join(to, "public"));
+// The two of the website's packages that its own files bring along (metro.config.js).
+for (const name of ["clsx", "tailwind-merge"]) copy(path.join(root, "node_modules", name), path.join(to, "node_modules", name));
 copy(mobile, path.join(to, "mobile"), { without: ["node_modules", "android", ".expo", "dist"] });
 // What the build makes stays in the copy, so that the next build is short.
-copy(path.join(mobile, "android"), path.join(to, "mobile/android"), { without: [".cxx", "build", ".gradle"] });
+copy(path.join(mobile, "android"), path.join(to, "mobile/android"), { without: [".cxx", "build", ".gradle", "emoji-apple"] });
+// The emoji pictures: plain files of the app (src/shared/phone/public.ts).
+copy(path.join(root, "public/emoji-apple"), path.join(to, "mobile/android/app/src/main/assets/emoji-apple"));
+// Only for trying it on the test phone, with a server on this computer: Android refuses plain http otherwise.
+if ([process.env.EXPO_PUBLIC_API_URL, process.env.APP_UPDATES_FROM].some((at) => at?.startsWith("http://"))) {
+  const manifest = path.join(to, "mobile/android/app/src/main/AndroidManifest.xml");
+  writeFileSync(manifest, readFileSync(manifest, "utf8").replace("<application ", '<application android:usesCleartextTraffic="true" '));
+}
 // The line under a link stands a little lower than the font says, as on the website: Arabic letters keep their feet.
 const fonts = path.join(to, "mobile/android/app/src/main/res/font");
 for (const name of existsSync(fonts) ? readdirSync(fonts).filter((f) => f.endsWith(".ttf")) : []) {
@@ -70,7 +78,11 @@ android.defaultConfig.externalNativeBuild.cmake.arguments "-DCMAKE_OBJECT_PATH_M
 const sdk = process.env.ANDROID_HOME ?? path.join(os.homedir(), "AppData/Local/Android/Sdk");
 const java = process.env.JAVA_HOME ?? "C:/Program Files/Android/Android Studio/jbr";
 const task = option("task", kind === "release" ? "app:assembleRelease" : "app:assembleDebug");
-const env = { ANDROID_HOME: sdk, JAVA_HOME: java, NODE_ENV: kind === "release" ? "production" : "development", EXPO_PUBLIC_USE_MOCK: process.env.EXPO_PUBLIC_USE_MOCK ?? "true", EXPO_PUBLIC_LAB: process.env.EXPO_PUBLIC_LAB ?? "0" };
+// The file to send talks to the live server, as the website does (public addresses: docs/deploy-cloudflare.md). With
+// --demo it has the demo people and their data instead, and calls nobody.
+const live = kind === "release" && !process.argv.includes("--demo");
+const server = live ? { EXPO_PUBLIC_USE_MOCK: "false", EXPO_PUBLIC_API_URL: "https://followapi.ama8.uk", EXPO_PUBLIC_WS_URL: "wss://followapi.ama8.uk/api/v1/ws" } : { EXPO_PUBLIC_USE_MOCK: "true" };
+const env = { ANDROID_HOME: sdk, JAVA_HOME: java, NODE_ENV: kind === "release" ? "production" : "development", EXPO_PUBLIC_LAB: "0", ...server, ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith("EXPO_PUBLIC_"))) };
 const failed = run(path.join(to, "mobile/android/gradlew.bat"), [task, `-PreactNativeArchitectures=${abi}`, `--max-workers=${workers}`, "--console=plain"], path.join(to, "mobile/android"), env);
 if (failed || option("task")) process.exit(failed);
 

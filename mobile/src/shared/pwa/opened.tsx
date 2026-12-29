@@ -4,6 +4,7 @@ import { useLastNotificationResponse } from "expo-notifications";
 import { useEffect } from "react";
 import { getSessionUser } from "@/shared/lib/session";
 import { follow, hrefOf, restart, usePlace } from "@/shared/phone/address";
+import { NewVersion } from "./new-version";
 import { seenAt } from "./system-notify";
 
 /** Signed out, the page waits behind the sign-in page. */
@@ -24,5 +25,5 @@ export function PwaSupport() {
     document.addEventListener("visibilitychange", look);
     return () => document.removeEventListener("visibilitychange", look);
   }, [at]);
-  return null;
+  return <NewVersion />;
 }

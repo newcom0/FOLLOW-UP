@@ -4,7 +4,8 @@ The whole platform as an app: the website's pages, both designs (the map of circ
 Arabic (right to left) and English. It is made with **React Native** (Expo) and TypeScript.
 
 It is not a second site to keep up. The app runs the **website's own screens**: the same files, words, rules and demo
-data. A change on the website is in the app with the next build. Only what must be different on a phone is written here.
+data. A change on the website reaches the installed apps by itself (below: *How the app renews itself*). Only what must be
+different on a phone is written here.
 
 **Not finished yet.** The map, the windows, the scenes, the sounds and the files are still being joined and tried; English,
 the map design and every theme still have to be checked page by page. It has been tried on an Android test phone only.
@@ -75,11 +76,39 @@ The rules are the website's: a feature is used only through its `index.ts`, and 
 
 Measure in the finished app's mode: while developing, everything is several times slower.
 
+## How the app renews itself
+
+One push to `main` renews the website **and** the installed apps. Nobody has to send a file again, except after a change in
+the app's Android parts.
+
+```text
+push to main → Cloudflare builds the website → scripts/publish-update.mjs packs the app's code beside it
+            → https://follow.newcom0.dev/app-update/android/<native name>/manifest.json
+            → each app asks there, downloads what is new, and shows «نسخة جديدة من التطبيق جاهزة»
+```
+
+- **The library** is `expo-updates`. The website's own hosting holds the files: no Expo account and no other service.
+- **When the app asks:** 5 seconds after its start and when somebody comes back to it, at most once in 10 minutes
+  (`src/shared/pwa/new-version.tsx`). It downloads unseen. "Restart" puts the new version on at once and opens the same page
+  again; whoever does not press has it at the next start.
+- **Only what fits:** an update brings JavaScript, pictures and sounds. React Native, a package with Android code,
+  `modules/` and `app.json` are inside the APK. `scripts/native.js` makes one short name of all of those, and an app asks only
+  for the updates of its own name. So new code never reaches an app that lacks a part it needs.
+- **After a change in the Android parts** count `versionCode` in `app.json` up by one and send a new APK. Older apps then say
+  that there is a newer install file.
+- **When packing fails**, the website is still built, and the apps keep the version they have. Cloudflare's build log has a
+  line that begins with `app update:`.
+- **An update that can't start** is given up by the phone itself: it goes back to the version before.
+
+To try it here: build the website, then `node scripts/publish-update.mjs --here`. `APP_UPDATES_FROM` is another address to
+take updates from, for a test APK.
+
 ## The file to send
 
 `npm run apk` makes the APK for real phones (64-bit, Android 7 and later) and says where it is. It builds in a short
 folder (`C:/p3m`), because Windows does not allow the long file names of the C++ parts. It is signed with the test key:
-good for trying it, but a store, or updates that people install over it, need a key of the company. Without a word it is
-the **demo** build; for a real server set `EXPO_PUBLIC_USE_MOCK=false`, `EXPO_PUBLIC_API_URL` (https) and, for live updates, `EXPO_PUBLIC_WS_URL` (wss) before the command.
+good for trying it, but a store, or updates that people install over it, need a key of the company. It talks to
+the live server, as the website does; `npm run apk -- --demo` has the demo people and their data instead. For another
+server set `EXPO_PUBLIC_API_URL` (https) and `EXPO_PUBLIC_WS_URL` (wss) before the command.
 
 An iPhone needs a Mac or Expo's cloud build, and a paid Apple account. It has not been built or tried yet.

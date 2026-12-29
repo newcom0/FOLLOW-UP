@@ -16,7 +16,7 @@ import { wearLook } from "@/shared/lib/look";
 import { getSessionUser } from "@/shared/lib/session";
 import { circlePressed } from "@/shared/music";
 import { homeNow } from "@/shared/shell/app-frame";
-import { follow, restart, root, usePlace } from "@/shared/phone/address";
+import { follow, restart, root, usePlace, wasHere } from "@/shared/phone/address";
 import { AudioElement } from "@/shared/phone/audio-element";
 import "@/shared/phone/back";
 import { useCalm } from "@/shared/phone/calm";
@@ -58,7 +58,9 @@ html.lang = lang;
 html.dir = lang === "ar" ? "rtl" : "ltr";
 html.dataset.design = designNow() ?? "nodes";
 wearLook();
+const again = wasHere();
 if (!getSessionUser()) restart("/login");
+else if (again) restart(again);
 hearLinks();
 
 /** The page moved in its list: the ink and the scene behind it look again where its words are. */

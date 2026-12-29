@@ -458,7 +458,8 @@ function finish(k: Kind) {
   if (fixed) {
     box.position = "absolute";
     if (AT.some((s) => box[s] !== undefined || box.start !== undefined || box.end !== undefined))
-      for (let p = k.parent; p?.stands; p = p.parent) p.box.position = "static";
+      // (In a style of its own: the phone may have the one it had already, when this part came later.)
+      for (let p = k.parent; p?.stands; p = p.parent) if (p.box.position !== "static") p.box = { ...p.box, position: "static" };
   } else k.stands = !turns && (!raw.position || raw.position === "static");
   if (raw.zIndex && raw.zIndex !== "auto" && (fixed || turns || !k.stands)) box.zIndex = Number(raw.zIndex);
   const row = up?.layout === "row", col = up?.layout === "col";

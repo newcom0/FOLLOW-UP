@@ -245,6 +245,11 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
   useLayoutEffect(() => {
     if (laid) engine.show(act, laid, { ...frame, top: clear }, theme);
   }, [engine, act, laid, frame, clear, theme, still, calm]);
+  // Android may give the canvas its size only after the last picture: that one would stay cut off until the map moves.
+  useEffect(() => {
+    const later = [300, 1200].map((ms) => setTimeout(() => engine.again(), ms));
+    return () => later.forEach(clearTimeout);
+  }, [engine, place.w, place.h]);
 
   const hand = useManualGesture({
     onTouchesDown: (e) => {

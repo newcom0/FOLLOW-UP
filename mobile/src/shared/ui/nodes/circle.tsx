@@ -119,6 +119,11 @@ export const Circle = memo(function Circle(p: CircleProps) {
       {!hub && !dot && !kid && (
         <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[past ? s.beside : up ? s.over : s.under, { zIndex: lifted ? 7 : 5 }, words]}>
           <View style={plate?.box}>
+            {!plate && theme.world && EDGES.map((edge) => (
+              <Text key={edge} maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, s.edge, !past && { textAlign: "center" }, { color: c.bg, textShadowColor: c.bg, textShadowRadius: edge }]}>
+                {node.label}
+              </Text>
+            ))}
             <Text maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, past ? { width: 104 } : { maxWidth: w + (marked ? 0 : 14), textAlign: "center" }, plate ? plate.words : [halo(theme), { color: c.text }]]}>
               {node.label}
             </Text>
@@ -144,6 +149,10 @@ export function halo({ look, world, c }: Theme): TextStyle {
   if (!own) halos.set(look, (own = world ? { textShadowColor: c.bg, textShadowRadius: 7, textShadowOffset: { width: 0, height: 0 } } : {}));
   return own;
 }
+
+/** A name can stand on a lion or on a lantern: the website gives it seven shadows on top of each other. The phone has one for
+ *  each text, so the name is written under itself, twice. */
+const EDGES = [3, 5];
 
 /** The open one: what it is, written inside it. */
 function Open({ node, face, root, r, k, ink, flag, over, theme }: { node: MapNode; face: ReactNode; root: boolean; r: number; k: number; ink: string; flag: boolean; over: boolean; theme: Theme }) {
@@ -277,5 +286,6 @@ const s = StyleSheet.create({
   over: { position: "absolute", left: 0, top: 0, width: BOX, height: HIGH, alignItems: "center", justifyContent: "flex-end" },
   beside: { position: "absolute", left: 0, top: 0, width: 104, height: 40, justifyContent: "center", alignItems: "flex-start" },
   name: { fontFamily: FONT, fontWeight: "600", fontSize: NAME, lineHeight: NAME * 1.32, includeFontPadding: false },
+  edge: { position: "absolute", top: 0, left: -1, right: -1, textShadowOffset: { width: 0, height: 0 } },
   note: { fontFamily: FONT, fontWeight: "400", fontSize: NOTE, lineHeight: NOTE * 1.4, includeFontPadding: false, textAlign: "center" },
 });

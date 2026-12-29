@@ -8,6 +8,9 @@ const config = getDefaultConfig(__dirname);
 const useMock = process.env.EXPO_PUBLIC_USE_MOCK === "true";
 // "About" on the system's health page.
 process.env.EXPO_PUBLIC_APP_VERSION = require("./app.json").expo.version;
+// For the bar that says there is a new version (src/shared/pwa/new-version.tsx).
+process.env.EXPO_PUBLIC_APP_CODE = String(require("./app.json").expo.android.versionCode);
+process.env.EXPO_PUBLIC_UPDATES = require("./scripts/native").UPDATES;
 
 // The website's code, and its pictures and music.
 config.watchFolders = [...(config.watchFolders ?? []), web, ...["../public", "../node_modules/clsx", "../node_modules/tailwind-merge"].map((p) => path.resolve(__dirname, p))];

@@ -67,6 +67,14 @@ export class MapEngine {
     });
   }
 
+  /** Draws once more what is there. */
+  again() {
+    this.on((s) => {
+      "worklet";
+      if (s.plan) wake(s, 0.05);
+    });
+  }
+
   /** The place of a circle, for the views that draw it. */
   spot(path: string): SharedValue<Spot> {
     let at = this.spots.get(path);

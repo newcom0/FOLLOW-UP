@@ -15,7 +15,7 @@ let page = "";
 const metro = spawn(process.execPath, [path.join(mobile, "node_modules/expo/bin/cli"), "start", "--port", String(METRO), "--localhost"], {
   cwd: mobile,
   stdio: ["ignore", "inherit", "inherit"],
-  env: { ...process.env, EXPO_PUBLIC_USE_MOCK: "true", EXPO_PUBLIC_LAB: "1", CI: process.env.LAB_WATCH === "0" ? "1" : "", EXPO_NO_TELEMETRY: "1", BROWSER: "none" },
+  env: { ...process.env, EXPO_PUBLIC_USE_MOCK: process.env.EXPO_PUBLIC_USE_MOCK ?? "true", EXPO_PUBLIC_LAB: "1", CI: process.env.LAB_WATCH === "0" ? "1" : "", EXPO_NO_TELEMETRY: "1", BROWSER: "none" },
 });
 metro.on("exit", (code) => process.exit(code ?? 1));
 
