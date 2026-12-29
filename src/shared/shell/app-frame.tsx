@@ -100,8 +100,18 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   // when sign in make it show the main page"). That page is one step Back.
   const arriving = map && design === "dashboard";
   if (arriving && path === home) setMapState(false);
+  const askedFrom = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!arriving || path === home) return;
+    if (!arriving || path === home) {
+      askedFrom.current = null;
+      return;
+    }
+    // A link was pressed before the first page was here: that is the page to show, and nobody is brought back from it.
+    if (askedFrom.current !== null && askedFrom.current !== path) {
+      setMapState(false);
+      return;
+    }
+    askedFrom.current = path;
     if (path === "/") router.replace(home);
     else router.push(home);
   }, [arriving, path, home, router]);
