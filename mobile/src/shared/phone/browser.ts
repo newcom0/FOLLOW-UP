@@ -97,7 +97,8 @@ function rootElement() {
   };
   const set = (name: string, value: string) => {
     // The chat says on <html> that it is open. Here it is one screen of several, which is marked itself (dashboard-frame.tsx).
-    if (name === "data-chat" || attributes.get(name) === value) return;
+    // And a nudge shakes the page without it (./shake.tsx).
+    if (name === "data-chat" || name === "data-nudged" || attributes.get(name) === value) return;
     attributes.set(name, value);
     changed();
   };
