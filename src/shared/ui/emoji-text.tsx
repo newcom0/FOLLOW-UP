@@ -6,8 +6,9 @@ import { cn } from "@/shared/lib/utils";
  * scripts/make-emoji-apple.mjs; Yasser, 21 December 2026: "everything will be Apple emojis for all", so the flat and 3D
  * sets and the choice in the account menu are gone). Without this each
  * device draws its own (flat ones on Windows). The text itself does not change: the picture's alt is the emoji, so
- * copying, searching and screen readers still get it. An emoji the set does not have (a new one, a skin tone) stays as
- * the device draws it.
+ * copying, searching and screen readers still get it. An emoji the set does not have (a new one) stays as the
+ * device draws it. Text that can't hold a picture (a box one writes in, a title) has the same emoji from a font:
+ * scripts/make-emoji-font.mjs.
  */
 
 // One emoji: a flag (two regional letters), a keycap (1️⃣), or a picture emoji with its skin tone and the people or
