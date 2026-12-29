@@ -18,7 +18,7 @@ registerHooks({
 });
 const nodes = path.join(app, "shared/ui/nodes");
 const load = (name) => import(pathToFileURL(find(`./${name}`, path.join(nodes, "x.ts"))).href);
-const [site, own, base, layout, { spread }, { arrange }, { breakUp }] = await Promise.all([load("motion"), load("moves"), load("lines/base"), load("layout"), load("spread"), load("arrange"), load("words")]);
+const [site, own, base, layout, { spread }, { arrange }, { breakUp, widthOf }] = await Promise.all([load("motion"), load("moves"), load("lines/base"), load("layout"), load("spread"), load("arrange"), load("words")]);
 
 /** The same chance every time. */
 function dice(seed) {
@@ -122,7 +122,15 @@ test("the same list stands at the same places", () => {
 });
 
 test("a name is never broken inside a word", () => {
-  for (const name of NAMES) for (const most of [60, 100, 134]) assert.ok(breakUp(name, 13, most).lines <= 2);
+  for (const name of NAMES)
+    for (const most of [60, 100, 134]) {
+      const { lines, text } = breakUp(name, 13, most), parts = text.split("\n");
+      assert.ok(lines <= 2 && parts.length === lines, name);
+      assert.equal(parts.join(" "), name.split(/\s+/).join(" "));
+      // A word that is wider than that has its own width.
+      const room = Math.max(most, ...name.split(/\s+/).map((x) => widthOf(x, 13)));
+      assert.ok(widthOf(parts[0], 13) <= room + 0.01, `${parts[0]} is wider than ${room}`);
+    }
 });
 
 test("a function of the drawing thread uses only those above it in its file", () => {

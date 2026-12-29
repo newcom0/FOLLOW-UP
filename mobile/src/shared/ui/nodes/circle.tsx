@@ -35,6 +35,8 @@ export interface CircleProps {
   r: number;
   w: number;
   lines: number;
+  /** Its name with the break between its lines (words.ts). */
+  text?: string;
   up: boolean;
   look: Look;
   mirror: boolean;
@@ -51,7 +53,7 @@ export interface CircleProps {
 }
 
 export const Circle = memo(function Circle(p: CircleProps) {
-  const { node, role, kid, root, tone, at, r, w, lines, up, look, mirror, over, lifted, reach, path } = p;
+  const { node, role, kid, root, tone, at, r, w, lines, text = p.node.label, up, look, mirror, over, lifted, reach, path } = p;
   const theme = themeOf(look, "page"), { c } = theme;
   const hub = role === "hub", dot = role === "dot", past = role === "past", big = hub;
   const own = tone === undefined || !c.tones.length ? { bg: c.accent, ink: c.onAccent } : c.tones[tone % c.tones.length];
@@ -119,18 +121,19 @@ export const Circle = memo(function Circle(p: CircleProps) {
       </Animated.View>
       {!hub && !dot && !kid && (
         <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[past ? s.beside : up ? s.over : s.under, { zIndex: lifted ? 7 : 5 }, words]}>
-          <View style={plate?.box}>
+          {/* One width for the name and its edge, with room to spare: the phone breaks neither of them. */}
+          <View style={plate ? plate.box : !past && { width: w + 14 }}>
             {!plate && theme.world && EDGES.map((edge) => (
               <Text key={edge} maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, s.edge, !past && { textAlign: "center" }, { color: c.bg, textShadowColor: c.bg, textShadowRadius: blur(edge) }]}>
-                {node.label}
+                {text}
               </Text>
             ))}
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, past ? { width: 104 } : { maxWidth: w + (marked ? 0 : 14), textAlign: "center" }, plate ? plate.words : [halo(theme), { color: c.text }]]}>
-              {node.label}
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={past ? 2 : lines || 2} style={[s.name, past ? { width: 104 } : { maxWidth: marked ? w : undefined, textAlign: "center" }, plate ? plate.words : [halo(theme), { color: c.text }]]}>
+              {text}
             </Text>
           </View>
           {!!node.note && !past && (
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[s.note, { maxWidth: w + 14, color: c.muted }, halo(theme)]}>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[s.note, { maxWidth: w + 8, color: c.muted }, halo(theme)]}>
               {node.note}
             </Text>
           )}
@@ -287,6 +290,6 @@ const s = StyleSheet.create({
   over: { position: "absolute", left: 0, top: 0, width: BOX, height: HIGH, alignItems: "center", justifyContent: "flex-end" },
   beside: { position: "absolute", left: 0, top: 0, width: 104, height: 40, justifyContent: "center", alignItems: "flex-start" },
   name: { fontFamily: FONT, fontWeight: "600", fontSize: NAME, lineHeight: NAME * 1.32, includeFontPadding: false },
-  edge: { position: "absolute", top: 0, left: -1, right: -1, textShadowOffset: { width: 0, height: 0 } },
+  edge: { position: "absolute", top: 0, left: 0, right: 0, textShadowOffset: { width: 0, height: 0 } },
   note: { fontFamily: FONT, fontWeight: "400", fontSize: NOTE, lineHeight: NOTE * 1.4, includeFontPadding: false, textAlign: "center" },
 });

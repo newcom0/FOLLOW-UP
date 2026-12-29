@@ -23,6 +23,8 @@ export interface Spot0 extends Place {
   w: number;
   h: number;
   lines: number;
+  /** Its name, broken into its lines. */
+  text?: string;
   crossed: boolean;
 }
 export interface Laid {
@@ -98,16 +100,16 @@ export function arrange(scene: Act, words: (path: string) => Words, frame: Frame
   const under = home ? free - hubY : (h - frame.top - frame.bottom - floor) / large - HEAD - GAP;
   const room: Room = { x0: -wide / 2, x1: wide / 2, y0: home ? -hubY + 2 : -HUB - 2, y1: Math.max(270, under) - 6 };
   const most = nameRoom(leaves.length);
-  const items = leaves.map((t): Item & { lines: number } => {
+  const items = leaves.map((t): Item & { lines: number; text: string } => {
     const { label, note, mark } = words(t.path), plate = mark?.on ? 1 : 0, name = breakUp(label, NAME * text, most * text - plate * PLATE_W);
     // In steps, so that a number that changes in a note moves nothing.
-    const w = Math.ceil(Math.max(name.w + plate * PLATE_W, note ? Math.min(most, widthOf(note, NOTE)) * text : 0) / 8) * 8;
-    return { weight: t.weight, w, h: Math.round((name.lines * NAME_H + (note ? NOTE_H : 0)) * text) + 2 + plate * PLATE_H, kids: (heldBy.get(t.path) ?? []).length, lines: name.lines };
+    const w = Math.ceil(Math.max(name.w + plate * PLATE_W, note ? Math.min(most, widthOf(note, NOTE, true)) * text : 0) / 8) * 8;
+    return { weight: t.weight, w, h: Math.round((name.lines * NAME_H + (note ? NOTE_H : 0)) * text) + 2 + plate * PLATE_H, kids: (heldBy.get(t.path) ?? []).length, lines: name.lines, text: name.text };
   });
   const found = spread(items.map(({ weight, w, h, kids }) => ({ weight, w, h, kids })), room, r, home, mirror);
   leaves.forEach((t, i) => {
     const at = found.places[i], item = items[i];
-    places.set(t.path, { ...at, w: item.w, h: item.h, lines: item.lines, crossed: crossed(found.places, i, item) });
+    places.set(t.path, { ...at, w: item.w, h: item.h, lines: item.lines, text: item.text, crossed: crossed(found.places, i, item) });
     const small = heldBy.get(t.path) ?? [];
     round(small.length, at).forEach((p, k) => places.set(small[k].path, plain(p)));
   });

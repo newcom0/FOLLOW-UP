@@ -325,14 +325,14 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
               twigs.map((t) => {
                 const node = nodes.get(t.path), at = laid.places.get(t.path);
                 if (!node || !at) return null;
-                return <Circle key={t.path} path={t.path} node={node} role={t.role} kid={!!t.kid} root={t.parent === null} tone={t.tone} at={engine.spot(t.path)} r={at.r} w={at.w} lines={at.lines} up={at.up} look={look} mirror={mirror} over={over} lifted={lifted === t.path} reach={t.role === "hub" || t.role === "past" || (t.role === "leaf" && !over)} details={tr("التفاصيل", "Details")} onPress={onPress} onDetails={onDetails} />;
+                return <Circle key={t.path} path={t.path} node={node} role={t.role} kid={!!t.kid} root={t.parent === null} tone={t.tone} at={engine.spot(t.path)} r={at.r} w={at.w} lines={at.lines} text={at.text} up={at.up} look={look} mirror={mirror} over={over} lifted={lifted === t.path} reach={t.role === "hub" || t.role === "past" || (t.role === "leaf" && !over)} details={tr("التفاصيل", "Details")} onPress={onPress} onDetails={onDetails} />;
               })}
             </Animated.View>
           </View>
         </View>
       </GestureDetector>
       {(empty || failed || waits) && hubAt && (
-        <Animated.View entering={calm ? undefined : FadeIn.delay(260).duration(220)} pointerEvents="box-none" style={[s.say, { top: hubAt.b + 18 }]}>
+        <Animated.View entering={calm ? undefined : FadeIn.delay(260).duration(220)} pointerEvents="box-none" style={[s.say, { top: hubAt.b + 13, backgroundColor: c.bg }]}>
           <Text accessibilityRole={failed ? "alert" : undefined} style={[s.saying, { color: c.muted }, halo(theme)]}>
             {failed ? tr("تعذّر التحميل.", "It could not be loaded.") : waits ? tr("يُحمَّل…", "Loading…") : hub.level.empty}
           </Text>
@@ -373,7 +373,8 @@ const s = StyleSheet.create({
   behind: { zIndex: -1 },
   under: { position: "absolute", left: 0, right: 0, bottom: 0, overflow: "hidden" },
   world: { position: "absolute", left: 0, top: 0, width: SPAN * 2, height: SPAN * 2, transformOrigin: "0% 0%", direction: "ltr" } satisfies ComponentProps<typeof View>["style"],
-  say: { position: "absolute", alignSelf: "center", width: 260, alignItems: "center", gap: 10 },
+  // On the page's colour: a line to what is always there passes behind it.
+  say: { position: "absolute", alignSelf: "center", width: 260, alignItems: "center", gap: 10, paddingVertical: 5, borderRadius: 16 },
   saying: { fontFamily: FONT, fontSize: 13.5, lineHeight: 21, textAlign: "center" },
   centre: { position: "absolute", alignSelf: "center" },
   pill: { height: 40, paddingHorizontal: 18, borderRadius: 20, alignItems: "center", justifyContent: "center" },
