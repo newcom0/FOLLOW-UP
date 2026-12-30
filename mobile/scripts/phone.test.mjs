@@ -23,6 +23,8 @@ test("the bar holds the four that weigh most, in one order, with the colour they
   const all = [n("a", { href: "/a", weight: 0.4 }), n("b", { href: "/b", weight: 1 }), n("no-page", { weight: 2 }), n("c", { href: "/c", weight: 0.4 }), n("d", { href: "/d", weight: 0.9 }), n("e", { href: "/e", weight: 0.1 })];
   assert.deepEqual(tabsOf(all).map((t) => [t.key, t.tone]), [["b", 1], ["d", 4], ["a", 0], ["c", 3]]);
   assert.deepEqual(keys(tabsOf(all.slice(0, 2))), ["b", "a"]);
+  // Their own shortcuts stand beside the ring at home and in the bar at the top: not here too.
+  assert.deepEqual(keys(tabsOf([...all.slice(0, 2), { key: "mine", label: "mine", href: "/?at=shortcuts", weight: 5, left: true }])), ["b", "a"]);
 });
 test("under a window lies the page it was opened from; without one, the open page", () => {
   const levels = ["me", "projects", "p1", "t9"].map((key) => ({ node: n(key), nodes: [], state: "ready" }));

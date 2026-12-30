@@ -3,8 +3,8 @@
 // thing stands over the gap.
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { unstable_NativeView as NativeView } from "react-native";
+import { sideOf } from "./css/side";
 
-const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/, LETTER = /[A-Za-z\u00c0-\u024f\u0370-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 interface El {
   offsetWidth: number;
   offsetHeight: number;
@@ -14,7 +14,7 @@ interface El {
 let last = { w: 0, h: 0 };
 
 export function Beside({ dir, own, line, before, after, words, children }: {
-  /** Which way the words run; "auto": as their first letter says. */
+  /** Which way the words run; "auto": as their first letter says. (Without one, "55" or "؟", the phone writes from the left.) */
   dir: "rtl" | "ltr" | "auto";
   own: "rtl" | "ltr";
   /** How high a line is, and the gaps at the thing's sides. */
@@ -27,9 +27,9 @@ export function Beside({ dir, own, line, before, after, words, children }: {
   const text = useRef<El | null>(null), thing = useRef<El | null>(null);
   const [at, setAt] = useState(() => ({ ...last, way: dir === "auto" ? own : dir }));
   useLayoutEffect(() => {
-    const t = thing.current, letter = dir === "auto" ? LETTER.exec(text.current?.textContent ?? "")?.[0] : undefined;
+    const t = thing.current;
     if (!t?.offsetWidth) return;
-    const w = t.offsetWidth + 1, h = t.offsetHeight, way = dir !== "auto" ? dir : letter ? (RTL.test(letter) ? "rtl" : "ltr") : own;
+    const w = t.offsetWidth + 1, h = t.offsetHeight, way = dir !== "auto" ? dir : (sideOf(text.current?.textContent ?? "") ?? "ltr");
     // (Its height is a dot more or less by where it stands, and where it stands comes from its height: a dot is no change.)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- its size is known only once it stands there
     setAt((was) => (was.way === way && Math.abs(was.h - h) < 2 && was.w >= w && was.w - w < 5 ? was : (last = { w, h }, { w, h, way })));

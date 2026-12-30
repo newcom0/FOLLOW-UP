@@ -8,7 +8,7 @@ import { PLATE_W } from "./arrange";
 import { R } from "./disc";
 import { STAR } from "./hand";
 
-const LINE: Partial<Record<Look, string>> = { babylon: "#e3b457", iraq: "#e3b457", christmas: "#f2cf74", halloween: "#ff9a37", galaxy: "#c3ccff", cyberpunk: "#fcee0a" };
+const LINE: Partial<Record<Look, string>> = { babylon: "#e3b457", iraq: "#e3b457", christmas: "#f2cf74", halloween: "#ff9a37", cyberpunk: "#fcee0a" };
 interface Paint {
   ink: string;
   color: string;

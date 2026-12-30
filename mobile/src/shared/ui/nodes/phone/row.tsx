@@ -14,8 +14,10 @@ import { useTheme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import { halo } from "../circle";
 import { Ball, OnLine, Piece, WORDS_X } from "./line";
+import { useTablet } from "./size";
 
-export const DISC = 50;
+/** Its circle, on a phone and on a tablet. */
+const DISC = 50, WIDE = 56;
 /** Pulled so far, it is let go into "completed". */
 const FAR = 84;
 const BACK = { mass: 1, stiffness: 320, damping: 30, reduceMotion: ReduceMotion.Never } as const;
@@ -33,7 +35,7 @@ export interface RowProps {
 
 export const Row = memo(function Row({ node, tone, last, takes, onOpen, onHold }: RowProps) {
   const theme = useTheme(), { c } = theme, { tr, lang } = useFmt(), rtl = lang === "ar";
-  const disc = useRef<HostInstance>(null);
+  const disc = useRef<HostInstance>(null), tablet = useTablet();
   const { badge, kids, mark, ...plain } = node, edge = halo(theme), way = rtl ? -1 : 1;
   const finish = takes && node.finish, pulls = !!finish;
   const x = useSharedValue(0), ready = useSharedValue(false);
@@ -86,22 +88,22 @@ export const Row = memo(function Row({ node, tone, last, takes, onOpen, onHold }
         accessibilityActions={[{ name: "activate" }, { name: "longpress", label: tr("التفاصيل", "Details") }, ...(finish ? [{ name: "finish", label: tr("أكملها", "Complete it") }] : [])]}
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === "finish" ? end(true) : e.nativeEvent.actionName === "longpress" ? onHold(node, disc.current) : onOpen(node, tone))}
         testID={`node:${node.key}`}
-        style={s.row}
+        style={[s.row, tablet && s.high]}
       >
         {({ pressed }) => (
           <>
             {pressed && <View style={[s.lit, { backgroundColor: c.chip }]} />}
             <OnLine>
               <View ref={disc} collapsable={false} style={{ transform: [{ scale: pressed ? 0.94 : 1 }] }}>
-                <Ball node={plain as MapNode} size={DISC} tone={tone} up down={!last} />
+                <Ball node={plain as MapNode} size={tablet ? WIDE : DISC} tone={tone} up down={!last} />
               </View>
             </OnLine>
             <View style={s.words}>
-              <Text maxFontSizeMultiplier={LARGEST} numberOfLines={2} style={[s.name, edge, { color: node.look === "done" ? c.muted : c.text }]}>
+              <Text maxFontSizeMultiplier={LARGEST} numberOfLines={2} style={[s.name, tablet && s.nameBig, edge, { color: node.look === "done" ? c.muted : c.text }]}>
                 {node.label}
               </Text>
               {!!node.note && (
-                <Text maxFontSizeMultiplier={LARGEST} numberOfLines={1} style={[s.note, edge, { color: node.alert ? c.danger : c.muted }]}>
+                <Text maxFontSizeMultiplier={LARGEST} numberOfLines={1} style={[s.note, tablet && s.noteBig, edge, { color: node.alert ? c.danger : c.muted }]}>
                   {node.note}
                 </Text>
               )}
@@ -147,6 +149,9 @@ const GIVES = 10;
 
 const s = StyleSheet.create({
   row: { minHeight: 70, flexDirection: "row", alignItems: "center", paddingEnd: 16, paddingVertical: 8, gap: 0 },
+  high: { minHeight: 82 },
+  nameBig: { fontSize: 16.5, lineHeight: 23 },
+  noteBig: { fontSize: 13.5, lineHeight: 19 },
   lit: { position: "absolute", top: 3, bottom: 3, start: WORDS_X - 10, end: 8, borderRadius: 14 },
   words: { flex: 1, minWidth: 0, gap: 1, paddingEnd: 8 },
   name: { fontFamily: FONT, fontWeight: "600", fontSize: 15, lineHeight: 21, textAlign: "auto" },

@@ -18,7 +18,7 @@ registerHooks({
 });
 const nodes = path.join(app, "shared/ui/nodes");
 const load = (name) => import(pathToFileURL(find(`./${name}`, path.join(nodes, "x.ts"))).href);
-const [site, own, base, layout, { spread }, { arrange }, { breakUp, inCircle, widthOf }] = await Promise.all([load("motion"), load("moves"), load("lines/base"), load("layout"), load("spread"), load("arrange"), load("words")]);
+const [site, own, base, layout, { ring }, { arrange, fullOf }, { breakUp, inCircle, widthOf }] = await Promise.all([load("motion"), load("moves"), load("lines/base"), load("layout"), load("ring"), load("arrange"), load("words")]);
 
 /** The same chance every time. */
 function dice(seed) {
@@ -61,64 +61,84 @@ test("the arms and the falling dots have the website's shape", () => {
 
 const NAMES = ["المشاريع", "منصة الحجز الإلكتروني", "ربط بوابة الدفع الإلكتروني مع البنك", "اختبار", "Review the permissions with the team", "Files", "مراجعة الصلاحيات مع الفريق", "التسليم", "Design the home page", "Internationalization", "الأداء", "صفحة الأسعار", "نقل البيانات القديمة", "User guide"];
 const words = (n, i) => ({ label: NAMES[(n * 3 + i) % NAMES.length], note: (n + i) % 3 ? "قيد التنفيذ" : undefined });
+// The home always has these round it, all of them at once.
+const HOME = { true: ["اليوم", "المشاريع", "المحادثات", "الإعلانات", "الأداء", "الفرق", "التقييمات", "التقارير", "ملاحظات المتابعة", "الإدارة", "نظرة عامة"], false: ["Today", "Projects", "Chats", "Announcements", "Performance", "Teams", "Ratings", "Reports", "Follow-up notes", "Management", "Overview"] };
 const box = (p, half) => ({ l: p.x - half, r: p.x + half, t: p.y - half, b: p.y + half });
 const over = (a, b, by) => a.l < b.r - by && b.l < a.r - by && a.t < b.b - by && b.t < a.b - by;
 
-test("everything open has room on a phone: for a thumb, for its words, inside the screen", () => {
+const SCREENS = [[360, 740], [393, 851], [411, 914], [430, 932], [600, 960], [800, 1280], [900, 1440], [1280, 800], [960, 600]];
+
+test("everything open has room on a phone and on a tablet: for a thumb, for its words, inside the screen, in the order one reads", () => {
   let tried = 0;
-  for (const [w, h] of [[360, 740], [393, 851], [411, 914], [430, 932]])
+  for (const [w, h] of SCREENS)
     for (const deep of [1, 2, 3])
       for (const mirror of [true, false])
-        for (let count = 1; count <= (deep === 1 ? 11 : 11); count++) {
+        // (`own`: the person's own shortcuts under the bar. The home shows all it has.)
+        for (const own of [0, 56]) for (let count = 1; count <= (deep > 1 ? fullOf(w, h - 132 - own) + 1 : 11); count++) {
           const twigs = [];
           for (let i = 0; i < deep; i++) twigs.push({ path: "abc".slice(0, i + 1).split("").join("/"), parent: i ? "abc".slice(0, i).split("").join("/") : null, role: i === deep - 1 ? "hub" : "past", weight: 0.5, arm: "ink" });
           const hub = twigs[deep - 1].path;
           for (let i = 0; i < count; i++) twigs.push({ path: `${hub}/${i}`, parent: hub, role: "leaf", weight: ((i * 7) % 10) / 10, arm: i === count - 1 && count > 2 ? "dash" : "ink" });
-          const say = (p) => words(count, Number(p.split("/").pop()) || 0);
-          const top = 24 + 56 + (deep > 1 ? 28 : 0), bottom = 24;
+          const say = (p) => (deep > 1 ? words(count, Number(p.split("/").pop()) || 0) : { label: HOME[mirror][Number(p.split("/").pop()) || 0] });
+          const top = 24 + 56 + (deep > 1 ? 28 : 0) + own, bottom = 24;
           const laid = arrange({ twigs, panel: null, low: false, form: false, loading: false, mirror, plain: false }, say, { w, h, top, bottom, covered: 0, text: 1 });
           const at = new Map();
           for (const t of twigs) {
             const p = laid.places.get(t.path), from = t.parent === null ? { x: 0, y: 0 } : at.get(t.parent);
             at.set(t.path, { ...p, x: from.x + p.x, y: from.y + p.y });
           }
-          const what = `${w}×${h}, ${deep} deep, ${count} circles, ${mirror ? "Arabic" : "English"}`;
+          const what = `${w}×${h}, ${deep} deep, ${count} circles, ${mirror ? "Arabic" : "English"}${own ? ", with shortcuts" : ""}`;
           const seen = (p) => ({ x: (p.x - laid.base.x) * laid.base.z + w / 2, y: (p.y - laid.base.y) * laid.base.z + h / 2 });
-          const leaves = twigs.filter((t) => t.role === "leaf").map((t) => at.get(t.path)), z = laid.base.z;
+          const leaves = twigs.filter((t) => t.role === "leaf").map((t) => at.get(t.path)), z = laid.base.z, me = seen(at.get(hub));
           const texts = leaves.map((p) => ({ l: p.x - p.w / 2, r: p.x + p.w / 2, t: p.up ? p.y - p.r - 5 - p.h : p.y + p.r + 5, b: p.up ? p.y - p.r - 5 : p.y + p.r + 5 + p.h }));
+          if (process.env.SAY && mirror) console.log(what, "z", z.toFixed(2));
+          assert.ok(z > 0.69, `${what}: the camera stands too far off to read (${z.toFixed(2)})`);
+          if (deep > 1) assert.ok(Math.abs(seen(at.get(twigs[deep - 2].path)).y - top - 33 * z) < 1, `${what}: the way back is not at the top`);
           leaves.forEach((p, i) => {
             tried++;
-            assert.ok(p.r >= 24, `${what}: circle ${i} is smaller than a thumb`);
+            assert.ok(p.r * z >= 22, `${what}: circle ${i} is smaller than a thumb`);
             const s = seen(p);
             assert.ok(s.x - 24 >= 0 && s.x + 24 <= w, `${what}: circle ${i} leaves the screen`);
             const [l, r] = [texts[i].l, texts[i].r].map((x) => seen({ x, y: 0 }).x);
             assert.ok(l >= 0 && r <= w, `${what}: the name of ${i} is cut (${Math.round(l)} to ${Math.round(r)})`);
             assert.ok(seen({ x: 0, y: texts[i].t }).y >= top - 2, `${what}: ${i} is under the bar`);
-            if (count <= 9) assert.ok(seen({ x: 0, y: texts[i].b }).y <= h - bottom + 2, `${what}: ${i} ends at ${Math.round(seen({ x: 0, y: texts[i].b }).y)}, below the screen`);
+            assert.ok(seen({ x: 0, y: texts[i].b }).y <= h - bottom + 2, `${what}: ${i} ends at ${Math.round(seen({ x: 0, y: texts[i].b }).y)}, below the screen`);
             leaves.forEach((q, k) => {
               if (k <= i) return;
               const d = Math.hypot(p.x - q.x, p.y - q.y) * z;
               assert.ok(d >= 48, `${what}: ${i} and ${k} are ${Math.round(d)} apart`);
               assert.ok(!over(texts[i], texts[k], 1), `${what}: the names of ${i} and ${k} are over each other`);
+              // The next one is lower, or beside it where one reads on.
+              const below = seen(q).y - s.y, on = (seen(q).x - s.x) * (mirror ? -1 : 1);
+              assert.ok(below > -2 && (below > 2 || on > 0), `${what}: ${k} stands before ${i}`);
             });
             leaves.forEach((q, k) => k !== i && assert.ok(!over(texts[i], box(q, q.r * 0.8), 1), `${what}: the name of ${i} is over circle ${k}`));
+            // No line of another one runs through its words.
+            leaves.forEach((q, k) => {
+              if (k === i) return;
+              const to = seen(q), t = texts[i], a = seen({ x: t.l, y: t.t }), b = seen({ x: t.r, y: t.b });
+              for (let part = 0.05; part < 1; part += 0.05) {
+                const x = me.x + (to.x - me.x) * part, y = me.y + (to.y - me.y) * part;
+                assert.ok(!(x > a.x + 2 && x < b.x - 2 && y > a.y + 2 && y < b.y - 2), `${what}: the line to ${k} runs through the name of ${i}`);
+              }
+            });
           });
         }
-  assert.ok(tried > 1000);
+  assert.ok(tried > 2500);
 });
 
 test("the small ones round a project stay on the screen", () => {
-  for (const w of [360, 411])
+  for (const w of [360, 411, 800])
     for (let count = 1; count <= 6; count++) {
       const items = Array.from({ length: count }, (_, i) => ({ weight: 0.6, w: 110, h: 50, kids: i % 2 ? 4 : 2 }));
-      const { places } = spread(items, { x0: -w / 2, x1: w / 2, y0: -50, y1: 560 }, 48, false, true);
-      places.forEach((p, i) => layout.round(items[i].kids, p).forEach((k) => assert.ok(Math.abs(p.x + k.x) + k.r <= w / 2 + 1, `${count} at ${w}: a small one of ${i} leaves the screen`)));
+      const { places, z } = ring(items, { w, h: 660, near: 1, hub: 48, back: 25, mirror: true });
+      places.forEach((p, i) => layout.round(items[i].kids, p).forEach((k) => assert.ok((Math.abs(p.x + k.x) + k.r) * z <= w / 2 + 1, `${count} at ${w}: a small one of ${i} leaves the screen`)));
     }
 });
 
 test("the same list stands at the same places", () => {
-  const items = Array.from({ length: 9 }, (_, i) => ({ weight: i / 9, w: 90, h: 36, kids: 0 })), room = { x0: -200, x1: 200, y0: -400, y1: 400 };
-  assert.deepEqual(spread(items, room, 54, true, true), spread(structuredClone(items), { ...room }, 54, true, true));
+  const items = Array.from({ length: 9 }, (_, i) => ({ weight: i / 9, w: 90, h: 36, kids: 0 })), room = { w: 400, h: 800, near: 1, hub: 54, back: 0, mirror: true };
+  assert.deepEqual(ring(items, room), ring(structuredClone(items), { ...room }));
 });
 
 test("a name is never broken inside a word", () => {

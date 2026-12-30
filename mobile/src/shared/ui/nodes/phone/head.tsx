@@ -12,15 +12,15 @@ import { FONT } from "@/shared/theme/tw";
 import { halo } from "../circle";
 import { Ball, OnLine, Piece } from "./line";
 import { LARGEST } from "./row";
+import { useTablet } from "./size";
 
-export const HEAD = 62;
-const DISC = 38;
+const HEAD = 62, DISC = 38;
 
 /** `line`: something hangs under it. */
 export function Head({ title, over, node, tone, line, onBack, children }: { title: string; /** The small line over its name. */ over?: string; /** The circle it stands for, on the first page of a section. */ node?: MapNode; tone?: number; line?: boolean; onBack?: () => void; children?: ReactNode }) {
-  const theme = useTheme(), { c } = theme;
+  const theme = useTheme(), { c } = theme, tablet = useTablet();
   return (
-    <View style={s.head}>
+    <View style={[s.head, tablet && s.wide]}>
       {line && (onBack || node) && <Piece top="50%" />}
       {onBack ? (
         <OnLine>
@@ -35,11 +35,11 @@ export function Head({ title, over, node, tone, line, onBack, children }: { titl
       )}
       <View style={s.words}>
         {!!over && (
-          <Text maxFontSizeMultiplier={LARGEST} numberOfLines={1} style={[s.over, halo(theme), { color: c.muted }]}>
+          <Text maxFontSizeMultiplier={LARGEST} numberOfLines={1} style={[s.over, tablet && s.overBig, halo(theme), { color: c.muted }]}>
             {over}
           </Text>
         )}
-        <Text accessibilityRole="header" maxFontSizeMultiplier={LARGEST} numberOfLines={onBack ? 2 : 1} style={[onBack ? s.name : s.title, halo(theme), { color: c.text }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={LARGEST} numberOfLines={onBack ? 2 : 1} style={[onBack ? s.name : s.title, tablet && (onBack ? s.nameBig : s.titleBig), halo(theme), { color: c.text }]}>
           {title}
         </Text>
       </View>
@@ -88,6 +88,10 @@ export function HeadButton({ kind, on, label, onPress }: { kind: "find" | "star"
 
 const s = StyleSheet.create({
   head: { minHeight: HEAD, flexDirection: "row", alignItems: "center", paddingEnd: 10, zIndex: 5 },
+  wide: { minHeight: 72, paddingEnd: 16 },
+  overBig: { fontSize: 13.5, lineHeight: 19 },
+  nameBig: { fontSize: 19, lineHeight: 26 },
+  titleBig: { fontSize: 23, lineHeight: 31 },
   words: { flex: 1, minWidth: 0, paddingEnd: 6 },
   over: { fontFamily: FONT, fontWeight: "400", fontSize: 12, lineHeight: 17 },
   name: { fontFamily: FONT, fontWeight: "700", fontSize: 16, lineHeight: 22 },

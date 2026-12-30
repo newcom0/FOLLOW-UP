@@ -27,5 +27,5 @@ export function calm() {
   if (document.hidden || held || Keyboard.isVisible() || inUse()) return false;
   // The window of the themes is where one looks at them changing.
   const open = document.querySelector("dialog[open]");
-  return performance.now() - last >= HANDS && (!open || !!open.querySelector(".looks"));
+  return performance.now() - last >= HANDS && (!open || !!open.querySelector(".al"));
 }
