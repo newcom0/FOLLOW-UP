@@ -263,7 +263,7 @@ export class Journey {
 
   private orb = (b: Body, seen: Seen): Orb => {
     const { twig } = b;
-    return { x: b.x, y: b.y, r: b.size, role: twig.role, tone: "", arm: twig.arm, path: twig.path, hue: twig.parent === null ? undefined : (twig.tone ?? 0), done: twig.done, second: twig.second, felt: b.m.goal > 1, show: b.show, far: b.deep, held: b.held, place: seen.at, moon: twig.kid || (b.world?.size ?? 1) < 1, words: this.free.words(twig.path) };
+    return { x: b.x, y: b.y, r: b.size, role: twig.role, tone: "", arm: twig.arm, path: twig.path, hue: twig.parent === null ? undefined : (twig.tone ?? 0), done: twig.done, second: twig.second && !twig.left, felt: b.m.goal > 1, show: b.show, far: b.deep, held: b.held, place: seen.at, moon: twig.kid || (b.world?.size ?? 1) < 1, words: this.free.words(twig.path) };
   };
   private draw() {
     const { free, bodies, room } = this;

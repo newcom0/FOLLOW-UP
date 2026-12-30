@@ -26,6 +26,8 @@ export interface Twig {
   tone?: number;
   /** At home it is a main circle of its own: beside the ring, in a smaller one, with what it holds round it. */
   second?: boolean;
+  /** That one stands at the left of the ring, not at the right. */
+  left?: boolean;
   /** One of the small circles that a circle of the open node shows beside it. */
   kid?: boolean;
   /** Pulled by hand, it may be let go on the one beside it that `takes` it (a task on "Completed tasks"). */
@@ -119,9 +121,9 @@ export class MapEngine {
       page makes the browser lay the whole page out at once, and again after the circles are placed. */
   private room_: { w: number; h: number } | null = null;
   private ring = 0;
-  /** The second main circle at home: its path, and its ring (its middle is where that circle is now). */
-  private second: { path: string; r: number } | null = null;
-  private secondWas: { x: number; y: number; r: number } | null = null;
+  /** The other main circles at home by their path, and how large the ring of each is (its middle is where that circle is now). */
+  private others = new Map<string, number>();
+  private othersWas = new Map<string, { x: number; y: number; r: number }>();
   private ringPart = 0;
   private clock = 0;
   private raf = 0;
@@ -245,8 +247,8 @@ export class MapEngine {
     // The way it grows: from the side of the home ring the first node stands on; on a phone always down.
     const first = chain[1] ? (heldBy.get(chain[0].path) ?? []).filter((t) => t.arm !== "dash").findIndex((t) => t.path === chain[1].path) : 0;
     const many = heldBy.get(chain[0]?.path ?? "")?.length ?? 1;
-    // The second main circle stands at the right of the home, so it opens to the right too.
-    const side = chain[1]?.second ? 1 : (first < many / 2 ? 1 : -1) * (mirror ? -1 : 1);
+    // Another main circle opens to the side of the home it stands on.
+    const side = chain[1]?.second ? (chain[1].left ? -1 : 1) : (first < many / 2 ? 1 : -1) * (mirror ? -1 : 1);
     const way: Way = down ? "down" : side > 0 ? "right" : "left";
     this.box.dataset.side = side > 0 ? "right" : "left";
     // The room the window takes. A whole page leaves the way back in sight when there is room for it.
@@ -274,14 +276,14 @@ export class MapEngine {
     const hub = hubs[end] ?? { x: 0, y: 0 };
     const open = chain[end];
     const home = end === 0;
-    const second = home ? twigs.find((t) => t.second && heldBy.has(t.path)) : undefined;
-    const leaves = open ? (heldBy.get(open.path) ?? []).filter((t) => t !== second) : [];
+    const others = home ? twigs.filter((t) => t.second && heldBy.has(t.path)) : [];
+    const leaves = open ? (heldBy.get(open.path) ?? []).filter((t) => !others.includes(t)) : [];
     let shape: Shape = shapeFor(leaves.length, sheet || (!home && h < SHEET_H) ? Math.min(w, 639) : Math.max(700, free), home, scene.plain);
     let places: Place[] = [];
     const target = new Map<string, Place>();
     this.ring = 0;
-    this.second = null;
-    if (home && !second) this.secondWas = null;
+    this.others.clear();
+    if (home) for (const path of [...this.othersWas.keys()]) if (!others.some((t) => t.path === path)) this.othersWas.delete(path);
     if (home) {
       // On a low window the hub and its nodes are smaller, so all of it is on the screen.
       const k = shape.ring ? between(Math.min(w, h) / 640, 0.7, 1.12) : 1;
@@ -291,7 +293,7 @@ export class MapEngine {
       this.ring = made.ring ?? 0;
       const z = Math.min(1, h / made.h);
       this.base = { x: 0, y: 0, z };
-      if (second) this.base = this.beside(second, heldBy.get(second.path)!, shape, target, z);
+      if (others.length) this.base = this.beside(others.map((t) => ({ path: t.path, side: t.left ? -1 : 1, held: heldBy.get(t.path)! })), shape, target, z);
     } else {
       const topRoom = 40 + gap;
       const field: Field = down
@@ -437,26 +439,32 @@ export class MapEngine {
     this.key = `${open.path}|${scene.panel}`;
     this.base = { x: 0, y: 0, z: 1 };
     this.ring = 0;
-    this.second = null;
+    this.others.clear();
     this.names = null;
     this.seen = !scene.loading;
     this.wake(1600);
   }
 
-  /** Puts the second main circle, with what it holds, beside the ring of the home; answers where the camera belongs then. */
-  private beside(second: Twig, held: Twig[], shape: Shape, target: Map<string, Place>, z: number) {
+  /** Puts the other main circles, with what they hold, beside the ring of the home; answers where the camera belongs then. */
+  private beside(others: { path: string; side: 1 | -1; held: Twig[] }[], shape: Shape, target: Map<string, Place>, z: number) {
     const { w, h } = this.size;
     const own: Shape = { ...shape, hub: shape.hub * 0.84, base: shape.base * 0.94, labelH: 36 };
-    const made = plan(held.map((t) => t.weight), { w: 4000, h: own.hub * 2 + 150 }, own);
-    const r = made.ring ?? own.hub;
-    const x = this.ring + between((w / z / 2 - this.ring - r * 2) * 0.5, 44, 110) + r;
-    target.set(second.path, { x, y: 0, r: own.hub, up: false });
-    held.forEach((t, i) => target.set(t.path, made.places[i]));
-    this.second = { path: second.path, r };
-    // The person stays in the middle when there is room for both; else both are in sight, smaller only when they must be.
-    const right = x + r + 12;
-    const near = Math.min(z, (w - 8) / (this.ring + 12 + right), h / (r * 2 + 16));
-    return { x: Math.max(0, right - w / 2 / near), y: 0, z: near };
+    let near = z, right = this.ring + 12, left = -right;
+    for (const { path, side, held } of others) {
+      const made = plan(held.map((t) => t.weight), { w: 4000, h: own.hub * 2 + 150 }, own);
+      const r = made.ring ?? own.hub;
+      const x = this.ring + between((w / z / 2 - this.ring - r * 2) * 0.5, 44, 110) + r;
+      target.set(path, { x: x * side, y: 0, r: own.hub, up: false });
+      held.forEach((t, i) => target.set(t.path, made.places[i]));
+      this.others.set(path, r);
+      if (side > 0) right = x + r + 12;
+      else left = -(x + r + 12);
+      near = Math.min(near, h / (r * 2 + 16));
+    }
+    // The person stays in the middle when there is room for all; else all are in sight, smaller only when they must be.
+    near = Math.min(near, (w - 8) / (right - left));
+    const half = w / 2 / near;
+    return { x: Math.max(0, right - half) + Math.min(0, left + half), y: 0, z: near };
   }
 
   /** Under the mouse or the keyboard's focus a circle grows and says more. */
@@ -464,7 +472,7 @@ export class MapEngine {
     const b = this.bodies.get(path);
     const el = this.el(path);
     if (!b || !el || (el.dataset.big === "true" && on)) return;
-    b.m.goal = !on ? 1 : this.free ? (b.twig.kid || b.size < 60 ? 1.3 : 1.004) : path === this.second?.path ? 1.05 : b.twig.role === "leaf" ? 1.2 : b.twig.role === "dot" ? 1.9 : 1.08;
+    b.m.goal = !on ? 1 : this.free ? (b.twig.kid || b.size < 60 ? 1.3 : 1.004) : this.others.has(path) ? 1.05 : b.twig.role === "leaf" ? 1.2 : b.twig.role === "dot" ? 1.9 : 1.08;
     if (on) el.dataset.big = "true";
     else delete el.dataset.big;
     this.wake(500);
@@ -745,13 +753,14 @@ export class MapEngine {
         loose.moveTo(b.x + b.size, b.y);
         loose.arc(b.x, b.y, Math.max(0, b.size), 0, Math.PI * 2);
       }
-      const second = this.second?.path === b.twig.path ? this.second : null;
-      if (second) this.secondWas = { x: b.x, y: b.y, r: second.r };
+      // Another main circle, and its ring.
+      const own = this.others.get(b.twig.path);
+      if (own) this.othersWas.set(b.twig.path, { x: b.x, y: b.y, r: own });
       if (!p || m.wait > 0) continue;
       if (dress) {
-        // The second main circle: between the two rings, not between the circles in them.
+        // Another main circle: between the two rings, not between the circles in them.
         const at = (far: number): Knot => ({ ...this.knot(b), x: p.x + (m.x / (d || 1)) * far, y: p.y + (m.y / (d || 1)) * far, r: 0, role: "none" });
-        lines.push(second ? [at(Math.min(d, this.ring)), at(Math.max(this.ring, d - second.r)), b] : [this.knot(p), this.knot(b), b]);
+        lines.push(own ? [at(Math.min(d, this.ring)), at(Math.max(this.ring, d - own)), b] : [this.knot(p), this.knot(b), b]);
         continue;
       }
       if (b.twig.arm === "dash" && !b.ends) {
@@ -761,9 +770,9 @@ export class MapEngine {
         arms.dash.lineTo(p.x + (m.x / d) * to, p.y + (m.y / d) * to);
         continue;
       }
-      if (second) {
+      if (own) {
         // Its ends are on the two lines, not inside the rings.
-        const from = this.ring - 1, to = d - second.r - 1, long = to - from;
+        const from = this.ring - 1, to = d - own - 1, long = to - from;
         if (long > 6) arm(arms.ink, p.x, p.y, m.x / d, m.y / d, { from, to, root: 9, waist: 2.2, tip: 9, rootLen: long * 0.42, tipLen: long * 0.42 });
         continue;
       }
@@ -868,20 +877,21 @@ export class MapEngine {
     if (all > wide + 2) row.scrollLeft = x - wide / 2;
   }
   private dt = 0;
-  private orb = (b: Body, seen: Seen): Orb => ({ ...this.knot(b), path: b.twig.path, hue: b.twig.parent === null ? undefined : (b.twig.tone ?? 0), done: b.twig.done, second: b.twig.second, felt: b.m.goal > 1, show: b.show, far: b.deep, held: b.held, place: seen.at, moon: b.twig.kid || (b.world?.size ?? 1) < 1, words: this.free?.words(b.twig.path) });
+  private orb = (b: Body, seen: Seen): Orb => ({ ...this.knot(b), path: b.twig.path, hue: b.twig.parent === null ? undefined : (b.twig.tone ?? 0), done: b.twig.done, second: b.twig.second && !b.twig.left, felt: b.m.goal > 1, show: b.show, far: b.deep, held: b.held, place: seen.at, moon: b.twig.kid || (b.world?.size ?? 1) < 1, words: this.free?.words(b.twig.path) });
 
   private tone = (twig: Twig) => (twig.tone === undefined ? this.ink : this.tones[twig.tone] || this.ink);
-  private knot = (b: Body): Knot => ({ x: b.x, y: b.y, r: b.size, role: b.twig.path === this.second?.path ? "hub" : b.twig.role, tone: this.tone(b.twig), arm: b.twig.arm });
+  private knot = (b: Body): Knot => ({ x: b.x, y: b.y, r: b.size, role: this.others.has(b.twig.path) ? "hub" : b.twig.role, tone: this.tone(b.twig), arm: b.twig.arm });
   /** The home's ring in a world; it shrinks into the open node like the other. */
   private ringOf(g: CanvasRenderingContext2D) {
     if (this.ring) this.ringWas = this.ring;
     if (!this.ringWas || this.ringPart <= 0.01) return;
     this.dress?.ring(g, this.ringWas, Math.min(1, this.ringPart), this.beat);
-    if (!this.secondWas) return;
-    g.save();
-    g.translate(this.secondWas.x, this.secondWas.y);
-    this.dress?.ring(g, this.secondWas.r, Math.min(1, this.ringPart), this.beat);
-    g.restore();
+    for (const o of this.othersWas.values()) {
+      g.save();
+      g.translate(o.x, o.y);
+      this.dress?.ring(g, o.r, Math.min(1, this.ringPart), this.beat);
+      g.restore();
+    }
   }
 
   /** The way round a corner on which a line passes the fewest of the other circles. Worked out once for each place. */
@@ -1002,7 +1012,7 @@ export class MapEngine {
     if (!r || part <= 0.01) return;
     g.lineWidth = 2;
     g.strokeStyle = this.ink;
-    for (const c of [{ x: 0, y: 0, r }, ...(this.secondWas ? [this.secondWas] : [])])
+    for (const c of [{ x: 0, y: 0, r }, ...this.othersWas.values()])
       for (const from of [-Math.PI / 2, Math.PI / 2]) {
         const to = from + Math.PI * part;
         g.beginPath();

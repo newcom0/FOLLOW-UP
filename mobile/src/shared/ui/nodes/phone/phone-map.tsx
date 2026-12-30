@@ -160,7 +160,7 @@ interface PageProps {
 const Home = memo(function Home({ me, bits, onOpen, onHold }: { me: MapLevel } & PageProps) {
   const { tr } = useFmt(), { c } = useTheme();
   // What goes on now, in numbers: light circles, so that the sections under them stay the main thing.
-  const again = useAgain(me.nodes), second = me.nodes.find((n) => n.second)?.second, now = useMemo(() => (second ?? []).map((n): MapNode => ({ ...n, look: n.look ?? "todo" })), [second]);
+  const again = useAgain(me.nodes), second = me.nodes.find((n) => n.second && !n.left)?.second, now = useMemo(() => (second ?? []).map((n): MapNode => ({ ...n, look: n.look ?? "todo" })), [second]);
   return (
     <>
       <Head title={me.node.label} over={me.node.note}>

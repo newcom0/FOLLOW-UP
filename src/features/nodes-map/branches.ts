@@ -3,7 +3,7 @@
 import { lazyPart, type LazyPart } from "@/shared/lib/lazy-part";
 import type { News } from "./home-news";
 import type { BranchProps } from "./map-context";
-import { hereOf, MANAGE, OVERVIEW, sectionOf } from "./place";
+import { hereOf, MANAGE, OVERVIEW, sectionOf, SHORTCUTS } from "./place";
 
 /** Until a section has a part of its own: its page in a window. */
 export const PageBranch = lazyPart<BranchProps>(() => import("./branches/page-branch").then((m) => m.PageBranch));
@@ -21,6 +21,7 @@ export const BRANCHES: Record<string, LazyPart<BranchProps>> = {
   reports: lazyPart(() => import("./branches/reports-branch").then((m) => m.ReportsBranch)),
   monitoring: lazyPart(() => import("./branches/monitoring-branch").then((m) => m.MonitoringBranch)),
   [OVERVIEW]: lazyPart(() => import("./branches/overview-branch").then((m) => m.OverviewBranch)),
+  [SHORTCUTS]: lazyPart(() => import("./branches/shortcuts-branch").then((m) => m.ShortcutsBranch)),
   inbox: lazyPart(() => import("./branches/inbox-branch").then((m) => m.InboxBranch)),
   requests: lazyPart(() => import("./branches/requests-branch").then((m) => m.RequestsBranch)),
   [MANAGE]: lazyPart(() => import("./branches/manage-branch").then((m) => m.ManageBranch)),

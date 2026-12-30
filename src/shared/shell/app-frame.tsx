@@ -1,13 +1,13 @@
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { NAV, navFor } from "@/shared/lib/access";
 import { type Design, useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { isBoard, lookNow, useBoard } from "@/shared/lib/look";
 import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
+import { useFirstPage } from "@/shared/lib/main-page";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
-import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
+import { featureOn, useSiteLive } from "@/shared/lib/site";
 import type { ProfileSlot, StatusSlot } from "./account-menu";
 import { DesignChoice } from "./design-choice";
 import { StartScreen } from "./start-screen";
@@ -74,8 +74,7 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   const design = useDesign();
   useDesignOnPage(design);
   const board = useBoard();
-  // The dashboard page, for those who have one; else the projects. A theme that is only a dashboard has one for everybody.
-  const home = hiddenNavKeys(live, user).includes("dashboard") ? "/" : ((board ? NAV : navFor(user.role)).find((n) => n.key === "dashboard")?.href ?? "/");
+  const home = useFirstPage();
   // Right after signing in, the main page opens (shared/lib/map-first.ts): the map's home, or the dashboard page.
   const [map, setMapState] = useState(takeMapFirst);
   const setMap = useCallback((open: boolean) => setMapState(open), []);

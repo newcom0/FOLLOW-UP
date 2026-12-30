@@ -39,6 +39,13 @@
   border-block-end: 1px solid var(--line);
   scrollbar-width: none;
 }
+/* A mouse has no way to move a row aside: all of them are in sight. A finger pulls it. */
+@media (hover: hover) {
+  .qs-kinds,
+  .own-panel ul {
+    flex-wrap: wrap;
+  }
+}
 .qs-kinds button {
   display: inline-flex;
   flex: none;
@@ -310,6 +317,12 @@ html[data-world] .own-panel {
   overflow-x: auto;
   padding: 2px;
   scrollbar-width: none;
+}
+/* On the map's home they are a main circle of their own (features/nodes-map/my-shortcuts.tsx), where there is room for it. */
+@media (width >= 1180px) and (height >= 480px) {
+  html:not([data-look="galaxy"]) .nodes-panel[data-home] > .own-panel {
+    display: none;
+  }
 }
 .own-panel li {
   flex: none;

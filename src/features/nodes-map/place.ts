@@ -9,6 +9,8 @@ export const HOME_HREF = `/?at=${HOME}`;
 export const MANAGE = "manage";
 /** The second main circle: who is online, who works on what (overview.tsx). */
 export const OVERVIEW = "overview";
+/** The third: the person's own shortcuts (my-shortcuts.tsx). */
+export const SHORTCUTS = "shortcuts";
 export const MANAGE_KEYS = ["admin", "audit", "users", "advanced", "permissions"];
 /** What the monitoring officer works with is together too. */
 export const MONITOR_KEYS = ["monitoring", "request-tracking", "quick-actions"];
@@ -35,7 +37,7 @@ export function hereOf(address: string): Here {
 export function sectionOf({ path, query }: Here): string | null {
   const at = query.get("at");
   if (at === HOME) return null;
-  if (at === MANAGE) return MANAGE;
+  if (at === MANAGE || at === SHORTCUTS) return at;
   if (path.startsWith("/tasks/") && query.get("in") === "my-tasks") return "my-tasks";
   const key = activeNavKey(path) ?? path.split("/")[1];
   if (MANAGE_KEYS.includes(key)) return MANAGE;

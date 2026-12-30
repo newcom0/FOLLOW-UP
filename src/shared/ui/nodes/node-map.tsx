@@ -55,6 +55,8 @@ export interface MapNode {
   hint?: string;
   /** At home, where there is room: a main circle of its own beside the ring, with these round it. Else one like the others. */
   second?: MapNode[];
+  /** That circle stands at the left of the ring, not at the right. */
+  left?: boolean;
   /** Small circles beside it while it stands round the open one: who works on a project. A press opens one like any other. */
   kids?: MapNode[];
   /** The person may make it a priority of theirs: a star on its edge, which comes with the mouse and stays while it is on. */
@@ -88,7 +90,7 @@ const KIN = { most: 7, least: 4, rows: 20, small: 4 };
 const NODES = { one: "دائرة واحدة", two: "دائرتان", few: "دوائر", many: "دائرة" };
 /** A window stands beside its node: on a computer, and on a phone that lies on its side (engine.ts, sheet()). */
 const BESIDE = `${MAP_WIDE}, (max-height: 543px)`;
-/** Room for a second main circle beside the ring of the home. */
+/** Room for the other main circles beside the ring of the home. */
 const TWO = "(min-width: 1180px) and (min-height: 480px)";
 
 /** The nodes of a level that are in sight: a page of them, "more" for the next page, and the ones always there. */
@@ -197,13 +199,13 @@ export function NodeMap({
       const role: Role = i === last ? "hub" : "past";
       // The open node keeps its place among the others beside it, and its colour.
       const at = all.findIndex((t) => t.path === s.path);
-      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", done: s.level.node.look === "done", tone: at >= 0 ? all[at].tone : i ? (s.level.node.tone ?? 0) % TONES : undefined, second: !!s.level.node.second };
+      const own: Twig = { path: s.path, parent, role, weight: s.level.node.weight ?? 0.5, arm: "ink", done: s.level.node.look === "done", tone: at >= 0 ? all[at].tone : i ? (s.level.node.tone ?? 0) % TONES : undefined, second: !!s.level.node.second, left: s.level.node.left };
       if (at >= 0) all[at] = own;
       else all.push(own);
-      s.nodes.forEach((n, k) => all.push({ tone: (n.tone ?? k) % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, ...(n.mark?.on && { top: true }), ...(i === last && { goes: !!n.finish, takes: n.takes || n.holds, holds: n.holds }) }));
+      s.nodes.forEach((n, k) => all.push({ tone: (n.tone ?? k) % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, left: n.left, ...(n.mark?.on && { top: true }), ...(i === last && { goes: !!n.finish, takes: n.takes || n.holds, holds: n.holds }) }));
       if (i && i === last) for (const n of s.nodes) n.kids?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: 0.2, arm: x.look === "done" ? "soft" : "ink", done: x.look === "done", kid: true }));
-      // Alone at home: the second main circle has its own round it already.
-      if (!last && two) for (const n of s.nodes) n.second?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: x.weight ?? 0.5, arm: "ink" }));
+      // Alone at home: the other main circles have their own round them already.
+      if (!last && two) for (const n of s.nodes) n.second?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: x.weight ?? 0.5, arm: x.look === "add" ? "dash" : x.look === "done" ? "soft" : "ink", done: x.look === "done" }));
     });
     // A page's window hides what its node holds.
     return panel === "page" ? all.filter((t) => t.role !== "leaf") : all;
