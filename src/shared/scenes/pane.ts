@@ -57,6 +57,7 @@ export function makePane(canvas: HTMLCanvasElement, shader: string, beside = fal
     if (!beside && process.env.NODE_ENV !== "production" && !gl.getShaderParameter(part, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(part));
   }
   gl.linkProgram(program);
+  const given = new Map<string, HTMLCanvasElement | Field>();
   const line = beside ? gl.getExtension("KHR_parallel_shader_compile") : null, waits: (() => void)[] = [];
   let there: boolean | "never" = false;
   const ready = () => {
@@ -97,6 +98,9 @@ export function makePane(canvas: HTMLCanvasElement, shader: string, beside = fal
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     picture: (name, from, wrap) => soon(() => {
+      // A pane that is kept for the next page has its pictures already.
+      if (!("parts" in from) && given.get(name) === from) return;
+      given.set(name, from);
       const known = pictures.get(name) ?? { unit: pictures.size, texture: gl.createTexture() };
       pictures.set(name, known);
       gl.activeTexture(gl.TEXTURE0 + known.unit);

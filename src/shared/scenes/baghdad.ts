@@ -36,7 +36,8 @@ const toward = ({ way, high }: Stand): V3 => {
   return [Math.cos(a) * Math.cos(h), Math.sin(h), -Math.sin(a) * Math.cos(h)];
 };
 
-const pictures = new Map<Shape, Promise<Record<Part, HTMLCanvasElement>>>();
+type Loaded = Record<Part, HTMLCanvasElement>;
+const pictures = new Map<Shape, Promise<Loaded>>();
 /** The pictures of one shape, fetched once. */
 function load(shape: Shape) {
   const known = pictures.get(shape);
@@ -631,7 +632,7 @@ export function baghdad(stage: Stage): Painter {
   /** The boats: how far out each goes, how fast and which way, and what it is. */
   const lanes = [{ z: 78, pace: 3.6, kind: 1, from: 0.36 }, { z: 118, pace: -0.9, kind: 2, from: 0.44 }, { z: 172, pace: -4.4, kind: 1, from: 0.1 }];
 
-  let pane: Pane | null = null, here = false, bare = false, gone = false, never = false, came = -1, easy = false, turn = false, pace = 16, drawn = 0, middle: Box | null = null;
+  let pane: Pane | null = null, here = false, bare = false, gone = false, came = -1, easy = false, turn = false, pace = 16, drawn = 0, middle: Box | null = null, behind: CanvasRenderingContext2D | null = null, got: Loaded | null = null;
   let last = moment(Date.now(), skyNow().weather), weather = skyNow().weather, counted = -99, drift: [number, number] = [0, 0];
   let flash = 0, struck = 6;
   const rings: { x: number; z: number; age: number }[] = [];
@@ -662,9 +663,30 @@ export function baghdad(stage: Stage): Painter {
     g.globalAlpha = 1;
   };
 
+  /** Without a graphics card, or with one that cannot do this: the colours of the city under a plain sky of the hour, standing still. */
+  const flat = (g: CanvasRenderingContext2D, all: Loaded) => {
+    const line = g.createLinearGradient(0, 0, 0, h * 0.62), { data: a } = last.air.warm, { data: b } = last.air.cold;
+    for (let k = 0; k <= 6; k++) { const i = 40 * Math.round(39 * (1 - k / 6)) + 20; line.addColorStop(k / 6, paint([a[i * 2], a[i * 2 + 1], b[i]], 1)); }
+    const cut = Object.assign(document.createElement("canvas"), { width: all.colors.width, height: all.colors.height }), c = cut.getContext("2d");
+    if (c) {
+      c.drawImage(all.colors, 0, 0);
+      const image = c.getImageData(0, 0, cut.width, cut.height), mask = all.place.getContext("2d")?.getImageData(0, 0, cut.width, cut.height).data;
+      if (mask) for (let i = 0; i < mask.length; i += 4) image.data[i + 3] = 255 - Math.max(mask[i + 1] * 0.55, mask[i + 2]);
+      c.putImageData(image, 0, 0);
+    }
+    g.fillStyle = line;
+    g.fillRect(0, 0, w, h);
+    g.drawImage(cut, fit.x, fit.y, fit.w, fit.h);
+    g.globalAlpha = 0.12 + 0.72 * last.night;
+    g.fillStyle = "#050a14";
+    g.fillRect(0, 0, w, h);
+    g.globalAlpha = 1;
+  };
+
   return {
     back(g) {
-      pane = never ? null : stage.pane(SHADER, true);
+      behind = g;
+      pane = stage.pane(SHADER, true);
       if (!pane) {
         g.fillStyle = "#10202a";
         g.fillRect(0, 0, w, h);
@@ -680,26 +702,9 @@ export function baghdad(stage: Stage): Painter {
         (all) => {
           if (gone) return;
           here = true;
+          got = all;
           if (pane) for (const part of PARTS) pane.picture(`u${part[0].toUpperCase()}${part.slice(1)}`, all[part]);
-          else {
-            // Without a graphics card: the colours of the city under a plain sky of the hour, standing still.
-            const line = g.createLinearGradient(0, 0, 0, h * 0.62), { data: a } = last.air.warm, { data: b } = last.air.cold;
-            for (let k = 0; k <= 6; k++) { const i = 40 * Math.round(39 * (1 - k / 6)) + 20; line.addColorStop(k / 6, paint([a[i * 2], a[i * 2 + 1], b[i]], 1)); }
-            const cut = Object.assign(document.createElement("canvas"), { width: all.colors.width, height: all.colors.height }), c = cut.getContext("2d");
-            if (c) {
-              c.drawImage(all.colors, 0, 0);
-              const image = c.getImageData(0, 0, cut.width, cut.height), mask = all.place.getContext("2d")?.getImageData(0, 0, cut.width, cut.height).data;
-              if (mask) for (let i = 0; i < mask.length; i += 4) image.data[i + 3] = 255 - Math.max(mask[i + 1] * 0.55, mask[i + 2]);
-              c.putImageData(image, 0, 0);
-            }
-            g.fillStyle = line;
-            g.fillRect(0, 0, w, h);
-            g.drawImage(cut, fit.x, fit.y, fit.w, fit.h);
-            g.globalAlpha = 0.12 + 0.72 * last.night;
-            g.fillStyle = "#050a14";
-            g.fillRect(0, 0, w, h);
-            g.globalAlpha = 1;
-          }
+          else flat(g, all);
           stage.again();
         },
         // No pictures: the plain paper of the theme, and the page is all there.
@@ -716,7 +721,8 @@ export function baghdad(stage: Stage): Painter {
       // An ordinary computer's card: with half of the mirror and of the clouds' shade it keeps up, and hardly anyone sees it.
       const now = performance.now();
       if (dt && came >= 0 && t - came > 1.5 && !easy) {
-        pace = pace * 0.96 + Math.min(120, now - drawn) * 0.04;
+        // (A long gap is a page that was away, not a slow computer.)
+        if (now - drawn < 100) pace = pace * 0.96 + (now - drawn) * 0.04;
         easy = pace > (site ? 44 : 23);
       }
       drawn = now;
@@ -724,11 +730,12 @@ export function baghdad(stage: Stage): Painter {
       // Until the card is ready it is the plain sky of the hour, and the city comes out of it.
       const ready = here && (pane?.ready?.() ?? true);
       if (ready === "never") {
-        never = true;
-        stage.again();
+        pane = null;
+        if (behind && got) flat(behind, got);
         return;
       }
-      if (ready && came < 0) came = dt ? t : t - 9;
+      // It was there from the beginning (the page before had it already): no need to come up again.
+      if (ready && came < 0) came = dt && t > 0.4 ? t : t - 9;
       const veil = pane ? 1 - ease(t - came, 0, 1.4) : 0;
       if (!ready || veil > 0.99) return plain(g, 1);
       if (t - counted > 20 || counted < 0) {
@@ -758,7 +765,8 @@ export function baghdad(stage: Stage): Painter {
             return [view.eye[0] + x, z, Math.sign(pace) * kind];
           }), uDrift: drift, uExpose: last.expose, uClouds: last.clouds, uRain: weather.rain, uFog: weather.fog, uDust: weather.dust, uWind: Math.min(14, wind), uNight: last.night,
           uLamps: last.lamps, uAwake: awake(last.hour), uMoonLit: last.lit, uMoonSide: last.grows ? -1 : 1, uFlash: flash * (0.6 + 0.4 * Math.sin(t * 70)), uGust: (rnd(Math.floor(struck), 42) - 0.5) * 1.1, uWords: words,
-          "uRings[0]": Array.from({ length: 6 }, (_, i) => (rings[i] ? [rings[i].x, rings[i].z, rings[i].age] : [0, 0, 0])).flat(), // Fog and dust are bright all over: darker behind the words, so that they stay easy to read.
+          "uRings[0]": Array.from({ length: 6 }, (_, i) => (rings[i] ? [rings[i].x, rings[i].z, rings[i].age] : [0, 0, 0])).flat(),
+          // Fog and dust are bright all over: darker behind the words, so that they stay easy to read.
           uHush: (stage.place === "map" ? 0.82 : door ? 0.62 : 0.6) * (1 - 0.38 * thick), uPlaceDim: (door ? 1 : site ? 0.78 : 0.9) * (1 - 0.16 * thick),
         });
       }
