@@ -19,6 +19,7 @@ import { Branch } from "./phone/branch";
 import { Head } from "./phone/head";
 import { OpenLevelContext, PhoneBitsContext } from "./phone/open-level";
 import { inWindow } from "./phone/parts";
+import { READ } from "./phone/size";
 import { BAR as TABS } from "./phone/tab-bar";
 import { useWay } from "./phone/way";
 import { useSlotFull, useWindowSlots, WindowSlot, WindowSlotsProvider } from "../window-parts";
@@ -162,26 +163,30 @@ export function MapWindow({
   // What of the phone's edge is not already under another part of the app (its bar at the bottom).
   const inset = Math.max(0, edges.bottom - place.below);
   const keys = Math.max(0, useKeyboard(() => topLayer() === GROUND) - place.below);
-  const page = size === "page" || line;
+  // On a tablet every window is a page, also over the free map: a small one in the middle is hard to use there.
+  const wide = place.w >= 680, page = size === "page" || line || wide;
   const gap = line ? 0 : Math.max(0, edges.top - place.top) + (page ? 0 : 8);
-  const width = Math.min(place.w, 640);
+  // A page takes the whole screen, on a tablet too (Yasser, 30 December 2026: "make them a full page"). What is read in it
+  // stands in the middle, no wider than one can follow; a table, a board and a chat have all of it.
+  const width = place.w, read = (line || wide) && size === "side" && !bare ? Math.min(width, READ) : width, beside = Math.floor((width - read) / 2);
   // Its height is a part of what is under the app's bar (56) and the line with the open path (28): the map goes on under them.
   const bars = Math.max(0, edges.top + 84 - place.top);
   useEffect(() => () => cover(0), []);
   useEffect(() => {
     free.current = place.h - bars;
   }, [place.h, bars]);
-  // On a wide screen the map is still seen at both sides of it.
-  const whole = page && !tab && !low && !behind && place.w > 0 && width === place.w;
+  // Then nothing of the map is seen round it.
+  const whole = page && !tab && !low && !behind && place.w > 0;
   useEffect(() => {
     if (!whole) return;
     coverScenes(true);
     return () => coverScenes(false);
   }, [whole]);
 
-  const as = useWindowAs("nd-win", width, { className, size, bare });
+  const as = useWindowAs("nd-win", read, { className, size, bare });
   const slots = useWindowSlots("nd-win");
   const hasLead = useSlotFull(slots, "lead"), hasTabs = useSlotFull(slots, "tabs"), hasFoot = useSlotFull(slots, "foot");
+  const pad = PAD["nd-win"];
   const circles = useMemo(() => (line && size === "side" && !bare && level ? inWindow(level.level.nodes) : []), [line, size, bare, level]);
   if (behind) return null;
   return (
@@ -205,9 +210,10 @@ export function MapWindow({
               tall={page}
               bare={bare}
               onDown={down}
+              onAside={shut}
               shown={mapWindowShown}
               onRest={cover}
-              pad={hasTabs ? { ...PAD["nd-win"], top: 16 } : line ? { ...PAD["nd-win"], top: 8 } : PAD["nd-win"]}
+              pad={{ ...pad, side: pad.side + beside, top: hasTabs ? 16 : line ? 8 : pad.top }}
               hasFoot={hasFoot}
               head={
                 line ? (
@@ -231,7 +237,7 @@ export function MapWindow({
                 )
               }
               top={
-                <>
+                <View style={{ marginHorizontal: beside }}>
                   {circles.length > 0 && <Branch nodes={circles} from={0} onOpen={(n) => (n.press ? n.press() : n.href && level?.open(n.href))} />}
                   {hasLead && (
                     <LeadPlace as={as}>
@@ -239,13 +245,15 @@ export function MapWindow({
                     </LeadPlace>
                   )}
                   <WindowSlot slots={slots} place="tabs" />
-                </>
+                </View>
               }
               foot={
                 hasFoot && (
-                  <SiteFoot as={as}>
-                    <WindowSlot slots={slots} place="foot" />
-                  </SiteFoot>
+                  <View style={{ marginHorizontal: beside }}>
+                    <SiteFoot as={as}>
+                      <WindowSlot slots={slots} place="foot" />
+                    </SiteFoot>
+                  </View>
                 )
               }
             >

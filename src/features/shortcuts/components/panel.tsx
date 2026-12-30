@@ -1,6 +1,6 @@
 import { Plus, SlidersHorizontal, Zap } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { KindIcon, type Listed } from "@/features/search";
 import { tileCommand, TILE_KEYS, useCommand, useKeysOf } from "@/shared/keys";
@@ -61,8 +61,10 @@ function TileLink({ tile, at }: { tile: Tile; at: number }) {
   const key = useKeysOf(command ?? "")[0];
   useCommand(command ?? "", command ? () => router.push(tile.href) : undefined);
   const name = tileName(tile, lang);
-  // The page one is on: its own address, or the menu's page it belongs to.
-  const here = tile.href.split("?")[0] === path || (tile.kind === "page" && !!activeNavKey(path) && NAV.find((n) => n.key === activeNavKey(path))?.href === tile.href);
+  // The page one is on: its own address, or the menu's page it belongs to. (The home of the Nodes design has the address of
+  // the projects, with "at=home": it is none of them.)
+  const home = useSearchParams().get("at") === "home";
+  const here = !home && (tile.href.split("?")[0] === path || (tile.kind === "page" && !!activeNavKey(path) && NAV.find((n) => n.key === activeNavKey(path))?.href === tile.href));
   return (
     <Link href={tile.href} aria-current={here ? "page" : undefined} title={name} className="own-tile">
       <TileIcon tile={tile} />

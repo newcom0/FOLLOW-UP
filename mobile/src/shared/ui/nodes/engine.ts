@@ -5,13 +5,11 @@ import { scheduleOnUI } from "react-native-worklets";
 import { isStill, type Look } from "@/shared/lib/look";
 import type { Body, Role, Scene, Twig as WebTwig } from "@web/shared/ui/nodes/engine";
 import type { Theme } from "@/shared/theme/theme";
-import { SHEET_W, type Laid } from "./arrange";
+import type { Laid } from "./arrange";
 import { dressed } from "./lines";
 import { back, centre, grow, zoom } from "./hand";
 import type { Rect } from "./layout";
 import { leave, makeStage, play, rests, wake, type Cast, type Plan, type Spot, type Stage, type Told, type View } from "./stage";
-
-export { SHEET_W };
 
 export type { Body, Role, Scene };
 /** One circle of the map, as on the website; `look` is what is drawn in it. */
@@ -124,7 +122,7 @@ export class MapEngine {
     // The one that was open before has no window any more (a link opens the project first, then the task in it).
     if (this.windowed && this.windowed !== open?.path) this.pull(this.windowed, null);
     this.windowed = open?.path ?? "";
-    if (open) this.pull(open.path, panel && !low && frame.w < SHEET_W ? { l: 0, r: frame.w, t: laid.window + 24, b: frame.h } : null);
+    if (open) this.pull(open.path, panel && !low ? { l: 0, r: frame.w, t: laid.window + 24, b: frame.h } : null);
   }
 
   /** Under the keyboard or a screen reader a circle grows. */

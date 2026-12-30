@@ -364,6 +364,7 @@ function finish(k: Kind) {
   else if (raw.transitionProperty && raw.transitionProperty !== "none") k.transition = split(raw.transitionProperty, ",").map((p) => `${p.trim()} ${raw.transitionDuration ?? "0s"} ${raw.transitionTimingFunction ?? "ease"} ${raw.transitionDelay ?? "0s"}`).join(", ");
 
   const box: Style = {};
+  const inPoints = (said: unknown, v: Bounded) => (typeof said === "number" ? said : (v.pct * (k.parent?.room ?? env.vw)) / 100);
   const put = (name: string, v: Bounded | null) => {
     if (!v) return;
     if (v.pct && v.px) {
@@ -377,9 +378,12 @@ function finish(k: Kind) {
     const big = name === "width" ? "maxWidth" : name === "height" ? "maxHeight" : "", low = name === "width" ? "minWidth" : name === "height" ? "minHeight" : "";
     if (v.most !== undefined) {
       if (big) box[big] = v.most;
-      else if (typeof box[name] === "string") box[name] = Math.min(v.most, (v.pct * (k.parent?.room ?? env.vw)) / 100);
+      else box[name] = Math.min(v.most, inPoints(box[name], v));
     }
-    if (v.least !== undefined && low) box[low] = v.least;
+    if (v.least !== undefined) {
+      if (low) box[low] = v.least;
+      else box[name] = Math.max(v.least, inPoints(box[name], v));
+    }
   };
 
   for (const [margin, padding, wide, how, ink] of EDGES) {

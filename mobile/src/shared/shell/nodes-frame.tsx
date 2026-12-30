@@ -2,14 +2,15 @@
 // that never goes away (nodes-frame.tsx on the website).
 import { List } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { View } from "react-native";
 import { RoomBox, useRoomBox } from "@/html";
 import { useFmt } from "@/shared/lib/i18n";
-import { useLook } from "@/shared/lib/look";
 import { useUser } from "@/shared/lib/session";
 import { LookScene } from "@/shared/scenes";
 import { NodesMark } from "@/shared/ui";
 import { useBarCovered } from "@/shared/ui/nodes/map-window";
+import { tellOverMap } from "@/shared/ui/nodes/over-map";
 import { type PhoneBits, PhoneBitsContext } from "@/shared/ui/nodes/phone/open-level";
 import { setWay, useWay } from "@/shared/ui/nodes/phone/way";
 import { AccountMenu } from "./account-menu";
@@ -22,8 +23,6 @@ export const NODES_HOME = "/?at=home";
 export function NodesFrame({ children, search, actions, panel, profile, status, switches, badge, map, setMap, nodesMap, invites }: FrameProps) {
   const { tr } = useFmt();
   const user = useUser();
-  // The galaxy's map draws space itself, behind the whole screen (galaxy-map.tsx).
-  const space = useLook() === "galaxy";
   const path = usePathname();
   const home = useSearchParams().get("at") === "home";
   const { el: row, box } = useRoomBox();
@@ -36,7 +35,7 @@ export function NodesFrame({ children, search, actions, panel, profile, status, 
     return (
       <PhoneBitsContext value={bits}>
         <div data-home={home || undefined} data-pages="" className="site-panel nodes-panel relative flex flex-1 flex-col">
-          {!space && <LookScene place="map" />}
+          <LookScene place="map" />
           <div className="nd-nowhere">
             <RoomBox box={box} className="nd-row" />
           </div>
@@ -46,7 +45,7 @@ export function NodesFrame({ children, search, actions, panel, profile, status, 
     );
   return (
     <div data-home={home || undefined} className="site-panel nodes-panel relative flex flex-1 flex-col">
-      {!space && <LookScene place="map" />}
+      <LookScene place="map" />
       <TopBar>
         <a href={NODES_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} aria-label={tr("البداية: كل الأقسام", "Home: all sections")} className="nd-home">
           <NodesMark size={46} />
@@ -62,11 +61,24 @@ export function NodesFrame({ children, search, actions, panel, profile, status, 
           {account}
         </div>
       </TopBar>
-      {panel}
-      <SiteNotices user={user} />
+      <OverMap>
+        {panel}
+        <SiteNotices user={user} />
+      </OverMap>
       {row && nodesMap?.({ page: children, row, map, setMap })}
       {invites && <div className="nd-invites">{invites}</div>}
     </div>
+  );
+}
+
+/** The shortcuts and the notices: over the map, which has the whole screen and would take every press on them. */
+function OverMap({ children }: { children: ReactNode }) {
+  const covered = useBarCovered();
+  useEffect(() => () => tellOverMap(0), []);
+  return (
+    <View pointerEvents={covered ? "none" : "box-none"} aria-hidden={covered} onLayout={({ nativeEvent: { layout } }) => tellOverMap(layout.height && layout.y + layout.height)} style={{ zIndex: 23, opacity: covered ? 0 : 1 }}>
+      {children}
+    </View>
   );
 }
 

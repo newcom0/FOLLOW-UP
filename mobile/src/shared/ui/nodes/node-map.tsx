@@ -1,7 +1,6 @@
 // The map of the app: the website's node-map.tsx with the same props and the same rules of what is in sight, drawn for a
 // phone. React says once what is open; where it all stands is found here (arrange.ts), and everything that moves moves on
-// the thread that draws (stage.ts, hand.ts): the arms on one canvas, the circles as views over it. The galaxy has a map of
-// its own (galaxy-map.tsx).
+// the thread that draws (stage.ts, hand.ts): the arms on one canvas, the circles as views over it.
 import { SkiaPictureView } from "@shopify/react-native-skia";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { AccessibilityInfo, AppState, Dimensions, PixelRatio, Pressable, StyleSheet, View, type HostInstance } from "react-native";
@@ -9,7 +8,7 @@ import { GestureDetector, GestureStateManager, useManualGesture } from "react-na
 import Animated, { FadeIn, FadeOut, useAnimatedStyle } from "react-native-reanimated";
 import { arCountWords } from "@/shared/lib/format";
 import { useFmt } from "@/shared/lib/i18n";
-import { useLook, useStill } from "@/shared/lib/look";
+import { useStill } from "@/shared/lib/look";
 import { onBack } from "@/shared/phone/address";
 import { done as felt, pick, tap } from "@/shared/phone/haptics";
 import { giveBoxes } from "@/shared/scenes/boxes";
@@ -18,11 +17,11 @@ import { useTheme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import type { MapLevel, MapNode } from "@web/shared/ui/nodes/node-map";
 import { useEdges } from "../sheet";
-import { BAR, TRAIL, arrange, SHEET_W, type Frame } from "./arrange";
+import { BAR, TRAIL, arrange, fullOf, type Frame } from "./arrange";
+import { useOverMap } from "./over-map";
 import { Circle, halo, SPAN } from "./circle";
 import { Details, inCard } from "./details";
 import { MapEngine, TONES, type Role, type Twig } from "./engine";
-import { GalaxyMap } from "./galaxy-map";
 import { down, moved, up } from "./hand";
 import { circleTouched } from "./heard";
 import type { Rect } from "./layout";
@@ -34,8 +33,6 @@ import type { Told } from "./stage";
 export { onCircleTouch } from "./heard";
 export type { MapLevel, MapNode };
 
-/** How many nodes stand round one hub at a time, by the free height, with the ones always there; the rest are behind "more". */
-const FULL: [least: number, count: number][] = [[600, 10], [470, 8], [0, 7]];
 /** Fewer when they show small circles round them (one more where many show none); and how many of those one shows, the rest behind "+3". */
 const FULL_KIN = 6, FULL_LOOSE = 7, SMALL = 4;
 const NODES = { one: "دائرة واحدة", two: "دائرتان", few: "دوائر", many: "دائرة" };
@@ -80,20 +77,20 @@ export interface NodeMapProps {
 export interface Touched {
   touched: RefObject<(() => void) | null>;
 }
-/** On a phone the open path as pages (phone/phone-map.tsx); or, for who wants it, the map of the theme that is on: planets along a way through space in the galaxy, circles on their arms in all others. */
+/** On a phone the open path as pages (phone/phone-map.tsx); or, for who wants it, the free map. */
 export function NodeMap({ children, ...props }: NodeMapProps) {
-  const galaxy = useLook() === "galaxy", mirror = useFmt().lang === "ar", touched = useRef<(() => void) | null>(null), line = useWay() === "line";
+  const mirror = useFmt().lang === "ar", touched = useRef<(() => void) | null>(null), line = useWay() === "line";
   // The windows stand beside the map and not in it: with a theme that brings the other map, an open window stays open.
   return (
     // Also a touch on the open window, which the map's own hand never sees, puts a card away.
-    <View pointerEvents="box-none" collapsable={false} onTouchStart={() => touched.current?.()} style={[StyleSheet.absoluteFill, { direction: mirror ? "rtl" : "ltr" }, galaxy ? s.behind : s.cut]}>
+    <View pointerEvents="box-none" collapsable={false} onTouchStart={() => touched.current?.()} style={[StyleSheet.absoluteFill, { direction: mirror ? "rtl" : "ltr" }, s.cut]}>
       {line ? (
         <PhoneMap {...props} touched={touched}>
           {children}
         </PhoneMap>
       ) : (
         <>
-          {galaxy ? <GalaxyMap {...props} touched={touched} /> : <CircleMap {...props} touched={touched} />}
+          <CircleMap {...props} touched={touched} />
           {children}
         </>
       )}
@@ -103,7 +100,7 @@ export function NodeMap({ children, ...props }: NodeMapProps) {
 
 function CircleMap({ levels, panel, low = false, form = false, label, onOpen, onAgain, onEngine, bars, touched }: Omit<NodeMapProps, "children"> & Touched) {
   const { tr, lang } = useFmt(), mirror = lang === "ar", theme = useTheme(), still = useStill(), { c, look } = theme;
-  const edges = useEdges(), covered = useMapCovered();
+  const edges = useEdges(), covered = useMapCovered(), above = useOverMap();
   const box = useRef<HostInstance>(null), canvas = useRef<SkiaPictureView>(null);
   const [place, setPlace] = useState({ w: 0, h: 0, y: 0, below: 0 });
   const [engine] = useState(() => new MapEngine());
@@ -118,10 +115,10 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
   }, []);
 
   const deep = levels.length > 1;
-  const top = bars?.top ?? Math.max(0, edges.top + BAR + (deep ? TRAIL : 0) - place.y), bottom = bars?.bottom ?? Math.max(0, edges.bottom - place.below);
+  const top = bars?.top ?? Math.max(0, (above || edges.top + BAR + (deep ? TRAIL : 0)) - place.y), bottom = bars?.bottom ?? Math.max(0, edges.bottom - place.below);
   const clear = top + (deep && !bars ? FEET : 0);
   const tall = place.h - top - bottom, text = Math.min(1.3, Math.max(1, PixelRatio.getFontScale()));
-  const most = FULL.find(([least]) => tall >= least)?.[1] ?? 7;
+  const most = fullOf(place.w, tall);
 
   // The open path, and what is in sight at each of its nodes.
   const steps = useMemo(
@@ -300,7 +297,7 @@ function CircleMap({ levels, panel, low = false, form = false, label, onOpen, on
     AccessibilityInfo.announceForAccessibility(said);
   }, [said]);
 
-  const over = !!panel && !low && place.w < SHEET_W;
+  const over = !!panel && !low;
   const failed = hub?.level.state === "error", empty = !panel && hub?.level.state === "ready" && !!hub.level.empty && !hub.nodes.some((n) => !n.keep);
   // While it loads dots fall into the circle; who asked for no movement reads it.
   const waits = calm && loading && !panel;
@@ -378,9 +375,6 @@ function Pill({ label, onPress }: { label: string; onPress: () => void }) {
 
 const s = StyleSheet.create({
   cut: { overflow: "hidden" },
-  // The galaxy's space goes up behind the app's bar and the notices over the map: they come first in the page, and still
-  // stand before it.
-  behind: { zIndex: -1 },
   under: { position: "absolute", left: 0, right: 0, bottom: 0, overflow: "hidden" },
   world: { position: "absolute", left: 0, top: 0, width: SPAN * 2, height: SPAN * 2, transformOrigin: "0% 0%", direction: "ltr" } satisfies ComponentProps<typeof View>["style"],
   // On the page's colour: a line to what is always there passes behind it.

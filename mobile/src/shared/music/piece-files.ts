@@ -17,9 +17,6 @@ const FILES: Record<string, number> = {
   "cyberpunk-rain": require("../../../../public/music/cyberpunk-rain.m4a"),
   iraq: require("../../../../public/music/iraq.m4a"),
   "iraq-jurjina": require("../../../../public/music/iraq-jurjina.m4a"),
-  "galaxy-tide": require("../../../../public/music/galaxy-tide.m4a"),
-  galaxy: require("../../../../public/music/galaxy.m4a"),
-  "galaxy-drift": require("../../../../public/music/galaxy-drift.m4a"),
 };
 
 const folder = new Directory(Paths.cache, "music");
