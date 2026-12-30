@@ -71,9 +71,9 @@ export function TeamsPage() {
         title={tr("الفرق", "Teams")}
         note={
           me.role === "pm"
-            ? tr("تقيّم الفرق العاملة في مشاريعك تقييماً سريعاً: درجة وسبب بكلماتك.", "You give quick ratings to the teams in your projects: a score and a reason in your words.")
+            ? tr("تقيّم الفرق العاملة في مشاريعك تقييماً سريعاً بالنجوم، وتكتب السبب إن أردت.", "You give quick ratings to the teams in your projects: stars, and a reason if you want.")
             : rater
-              ? tr("قيّم أي فريق في أي وقت ولأي سبب: درجة وسبب بكلماتك، ظاهر للفريق أو خاص.", "Rate any team, any time, for any reason: a score and your reason, visible to the team or private.")
+              ? tr("قيّم أي فريق في أي وقت ولأي سبب: بالنجوم، ومع السبب إن أردت، ظاهراً للفريق أو خاصاً.", "Rate any team, any time, for any reason: stars, with your reason if you want, visible to the team or private.")
               : tr("فريقك وتقييماته.", "Your team and its ratings.")
         }
       >

@@ -274,9 +274,11 @@ function RatingLine({ rating: r, rater, editor, mine, now, onEdit, onRemove, inW
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p dir="auto" className="text-sm leading-relaxed whitespace-pre-wrap">
-          <LinkedText text={r.reason} />
-        </p>
+        {r.reason && (
+          <p dir="auto" className="text-sm leading-relaxed whitespace-pre-wrap">
+            <LinkedText text={r.reason} />
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span className="flex items-center gap-1.5">
             {rater && <Avatar user={rater} size="sm" />}

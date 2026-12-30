@@ -222,9 +222,11 @@ function LastRatings({ ratings, people, href }: { ratings: Rating[]; people: Map
                   {by && <span>{lang === "en" && by.name_en ? by.name_en : by.name}</span>}
                   <span>{ago(r.created_at)}</span>
                 </span>
-                <p dir="auto" className="line-clamp-2 leading-relaxed">
-                  <LinkedText text={r.reason} />
-                </p>
+                {r.reason && (
+                  <p dir="auto" className="line-clamp-2 leading-relaxed">
+                    <LinkedText text={r.reason} />
+                  </p>
+                )}
               </li>
             );
           })}

@@ -1,6 +1,6 @@
 // Quick ratings (of teams and people) and the team pages. Pages call `ratingsApi`; the .env switch decides if it is the
 // real server or the demo backend (./mock.ts). Both follow `RatingsApi` (docs/backend.md section 21).
-import { http, lazyApi } from "@/shared/api";
+import { ApiError, http, lazyApi } from "@/shared/api";
 import type { PersonRatingRow, Rating, RatingInput, RatingList, Subject, TeamDetail, TeamListRow } from "./types";
 
 /** The address of a subject's ratings: /teams/3/ratings, /people/5/ratings. */
@@ -27,14 +27,35 @@ export interface RatingsApi {
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
 
+/**
+ * The reason is optional (30 December 2026), but the server still refuses a rating without one (its
+ * `api.ratings.reason_required`). Until it doesn't: a rating it refuses only for that is sent once more with this dash,
+ * and a rating that comes back with it reads as one without words. Once the server takes an empty reason, nothing is
+ * sent twice, and this can go when no rating holds the dash.
+ */
+export const NO_REASON = "—";
+const readWords = (r: Rating): Rating => ({ ...r, reason: !r.reason || r.reason === NO_REASON ? "" : r.reason });
+
+async function save(input: RatingInput, send: (body: RatingInput) => Promise<{ data: Rating }>): Promise<Rating> {
+  try {
+    return readWords(await data(send(input)));
+  } catch (e) {
+    if (input.reason.trim() || !(e instanceof ApiError) || e.status !== 422 || !e.errors?.reason) throw e;
+    const others = Object.entries(e.errors).filter(([field]) => field !== "reason");
+    // Something else is wrong too: only that is shown, never "write the reason".
+    if (others.length) throw new ApiError(e.status, e.message, Object.fromEntries(others), e.code);
+    return readWords(await data(send({ ...input, reason: NO_REASON })));
+  }
+}
+
 export const ratingsHttp: RatingsApi = {
   teams: () => data(http.get<TeamListRow[]>("/teams/ratings/summary")),
   team: (id) => data(http.get<TeamDetail>(`/teams/${id}`)),
   people: () => data(http.get<PersonRatingRow[]>("/people/ratings/summary")),
-  ratings: (subject) => data(http.get<RatingList>(ratingsPath(subject))),
-  log: () => data(http.get<Rating[]>("/ratings")),
-  rate: (subject, input) => data(http.post<Rating>(ratingsPath(subject), input)),
-  updateRating: (id, input) => data(http.patch<Rating>(`/ratings/${id}`, input)),
+  ratings: (subject) => data(http.get<RatingList>(ratingsPath(subject))).then((list) => ({ ...list, items: list.items.map(readWords) })),
+  log: () => data(http.get<Rating[]>("/ratings")).then((list) => list.map(readWords)),
+  rate: (subject, input) => save(input, (body) => http.post<Rating>(ratingsPath(subject), body)),
+  updateRating: (id, input) => save(input, (body) => http.patch<Rating>(`/ratings/${id}`, body)),
   deleteRating: (id) => data(http.delete<void>(`/ratings/${id}`)),
 };
 
