@@ -65,10 +65,10 @@ export function twigsOf(steps: Step[], panel: Scene["panel"]): Twig[] {
     const role: Role = i === last ? "hub" : "past", { node } = s.level;
     // The open one keeps its place among the others beside it, and its colour.
     const at = all.findIndex((t) => t.path === s.path);
-    const own: Twig = { path: s.path, parent: i ? steps[i - 1].path : null, role, weight: node.weight ?? 0.5, arm: "ink", done: node.look === "done", tone: at >= 0 ? all[at].tone : i ? 0 : undefined, second: !!node.second };
+    const own: Twig = { path: s.path, parent: i ? steps[i - 1].path : null, role, weight: node.weight ?? 0.5, arm: "ink", done: node.look === "done", tone: at >= 0 ? all[at].tone : i ? 0 : undefined, second: !!node.second, left: node.left };
     if (at >= 0) all[at] = own;
     else all.push(own);
-    s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
+    s.nodes.forEach((n, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}`, parent: s.path, role: i === last ? "leaf" : "dot", weight: n.weight ?? 0.5, arm: n.look === "add" ? "dash" : n.look === "done" ? "soft" : "ink", done: n.look === "done", second: !!n.second, left: n.left, ...(i === last && { goes: !!n.finish, takes: n.takes }) }));
     if (i && i === last) for (const n of s.nodes) n.kids?.forEach((x, k) => all.push({ tone: k % TONES, path: `${s.path}/${n.key}/${x.key}`, parent: `${s.path}/${n.key}`, role: "leaf", weight: 0.2, arm: x.look === "done" ? "soft" : "ink", done: x.look === "done", kid: true }));
   });
   // A page over the map hides what its node holds.
@@ -80,6 +80,6 @@ export function roomOf(twigs: Twig[], { w, h, screen, mirror, panel, low, floor 
   const home = twigs.find((t) => t.parent === null)!, held = twigs.filter((t) => t.parent === home.path), open = twigs.find((t) => t.parent === home.path && (t.role === "hub" || t.role === "past"));
   // The planet stands at the side where its own stood at home.
   const first = open ? held.filter((t) => t.arm !== "dash").findIndex((t) => t === open) : 0;
-  const side = open?.second ? 1 : (first < (held.length || 1) / 2 ? 1 : -1) * (mirror ? -1 : 1);
+  const side = open?.second ? (open.left ? -1 : 1) : (first < (held.length || 1) / 2 ? 1 : -1) * (mirror ? -1 : 1);
   return { w, h, screen, tall: w < SHEET.w && h >= SHEET.h, side: side > 0 ? 1 : -1, mirror, lane: 0, floor, over: !!panel && !low } as Room;
 }

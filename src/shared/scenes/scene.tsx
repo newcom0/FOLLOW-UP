@@ -14,6 +14,7 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   cyberpunk: () => import("./cyberpunk").then((m) => m.cyberpunk),
   galaxy: () => import("./galaxy").then((m) => m.galaxy),
   glow: () => import("./glow").then((m) => m.glow),
+  baghdad: () => import("./baghdad").then((m) => m.baghdad),
 };
 /** How many points the graphics card draws for each pixel. */
 const SHARP: Record<Stage["place"], (dpr: number) => number> = { door: (dpr) => Math.min(dpr, 1.25), map: () => 1, site: () => 0.8 };
@@ -29,6 +30,37 @@ const REST_AFTER = 120_000;
 export function LookScene({ place, onMoving }: { place: Stage["place"]; onMoving?: (moving: boolean) => void }) {
   const look = useLook();
   return isWorld(look) ? <Scene key={look} world={look} place={place} onMoving={onMoving} /> : null;
+}
+
+/**
+ * What was made ready beside the page (./pane.ts) is kept for a moment when its page goes: the next page shows the same
+ * scene, and making it ready again would take seconds. Nobody takes it: it is let go, but never in the middle of being
+ * made ready, for then the whole page would wait for it.
+ */
+interface Kept {
+  glass: HTMLCanvasElement;
+  pane: Fitted & { ready?: () => boolean | "never" };
+}
+const kept = new Map<string, Kept>();
+function letGo(one: Kept) {
+  if (one.pane.ready?.() === false) setTimeout(letGo, 1000, one);
+  else one.pane.free();
+}
+function keep(shader: string, one: Kept) {
+  const was = kept.get(shader);
+  if (was) letGo(was);
+  kept.set(shader, one);
+  setTimeout(() => {
+    if (kept.get(shader) !== one) return;
+    kept.delete(shader);
+    letGo(one);
+  }, 5000);
+}
+function take(shader: string): Kept | null {
+  const one = kept.get(shader);
+  if (!one) return null;
+  kept.delete(shader);
+  return one.glass.getContext("webgl2")?.isContextLost() === false ? one : null;
 }
 
 function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]; onMoving?: (moving: boolean) => void }) {
@@ -58,6 +90,9 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
       let measured = 0, touched = performance.now(), slow = 0, spare = 0, before = 0, pace = 16;
       // The graphics card's picture is made once, and stays when the screen changes its size.
       let pane: Fitted | null | undefined;
+      /** Where it draws, and its shader when it may be kept for the next page. */
+      let glassOf: HTMLCanvasElement | null = null, text: string | undefined;
+      const over_ = new AbortController(), { signal } = over_;
       /** How many points the card draws for each pixel: fewer on a computer that is slow. */
       let fine = 1;
       // Behind pages of words thirty pictures a second are enough, on the sign-in page and the map sixty.
@@ -95,27 +130,28 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
           c.height = Math.round(h * dpr);
         }
         const sized = () => pane?.fit(w, h, SHARP[place](dpr) * fine);
-        const card = <T extends Fitted>(from: (canvas: HTMLCanvasElement) => T | null) => {
+        const card = <T extends Fitted>(from: (canvas: HTMLCanvasElement) => T | null, shader?: string) => {
           if (pane === undefined) {
-            const glass = document.createElement("canvas");
-            const mine = (pane = from(glass));
+            const old = shader ? take(shader) : null, glass = (glassOf = old?.glass ?? document.createElement("canvas"));
+            const mine = (pane = old?.pane ?? from(glass));
+            text = shader;
             if (pane) box.prepend(glass);
             // The computer slept, or needed the card for something else: the picture is made again when it is back.
-            glass.addEventListener("webglcontextlost", (e) => e.preventDefault());
+            glass.addEventListener("webglcontextlost", (e) => e.preventDefault(), { signal });
             glass.addEventListener("webglcontextrestored", () => {
               if (!mine || pane !== mine || !glass.isConnected) return;
               mine.free();
               glass.remove();
               pane = undefined;
               again();
-            });
+            }, { signal });
           }
           sized();
           // A scene asks for one kind only.
           return pane as T | null;
         };
         painter?.end?.();
-        painter = make({ w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => mouse, find, pane: (shader) => card((c) => makePane(c, shader)), card, again: still });
+        painter = make({ w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => mouse, find, pane: (shader, beside) => card((c) => makePane(c, shader, beside), beside ? shader : undefined), card: (from) => card(from), again: still });
         painter.measure?.();
         behind.setTransform(dpr, 0, 0, dpr, 0, 0);
         painter.back(behind);
@@ -219,7 +255,11 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
         rest();
         cancelAnimationFrame(later);
         painter?.end?.();
-        pane?.free();
+        over_.abort();
+        if (pane && glassOf && text) {
+          glassOf.remove();
+          keep(text, { glass: glassOf, pane });
+        } else pane?.free();
         control.current = null;
         window.removeEventListener("resize", again);
         window.removeEventListener("scroll", scrolled);

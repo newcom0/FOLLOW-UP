@@ -209,6 +209,21 @@ html[data-look="galaxy"] {
   --word-arm: #8f9be8;
 }
 /* Cyberpunk: a cut plate, black on burning yellow; the parts in light blue, their node a cell on its corner. */
+/* Baghdad: the title is a glazed tile in its course of brick; a part is a plain brick with a copper nail. */
+html[data-look="baghdad"] {
+  --name: linear-gradient(rgb(255 255 255 / 0.18), transparent 45%), var(--girih) center, #0f767d;
+  --name-ink: #ffffff;
+  --name-border: 2px solid #e2ba7c;
+  --name-round: 6px;
+  --word: linear-gradient(#ecd0a0, #ddb679);
+  --word-ink: #2b1a08;
+  --word-border: 1px solid #a97a40;
+  --word-edge: 1px;
+  --word-round: 3px;
+  --word-node: radial-gradient(circle at 36% 30%, #ffe2bd, #c8743c 46%, #7f4219);
+  --word-arm: #1f97a0;
+  --word-bad: #8f1f12;
+}
 html[data-look="cyberpunk"] {
   --name: #fcee0a;
   --name-ink: #07060f;

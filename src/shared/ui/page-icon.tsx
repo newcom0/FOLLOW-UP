@@ -33,6 +33,7 @@ const ICON: Record<string, LucideIcon> = {
   announcements: Megaphone,
   notifications: Bell,
   overview: Telescope,
+  shortcuts: Zap,
   performance: TrendingUp,
   teams: Users,
   users: UserCog,

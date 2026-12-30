@@ -4,6 +4,7 @@
 // (docs/backend.md section 18.2).
 import { useMemo, useSyncExternalStore } from "react";
 import type { RowKind } from "@/features/search";
+import { activeNavKey, NAV } from "@/shared/lib/access";
 import { getSessionUser } from "@/shared/lib/session";
 
 export interface Tile {
@@ -46,6 +47,19 @@ export function moved(tiles: Tile[], href: string, to: number): Tile[] {
 }
 /** Its name on the panel: the person's own, or the thing's in the language of the page. */
 export const tileName = (t: Tile, lang: "ar" | "en") => t.name || (lang === "en" && t.title_en) || t.title;
+
+/**
+ * Is the person there now? "at": this is its place. "in": further inside it (a chat of the chats, another track of the
+ * project), so a press goes to the place itself first.
+ */
+export function standsAt(tile: Tile, path: string, query: URLSearchParams): "at" | "in" | null {
+  const [own, asked = ""] = tile.href.split("?"), wants = new URLSearchParams(asked), part = query.get("at");
+  // The map's home and its own parts are the projects' address with a word more: they are not the projects.
+  if (part && wants.get("at") !== part) return null;
+  if (own === path) return [...wants].every(([k, v]) => query.get(k) === v) ? "at" : "in";
+  const page = activeNavKey(path);
+  return tile.kind === "page" && !!page && NAV.find((n) => n.key === page)?.href === tile.href ? "in" : null;
+}
 
 const place = () => `p3.tiles.${getSessionUser()?.id ?? 0}`;
 const CHANGED = "p3:tiles";

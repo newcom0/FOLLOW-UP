@@ -1545,6 +1545,243 @@
    "radius": 26
   }
  },
+ "baghdad": {
+  "dark": false,
+  "world": true,
+  "page": {
+   "bg": "#0d2430",
+   "card": "#143342",
+   "card2": "#112b39",
+   "pop": "#143342",
+   "text": "#f8f1e2",
+   "muted": "#dcd8cd",
+   "faint": "#c9c8be",
+   "chip": "#1b303b",
+   "line": "#4e544c",
+   "lineStrong": "#667274",
+   "accent": "#0f767d",
+   "onAccent": "#ffffff",
+   "accentHover": "#0f6c74",
+   "accentSoft": "#0d2b36",
+   "accentInk": "#96bdb8",
+   "onAccentSoft": "#cfe4e5",
+   "danger": "#ffb6a4",
+   "dangerSoft": "#562619",
+   "success": "#f8f1e2",
+   "successSoft": "#0d2b36",
+   "ndInk": "#0f767d",
+   "ndSoft": "#374950",
+   "star": "#0f767d",
+   "st": {
+    "new": {
+     "bg": "#142a35",
+     "ink": "#adafa9"
+    },
+    "todo": {
+     "bg": "#1b303b",
+     "ink": "#b9bab2"
+    },
+    "progress": {
+     "bg": "#273b44",
+     "ink": "#ceccc2"
+    },
+    "review": {
+     "bg": "#33454c",
+     "ink": "#e0ddd0"
+    },
+    "testing": {
+     "bg": "#3e4f55",
+     "ink": "#ece7d9"
+    },
+    "done": {
+     "bg": "#4a595e",
+     "ink": "#f8f1e2"
+    },
+    "blocked": {
+     "bg": "#fbe7e5",
+     "ink": "#a3261b"
+    },
+    "cancelled": {
+     "bg": "#142a35",
+     "ink": "#adafa9"
+    }
+   },
+   "av": [
+    {
+     "bg": "#1d323c",
+     "ink": "#f8f1e2"
+    },
+    {
+     "bg": "#2c3f47",
+     "ink": "#f8f1e2"
+    },
+    {
+     "bg": "#374950",
+     "ink": "#f8f1e2"
+    },
+    {
+     "bg": "#45555b",
+     "ink": "#f8f1e2"
+    },
+    {
+     "bg": "#142a35",
+     "ink": "#f8f1e2"
+    }
+   ],
+   "tones": [
+    {
+     "bg": "#0f767d",
+     "ink": "#ffffff"
+    },
+    {
+     "bg": "#e2ba7c",
+     "ink": "#2b1a08"
+    },
+    {
+     "bg": "#a4512a",
+     "ink": "#ffffff"
+    },
+    {
+     "bg": "#f6ecd8",
+     "ink": "#1b2c33"
+    },
+    {
+     "bg": "#3f6b3a",
+     "ink": "#ffffff"
+    },
+    {
+     "bg": "#22426e",
+     "ink": "#ffffff"
+    }
+   ],
+   "radius": {
+    "md": 12,
+    "lg": 18,
+    "xl": 26,
+    "2xl": 30,
+    "3xl": 34
+   }
+  },
+  "window": {
+   "bg": "#efe5d3",
+   "card": "#fbf6eb",
+   "card2": "#f5eedf",
+   "pop": "#fbf6eb",
+   "text": "#1c262a",
+   "muted": "#535856",
+   "faint": "#626562",
+   "chip": "#e2dac9",
+   "line": "#dccaab",
+   "lineStrong": "#9f9c93",
+   "accent": "#0f6a71",
+   "onAccent": "#ffffff",
+   "accentHover": "#2a797d",
+   "accentSoft": "#dddbcb",
+   "accentInk": "#0f6a71",
+   "onAccentSoft": "#cfe1e3",
+   "danger": "#a4271a",
+   "dangerSoft": "#f8ddd3",
+   "success": "#1c262a",
+   "successSoft": "#dddbcb",
+   "ndInk": "#0f6a71",
+   "ndSoft": "#c9c3b5",
+   "star": "#0f6a71",
+   "st": {
+    "new": {
+     "bg": "#e9dfce",
+     "ink": "#606360"
+    },
+    "todo": {
+     "bg": "#e2dac9",
+     "ink": "#555a58"
+    },
+    "progress": {
+     "bg": "#d8d0c0",
+     "ink": "#424848"
+    },
+    "review": {
+     "bg": "#cdc6b8",
+     "ink": "#31393b"
+    },
+    "testing": {
+     "bg": "#c3bdb0",
+     "ink": "#273032"
+    },
+    "done": {
+     "bg": "#b8b3a7",
+     "ink": "#1c262a"
+    },
+    "blocked": {
+     "bg": "#fbe7e5",
+     "ink": "#a3261b"
+    },
+    "cancelled": {
+     "bg": "#e9dfce",
+     "ink": "#606360"
+    }
+   },
+   "av": [
+    {
+     "bg": "#e0d8c7",
+     "ink": "#1c262a"
+    },
+    {
+     "bg": "#d4ccbd",
+     "ink": "#1c262a"
+    },
+    {
+     "bg": "#c9c3b5",
+     "ink": "#1c262a"
+    },
+    {
+     "bg": "#bcb7aa",
+     "ink": "#1c262a"
+    },
+    {
+     "bg": "#e9dfce",
+     "ink": "#1c262a"
+    }
+   ],
+   "tones": [
+    {
+     "bg": "#0f767d",
+     "ink": "#ffffff"
+    },
+    {
+     "bg": "#e2ba7c",
+     "ink": "#2b1a08"
+    },
+    {
+     "bg": "#a4512a",
+     "ink": "#ffffff"
+    },
+    {
+     "bg": "#f6ecd8",
+     "ink": "#1b2c33"
+    },
+    {
+     "bg": "#3f6b3a",
+     "ink": "#ffffff"
+    },
+    {
+     "bg": "#22426e",
+     "ink": "#ffffff"
+    }
+   ],
+   "radius": {
+    "md": 12,
+    "lg": 18,
+    "xl": 26,
+    "2xl": 30,
+    "3xl": 34
+   }
+  },
+  "frame": {
+   "width": 2,
+   "color": "#c79a5c",
+   "radius": 26
+  }
+ },
  "glow": {
   "dark": true,
   "world": true,
