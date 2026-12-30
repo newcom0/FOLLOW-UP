@@ -17,6 +17,8 @@ export interface Pane {
   /** The screen's size in CSS pixels, and how many points for each of them. */
   fit: (w: number, h: number, points: number) => void;
   free: () => void;
+  /** Only of a pane that is made beside the page (`makePane`'s `beside`): is it there? "never": this card cannot. */
+  ready?: () => boolean | "never";
 }
 
 const CORNERS = `#version 300 es
@@ -38,7 +40,11 @@ float hash(vec2 p) {
 }
 `;
 
-export function makePane(canvas: HTMLCanvasElement, shader: string): Pane | null {
+/**
+ * `beside`: a long shader takes a computer seconds to make ready, and the page would stand still for as long. This one is
+ * made ready beside the page (where the browser can): until it is, nothing is drawn, and what it is given waits.
+ */
+export function makePane(canvas: HTMLCanvasElement, shader: string, beside = false): Pane | null {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true, powerPreference: "low-power" });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -48,12 +54,27 @@ export function makePane(canvas: HTMLCanvasElement, shader: string): Pane | null
     gl.shaderSource(part, text);
     gl.compileShader(part);
     gl.attachShader(program, part);
-    if (process.env.NODE_ENV !== "production" && !gl.getShaderParameter(part, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(part));
+    if (!beside && process.env.NODE_ENV !== "production" && !gl.getShaderParameter(part, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(part));
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindVertexArray(gl.createVertexArray());
+  const given = new Map<string, HTMLCanvasElement | Field>();
+  const line = beside ? gl.getExtension("KHR_parallel_shader_compile") : null, waits: (() => void)[] = [];
+  let there: boolean | "never" = false;
+  const ready = () => {
+    if (there) return there;
+    if (line && !gl.isContextLost() && !gl.getProgramParameter(program, line.COMPLETION_STATUS_KHR)) return false;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      if (process.env.NODE_ENV !== "production" && !gl.isContextLost()) for (const part of gl.getAttachedShaders(program) ?? []) console.error(gl.getShaderInfoLog(part));
+      return (there = "never");
+    }
+    gl.useProgram(program);
+    gl.bindVertexArray(gl.createVertexArray());
+    there = true;
+    for (const one of waits.splice(0)) one();
+    return true;
+  };
+  if (!line && ready() !== true) return null;
+  const soon = (one: () => void) => (there === true ? one() : void waits.push(one));
   const places = new Map<string, WebGLUniformLocation | null>();
   const place = (name: string) => {
     if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
@@ -62,7 +83,9 @@ export function makePane(canvas: HTMLCanvasElement, shader: string): Pane | null
   const pictures = new Map<string, { unit: number; texture: WebGLTexture }>();
   let points = 1;
   return {
+    ready,
     draw(values) {
+      if (ready() !== true) return;
       for (const [name, v] of Object.entries(values)) {
         const to = place(name);
         if (!to) continue;
@@ -74,7 +97,10 @@ export function makePane(canvas: HTMLCanvasElement, shader: string): Pane | null
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
-    picture(name, from, wrap) {
+    picture: (name, from, wrap) => soon(() => {
+      // A pane that is kept for the next page has its pictures already.
+      if (!("parts" in from) && given.get(name) === from) return;
+      given.set(name, from);
       const known = pictures.get(name) ?? { unit: pictures.size, texture: gl.createTexture() };
       pictures.set(name, known);
       gl.activeTexture(gl.TEXTURE0 + known.unit);
@@ -87,15 +113,15 @@ export function makePane(canvas: HTMLCanvasElement, shader: string): Pane | null
       const edge = wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE;
       for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, edge], [gl.TEXTURE_WRAP_T, edge]] as const) gl.texParameteri(gl.TEXTURE_2D, what, how);
       gl.uniform1i(place(name), known.unit);
-    },
-    fit(w, h, n) {
+    }),
+    fit: (w, h, n) => soon(() => {
       points = n;
       canvas.width = Math.round(w * points);
       canvas.height = Math.round(h * points);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(place("uSize"), w, h);
       gl.uniform1f(place("uPoints"), points);
-    },
+    }),
     free: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
   };
 }

@@ -8,7 +8,7 @@
   isolation: isolate;
   background: color-mix(in srgb, var(--text) 5.5%, var(--card));
 }
-html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-world="galaxy"], [data-world="cyberpunk"], [data-world="glow"], [data-world="mafia"]) .cm-room {
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-world="galaxy"], [data-world="cyberpunk"], [data-world="glow"]) .cm-room {
   background: color-mix(in srgb, #000 22%, var(--card));
 }
 .cm-room::before {
@@ -55,7 +55,7 @@ html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-wor
   touch-action: pan-y pinch-zoom;
   -webkit-tap-highlight-color: transparent;
 }
-html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-world="galaxy"], [data-world="cyberpunk"], [data-world="glow"], [data-world="mafia"]) .cm-row {
+html:is([data-look="night"], [data-look="onyx"], [data-look="aurora"], [data-world="galaxy"], [data-world="cyberpunk"], [data-world="glow"]) .cm-row {
   --theirs: color-mix(in srgb, var(--text) 9%, var(--card));
 }
 .cm-row[data-first] {

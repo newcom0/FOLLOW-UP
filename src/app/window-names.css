@@ -209,22 +209,20 @@ html[data-look="galaxy"] {
   --word-arm: #8f9be8;
 }
 /* Cyberpunk: a cut plate, black on burning yellow; the parts in light blue, their node a cell on its corner. */
-/* The mafia: the title is a red label on the folder; a part is a tag of card, held by a pin. */
-html[data-look="mafia"] {
-  --name: linear-gradient(#b32a35, #8a1822);
-  --name-ink: #fff1e2;
-  --name-round: 2px;
-  --word: linear-gradient(#e2cda4, #d3ba8b);
-  --word-ink: #2c1a10;
-  --word-border: 1px solid #a98a5a;
+/* Baghdad: the title is a glazed tile in its course of brick; a part is a plain brick with a copper nail. */
+html[data-look="baghdad"] {
+  --name: linear-gradient(rgb(255 255 255 / 0.18), transparent 45%), var(--girih) center, #0f767d;
+  --name-ink: #ffffff;
+  --name-border: 2px solid #e2ba7c;
+  --name-round: 6px;
+  --word: linear-gradient(#ecd0a0, #ddb679);
+  --word-ink: #2b1a08;
+  --word-border: 1px solid #a97a40;
   --word-edge: 1px;
-  --word-round: 2px 9px 9px 2px;
-  --word-node: radial-gradient(circle at 36% 30%, #ffb3ab, #d8323f 42%, #6d1019);
-  --word-arm: #c22a36;
-  --word-bad: #8f1019;
-}
-html[dir="rtl"][data-look="mafia"] {
-  --word-round: 9px 2px 2px 9px;
+  --word-round: 3px;
+  --word-node: radial-gradient(circle at 36% 30%, #ffe2bd, #c8743c 46%, #7f4219);
+  --word-arm: #1f97a0;
+  --word-bad: #8f1f12;
 }
 html[data-look="cyberpunk"] {
   --name: #fcee0a;

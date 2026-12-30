@@ -29,10 +29,10 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   // Its signs are written in the site's font; a phone has no room for them.
   cyberpunk: () => Promise.all([import("./cyberpunk"), Math.min(window.innerWidth, window.innerHeight) < 600 ? null : fontsReady([400, 700])]).then(([m]) => m.cyberpunk),
   galaxy: () => import("./galaxy").then((m) => m.galaxy),
-  mafia: () => import("./mafia").then((m) => m.mafia),
+  baghdad: () => import("./baghdad").then((m) => m.baghdad),
 };
 /** These ask for the graphics card. Its view is there a moment later than the page, and they wait for it. */
-const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "galaxy", "mafia"];
+const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "galaxy", "baghdad"];
 /** How many points the graphics card draws for each point of the layout. */
 const SHARP: Record<Stage["place"], number> = { door: 1.25, map: 1, site: 0.8 };
 /** Pictures a second: behind pages of words fewer are enough. The last ones are for a phone that is too slow. */
@@ -41,8 +41,8 @@ const PICTURES: Record<Stage["place"], readonly number[]> = { door: [30, 20, 15]
 const REST_AFTER = 120_000;
 /** So many milliseconds of a picture may be ours, or the scene is asked to draw less. */
 const OURS = 8;
-/** The card makes its shader beside us, in a second at most; after this long it never will. */
-const SHADER = 8000;
+/** The card makes its shader beside us, mostly in a second (the city of Baghdad is a long one); after this long it never will. */
+const SHADER = 20_000;
 
 /** How the scene goes, for the tests: our own time for a picture in milliseconds, and pictures a second. */
 export interface SceneNumbers {
@@ -200,7 +200,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       };
       const from = performance.now();
       const painter: Painter = make({
-        w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => hand,
+        w, h, place, small, light: true, mirror: document.documentElement.dir === "rtl", hand: () => hand,
         find: (selector) => boxesAt(selector).map((b) => ({ ...b, x: b.x - place0.x, y: b.y - place0.y })),
         pane: (text) =>
           onCard((canvas) => {
@@ -411,7 +411,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       style={styles.scene}
       onLayout={({ nativeEvent: { layout } }) => setBox((b) => (b.w === layout.width && b.h === layout.height ? b : { w: layout.width, h: layout.height }))}
     >
-      {CARD.includes(world) && glass !== "none" && <GlassPane key={turn} style={StyleSheet.absoluteFill} points={SHARP[place]} start={world === "galaxy" ? 0.72 : 1} keep={`${world}/${place}`} busy={() => card.current.busy()} make={makeGlass} onFail={noGlass} />}
+      {CARD.includes(world) && glass !== "none" && <GlassPane key={turn} style={StyleSheet.absoluteFill} points={SHARP[place]} start={world === "galaxy" || world === "baghdad" ? 0.72 : 1} keep={`${world}/${place}`} busy={() => card.current.busy()} make={makeGlass} onFail={noGlass} />}
       {layers && (layers.glass ? <CanvasView canvas={layers.over} w={layers.w} h={layers.h} style={StyleSheet.absoluteFill} /> : <SurfaceView canvas={layers.over} under={layers.behind} w={layers.w} h={layers.h} />)}
     </View>
   );

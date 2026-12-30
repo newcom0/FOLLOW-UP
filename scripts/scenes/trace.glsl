@@ -1,5 +1,5 @@
 // A small path tracer: light is followed backwards from the eye, through glass and off every surface, as in a photograph.
-// A scene file (mafia.glsl, baghdad.glsl) says what there is: `map` (distance and material), `look` (what a material is made of),
+// A scene file (baghdad.glsl) says what there is: `map` (distance and material), `look` (what a material is made of),
 // `inside` (what a point is inside of: air, glass, a drink), `lamp` (a point on the light of this layer) and `sky`.
 // trace.mjs runs it on the graphics card, once for each light, and keeps the pictures (public/scenes).
 precision highp float;

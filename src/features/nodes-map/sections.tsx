@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { inAccountMenu, NAV, menuOf, navName } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
+import { useTilesOpen } from "@/shared/lib/own-shortcuts";
 import { usePresence } from "@/shared/lib/presence";
 import { useUser } from "@/shared/lib/session";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
@@ -10,9 +11,11 @@ import { PageIcon, type MapNode } from "@/shared/ui";
 import type { BranchProps } from "./map-context";
 import type { News } from "./home-news";
 import { countsOf } from "@/features/overview";
+import { useTiles } from "@/features/shortcuts";
 import { BRANCHES, PageBranch } from "./branches";
+import { AT_HOME, shortcutNodes, SHORTCUTS_HREF } from "./my-shortcuts";
 import { overviewParts } from "./overview";
-import { MANAGE, MANAGE_KEYS, MONITOR_KEYS, OVERVIEW } from "./place";
+import { MANAGE, MANAGE_KEYS, MONITOR_KEYS, OVERVIEW, SHORTCUTS } from "./place";
 
 /** How big a section's node is beside the others: what people open many times a day is bigger. */
 const WEIGHT: Record<string, number> = { projects: 1, "my-tasks": 0.9, chat: 0.9, dashboard: 0.75, performance: 0.6, announcements: 0.55, inbox: 0.55, teams: 0.5, reports: 0.45 };
@@ -27,7 +30,8 @@ export function useMyPages() {
 
 /**
  * What hangs round the person at home: the site's sections, with its tools for managing it under one node. The overview
- * is a second main circle, for who has it. `news`: what waits to be read, and what was done today.
+ * is a second main circle, for who has it, and the person's own shortcuts are a third, from the moment they choose the
+ * first one. `news`: what waits to be read, and what was done today.
  */
 export function useSections(news: News): MapNode[] {
   const f = useFmt();
@@ -35,6 +39,7 @@ export function useSections(news: News): MapNode[] {
   const user = useUser();
   const pages = useMyPages();
   const presence = usePresence();
+  const tiles = useTiles(), choosing = useTilesOpen();
   const { online, working } = useMemo(() => countsOf(undefined, presence), [presence]);
   return useMemo(() => {
     const nodes: MapNode[] = pages
@@ -52,8 +57,9 @@ export function useSections(news: News): MapNode[] {
     if (manage.length) nodes.push({ key: MANAGE, label: tr("الإدارة", "Management"), href: `/?at=${MANAGE}`, weight: 0.35, face: <PageIcon k="admin" /> });
     const overview = pages.find((n) => n.key === OVERVIEW);
     if (overview) nodes.push({ key: OVERVIEW, label: tr(overview.ar, overview.en), href: overview.href, weight: 1, face: <PageIcon k={OVERVIEW} />, second: overviewParts({ online, working, done: news.done, updated: news.updated }, f) });
+    if (tiles.length || choosing) nodes.push({ key: SHORTCUTS, label: tr("اختصاراتي", "My shortcuts"), href: SHORTCUTS_HREF, weight: 0.8, face: <PageIcon k={SHORTCUTS} />, second: shortcutNodes(tiles, f, AT_HOME), left: true });
     return nodes.map((n) => (news[n.key] ? { ...n, badge: news[n.key], hint: tr(`جديد: ${news[n.key]}`, `${news[n.key]} new`), more: [{ label: tr("جديد", "New"), value: String(news[n.key]) }] } : n));
-  }, [pages, user.role, f, tr, news, online, working]);
+  }, [pages, user.role, f, tr, news, online, working, tiles, choosing]);
 }
 
 /** A section that is not round this person at home, opened from a link or the top row: it still has its name. */
@@ -62,7 +68,7 @@ export function useOtherSection(key: string | null): MapNode | null {
   return useMemo(() => {
     if (!key) return null;
     const page = NAV.find((n) => n.key === key);
-    const { ar, en } = key === "notifications" ? { ar: "الإشعارات", en: "Notifications" } : key === MANAGE ? { ar: "الإدارة", en: "Management" } : page ? navName(page, "nodes") : { ar: "", en: "" };
+    const { ar, en } = key === "notifications" ? { ar: "الإشعارات", en: "Notifications" } : key === MANAGE ? { ar: "الإدارة", en: "Management" } : key === SHORTCUTS ? { ar: "اختصاراتي", en: "My shortcuts" } : page ? navName(page, "nodes") : { ar: "", en: "" };
     return { key, label: tr(ar, en), weight: 0.4, face: <PageIcon k={key === MANAGE ? "admin" : key} /> };
   }, [key, tr]);
 }

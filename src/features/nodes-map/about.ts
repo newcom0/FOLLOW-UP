@@ -26,6 +26,9 @@ const ABOUT: Record<string, Said> = {
   "me/manage": ["الحسابات والفرق والأمان والصلاحيات وإعدادات المنصة.", "Accounts, teams, security, permissions and the platform's settings."],
   "me/overview": ["من متصل الآن، ومن يعمل على ماذا، وما فعله كل شخص، وما تغيّر في كل مشروع.", "Who is online, who works on what, what each person did, and what changed in every project."],
 
+  "me/shortcuts": ["الأماكن التي تفتحها كل يوم، بضغطة واحدة.", "The places you open every day, one press away."],
+  "shortcuts/edit": ["اختر ما يظهر هنا: مشروع أو مهمة أو محادثة أو صفحة، ورتّبها كما تريد.", "Choose what is here: a project, a task, a chat or a page, in the order you like."],
+
   "overview/online": ["من فتح المنصة الآن، وحالة كل شخص.", "Who has the platform open now, and everyone's status."],
   "overview/work": ["المشاريع المفتوحة، ومن اختار أن يعمل عليها اليوم.", "The open projects, and who chose to work on them today."],
   "overview/did": ["ما أنجزه كل شخص اليوم، من سجل المهام والمشاريع.", "What each person got done today, from the history of tasks and projects."],

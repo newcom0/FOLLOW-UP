@@ -4,7 +4,7 @@ import { readPress } from "@/shared/music/press-choice";
 import { pressOf, pressSoundOf } from "@/shared/music/press-notes";
 import type { Look } from "@/shared/lib/look";
 
-const WORLDS: Look[] = ["christmas", "halloween", "babylon", "iraq", "cyberpunk", "galaxy", "mafia"];
+const WORLDS: Look[] = ["christmas", "halloween", "babylon", "iraq", "cyberpunk", "galaxy", "baghdad"];
 
 describe("the press sound", () => {
   it("is on until it is turned off", () => {

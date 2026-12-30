@@ -24,7 +24,7 @@ export interface Shot {
 /** Draws the picture of one moment, `ms` after the start. */
 export type Paint = (g: G, ms: number) => void;
 /** Milliseconds after the mark has arrived that something still moves. */
-export const TAIL: Record<WayKey, number> = { ink: 0, christmas: 620, halloween: 560, iraq: 620, babylon: 620, cyberpunk: 160, galaxy: 640, mafia: 760 };
+export const TAIL: Record<WayKey, number> = { ink: 0, christmas: 620, halloween: 560, iraq: 620, babylon: 620, cyberpunk: 160, galaxy: 640, baghdad: 700 };
 
 const disc = (g: G, x: number, y: number, r: number, color: string) => {
   g.fillStyle = color;
@@ -252,44 +252,72 @@ const MAKE: Record<WayKey, (s: Shot) => Paint> = {
       dust(g, s.x, s.to, ms - s.ms * 0.8);
     };
   },
-  mafia: (s) => {
-    // A coin of brass rolls over the mark, turning on its edge, and leaves the smoke of a cigar that rises and is gone.
-    const smoke = passed(s, 9), dust = bits(14, ["#f4e8d3", "#e6b47c", "#c22a36"], 105, 90, 560, 2);
+  baghdad: (s) => {
+    // The paper kite that is flown from the roofs: two colours on a cross of reed, on its string, with a tail of bows that
+    // follows every turn it takes. When it has arrived the wind lets it go.
+    const flight = (ms: number) => {
+      const p = Math.min(1, Math.max(0, ms / s.ms)), wide = Math.sin(Math.PI * p);
+      return { x: s.x + Math.sin(ms / 105) * s.r * 0.5 * wide, y: s.at(p) };
+    };
+    const dir = Math.sign(s.to - s.from) || 1, r = s.r * 1.24;
     return (g, ms) => {
-      const p = ms / s.ms, y = s.at(Math.min(1, p));
-      for (const h of smoke) {
-        const age = ms - h.ms, life = 900 + (h.i % 4) * 90;
-        if (age < 0 || age > life) continue;
-        const u = age / life, off = Math.sin(h.i * 2.3 + age / 260) * (3 + 13 * u);
-        g.globalAlpha = 0.2 * (1 - u) * Math.min(1, age / 90);
-        disc(g, s.x + off, h.y - 26 * u, 3 + 11 * u, "#e9dfd0");
-      }
-      g.globalAlpha = 1;
-      if (p < 1.12) {
-        // It turns as far as it has rolled.
-        const face = Math.cos((y - s.from) / 15), wide = Math.max(0.1, Math.abs(face)), out = Math.min(1, (1.12 - p) / 0.14), r = s.r * 1.16;
+      const over = Math.max(0, ms - s.ms) / 700, gone = Math.max(0, 1 - over * 1.25);
+      if (gone <= 0) return;
+      const now = flight(ms), was = flight(ms - 26), lean = Math.max(-0.7, Math.min(0.7, (now.x - was.x) * 0.16)), lift = over * over * 70, away = over * 24 * s.side;
+      const x = now.x + away, y = now.y - lift;
+      g.globalAlpha = gone;
+      g.strokeStyle = "rgb(248 241 226 / 0.75)";
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(s.x, s.from);
+      g.quadraticCurveTo(s.x + 9 * Math.sin(ms / 140), (s.from + y) / 2, x, y);
+      g.stroke();
+      // Its tail, where it was a moment ago.
+      const tail = Array.from({ length: 9 }, (_, i) => {
+        const at = flight(ms - i * 24), swing = Math.sin(ms / 70 - i * 0.9) * i * 0.75;
+        return { x: at.x + away + swing, y: (ms > s.ms ? now.y : at.y) - lift * (1 - i * 0.05) - (ms > s.ms ? -1 : dir) * i * (ms > s.ms ? 5 : 1.6) + (i ? 0 : 0) };
+      });
+      g.strokeStyle = "#f8f1e2";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      tail.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
+      g.stroke();
+      for (let i = 2; i < 9; i += 2) {
+        g.fillStyle = i % 4 ? "#e2ba7c" : "#d9543a";
         g.save();
-        g.translate(s.x, y);
-        g.globalAlpha = out;
-        g.scale(wide, 1);
-        disc(g, 0, 0, r, "#8b5a24");
-        disc(g, 0, 0, r * 0.93, face > 0 ? "#e8bd7e" : "#cf9a55");
-        g.strokeStyle = "#8b5a24";
-        g.lineWidth = 1.6;
+        g.translate(tail[i].x, tail[i].y);
+        g.rotate(Math.sin(ms / 60 + i));
         g.beginPath();
-        g.arc(0, 0, r * 0.76, 0, TURN);
-        g.stroke();
-        g.fillStyle = "#8b5a24";
-        g.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * TURN - Math.PI / 2, far = r * (i % 2 ? 0.22 : 0.52);
-          g.lineTo(Math.cos(a) * far, Math.sin(a) * far);
-        }
+        g.moveTo(0, 0);
+        g.lineTo(-3.8, -2.4);
+        g.lineTo(-3.8, 2.4);
+        g.moveTo(0, 0);
+        g.lineTo(3.8, -2.4);
+        g.lineTo(3.8, 2.4);
         g.fill();
         g.restore();
-        g.globalAlpha = 1;
       }
-      dust(g, s.x, s.to, ms - s.ms * 0.92);
+      g.save();
+      g.translate(x, y);
+      g.rotate(lean);
+      for (const [side, color] of [[-1, "#1f97a0"], [1, "#d9543a"]] as const) {
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(0, -r);
+        g.lineTo(side * r * 0.86, -r * 0.12);
+        g.lineTo(0, r);
+        g.fill();
+      }
+      g.strokeStyle = "#f8f1e2";
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(0, -r);
+      g.lineTo(0, r);
+      g.moveTo(-r * 0.86, -r * 0.12);
+      g.quadraticCurveTo(0, -r * 0.34, r * 0.86, -r * 0.12);
+      g.stroke();
+      g.restore();
+      g.globalAlpha = 1;
     };
   },
   cyberpunk: (s) => (g, ms) => {

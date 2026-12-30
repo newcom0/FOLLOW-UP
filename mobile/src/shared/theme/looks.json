@@ -1545,241 +1545,241 @@
    "radius": 26
   }
  },
- "mafia": {
-  "dark": true,
+ "baghdad": {
+  "dark": false,
   "world": true,
   "page": {
-   "bg": "#120b08",
-   "card": "#1f1410",
-   "card2": "#180f0c",
-   "pop": "#1f1410",
-   "text": "#f4e8d3",
-   "muted": "#d9cdbb",
-   "faint": "#c7bcaa",
-   "chip": "#201814",
-   "line": "#422f1f",
-   "lineStrong": "#685f55",
-   "accent": "#e6b47c",
-   "onAccent": "#23120a",
-   "accentHover": "#cda06e",
-   "accentSoft": "#231911",
-   "accentInk": "#eed2ae",
-   "onAccentSoft": "#4a3221",
-   "danger": "#ff9c8f",
-   "dangerSoft": "#4a1713",
-   "success": "#f4e8d3",
-   "successSoft": "#231911",
-   "ndInk": "#e6b47c",
-   "ndSoft": "#3b332d",
-   "star": "#e6b47c",
+   "bg": "#0d2430",
+   "card": "#143342",
+   "card2": "#112b39",
+   "pop": "#143342",
+   "text": "#f8f1e2",
+   "muted": "#dcd8cd",
+   "faint": "#c9c8be",
+   "chip": "#1b303b",
+   "line": "#4e544c",
+   "lineStrong": "#667274",
+   "accent": "#0f767d",
+   "onAccent": "#ffffff",
+   "accentHover": "#0f6c74",
+   "accentSoft": "#0d2b36",
+   "accentInk": "#96bdb8",
+   "onAccentSoft": "#cfe4e5",
+   "danger": "#ffb6a4",
+   "dangerSoft": "#562619",
+   "success": "#f8f1e2",
+   "successSoft": "#0d2b36",
+   "ndInk": "#0f767d",
+   "ndSoft": "#374950",
+   "star": "#0f767d",
    "st": {
     "new": {
-     "bg": "#19120e",
-     "ink": "#aca192"
+     "bg": "#142a35",
+     "ink": "#adafa9"
     },
     "todo": {
-     "bg": "#201814",
-     "ink": "#b7ac9c"
+     "bg": "#1b303b",
+     "ink": "#b9bab2"
     },
     "progress": {
-     "bg": "#2b231e",
-     "ink": "#cbc0ae"
+     "bg": "#273b44",
+     "ink": "#ceccc2"
     },
     "review": {
-     "bg": "#362e28",
-     "ink": "#ddd2bf"
+     "bg": "#33454c",
+     "ink": "#e0ddd0"
     },
     "testing": {
-     "bg": "#413933",
-     "ink": "#e9ddc9"
+     "bg": "#3e4f55",
+     "ink": "#ece7d9"
     },
     "done": {
-     "bg": "#4d443d",
-     "ink": "#f4e8d3"
+     "bg": "#4a595e",
+     "ink": "#f8f1e2"
     },
     "blocked": {
-     "bg": "#4a1713",
-     "ink": "#ffb9ae"
+     "bg": "#fbe7e5",
+     "ink": "#a3261b"
     },
     "cancelled": {
-     "bg": "#19120e",
-     "ink": "#aca192"
+     "bg": "#142a35",
+     "ink": "#adafa9"
     }
    },
    "av": [
     {
-     "bg": "#221a16",
-     "ink": "#f4e8d3"
+     "bg": "#1d323c",
+     "ink": "#f8f1e2"
     },
     {
-     "bg": "#2f2822",
-     "ink": "#f4e8d3"
+     "bg": "#2c3f47",
+     "ink": "#f8f1e2"
     },
     {
-     "bg": "#3b332d",
-     "ink": "#f4e8d3"
+     "bg": "#374950",
+     "ink": "#f8f1e2"
     },
     {
-     "bg": "#484039",
-     "ink": "#f4e8d3"
+     "bg": "#45555b",
+     "ink": "#f8f1e2"
     },
     {
-     "bg": "#19120e",
-     "ink": "#f4e8d3"
+     "bg": "#142a35",
+     "ink": "#f8f1e2"
     }
    ],
    "tones": [
     {
-     "bg": "#a3202b",
-     "ink": "#fff1e2"
+     "bg": "#0f767d",
+     "ink": "#ffffff"
     },
     {
-     "bg": "#e6b47c",
-     "ink": "#23120a"
+     "bg": "#e2ba7c",
+     "ink": "#2b1a08"
     },
     {
-     "bg": "#2f7d5b",
-     "ink": "#f1fff6"
+     "bg": "#a4512a",
+     "ink": "#ffffff"
     },
     {
-     "bg": "#f0e3cb",
-     "ink": "#2a1710"
+     "bg": "#f6ecd8",
+     "ink": "#1b2c33"
     },
     {
-     "bg": "#7d8fa8",
-     "ink": "#0c1118"
+     "bg": "#3f6b3a",
+     "ink": "#ffffff"
     },
     {
-     "bg": "#b8652e",
-     "ink": "#fff4e6"
+     "bg": "#22426e",
+     "ink": "#ffffff"
     }
    ],
    "radius": {
-    "md": 4,
-    "lg": 5,
-    "xl": 7,
-    "2xl": 9,
-    "3xl": 10
+    "md": 12,
+    "lg": 18,
+    "xl": 26,
+    "2xl": 30,
+    "3xl": 34
    }
   },
   "window": {
-   "bg": "#170e0a",
-   "card": "#1f1410",
-   "card2": "#1b110d",
-   "pop": "#1f1410",
-   "text": "#f4e8d3",
-   "muted": "#bbaf9f",
-   "faint": "#aba091",
-   "chip": "#241b16",
-   "line": "#412e1e",
-   "lineStrong": "#6b6156",
-   "accent": "#e6b47c",
-   "onAccent": "#23120a",
-   "accentHover": "#cda06e",
-   "accentSoft": "#281b13",
-   "accentInk": "#e6b47c",
-   "onAccentSoft": "#4a3221",
-   "danger": "#ff9c8f",
-   "dangerSoft": "#4a1713",
-   "success": "#f4e8d3",
-   "successSoft": "#281b13",
-   "ndInk": "#e6b47c",
-   "ndSoft": "#3f352e",
-   "star": "#e6b47c",
+   "bg": "#efe5d3",
+   "card": "#fbf6eb",
+   "card2": "#f5eedf",
+   "pop": "#fbf6eb",
+   "text": "#1c262a",
+   "muted": "#535856",
+   "faint": "#626562",
+   "chip": "#e2dac9",
+   "line": "#dccaab",
+   "lineStrong": "#9f9c93",
+   "accent": "#0f6a71",
+   "onAccent": "#ffffff",
+   "accentHover": "#2a797d",
+   "accentSoft": "#dddbcb",
+   "accentInk": "#0f6a71",
+   "onAccentSoft": "#cfe1e3",
+   "danger": "#a4271a",
+   "dangerSoft": "#f8ddd3",
+   "success": "#1c262a",
+   "successSoft": "#dddbcb",
+   "ndInk": "#0f6a71",
+   "ndSoft": "#c9c3b5",
+   "star": "#0f6a71",
    "st": {
     "new": {
-     "bg": "#1e1510",
-     "ink": "#ada293"
+     "bg": "#e9dfce",
+     "ink": "#606360"
     },
     "todo": {
-     "bg": "#241b16",
-     "ink": "#b8ad9d"
+     "bg": "#e2dac9",
+     "ink": "#555a58"
     },
     "progress": {
-     "bg": "#2f2620",
-     "ink": "#ccc1af"
+     "bg": "#d8d0c0",
+     "ink": "#424848"
     },
     "review": {
-     "bg": "#3a312a",
-     "ink": "#ded2bf"
+     "bg": "#cdc6b8",
+     "ink": "#31393b"
     },
     "testing": {
-     "bg": "#453c34",
-     "ink": "#e9ddc9"
+     "bg": "#c3bdb0",
+     "ink": "#273032"
     },
     "done": {
-     "bg": "#50473e",
-     "ink": "#f4e8d3"
+     "bg": "#b8b3a7",
+     "ink": "#1c262a"
     },
     "blocked": {
-     "bg": "#4a1713",
-     "ink": "#ffb9ae"
+     "bg": "#fbe7e5",
+     "ink": "#a3261b"
     },
     "cancelled": {
-     "bg": "#1e1510",
-     "ink": "#ada293"
+     "bg": "#e9dfce",
+     "ink": "#606360"
     }
    },
    "av": [
     {
-     "bg": "#261d18",
-     "ink": "#f4e8d3"
+     "bg": "#e0d8c7",
+     "ink": "#1c262a"
     },
     {
-     "bg": "#342a24",
-     "ink": "#f4e8d3"
+     "bg": "#d4ccbd",
+     "ink": "#1c262a"
     },
     {
-     "bg": "#3f352e",
-     "ink": "#f4e8d3"
+     "bg": "#c9c3b5",
+     "ink": "#1c262a"
     },
     {
-     "bg": "#4c423a",
-     "ink": "#f4e8d3"
+     "bg": "#bcb7aa",
+     "ink": "#1c262a"
     },
     {
-     "bg": "#1e1510",
-     "ink": "#f4e8d3"
+     "bg": "#e9dfce",
+     "ink": "#1c262a"
     }
    ],
    "tones": [
     {
-     "bg": "#a3202b",
-     "ink": "#fff1e2"
+     "bg": "#0f767d",
+     "ink": "#ffffff"
     },
     {
-     "bg": "#e6b47c",
-     "ink": "#23120a"
+     "bg": "#e2ba7c",
+     "ink": "#2b1a08"
     },
     {
-     "bg": "#2f7d5b",
-     "ink": "#f1fff6"
+     "bg": "#a4512a",
+     "ink": "#ffffff"
     },
     {
-     "bg": "#f0e3cb",
-     "ink": "#2a1710"
+     "bg": "#f6ecd8",
+     "ink": "#1b2c33"
     },
     {
-     "bg": "#7d8fa8",
-     "ink": "#0c1118"
+     "bg": "#3f6b3a",
+     "ink": "#ffffff"
     },
     {
-     "bg": "#b8652e",
-     "ink": "#fff4e6"
+     "bg": "#22426e",
+     "ink": "#ffffff"
     }
    ],
    "radius": {
-    "md": 4,
-    "lg": 5,
-    "xl": 7,
-    "2xl": 9,
-    "3xl": 10
+    "md": 12,
+    "lg": 18,
+    "xl": 26,
+    "2xl": 30,
+    "3xl": 34
    }
   },
   "frame": {
-   "width": 1,
-   "color": "#b98849",
-   "radius": 8
+   "width": 2,
+   "color": "#c79a5c",
+   "radius": 26
   }
  },
  "glow": {

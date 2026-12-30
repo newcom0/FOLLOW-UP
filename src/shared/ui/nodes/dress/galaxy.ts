@@ -217,7 +217,7 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
 }
 
 export const dress: Dress = {
-  free: () => new FreeMap((t) => worldOf({ path: t.path, arm: t.arm, done: t.done, second: t.second, hue: t.parent === null ? undefined : (t.tone ?? 0) })),
+  free: () => new FreeMap((t) => worldOf({ path: t.path, arm: t.arm, done: t.done, second: t.second && !t.left, hue: t.parent === null ? undefined : (t.tone ?? 0) })),
   layer,
   // Only from a circle to a card or a form that belongs to it: a thin ray of light.
   link(g, a, b) {

@@ -354,52 +354,53 @@ html[data-look="cyberpunk"] .page-over > i::before {
   }
 }
 
-/* The mafia: the blinds are drawn, and somebody opens them. */
-@property --slat {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
+/* Baghdad: the page was under the river, and the water goes down from it. */
+html[data-look="baghdad"] .page-in {
+  --in: 0.82s;
+  animation: page-dries 0.82s ease-out backwards;
 }
-html[data-look="mafia"] .page-in {
-  --in: 0.74s;
-  animation: page-comes-light 0.74s ease-out backwards;
-}
-@keyframes page-comes-light {
+@keyframes page-dries {
   from {
-    filter: brightness(0.35);
+    filter: saturate(0.5) brightness(0.8);
   }
 }
-html[data-look="mafia"] .page-over {
-  animation: over-shows 0.74s;
+html[data-look="baghdad"] .page-over {
+  animation: over-shows 0.82s;
 }
-html[data-look="mafia"] .page-over > i {
-  background: repeating-linear-gradient(#5b3a26 0 1px, #38231a 1px calc(var(--slat) * 0.45), #21130d var(--slat), transparent var(--slat) 46px);
-  animation: blinds-open 0.74s cubic-bezier(0.5, 0, 0.2, 1) both;
+html[data-look="baghdad"] .page-over > i {
+  inset-block-start: 26px;
+  background: linear-gradient(rgb(31 151 160 / 0.9), rgb(13 78 92 / 0.97) 45%, #0d3a49);
+  animation: river-falls 0.82s cubic-bezier(0.45, 0.02, 0.35, 1) both;
 }
-/* The cords they hang on. */
-html[data-look="mafia"] .page-over > i::before {
+/* Its waves: a near row, and a lighter one behind it that runs the other way. */
+html[data-look="baghdad"] .page-over > i::before,
+html[data-look="baghdad"] .page-over > i::after {
   position: absolute;
-  inset-block: 0;
-  inset-inline: 18%;
-  border-inline: 2px solid #6d4a33;
+  inset-block-end: calc(100% - 1px);
+  inset-inline: -130px;
+  block-size: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18'%3E%3Cpath fill='%231f97a0' fill-opacity='.9' d='M0 18V9C18-1 42-1 60 9s42 10 60 0v9z'/%3E%3Cpath fill='none' stroke='%23e9f8f5' stroke-width='2.2' d='M0 9C18-1 42-1 60 9s42 10 60 0'/%3E%3C/svg%3E") 0 100% / 120px 18px repeat-x;
   content: "";
-  animation: cords-go 0.74s linear both;
+  animation: waves-run 0.82s linear both;
 }
-@keyframes blinds-open {
+html[data-look="baghdad"] .page-over > i::after {
+  z-index: -1;
+  inset-block-end: calc(100% + 3px);
+  opacity: 0.5;
+  animation-direction: reverse;
+}
+@keyframes river-falls {
   0%,
-  12% {
-    --slat: 46px;
+  8% {
+    transform: none;
   }
   100% {
-    --slat: 0px;
+    transform: translateY(calc(100% + 26px));
   }
 }
-@keyframes cords-go {
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
+@keyframes waves-run {
+  to {
+    transform: translateX(120px);
   }
 }
 

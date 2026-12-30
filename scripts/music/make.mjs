@@ -9,7 +9,7 @@ import { loudness, master, SR, Track } from "./synth.mjs";
 /** Each file has this much of the loop's end before it and of its beginning after it, so the player can loop inside
     the file whatever a browser adds at its ends (src/shared/music/pieces.ts has the same number). */
 const LAP = 0.25, BITRATE = 96_000, LEVEL = -17.5;
-const LOOPS = ["babylon", "babylon-procession", "halloween", "halloween-bones", "christmas", "christmas-sleigh", "cyberpunk", "cyberpunk-rain", "iraq-jurjina", "galaxy-tide", "galaxy", "galaxy-drift", "mafia", "mafia-siciliana"];
+const LOOPS = ["babylon", "babylon-procession", "halloween", "halloween-bones", "christmas", "christmas-sleigh", "cyberpunk", "cyberpunk-rain", "iraq-jurjina", "galaxy-tide", "galaxy", "galaxy-drift", "baghdad", "baghdad-mutanabbi"];
 const asked = process.argv.slice(2);
 const jobs = asked.length ? asked : LOOPS;
 
