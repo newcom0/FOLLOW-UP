@@ -36,6 +36,13 @@ html[data-design] .choices[data-gliding] > .choice[aria-pressed="true"],
 .bc-seg[data-gliding] > button[aria-pressed="true"] {
   background: transparent;
 }
+/* The words change with the mark: the button it leaves at once, the one it goes to when it is there. */
+.choices[data-gliding] > .choice {
+  transition: color 0.1s ease;
+}
+.choices[data-gliding] > .choice[aria-pressed="true"] {
+  transition: color 0.12s ease 0.2s;
+}
 .gx-tabs > .slide-mark::after,
 .win-tabs > .slide-mark::after {
   position: absolute;

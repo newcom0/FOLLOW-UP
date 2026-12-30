@@ -16,8 +16,8 @@ export interface IconMove {
 }
 
 const whole = (way: IconMove["way"], seconds: number, origin?: string): IconMove[] => [{ part: "all", way, seconds, origin }];
-/** A line that is drawn again, from its first point. */
-const drawn = (part: number, delay = 0, seconds = 0.4): IconMove => ({ part, way: { pathLength: [0, 1], opacity: [0, 1] }, seconds, delay });
+/** A line that is drawn again, from its first point. A fifth of it is there at once, so no circle is ever empty. */
+const drawn = (part: number, delay = 0, seconds = 0.4): IconMove => ({ part, way: { pathLength: [0.2, 1] }, seconds, delay });
 const inbox = whole({ y: [0, 2.5, -1.5, 0] }, 0.6);
 
 export const ICON_MOVES: Record<string, IconMove[]> = {
@@ -46,7 +46,7 @@ export const ICON_MOVES: Record<string, IconMove[]> = {
   overview: whole({ rotate: [0, -12, 7, 0] }, 0.9),
   performance: [
     // Lucide draws this line from its high end: the offset makes it grow from the low one.
-    { part: 1, way: { pathLength: [0, 1], pathOffset: [1, 0], opacity: [0, 1] }, seconds: 0.5 },
+    { part: 1, way: { pathLength: [0.25, 1], pathOffset: [0.75, 0] }, seconds: 0.5 },
     { part: 0, way: { opacity: [0, 0, 1], scale: [0.3, 0.3, 1] }, seconds: 0.6, origin: "100% 0%", times: [0, 0.6, 1] },
   ],
   teams: [
