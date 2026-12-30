@@ -116,7 +116,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
           return pane as T | null;
         };
         painter?.end?.();
-        painter = make({ w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => mouse, find, pane: (shader) => card((c) => makePane(c, shader)), card, again: still });
+        painter = make({ w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => mouse, find, pane: (shader, beside) => card((c) => makePane(c, shader, beside)), card, again: still });
         painter.measure?.();
         behind.setTransform(dpr, 0, 0, dpr, 0, 0);
         painter.back(behind);

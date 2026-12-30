@@ -62,13 +62,16 @@ function load(shape: Shape) {
 const SHADER = `
 #define look(from, where) textureLod(from, where, 0.0)
 #define NONE min(0, int(uTime))
+#define ramp(a, b, x) smooth_(((x) - (a)) / ((b) - (a)))
 uniform sampler2D uColors, uShape, uPlace, uShade, uSun1, uSun2, uSun3, uSun4, uGrain, uWarm, uCold;
 uniform vec4 uFit, uWords, uPalms;
 uniform vec3 uRight, uUp, uAhead, uSun, uMoon, uSunLight, uMoonLight, uOver, uSide, uEye, uHours[4], uBoats[3], uRings[6];
 uniform vec2 uDrift;
-uniform float uZoom, uCome, uHush, uPlaceDim, uExpose, uClouds, uRain, uFog, uDust, uWind, uNight, uLamps, uAwake, uMoonLit, uMoonSide, uFlash, uGust;
+uniform float uZoom, uHush, uPlaceDim, uExpose, uClouds, uRain, uFog, uDust, uWind, uNight, uLamps, uAwake, uMoonLit, uMoonSide, uFlash, uGust;
 const float SHORE = 268.0;
 const float PI = 3.14159265;
+/** \`ramp\` is the language's smoothstep, which only promises to work upwards; this one also goes down. */
+float smooth_(float k) { k = clamp(k, 0.0, 1.0); return k * k * (3.0 - 2.0 * k); }
 float grain3(vec2 p) { vec3 a = look(uGrain, p).rgb; return a.b * 0.55 + a.g * 0.3 + a.r * 0.15; }
 /** The table of the air (baghdad-air.ts), for a direction. */
 vec3 air(vec3 d) {
@@ -83,7 +86,8 @@ float cloud(vec2 p) {
   float big = grain3(p * 0.031 + 0.13), mid = grain3(p * 0.11 + big * 0.10), small = grain3(p * 0.43 - uTime * 0.0006);
   float v = big * 0.56 + mid * 0.31 + small * 0.13;
   float open_ = mix(0.74, 0.22, uClouds);
-  return smoothstep(open_, open_ + mix(0.17, 0.30, uClouds), v);
+  // Over eight tenths there are no holes left, only thicker and thinner places.
+  return max(ramp(open_, open_ + mix(0.17, 0.30, uClouds), v), ramp(0.80, 0.97, uClouds) * (0.52 + 0.75 * v));
 }
 float haze(float m, float g) { return (1.0 - g * g) / (4.0 * PI * pow(max(0.02, 1.0 + g * g - 2.0 * g * m), 1.5)); }
 /** The light that the dust and the fog in the air send back. */
@@ -96,17 +100,18 @@ vec3 stars(vec3 d) {
   vec2 p = vec2(atan(d.x, d.z), d.y) * 150.0, i = floor(p), f = fract(p) - 0.5;
   float h = hash(i), twinkle = 0.72 + 0.28 * sin(uTime * (1.2 + h * 3.0) + h * 40.0);
   vec2 off = (vec2(hash(i + 3.1), hash(i + 7.7)) - 0.5) * 0.7;
-  return mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.70), hash(i + 1.7)) * step(0.982, h) * smoothstep(0.17, 0.0, length(f - off)) * twinkle * (h - 0.98) * 16.0;
+  return mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.70), hash(i + 1.7)) * step(0.982, h) * ramp(0.17, 0.0, length(f - off)) * twinkle * (h - 0.98) * 16.0;
 }
 /** The sky in a direction. \`calm\`: as the river sees it, without stars and without the disc of the sun. */
 vec3 sky(vec3 d, bool calm) {
   d.y = max(d.y, 0.0005);
   vec3 c = air(d) + vec3(0.0016, 0.0025, 0.0052) * uNight;
+  c += vec3(0.0105, 0.0062, 0.0030) * uLamps * (exp(-d.y * 9.0) + 0.22 * exp(-d.y * 2.4));
   float toMoon = dot(d, uMoon), toSun = dot(d, uSun);
   if (!calm) {
-    c += stars(d) * uNight * 0.05 * smoothstep(0.02, 0.35, d.y);
+    c += stars(d) * uNight * 0.05 * ramp(0.02, 0.35, d.y);
     // The sun is half a degree wide. Its light runs over in the eye.
-    c += uSunLight * (smoothstep(0.999955, 0.999972, toSun) * 26.0);
+    c += uSunLight * (ramp(0.999955, 0.999972, toSun) * 26.0);
     // The moon, with its dark seas and the part of it that is lit.
     vec3 mx = normalize(cross(vec3(0.0, 1.0, 0.0), uMoon)), my = cross(uMoon, mx);
     vec2 q = vec2(dot(d, mx), dot(d, my)) / 0.0105;
@@ -114,9 +119,9 @@ vec3 sky(vec3 d, bool calm) {
     if (r < 1.1 && toMoon > 0.0) {
       vec3 n = vec3(q, sqrt(max(0.0, 1.0 - r * r)));
       float phase = acos(clamp(1.0 - 2.0 * uMoonLit, -1.0, 1.0));
-      float lit = smoothstep(-0.05, 0.12, dot(n, vec3(sin(phase) * uMoonSide, 0.0, -cos(phase))));
-      float seas = smoothstep(0.40, 0.66, grain3(q * 0.045 + 0.31));
-      c = mix(c, vec3(1.0, 0.94, 0.82) * mix(0.62, 1.0, seas) * (lit * 0.55 + 0.006) * mix(0.30, 1.0, uNight), smoothstep(1.02, 0.94, r));
+      float lit = ramp(-0.05, 0.12, dot(n, vec3(sin(phase) * uMoonSide, 0.0, -cos(phase))));
+      float seas = ramp(0.40, 0.66, grain3(q * 0.045 + 0.31));
+      c = mix(c, vec3(1.0, 0.94, 0.82) * mix(0.62, 1.0, seas) * (lit * 0.55 + 0.006) * mix(0.30, 1.0, uNight), ramp(1.02, 0.94, r));
     }
   }
   c += uMoonLight * (0.055 * pow(max(toMoon, 0.0), 900.0) + 0.018 * pow(max(toMoon, 0.0), 60.0));
@@ -133,7 +138,7 @@ vec3 sky(vec3 d, bool calm) {
       float edge_ = exp(-thick * 2.6), pass = exp(-shut * mix(1.9, 3.4, uClouds));
       vec3 lit = uSunLight * (0.085 + 0.30 * haze(toSun, 0.72) * edge_) * pass * 1.35 + uMoonLight * (0.05 + 0.20 * haze(toMoon, 0.7) * edge_) * pass;
       vec3 body = lit + (uOver * 0.30 + uSide * 0.10) * mix(1.0, 0.52, thick * uClouds) + vec3(0.070, 0.044, 0.022) * uLamps * 0.10 * (1.0 - d.y);
-      body += vec3(0.75, 0.80, 1.0) * uFlash * (0.4 + thick) * smoothstep(1.1, 0.0, length(vec2(atan(d.x, d.z) - uGust, d.y - 0.2)));
+      body += vec3(0.75, 0.80, 1.0) * uFlash * (0.4 + thick) * ramp(1.1, 0.0, length(vec2(atan(d.x, d.z) - uGust, d.y - 0.2)));
       c = mix(c, body, thick * (0.93 - 0.35 * exp(-d.y * 9.0) * (1.0 - uClouds)) );
     }
   }
@@ -150,16 +155,16 @@ float through(vec3 p) { return uClouds > 0.02 ? 1.0 - 0.90 * cloud((p.xz + uSun.
 float line(vec3 p, vec3 a, vec3 b) { vec3 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }
 /** The shadow of a palm's crown, its leaves moving in the wind. \`soft\`: how far the shadow has run out. */
 float fronds(vec2 q, float soft, float seed) {
-  float got = smoothstep(0.17 + soft, 0.17 - soft, abs(q.x + 0.05 * q.y)) * step(q.y, 0.0);
+  float got = ramp(0.17 + soft, 0.17 - soft, abs(q.x + 0.05 * q.y)) * step(q.y, 0.0);
   q.y += 0.055 * dot(q, q);
   for (int i = NONE; i < 11; i++) {
     float fi = float(i) + seed, a = fi * 0.5712 + 0.4 * sin(fi * 5.1) + (0.022 + uWind * 0.007) * (sin(uTime * (0.8 + 0.11 * fract(fi * 0.37)) + fi * 2.1) + 0.5 * sin(uTime * 2.3 + fi));
     vec2 to = vec2(cos(a), sin(a));
     float along = dot(q, to), off = abs(dot(q, vec2(-to.y, to.x))), k = along / 3.9;
     if (k < 0.0 || k > 1.0 || off > 0.8) continue;
-    float wide = 0.62 * pow(sin(PI * (k * 0.93 + 0.05)), 0.6), leaf = smoothstep(wide + soft, wide - soft, off);
-    leaf *= mix(smoothstep(0.34 + soft * 3.0, 0.34 - soft * 3.0, abs(fract((along - off * 1.3) * 4.2 + fi * 0.37) - 0.5)), 0.66, clamp(soft * 5.0 - 0.2, 0.0, 1.0));
-    got = max(got, max(leaf, smoothstep(0.03 + soft, 0.03 - soft, off)));
+    float wide = 0.62 * pow(max(0.0, sin(PI * (k * 0.93 + 0.05))), 0.6), leaf = ramp(wide + soft, wide - soft, off);
+    leaf *= mix(ramp(0.34 + soft * 3.0, 0.34 - soft * 3.0, abs(fract((along - off * 1.3) * 4.2 + fi * 0.37) - 0.5)), 0.66, clamp(soft * 5.0 - 0.2, 0.0, 1.0));
+    got = max(got, max(leaf, ramp(0.03 + soft, 0.03 - soft, off)));
   }
   return got;
 }
@@ -191,7 +196,7 @@ vec3 bank(vec3 d) {
     if (h < 0.42) continue;
     float q = u - (id + 0.5) * 31.0 - (h - 0.7) * 22.0;
     // The body of the car by day; at night its lamps, white before it and red behind.
-    float body = smoothstep(0.25, -0.05, max(abs(q) - 2.1, abs(v - 0.45) - 0.42)) + smoothstep(0.25, -0.05, max(abs(q + 0.2) - 1.15, abs(v - 1.1) - 0.32));
+    float body = ramp(0.25, -0.05, max(abs(q) - 2.1, abs(v - 0.45) - 0.42)) + ramp(0.25, -0.05, max(abs(q + 0.2) - 1.15, abs(v - 1.1) - 0.32));
     vec3 paint = h > 0.86 ? vec3(0.85, 0.50, 0.08) : h > 0.7 ? vec3(0.75) : h > 0.56 ? vec3(0.10, 0.12, 0.15) : vec3(0.45, 0.08, 0.06);
     got += paint * min(1.0, body) * (uOver * 0.30 + uSunLight * 0.10 * max(0.2, uSun.y));
     got += (vec3(1.0, 0.93, 0.78) * exp(-((q - 2.2) * (q - 2.2) + (v - 0.5) * (v - 0.5)) * 1.8) * 1.7 + vec3(1.0, 0.05, 0.02) * exp(-((q + 2.2) * (q + 2.2) + (v - 0.6) * (v - 0.6)) * 2.4) * 0.9) * uLamps;
@@ -205,7 +210,7 @@ vec4 smoke(vec3 d) {
   for (int i = 0; i < 2; i++) {
     float at_ = i == 0 ? -46.0 : 21.0, lean = (0.12 + uWind * 0.055) * y * (1.0 + y * 0.010), wide = 0.9 + y * 0.17, u = x - at_ - lean - sin(y * 0.14 - uTime * 0.5 + at_) * y * 0.045;
     float puff = grain3(vec2(u * 0.013 + at_, y * 0.011 - uTime * 0.020)) * 0.65 + grain3(vec2(u * 0.05, y * 0.042 - uTime * 0.05 + at_)) * 0.35;
-    all += exp(-u * u / (wide * wide)) * smoothstep(0.34, 0.72, puff) * smoothstep(62.0, 12.0, y) * smoothstep(0.0, 1.5, y) * 1.9 / (1.0 + y * 0.045);
+    all += exp(-u * u / (wide * wide)) * ramp(0.34, 0.72, puff) * ramp(62.0, 12.0, y) * ramp(0.0, 1.5, y) * 1.9 / (1.0 + y * 0.045);
   }
   return vec4((uOver + uSide) * 0.20 + uSunLight * (0.055 + 0.12 * haze(dot(d, uSun), 0.6)) + vec3(0.05, 0.026, 0.011) * uLamps, min(0.62, all));
 }
@@ -260,8 +265,9 @@ vec4 boats(vec3 o, vec3 d, float far, int steps, out vec3 glow) {
     rd.y += rd.z * roll;
     // Its lamp, that is seen before it.
     vec3 lamp = vec3(kind > 1.5 ? 3.4 : -0.5, kind > 1.5 ? 1.35 : 1.78, 0.0), tl = lamp - ro;
-    float near_ = dot(tl, rd);
-    if (uLamps > 0.01 && near_ > 0.0 && near_ < far) { float r = dot(tl, tl) - near_ * near_; glow += vec3(1.0, 0.72, 0.38) * (exp(-r / 0.02) * 2.4 + 0.030 / (0.09 + r)) * uLamps; }
+    // (Rolled, the ray is a little longer or shorter than one.)
+    float near_ = dot(tl, rd) / dot(rd, rd);
+    if (uLamps > 0.01 && near_ > 0.0 && near_ < far) { vec3 by = tl - rd * near_; float r = dot(by, by); glow += vec3(1.0, 0.66, 0.30) * (exp(-r / 0.022) * 1.1 + 0.016 / (0.07 + r) * ramp(9.0, 0.0, r)) * uLamps; }
     vec3 a = (vec3(-5.4, -0.6, -1.4) - ro) / rd, c = (vec3(5.4, 2.9, 1.4) - ro) / rd, lo = min(a, c), hi = max(a, c);
     float t = max(0.0, max(lo.x, max(lo.y, lo.z))), end_ = min(hi.x, min(hi.y, hi.z));
     if (end_ <= t || t > first) continue;
@@ -273,7 +279,7 @@ vec4 boats(vec3 o, vec3 d, float far, int steps, out vec3 glow) {
       t += max(h.x, 0.012);
       if (t > end_) break;
     }
-    float one = tn / (uFit.w * 0.5 * uZoom), fills = smoothstep(one * 1.1, 0.0, least);
+    float one = tn / (uFit.w * 0.5 * uZoom), fills = ramp(one * 1.1, 0.0, least);
     if (fills < 0.02) continue;
     vec3 p = ro + rd * tn;
     // Four looks round the place say which way it faces, the next nine whether the sun gets there.
@@ -284,7 +290,7 @@ vec4 boats(vec3 o, vec3 d, float far, int steps, out vec3 glow) {
       vec3 to = k < 4 ? vec3(k == 0 || k == 3 ? 1.0 : -1.0, k > 1 ? 1.0 : -1.0, k == 1 || k == 3 ? 1.0 : -1.0) : vec3(0.0);
       float h = boat(k < 4 ? p + to * e : p + n * 0.05 + l * u, kind).x;
       if (k < 4) n += to * h;
-      else { open_ = min(open_, smoothstep(-0.02, 0.05, h)); u += clamp(h, 0.10, 0.6); }
+      else { open_ = min(open_, ramp(-0.02, 0.05, h)); u += clamp(h, 0.10, 0.6); }
     }
     vec3 c_ = what < 1.5 ? (kind > 1.5 ? vec3(0.10, 0.065, 0.040) : q_hull(p)) : what < 2.5 ? (kind > 1.5 ? vec3(0.30, 0.17, 0.08) : vec3(0.04, 0.30, 0.36)) : what < 3.5 ? (kind > 1.5 ? vec3(0.62, 0.60, 0.55) : vec3(0.12, 0.16, 0.24)) : what < 4.5 ? (p.y > 1.66 ? vec3(0.05, 0.04, 0.035) : vec3(0.36, 0.21, 0.13))
       : what < 5.5 ? mix(vec3(0.68, 0.64, 0.56), vec3(0.50, 0.09, 0.07), step(0.5, fract(p.x * 1.25))) : what < 6.5 ? vec3(0.32, 0.20, 0.11) : what < 7.5 ? vec3(0.20, 0.24, 0.20) : (p.x > -0.3 ? vec3(0.42, 0.10, 0.11) : vec3(0.14, 0.22, 0.34));
@@ -330,26 +336,26 @@ vec3 city(vec2 uv, vec3 d, float far, vec3 shape, bool near_) {
     light += vec3(1.0, 0.58, 0.24) * uLamps * (0.95 + 0.05 * sin(uTime * 7.0) * sin(uTime * 3.1)) * (0.10 + max(0.0, dot(n, normalize(to)))) * 0.85 / (0.55 + dot(to, to));
   }
   vec3 c = color_ * (1.0 - wet) * light;
-  c += pow(1.0 - max(0.0, dot(n, -d)), 4.0) * wet * 0.35 * (uSide * 0.12);
+  c += pow(1.0 - clamp(dot(n, -d), 0.0, 1.0), 4.0) * wet * 0.35 * (uSide * 0.12);
   // The windows: each has its own hour to go dark.
   if (shade.b > 0.10 && uLamps > 0.01) {
-    float id = shade.b, near = near_ ? step(far, 32.0) : 0.0, on = near > 0.5 ? 1.0 : smoothstep(uAwake + 0.02, uAwake - 0.02, fract(id * 7.31));
+    float id = shade.b, near = near_ ? step(far, 32.0) : 0.0, on = near > 0.5 ? 1.0 : ramp(0.02, -0.02, fract(id * 7.31) - uAwake * (0.35 + 1.1 * hash(floor(p.xz / 25.0) + 3.0)));
     vec3 tint = mix(vec3(1.0, 0.60, 0.27), vec3(0.72, 0.84, 1.0), step(0.86, fract(id * 13.7)));
     // Somebody walks up and down behind the coloured glass.
     float dark = 0.0;
     if (near > 0.5) {
       float zc = 14.2 + 2.9 * sin(uTime * 0.075 + 1.2 * sin(uTime * 0.051)), dz = here_.z - zc;
-      dark = 0.80 * max(smoothstep(0.06, -0.06, length(vec2(dz, here_.y - 15.62)) - 0.17), smoothstep(0.07, -0.07, length(vec2(dz, max(0.0, here_.y - 15.02)) * vec2(1.0, 1.15)) - 0.31 - 0.05 * clamp(15.0 - here_.y, 0.0, 1.0))) * smoothstep(-0.1, 0.4, sin(uTime * 0.043 + 0.9));
+      dark = 0.80 * max(ramp(0.06, -0.06, length(vec2(dz, here_.y - 15.62)) - 0.17), ramp(0.07, -0.07, length(vec2(dz, max(0.0, here_.y - 15.02)) * vec2(1.0, 1.15)) - 0.31 - 0.05 * clamp(15.0 - here_.y, 0.0, 1.0))) * ramp(-0.1, 0.4, sin(uTime * 0.043 + 0.9));
     }
     c *= 1.0 - dark * uLamps;
-    c += (near > 0.5 ? color_ * vec3(0.95, 0.80, 0.62) * (1.0 - dark) : tint * 0.27 * smoothstep(0.10, 0.2, id)) * on * uLamps;
+    c += (near > 0.5 ? color_ * vec3(0.95, 0.80, 0.62) * (1.0 - dark) : tint * (0.05 + 0.24 * fract(id * 29.3)) * ramp(0.10, 0.2, id)) * on * uLamps;
   }
   // By day the glass shows the sky, and now and then one pane has the sun in it.
   if (shade.b > 0.10 && uSunLight.r > 0.01) {
-    vec3 tilt = normalize(n + (vec3(hash(vec2(shade.b, 1.0)), hash(vec2(shade.b, 2.0)), hash(vec2(shade.b, 3.0))) - 0.5) * 0.10), r = reflect(d, tilt);
+    vec3 tilt = normalize(n + (vec3(hash(vec2(shade.b, 1.0)), hash(vec2(shade.b, 2.0)), hash(vec2(shade.b, 3.0))) - 0.5) * (near_ && far < 32.0 ? 0.0 : 0.10)), r = reflect(d, tilt);
     c += air(normalize(vec3(r.x, abs(r.y) + 0.05, r.z))) * 0.16 + uSunLight * pow(max(dot(r, uSun), 0.0), 260.0) * 3.2 * open_ * step(32.0, far);
   }
-  if (far > 190.0) c += bank(d) * (d.y < 0.05 ? 1.0 : 0.0);
+  if (far > 190.0 && d.y < 0.05) c += bank(d) * (near_ ? 1.0 : 1.9);
   c += vec3(0.6, 0.7, 1.0) * color_ * uFlash * 0.5 * max(0.0, n.y * 0.6 + 0.5);
   // The air between: blue by day, brown in the dust, white in the fog.
   vec3 left = exp(-far * vec3(0.000055, 0.00009, 0.00017)), side = air(normalize(vec3(d.x, 0.03, d.z)));
@@ -371,13 +377,13 @@ vec3 mirrored(vec3 r) {
 }
 /** How the river leans at a place: waves of all sizes that push each other on, up to what is too fine to see from here (z: how much of that there is). */
 vec3 waves(vec2 p, float far) {
-  float strong = 0.050 + 0.011 * uWind, turn_ = 0.0, k = 0.42, much = 1.0, fine = 0.0, one = uSize.y * uZoom * 0.5 / far;
+  float strong = 0.026 + 0.0105 * uWind, turn_ = 0.0, k = 0.42, much = 1.0, fine = 0.0, one = uSize.y * uZoom * 0.5 / far;
   vec2 s = vec2(0.0), q = p + vec2(0.5, -0.12) * uTime;
   for (int i = NONE; i < 13; i++) {
     vec2 w = vec2(sin(turn_), cos(turn_));
     float x = dot(w, q) * k + uTime * sqrt(9.8 * k) * 0.62, up = exp(sin(x) - 1.0) * cos(x);
     // So many points long it is on the screen, lying flat before us.
-    float seen = smoothstep(1.5, 5.0, 6.2832 / k * one * mix(16.0 / far, 1.0, abs(w.x)));
+    float seen = ramp(1.5, 5.0, 6.2832 / k * one * mix(16.0 / far, 1.0, abs(w.x)));
     q -= w * up * much * 0.30 / k;
     s += w * up * much * seen;
     fine += much * much * (1.0 - seen);
@@ -387,7 +393,8 @@ vec3 waves(vec2 p, float far) {
   }
   return vec3(s * strong, sqrt(fine) * strong);
 }
-vec3 river(vec3 d, float far) {
+/** The river. \`r\`: where it sends a ray on, \`much\`: how much of what is there it shows, \`seen_\`: what it showed (without the boats). */
+vec3 river(vec3 d, float far, out vec3 r, out float much, out vec3 seen_) {
   vec3 p = uEye + d * far;
   vec3 lean3 = waves(p.xz, far);
   vec2 s = lean3.xy;
@@ -413,27 +420,29 @@ vec3 river(vec3 d, float far) {
     float arm = v - 0.5 - back * 0.30, fade = pace * exp(-back * 0.030);
     float push = sin(arm * 2.1 + back * 0.12) * exp(-arm * arm * 0.10) * fade * 0.17;
     s += vec2(-0.35 * way_, sign(q.y)) * push;
-    float trail = exp(-v * v / (0.7 + back * 0.05)) * smoothstep(5.0, 11.0, back) * exp(-back * 0.045) * pace;
+    float trail = exp(-v * v / (0.7 + back * 0.05)) * ramp(5.0, 11.0, back) * exp(-back * 0.045) * pace;
     s += (vec2(grain3(p.xz * 0.17 - uTime * 0.03), grain3(p.zx * 0.17 + uTime * 0.03)) - 0.5) * trail * 0.55;
-    foam += trail * smoothstep(0.46, 0.78, grain3(p.xz * 0.21)) * 0.55 + exp(-arm * arm * 1.6) * fade * smoothstep(0.52, 0.80, grain3(p.xz * 0.33 + 0.4)) * 0.20;
+    foam += trail * ramp(0.46, 0.78, grain3(p.xz * 0.21)) * 0.55 + exp(-arm * arm * 1.6) * fade * ramp(0.52, 0.80, grain3(p.xz * 0.33 + 0.4)) * 0.20;
   }
   // Drops hit it.
   if (uRain > 0.01 && far < 220.0) {
     vec2 g = p.xz * 0.9, i = floor(g);
     float beat = uTime * 1.6 + hash(i) * 9.0, k = floor(beat), u = fract(beat);
     vec2 f = fract(g) - 0.5 - (vec2(hash(i + k), hash(i + k + 5.0)) - 0.5) * 0.5;
-    float r = length(f), ring = smoothstep(0.09, 0.0, abs(r - u * 0.42)) * (1.0 - u) * step(1.0 - uRain, hash(i + k * 1.7));
-    s += f / max(r, 0.05) * ring * 0.34 * smoothstep(220.0, 60.0, far);
+    float r = length(f), ring = ramp(0.09, 0.0, abs(r - u * 0.42)) * (1.0 - u) * step(1.0 - uRain, hash(i + k * 1.7));
+    s += f / max(r, 0.05) * ring * 0.34 * ramp(220.0, 60.0, far);
   }
   vec3 n = normalize(vec3(-s.x, 1.0, -s.y));
-  vec3 r = reflect(d, n);
+  r = reflect(d, n);
   r.y = abs(r.y) + 0.002;
-  float facing = max(0.02, dot(n, -d)), back_ = 0.02 + 0.98 * pow(1.0 - facing, 5.0) * mix(1.0, 0.72, min(1.0, uWind * 0.1));
+  float facing = max(0.02, dot(n, -d)), back_ = 0.02 + 0.98 * pow(max(0.0, 1.0 - facing), 5.0) * mix(1.0, 0.72, min(1.0, uWind * 0.1));
   // Fine waves draw what they mirror out, upwards.
-  vec3 c = vec3(0.0), glow;
+  vec3 c = vec3(0.0);
   for (int k = NONE; k < 2; k++) c += mirrored(normalize(r + vec3(0.0, k == 0 ? 0.0 : 0.03 + lean3.z * 1.1, 0.0))) * (k == 0 ? 0.55 : 0.45);
-  vec4 hull = boats(p, normalize(r), 400.0, 16, glow);
-  c = (mix(c, hull.rgb, hull.a) + glow * 0.8) * back_;
+  r = normalize(r);
+  much = back_;
+  c *= back_;
+  seen_ = c;
   float open_ = through(p) * (1.0 - 0.75 * under);
   // The Tigris carries earth: green and brown below.
   c += vec3(0.070, 0.082, 0.048) * (uSunLight * max(uSun.y, 0.0) * open_ / PI + uOver * 0.30 + uMoonLight * 0.05) * (1.0 - back_);
@@ -445,7 +454,7 @@ vec3 river(vec3 d, float far) {
     if (light.r < 0.0005 || l.y < 0.0) continue;
     vec3 h = normalize(l - d);
     float lean = length(h.xz / h.y - vec2(-n.x, -n.z) * -0.5);
-    c += light * exp(-lean * lean / (rough * 2.2)) * smoothstep(0.55, 1.0, fine) * 1.7 * back_ / max(0.12, l.y + 0.10);
+    c += light * exp(-lean * lean / (rough * 2.2)) * ramp(0.55, 1.0, fine) * 1.7 * back_ / max(0.12, l.y + 0.10);
   }
   float thick = far * (uDust * uDust * 0.0042 + uFog * uFog * 0.0085 + uRain * 0.0008);
   return mix(uDust + uFog > 0.01 ? milk(d) : c, c, exp(-thick));
@@ -454,7 +463,7 @@ void main() {
   vec2 px = at, uv = (px - uFit.xy) / uFit.zw;
   // The palms beside us move in the wind: only where they are, and more at their ends.
   float blow = sin(uTime * 1.1 + uv.y * 7.0) * 0.6 + sin(uTime * 2.7 + uv.x * 21.0) * 0.25 + sin(uTime * 0.43) * 0.5;
-  float hold = max(smoothstep(0.0, 1.0, 1.0 - distance(uv * vec2(1.7, 1.0), uPalms.xy) / 0.42), smoothstep(0.0, 1.0, 1.0 - distance(uv * vec2(1.7, 1.0), uPalms.zw) / 0.36));
+  float hold = max(ramp(0.0, 1.0, 1.0 - distance(uv * vec2(1.7, 1.0), uPalms.xy) / 0.42), ramp(0.0, 1.0, 1.0 - distance(uv * vec2(1.7, 1.0), uPalms.zw) / 0.36));
   vec2 bent = uv + vec2(blow * 0.0011, abs(blow) * 0.0004) * hold * (0.5 + uWind * 0.32) * vec2(uFit.w / uFit.z * 1.78, 1.0);
   vec3 shape = look(uShape, bent).rgb;
   if (shape.b < 0.3) { bent = uv; shape = look(uShape, uv).rgb; }
@@ -462,11 +471,12 @@ void main() {
   float far = place.r * place.r * 2000.0;
   vec3 c = vec3(0.0);
   if (place.b > 0.004) c += sky(d, false) * place.b;
-  float solid_ = max(0.0, 1.0 - place.b);
+  float solid_ = max(0.0, 1.0 - place.b), much = 0.0;
+  vec3 on_ = uEye, r = d, seen_ = vec3(0.0);
   if (solid_ > 0.004) {
-    float wet = smoothstep(0.25, 0.75, place.g);
+    float wet = ramp(0.25, 0.75, place.g);
     vec3 there = vec3(0.0);
-    if (wet > 0.0 && d.y < -0.003) { far = 16.0 / -d.y; there += river(d, far) * wet; }
+    if (wet > 0.0 && d.y < -0.003) { far = 16.0 / -d.y; there += river(d, far, r, much, seen_) * wet; on_ = uEye + d * far; much *= wet * solid_; }
     else wet = 0.0;
     if (wet < 1.0) there += city(bent, d, place.r * place.r * 2000.0, shape, true) * (1.0 - wet);
     c += there * solid_;
@@ -475,10 +485,15 @@ void main() {
   if (far > 190.0 && d.y < 0.24) { vec4 s = smoke(d); c = mix(c, s.rgb, s.a); }
   // The boats.
   if (d.y < 0.02) {
-    vec3 glow;
-    vec4 b = boats(uEye, d, solid_ > 0.004 ? far + 3.0 : 900.0, 34, glow);
-    vec3 fog = milk(d);
-    c = mix(c, mix(fog, b.rgb, exp(-90.0 * (uDust * uDust * 0.0042 + uFog * uFog * 0.0085))), b.a) + glow;
+    vec3 glow, fog = milk(d);
+    float clear_ = exp(-90.0 * (uDust * uDust * 0.0042 + uFog * uFog * 0.0085));
+    // First what the river mirrors of them, then themselves.
+    for (int k = NONE; k < 2; k++) {
+      if (k == 0 && much < 0.004) continue;
+      vec4 b = boats(k == 0 ? on_ : uEye, k == 0 ? r : d, k == 0 ? 400.0 : solid_ > 0.004 ? far + 3.0 : 900.0, k == 0 ? 16 : 34, glow);
+      if (k == 0) c += ((b.rgb * much - seen_ * solid_) * b.a + min(glow, vec3(0.20, 0.13, 0.06)) * much) * clear_;
+      else c = mix(c, mix(fog, b.rgb, clear_), b.a) + glow;
+    }
   }
   // The lantern of the old house.
   {
@@ -490,9 +505,9 @@ void main() {
     iron = min(iron, max(min(abs(q.x), abs(abs(q.x) - 0.075 - 0.02 * q.y)) - 0.008, abs(q.y) - 0.13));
     if (l.z > 0.0 && dot(d, l) > 0.0) {
       vec3 amb = (uOver + uSide) * 0.12 + uSunLight * 0.05;
-      c = mix(c, mix(vec3(0.42, 0.27, 0.10) * amb, vec3(1.0, 0.62, 0.24) * 1.35 * (1.0 - 1.8 * abs(q.y + 0.03)), uLamps), smoothstep(one, -one, glass) * mix(0.75, 1.0, uLamps));
-      c = mix(c, vec3(0.055, 0.045, 0.035) * amb, smoothstep(one, -one, iron));
-      c += vec3(1.0, 0.56, 0.22) * uLamps * 0.0045 / (0.02 + dot(q, q)) * smoothstep(1.4, 0.2, length(q));
+      c = mix(c, mix(vec3(0.42, 0.27, 0.10) * amb, vec3(1.0, 0.62, 0.24) * 1.35 * (1.0 - 1.8 * abs(q.y + 0.03)), uLamps), ramp(one, -one, glass) * mix(0.75, 1.0, uLamps));
+      c = mix(c, vec3(0.055, 0.045, 0.035) * amb, ramp(one, -one, iron));
+      c += vec3(1.0, 0.56, 0.22) * uLamps * 0.0045 / (0.02 + dot(q, q)) * ramp(1.4, 0.2, length(q));
     }
   }
   // The rain between us and the city, in three depths, blown aside by the wind.
@@ -502,22 +517,24 @@ void main() {
     r.y -= uTime * (12.0 + fk * 2.8) + hash(vec2(floor(r.x), fk)) * 40.0;
     float h = hash(floor(r) + fk * 17.0);
     vec2 f = fract(r);
-    c += (uOver * 0.05 + uSide * 0.05 + vec3(0.010, 0.007, 0.004) * uLamps) * step(1.0 - 0.24 * uRain, h) * smoothstep(0.34, 0.0, abs(f.x - 0.5)) * smoothstep(0.0, 0.7, f.y) * smoothstep(1.0, 0.85, f.y) * (0.6 + fk * 0.5);
+    c += (uOver * 0.05 + uSide * 0.05 + vec3(0.010, 0.007, 0.004) * uLamps) * step(1.0 - 0.24 * uRain, h) * ramp(0.34, 0.0, abs(f.x - 0.5)) * ramp(0.0, 0.7, f.y) * ramp(1.0, 0.85, f.y) * (0.6 + fk * 0.5);
   }
   // Dust that blows by.
-  if (uDust > 0.05) c = mix(c, milk(d), uDust * 0.40 * smoothstep(0.42, 0.78, grain3(vec2(uv.x * 0.62 - uTime * 0.021 * (1.0 + uWind * 0.12), uv.y * 0.9 + sin(uTime * 0.11) * 0.05))));
+  if (uDust > 0.05) c = mix(c, milk(d), uDust * 0.40 * ramp(0.42, 0.78, grain3(vec2(uv.x * 0.62 - uTime * 0.021 * (1.0 + uWind * 0.12), uv.y * 0.9 + sin(uTime * 0.11) * 0.05))));
   c *= uExpose;
   // Quieter under the words of a page.
   vec2 from = max(uWords.xy - px, px - uWords.zw);
-  c *= mix(uHush, 1.0, smoothstep(0.0, 1.0, length(max(from, 0.0) / (uSize * vec2(0.30, 0.46))))) * uPlaceDim;
+  c *= mix(uHush, 1.0, ramp(0.0, 1.0, length(max(from, 0.0) / (uSize * vec2(0.30, 0.46))))) * uPlaceDim;
   c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
   c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
   c += (hash(px + fract(uTime) * 91.0) - 0.5) * 0.014;
-  color = vec4(c * uCome, 1.0);
+  color = vec4(c, 1.0);
 }`;
 
 /** Everything about this moment over the city that the shader wants to know. */
-export function moment(at: number, w: Weather) {
+export function moment(at: number, now: Weather) {
+  // It doesn't rain from an open sky.
+  const w: Weather = { ...now, clouds: Math.max(now.clouds, 0.97 * ease(now.rain, 0, 0.25)) };
   const sun = toward(sunAt(at)), moonHere = moonAt(at), moon = toward(moonHere), high = (Math.asin(sun[1]) * 180) / Math.PI;
   const air = airFor(sun, 0.004 + 0.02 * w.dust + 0.004 * w.fog);
   const night = ease(-high, 3, 13), cover = 1 - 0.80 * w.clouds * w.clouds, up = ease(moonHere.high, -2, 14);
@@ -526,7 +543,10 @@ export function moment(at: number, w: Weather) {
   // Clouds that cover all let a grey light through, and none of the sun itself.
   const grey = (air.sun[0] + air.sun[1] + air.sun[2]) / 3, soft = grey * Math.max(0, sun[1]) * 0.20 * w.clouds * w.clouds;
   const over = air.over.map((v) => v * (1 - 0.45 * w.clouds * w.clouds) + soft + 0.0052 * night) as Rgb, side = air.side.map((v) => v * (1 - 0.3 * w.clouds) + soft * 0.5 + 0.004 * night) as Rgb;
-  const sunLight = dim(air.sun, cover * (1 - 0.72 * w.dust) * (1 - 0.6 * w.fog));
+  // The eye gets used to a red light: near the horizon it sees the sun as orange, not as red as a lamp in a dark room.
+  const low = 0.52 * (1 - ease(sun[1], 0.02, 0.30)), pale = 0.3 * air.sun[0] + 0.6 * air.sun[1] + 0.1 * air.sun[2];
+  const seen = air.sun.map((v, k) => v * (1 - low) + pale * [1.22, 0.96, 0.62][k] * low) as Rgb;
+  const sunLight = dim(seen, cover * (1 - 0.72 * w.dust) * (1 - 0.6 * w.fog));
   const light = 0.30 * (over[0] + over[1] + over[2]) / 3 + 0.12 * Math.max(0.12, sun[1]) * (sunLight[0] + sunLight[1] + sunLight[2]) / 3;
   // Between which two of the pictures of the shadows it stands: the nearest place on the way the sun took in them.
   const weights = SUNS.map(() => 0);
@@ -539,10 +559,10 @@ export function moment(at: number, w: Weather) {
   weights[one] = 1 - part;
   weights[one + 1] = part;
   const hour = (at / 3_600_000 + 3) % 24;
-  return { sun, moon, air, over, side, sunLight, moonLight, night, lit: moonHere.lit, grows: moonHere.grows, lamps: ease(-high, -3, 5), hours: weights, expose: 0.40 / (0.055 + light) ** 0.80, hour };
+  return { clouds: w.clouds, sun, moon, air, over, side, sunLight, moonLight, night, lit: moonHere.lit, grows: moonHere.grows, lamps: ease(-high, -3, 5), hours: weights, expose: 0.40 / (0.055 + light) ** 0.80, hour };
 }
 /** How many of the windows are still lit: nearly all in the evening, a few before dawn. */
-const awake = (hour: number) => (hour > 16 ? 0.62 - 0.34 * ease(hour, 22, 24.5) : hour < 4 ? 0.28 - 0.19 * ease(hour, 0, 2.5) : 0.09 + 0.25 * ease(hour, 4.5, 6.5));
+const awake = (hour: number) => (hour > 16 ? 0.56 - 0.30 * ease(hour, 22, 24.5) : hour < 4 ? 0.28 - 0.19 * ease(hour, 0, 2.5) : 0.09 + 0.25 * ease(hour, 4.5, 6.5));
 
 interface Bird extends Point {
   /** Of its flock: how far behind, and its own beat. */
@@ -600,7 +620,7 @@ export function baghdad(stage: Stage): Painter {
   /** The boats: how far out each goes, how fast and which way, and what it is. */
   const lanes = [{ z: 78, pace: 3.6, kind: 1, from: 0.36 }, { z: 118, pace: -0.9, kind: 2, from: 0.44 }, { z: 172, pace: -4.4, kind: 1, from: 0.1 }];
 
-  let pane: Pane | null = null, here = false, bare = false, gone = false, middle: Box | null = null;
+  let pane: Pane | null = null, here = false, bare = false, gone = false, never = false, came = -1, middle: Box | null = null;
   let last = moment(Date.now(), skyNow().weather), weather = skyNow().weather, counted = -99, drift: [number, number] = [0, 0];
   let flash = 0, struck = 6;
   const rings: { x: number; z: number; age: number }[] = [];
@@ -617,9 +637,23 @@ export function baghdad(stage: Stage): Painter {
   };
   const paint = (c: Rgb, k: number) => `rgb(${c.map((v) => Math.round(255 * between((v * k * last.expose) / (1 + v * k * last.expose), 0, 1) ** (1 / 2.2))).join(" ")})`;
 
+  /** The colours of the sky at this hour, from the zenith down to the river, without anything in it. */
+  const plain = (g: CanvasRenderingContext2D, much: number) => {
+    const line = g.createLinearGradient(0, 0, 0, h), { data: a } = last.air.warm, { data: b } = last.air.cold, far = (fit.y + fit.h * 0.67) / h;
+    for (let k = 0; k <= 6; k++) {
+      const i = 40 * Math.round(34 * (1 - k / 6)) + 20;
+      line.addColorStop(between((k / 6) * far, 0, 1), paint([a[i * 2] + 0.0016 * last.night, a[i * 2 + 1] + 0.0025 * last.night, b[i] + 0.0052 * last.night], stage.place === "door" ? 0.62 : 0.6));
+    }
+    line.addColorStop(1, paint(last.over.map((v) => v * 0.12) as Rgb, 0.6));
+    g.globalAlpha = much;
+    g.fillStyle = line;
+    g.fillRect(0, 0, w, h);
+    g.globalAlpha = 1;
+  };
+
   return {
     back(g) {
-      pane = stage.pane(SHADER);
+      pane = never ? null : stage.pane(SHADER, true);
       if (!pane) {
         g.fillStyle = "#10202a";
         g.fillRect(0, 0, w, h);
@@ -661,14 +695,24 @@ export function baghdad(stage: Stage): Painter {
         () => (here = bare = true),
       );
     },
-    busy: () => !here,
+    busy: () => !here || came < 0 || clock - came < 1.4,
     end: () => void (gone = true),
     measure() {
       if (door) middle = stage.find('[data-dry="middle"]')[0] ?? null;
     },
     front(g, t, dt) {
       clock = t;
-      if (!here || bare) return;
+      if (bare) return;
+      // Until the card is ready it is the plain sky of the hour, and the city comes out of it.
+      const ready = here && (pane?.ready?.() ?? true);
+      if (ready === "never") {
+        never = true;
+        stage.again();
+        return;
+      }
+      if (ready && came < 0) came = dt ? t : t - 9;
+      const veil = pane ? 1 - ease(t - came, 0, 1.4) : 0;
+      if (!ready || veil > 0.99) return plain(g, 1);
       if (t - counted > 20 || counted < 0) {
         counted = t;
         count();
@@ -685,15 +729,17 @@ export function baghdad(stage: Stage): Painter {
       for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].age += dt) > 6) rings.splice(i, 1);
       if (pane) {
         const m = door && middle ? middle : null, words = m ? [m.x + (small ? 0 : 30), m.y, m.x + m.w - (small ? 0 : 30), m.y + m.h - 10] : [w * 0.22, h * 0.12, w * 0.78, h * 0.86];
+        const thick = Math.min(1, Math.max(weather.fog, weather.dust)) * (1 - last.night);
         pane.draw({
           uTime: t % 900, uFit: [fit.x, fit.y, fit.w, fit.h], uRight: [...right], uUp: [...up], uAhead: [...ahead], uZoom: view.zoom, uPalms: palms, uSun: [...last.sun], uMoon: [...last.moon], uSunLight: last.sunLight, uMoonLight: last.moonLight,
           uOver: last.over, uSide: last.side, "uHours[0]": last.hours, uEye: [...view.eye],
           "uBoats[0]": lanes.flatMap(({ z, pace, kind, from: at }) => {
             const room = z * (shape === "tall" ? 0.42 : 0.95) + 16, x = ((((at * 2 * room + t * pace) % (2 * room)) + 2 * room) % (2 * room)) - room;
             return [view.eye[0] + x, z, Math.sign(pace) * kind];
-          }), uDrift: drift, uExpose: last.expose, uClouds: weather.clouds, uRain: weather.rain, uFog: weather.fog, uDust: weather.dust, uWind: Math.min(14, wind), uNight: last.night,
-          uLamps: last.lamps, uAwake: awake(last.hour), uMoonLit: last.lit, uMoonSide: last.grows ? -1 : 1, uFlash: flash * (0.6 + 0.4 * Math.sin(t * 70)), uGust: (rnd(Math.floor(struck), 42) - 0.5) * 1.1, uCome: ease(t, 0, 1.4), uWords: words,
-          "uRings[0]": Array.from({ length: 6 }, (_, i) => (rings[i] ? [rings[i].x, rings[i].z, rings[i].age] : [0, 0, 0])).flat(), uHush: stage.place === "map" ? 0.82 : door ? 0.62 : 0.6, uPlaceDim: door ? 1 : site ? 0.78 : 0.9,
+          }), uDrift: drift, uExpose: last.expose, uClouds: last.clouds, uRain: weather.rain, uFog: weather.fog, uDust: weather.dust, uWind: Math.min(14, wind), uNight: last.night,
+          uLamps: last.lamps, uAwake: awake(last.hour), uMoonLit: last.lit, uMoonSide: last.grows ? -1 : 1, uFlash: flash * (0.6 + 0.4 * Math.sin(t * 70)), uGust: (rnd(Math.floor(struck), 42) - 0.5) * 1.1, uWords: words,
+          "uRings[0]": Array.from({ length: 6 }, (_, i) => (rings[i] ? [rings[i].x, rings[i].z, rings[i].age] : [0, 0, 0])).flat(), // Fog and dust are bright all over: darker behind the words, so that they stay easy to read.
+          uHush: (stage.place === "map" ? 0.82 : door ? 0.62 : 0.6) * (1 - 0.38 * thick), uPlaceDim: (door ? 1 : site ? 0.78 : 0.9) * (1 - 0.16 * thick),
         });
       }
       // The cars on the bridge: their lamps at night, a glint of their roofs by day.
@@ -750,6 +796,7 @@ export function baghdad(stage: Stage): Painter {
           g.fill();
         }
       }
+      if (veil > 0) plain(g, veil);
       g.globalAlpha = 1;
     },
     press(at) {
