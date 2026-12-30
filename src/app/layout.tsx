@@ -32,6 +32,7 @@ import "./marked.css";
 import "./folders.css";
 import "./music.css";
 import "./theme-reminder.css";
+import "./shortcuts.css";
 import type { Metadata, Viewport } from "next";
 import { BOOT_SCRIPT } from "@/shared/lib/boot";
 import { BRAND, iconFile } from "@/shared/lib/brand";

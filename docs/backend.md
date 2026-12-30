@@ -2296,6 +2296,32 @@ the rest. `GET /search?q=` (signed in; `q` 2–80 characters, else **422** on `q
   matter, like the front end's `matches()` in `src/shared/lib/utils.ts`.
 - It is called while typing (after a 160 ms pause): keep it fast (an index on titles and codes, or Postgres full-text).
 
+### 18.1 The first letters of the words (30 December 2026, TSK-1557): not on the server yet
+
+The CEO asked for a search like GitHub's: "aha" finds "Ali Hameed Abdulhakeem", and "pro:fu" the project "Follow Up". For
+projects, teams, people and chats the site does it by itself, from the lists it already has. **Tasks, bugs and
+announcements** are only on the server, which finds a part of the title today, not the first letters of its words.
+
+Please: when `q` has 2 to 6 letters and no space, `GET /search` also answers with the tasks, bugs and announcements whose
+title has words beginning with these letters, in their order, one after the other: "ftu" finds "Fix the upload". After
+the ones that contain `q`. In Postgres, for example: `title ~* ('\m' || 'f' || '\w*\W+' || 't' || '\w*\W+' || 'u')` (each
+letter escaped first), only over what the person may see. Until then these are found by any part of their title or code,
+as before, and nothing breaks.
+
+An optional `kind=` ("project", "team", "person", "task", "bug", "announcement") with up to 30 results of that kind would
+let "ts:" show more than 8. The site does not send it yet.
+
+### 18.2 A person's own shortcuts (30 December 2026, TSK-1557, TSK-1558): not on the server yet
+
+Each person may choose their own keys. Today these are kept on the device they were chosen on, in the browser. To have
+them on every device: `GET /me/shortcuts` and `PUT /me/shortcuts` (signed in, one's own only), the same body both ways:
+
+```text
+{ keys: { [command: string]: string[] } }        // e.g. { "page-chat": ["G C"], "search": ["Ctrl+K"] }: at most 60, 20 letters each
+```
+
+The server only keeps it. The site does not call it yet: it will once it is there.
+
 ## 19. Profile pictures
 
 Rules and limits: `src/features/profile/rules.ts`; the calls: `src/features/profile/api.ts`; the demo backend (the reference):

@@ -1,4 +1,4 @@
-// The frame round every signed-in page. The quick search (Ctrl+K), the special membership button and the bell come from
+// The frame round every signed-in page. The quick search (Ctrl+K), the keyboard's shortcuts, the special membership button and the bell come from
 // their features, the profile window (the account menu's "My profile" and picture) from the profile feature, and the
 // CEO's site-wide switches (features, banner, read-only mode) are loaded by the advanced feature; app/ is the one place
 // that may put features together. Pages are downloaded when they are drawn (pages.tsx), so each frame draws them inside
@@ -14,11 +14,13 @@ import { TodayProjects } from "@/features/presence";
 import { projectsApi } from "@/features/projects";
 import { MembershipButton } from "@/features/ratings";
 import { QuickSearch } from "@/features/search";
+import { Shortcuts } from "@/features/shortcuts";
 import { registerProjectsLoader } from "@/shared/lib/managed-projects";
 import { useOpenProfile, useProfilePresses } from "@/shared/lib/people";
 import { Later } from "@/shared/lib/started";
 import { InstallHint } from "@/shared/pwa";
 import { AppFrame } from "@/shared/shell";
+import { chatHere, mayHaveChat, searchLists } from "./lists";
 import { Background, MemberWindow, ProfileDialog, StatusMenu } from "./parts";
 
 // A department manager's projects, so a person's name opens their page anywhere on the site (shared/lib/managed-projects.ts).
@@ -45,8 +47,9 @@ export function Site({ children }: { children: React.ReactNode }) {
         </Suspense>
       </Later>
       <Profiles />
+      <Shortcuts chatHere={chatHere} mayHaveChat={mayHaveChat} />
       <AppFrame
-        search={<QuickSearch />}
+        search={<QuickSearch lists={searchLists} />}
         actions={
           <>
             <TodayProjects />
