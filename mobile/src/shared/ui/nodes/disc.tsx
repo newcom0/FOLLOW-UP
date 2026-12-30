@@ -29,7 +29,7 @@ function arcOf(part: number, r: number, mirror: boolean): string {
 }
 
 export const Disc = memo(function Disc({ look, bg, ink, k, kind, ring, thin, mirror }: Body) {
-  const world = kind === "full" && (look === "christmas" || look === "babylon" || look === "halloween" || look === "iraq" || look === "galaxy");
+  const world = kind === "full" && (look === "christmas" || look === "babylon" || look === "halloween" || look === "iraq" || look === "galaxy" || look === "mafia");
   const drawn = world || kind === "flag" || kind === "add" || kind === "todo" || ring !== undefined;
   const flat = kind !== "none" && kind !== "flag" && !world;
   const wide = (thin ? 0.026 : 0.05) * R * 2, at = 0.92 * R, part = ring === undefined ? 0 : Math.min(1, Math.round(ring * 100) / 100);
@@ -95,6 +95,16 @@ function World({ look, bg, k }: { look: Look; bg: string; k: number }) {
         {shine(0.4, 0.3, 0.38, 0.28)}
         <Circle cx={R} cy={R} r={R - 3 * k} stroke="#000000" strokeOpacity={0.18} strokeWidth={2 * k} fill="none" />
         <Circle cx={R} cy={R} r={R - k} stroke="#e3b457" strokeWidth={2 * k} fill="none" />
+      </>
+    );
+  // A chip of clay: a groove near its edge, and the light of a lamp on it.
+  if (look === "mafia")
+    return (
+      <>
+        <Defs>{spot(0.22)}</Defs>
+        <Circle cx={R} cy={R} r={R} fill={bg} />
+        <Circle cx={R} cy={R} r={R * 0.96} stroke="#000000" strokeOpacity={0.24} strokeWidth={2 * k} fill="none" />
+        {shine(0.38, 0.26, 0.42, 0.34)}
       </>
     );
   if (look === "babylon") {

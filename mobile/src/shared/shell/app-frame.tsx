@@ -2,9 +2,10 @@
 // not here is what only a browser needs: downloading the page of an address, the link for the keyboard.
 import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useState } from "react";
-import { navFor } from "@/shared/lib/access";
+import { NAV, navFor } from "@/shared/lib/access";
 import { type Design, useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
+import { useBoard } from "@/shared/lib/look";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
@@ -28,16 +29,19 @@ export const homeNow = () => first;
 export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   const user = useUser(), live = useSiteLive(), path = usePathname(), design = useDesign();
   useDesignOnPage(design);
-  // The dashboard page, for those who have one; else the projects.
-  const home = hiddenNavKeys(live, user).includes("dashboard") ? "/" : (navFor(user.role).find((n) => n.key === "dashboard")?.href ?? "/");
+  const board = useBoard();
+  // The dashboard page, for those who have one; else the projects. A theme that is only a dashboard has one for everybody.
+  const home = hiddenNavKeys(live, user).includes("dashboard") ? "/" : ((board ? NAV : navFor(user.role)).find((n) => n.key === "dashboard")?.href ?? "/");
   useLayoutEffect(() => void (first = home), [home]);
   // Right after signing in, and after changing to the map, the main page opens.
   const [map, setMapState] = useState(takeMapFirst);
   const setMap = useCallback((open: boolean) => setMapState(open), []);
-  const [drawn, setDrawn] = useState(design);
-  if (drawn !== design) {
-    setDrawn(design);
-    setMapState(design === "nodes");
+  // The same for a theme that is only a dashboard, and on leaving its page when it is not one of this person's in the others.
+  const frame = board ? "board" : design;
+  const [drawn, setDrawn] = useState(frame);
+  if (drawn !== frame) {
+    setDrawn(frame);
+    setMapState(frame !== "dashboard" || (path === "/dashboard" && home !== path));
   }
   const arriving = map && design === "dashboard";
   if (arriving && path === home) setMapState(false);

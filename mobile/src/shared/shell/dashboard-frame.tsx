@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { useMemo, useRef, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { Marked, Sticks } from "@/html";
-import { activeNavKey, inAccountMenu, menuOf } from "@/shared/lib/access";
+import { activeNavKey, inAccountMenu, menuOf, NAV } from "@/shared/lib/access";
+import { useBoard } from "@/shared/lib/look";
 import { useUser } from "@/shared/lib/session";
 import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { LookScene } from "@/shared/scenes";
@@ -23,6 +24,8 @@ const OWN_SCROLL = /^\/chat(\/|$)/;
 const OPEN_CHAT = /^\/chat\/(?!s-)[^/]+$/;
 const LIST = { "data-chat": "list" }, OPEN = { "data-chat": "open" };
 
+const DASHBOARD = NAV.find((n) => n.key === "dashboard")!;
+
 /** One page, which scrolls as a whole; its headings and its "Save" may stay in sight. */
 function Page({ children }: { children: ReactNode }) {
   const view = useRef<ScrollViewInstance>(null);
@@ -37,11 +40,14 @@ export function DashboardFrame({ search, actions, panel, profile, status, switch
   const user = useUser(), live = useSiteLive(), path = usePathname();
   const hidden = hiddenNavKeys(live, user).join(",");
   const active = activeNavKey(path);
+  const board = useBoard();
   const keys = useKeyboard(() => topLayer() === GROUND);
   const pages = useMemo(() => {
     const off = hidden.split(",");
-    return menuOf(user).filter((n) => !off.includes(n.key) && !inAccountMenu(n, user.role) && !n.insideProjects);
-  }, [user, hidden]);
+    const menu = menuOf(user).filter((n) => !off.includes(n.key) && !inAccountMenu(n, user.role) && !n.insideProjects);
+    // In a theme that is only a dashboard the day's page is everybody's, also of those whose job has none.
+    return board && !off.includes(DASHBOARD.key) && !menu.includes(DASHBOARD) ? [DASHBOARD, ...menu] : menu;
+  }, [user, hidden, board]);
   const draw = (place: Place) =>
     OWN_SCROLL.test(place.path) ? (
       <Marked attrs={OPEN_CHAT.test(place.path) ? OPEN : LIST}>
