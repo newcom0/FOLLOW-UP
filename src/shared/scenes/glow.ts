@@ -41,7 +41,7 @@ void main() {
   vec3 c = mix(vec3(0.026, 0.050, 0.066), vec3(0.030, 0.118, 0.094), smoothstep(0.0, 0.3, f));
   c = mix(c, vec3(0.082, 0.300, 0.152), smoothstep(0.2, 0.62, f));
   c = mix(c, vec3(0.255, 0.640, 0.290), smoothstep(0.52, 1.02, f));
-  c = mix(c, vec3(0.420, 0.800, 0.420), smoothstep(0.98, 1.5, f));
+  c = mix(c, vec3(0.340, 0.730, 0.360), smoothstep(0.98, 1.5, f));
   // Fine grain, so that such slow changes of light show no steps.
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.016;
   color = vec4(c, 1.0);

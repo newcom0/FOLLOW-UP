@@ -147,8 +147,8 @@ html[lang="en"] :is(.gl-note, .gl-foot, .gl-when, .gl-row-note, .gl-meter-note, 
   justify-content: space-between;
   gap: 1.1rem;
   padding: 1.1rem 1.2rem 1rem;
-  /* The one that is lit the most. */
-  background: linear-gradient(140deg, rgb(96 200 104 / 0.34), transparent 70%), rgb(6 24 16 / 0.34);
+  /* The one that is lit the most; darker at its foot, where the small words stand. */
+  background: linear-gradient(to top, rgb(4 32 14 / 0.72), rgb(4 32 14 / 0.5) 45%, transparent 78%), linear-gradient(150deg, rgb(120 220 124 / 0.22), rgb(60 150 74 / 0.1) 60%, transparent), rgb(8 40 22 / 0.18);
 }
 .gl-day-top {
   display: flex;
@@ -156,15 +156,17 @@ html[lang="en"] :is(.gl-note, .gl-foot, .gl-when, .gl-row-note, .gl-meter-note, 
   justify-content: space-between;
   gap: 1rem;
 }
-.gl-date {
+/* It is the page's title too, so it says its size as strongly as the site's titles do (app/styles.css). */
+.site-panel main h1.gl-date {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 0.7rem;
   font-family: var(--tall);
-  font-size: clamp(3.4rem, 5.4vw, 5rem);
+  font-size: clamp(3.6rem, 5.6vw, 5.4rem);
   font-stretch: 75%;
   font-weight: 700;
+  letter-spacing: 0;
   line-height: 0.95;
 }
 html[lang="en"] .gl-month {
@@ -172,11 +174,11 @@ html[lang="en"] .gl-month {
 }
 html[lang="ar"] .gl-month {
   order: 1;
-  font-size: 0.5em;
+  font-size: 0.52em;
   line-height: 1.5;
 }
 .gl-day-number {
-  color: #c6f5c8;
+  color: #d4f9d5;
 }
 html[lang="ar"] .gl-day-number {
   font-size: 1.15em;
@@ -322,6 +324,13 @@ html[lang="ar"] .gl-day-number {
   font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A name in the other language stands at the same side as all the others, and is still cut at its own end. */
+html[dir="ltr"] :is(.gl-row-name, .gl-meter-name) {
+  text-align: left;
+}
+html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
+  text-align: right;
 }
 .gl-row-note {
   overflow: hidden;

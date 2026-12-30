@@ -1,16 +1,16 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 const ROUND = 16;
 
 /**
  * The dark between the tiles. The light (scenes/glow.ts) is one, behind everything, and is only let through where a tile
- * is: a dark sheet as large as the board, with a hole for each tile. Cut again only when a tile changes its place or size,
- * so it goes with the page when that is scrolled, and costs nothing while nothing changes.
+ * is: a dark sheet as large as the board it stands in, with a hole for each tile. Cut again only when a tile changes its
+ * place or size, so it goes with the page when that is scrolled, and costs nothing while nothing changes.
  */
-export function Gaps({ board }: { board: RefObject<HTMLElement | null> }) {
+export function Gaps() {
   const sheet = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const el = board.current, dark = sheet.current;
+    const dark = sheet.current, el = dark?.parentElement;
     if (!el || !dark) return;
     const cut = () => {
       const holes = [...el.querySelectorAll<HTMLElement>(".gl-tile")].map((t) => {

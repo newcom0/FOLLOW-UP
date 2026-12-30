@@ -30,17 +30,19 @@ export function BoardMenu({ items, active }: { items: NavItem[]; active: string 
   useLayoutEffect(() => {
     const pill = nav.current, row = pill?.parentElement;
     if (!pill || !row) return;
+    // Its two ends: an open window is in the row too, and is not beside anything.
+    const ends = [...row.children].filter((el) => el !== pill && !el.matches("dialog"));
     const count = () => {
       const wide = (el: Element) => el.getBoundingClientRect().width;
       const css = getComputedStyle(row);
       // The two ends of the row are as wide as what is in them; the pill has the rest.
-      const beside = [...row.children].filter((el) => el !== pill).reduce((sum, el) => sum + wide(el) + parseFloat(css.columnGap), 0);
+      const beside = ends.reduce((sum, el) => sum + wide(el) + parseFloat(css.columnGap), 0);
       const room = row.clientWidth - parseFloat(css.paddingInlineStart) - parseFloat(css.paddingInlineEnd) - beside;
       setFit(howManyFit([...pill.querySelectorAll("[data-page]")].map(wide), room - wide(pill.querySelector("button")!) - 12));
     };
     count();
     const seen = new ResizeObserver(count);
-    for (const el of row.children) if (el !== pill) seen.observe(el);
+    for (const el of ends) seen.observe(el);
     seen.observe(row);
     // The letters may come after the page does, and they are wider than the ones that stood in for them.
     void document.fonts?.ready.then(count);

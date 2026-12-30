@@ -1,9 +1,8 @@
-import { useRef } from "react";
 import { requestStage } from "@/features/monitoring";
 import { myNumbers } from "@/features/tasks";
 import { totals } from "@/features/reports";
 import { navFor } from "@/shared/lib/access";
-import { arN, enN, G, W } from "@/shared/lib/count-words";
+import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
@@ -33,7 +32,6 @@ export function GlancePage() {
 function Board({ data }: { data: GlanceData }) {
   const { tr } = useFmt();
   const user = useUser();
-  const board = useRef<HTMLDivElement>(null);
   const { projects, tasks, users, news, numbers, week, notes } = data;
   const day = today();
   const mine = tasks && { tasks, projects, day };
@@ -56,8 +54,8 @@ function Board({ data }: { data: GlanceData }) {
       : tr(`في الموقع ${arN(projects.length, W.project)} مفتوحة.`, `${enN(projects.length, W.project)} open on the site.`);
 
   return (
-    <div ref={board} className="gl">
-      <Gaps board={board} />
+    <div className="gl">
+      <Gaps />
       <div className="gl-line-of">
         <DayTile user={user} line={line} done={n && n.total > 0 ? n.ratio : all ? all.ratio : undefined} doneName={n && n.total > 0 ? tr("من مهامي", "my tasks") : tr("المنجز", "done")} />
         {mine ? <FirstThree {...mine} wide={4} /> : numbers && <Decide numbers={numbers} wide={4} />}
@@ -110,11 +108,10 @@ function Board({ data }: { data: GlanceData }) {
 
 /** The first moment: the same tiles, empty. */
 function Waits() {
-  const board = useRef<HTMLDivElement>(null);
   return (
     <LoadingBlock className="gl-wait">
-      <div ref={board} className="gl">
-        <Gaps board={board} />
+      <div className="gl">
+        <Gaps />
         {[
           [5, 4, 3],
           [5, 4, 3],

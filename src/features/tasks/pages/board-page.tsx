@@ -3,6 +3,7 @@ import { authApi } from "@/features/auth";
 import { countTasks, projectsApi, type Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
+import { useBoard } from "@/shared/lib/look";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
@@ -192,7 +193,10 @@ function Board({
   // A project opens on its tracks (Yasser, 19 December 2026: "when I press a project I see the epics… if you enter the
   // epic you will see the task and sub tasks"), or on the view this person last picked.
   const [lastView, rememberView] = useLastView();
-  const [view, setView] = useQueryParam<View>("view", lastView, VIEW_KEYS);
+  // In a theme that is only a dashboard it doesn't open on circles by itself (shared/lib/look.ts): on its board instead.
+  const flat = useBoard();
+  const opensOn = flat && (lastView === "tracks" || lastView === "orbit") ? "all" : lastView;
+  const [view, setView] = useQueryParam<View>("view", opensOn, VIEW_KEYS);
   // A server that doesn't keep tracks yet has no such view.
   const views = epics ? VIEWS : VIEWS.filter((v) => v.key !== "tracks");
   const tab = views.some((v) => v.key === view) ? view : views[0].key;
