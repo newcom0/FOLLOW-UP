@@ -1,11 +1,13 @@
 import { Check, Lock } from "lucide-react";
 import { useId } from "react";
 import { useFmt } from "@/shared/lib/i18n";
+import { autoNow, planned, saveAuto } from "@/shared/lib/auto-look";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
 import { looksHere } from "@/shared/lib/looks-here";
 import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { SkyWord } from "@/shared/weather/sky-word";
+import { AutoPanel } from "./auto-panel";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
@@ -33,6 +35,8 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
     if (shut) return;
     setLook(key);
     pickedTheme(key);
+    // It has its whole time from now on, and then they go on taking turns.
+    if (autoNow().mode !== "off") saveAuto(planned(autoNow(), key, member));
   };
   const one = (l: LookInfo, shut: boolean, wide = false) => {
     const at = `${id}-${l.key}`, world = isWorld(l.key);
@@ -78,6 +82,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
   };
   return (
     <div className="looks">
+      <AutoPanel member={member} />
       <div className="looks-in">
         <div className="look-parts">
           {PARTS.map((part) => {

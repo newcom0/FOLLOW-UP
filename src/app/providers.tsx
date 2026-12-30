@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import { LangSync } from "@/shared/lib/lang-sync";
 import { Music } from "@/shared/music";
 import { PwaSupport } from "@/shared/pwa";
+import { AutoLook } from "@/shared/shell/auto-look";
 import { SelectMenus, ToastProvider } from "@/shared/ui";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -27,6 +28,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <>
       <LangSync />
       <Music />
+      {/* The themes that change by themselves, for those who asked for it. */}
+      <AutoLook />
       <ToastProvider>
         {children}
         <PwaSupport />

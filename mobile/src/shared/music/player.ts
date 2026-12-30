@@ -174,6 +174,8 @@ export function hush(): () => void {
 
 /** Does something need quiet now (`hush`)? */
 export const hushed = () => hushes.size > 0;
+/** The same, for a theme that changes by itself. */
+export const inUse = hushed;
 
 /** Listens for the app going out of sight. Once. */
 let listening = false;

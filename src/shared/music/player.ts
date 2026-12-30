@@ -118,6 +118,8 @@ export function hush(): () => void {
 
 /** Does something need quiet now (`hush`)? */
 export const hushed = () => hushes.size > 0;
+/** A message is being recorded, or a voice message or a video is playing. */
+export const inUse = () => hushed() || heard.size > 0;
 
 /** Listens for the first press, for the tab going out of sight, and for whatever else plays on the page. Once. */
 let listening = false;

@@ -1,10 +1,11 @@
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { type Design, useDesign, useDesignOnPage } from "@/shared/lib/design";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useAuto } from "@/shared/lib/auto-look";
+import { type Design, RECOMMENDED, useChosenDesign, useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
-import { isBoard, lookNow, useBoard } from "@/shared/lib/look";
+import { cameAlone, isBoard, lookNow, useBoard } from "@/shared/lib/look";
 import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
-import { useFirstPage } from "@/shared/lib/main-page";
+import { onMapPart, useFirstPage } from "@/shared/lib/main-page";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, useSiteLive } from "@/shared/lib/site";
@@ -82,9 +83,15 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   // and on leaving that one from its page, when it is not a page of this person's in the others.
   const frame = board ? "board" : design;
   const [drawn, setDrawn] = useState(frame);
+  const [splashGone, setSplashGone] = useState(false);
   if (drawn !== frame) {
     setDrawn(frame);
-    setMapState(frame !== "dashboard" || (path === "/dashboard" && home !== path));
+    // A theme that came by itself (shared/lib/auto-look.ts) takes nobody away from the page they are on: only a main page
+    // becomes the other's main page.
+    const main = drawn === "nodes" ? map || onMapPart() : path === "/dashboard" && (frame === "nodes" || home !== path);
+    // Nor does it say hello again: nobody came in.
+    if (cameAlone()) setSplashGone(true);
+    setMapState(cameAlone() ? main : frame !== "dashboard" || (path === "/dashboard" && home !== path));
   }
   // The map changes the address without asking for that address's page (it draws all of it itself). So on leaving
   // it, and on going Back later to an address of that time, the page is asked for; until it is here the frame is empty.
@@ -103,6 +110,11 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
     window.addEventListener("popstate", ask);
     return () => window.removeEventListener("popstate", ask);
   }, [design, router]);
+  // The theme that comes next by itself has another frame: it is here before its time.
+  const next = useAuto().next, chosen = useChosenDesign() ?? RECOMMENDED;
+  useEffect(() => {
+    if (next && isBoard(next) !== board) (isBoard(next) ? BOARD : FRAMES[chosen]).warm();
+  }, [next, board, chosen]);
   // The dashboard after signing in: its first page, whatever page the sign-in was for (Yasser, 21 December 2026: "always
   // when sign in make it show the main page"). That page is one step Back.
   const arriving = map && design === "dashboard";
@@ -124,7 +136,6 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   }, [arriving, path, home, router]);
   // The map says hello in its big circle instead of the welcome.
   const splash = featureOn(live, "welcome", user.role) && design !== "nodes";
-  const [splashGone, setSplashGone] = useState(false);
   const onSplashGone = useCallback(() => setSplashGone(true), []);
   const Frame = board ? BOARD : FRAMES[design];
 
@@ -133,7 +144,7 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">
         {tr("تخطَّ إلى المحتوى", "Skip to content")}
       </a>
-      {splash && <WelcomeSplash onGone={onSplashGone} />}
+      {splash && !splashGone && <WelcomeSplash onGone={onSplashGone} />}
       <Suspense fallback={<StartScreen />}>
         <Frame {...props} home={home} map={map} setMap={setMap}>
           {turning || (arriving && path !== home) ? null : props.children}
