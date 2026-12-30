@@ -94,3 +94,12 @@ html[data-look="baghdad"] .nb-tag {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+/* The jobs of the demo stand right before the far bank, that is pale at noon. */
+html[data-look="baghdad"] .door-demo {
+  text-shadow: 0 1px 2px rgb(5 20 30 / 0.95), 0 0 10px rgb(5 20 30 / 0.75);
+}
+/* Words straight on the dark page (an address that isn't there): the glaze is too dark to be read on it. */
+html[data-look="baghdad"] main.min-h-dvh > .text-accent {
+  color: #7fd3d6;
+}

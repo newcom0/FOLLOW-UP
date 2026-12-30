@@ -67,7 +67,7 @@ uniform sampler2D uColors, uShape, uPlace, uShade, uSun1, uSun2, uSun3, uSun4, u
 uniform vec4 uFit, uWords, uPalms;
 uniform vec3 uRight, uUp, uAhead, uSun, uMoon, uSunLight, uMoonLight, uOver, uSide, uEye, uHours[4], uBoats[3], uRings[6];
 uniform vec2 uDrift;
-uniform float uZoom, uHush, uPlaceDim, uExpose, uClouds, uRain, uFog, uDust, uWind, uNight, uLamps, uAwake, uMoonLit, uMoonSide, uFlash, uGust;
+uniform float uZoom, uHush, uPlaceDim, uExpose, uClouds, uRain, uFog, uDust, uWind, uNight, uLamps, uAwake, uMoonLit, uMoonSide, uFlash, uGust, uEasy;
 const float SHORE = 268.0;
 const float PI = 3.14159265;
 /** \`ramp\` is the language's smoothstep, which only promises to work upwards; this one also goes down. */
@@ -134,7 +134,10 @@ vec3 sky(vec3 d, bool calm) {
       vec3 l = uSunLight.r > 0.02 ? uSun : uMoon;
       vec2 to = l.xz / max(0.22, abs(l.y)) * 0.17;
       float shut = 0.0;
-      for (int k = NONE; k < 2; k++) shut += cloud(p + to * (k == 0 ? 1.0 : 2.3)) * (k == 0 ? 0.62 : 0.38);
+      for (int k = NONE; k < 2; k++) {
+        if (k == 1 && uEasy > 0.5) continue;
+        shut += cloud(p + to * (k == 0 ? 1.0 + 0.5 * uEasy : 2.3)) * (k == 0 ? 0.62 + 0.38 * uEasy : 0.38);
+      }
       float edge_ = exp(-thick * 2.6), pass = exp(-shut * mix(1.9, 3.4, uClouds));
       vec3 lit = uSunLight * (0.085 + 0.30 * haze(toSun, 0.72) * edge_) * pass * 1.35 + uMoonLight * (0.05 + 0.20 * haze(toMoon, 0.7) * edge_) * pass;
       vec3 body = lit + (uOver * 0.30 + uSide * 0.10) * mix(1.0, 0.52, thick * uClouds) + vec3(0.070, 0.044, 0.022) * uLamps * 0.10 * (1.0 - d.y);
@@ -308,7 +311,12 @@ vec3 city(vec2 uv, vec3 d, float far, vec3 shape, bool near_) {
   vec3 color_ = pow(look(uColors, uv).rgb, vec3(2.2)), shade = look(uShade, uv).rgb;
   vec2 f = shape.xy * 2.0 - 1.0;
   vec3 n = vec3(f, -sqrt(max(0.0, 1.0 - dot(f, f)))), p = uEye + d * far;
-  float seen = dot(look(uSun1, uv).rgb, uHours[0]) + dot(look(uSun2, uv).rgb, uHours[1]) + dot(look(uSun3, uv).rgb, uHours[2]) + dot(look(uSun4, uv).rgb, uHours[3]);
+  // Never more than two of the four are wanted.
+  float seen = 0.0;
+  if (uHours[0] != vec3(0.0)) seen += dot(look(uSun1, uv).rgb, uHours[0]);
+  if (uHours[1] != vec3(0.0)) seen += dot(look(uSun2, uv).rgb, uHours[1]);
+  if (uHours[2] != vec3(0.0)) seen += dot(look(uSun3, uv).rgb, uHours[2]);
+  if (uHours[3] != vec3(0.0)) seen += dot(look(uSun4, uv).rgb, uHours[3]);
   // The shadows of the clouds go over the town.
   float open_ = through(p);
   float leaf = shape.b;
@@ -438,7 +446,10 @@ vec3 river(vec3 d, float far, out vec3 r, out float much, out vec3 seen_) {
   float facing = max(0.02, dot(n, -d)), back_ = 0.02 + 0.98 * pow(max(0.0, 1.0 - facing), 5.0) * mix(1.0, 0.72, min(1.0, uWind * 0.1));
   // Fine waves draw what they mirror out, upwards.
   vec3 c = vec3(0.0);
-  for (int k = NONE; k < 2; k++) c += mirrored(normalize(r + vec3(0.0, k == 0 ? 0.0 : 0.03 + lean3.z * 1.1, 0.0))) * (k == 0 ? 0.55 : 0.45);
+  for (int k = NONE; k < 2; k++) {
+    if (k == 0 && uEasy > 0.5) continue;
+    c += mirrored(normalize(r + vec3(0.0, k == 0 ? 0.0 : (0.03 + lean3.z * 1.1) * (1.0 - 0.45 * uEasy), 0.0))) * (k == 0 ? 0.55 : 0.45 + 0.55 * uEasy);
+  }
   r = normalize(r);
   much = back_;
   c *= back_;
@@ -620,7 +631,7 @@ export function baghdad(stage: Stage): Painter {
   /** The boats: how far out each goes, how fast and which way, and what it is. */
   const lanes = [{ z: 78, pace: 3.6, kind: 1, from: 0.36 }, { z: 118, pace: -0.9, kind: 2, from: 0.44 }, { z: 172, pace: -4.4, kind: 1, from: 0.1 }];
 
-  let pane: Pane | null = null, here = false, bare = false, gone = false, never = false, came = -1, middle: Box | null = null;
+  let pane: Pane | null = null, here = false, bare = false, gone = false, never = false, came = -1, easy = false, turn = false, pace = 16, drawn = 0, middle: Box | null = null;
   let last = moment(Date.now(), skyNow().weather), weather = skyNow().weather, counted = -99, drift: [number, number] = [0, 0];
   let flash = 0, struck = 6;
   const rings: { x: number; z: number; age: number }[] = [];
@@ -702,6 +713,13 @@ export function baghdad(stage: Stage): Painter {
     },
     front(g, t, dt) {
       clock = t;
+      // An ordinary computer's card: with half of the mirror and of the clouds' shade it keeps up, and hardly anyone sees it.
+      const now = performance.now();
+      if (dt && came >= 0 && t - came > 1.5 && !easy) {
+        pace = pace * 0.96 + Math.min(120, now - drawn) * 0.04;
+        easy = pace > (site ? 44 : 23);
+      }
+      drawn = now;
       if (bare) return;
       // Until the card is ready it is the plain sky of the hour, and the city comes out of it.
       const ready = here && (pane?.ready?.() ?? true);
@@ -727,11 +745,13 @@ export function baghdad(stage: Stage): Painter {
         flash = 1;
       }
       for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].age += dt) > 6) rings.splice(i, 1);
-      if (pane) {
+      // There the card also gets every second picture off; what the canvas draws goes on as smoothly as before.
+      turn = !turn;
+      if (pane && !(easy && dt && turn)) {
         const m = door && middle ? middle : null, words = m ? [m.x + (small ? 0 : 30), m.y, m.x + m.w - (small ? 0 : 30), m.y + m.h - 10] : [w * 0.22, h * 0.12, w * 0.78, h * 0.86];
         const thick = Math.min(1, Math.max(weather.fog, weather.dust)) * (1 - last.night);
         pane.draw({
-          uTime: t % 900, uFit: [fit.x, fit.y, fit.w, fit.h], uRight: [...right], uUp: [...up], uAhead: [...ahead], uZoom: view.zoom, uPalms: palms, uSun: [...last.sun], uMoon: [...last.moon], uSunLight: last.sunLight, uMoonLight: last.moonLight,
+          uEasy: easy ? 1 : 0, uTime: t % 900, uFit: [fit.x, fit.y, fit.w, fit.h], uRight: [...right], uUp: [...up], uAhead: [...ahead], uZoom: view.zoom, uPalms: palms, uSun: [...last.sun], uMoon: [...last.moon], uSunLight: last.sunLight, uMoonLight: last.moonLight,
           uOver: last.over, uSide: last.side, "uHours[0]": last.hours, uEye: [...view.eye],
           "uBoats[0]": lanes.flatMap(({ z, pace, kind, from: at }) => {
             const room = z * (shape === "tall" ? 0.42 : 0.95) + 16, x = ((((at * 2 * room + t * pace) % (2 * room)) + 2 * room) % (2 * room)) - room;
