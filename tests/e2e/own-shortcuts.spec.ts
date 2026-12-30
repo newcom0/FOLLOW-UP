@@ -17,6 +17,8 @@ test("a chat with a team and a page on the panel: one press from anywhere, also 
   const find = chooser(page).getByRole("textbox", { name: "ابحث عمّا تضيفه" });
   await find.fill("us:مصطفى");
   await chooser(page).getByRole("button", { name: "أضف محادثة مصطفى جواد" }).click();
+  // The server gives the chat a moment later, and it takes its place on the panel then.
+  await expect(chooser(page).getByRole("button", { name: "أزل «مصطفى جواد»" })).toBeVisible();
   await find.fill("الإعلانات");
   await chooser(page).getByRole("button", { name: "أضف الإعلانات" }).click();
   await expect(chooser(page).getByRole("button", { name: "أضف الإعلانات" })).toBeDisabled();
