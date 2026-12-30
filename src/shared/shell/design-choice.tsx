@@ -84,7 +84,7 @@ export function AfterDesignChoice({ children }: { children: React.ReactNode }) {
 /** The big circle, one of its nodes with nodes of its own, and the small window beside one. */
 const NODE_ARMS: [number, number, number][] = [[30, 40, 5.4], [26, 74, 4.4], [47, 104, 5.4], [80, 116, 4.4], [55, 21, 4.4], [86, 17, 5]];
 const NODE_GROWN: [number, number, number][] = [[121, 28, 4.6], [149, 21, 5.4], [172, 43, 6.2], [124, 86, 5], [148, 96, 4.4]];
-function MapPicture() {
+export function MapPicture() {
   const arms = (x: number, y: number, to: [number, number, number][]) =>
     to.map(([a, b, r]) => (
       <g key={`${a}-${b}`}>
@@ -111,7 +111,7 @@ function MapPicture() {
 }
 
 /** The menu's nodes on one line, the open one tied to its page: a sheet with numbers in circles and a list. */
-function DashboardPicture() {
+export function DashboardPicture() {
   return (
     <svg viewBox="0 0 240 132" aria-hidden="true" className="design-picture rtl:-scale-x-100" fill="currentColor" stroke="currentColor">
       <line x1="22" y1="16" x2="22" y2="112" strokeWidth="1.7" />

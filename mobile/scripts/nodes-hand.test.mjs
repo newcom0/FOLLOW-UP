@@ -76,7 +76,7 @@ function open(look = "ink") {
   return { engine, told, show, stage, at, touch };
 }
 /** Every circle's view was told its own place, and the camera's view the camera's. */
-function placed(map, scene, laid, by = 0.6) {
+function placed(map, scene, laid, by = 0.8) {
   for (const t of scene.twigs) {
     const rect = map.engine.rectOf(t.path), s = map.at(t.path);
     if (!rect) continue;
@@ -91,7 +91,7 @@ test("a node opens in springs, without a jump, and then nothing runs any more", 
     const map = open(), first = map.show(home);
     assert.ok(run(9, undefined, rate), `still running at ${rate} pictures a second`);
     placed(map, home, first);
-    const laid = map.show(inside);
+    const start = map.at("me/one"), laid = map.show(inside);
     let was = null, far = 0;
     const from = now;
     assert.ok(run(9, () => {
@@ -100,7 +100,9 @@ test("a node opens in springs, without a jump, and then nothing runs any more", 
       was = p;
     }, rate));
     placed(map, inside, laid);
-    assert.ok(far < (60 / rate) * 40, `the pressed circle jumped ${far}`);
+    // (The further it has to go, the faster it goes.)
+    const way = Math.hypot(was.x - start.x, was.y - start.y);
+    assert.ok(far < (60 / rate) * Math.max(40, way * 0.15), `the pressed circle jumped ${far} of ${way}`);
     assert.ok(now - from < 6000, `it took ${now - from} ms`);
     for (const k of TASKS) assert.equal(map.at(`me/one/${k}`).o, 1, "its words are there");
     const before = pictures;

@@ -7,18 +7,21 @@
 import { Children, Component, Fragment, cloneElement, createContext, isValidElement, use, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type Context, type ReactElement, type ReactNode, type Ref } from "react";
 import { AccessibilityInfo, PixelRatio, Pressable, ScrollView, Text, unstable_NativeText as NativeText, unstable_NativeView as NativeView, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import TextAncestor from "react-native/Libraries/Text/TextAncestorContext";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedRef } from "react-native-reanimated";
 import type { Style, Track } from "./css/compute";
 import { theSheet } from "./css/compute";
+import { useAtEnd } from "./at-end";
 import { Beside } from "./beside";
-import { lift } from "./dom";
+import { lift, whileMoving } from "./dom";
 import { click, elementAt, longPress, makeEvent, movedSince, send, touchAt } from "./events";
 import { footed } from "./css/feet";
+import { sideOrKept } from "./css/side";
 import { asksPlace, kindOf, wordsOf, type Extra, type Kind, type Props } from "./kinds";
 import { motionOf } from "./motion";
 import { Under } from "./skin";
 import { Follow, ScrollsCtx, useScrolls, useSticky } from "./sticky";
 import { asWide, isNamed, isPlace, isWide, slopOf, wideIn } from "./wide";
+import { RestingHand } from "@/shared/phone/resting-hand";
 import { onScrollHeld, scrollIsHeld } from "@/shared/phone/touches";
 
 export interface Cell {
@@ -351,13 +354,9 @@ const hasJoined = (n: unknown): boolean => (typeof n === "string" ? JOINED.test(
 /* Android turns a line by its first letter, whatever the page says. Where that would be the wrong way, a sign that nobody
    sees goes first. (`dir="auto"` asks for the first letter itself.) */
 const RTL = "\u200f", LTR = "\u200e";
-const LETTER = /[A-Za-z\u00c0-\u024f\u0370-\u05ff\u0600-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\u200e\u200f\u2066-\u2068]/;
 /** Which way the first letter goes: "" when it is not known here (a component, a name kept whole). */
 function firstWay(n: unknown): "rtl" | "ltr" | "" | undefined {
-  if (typeof n === "string") {
-    const c = LETTER.exec(n)?.[0];
-    return c === undefined ? undefined : c >= "\u2066" && c <= "\u2068" ? "" : (c >= "\u0590" && c <= "\u08ff") || c >= "\ufb1d" || c === RTL ? "rtl" : "ltr";
-  }
+  if (typeof n === "string") return sideOrKept(n);
   if (Array.isArray(n)) {
     for (const x of n) {
       const way = firstWay(x);
@@ -853,12 +852,13 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
   // Something is being carried over it: it moves only when it is told to.
   const held = useSyncExternalStore(onScrollHeld, scrollIsHeld);
   // In Arabic a list across the page starts at its right end, and keeps its place from there when it grows.
-  const right = (across || both) && kind.dir === "rtl", me = useRef<ScrollBox>(null), side = useRef<ScrollBox>(null), at = useRef({ fromRight: 0, all: 0, room: 0, still: 0, x: -1, was: -1 });
+  const right = (across || both) && kind.dir === "rtl", me = useAnimatedRef<ScrollBox>(), side = useRef<ScrollBox>(null), at = useRef({ fromRight: 0, all: 0, room: 0, still: 0, x: -1, was: -1 });
   const [room, setRoom] = useState(0);
   useImperativeHandle(native.ref as Ref<ScrollBox>, () => asPage(me.current!), []);
   // (The phone scrolls one way at a time. What goes both ways is a list across the page in one that goes down.)
   const sideways = both ? side : me;
   const { scrolls, many } = useScrolls(() => sideways.current?.getInnerViewRef());
+  const down = !across && !both, { end, watched } = useAtEnd(() => me.current);
   const laid = () => scrolls.laid.forEach((l) => l());
   /** The code sent it somewhere, so far from its right end: that is its place from now on, also when it is still growing. */
   const went = (fromRight: number) => {
@@ -886,10 +886,21 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
       }
     : across
       ? { onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setRoom(e.nativeEvent.layout.width) }
-      : { onContentSizeChange: laid, onLayout: laid };
+      : {
+          onContentSizeChange: (_: number, all: number) => {
+            laid();
+            end.sized(all, null);
+          },
+          onLayout: (e: { nativeEvent: { layout: { height: number } } }) => {
+            laid();
+            end.sized(null, e.nativeEvent.layout.height);
+          },
+          onTouchStartCapture: end.touched,
+          __v: { ...(native.__v as object), sent: end.sent },
+        };
   const onScroll = props.onScroll as ((e: unknown) => void) | undefined;
   const moved =
-    right || onScroll
+    right || onScroll || watched
       ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
           const a = at.current, { contentSize: all, layoutMeasurement: seen, contentOffset: to } = e.nativeEvent;
           // (While it is only growing, nobody moved it: it tells of the place it had, or of the one it was just given.)
@@ -897,7 +908,11 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
             a.fromRight = Math.max(0, all.width - seen.width - to.x);
             [a.was, a.x] = [-1, to.x];
           }
-          onScroll?.(makeEvent("scroll", me.current, { currentTarget: me.current, nativeEvent: e.nativeEvent }));
+          if (down && !end.moved(e.nativeEvent)) return;
+          if (!onScroll) return;
+          const tell = () => onScroll(makeEvent("scroll", me.current, { currentTarget: me.current, nativeEvent: e.nativeEvent }));
+          if (down) whileMoving({ el: me.current, scrollTop: to.y, scrollHeight: all.height, clientHeight: seen.height }, tell);
+          else tell();
         }
       : undefined;
   const own = (
@@ -907,7 +922,7 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
       {many > 0 && both && <Follow of={() => side.current} scrolls={scrolls} way="x" />}
     </ScrollsCtx>
   );
-  return (
+  const list = (
     <ScrollView
       {...native}
       {...(both ? { onContentSizeChange: laid, onLayout: laid, __v: { ...(native.__v as object), across: () => side.current, went: right ? went : undefined } } : right ? { ...fromRight, __v: { ...(native.__v as object), went } } : fromRight)}
@@ -932,6 +947,7 @@ function Scroll({ kind, style, native, props, children }: { kind: Kind; style: S
       )}
     </ScrollView>
   );
+  return down ? <RestingHand view={me}>{list}</RestingHand> : list;
 }
 
 /* ── Grids ── */

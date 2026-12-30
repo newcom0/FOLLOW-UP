@@ -42,7 +42,8 @@ export function Picture(props: Props) {
   if (box.width === undefined && box.height === undefined && props.width) box.width = Number(props.width);
   if (box.height === undefined && box.width === undefined && props.height) box.height = Number(props.height);
   if ((box.width === undefined || box.height === undefined) && box.aspectRatio === undefined) {
-    const known = props.width && props.height ? Number(props.width) / Number(props.height) : ratio;
+    const own = typeof source === "number" ? Image.resolveAssetSource(source) : null;
+    const known = props.width && props.height ? Number(props.width) / Number(props.height) : own?.width && own.height ? own.width / own.height : ratio;
     if (known) box.aspectRatio = known;
     // At its greatest height a browser keeps the width it was given and cuts the picture; the phone would make it narrower.
     if (known && box.width !== undefined && box.maxHeight !== undefined) box.minWidth = box.width;
@@ -59,7 +60,8 @@ export function Picture(props: Props) {
       {...(nativeProps("img", props) as object)}
       ref={props.ref as never}
       source={source}
-      style={box as object}
+      // (A picture out of the app itself is as large as its file wherever its style doesn't say.)
+      style={{ width: "auto", height: "auto", ...box } as object}
       resizeMode={FIT[k.raw.objectFit ?? "fill"] ?? "cover"}
       fadeDuration={0}
       onLoad={(e) => {

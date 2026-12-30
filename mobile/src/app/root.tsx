@@ -13,6 +13,7 @@ import { isDark } from "@/html/css/color";
 import { currentLocale } from "@/shared/lib/boot";
 import { designNow } from "@/shared/lib/design";
 import { wearLook } from "@/shared/lib/look";
+import { onlyLooksHere } from "@/shared/lib/looks-here";
 import { getSessionUser } from "@/shared/lib/session";
 import { circlePressed } from "@/shared/music";
 import { homeNow } from "@/shared/shell/app-frame";
@@ -24,6 +25,7 @@ import { useKeyboard } from "@/shared/phone/keyboard";
 import { GROUND, topLayer } from "@/shared/phone/layers";
 import { CanvasHost } from "@/shared/phone/canvas/host";
 import { FullWindow } from "@/shared/phone/full-window";
+import { Rolling } from "@/shared/ui/animate";
 import { EmojiText } from "@/shared/ui/emoji-text";
 import { onCircleTouch } from "@/shared/ui/nodes/node-map";
 import { Stat } from "@/shared/ui/stat";
@@ -49,8 +51,10 @@ giveHost("canvas", (props) => <CanvasHost {...props} />);
 onCircleTouch(circlePressed);
 // A grid that holds these lays them side by side as circles (`:has(> .gx-stat)` in the styles).
 drawsClass(Stat, "gx-stat");
-// Words with small pictures in them: part of the line they stand in, from the first time they are drawn.
+// Words with small pictures in them, and a number that would roll: part of the line they stand in, from the first time
+// they are drawn.
 drawsWords(EmojiText);
+drawsWords(Rolling);
 // A page of the bar at the bottom is another part of the app, not a step on: Back goes to the first page from there.
 giveLinks((href, props) => (/(^| )nb-tab( |$)/.test(String(props.className)) ? root(href, homeNow()) : follow(href)));
 // What the website's first script does before anything is drawn: the language, the design and the theme.
@@ -58,6 +62,7 @@ const html = document.documentElement, lang = currentLocale();
 html.lang = lang;
 html.dir = lang === "ar" ? "rtl" : "ltr";
 html.dataset.design = designNow() ?? "nodes";
+onlyLooksHere();
 wearLook();
 const again = wasHere();
 if (!getSessionUser()) restart("/login");

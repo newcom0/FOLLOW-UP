@@ -66,6 +66,18 @@ const scrollerOf = (el: El): Scroller | null => {
   const r = el as unknown as { getScrollResponder?: () => Scroller | null; scrollTo?: unknown };
   return r.getScrollResponder?.() ?? null;
 };
+/** While a page hears that a list has moved, it reads the sizes of that moment: the phone may already have others. */
+let moving: { el: unknown; scrollTop: number; scrollHeight: number; clientHeight: number } | null = null;
+export function whileMoving(at: NonNullable<typeof moving>, run: () => void) {
+  moving = at;
+  try {
+    run();
+  } finally {
+    moving = null;
+  }
+}
+/** It is told that the code sends it so far down (./at-end.ts). */
+const sentTo = (el: El, y: number, smooth: boolean) => (controlOf(el)?.sent as ((y: number, smooth: boolean) => void) | undefined)?.(y, smooth);
 /** What of it goes across: itself, or the list in it when it goes both ways (./element.tsx). */
 const acrossOf = (el: El): El => (controlOf(el)?.across as (() => El | null) | undefined)?.() ?? el;
 const scrolls = (el: El) => {
@@ -129,12 +141,17 @@ export function ready(el: unknown) {
   };
   const has = (name: string) => Object.getOwnPropertyDescriptor(findOwner(proto, name) ?? {}, name);
   const topOf = has("scrollTop"), leftOf = has("scrollLeft");
-  Object.defineProperty(proto, "scrollTop", { configurable: true, get: topOf?.get, set(this: El, y: number) { scrollerOf(this)?.scrollTo({ y, animated: false }); } });
+  for (const name of ["scrollHeight", "clientHeight"] as const) {
+    const own = has(name);
+    if (own?.get) Object.defineProperty(proto, name, { configurable: true, get(this: El) { return moving?.el === this ? moving[name] : (own.get!.call(this) as number); } });
+  }
+  Object.defineProperty(proto, "scrollTop", { configurable: true, get(this: El) { return moving?.el === this ? moving.scrollTop : (topOf?.get?.call(this) as number); }, set(this: El, y: number) { sentTo(this, y, false); scrollerOf(this)?.scrollTo({ y, animated: false }); } });
   // In Arabic a browser counts it from the right end, down from 0; the phone from the left, up.
   const restOf = (el: El) => (lookOf(el)?.dir === "rtl" ? Math.max(0, el.scrollWidth - el.clientWidth) : 0);
   Object.defineProperty(proto, "scrollLeft", { configurable: true, get(this: El) { const el = acrossOf(this); return (leftOf?.get?.call(el) ?? 0) - restOf(el); }, set(this: El, x: number) { const el = acrossOf(this); scrollerOf(el)?.scrollTo({ x: x + restOf(el), animated: false }); } });
   const moveTo = (el: El, o: ScrollToOptions) => {
     if (o.left !== undefined && o.behavior !== "smooth") (controlOf(el)?.went as ((n: number) => void) | undefined)?.(-o.left);
+    if (o.top !== undefined) sentTo(el, o.top, o.behavior === "smooth");
     const side = acrossOf(el), animated = o.behavior === "smooth", x = (o.left ?? el.scrollLeft) + restOf(side);
     if (side === el) return void scrollerOf(el)?.scrollTo({ x, y: o.top ?? el.scrollTop, animated });
     if (o.left !== undefined) scrollerOf(side)?.scrollTo({ x, animated });

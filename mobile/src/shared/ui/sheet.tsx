@@ -16,6 +16,7 @@ import { backIn } from "@/shared/phone/back";
 import { useKeyboard } from "@/shared/phone/keyboard";
 import { LayerHost, topLayer, useLayer } from "@/shared/phone/layers";
 import { pick, warn } from "@/shared/phone/haptics";
+import { RestingHand } from "@/shared/phone/resting-hand";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLook } from "@/shared/lib/look";
 import { fade, Paper, themeOf } from "@/shared/theme/theme";
@@ -116,6 +117,8 @@ export interface PanelProps<T = never> {
   headOnly?: boolean;
   /** A page and not a sheet: it takes its whole place, stands still under the finger, and comes from this side (1: the right, -1: the left, 0: it is there at once). */
   from?: 1 | 0 | -1;
+  /** Pulled from its edge back to that side (a page): it goes, as if its "back" had been pressed. */
+  onAside?: () => void;
   /** 0: down, 1: up. */
   shown?: SharedValue<number>;
   /** How much of its place it takes where it stands now. */
@@ -124,6 +127,8 @@ export interface PanelProps<T = never> {
 }
 
 const NO_EDGE = { top: 0, side: 0 };
+/** So near its edge the finger takes a page itself; pulled so much of its width, or thrown so fast, it goes. */
+export const ASIDE = { edge: 30, part: 0.3, speed: 650 };
 const AnimatedList = Animated.createAnimatedComponent(FlatList) as unknown as <T>(p: FlatListProps<T> & { animatedProps?: object }) => ReactElement;
 
 export function Panel<T = never>(p: PanelProps<T>) {
@@ -330,6 +335,37 @@ export function Panel<T = never>(p: PanelProps<T>) {
     },
   });
   const bodyHand = useSimultaneousGestures(bodyPull, native);
+  // A page is pulled aside from its edge, and the one it was opened from is seen under it on the way.
+  const { from: comes = 0, width: wide, onAside } = p, way = comes || 1;
+  const aside = usePanGesture({
+    enabled: whole && comes !== 0 && !!onAside,
+    hitSlop: way > 0 ? { left: 0, width: ASIDE.edge } : { right: 0, width: ASIDE.edge },
+    activeOffsetX: way * 12,
+    failOffsetY: [-14, 14],
+    onActivate: () => {
+      "worklet";
+      cancelAnimation(y);
+      held.value = true;
+      scheduleOnRN(Keyboard.dismiss);
+    },
+    onUpdate: (e) => {
+      "worklet";
+      if (held.value) y.value = (Math.max(0, e.translationX * way) / Math.max(1, wide)) * room;
+    },
+    onDeactivate: (e) => {
+      "worklet";
+      if (!held.value) return;
+      held.value = false;
+      if (!e.canceled && (e.translationX * way > wide * ASIDE.part || e.velocityX * way > ASIDE.speed)) return scheduleOnRN(onAside!);
+      y.value = place.value.calm ? place.value.open : withSpring(place.value.open, SPRING);
+    },
+    onFinalize: () => {
+      "worklet";
+      if (!held.value) return;
+      held.value = false;
+      y.value = withSpring(place.value.open, SPRING);
+    },
+  });
   const onScroll = useAnimatedScrollHandler((e) => {
     scrolled.value = e.contentOffset.y;
   });
@@ -384,7 +420,6 @@ export function Panel<T = never>(p: PanelProps<T>) {
   const onTouchStart = (e: GestureResponderEvent) => void (finger.current = { el: e.target, y: e.nativeEvent.locationY });
 
   /* ── What is drawn ── */
-  const { from: comes = 0, width: wide } = p;
   const slide = useAnimatedStyle(() => ({ transform: [whole ? { translateX: (comes * wide * y.value) / Math.max(1, room) } : { translateY: y.value }] }));
   const { shown } = p;
   useAnimatedReaction(
@@ -404,7 +439,7 @@ export function Panel<T = never>(p: PanelProps<T>) {
   const after = <View style={{ height: Math.max(0, space - 1) }} />;
   const bar = { bottom: under + 6, top: 2, right: 1 };
 
-  return (
+  const drawn = (
     <Animated.View style={[styles.panel, { height: high }, slide]}>
       {whole ? <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.c.card }]} /> : <WindowFrame theme={theme} width={p.width} height={high} />}
       <View style={{ flex: 1, marginTop: edge.top, marginHorizontal: edge.side }}>
@@ -429,6 +464,7 @@ export function Panel<T = never>(p: PanelProps<T>) {
               </View>
             </GestureDetector>
           ) : (
+            <RestingHand view={view}>
             <GestureDetector gesture={bodyHand}>
               {list ? (
                 <AnimatedList
@@ -473,6 +509,7 @@ export function Panel<T = never>(p: PanelProps<T>) {
                 </Animated.ScrollView>
               )}
             </GestureDetector>
+            </RestingHand>
           )}
         </Animated.View>
         <Animated.View onLayout={measure("foot")} style={[{ backgroundColor: theme.c.card }, stay]} importantForAccessibility={hidden ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={hidden}>
@@ -482,6 +519,7 @@ export function Panel<T = never>(p: PanelProps<T>) {
       </View>
     </Animated.View>
   );
+  return whole ? <GestureDetector gesture={aside}>{drawn}</GestureDetector> : drawn;
 }
 
 /** A window that goes down stays as it was, its title and buttons too: its owner may have let go of its data already. */

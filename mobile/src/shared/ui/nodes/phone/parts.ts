@@ -23,11 +23,11 @@ export function partsOf(nodes: MapNode[]): Parts {
 /** So many rows at first, and so many more with each press on "more". */
 export const PAGE = 20;
 
-/** The sections in the bar at the bottom: the four that matter most to this person. */
+/** The sections in the bar at the bottom: the four that matter most to this person. (Their own shortcuts have a bar at the top.) */
 export const tabsOf = (sections: MapNode[]) =>
   sections
     .map((node, tone) => ({ node: { ...node, tone: node.tone ?? tone }, i: tone }))
-    .filter(({ node }) => node.href)
+    .filter(({ node }) => node.href && !node.left)
     .sort((a, b) => (b.node.weight ?? 0) - (a.node.weight ?? 0) || a.i - b.i)
     .slice(0, 4)
     .map(({ node }) => node);

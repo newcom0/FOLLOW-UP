@@ -1,0 +1,94 @@
+// The themes to choose from, laid out for a finger on a phone and on a tablet (Yasser, 30 December 2026: "not suited for
+// mobile and tabs, make it suit them"). In every group the colours stand in one row of circles, and under them the worlds
+// as cards of one size; one that would be alone in its row has the whole width. What belongs to the theme in use comes
+// last. (The website's own, with its columns beside each other: @web/shared/shell/look-list.tsx.)
+import { Check, Lock } from "lucide-react";
+import { useId } from "react";
+import { useFmt } from "@/shared/lib/i18n";
+import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
+import { looksHere } from "@/shared/lib/looks-here";
+import { cn } from "@/shared/lib/utils";
+import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
+import { useTablet } from "@/shared/ui/nodes/phone/size";
+import { LookPicture } from "./look-picture";
+
+const PARTS = [
+  { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event },
+  { key: "event", ar: "مناسبات خاصة", en: "Special events", of: (l: LookInfo) => !!l.event },
+  { key: "special", ar: "للأعضاء المميّزين", en: "For special members", of: (l: LookInfo) => !!l.special },
+] as const;
+
+export function LookList({ member, locked }: { member: boolean; locked: string }) {
+  const { tr } = useFmt(), look = useLook(), still = useStill(), id = useId(), across = useTablet() ? 3 : 2;
+  const now = LOOKS.find((l) => l.key === look) ?? LOOKS[0];
+  const one = (l: LookInfo, shut: boolean, wide = false) => {
+    const world = isWorld(l.key), chosen = look === l.key, name = tr(l.ar, l.en), note = l.note && tr(l.note.ar, l.note.en);
+    return (
+      <button
+        key={l.key}
+        type="button"
+        role="radio"
+        aria-checked={chosen}
+        aria-disabled={shut || undefined}
+        aria-label={note ? `${name}. ${note}` : name}
+        onClick={() => {
+          if (shut) return;
+          setLook(l.key);
+          pickedTheme(l.key);
+        }}
+        className={cn("look-pick", world && "is-world", wide && "al-wide")}
+      >
+        <LookPicture look={l} />
+        {(shut || chosen) && (
+          <span className="look-mark" aria-hidden="true">
+            {shut ? <Lock size={12} /> : <Check size={13} strokeWidth={3} />}
+          </span>
+        )}
+        {world ? (
+          <span className="look-foot">
+            <span className="look-name">{name}</span>
+            {note && <span className="look-note">{note}</span>}
+          </span>
+        ) : (
+          <span className="look-name">{name}</span>
+        )}
+      </button>
+    );
+  };
+  return (
+    <div className="al">
+      {PARTS.map((part) => {
+        const all = looksHere.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key)), shut = part.key === "special" && !member;
+        if (!all.length) return null;
+        return (
+          <section key={part.key} className="al-part">
+            <div className="look-head">
+              <h3 id={`${id}-${part.key}`}>{tr(part.ar, part.en)}</h3>
+              {shut && <p>{locked}</p>}
+            </div>
+            <div role="radiogroup" aria-labelledby={`${id}-${part.key}`} className="al-part">
+              {colours.length > 0 && <div className="al-colours">{colours.map((l) => one(l, shut))}</div>}
+              {worlds.length > 0 && <div className="al-worlds">{worlds.map((l, i) => one(l, shut, i === 0 && worlds.length % across === 1))}</div>}
+            </div>
+          </section>
+        );
+      })}
+      <section aria-labelledby={`${id}-now`} className="look-now al-now">
+        <h3 id={`${id}-now`}>
+          <span>{tr("الثيم الآن", "The theme now")}</span>
+          {tr(now.ar, now.en)}
+        </h3>
+        {isWorld(look) ? (
+          <label className="look-moves">
+            {tr("الثيم يتحرّك", "The theme moves")}
+            <input type="checkbox" role="switch" checked={!still} onChange={(e) => setStill(!e.target.checked)} className="size-4.5 accent-accent" />
+          </label>
+        ) : (
+          <p>{tr("لون هادئ، بلا حركة ولا موسيقى.", "A calm colour, without movement or music.")}</p>
+        )}
+        <MusicControl />
+        <PressControl />
+      </section>
+    </div>
+  );
+}

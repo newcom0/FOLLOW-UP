@@ -29,7 +29,7 @@ function arcOf(part: number, r: number, mirror: boolean): string {
 }
 
 export const Disc = memo(function Disc({ look, bg, ink, k, kind, ring, thin, mirror }: Body) {
-  const world = kind === "full" && (look === "christmas" || look === "babylon" || look === "halloween" || look === "iraq" || look === "galaxy");
+  const world = kind === "full" && (look === "christmas" || look === "babylon" || look === "halloween" || look === "iraq");
   const drawn = world || kind === "flag" || kind === "add" || kind === "todo" || ring !== undefined;
   const flat = kind !== "none" && kind !== "flag" && !world;
   const wide = (thin ? 0.026 : 0.05) * R * 2, at = 0.92 * R, part = ring === undefined ? 0 : Math.min(1, Math.round(ring * 100) / 100);
@@ -115,16 +115,7 @@ function World({ look, bg, k }: { look: Look; bg: string; k: number }) {
       </>
     );
   }
-  // The galaxy: a planet with its day and its night.
-  return (
-    <>
-      <Defs>
-        {light("body", 0.34, 0.28, 0.86, [[0, mix(bg, "#ffffff", 0.62)], [0.42, bg], [0.78, mix(bg, "#140c33", 0.55)], [1, mix(bg, "#070817", 0.28)]])}
-      </Defs>
-      <Circle cx={R} cy={R} r={R} fill={fill} />
-      <Circle cx={R} cy={R} r={R - 0.6 * k} stroke="#ffffff" strokeOpacity={0.28} strokeWidth={1.2 * k} fill="none" />
-    </>
-  );
+  return null;
 }
 
 /** Once round the gold edge: the website's gradient that turns, in 36 steps. */
