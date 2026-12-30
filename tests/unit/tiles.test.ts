@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { changeTiles, MOST, moved, readTiles, renamed, tileName, tilesNow, withoutTile, withTile, type Tile } from "@/features/shortcuts/tiles";
+import { changeTiles, MOST, moved, readTiles, renamed, standsAt, tileName, tilesNow, withoutTile, withTile, type Tile } from "@/features/shortcuts/tiles";
 
 const tile = (href: string, title = href): Tile => ({ href, kind: "page", title });
 const three = [tile("/a"), tile("/b"), tile("/c")];
@@ -26,6 +26,27 @@ describe("a person's own shortcuts", () => {
     const [mine] = renamed([team], team.href, "  الشباب ");
     expect(tileName(mine, "en")).toBe("الشباب");
     expect(tileName(renamed([mine], team.href, " ")[0], "en")).toBe("Development");
+  });
+  it("knows whether the person is there: at the place itself, further inside it, or somewhere else", () => {
+    const at = (t: Tile, address: string) => {
+      const [path, query] = address.split("?");
+      return standsAt(t, path, new URLSearchParams(query));
+    };
+    const overview = tile("/overview"), projects = tile("/"), track: Tile = { href: "/projects/3?track=5", kind: "project", title: "x" };
+    expect(at(overview, "/overview")).toBe("at");
+    expect(at(overview, "/overview?see=online")).toBe("at");
+    expect(at(overview, "/chat")).toBeNull();
+    // One project of the projects, another track of the same project.
+    expect(at(projects, "/projects/3")).toBe("in");
+    expect(at(track, "/projects/3?track=5&full=1")).toBe("at");
+    expect(at(track, "/projects/3?track=6")).toBe("in");
+    // The map's home and its parts have the projects' address too.
+    expect(at(projects, "/")).toBe("at");
+    expect(at(projects, "/?at=home")).toBeNull();
+    expect(at(projects, "/?at=manage")).toBeNull();
+    // A chat that is on the panel, and another one.
+    expect(at({ ...tile("/chat/t-1"), kind: "chat" }, "/chat/t-2")).toBeNull();
+    expect(at(tile("/chat"), "/chat/t-2")).toBe("in");
   });
   it("only addresses of this site are read back", () => {
     const kept = JSON.stringify([tile("/chat"), tile("https://elsewhere.test"), tile("//elsewhere.test"), tile("javascript:alert(1)"), { href: "/x" }, { ...tile("/y"), kind: "door" }, null]);

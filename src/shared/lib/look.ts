@@ -13,7 +13,7 @@ import { useSyncExternalStore } from "react";
 import { BOARDS, DARK_LOOKS, LOOK_KEY, STILL_KEY, WORLDS } from "./boot";
 
 /** The worlds that can also be the map. */
-export type MapWorld = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk" | "galaxy";
+export type MapWorld = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk" | "galaxy" | "baghdad";
 export type Board = "glow";
 export type World = MapWorld | Board;
 export type Look = "ink" | "night" | "navy" | "wine" | "forest" | "onyx" | "aurora" | World;
@@ -42,6 +42,7 @@ export const LOOKS: LookInfo[] = [
   { key: "wine", ar: "نبيذي", en: "Wine", paper: "#f8f4f5", ink: "#571527" },
   { key: "forest", ar: "أخضر غابي", en: "Forest", paper: "#f3f6f4", ink: "#143c2b" },
   { key: "babylon", ar: "بابل", en: "Babylon", paper: "#071633", ink: "#d9a94f" },
+  { key: "baghdad", ar: "بغداد الآن", en: "Baghdad now", paper: "#0d2430", ink: "#1f97a0", note: { ar: "سماء بغداد كما هي الآن: وقتها وطقسها.", en: "The sky of Baghdad as it is now: its hour and its weather." } },
   { key: "glow", ar: "وهج أخضر", en: "Green glow", paper: "#081014", ink: "#5ecb68", board: true, note: { ar: "يومك كله في صفحة واحدة، بلا خريطة.", en: "Your whole day on one page, without the map." } },
   { key: "christmas", ar: "عيد الميلاد", en: "Christmas", paper: "#0f2e35", ink: "#c4253b", event: true },
   { key: "halloween", ar: "هالووين", en: "Halloween", paper: "#150d1f", ink: "#f0831e", event: true },

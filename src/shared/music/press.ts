@@ -110,6 +110,22 @@ const VOICES: Record<Voice, (at: Bench, freq: number, back: boolean) => void> = 
     });
     tone(at, "sine", f / 2, 0.24, 0.12);
   },
+  glass(at, f, back) {
+    // A spoon in the small waisted glass that tea is drunk from in Baghdad: twice round it, "tink, tink". Back: the glass
+    // is put down on its saucer.
+    const { t } = at, clink = (late: number, much: number, base: number, long: number) => {
+      for (const [times, loud, secs] of [[1, 0.3, 0.42], [1.006, 0.13, 0.36], [2.32, 0.17, 0.22], [4.25, 0.09, 0.11], [6.63, 0.045, 0.06]]) tone({ ...at, t: t + late }, "sine", base * times, loud * much, secs * long, undefined, 0.001);
+      noise({ ...at, t: t + late }, "highpass", 6400, 0.7, 0.16 * much, 0.012);
+    };
+    if (back) {
+      clink(0, 0.8, f * 0.667, 0.5);
+      noise(at, "bandpass", 1500, 1.8, 0.5, 0.02);
+      tone(at, "sine", f * 0.3, 0.3, 0.07, { to: f * 0.26, in: 0.04 }, 0.002);
+      return;
+    }
+    clink(0, 0.62, f, 0.8);
+    clink(0.112, 1, f * 1.004, 1);
+  },
   star(at, f, back) {
     // Something large goes by without a sound of its own: only the air of the hall, that opens as we leave and closes as we come back.
     const rush = at.a.createBiquadFilter(), { t } = at;

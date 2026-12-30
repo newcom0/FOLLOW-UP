@@ -30,6 +30,9 @@
 # The pictures in the themes' scenes (scripts/art): kept a week.
 /art/*
   Cache-Control: public, max-age=604800
+# The city of a theme, lit in the browser (scripts/scenes): kept a week.
+/scenes/*
+  Cache-Control: public, max-age=604800
 # The themes' music (scripts/music/make.mjs): kept a week.
 /music/*
   Cache-Control: public, max-age=604800

@@ -1,6 +1,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { startTransition, useCallback, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
+import { MAP_HOME } from "@/shared/lib/main-page";
 import { useUser } from "@/shared/lib/session";
 import { LookScene } from "@/shared/scenes";
 import { NodesMark } from "@/shared/ui";
@@ -10,9 +11,6 @@ import { DesignButton } from "./design-switch";
 import { HistoryButtons } from "./history-buttons";
 import { SiteNotices } from "./site-notices";
 import { ThemesButton } from "./themes-button";
-
-/** The address of the Nodes design's home: only the person and the site's sections. */
-export const NODES_HOME = "/?at=home";
 
 /**
  * The Nodes design's frame (Yasser, 23 December 2026: "no pages or dashboard in this design… all nodes here"): one row
@@ -34,7 +32,7 @@ export function NodesFrame({ children, search, actions, panel, profile, status, 
       <LookScene place="map" />
       <header className="nd-top print:hidden">
         {/* A plain link for the keyboard and a new tab; the map takes the press (nodes-map.tsx). */}
-        <a href={NODES_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} className="nd-home" title={tr("البداية", "Home")}>
+        <a href={MAP_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} className="nd-home" title={tr("البداية", "Home")}>
           <NodesMark size={46} />
           <span className="sr-only">{tr("البداية: كل الأقسام", "Home: all sections")}</span>
         </a>

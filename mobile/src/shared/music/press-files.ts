@@ -22,6 +22,16 @@ const FILES: number[] = [
   require("../../../assets/press/brick-back-2.wav"),
   require("../../../assets/press/brick-back-3.wav"),
   require("../../../assets/press/brick-back-4.wav"),
+  require("../../../assets/press/glass-open-0.wav"),
+  require("../../../assets/press/glass-open-1.wav"),
+  require("../../../assets/press/glass-open-2.wav"),
+  require("../../../assets/press/glass-open-3.wav"),
+  require("../../../assets/press/glass-open-4.wav"),
+  require("../../../assets/press/glass-back-0.wav"),
+  require("../../../assets/press/glass-back-1.wav"),
+  require("../../../assets/press/glass-back-2.wav"),
+  require("../../../assets/press/glass-back-3.wav"),
+  require("../../../assets/press/glass-back-4.wav"),
   require("../../../assets/press/bell-open-0.wav"),
   require("../../../assets/press/bell-open-1.wav"),
   require("../../../assets/press/bell-open-2.wav"),
@@ -78,17 +88,18 @@ const all = (places: number[]) => places.map((i) => FILES[i]);
 export const PRESS_FILES: Record<Voice, { open: number[]; back: number[] }> = {
   drop: { open: all([0, 1, 2, 3, 4]), back: all([5, 6, 7, 8, 9]) },
   brick: { open: all([10, 11, 12, 13, 14]), back: all([15, 16, 17, 18, 19]) },
-  bell: { open: all([20, 21, 22, 23, 24]), back: all([25, 26, 27, 28, 29]) },
-  bones: { open: all([30, 31, 32, 33, 34]), back: all([35, 36, 37, 38, 39]) },
-  drum: { open: all([40, 41, 42, 43, 44]), back: all([45, 45, 45, 45, 45]) },
-  star: { open: all([46, 47, 48, 49, 50]), back: all([51, 52, 53, 54, 55]) },
-  synth: { open: all([56, 57, 58, 59, 60]), back: all([61, 62, 63, 64, 65]) },
+  glass: { open: all([20, 21, 22, 23, 24]), back: all([25, 26, 27, 28, 29]) },
+  bell: { open: all([30, 31, 32, 33, 34]), back: all([35, 36, 37, 38, 39]) },
+  bones: { open: all([40, 41, 42, 43, 44]), back: all([45, 46, 47, 48, 49]) },
+  drum: { open: all([50, 51, 52, 53, 54]), back: all([55, 55, 55, 55, 55]) },
+  star: { open: all([56, 57, 58, 59, 60]), back: all([61, 62, 63, 64, 65]) },
+  synth: { open: all([66, 67, 68, 69, 70]), back: all([71, 72, 73, 74, 75]) },
 };
 /** How loud they are played, to be as loud as on the website. */
 export const PRESS_LEVEL = 0.519;
 
 export const CHIME_FILES = {
-  chat: { file: FILES[66], level: 0.123 },
-  notification: { file: FILES[67], level: 0.211 },
-  nudge: { file: FILES[68], level: 0.262 },
+  chat: { file: FILES[76], level: 0.123 },
+  notification: { file: FILES[77], level: 0.211 },
+  nudge: { file: FILES[78], level: 0.262 },
 };

@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { View } from "react-native";
 import { RoomBox, useRoomBox } from "@/html";
 import { useFmt } from "@/shared/lib/i18n";
+import { MAP_HOME } from "@/shared/lib/main-page";
 import { useUser } from "@/shared/lib/session";
 import { LookScene } from "@/shared/scenes";
 import { NodesMark } from "@/shared/ui";
@@ -17,8 +18,6 @@ import { AccountMenu } from "./account-menu";
 import type { FrameProps } from "./app-frame";
 import { SiteNotices } from "./site-notices";
 import { ThemesButton } from "./themes-button";
-
-export const NODES_HOME = "/?at=home";
 
 export function NodesFrame({ children, search, actions, panel, profile, status, switches, badge, map, setMap, nodesMap, invites }: FrameProps) {
   const { tr } = useFmt();
@@ -47,7 +46,7 @@ export function NodesFrame({ children, search, actions, panel, profile, status, 
     <div data-home={home || undefined} className="site-panel nodes-panel relative flex flex-1 flex-col">
       <LookScene place="map" />
       <TopBar>
-        <a href={NODES_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} aria-label={tr("البداية: كل الأقسام", "Home: all sections")} className="nd-home">
+        <a href={MAP_HOME} data-nodes-home aria-current={home && path === "/" ? "page" : undefined} aria-label={tr("البداية: كل الأقسام", "Home: all sections")} className="nd-home">
           <NodesMark size={46} />
         </a>
         <RoomBox box={box} className="nd-row" />

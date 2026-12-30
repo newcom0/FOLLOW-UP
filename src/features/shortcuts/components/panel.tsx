@@ -4,12 +4,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { KindIcon, type Listed } from "@/features/search";
 import { tileCommand, TILE_KEYS, useCommand, useKeysOf } from "@/shared/keys";
-import { activeNavKey, NAV } from "@/shared/lib/access";
+import { NAV } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { lazyPart } from "@/shared/lib/lazy-part";
+import { useMainPage } from "@/shared/lib/main-page";
 import { closeTiles, openTiles, useTilesOpen } from "@/shared/lib/own-shortcuts";
 import { PageIcon } from "@/shared/ui";
-import { type Tile, tileName, useTiles } from "../tiles";
+import { standsAt, type Tile, tileName, useTiles } from "../tiles";
 
 const TilesWindow = lazyPart(() => import("./tiles-window").then((m) => m.TilesWindow));
 
@@ -53,20 +54,19 @@ export function ShortcutsPanel({ lists }: { lists: () => Promise<Listed[]> }) {
   );
 }
 
+/** One of them. Pressed again where it leads, it goes back to the main page (Yasser, 30 December 2026). */
 function TileLink({ tile, at }: { tile: Tile; at: number }) {
-  const { lang } = useFmt();
+  const { lang, tr } = useFmt();
   const router = useRouter();
-  const path = usePathname();
+  const main = useMainPage();
+  const stands = standsAt(tile, usePathname(), useSearchParams());
+  const to = stands === "at" ? main : tile.href;
   const command = at < TILE_KEYS ? tileCommand(at) : null;
   const key = useKeysOf(command ?? "")[0];
-  useCommand(command ?? "", command ? () => router.push(tile.href) : undefined);
+  useCommand(command ?? "", command ? () => router.push(to) : undefined);
   const name = tileName(tile, lang);
-  // The page one is on: its own address, or the menu's page it belongs to. (The home of the Nodes design has the address of
-  // the projects, with "at=home": it is none of them.)
-  const home = useSearchParams().get("at") === "home";
-  const here = !home && (tile.href.split("?")[0] === path || (tile.kind === "page" && !!activeNavKey(path) && NAV.find((n) => n.key === activeNavKey(path))?.href === tile.href));
   return (
-    <Link href={tile.href} aria-current={here ? "page" : undefined} title={name} className="own-tile">
+    <Link href={to} aria-current={stands ? "page" : undefined} title={stands === "at" ? tr(`${name}: اضغط مرة أخرى لتعود إلى الرئيسية`, `${name}: press again for the main page`) : name} className="own-tile">
       <TileIcon tile={tile} />
       <span dir="auto">{name}</span>
       {key && (

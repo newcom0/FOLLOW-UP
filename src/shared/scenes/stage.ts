@@ -33,8 +33,8 @@ export interface Stage {
   hand: () => Point | null;
   /** Where the parts of the page with this selector are now. */
   find: (selector: string) => Box[];
-  /** A picture by the graphics card under all the rest (./pane.ts); null where the computer cannot. */
-  pane: (shader: string) => Pane | null;
+  /** A picture by the graphics card under all the rest (./pane.ts); null where the computer cannot. `beside`: a long shader, made ready beside the page. */
+  pane: (shader: string, beside?: boolean) => Pane | null;
   /** The same for a scene that does more with the card than one shader (./galaxy.ts): made once, and kept. */
   card: <T extends Fitted>(make: (canvas: HTMLCanvasElement) => T | null) => T | null;
   /** Something changed while the scene stands still: draw it again. */

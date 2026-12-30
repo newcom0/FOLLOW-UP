@@ -318,6 +318,17 @@ html[data-look="glow"] {
   --pass: linear-gradient(calc(var(--to) * 90deg), transparent 40%, rgb(120 230 134 / 0.32), transparent);
   --pass-move: row-pass 1.9s linear infinite;
 }
+/* A boss of beaten copper, and the river that runs under the words. */
+html[data-look="baghdad"] {
+  --fill: radial-gradient(circle at 36% 28%, rgb(255 236 206 / 0.75), transparent 32%), repeating-radial-gradient(circle, #c8743c 0 3px, #b0602c 3px 5px);
+  --fill-on: #ffffff;
+  --ring: #c8743c;
+  --arm: linear-gradient(#1f97a0 0 3px, #e2ba7c 3px 5px);
+  --arm-w: 5px;
+  --pass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20' preserveAspectRatio='none'%3E%3Cpath fill='%231f97a0' fill-opacity='.3' d='M0 20V8c10-5 20-5 30 0s20 5 30 0v12z'/%3E%3Cpath fill='%230f767d' fill-opacity='.42' d='M0 20v-7c10 4 20 4 30 0s20-4 30 0v7z'/%3E%3C/svg%3E") 0 0 / 60px 100% repeat-x;
+  --pass-room: calc(100% - 13px) -60px -3px;
+  --pass-move: row-ribbon 2.4s linear infinite;
+}
 /* A planet, and the stars that go by. */
 html[data-look="galaxy"] {
   --fill: radial-gradient(circle at 22% 16%, #e3d4ff, #8a66e0 14%, #5637a8 46%, #1a0f45);

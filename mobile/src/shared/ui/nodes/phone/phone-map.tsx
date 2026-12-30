@@ -177,7 +177,7 @@ const Home = memo(function Home({ me, top, bits, onOpen, onHold }: { me: MapLeve
   useEffect(() => void (top.current = () => view.current?.scrollTo({ y: 0, animated: true })), [top, view]);
   const groups = useContext(AllPagesContext);
   // What goes on now, in numbers: light circles, so that the sections under them stay the main thing.
-  const again = useAgain(me.nodes), second = me.nodes.find((n) => n.second)?.second, now = useMemo(() => (second ?? []).map((n): MapNode => ({ ...n, look: n.look ?? "todo" })), [second]);
+  const again = useAgain(me.nodes), second = me.nodes.find((n) => n.second && !n.left)?.second, now = useMemo(() => (second ?? []).map((n): MapNode => ({ ...n, look: n.look ?? "todo" })), [second]);
   return (
     <>
       <Head title={me.node.label} over={me.node.note}>
