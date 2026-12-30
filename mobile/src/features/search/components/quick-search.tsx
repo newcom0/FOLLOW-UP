@@ -1,29 +1,30 @@
 // The website's quick search. There it is a small box over the page; on a phone it is a page of its own: the line to write
-// in on top with the keyboard up at once, the results in all the room over the keyboard, and Back closes it.
+// in on top with the keyboard up at once, the kinds under it, the results in all the room over the keyboard, and Back
+// closes it.
 import { cloneElement, useEffect, useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { usePlace } from "@/shared/phone/address";
-import { useFmt } from "@/shared/lib/i18n";
+import type { Listed } from "@web/features/search/types";
 import { QuickSearch as Search } from "@web/features/search/components/quick-search";
 
 type El = ReactElement<{ children?: ReactNode; "aria-label"?: string }>;
 type Win = { showModal(): void };
 
-export function QuickSearch() {
-  const { tr } = useFmt();
-  // The button, and while it is open the dimmed page with the box: the line, the results, one line under them.
-  const [button, veil] = (Search() as ReactElement<{ children: [ReactNode, El | false] }>).props.children;
+export function QuickSearch({ lists }: { lists?: () => Promise<Listed[]> }) {
+  // The button, and while it is open the dimmed page with the box: the line, the kinds, the results, one line under them.
+  const [button, veil] = (Search({ lists }) as ReactElement<{ children: [ReactNode, El | false] }>).props.children;
   if (!veil) return <>{button}</>;
-  const box = veil.props.children as El, [line, results, says] = box.props.children as [El, ReactNode, El];
+  const box = veil.props.children as El, [line, kinds, results, foot] = box.props.children as [El, ReactNode, ReactNode, El];
   const [, , x] = line.props.children as [ReactNode, ReactNode, ReactElement<{ onClick: () => void }>];
-  // A phone has no arrows and no Escape to tell of.
-  const keys = says.props.children === tr("↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق", "↑ ↓ to move · Enter to open · Esc to close");
+  // Beside it is the button of the keyboard's shortcuts. A phone has no arrows and no Escape to tell of.
+  const [says] = foot.props.children as [El, ReactNode], keys = typeof says.props.children !== "string";
   return (
     <>
       {button}
       <Page name={box.props["aria-label"]} close={x.props.onClick}>
         {line}
+        {kinds}
         {results}
-        {!keys && cloneElement(says)}
+        {!keys && cloneElement(foot, undefined, says)}
       </Page>
     </>
   );

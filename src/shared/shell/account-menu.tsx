@@ -1,4 +1,4 @@
-import { Languages, LogOut, RotateCcw, ScrollText, ServerCog, ShieldCheck, SlidersHorizontal, TrendingUp, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { Keyboard, Languages, LogOut, RotateCcw, ScrollText, ServerCog, ShieldCheck, SlidersHorizontal, TrendingUp, UserRound, UsersRound, Zap, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -10,6 +10,8 @@ import type { User } from "@/shared/api/types";
 import { signOut as endSession } from "@/shared/lib/session";
 import { USE_MOCK } from "@/shared/lib/config";
 import { setLang, useFmt } from "@/shared/lib/i18n";
+import { openKeys } from "@/shared/keys";
+import { openTiles } from "@/shared/lib/own-shortcuts";
 import { isSpecialLook, LOOKS, setLook, useLook } from "@/shared/lib/look";
 import { isSpecial, keepMemberHere } from "@/shared/lib/special";
 import { DesignMenuItem } from "./design-switch";
@@ -229,6 +231,18 @@ export function AccountMenu({
                 </MenuRow>
               </button>
               <DesignMenuItem onOpen={leaveFor} />
+              {/* The CEO, 30 December 2026 (TSK-1558): the panel of what one opens often. */}
+              <button type="button" role="menuitem" tabIndex={-1} aria-haspopup="dialog" className="am-row" onClick={() => leaveFor(openTiles)}>
+                <MenuRow icon={<Zap />} opens>
+                  {tr("لوحة اختصاراتي", "My panel of shortcuts")}
+                </MenuRow>
+              </button>
+              {/* The CEO, 30 December 2026 (TSK-1557): the shortcuts, to see them and to choose one's own. A phone has no keys. */}
+              <button type="button" role="menuitem" tabIndex={-1} aria-haspopup="dialog" className="am-row am-keys" onClick={() => leaveFor(openKeys)}>
+                <MenuRow icon={<Keyboard />} opens>
+                  {tr("اختصارات لوحة المفاتيح", "Keyboard shortcuts")}
+                </MenuRow>
+              </button>
               <MenuChoice
                 icon={<Languages />}
                 label={tr("اللغة", "Language")}

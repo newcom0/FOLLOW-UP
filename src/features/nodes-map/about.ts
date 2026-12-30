@@ -60,7 +60,8 @@ const ABOUT: Record<string, Said> = {
   "dashboard/today-due": ["مهام موعد تسليمها اليوم.", "Tasks that are due today."],
   "dashboard/today-soon": ["ما يحين موعده في الأيام القادمة.", "What is due in the coming days."],
 
-  "chat/talk-people": ["اكتب لشخص واحد، أو لفريقك، أو لمجموعة.", "Write to one person, to your team or to a group."],
+  "chat/talk-people": ["اكتب لشخص واحد أو لمجموعة.", "Write to one person or to a group."],
+  "chat/talk-teams": ["لكل فريق محادثة تجمع كل أعضائه.", "Every team has a chat with everyone in it."],
   "chat/talk-projects": ["لكل مشروع محادثة تجمع كل أعضائه.", "Every project has a chat with everyone in it."],
   "chat/talk-servers": ["الخادم مكان واحد فيه قنوات كثيرة، وكل قناة لموضوع.", "A server is one place with many channels, each for a topic."],
   "chat/talk-channels": ["قنوات البث: واحد ينشر، والباقون يقرؤون.", "Broadcast channels: one posts, the others read."],
@@ -84,6 +85,7 @@ const ABOUT: Record<string, Said> = {
   "rate-team": ["أعطِ الفريق تقييماً من خمس نجوم.", "Give the team a rating out of five stars."],
 
   "teams/new-team": ["أنشئ فريقاً واختر قائده وأعضاءه.", "Make a team, and choose its leader and people."],
+  "teams/chat": ["اكتب للفريق كله مرة واحدة.", "Write to the whole team at once."],
   "teams/ratings": ["التقييمات التي نالها الفريق.", "The ratings the team got."],
   "teams/celebrate": ["انشر تهنئة للفريق يراها الجميع.", "Post congratulations to the team, for everyone to see."],
 

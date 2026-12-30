@@ -4,11 +4,13 @@
 import { getDb } from "@/mock/db";
 import { currentUser, invalid, wait } from "@/mock/helpers";
 import { canSeeProject, canSeeTeam } from "@/shared/lib/access";
-import { matches } from "@/shared/lib/utils";
+import { smartMatch } from "@/shared/lib/smart-match";
 import type { SearchApi } from "./api";
 import type { SearchHit } from "./types";
 
 const EACH = 8;
+/** By a beginning, the first letters of the words, or any part (docs/backend.md section 18). */
+const matches = (q: string, ...names: (string | undefined)[]) => smartMatch(q, ...names) !== null;
 
 export const searchMock: SearchApi = {
   async search(raw) {

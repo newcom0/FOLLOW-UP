@@ -1,15 +1,16 @@
 import { arN, W } from "@/shared/lib/count-words";
-import { BarChart3, Pencil, Users } from "lucide-react";
+import { BarChart3, MessagesSquare, Pencil, Users } from "lucide-react";
 import { useState } from "react";
 import { canChangeMemberJob, canManageTeams, TeamDialog } from "@/features/admin";
 import Link from "next/link";
 import { CelebrateButton } from "@/features/celebrations";
 import { TrialMark } from "@/features/projects";
+import { inTeamChat } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useRouteParam } from "@/shared/lib/route-param";
 import { useUser } from "@/shared/lib/session";
-import { useRoleName } from "@/shared/lib/site";
+import { featureOn, useRoleName, useSiteLive } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, ButtonLink, ErrorBox, LoadingBlock, PersonName, Pill, Skeleton, Stat, Avatar, usePaged } from "@/shared/ui";
 import { ratingsApi } from "../api";
@@ -26,6 +27,7 @@ export function TeamPage() {
   const id = Number(useRouteParam("teams"));
   const load = useLoad(() => ratingsApi.team(id), [id]);
   const me = useUser();
+  const live = useSiteLive();
   const [editing, setEditing] = useState(false);
   const team = load.data?.team;
   const name = team ? (lang === "en" && team.name_en ? team.name_en : team.name) : "";
@@ -82,6 +84,13 @@ export function TeamPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* The team's chat: its people, the CEO and the monitor are in it. */}
+          {inTeamChat(me, team) && featureOn(live, "chat", me.role) && (
+            <ButtonLink href={`/chat/t-${team.id}`} pill>
+              <MessagesSquare size={16} aria-hidden="true" />
+              {tr("محادثة الفريق", "Team chat")}
+            </ButtonLink>
+          )}
           {/* The monitor, the CEO and the admin change the team here: its name, its leader and its people. */}
           {canManageTeams(me) && (
             <Button variant="secondary" pill onClick={() => setEditing(true)}>

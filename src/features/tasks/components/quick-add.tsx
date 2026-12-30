@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { useKeysOf } from "@/shared/keys";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -10,6 +11,7 @@ export const QUICK_ADD = "bc-add-title";
 export function QuickAdd({ onAdd }: { onAdd: (title: string) => void }) {
   const { tr } = useFmt();
   const [title, setTitle] = useState("");
+  const key = useKeysOf("new-task")[0];
   return (
     <form
       className={cn("bc-add", title && "is-typing")}
@@ -36,9 +38,11 @@ export function QuickAdd({ onAdd }: { onAdd: (title: string) => void }) {
         placeholder={tr("أضف مهمة…", "Add a task…")}
         autoComplete="off"
       />
-      <kbd className="bc-kbd" aria-hidden="true">
-        {title ? "↵" : "N"}
-      </kbd>
+      {(title || key) && (
+        <kbd className="bc-kbd" aria-hidden="true">
+          {title ? "↵" : key}
+        </kbd>
+      )}
     </form>
   );
 }

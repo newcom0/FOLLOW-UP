@@ -18,6 +18,8 @@ export interface FrameProps {
   search?: React.ReactNode;
   actions?: React.ReactNode;
   profile?: ProfileSlot;
+  /** The person's own shortcuts, a strip under the top row (features/shortcuts). */
+  panel?: React.ReactNode;
   /** My own status, in the account menu. */
   status?: StatusSlot;
   switches?: React.ReactNode;

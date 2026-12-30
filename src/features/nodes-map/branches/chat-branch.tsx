@@ -110,6 +110,7 @@ export function ChatBranch({ node }: BranchProps) {
         { key: "new-direct", label: tr("محادثة جديدة", "New chat"), weight: 0.3, look: "add", keep: true, press: ask("direct") },
         mayGroup && { key: "new-group", label: tr("مجموعة جديدة", "New group"), note: tr("محادثة لعدة أشخاص", "A chat for several"), weight: 0.3, look: "add", keep: true, press: ask("group") },
       ],
+      teams: [],
       projects: [],
       servers: [
         mayServer && { key: "new-server", label: tr("خادم جديد", "New server"), note: tr("مكان بقنوات كثيرة", "Many channels"), weight: 0.3, look: "add", keep: true, press: ask("server") },
@@ -122,6 +123,7 @@ export function ChatBranch({ node }: BranchProps) {
     };
     const empty: Record<Talk, string> = {
       people: tr("لا محادثات بعد. ابدأ محادثة مع زميل.", "No chats yet. Start one with a colleague."),
+      teams: tr("لا محادثات فرق بعد. لكل فريق محادثة تجمع أعضاءه.", "No team chats yet. Every team has one with its people."),
       projects: tr("لا محادثات مشاريع بعد. لكل مشروع محادثة تجمع أعضاءه.", "No project chats yet. Every project has one with its people."),
       servers: tr("لست في أي خادم بعد.", "You are in no server yet."),
       channels: tr("لا تتابع أي قناة بعد.", "You follow no channel yet."),

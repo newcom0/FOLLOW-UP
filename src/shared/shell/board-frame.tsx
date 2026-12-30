@@ -23,7 +23,7 @@ const DASHBOARD = NAV.find((n) => n.key === "dashboard")!;
  * planner of his video): no menu at the side and no circles, but one row on top with the pages in a pill, and under it
  * the page on glass, with one light behind everything (scenes/glow.ts). On a phone the pill is along the bottom.
  */
-export function BoardFrame({ children, search, actions, profile, status, switches, badge, invites, home }: FrameProps) {
+export function BoardFrame({ children, search, actions, panel, profile, status, switches, badge, invites, home }: FrameProps) {
   const { tr } = useFmt();
   const user = useUser();
   const active = activeNavKey(usePathname());
@@ -53,6 +53,7 @@ export function BoardFrame({ children, search, actions, profile, status, switche
             <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />
           </div>
         </header>
+        {panel}
         <SiteNotices user={user} />
         <PageSheet invites={invites}>{children}</PageSheet>
       </div>

@@ -1,5 +1,6 @@
 import { CalendarClock, Rows3, Rows4, Search, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useCommand, useKeysOf } from "@/shared/keys";
 import { useFmt } from "@/shared/lib/i18n";
 import { SlideMark } from "@/shared/ui/animate";
 import { QUICK_ADD } from "./quick-add";
@@ -41,20 +42,11 @@ export function useDetails() {
   return [details, setDetails] as const;
 }
 
-/** A key typed while writing in a field, or with a modifier, or while a window is open, is not a shortcut. */
-function isTyping(e: KeyboardEvent) {
-  const t = e.target as HTMLElement | null;
-  if (e.metaKey || e.ctrlKey || e.altKey) return true;
-  if (document.querySelector("dialog[open]")) return true;
-  return (
-    !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
-  );
-}
-
 /**
  * One row that narrows the tasks: find one as you type, a person, only mine, a track or a phase (`children`), how the
- * list is grouped, how close its rows are, and on the board whether the cards say all their times. Keys: "F" goes to the
- * search ("/" is the whole site's search), "N" writes a new task, Escape empties the search.
+ * list is grouped, how close its rows are, and on the board whether the cards say all their times. Keys (shared/keys,
+ * each person may choose others): "F" goes to the search ("/" is the whole site's search), "N" writes a new task; Escape
+ * empties the search.
  */
 export function BoardCommand({
   q,
@@ -107,28 +99,18 @@ export function BoardCommand({
     return () => window.clearTimeout(id);
   }, [text, q, onQ]);
 
-  // The newest one, for a listener that is added once.
-  const newTask = useRef(onNew);
-  useEffect(() => {
-    newTask.current = onNew;
-  });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e)) return;
-      if (e.key === "f" || e.key === "F") {
-        e.preventDefault();
-        search.current?.focus();
-      } else if ((e.key === "n" || e.key === "N") && newTask.current) {
-        e.preventDefault();
+  const findKey = useKeysOf("find-task")[0];
+  useCommand("find-task", () => search.current?.focus());
+  useCommand(
+    "new-task",
+    onNew &&
+      (() => {
         // The board has a field for it at the top of its first column.
         const field = document.getElementById(QUICK_ADD);
         if (field) field.focus();
-        else newTask.current();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+        else onNew();
+      }),
+  );
 
   const groups: { key: ListGroup; ar: string; en: string }[] = [
     { key: "status", ar: "الحالة", en: "Status" },
@@ -181,9 +163,11 @@ export function BoardCommand({
             <X size={14} aria-hidden="true" />
           </button>
         ) : (
-          <kbd className="bc-kbd" aria-hidden="true">
-            F
-          </kbd>
+          findKey && (
+            <kbd className="bc-kbd" aria-hidden="true">
+              {findKey}
+            </kbd>
+          )
         )}
       </label>
 
