@@ -10,15 +10,18 @@ import { ActiveMenu, FolderMenu } from "@/features/projects";
 import { TrackMenu } from "@/features/tasks";
 import { LiveSocket } from "@/shared/lib/socket";
 import { AfterDesignChoice, SiteMenu } from "@/shared/shell";
+import { warmMoves } from "@/shared/ui/animate";
 import { MemberWindow, ProfileDialog, StatusMenu } from "./parts";
 import { WarmLinks } from "./warm";
 
 export function Background() {
-  // The account menu's windows and anyone's profile, so they open at once.
+  // The account menu's windows and anyone's profile, so they open at once; and the small movements of the menu, tabs and
+  // numbers.
   useEffect(() => {
     void StatusMenu.warm();
     void ProfileDialog.warm();
     void MemberWindow.warm();
+    warmMoves();
   }, []);
   return (
     <>

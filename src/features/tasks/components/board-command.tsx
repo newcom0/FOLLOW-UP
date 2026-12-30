@@ -1,6 +1,7 @@
 import { CalendarClock, Rows3, Rows4, Search, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
+import { SlideMark } from "@/shared/ui/animate";
 import { QUICK_ADD } from "./quick-add";
 import type { ListGroup } from "./task-list";
 
@@ -223,6 +224,7 @@ export function BoardCommand({
                 {tr(g.ar, g.en)}
               </button>
             ))}
+            <SlideMark at={group} />
           </div>
         )}
 

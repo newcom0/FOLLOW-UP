@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/shared/lib/utils";
+import { Rolling, SlideMark } from "./animate";
 
 /**
  * The top of every page, always the same (Yasser, 22 December 2026: "make them in a way that is not confusing"): where
@@ -71,9 +72,14 @@ export function Choices<K extends string>({ label, items, value, onChange, class
         <button key={c.key || "all"} type="button" aria-pressed={value === c.key} onClick={() => onChange(c.key)} data-alert={(c.alert && value !== c.key) || undefined} className="choice">
           {c.icon}
           {c.label}
-          {c.count !== undefined && <span className="num choice-count">{c.count}</span>}
+          {c.count !== undefined && (
+            <span className="num choice-count">
+              <Rolling>{c.count}</Rolling>
+            </span>
+          )}
         </button>
       ))}
+      <SlideMark at={value} />
     </div>
   );
 }

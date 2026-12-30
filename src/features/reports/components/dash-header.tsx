@@ -3,6 +3,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { ButtonLink, Greeting, OrbitProgress, PageHead } from "@/shared/ui";
+import { Rolling } from "@/shared/ui/animate";
 
 export interface DashFact {
   label: string;
@@ -58,7 +59,9 @@ export function DashHeader({
             <li key={f.label}>
               <Link href={f.href} className={cn("dash-fact", f.alert && "is-bad")}>
                 <span className="dash-fact-label">{f.label}</span>
-                <span className="dash-fact-value num">{f.value}</span>
+                <span className="dash-fact-value num">
+                  <Rolling>{f.value}</Rolling>
+                </span>
                 {f.note && <span className="dash-fact-note">{f.note}</span>}
               </Link>
             </li>

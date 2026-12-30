@@ -6,6 +6,7 @@ import { chatApi } from "@/features/chat";
 import { useUser } from "@/shared/lib/session";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
+import { Rolling, useMoves } from "@/shared/ui/animate";
 import { notificationsApi } from "../api";
 import type { Notification } from "../types";
 import { unreadChats } from "../alerts";
@@ -17,7 +18,7 @@ import { UnreadChats } from "./unread-chats";
  * The bell in the top bar: the number of unread notifications and of chats with unread messages, and in a small panel
  * the unread chats (a reminder each, until the chat is opened) above the latest notifications.
  * It refreshes by itself when anything changes (useLoad listens), in this tab or another. The chats may fail (the chat
- * switched off): the bell then shows the notifications alone.
+ * switched off): the bell then shows the notifications alone. It swings when something new arrives.
  */
 export function NotificationBell() {
   const { tr, num } = useFmt();
@@ -33,6 +34,17 @@ export function NotificationBell() {
   const chats = unreadChats(load.data?.[2] ?? []);
   const unreadNotes = list.filter((n) => !n.read).length;
   const unread = unreadNotes + chats.length;
+
+  const moves = useMoves();
+  const bell = useRef<SVGSVGElement>(null);
+  const before = useRef<number | null>(null);
+  const here = !!load.data;
+  useEffect(() => {
+    if (!here) return;
+    // Not for what was already waiting when the page opened.
+    if (before.current !== null && unread > before.current) moves?.playIcon(bell.current, "notifications");
+    before.current = unread;
+  }, [here, unread, moves]);
 
   // Closes on a click outside it, and on Escape (focus goes back to the bell).
   useEffect(() => {
@@ -74,12 +86,13 @@ export function NotificationBell() {
         aria-controls={panelId}
         aria-label={unread ? tr(`الإشعارات: ${unread} غير مقروءة`, `Notifications: ${unread} unread`) : tr("الإشعارات", "Notifications")}
         onClick={() => setOpen((o) => !o)}
+        onPointerEnter={() => moves?.playIcon(bell.current, "notifications")}
         className="relative flex size-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-chip hover:text-text"
       >
-        <Bell size={19} aria-hidden="true" />
+        <Bell ref={bell} size={19} aria-hidden="true" />
         {unread > 0 && (
           <span aria-hidden="true" className="num absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white">
-            {unread > 99 ? "99+" : num(unread)}
+            <Rolling>{unread > 99 ? "99+" : num(unread)}</Rolling>
           </span>
         )}
       </button>

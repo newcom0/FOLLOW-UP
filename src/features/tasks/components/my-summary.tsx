@@ -5,6 +5,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { cn } from "@/shared/lib/utils";
 import { Skeleton } from "@/shared/ui";
+import { Rolling } from "@/shared/ui/animate";
 import { byTone, myNumbers, openByProject, WEEK_DAYS } from "../my-summary";
 import type { Task } from "../types";
 import { HalfGauge, StatusRing } from "./my-charts";
@@ -186,7 +187,9 @@ function Tile({
     <li>
       <Box {...(onClick ? { type: "button" as const, onClick } : {})} className={cn("bd-card", danger && "is-bad")}>
         <span className="bd-card-kicker">{label}</span>
-        <span className="bd-card-value num">{value}</span>
+        <span className="bd-card-value num">
+          <Rolling>{value}</Rolling>
+        </span>
         {note && <span className="bd-card-note">{note}</span>}
       </Box>
     </li>

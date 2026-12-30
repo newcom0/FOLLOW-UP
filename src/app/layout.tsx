@@ -15,6 +15,7 @@ import "./row-life.css";
 import "./overview.css";
 import "./chat.css";
 import "./nodes-dashboard.css";
+import "./moves.css";
 import "./page-in.css";
 import "./front-door.css";
 import "./worlds.css";

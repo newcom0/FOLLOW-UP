@@ -1,0 +1,127 @@
+/* What the small movements need (shared/ui/animate, from Animate UI). Nothing here shows while nothing moves. */
+
+/* The chosen button's mark on its way to another button: it glides under the words, and the button has its own again at
+   the end (slide-mark.tsx). */
+:is(.choices, .bc-seg, .gx-tabs, .win-tabs) {
+  position: relative;
+}
+.slide-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  pointer-events: none;
+}
+[data-gliding] > .slide-mark {
+  display: block;
+}
+[data-gliding] > button {
+  position: relative;
+  z-index: 1;
+}
+.choices > .slide-mark {
+  border-radius: 9px;
+  background: var(--accent-soft);
+}
+html[data-design] .choices > .slide-mark {
+  border-radius: 999px;
+  background: var(--accent);
+}
+.bc-seg > .slide-mark {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+html .choices[data-gliding] > .choice[aria-pressed="true"],
+html[data-design] .choices[data-gliding] > .choice[aria-pressed="true"],
+.bc-seg[data-gliding] > button[aria-pressed="true"] {
+  background: transparent;
+}
+/* The words change with the mark: the button it leaves at once, the one it goes to when it is there. */
+.choices[data-gliding] > .choice {
+  transition: color 0.1s ease;
+}
+.choices[data-gliding] > .choice[aria-pressed="true"] {
+  transition: color 0.12s ease 0.2s;
+}
+.gx-tabs > .slide-mark::after,
+.win-tabs > .slide-mark::after {
+  position: absolute;
+  content: "";
+}
+.gx-tabs > .slide-mark::after {
+  inset-inline: 0.6rem;
+  bottom: -1px;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.gx-tabs[data-gliding] > .gx-tab::after {
+  opacity: 0;
+}
+.win-tabs > .slide-mark::after {
+  inset-inline: 0;
+  bottom: 0;
+  block-size: 2.5px;
+  background: var(--text);
+}
+.win-tabs[data-gliding] > button[aria-selected="true"] {
+  border-color: transparent;
+}
+
+/* A number that changed: its digits roll over it (moving.ts, `roll`), and it is itself again after. */
+.roll {
+  position: relative;
+  display: inline-block;
+}
+.roll[data-rolling] {
+  -webkit-text-fill-color: transparent;
+}
+.roll-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  -webkit-text-fill-color: currentColor;
+}
+.roll-digit {
+  position: relative;
+  overflow: clip;
+}
+.roll-digit::before {
+  content: attr(data-now);
+}
+.roll-digit[data-rolls]::before {
+  visibility: hidden;
+}
+.roll-digit > i {
+  position: absolute;
+  inset: 0;
+  font-style: normal;
+  text-align: center;
+}
+.roll-digit > i::before {
+  content: attr(data-digit);
+}
+
+/* The name beside a circle of the narrow menu (shared/shell/name-tip.tsx): the open page's pill, a little smaller. */
+.nb-tip {
+  position: absolute;
+  inset-block-start: -1rem;
+  inset-inline-start: calc(100% - 0.35rem);
+  display: flex;
+  block-size: 2rem;
+  align-items: center;
+  padding-inline: 0.9rem;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--on-accent);
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: left;
+}
+[dir="rtl"] .nb-tip {
+  transform-origin: right;
+}

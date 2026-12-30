@@ -12,6 +12,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn, matches } from "@/shared/lib/utils";
 import type { CSSProperties } from "react";
 import { Avatar, Empty, ErrorBox, LoadingBlock, PageHead, Skeleton, usePaged } from "@/shared/ui";
+import { SlideMark } from "@/shared/ui/animate";
 import { ratingsApi } from "../api";
 import { RatingDialog, type RatingTarget } from "../components/rating-dialog";
 import { RatingsLog, type RatedSubject as Subject } from "../components/ratings-log";
@@ -123,6 +124,7 @@ export function RatingsPage() {
               {tr(t.ar, t.en)}
             </button>
           ))}
+          <SlideMark at={section} />
         </div>
       </PageHead>
 

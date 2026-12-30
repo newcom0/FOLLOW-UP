@@ -11,6 +11,7 @@ import { BOARD_SHOWS, type BoardShow } from "@/shared/lib/board-link";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useRouteParam } from "@/shared/lib/route-param";
 import { ErrorBox, LoadingBlock, Select, Skeleton } from "@/shared/ui";
+import { SlideMark } from "@/shared/ui/animate";
 import { tasksApi } from "../api";
 import {
   filterTasks,
@@ -274,6 +275,7 @@ function Board({
                 )}
               </button>
             ))}
+            <SlideMark at={tab} />
           </div>
         <BoardFacts counts={counts} show={show} onShow={setShow} />
       </div>

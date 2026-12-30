@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/shared/lib/utils";
+import { Rolling } from "./animate";
 
 /** The label as the box's one link or button, stretched over the whole box, with a focus ring round the box. */
 const COVER =
@@ -55,7 +56,7 @@ export function Stat({
       ) : (
         <span className="gx-stat-label">{label}</span>
       )}
-      <span className={cn("gx-stat-value num", danger && "text-danger")}>{value}</span>
+      <span className={cn("gx-stat-value num", danger && "text-danger")}>{typeof value === "string" ? <Rolling>{value}</Rolling> : value}</span>
       {note && <span className={cn("text-xs", danger ? "text-danger" : "text-muted")}>{note}</span>}
     </div>
   );

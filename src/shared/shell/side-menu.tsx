@@ -7,7 +7,9 @@ import { useFmt } from "@/shared/lib/i18n";
 import { isWorld, useLook, useStill } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
 import { Dialog, NodesMark, PageNode, TONES } from "@/shared/ui";
+import { useMoves } from "@/shared/ui/animate";
 import { runMenu } from "./menu-run";
+import { useNameTip } from "./name-tip";
 
 // The menu's three parts, in the order people need them: the daily work, how it is going, and the office's own pages.
 // A page not named here (a new one) joins the last part.
@@ -87,13 +89,15 @@ function useOpening(active: string | undefined) {
  * The menu beside every page on a computer: the site's pages as nodes on one line, down from the mark. The page that is
  * open is the big one, with its name inside it, and its arm holds the page's sheet (app/nodes-dashboard.css). It never
  * moves and never hides, whatever the page. From one page to the next its mark travels along the line, in each theme in its
- * own way (./menu-run.ts).
+ * own way (./menu-run.ts). A circle pointed at moves its icon, and the narrow menu says its name at once (./name-tip.tsx).
  */
 export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { small: boolean; onSmall: (small: boolean) => void }) {
   const { tr } = useFmt();
   const Toggle = small ? PanelRightOpen : PanelRightClose;
   const look = useLook(), still = useStill();
   const [lit, opening] = useOpening(active);
+  const moves = useMoves();
+  const [tip, named] = useNameTip(small);
   const nav = useRef<HTMLElement>(null);
   const was = useRef(lit);
   useLayoutEffect(() => {
@@ -105,7 +109,7 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
   }, [lit]);
   return (
     <div className={cn("nb-menu print:hidden", small && "is-small")}>
-      <Link href={home} className="nb-brand" title={small ? tr(BRAND.ar, BRAND.en) : undefined}>
+      <Link href={home} className="nb-brand" {...named(tr(BRAND.ar, BRAND.en))}>
         <NodesMark size={44} />
         <b dir="auto" className="nb-text">
           {tr(BRAND.ar, BRAND.en)}
@@ -120,7 +124,7 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
             <ul>
               {g.items.map((i) => (
                 <li key={i.key} data-tone={i.tone} data-page={i.key}>
-                  <Link href={i.href} onNavigate={() => opening(i.key)} data-lit={i.key === lit || undefined} aria-current={i.key === active ? "page" : undefined} title={small ? tr(i.ar, i.en) : undefined} className="nb-link">
+                  <Link href={i.href} onNavigate={() => opening(i.key)} data-lit={i.key === lit || undefined} aria-current={i.key === active ? "page" : undefined} className="nb-link" {...named(tr(i.ar, i.en), (link) => moves?.playIcon(link.querySelector("svg"), i.key))}>
                     <span className="nb-node">
                       <PageNode k={i.key} />
                       <span className="nb-text">{tr(i.ar, i.en)}</span>
@@ -138,10 +142,11 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
         </span>
         <canvas aria-hidden="true" className="nb-run-fx" />
       </nav>
-      <button type="button" onClick={() => onSmall(!small)} aria-expanded={!small} className="nb-fold" title={small ? tr("وسّع القائمة", "Widen the menu") : undefined}>
+      <button type="button" onClick={() => onSmall(!small)} aria-expanded={!small} className="nb-fold" {...named(tr("وسّع القائمة", "Widen the menu"))}>
         <Toggle size={17} aria-hidden="true" className="ltr:-scale-x-100" />
         <span className="nb-text">{small ? tr("وسّع القائمة", "Widen the menu") : tr("صغّر القائمة", "Narrow the menu")}</span>
       </button>
+      {tip}
     </div>
   );
 }
@@ -152,6 +157,7 @@ const PHONE_FIRST = ["dashboard", "my-tasks", "projects", "chat", "announcements
 /** The menu on a phone: the four pages this job opens most on one line along the bottom, and a window with all of them. */
 export function PhoneBar({ items, active }: Omit<MenuProps, "home">) {
   const { tr } = useFmt();
+  const moves = useMoves();
   const [all, setAll] = useState(false);
   const first = PHONE_FIRST.flatMap((k) => items.find((i) => i.key === k) ?? []).slice(0, 4);
   const elsewhere = !!active && !first.some((i) => i.key === active);
@@ -159,7 +165,7 @@ export function PhoneBar({ items, active }: Omit<MenuProps, "home">) {
     <>
       <nav aria-label={tr("القائمة الرئيسية", "Main menu")} className="nb-bar print:hidden">
         {first.map((i, k) => (
-          <Link key={i.key} href={i.href} data-tone={k} aria-current={i.key === active ? "page" : undefined} className="nb-tab">
+          <Link key={i.key} href={i.href} data-tone={k} aria-current={i.key === active ? "page" : undefined} onPointerDown={(e) => moves?.playIcon(e.currentTarget.querySelector("svg"), i.key)} className="nb-tab">
             <PageNode k={i.key} />
             <span className="truncate">{tr(i.ar, i.en)}</span>
           </Link>
