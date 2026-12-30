@@ -14,9 +14,12 @@ import { useTheme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import { Face, paintOf } from "../circle";
 import { flare, THICK } from "./line";
+import { useTablet } from "./size";
 
 export const BAR = 62;
 const DISC = 36, MID = 27, W = 60;
+/** On a tablet its pages stand together in the middle, as far from each other as a hand is used to. */
+const WIDEST = 640;
 const GOES = { mass: 1, stiffness: 260, damping: 26, reduceMotion: ReduceMotion.Never } as const;
 
 export const TabBar = memo(function TabBar({ tabs, at, inset, onPress }: { tabs: MapNode[]; /** The key of the open one; "" on a page of none of them. */ at: string; inset: number; onPress: (tab: MapNode | null) => void }) {
@@ -24,7 +27,8 @@ export const TabBar = memo(function TabBar({ tabs, at, inset, onPress }: { tabs:
   // As wide as the screen, so that the circle is at its place from the first moment.
   const screen = useWindowDimensions().width, [wide, setWide] = useState(screen);
   const all = [{ key: "home", label: tr("الرئيسية", "Home"), face: <House /> } as MapNode, ...tabs];
-  const open = all.findIndex((t) => t.key === at), one = wide / all.length, to = (rtl ? all.length - 1 - open : open) * one + one / 2;
+  const tablet = useTablet(), group = Math.min(wide, WIDEST), one = group / all.length;
+  const open = all.findIndex((t) => t.key === at), to = (wide - group) / 2 + (rtl ? all.length - 1 - open : open) * one + one / 2;
   const x = useSharedValue(open < 0 ? 0 : to);
   useEffect(() => {
     if (open < 0) return;
@@ -44,7 +48,7 @@ export const TabBar = memo(function TabBar({ tabs, at, inset, onPress }: { tabs:
           </Svg>
         </Animated.View>
       )}
-      <View style={s.row}>
+      <View style={[s.row, { width: group }]}>
         {all.map((t, i) => {
           const on = i === open;
           return (
@@ -68,7 +72,7 @@ export const TabBar = memo(function TabBar({ tabs, at, inset, onPress }: { tabs:
                   </View>
                 )}
               </View>
-              <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={[s.name, { color: on ? c.text : c.muted, fontWeight: on ? "600" : "400" }]}>
+              <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={[s.name, tablet && s.big, { color: on ? c.text : c.muted, fontWeight: on ? "600" : "400" }]}>
                 {t.label}
               </Text>
             </Pressable>
@@ -89,10 +93,11 @@ const MEETS = flare(W / 2, MID, DISC / 2, -Math.PI / 2, 5);
 const s = StyleSheet.create({
   edge: { position: "absolute", top: 0, left: 0, right: 0, height: THICK },
   open: { position: "absolute", top: 0, left: 0, width: W, height: BAR },
-  row: { flexDirection: "row", height: BAR },
+  row: { flexDirection: "row", height: BAR, alignSelf: "center" },
   tab: { flex: 1, alignItems: "center", paddingHorizontal: 2 },
   face: { width: 44, height: MID + DISC / 2, paddingTop: MID - DISC / 2, alignItems: "center", justifyContent: "center" },
   name: { fontFamily: FONT, fontSize: 10.5, lineHeight: 15, includeFontPadding: false },
+  big: { fontSize: 12, lineHeight: 16 },
   badge: { position: "absolute", top: 6, end: 0, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 1.5, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
   count: { fontFamily: FONT, fontWeight: "600", fontSize: 10, lineHeight: 13, color: "#ffffff", includeFontPadding: false },
 });

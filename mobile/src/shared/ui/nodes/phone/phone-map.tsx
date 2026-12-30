@@ -3,14 +3,15 @@
 // line with their names beside them, and a bar at the bottom. Nothing can lie on anything else, however many there are.
 import { Plus } from "lucide-react";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, FlatList, Pressable, StyleSheet, View, type HostInstance } from "react-native";
-import Animated, { Easing, FadeIn, ReduceMotion, withTiming } from "react-native-reanimated";
+import { AccessibilityInfo, FlatList, Pressable, StyleSheet, useWindowDimensions, View, type FlatListInstance, type HostInstance } from "react-native";
+import Animated, { Easing, FadeIn, ReduceMotion, useAnimatedRef, withTiming } from "react-native-reanimated";
 import type { MapLevel, MapNode } from "@web/shared/ui/nodes/node-map";
 import { useFmt } from "@/shared/lib/i18n";
-import { canGoBack, go, hrefOf, onBack, root, usePlace } from "@/shared/phone/address";
+import { canGoBack, go, here as placeNow, hrefOf, onBack, root, usePlace } from "@/shared/phone/address";
 import { useCalm } from "@/shared/phone/calm";
 import { tap } from "@/shared/phone/haptics";
 import { menu } from "@/shared/phone/pickers";
+import { RestingHand } from "@/shared/phone/resting-hand";
 import { Text } from "@/shared/theme/text";
 import { fade, useTheme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
@@ -22,18 +23,21 @@ import { circleTouched } from "../heard";
 import type { Rect } from "../layout";
 import { MapContext, stepUp } from "../map-window";
 import { useAgain } from "./again";
+import { AllPagesContext } from "./all-pages";
 import { Branch } from "./branch";
+import { EdgeBack } from "./edge-back";
 import { Head, HeadButton } from "./head";
-import { Sections } from "./home";
-import { Ball, OnLine, Piece, WORDS_X } from "./line";
+import { Groups, Sections } from "./home";
+import { Ball, LINE_X, OnLine, Piece, THICK, WORDS_X } from "./line";
 import { OpenLevelContext, PhoneBitsContext, type OpenLevel, type PhoneBits } from "./open-level";
 import { levelUnder, PAGE, partsOf, pathOf, tabsOf } from "./parts";
 import { LARGEST, Row } from "./row";
+import { columnsOf, READ, useTablet } from "./size";
 import { BAR, TabBar } from "./tab-bar";
-import { setWay } from "./way";
 
 /** The first page of the map: the person with all sections (features/nodes-map/place.ts). */
 const HOME = "/?at=home";
+const address = () => hrefOf(placeNow());
 /** The chats open on the list of all of them: from there one is a single press away (features/nodes-map/whole.tsx). */
 const TAB_HREF: Record<string, string> = { chat: "/chat?full=1" };
 const COME = { duration: 230, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
@@ -120,9 +124,16 @@ export function PhoneMap({ levels, panel, label, onOpen, onAgain, onEngine, touc
       else root(HOME, HOME);
     });
   }, [hears, first, up]);
+  // The one that is open already, pressed again: up to the top of its page.
+  const top = useRef<(() => void) | null>(null);
   const goTab = useCallback((t: MapNode | null) => {
-    root(t ? (TAB_HREF[t.key] ?? t.href!) : HOME, HOME);
+    const to = t ? (TAB_HREF[t.key] ?? t.href!) : HOME;
+    if (address() === to) top.current?.();
+    else root(to, HOME);
   }, []);
+
+  // The way back of the page in sight; the first page of a section of the bar has none.
+  const back = at > 1 || (at > 0 && !tabs.some((t) => t.key === section)) ? up : undefined;
 
   const inside = useMemo<OpenLevel>(() => ({ level: last, over: levels.length > 2 ? levels[levels.length - 2].node.label : undefined, tab: wide, up, open: openHref }), [last, levels, wide, up, openHref]);
   const said = level.state === "loading" ? tr("يُحمَّل…", "Loading…") : level.node.label;
@@ -133,7 +144,9 @@ export function PhoneMap({ levels, panel, label, onOpen, onAgain, onEngine, touc
       <View ref={box} collapsable={false} accessibilityLabel={label} style={StyleSheet.absoluteFill} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         <View style={[s.pages, { paddingTop: edges.top }]}>
           <Animated.View key={shown.path} style={s.page} entering={calm ? undefined : shown.from ? comeFrom(shown.from * (rtl ? -34 : 34)) : FadeIn.duration(140)}>
-            {at === 0 ? <Home me={level} bits={bits} onOpen={openSection} onHold={hold} /> : <Level path={shown.path} level={level} facts={level.node.more ?? among?.more} over={at > 1 ? levels[at - 1].node.label : undefined} tone={sections.findIndex((n) => n.key === section)} onUp={at > 1 || !tabs.some((t) => t.key === section) ? up : undefined} bits={bits} onOpen={open} onHold={hold} />}
+            <EdgeBack onBack={back}>
+              {at === 0 ? <Home me={level} top={top} bits={bits} onOpen={openSection} onHold={hold} /> : <Level path={shown.path} top={top} level={level} facts={level.node.more ?? among?.more} over={at > 1 ? levels[at - 1].node.label : undefined} tone={sections.findIndex((n) => n.key === section)} onUp={back} bits={bits} onOpen={open} onHold={hold} />}
+            </EdgeBack>
           </Animated.View>
         </View>
         <TabBar tabs={tabs} at={section} inset={edges.bottom} onPress={goTab} />
@@ -151,14 +164,18 @@ export function PhoneMap({ levels, panel, label, onOpen, onAgain, onEngine, touc
 const nowhere = () => {};
 
 interface PageProps {
+  /** What takes the page to its top. */
+  top: { current: (() => void) | null };
   bits: PhoneBits | null;
   onOpen: (node: MapNode, tone: number) => void;
   onHold: (node: MapNode, at: HostInstance | null) => void;
 }
 
 /* ── The home ── */
-const Home = memo(function Home({ me, bits, onOpen, onHold }: { me: MapLevel } & PageProps) {
-  const { tr } = useFmt(), { c } = useTheme();
+const Home = memo(function Home({ me, top, bits, onOpen, onHold }: { me: MapLevel } & PageProps) {
+  const view = useAnimatedRef<Animated.ScrollView>();
+  useEffect(() => void (top.current = () => view.current?.scrollTo({ y: 0, animated: true })), [top, view]);
+  const groups = useContext(AllPagesContext);
   // What goes on now, in numbers: light circles, so that the sections under them stay the main thing.
   const again = useAgain(me.nodes), second = me.nodes.find((n) => n.second && !n.left)?.second, now = useMemo(() => (second ?? []).map((n): MapNode => ({ ...n, look: n.look ?? "todo" })), [second]);
   return (
@@ -167,25 +184,18 @@ const Home = memo(function Home({ me, bits, onOpen, onHold }: { me: MapLevel } &
         {bits?.controls}
       </Head>
       {bits?.notices}
-      <Animated.ScrollView contentContainerStyle={s.home} showsVerticalScrollIndicator={false} refreshControl={again}>
-        {bits?.invites && <View style={s.invites}>{bits.invites}</View>}
-        {now.length > 0 && (
-          <View style={s.now}>
-            <Branch nodes={now} from={0} onOpen={onOpen} />
-          </View>
-        )}
-        <Sections nodes={me.nodes} onOpen={onOpen} onHold={onHold} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            tap();
-            setWay("map");
-          }}
-          style={({ pressed }) => [s.way, { borderColor: c.lineStrong }, pressed && { backgroundColor: c.chip }]}
-        >
-          <Text maxFontSizeMultiplier={LARGEST} style={[s.wayWords, { color: c.text }]}>{tr("اعرضها كخريطة حرة", "Show it as a free map")}</Text>
-        </Pressable>
-      </Animated.ScrollView>
+      <RestingHand view={view}>
+        <Animated.ScrollView ref={view} contentContainerStyle={s.home} showsVerticalScrollIndicator={false} refreshControl={again}>
+          {bits?.invites && <View style={s.invites}>{bits.invites}</View>}
+          {now.length > 0 && (
+            <View style={s.now}>
+              <Branch nodes={now} from={0} onOpen={onOpen} />
+            </View>
+          )}
+          <Sections nodes={me.nodes} onOpen={onOpen} onHold={onHold} />
+          <Groups groups={groups} onOpen={onOpen} onHold={onHold} />
+        </Animated.ScrollView>
+      </RestingHand>
     </>
   );
 });
@@ -196,11 +206,12 @@ const NEW = 84;
 /** Where each page was left, so that Back finds it there; how many of its rows were in sight. */
 const places = new Map<string, { y: number; count: number }>();
 
-const Level = memo(function Level({ path, level, facts: more, over, tone, onUp, bits, onOpen, onHold }: { path: string; level: MapLevel; facts?: MapNode["more"]; over?: string; tone: number; onUp?: () => void } & PageProps) {
+const Level = memo(function Level({ path, level, top, facts: more, over, tone, onUp, bits, onOpen, onHold }: { path: string; level: MapLevel; facts?: MapNode["more"]; over?: string; tone: number; onUp?: () => void } & PageProps) {
   const { tr } = useFmt(), theme = useTheme(), { c } = theme;
   const { node, state } = level, { rows, side, adds, find, takes } = useMemo(() => partsOf(level.nodes), [level.nodes]);
   const again = useAgain(level.nodes), [was] = useState(() => places.get(path) ?? { y: 0, count: PAGE });
-  const [count, setCount] = useState(was.count);
+  const [count, setCount] = useState(was.count), list = useAnimatedRef<FlatListInstance>();
+  useEffect(() => void (top.current = () => list.current?.scrollToOffset({ offset: 0, animated: true })), [top, list]);
   // A list longer than the page goes on under the "+": there it is a circle without its words, and covers no name.
   const [tall, setTall] = useState({ list: 0, page: 1 });
   const keep = (y: number, n = count) => {
@@ -208,6 +219,8 @@ const Level = memo(function Level({ path, level, facts: more, over, tone, onUp, 
     places.set(path, { y, count: n });
   };
   const cut = rows.length > count + 1, seen = cut ? rows.slice(0, count) : rows;
+  // On a tablet the rows stand in two or three columns, each on a line of its own.
+  const wide = useWindowDimensions().width, columns = columnsOf(wide, rows.length), cell = { width: Math.floor(wide / columns) };
   // (A section's own page is its head already.)
   const facts = over && more?.length ? more : null, empty = state === "ready" && !!level.empty && !level.nodes.some((n) => !n.keep);
   const line = !!facts || side.length > 0 || rows.length > 0 || state === "loading";
@@ -218,62 +231,83 @@ const Level = memo(function Level({ path, level, facts: more, over, tone, onUp, 
         {onUp ? node.mark && <HeadButton kind="star" on={node.mark.on} label={node.mark.tip} onPress={node.mark.press} /> : bits?.controls}
       </Head>
       {!onUp && bits?.notices}
-      <FlatList
-        data={seen}
-        keyExtractor={(n) => n.key}
-        renderItem={({ item, index }) => <Row node={item} tone={item.tone ?? index} last={!cut && index === seen.length - 1} takes={takes} onOpen={onOpen} onHold={onHold} />}
-        ListHeaderComponent={
-          <>
-            {facts && <Facts node={node} facts={facts} on={side.length + rows.length > 0} />}
-            <Branch nodes={side} on={rows.length > 0} onOpen={onOpen} onHold={onHold} />
-            {takes && rows.some((n) => n.finish) && <Hint />}
-            {empty && (
-              <View>
-                {rows.length > 0 && <Piece />}
-                <Text maxFontSizeMultiplier={LARGEST} style={[s.empty, halo(theme), { color: c.muted }]}>{level.empty}</Text>
-              </View>
-            )}
-            {state === "loading" && !rows.length && <Waiting />}
-            {state === "error" && (
-              <View style={s.failed}>
-                <Text accessibilityRole="alert" maxFontSizeMultiplier={LARGEST} style={[s.empty, { color: c.muted, paddingVertical: 0 }]}>{tr("تعذّر التحميل.", "It could not be loaded.")}</Text>
-                {level.retry && <Main label={tr("أعد المحاولة", "Try again")} onPress={level.retry} />}
-              </View>
-            )}
-          </>
-        }
-        ListFooterComponent={
-          !cut ? undefined : (
-            <Row
-              node={{ key: "~more", label: tr("أظهر المزيد", "Show more"), note: tr(`تراها ${count} من ${rows.length}`, `${count} of ${rows.length} shown`), look: "add", face: "…" }}
-              tone={0}
-              last
-              onHold={nowhere}
-              onOpen={() => {
-                setCount((n) => n + PAGE);
-                keep(places.get(path)?.y ?? 0, count + PAGE);
-              }}
-            />
-          )
-        }
-        contentContainerStyle={{ paddingBottom: adds.length ? NEW : 24 }}
-        onContentSizeChange={(_, h) => setTall((t) => (t.list === h ? t : { ...t, list: h }))}
-        onLayout={(e) => {
-          const h = e.nativeEvent.layout.height;
-          setTall((t) => (t.page === h ? t : { ...t, page: h }));
-        }}
-        contentOffset={{ x: 0, y: was.y }}
-        onScroll={(e) => keep(e.nativeEvent.contentOffset.y)}
-        scrollEventThrottle={64}
-        initialNumToRender={Math.max(11, Math.min(40, Math.ceil(was.y / 70) + 11))}
-        windowSize={7}
-        refreshControl={again}
-        style={s.fill}
-      />
+      <RestingHand key={columns} view={list} from={was.y}>
+        <FlatList
+          ref={list}
+          numColumns={columns}
+          data={seen}
+          keyExtractor={(n) => n.key}
+          renderItem={({ item, index }) => {
+            // Its line goes on to the next one in its column, or (under the first) to "more".
+            const last = index + columns >= seen.length && !(cut && index % columns === 0), row = <Row node={item} tone={item.tone ?? index} last={last} takes={takes} onOpen={onOpen} onHold={onHold} />;
+            return columns > 1 ? <View style={cell}>{row}</View> : row;
+          }}
+          ListHeaderComponent={
+            <>
+              {facts && <Facts node={node} facts={facts} on={side.length + rows.length > 0} />}
+              <Branch nodes={side} on={rows.length > 0} onOpen={onOpen} onHold={onHold} />
+              {takes && rows.some((n) => n.finish) && <Hint />}
+              {empty && (
+                <View>
+                  {rows.length > 0 && <Piece />}
+                  <Text maxFontSizeMultiplier={LARGEST} style={[s.empty, halo(theme), { color: c.muted }]}>{level.empty}</Text>
+                </View>
+              )}
+              {rows.length > 0 && columns > 1 && <Fork columns={columns} cell={cell.width} />}
+              {state === "loading" && !rows.length && <Waiting />}
+              {state === "error" && (
+                <View style={s.failed}>
+                  <Text accessibilityRole="alert" maxFontSizeMultiplier={LARGEST} style={[s.empty, { color: c.muted, paddingVertical: 0 }]}>{tr("تعذّر التحميل.", "It could not be loaded.")}</Text>
+                  {level.retry && <Main label={tr("أعد المحاولة", "Try again")} onPress={level.retry} />}
+                </View>
+              )}
+            </>
+          }
+          ListFooterComponent={
+            !cut ? undefined : (
+              <Row
+                node={{ key: "~more", label: tr("أظهر المزيد", "Show more"), note: tr(`تراها ${count} من ${rows.length}`, `${count} of ${rows.length} shown`), look: "add", face: "…" }}
+                tone={0}
+                last
+                onHold={nowhere}
+                onOpen={() => {
+                  setCount((n) => n + PAGE);
+                  keep(places.get(path)?.y ?? 0, count + PAGE);
+                }}
+              />
+            )
+          }
+          contentContainerStyle={{ paddingBottom: adds.length ? NEW : 24 }}
+          onContentSizeChange={(_, h) => setTall((t) => (t.list === h ? t : { ...t, list: h }))}
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            setTall((t) => (t.page === h ? t : { ...t, page: h }));
+          }}
+          contentOffset={{ x: 0, y: was.y }}
+          onScroll={(e) => keep(e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={64}
+          initialNumToRender={Math.max(11, Math.min(40, Math.ceil(was.y / 70) + 11))}
+          windowSize={7}
+          refreshControl={again}
+          style={s.fill}
+        />
+      </RestingHand>
       {adds.length > 0 && <New adds={adds} small={tall.list > tall.page + 4} onOpen={onOpen} />}
     </>
   );
 });
+
+/** The line goes aside to the other columns of a tablet. */
+function Fork({ columns, cell }: { columns: number; cell: number }) {
+  const color = useTheme().c.ndInk;
+  return (
+    <View pointerEvents="none" style={s.fork}>
+      <Piece />
+      <View style={[s.forkOut, { borderColor: color, width: (columns - 1) * cell + THICK }]} />
+      {columns > 2 && <View style={[s.forkDown, { backgroundColor: color, start: LINE_X + cell - THICK / 2 }]} />}
+    </View>
+  );
+}
 
 /** What a finger can do with a row, said once: nothing on the page shows it. */
 const HINT = "p3.app.hint.rows";
@@ -304,9 +338,9 @@ function Hint() {
 
 /** What the open one is, in a few facts beside its circle. */
 function Facts({ node, facts, on }: { node: MapNode; facts: NonNullable<MapNode["more"]>; on: boolean }) {
-  const { c } = useTheme(), plain: MapNode = { ...node, mark: undefined, badge: undefined, lead: undefined };
+  const { c } = useTheme(), tablet = useTablet(), plain: MapNode = { ...node, mark: undefined, badge: undefined, lead: undefined };
   return (
-    <View style={s.facts}>
+    <View style={[s.facts, { maxWidth: READ }]}>
       <Piece bottom={on ? 0 : "50%"} />
       <OnLine>
         <Ball node={plain} size={62} tone={node.tone ?? 0} up down={on} />
@@ -314,8 +348,8 @@ function Facts({ node, facts, on }: { node: MapNode; facts: NonNullable<MapNode[
       <View style={s.factList}>
         {facts.map((m) => (
           <View key={m.label} style={s.fact}>
-            <Text maxFontSizeMultiplier={LARGEST} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.factName, { color: c.muted }]}>{m.label}</Text>
-            <Text maxFontSizeMultiplier={LARGEST} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[s.factValue, { color: m.bad ? c.danger : c.text }]}>{m.value}</Text>
+            <Text maxFontSizeMultiplier={LARGEST} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.factName, tablet && s.factNameBig, { color: c.muted }]}>{m.label}</Text>
+            <Text maxFontSizeMultiplier={LARGEST} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[s.factValue, tablet && s.factValueBig, { color: m.bad ? c.danger : c.text }]}>{m.value}</Text>
           </View>
         ))}
       </View>
@@ -384,8 +418,6 @@ const s = StyleSheet.create({
   home: { paddingTop: 2, paddingBottom: 24 },
   now: { marginBottom: 6 },
   invites: { paddingHorizontal: 16, paddingBottom: 10 },
-  way: { alignSelf: "center", minHeight: 40, paddingHorizontal: 18, borderRadius: 20, borderWidth: 1, justifyContent: "center", marginTop: 14 },
-  wayWords: { fontFamily: FONT, fontWeight: "500", fontSize: 12.5, lineHeight: 18 },
   empty: { fontFamily: FONT, fontWeight: "400", fontSize: 14, lineHeight: 22, paddingStart: WORDS_X, paddingEnd: 24, paddingVertical: 14 },
   failed: { alignItems: "flex-start", gap: 12, paddingVertical: 18, paddingStart: 0 },
   facts: { flexDirection: "row", alignItems: "center", paddingVertical: 10 },
@@ -393,7 +425,12 @@ const s = StyleSheet.create({
   fact: { width: "33.3%", paddingEnd: 8 },
   factName: { fontFamily: FONT, fontWeight: "400", fontSize: 11.5, lineHeight: 16 },
   factValue: { fontFamily: FONT, fontWeight: "600", fontSize: 13.5, lineHeight: 20 },
+  fork: { height: 22 },
+  forkOut: { position: "absolute", start: LINE_X - THICK / 2, top: 6, bottom: 0, borderTopWidth: THICK, borderEndWidth: THICK, borderTopEndRadius: 14 },
+  forkDown: { position: "absolute", top: 6, bottom: 0, width: THICK },
   hint: { flexDirection: "row", alignItems: "center", marginStart: WORDS_X - 4, marginEnd: 16, marginTop: 8, marginBottom: 8, borderWidth: 1, borderRadius: 16, paddingStart: 14, paddingEnd: 4 },
+  factNameBig: { fontSize: 13, lineHeight: 18 },
+  factValueBig: { fontSize: 15.5, lineHeight: 22 },
   hintWords: { fontFamily: FONT, fontWeight: "400", fontSize: 12.5, lineHeight: 19, flexShrink: 1, paddingVertical: 8 },
   hintDone: { minHeight: 44, paddingHorizontal: 12, borderRadius: 14, justifyContent: "center" },
   new: { position: "absolute", bottom: 14, end: 14 },

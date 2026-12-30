@@ -1,6 +1,6 @@
 // The edge of a window and the sheet behind what is in it, for each theme (the website's app/nodes.css .nd-win at a
 // phone's width, and the frames in app/world-*.css): a line at its top in most themes, a frame of worn gold in Babylon, a
-// candy cane at Christmas, one line of light in the galaxy and the city.
+// candy cane at Christmas, one line of light in the city.
 import { useMemo } from "react";
 import { PixelRatio, StyleSheet, View, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -9,14 +9,13 @@ import type { Theme } from "@/shared/theme/theme";
 /** It goes on under the end of the screen: a window that is pulled up, or springs a little too far, has no hole under it. */
 const TAIL = 640;
 /** The themes whose windows have the edge on their sides too. */
-const AROUND = new Set(["babylon", "christmas", "halloween", "galaxy", "cyberpunk", "baghdad"]);
+const AROUND = new Set(["babylon", "christmas", "halloween", "cyberpunk", "baghdad"]);
 
 /** How wide the edge is: what is in the window starts after it. */
 export const edgeOf = ({ look, frame }: Theme) => ({ top: frame.width, side: AROUND.has(look) ? PixelRatio.roundToNearestPixel(frame.width) : 0 });
 
 const METAL = "linear-gradient(135deg, #8a5f1f, #f3d692 18%, #a87a2b 38%, #6f4b16 55%, #ecc97f 76%, #9a6d25)";
 const GLOW: Partial<Record<string, string>> = {
-  galaxy: "0 0 26px 0 rgba(120, 92, 255, 0.34)",
   cyberpunk: "0 0 34px -4px rgba(25, 227, 255, 0.45)",
 };
 

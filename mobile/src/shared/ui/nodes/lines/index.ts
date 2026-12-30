@@ -5,7 +5,6 @@ import { baghdadKnot, baghdadLink } from "./baghdad";
 import type { Knot } from "./base";
 import { christmasKnot, christmasLink } from "./christmas";
 import { cyberpunkKnot, cyberpunkLink } from "./cyberpunk";
-import { galaxyKnot, galaxyLink } from "./galaxy";
 import { halloweenKnot, halloweenLink } from "./halloween";
 import { iraqKnot, iraqLink } from "./iraq";
 
@@ -14,7 +13,7 @@ export type { Knot } from "./base";
 /** This theme has lines of its own, not the sticky arms. */
 export function dressed(look: Look): boolean {
   "worklet";
-  return look === "babylon" || look === "christmas" || look === "halloween" || look === "iraq" || look === "cyberpunk" || look === "galaxy" || look === "baghdad";
+  return look === "babylon" || look === "christmas" || look === "halloween" || look === "iraq" || look === "cyberpunk" || look === "baghdad";
 }
 
 /** The line between two circles, `t` seconds into the world's own time. */
@@ -25,7 +24,6 @@ export function dressLink(look: Look, pen: Pen, a: Knot, b: Knot, kind: Knot["ar
   else if (look === "halloween") halloweenLink(pen, a, b, kind, t, seed);
   else if (look === "iraq") iraqLink(pen, a, b, kind, t, seed);
   else if (look === "cyberpunk") cyberpunkLink(pen, a, b, kind, t, seed, bend);
-  else if (look === "galaxy") galaxyLink(pen, a, b, kind, t, seed);
   else if (look === "baghdad") baghdadLink(pen, a, b, kind, t, seed);
 }
 
@@ -37,6 +35,5 @@ export function dressKnot(look: Look, pen: Pen, k: Knot, from: Knot | null, t: n
   else if (look === "halloween") halloweenKnot(pen, k, t, seed);
   else if (look === "iraq") iraqKnot(pen, k, t);
   else if (look === "cyberpunk") cyberpunkKnot(pen, k, t, seed);
-  else if (look === "galaxy") galaxyKnot(pen, k, t);
   else if (look === "baghdad") baghdadKnot(pen, k, t, seed);
 }

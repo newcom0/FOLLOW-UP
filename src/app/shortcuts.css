@@ -112,7 +112,7 @@
 }
 @media (width < 40rem), (hover: none) {
   .am-row.am-keys,
-  .own-tile kbd,
+  .own-panel .own-tile kbd,
   .own-key,
   .qs-hint,
   .qs-keys .key-caps {

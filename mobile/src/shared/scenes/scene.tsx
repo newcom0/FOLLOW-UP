@@ -19,8 +19,8 @@ import type { Fitted, MakePainter, Painter, Point, Stage } from "./stage";
 
 installCanvas();
 
-/** Each world's scene, made only for the people who wear it. */
-const SCENES: Record<World, () => Promise<MakePainter>> = {
+/** Each world's scene, made only for the people who wear it. (The app has no planets: shared/lib/looks-here.ts.) */
+const SCENES: Partial<Record<World, () => Promise<MakePainter>>> = {
   babylon: () => import("./babylon").then((m) => m.ready().then(() => m.babylon)),
   glow: () => import("./glow").then((m) => m.glow),
   christmas: () => import("./christmas").then((m) => m.christmas),
@@ -28,11 +28,10 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   iraq: () => import("./iraq").then((m) => m.iraq),
   // Its signs are written in the site's font; a phone has no room for them.
   cyberpunk: () => Promise.all([import("./cyberpunk"), Math.min(window.innerWidth, window.innerHeight) < 600 ? null : fontsReady([400, 700])]).then(([m]) => m.cyberpunk),
-  galaxy: () => import("./galaxy").then((m) => m.galaxy),
   baghdad: () => import("./baghdad").then((m) => m.baghdad),
 };
 /** These ask for the graphics card. Its view is there a moment later than the page, and they wait for it. */
-const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "galaxy", "baghdad"];
+const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "baghdad"];
 /** How many points the graphics card draws for each point of the layout. */
 const SHARP: Record<Stage["place"], number> = { door: 1.25, map: 1, site: 0.8 };
 /** Pictures a second: behind pages of words fewer are enough. The last ones are for a phone that is too slow. */
@@ -389,7 +388,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       return true;
     };
     const start = () =>
-      void SCENES[world]().then((make) => {
+      void SCENES[world]?.().then((make) => {
         if (!gone && !finish()) begin(make);
       });
     start();
@@ -411,7 +410,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       style={styles.scene}
       onLayout={({ nativeEvent: { layout } }) => setBox((b) => (b.w === layout.width && b.h === layout.height ? b : { w: layout.width, h: layout.height }))}
     >
-      {CARD.includes(world) && glass !== "none" && <GlassPane key={turn} style={StyleSheet.absoluteFill} points={SHARP[place]} start={world === "galaxy" || world === "baghdad" ? 0.72 : 1} keep={`${world}/${place}`} busy={() => card.current.busy()} make={makeGlass} onFail={noGlass} />}
+      {CARD.includes(world) && glass !== "none" && <GlassPane key={turn} style={StyleSheet.absoluteFill} points={SHARP[place]} start={world === "baghdad" ? 0.72 : 1} keep={`${world}/${place}`} busy={() => card.current.busy()} make={makeGlass} onFail={noGlass} />}
       {layers && (layers.glass ? <CanvasView canvas={layers.over} w={layers.w} h={layers.h} style={StyleSheet.absoluteFill} /> : <SurfaceView canvas={layers.over} under={layers.behind} w={layers.w} h={layers.h} />)}
     </View>
   );

@@ -88,11 +88,33 @@ kbd,
 .bd-head-name {
   gap: 0.3rem;
 }
+.bd-head-name > .gx-kicker {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.gx-kicker > .bd-end {
+  margin-inline-start: 0.25rem;
+}
+/* The dashboard's first row is lower here than on the website: the shortcuts under it lost their upper edge. */
+.nb-panel > .own-panel {
+  margin-block-start: 0;
+}
 
 /* A window of the map as high as the screen covers the bar, which else lies over the map (shared/shell/nodes-frame.tsx). */
 .nd-top[data-covered] {
   opacity: 0;
   pointer-events: none;
+}
+
+/* The keys that open the shortcuts are for a keyboard. */
+.own-panel .own-tile kbd,
+.own-key {
+  display: none;
+}
+.own-panel .own-tile {
+  padding-inline-end: 0.7rem;
 }
 
 /* A label hears of its field's words, not of its cursor (html/element.tsx): the box round both tells it. */
@@ -275,7 +297,102 @@ html[data-design] :is(.dash-fact-value, .gx-stat-value, .bd-card-value) {
 .cb-pill {
   font-size: 0.875rem;
 }
-/* The galaxy's name beside its note: the note gives way, never the name. */
-.look-pick.is-wide .look-name {
-  flex: none;
+/* The window of the themes (shared/shell/look-list.tsx): the colours in one row, the worlds as cards of one size. */
+.al {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+.al-part {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.al-colours {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.al-worlds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.al-worlds > .look-pick.is-world > img {
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+.al-worlds > .al-wide {
+  grid-column: 1 / -1;
+}
+.al-worlds > .look-pick.al-wide > img {
+  aspect-ratio: 30 / 10;
+}
+.al-worlds .look-name {
+  font-size: 14px;
+  font-weight: 550;
+}
+
+/* ── A tablet ──
+   The window that asks for the design has three to choose from (shared/shell/design-choice.tsx). */
+@media (min-width: 720px) {
+  .al-colours {
+    gap: 1rem;
+  }
+  .al-worlds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.1rem;
+  }
+  .al-now {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1.25rem 2.5rem;
+  }
+  .design-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The dashboard on a tablet is the phone's with more room: the page from edge to edge and the line of circles along the
+   bottom (from 768px the website puts its menu at the side, and kept an empty place for it here). Back is the phone's own. */
+@media (min-width: 768px) {
+  .nb-panel {
+    margin-inline-start: 0;
+  }
+  .nb-top {
+    padding-inline: 1.5rem;
+  }
+  .nb-mark {
+    display: flex;
+  }
+  .nb-find > .md\:flex {
+    display: none;
+  }
+  .nb-bar {
+    display: grid;
+  }
+  .nb-sheet,
+  [dir="rtl"] .nb-sheet {
+    margin: 0;
+    padding: 1.6rem 1.75rem 2rem;
+    border-width: 3px 0 0;
+    border-radius: 28px 28px 0 0;
+  }
+  html[data-design="dashboard"] .save-bar {
+    inset-inline-start: 0;
+  }
+  /* The chats are a page, and an open chat is a page of its own, as on a phone. */
+  .nb-panel .chat-page > .border > div {
+    inline-size: auto;
+    flex: 1 1 0;
+    border: 0;
+  }
+  .nb-panel .chat-page[data-open] > .border > div,
+  .nb-panel .chat-page:not([data-open]) > .border > section {
+    display: none;
+  }
+  .nb-panel .chat-page header > .md\:hidden {
+    display: flex;
+  }
 }
