@@ -1,0 +1,77 @@
+/* ── Mafia (shared/scenes/mafia.ts): the back room after midnight ─────────────────────────────────────────────────────
+   Dark wood and leather, the light of one lamp, and oxblood red. What hangs together is tied with a red thread, as on the
+   wall of whoever is after them; the circles are chips of clay with stripes on their edge; the windows are folders of the
+   case, with a fine double line round them. */
+html[data-look="mafia"] {
+  color-scheme: dark;
+  --bg: #120b08;
+  --card: #1f1410;
+  --text: #f4e8d3;
+  --accent: #e6b47c;
+  --on-accent: #23120a;
+  --danger: #ff9c8f;
+  --danger-soft: #4a1713;
+  --st-blocked: #4a1713;
+  --st-blocked-ink: #ffb9ae;
+  --line: color-mix(in srgb, #d8a066 24%, var(--bg));
+  --t0: #a3202b;  --t0-on: #fff1e2;
+  --t1: #e6b47c;  --t1-on: #23120a;
+  --t2: #2f7d5b;  --t2-on: #f1fff6;
+  --t3: #f0e3cb;  --t3-on: #2a1710;
+  --t4: #7d8fa8;  --t4-on: #0c1118;
+  --t5: #b8652e;  --t5-on: #fff4e6;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 7px;
+  --radius-2xl: 9px;
+  --radius-3xl: 10px;
+}
+html[data-look="mafia"] :is(.nd-win, .nb-sheet, dialog, [role="dialog"], .account-card, .door-bar, .look-panel, [role="menu"], [role="listbox"], .cel-card) {
+  --bg: #170e0a;
+  --card: #1f1410;
+  --line: color-mix(in srgb, #d8a066 22%, var(--bg));
+  background: var(--card);
+}
+/* A line of brass, and a finer one inside it. */
+html[data-look="mafia"] :is(.nd-win, .nb-sheet, .door-bar, .look-panel, dialog, .account-card, .cel-card) {
+  border: 1.5px solid #b98849;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5px rgb(216 160 102 / 0.3), 0 26px 60px -24px rgb(0 0 0 / 0.9);
+}
+
+/* The circles: clay chips. Their stripes are drawn round them (shared/ui/nodes/dress/mafia.ts); here the clay. */
+html[data-look="mafia"] .nd-node:not([data-role="hub"], [data-role="past"], [data-role="second"]) > .nd-circle .nd-disc:not([data-photo]) {
+  background:
+    radial-gradient(circle at 38% 26%, rgb(255 255 255 / 0.2), transparent 44%),
+    radial-gradient(circle, transparent 66%, rgb(0 0 0 / 0.26) 67% 69%, transparent 70%),
+    var(--accent);
+  box-shadow: inset 0 -3px 7px rgb(0 0 0 / 0.34), 0 7px 16px -6px rgb(0 0 0 / 0.85);
+  outline-color: transparent;
+}
+
+/* The menu's line is the thread; the parts of the menu are red labels with a fold. */
+html[data-look="mafia"] {
+  --line-w: 2px;
+}
+html[data-look="mafia"] .nb-brand::after,
+html[data-look="mafia"] .nb-group::before {
+  background: repeating-linear-gradient(28deg, #d23743 0 2px, #7d141d 2px 4px);
+}
+html[data-look="mafia"] .page-node:not(.is-hollow) {
+  box-shadow: inset 0 0 0 2px rgb(244 232 211 / 0.24), 0 3px 8px -3px rgb(0 0 0 / 0.8);
+}
+html[data-look="mafia"] :is(.nb-label, .nb-tag) {
+  --tag: #a3202b;
+  --tag-ink: #fff1e2;
+  --tag-edge: #a3202b;
+}
+html[data-look="mafia"] .nb-label::before {
+  --tag: #e6b47c;
+  scale: 0.8;
+}
+html[data-look="mafia"] .nb-tag {
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(#b32a35, #8a1822);
+  box-shadow: inset 0 0 0 1px rgb(255 230 200 / 0.2);
+}
