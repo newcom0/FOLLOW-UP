@@ -1,14 +1,16 @@
 // Baghdad from a roof on the east bank: the Tigris, the suspension bridge, and the city on the other side, with the two
-// halves of the turquoise dome, a mosque, the tower and the palms. In metres; the water is y = 0, the eye looks west (z),
-// so south is to the left and the sun goes down behind the city.
+// halves of the turquoise dome, a mosque, the tower and the palms. In metres; the water is y = 0. The eye looks north-west
+// (z), and north-east is to the right (x): the sun comes up behind us, crosses from the left the whole day, so that all
+// that stands here throws its shadow across what we see, and goes down at the left edge of the city.
+// The shapes were drawn the other way round: `map`, `skin` and `lamps` turn x over first.
 // It has no light of its own: the site lights it, by the hour and the weather of Baghdad (shared/scenes/baghdad.ts). Here
 // is only what does not change: 8 the colours of things; 9 which way they look, and what the wind moves; 10 how far they
-// are, the water, the sky; 11 how much of the sky they see, what the street lamps light, the windows; 12 and 13 whether the
-// sun reaches them, at six hours of the day.
+// are, the water, the sky; 11 how much of the sky they see, what the street lamps light, the windows; 12 to 15 whether the
+// sun reaches them, at twelve hours of the day.
 const float FAR = 5200.0;
-const float SHORE = 338.0;
+const float SHORE = 268.0;
 /** The bridge: from the near bank to the far one. */
-const vec2 FROM = vec2(-206.0, 48.0), TO = vec2(6.0, 352.0);
+const vec2 FROM = vec2(-206.0, 48.0), TO = vec2(6.0, 282.0);
 const float DECK = 11.0;
 
 float cyl(vec3 p, float h, float r) { vec2 d = vec2(length(p.xz) - r, abs(p.y) - h); return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)); }
@@ -24,7 +26,7 @@ float palm(vec3 q, float h, float seed, bool fine, out int m) {
   vec3 c = q - vec3(0.0, h, 0.0);
   float near = length(c - vec3(0, 0.2, 0)) - 5.6;
   if (near > 0.6) return min(d, near);
-  int n = fine ? 54 : 15;
+  int n = fine ? 62 : 15;
   for (int i = 0; i < n; i++) {
     float u = (float(i) + 0.5) / float(n), a = float(i) * 2.39996 + seed * 7.0, up = mix(1.25, -0.75, pow(u, 0.85)) + 0.12 * sin(float(i) * 3.7 + seed), long_ = mix(3.4, 4.9, sin(u * PI)) * (0.9 + 0.2 * hash(vec2(float(i), seed)));
     vec2 f = vec2(cos(a), sin(a));
@@ -33,7 +35,7 @@ float palm(vec3 q, float h, float seed, bool fine, out int m) {
     float run = max(s, 0.0) / max(0.35, cos(up)), k = clamp(run / long_, 0.0, 1.0);
     // It rises, bends over, and its end hangs.
     float yy = run * sin(up) - 0.105 * run * run * (0.55 + 0.45 * cos(up));
-    float wide = (fine ? 0.44 + 0.16 * hash(vec2(seed, float(i))) : 0.62) * pow(sin(PI * clamp(k * 0.93 + 0.06, 0.0, 1.0)), 0.6) * (1.0 - 0.35 * k);
+    float wide = (fine ? 0.36 + 0.15 * hash(vec2(seed, float(i))) : 0.62) * pow(sin(PI * clamp(k * 0.93 + 0.06, 0.0, 1.0)), 0.6) * (1.0 - 0.35 * k);
     float off = abs(c.y - yy + w * w * 0.75) * 0.62 - 0.012;
     float leaf = max(off, max(w - wide, run - long_));
     // Its leaves, side by side, all pointing out.
@@ -80,13 +82,26 @@ float bridge(vec3 p, out int m) {
 }
 
 /* ── The city on the other side ── */
-/** A house in its square: x and z from the middle of it. */
+/** A house in its square: half as wide and as deep as it is, how high, and a number of its own. */
 vec4 house(vec2 cell) {
   float a = hash(cell), b = hash(cell + 31.7), c = hash(cell + 77.1);
-  float high = 6.5 + 13.0 * a * a + (b > 0.90 ? 18.0 + 22.0 * c : 0.0);
-  return vec4(6.0 + 4.6 * b, high, 6.0 + 4.6 * c, a);
+  float floors = 2.0 + floor(3.6 * a * a + 0.5) + (b > 0.86 ? 3.0 + floor(6.0 * c) : 0.0);
+  return vec4(6.4 + 4.4 * b, floors * 3.3 + 1.1, 6.4 + 4.4 * c, a);
 }
 const float PLOT = 25.0;
+/** A place on one of its four walls: along it, up it, how far out of it, and half as long as it is. */
+vec4 wall(vec3 q, vec4 h) {
+  vec2 o = abs(q.xz) - h.xz;
+  return o.x > o.y ? vec4(q.z, q.y, o.x, h.z) : vec4(q.x, q.y, o.y, h.x);
+}
+/** Its windows: x and y from the middle of the nearest, and z, w which one it is. How wide they are is the same all over a house. */
+vec4 pane(vec4 w, vec2 cell, out vec2 size, out float room) {
+  float kind = hash(cell + 11.0), wish = 2.3 + 2.0 * hash(cell + 5.5), n = max(2.0, floor(2.0 * w.w / wish));
+  room = 2.0 * w.w / n;
+  size = kind > 0.80 ? vec2(room * 0.44, 0.92) : vec2(room * (0.20 + 0.13 * hash(cell + 8.2)), 0.62 + 0.42 * hash(cell + 3.9));
+  float i = floor((w.x + w.w) / room), f = floor(w.y / 3.3);
+  return vec4((w.x + w.w) - (i + 0.5) * room, w.y - f * 3.3 - 1.75, i, f);
+}
 float town(vec3 p, out int m) {
   m = 1;
   // Only behind the road along the bank.
@@ -94,30 +109,80 @@ float town(vec3 p, out int m) {
   if (in_ > 12.0 || p.z > 1500.0) return max(in_ - 2.0, p.z - 1490.0);
   if (p.y > 66.0) return p.y - 62.0;
   vec2 cell = floor(p.xz / PLOT), l = p.xz - (cell + 0.5) * PLOT;
-  float gap = PLOT * 0.5 - max(abs(l.x), abs(l.y)) + 1.7;
-  // Free ground round the dome and the mosque.
+  float gap = PLOT * 0.5 - max(abs(l.x), abs(l.y)) + 1.2;
+  // Free ground round the dome, the mosque and the hotel.
   vec2 at_ = (cell + 0.5) * PLOT;
-  if (length(at_ - vec2(176.0, 470.0)) < 74.0 || length(at_ - vec2(-54.0, 418.0)) < 34.0 || at_.y < SHORE + 34.0) return gap;
+  if (length(at_ - vec2(130.0, 400.0)) < 70.0 || length(at_ - vec2(-54.0, 348.0)) < 34.0 || abs(at_.x + 128.0) < 66.0 && at_.y < 385.0 || at_.y < SHORE + 34.0) return gap;
   vec4 h = house(cell);
   vec3 q = vec3(l.x, p.y - 4.0, l.y);
-  float d = box(q, vec3(h.x, h.y, h.z), 0.05);
-  // The wall round the roof, and what stands on it: a stair's head and a water tank.
-  d = max(d, -box(q - vec3(0, h.y, 0), vec3(h.x - 0.35, 0.9, h.z - 0.35), 0.0));
-  d = min(d, box(q - vec3(h.x * 0.45, h.y + 0.6, h.z * 0.3), vec3(1.9, 1.9, 2.2), 0.05));
-  float tank = cyl(q - vec3(-h.x * 0.4, h.y + 1.5, -h.z * 0.35), 0.85, 0.8);
-  if (tank < d) { d = tank; m = 9; }
-  // Some have balconies on the side of the river.
-  if (h.w > 0.45) {
-    float f = q.y - 3.3 * clamp(floor(q.y / 3.3 + 0.5), 1.0, floor(h.y / 3.3));
-    float bal = max(box(vec3(q.x - h.x * 0.2, f, q.z + h.z + 0.6), vec3(h.x * 0.5, 0.55, 0.65), 0.03), -box(vec3(q.x - h.x * 0.2, f - 0.55, q.z + h.z + 0.55), vec3(h.x * 0.5 - 0.12, 0.9, 0.5), 0.0));
-    if (bal < d) { d = bal; m = 1; }
+  float d = box(q - vec3(0, h.y * 0.5, 0), vec3(h.x, h.y * 0.5, h.z), 0.03);
+  // Low parts beside the high ones.
+  if (h.w < 0.6) d = min(d, box(q - vec3(h.x * 0.55, 2.4, -h.z * 0.45), vec3(h.x * 0.75, 2.4, h.z * 0.75), 0.03));
+  if (d < 1.6) {
+    vec4 w = wall(q, h);
+    vec2 size;
+    float room;
+    vec4 a = pane(w, cell, size, room);
+    float style = hash(cell + 11.0), one = hash(cell * 3.1 + a.zw * 7.3), top = h.y - 1.2;
+    if (w.y > 3.3 && w.y < top) {
+      // The windows stand back in the wall.
+      float hole = max(abs(a.x) - size.x, abs(a.y) - size.y);
+      d = max(d, -max(hole, -w.z - 0.42));
+      // Boxes that cool the rooms, hung on the wall wherever there was place.
+      if (one > 0.60) { float ac = max(max(abs(a.x + (one - 0.8) * 1.6) - 0.46, abs(a.y + size.y + 0.42) - 0.30), abs(w.z - 0.24) - 0.24); if (ac < d) { d = ac; m = 15; } }
+      // A floor juts out over the one below it.
+      if (style > 0.35) d = min(d, max(abs(a.y + 1.60) - 0.10, abs(w.z - 0.10) - 0.12));
+      // Balconies.
+      if (style < 0.42 && mod(a.z, 3.0) == floor(3.0 * hash(cell + 2.0)) && w.z > -0.3) {
+        float bal = max(max(abs(a.x) - room * 0.46, abs(a.y + 1.12) - 0.52), w.z - 1.25);
+        bal = max(bal, -max(max(abs(a.x) - room * 0.46 + 0.10, -(a.y + 1.45)), w.z - 1.14));
+        if (bal < d) { d = bal; m = 1; }
+      }
+    } else if (w.y < 3.3 && w.y > 0.0) {
+      // Shops: a deep front, and an awning over some.
+      float hole = max(abs(a.x) - room * 0.42, abs(w.y - 1.35) - 1.30);
+      d = max(d, -max(hole, -w.z - 0.9));
+      if (one > 0.45) { float aw = max(max(abs(a.x) - room * 0.45, abs(w.y - 2.95 + 0.42 * w.z) - 0.045), abs(w.z - 0.75) - 0.75) * 0.9; if (aw < d) { d = aw; m = 17; } }
+    }
+  } else d -= 1.3;
+  // The wall round the roof, and what stands on it: a stair's head, water tanks, dishes, a sun roof.
+  if (p.y > h.y + 0.5) {
+    vec3 r = q - vec3(0, h.y, 0);
+    d = max(d, -box(r, vec3(h.x - 0.30, 0.95, h.z - 0.30), 0.0));
+    d = min(d, box(r - vec3(h.x * 0.45, 0.8, h.z * 0.3), vec3(1.7, 1.7, 2.1), 0.03));
+    float tank = min(cyl(r - vec3(-h.x * 0.45, 1.3, -h.z * 0.35), 0.8, 0.75), cyl(r - vec3(-h.x * 0.45 + 1.9, 1.3, -h.z * 0.35 + 0.3), 0.8, 0.75));
+    if (tank < d) { d = tank; m = 9; }
+    vec3 k = r - vec3(-h.x * 0.1, 1.35, -h.z * 0.75);
+    float dish = max(abs(length(k - vec3(0.0, 0.5, -0.9)) - 1.25) - 0.03, length(k) - 0.75);
+    dish = min(dish, max(length(k.xz) - 0.05, abs(k.y + 0.9) - 0.9));
+    if (dish < d) { d = dish; m = 15; }
+    if (h.w > 0.72) d = min(d, min(box(r - vec3(0.0, 2.7, h.z * 0.1), vec3(h.x * 0.5, 0.06, h.z * 0.5), 0.0), max(max(length(vec2(abs(r.x) - h.x * 0.46, abs(r.z - h.z * 0.1) - h.z * 0.46)) - 0.09, r.y - 2.7), -r.y)));
   }
   return min(d, gap);
+}
+/** The hotel on the bank, built in terraces like the towers of old Babylon. */
+float hotel(vec3 p, out int m) {
+  m = 16;
+  vec3 q = p - vec3(-128.0, 4.0, 344.0);
+  float far = box(q - vec3(0, 19, 0), vec3(60.0, 20.0, 24.0), 0.0);
+  if (far > 6.0) return far - 1.0;
+  float d = 1e3;
+  for (int k = -1; k < 2; k++) {
+    float f = clamp(floor(q.y / 3.4) + float(k), 0.0, 10.0), hx = 56.0 - 4.4 * f, hz = 19.0 - 1.15 * f, y = q.y - f * 3.4 - 1.7;
+    float b = box(vec3(q.x, y, q.z), vec3(hx, 1.7, hz), 0.0);
+    // Every terrace: deep shade behind a white rail.
+    vec2 o = abs(q.xz) - vec2(hx, hz);
+    float along = o.x > o.y ? q.z : q.x, out_ = max(o.x, o.y);
+    float bay = max(max(abs(fract(along / 4.2) - 0.5) * 4.2 - 1.86, abs(y - 0.35) - 1.05), -out_ - 1.5);
+    d = min(d, max(b, -bay));
+  }
+  d = min(d, box(q - vec3(0, 38.6, 0), vec3(9.0, 1.4, 5.0), 0.0));
+  return d * 0.9;
 }
 /** The martyrs' monument: a pointed dome cut in two, its halves pushed apart. */
 float monument(vec3 p, out int m) {
   m = 2;
-  vec3 q = p - vec3(176.0, 5.0, 470.0);
+  vec3 q = p - vec3(130.0, 5.0, 400.0);
   float far = length(q - vec3(0, 26, 0)) - 62.0;
   if (far > 12.0) return far;
   q.xz *= rot(0.42);
@@ -137,7 +202,7 @@ float monument(vec3 p, out int m) {
 }
 float mosque(vec3 p, out int m) {
   m = 3;
-  vec3 q = p - vec3(-54.0, 4.0, 418.0);
+  vec3 q = p - vec3(-54.0, 4.0, 348.0);
   float far = length(q - vec3(4, 18, 0)) - 46.0;
   if (far > 8.0) return far;
   float d = box(q - vec3(0, 5.5, 0), vec3(17.0, 5.5, 14.0), 0.2);
@@ -163,7 +228,7 @@ float mosque(vec3 p, out int m) {
 }
 /** The tower: a stem, and the round house near its top. */
 float tower(vec3 p) {
-  vec3 q = p - vec3(420.0, 0.0, 1560.0);
+  vec3 q = p - vec3(262.0, 0.0, 1400.0);
   float far = length(q.xz) - 26.0;
   if (far > 14.0) return far;
   float d = cyl(q - vec3(0, 76, 0), 76.0, 6.6 - 0.020 * q.y);
@@ -219,6 +284,7 @@ float shanasheel(vec3 p, out int m) {
 }
 
 float map(vec3 p, out int m) {
+  p.x = -p.x;
   float d = p.y, x;
   int k;
   m = 0;
@@ -233,6 +299,28 @@ float map(vec3 p, out int m) {
   if (x < d) { d = x; m = k; }
   x = mosque(p, k);
   if (x < d) { d = x; m = k; }
+  x = hotel(p, k);
+  if (x < d) { d = x; m = k; }
+  // Round trees between the palms, along the road.
+  {
+    float off = max(abs(p.z - SHORE - 14.5) - 6.0, p.y - 17.0);
+    if (off > 5.0) d = min(d, off);
+    else {
+      float cell = floor(p.x / 13.0), h = hash(vec2(cell, 61.0));
+      vec3 q = vec3(p.x - (cell + 0.5) * 13.0 - (h - 0.5) * 3.0, p.y - 4.6, p.z - SHORE - 14.5);
+      x = 6.5 - abs(p.x - (cell + 0.5) * 13.0) + 1.0;
+      if (h > 0.40) {
+        float high = 4.2 + 4.2 * h, r = 2.2 + 1.5 * h, c = length((q - vec3(0, high, 0)) * vec3(1.0, 1.15, 1.0)) - r;
+        if (c < 1.2) c += 1.3 * (noise(p * 1.15) - 0.45) + 0.55 * (noise(p * 3.3) - 0.5);
+        c *= 0.55;
+        if (c < x) { x = c; if (x < d) k = 18; }
+        float stem = max(length(q.xz) - 0.22, q.y - high);
+        if (stem < x) { x = stem; k = 5; }
+        if (x < d) m = k;
+      }
+      d = min(d, x);
+    }
+  }
   x = tower(p);
   if (x < d) { d = x; m = 4; }
   x = bridge(p, k);
@@ -250,7 +338,7 @@ float map(vec3 p, out int m) {
   }
   // The ones on our side, near enough to touch.
   for (int i = 0; i < 3; i++) {
-    vec3 at_ = i == 0 ? vec3(24.5, 21.2, 33.0) : i == 1 ? vec3(31.0, 15.6, 41.0) : vec3(-26.0, 13.6, 42.0);
+    vec3 at_ = i == 0 ? vec3(24.5, 21.2, 33.0) : i == 1 ? vec3(31.0, 15.6, 41.0) : vec3(33.5, 24.0, 47.0);
     x = palm(p - vec3(at_.x, 0.0, at_.z), at_.y, 1.7 + float(i) * 2.3, true, k);
     if (x < d) { d = x; m = k + 20; }
   }
@@ -262,26 +350,43 @@ float map(vec3 p, out int m) {
 /* ── What it is made of ── */
 struct Skin { vec3 color; float window; };
 Skin skin(int m, vec3 p, vec3 n) {
+  p.x = -p.x;
+  n.x = -n.x;
   Skin s = Skin(vec3(0.4), 0.0);
   float old = fbm(p * 0.35), fine = fbm(p * 2.2);
   if (m == 0) s.color = vec3(0.05, 0.07, 0.06);
   else if (m == 1) {
     vec2 cell = floor(p.xz / PLOT), l = p.xz - (cell + 0.5) * PLOT;
     vec4 h = house(cell);
-    float c = hash(cell + 5.0), y = p.y - 4.0;
-    vec3 wall = c < 0.34 ? vec3(0.55, 0.44, 0.31) : c < 0.60 ? vec3(0.63, 0.57, 0.47) : c < 0.82 ? vec3(0.47, 0.34, 0.24) : vec3(0.52, 0.51, 0.49);
-    s.color = wall * (0.72 + 0.42 * old) * (0.93 + 0.14 * fine);
-    if (n.y > 0.5) s.color = vec3(0.46, 0.41, 0.34) * (0.7 + 0.5 * old);
-    else if (abs(n.y) < 0.4 && y < h.y - 0.8) {
-      // The windows of every floor, and the rain's marks under them.
-      bool side = abs(n.x) > 0.5;
-      vec2 f = vec2((side ? l.y : l.x) / 2.9, y / 3.3), id = floor(f), q = fract(f) - 0.5;
-      float hole = max(abs(q.x) - 0.27, abs(q.y + 0.02) - 0.25);
-      if (hole < 0.0) {
-        s.color = vec3(0.045, 0.055, 0.065);
-        s.window = 0.15 + 0.85 * hash(id + cell * 13.0 + (side ? 40.0 : 0.0));
-        if (abs(q.x) < 0.02) { s.color = wall * 0.5; s.window *= 0.3; }
-      } else s.color *= 1.0 - 0.18 * smoothstep(0.1, 0.0, abs(q.x)) * step(q.y, -0.25);
+    vec3 q = vec3(l.x, p.y - 4.0, l.y);
+    float c = hash(cell + 5.0), style = hash(cell + 11.0), tone_ = 0.86 + 0.28 * hash(cell + 19.0);
+    // Yellow brick, plaster of many years, concrete, and pale stone.
+    vec3 wall_ = (c < 0.30 ? vec3(0.55, 0.395, 0.24) : c < 0.62 ? vec3(0.65, 0.545, 0.40) : c < 0.82 ? vec3(0.48, 0.43, 0.37) : vec3(0.69, 0.62, 0.51)) * tone_;
+    s.color = wall_ * (0.70 + 0.46 * old) * (0.90 + 0.20 * fine);
+    if (n.y > 0.5) s.color = vec3(0.44, 0.40, 0.335) * (0.62 + 0.62 * old);
+    else if (q.y < h.y + 0.2 && q.y > 0.0) {
+      vec4 w = wall(q, h);
+      vec2 size;
+      float room;
+      vec4 a = pane(w, cell, size, room);
+      float one = hash(cell * 3.1 + a.zw * 7.3), two = hash(cell * 1.7 + a.zw * 3.9 + (n.x > 0.5 ? 9.0 : n.x < -0.5 ? 4.0 : 0.0));
+      if (w.y > 3.3 && w.y < h.y - 1.2) {
+        if (w.z < -0.36 && w.z > -0.60 && abs(a.x) < size.x && abs(a.y) < size.y) {
+          // Glass, its frame, and behind some of it a curtain or a blind that is half down.
+          s.color = vec3(0.040, 0.050, 0.058);
+          s.window = 0.15 + 0.85 * two;
+          if (two < 0.34) s.color = vec3(0.30, 0.27, 0.22) * (0.8 + 0.4 * one);
+          else if (two < 0.55 && a.y > size.y * (one * 2.0 - 1.0)) s.color = vec3(0.34, 0.33, 0.30);
+          if (abs(a.x) < 0.045 || abs(a.y - size.y * 0.35) < 0.035 || size.x - abs(a.x) < 0.06 || size.y - abs(a.y) < 0.06) { s.color = one > 0.5 ? vec3(0.42) : wall_ * 0.42; s.window = 0.0; }
+        } else {
+          // The rain has run down from every sill for years.
+          s.color *= 1.0 - 0.34 * smoothstep(size.x + 0.1, size.x - 0.2, abs(a.x)) * smoothstep(-size.y - 1.5, -size.y, a.y) * step(a.y, -size.y) * (0.4 + 0.9 * noise(vec3(w.x * 4.0, w.y * 0.35, cell.x)));
+          if (style > 0.35 && abs(a.y + 1.60) < 0.12) s.color = mix(s.color, vec3(0.55, 0.53, 0.49) * (0.7 + 0.4 * old), 0.7);
+        }
+      } else if (w.y < 3.3) {
+        if (w.z < -0.5) { s.color = vec3(0.10, 0.085, 0.07) + 0.35 * hash(a.zw + floor(vec2(w.x, w.y) * 2.2) + cell) * vec3(0.8, 0.6, 0.45) * step(0.5, two); s.window = 0.55 + 0.45 * two; }
+        else if (w.y > 2.62) { float g = hash(a.zz + cell); s.color = g < 0.25 ? vec3(0.45, 0.05, 0.04) : g < 0.45 ? vec3(0.03, 0.17, 0.38) : g < 0.6 ? vec3(0.05, 0.27, 0.13) : g < 0.75 ? vec3(0.62, 0.42, 0.05) : vec3(0.62, 0.60, 0.56); s.window = g < 0.75 ? 0.9 : 0.0; }
+      }
     }
   } else if (m == 2) {
     // Turquoise tiles in rows, no two quite the same.
@@ -289,9 +394,24 @@ Skin skin(int m, vec3 p, vec3 n) {
     s.color = vec3(0.030, 0.33, 0.375) * (0.78 + 0.34 * hash(floor(t)) + 0.2 * (old - 0.5));
   } else if (m == 3) {
     s.color = vec3(0.62, 0.53, 0.38) * (0.82 + 0.3 * old);
-    vec3 q = p - vec3(-54.0, 4.0, 418.0);
+    vec3 q = p - vec3(-54.0, 4.0, 348.0);
     if (q.y > 9.2 && q.y < 10.6 && q.z < -13.0) s.color = mix(vec3(0.03, 0.20, 0.40), vec3(0.75, 0.70, 0.55), step(0.55, noise(vec3(q.x * 3.0, q.y * 4.0, 2.0))));
     if (q.y > 12.0 && q.y < 14.6 && length(q.xz) < 9.6) { float a = fract(atan(q.z, q.x) * 3.2); if (abs(a - 0.5) < 0.2) { s.color = vec3(0.05); s.window = 0.75; } }
+  } else if (m == 15) s.color = vec3(0.60, 0.59, 0.55) * (0.75 + 0.4 * old);
+  else if (m == 17) { vec2 c = floor(p.xz / PLOT); float g = hash(c + 23.0); s.color = mix(g < 0.4 ? vec3(0.42, 0.09, 0.06) : g < 0.7 ? vec3(0.05, 0.20, 0.36) : vec3(0.10, 0.30, 0.17), vec3(0.62, 0.59, 0.52), step(0.5, fract((p.x + p.z) * 0.9))); }
+  else if (m == 18) s.color = mix(vec3(0.050, 0.078, 0.028), vec3(0.135, 0.160, 0.062), fbm(p * 1.4)) * (0.75 + 0.5 * hash(vec2(floor(p.x / 13.0), 3.0)));
+  else if (m == 16) {
+    // White concrete; in the shade of each terrace a wide window.
+    vec3 q = p - vec3(-128.0, 4.0, 344.0);
+    float f = clamp(floor(q.y / 3.4), 0.0, 10.0), y = q.y - f * 3.4 - 1.7;
+    vec2 o = abs(q.xz) - vec2(56.0 - 4.4 * f, 19.0 - 1.15 * f);
+    s.color = vec3(0.70, 0.665, 0.60) * (0.74 + 0.36 * old);
+    if (max(o.x, o.y) < -1.2 && abs(n.y) < 0.5 && y > -0.75) {
+      float along = o.x > o.y ? q.z : q.x, i = floor(along / 4.2);
+      s.color = vec3(0.045, 0.055, 0.065);
+      s.window = 0.15 + 0.85 * hash(vec2(i, f * 3.0 + (o.x > o.y ? 50.0 : 0.0)));
+      if (s.window < 0.45) s.color = vec3(0.36, 0.32, 0.26);
+    }
   } else if (m == 4) s.color = vec3(0.50, 0.50, 0.485) * (0.8 + 0.3 * old);
   else if (m == 5) s.color = mix(vec3(0.19, 0.135, 0.085), vec3(0.34, 0.255, 0.165), fine);
   else if (m == 6) s.color = mix(vec3(0.066, 0.092, 0.042), vec3(0.165, 0.190, 0.092), fbm(p * 1.7 + 4.0));
@@ -324,16 +444,15 @@ Skin skin(int m, vec3 p, vec3 n) {
 }
 
 /* ── What the site needs to know of each point ── */
-/** Where the sun stands at six hours of the day, seen from here: x north, y up, z west. */
-vec3 sun(int i) {
-  // The way from the north through the west, and how high.
-  vec2 a = i == 0 ? vec2(-1.95, 0.16) : i == 1 ? vec2(-2.35, 0.55) : i == 2 ? vec2(-2.95, 0.88) : i == 3 ? vec2(2.35, 0.72) : i == 4 ? vec2(1.72, 0.36) : vec2(1.84, 0.075);
-  return vec3(cos(a.x) * cos(a.y), sin(a.y), sin(a.x) * cos(a.y));
-}
+/** Where the sun stands at twelve hours of a day in November (shared/weather/sun.ts), seen from here: x north-east, y up, z north-west. */
+const vec3 SUNS[12] = vec3[12](
+  vec3(0.440, 0.038, -0.897), vec3(0.336, 0.179, -0.924), vec3(0.180, 0.345, -0.921), vec3(-0.015, 0.496, -0.868),
+  vec3(-0.219, 0.605, -0.765), vec3(-0.418, 0.663, -0.621), vec3(-0.599, 0.667, -0.444), vec3(-0.749, 0.615, -0.247),
+  vec3(-0.857, 0.513, -0.043), vec3(-0.918, 0.366, 0.153), vec3(-0.928, 0.204, 0.313), vec3(-0.908, 0.075, 0.413));
 float seen(vec3 o, vec3 d, float far) {
   float t = 0.05;
   int m;
-  for (int i = 0; i < 90; i++) {
+  for (int i = 0; i < 140; i++) {
     float s = map(o + d * t, m);
     if (s < 0.004 + t * 0.0004) return 0.0;
     t += s * 0.95;
@@ -343,15 +462,18 @@ float seen(vec3 o, vec3 d, float far) {
 }
 /** What the street lamps throw on a place: along the bank, on the bridge, and at the foot of the dome and the mosque. */
 float lamps(vec3 p, vec3 n) {
+  p.x = -p.x;
+  n.x = -n.x;
   float got = 0.0;
   vec3 q = vec3(p.x - 22.0 * floor(p.x / 22.0 + 0.5), p.y - 11.5, p.z - SHORE - 4.0);
   got += max(0.12, dot(n, normalize(-q))) * 26.0 / (8.0 + dot(q, q));
   vec2 u = normalize(TO - FROM), w = p.xz - FROM;
   float s = dot(w, u), all = length(TO - FROM);
   if (s > -10.0 && s < all + 10.0) { vec3 b = vec3(s - 24.0 * floor(s / 24.0 + 0.5), p.y - DECK - 7.5, dot(w, vec2(-u.y, u.x))); got += max(0.10, -normalize(b).y * n.y) * 22.0 / (8.0 + dot(b, b)); got += 0.9 * max(0.0, 1.0 - n.y) * exp(-abs(p.y - 30.0) * 0.05) * step(DECK + 2.0, p.y) * 0.5; }
-  vec3 d = p - vec3(176.0, 6.0, 470.0);
+  vec3 d = p - vec3(130.0, 6.0, 400.0);
   if (length(d.xz) < 62.0) got += 1.05 * exp(-max(0.0, d.y) * 0.030) * (0.55 + 0.45 * abs(n.x));
-  d = p - vec3(-54.0, 4.0, 418.0);
+  d = p - vec3(-54.0, 4.0, 348.0);
+  if (abs(p.x + 128.0) < 66.0 && abs(p.z - 344.0) < 30.0) got += 0.42 * exp(-max(0.0, p.y - 5.0) * 0.05);
   if (length(d.xz) < 34.0) got += 0.75 * exp(-max(0.0, d.y - 6.0) * 0.022);
   return got;
 }
@@ -391,7 +513,7 @@ vec3 plain(vec3 o, vec3 d) {
   vec3 got = vec3(0.0);
   if (wet) return vec3(1.0);
   for (int i = 0; i < 3; i++) {
-    vec3 l = normalize(sun(i + (uLight == 13 ? 3 : 0)) + (vec3(rand(), rand(), rand()) - 0.5) * 0.02);
+    vec3 l = normalize(SUNS[i + (uLight - 12) * 3] + (vec3(rand(), rand(), rand()) - 0.5) * 0.022);
     got[i] = dot(n, l) > -0.15 ? seen(p + n * (0.04 + t * 0.0004), l, 900.0) : 0.0;
   }
   return got;

@@ -90,7 +90,7 @@ const done = new Map();
 const of = (layer) => done.get(layer) ?? done.set(layer, layers[layer].id >= 8 ? read(layer).mean : clean(layer, of("colors"), of("air"))).get(layer);
 const browser = await chromium.launch({ channel: "chrome" }), page = await browser.newPage(), png = !!flag("png", false);
 mkdirSync(out, { recursive: true });
-for (const [file, { light: whole, much = 1, parts, even }] of Object.entries(files)) {
+for (const [file, { light: whole, much = 1, parts, even, fine = 0.94 }] of Object.entries(files)) {
   const sheet = Buffer.alloc(N * 4, 255), high = [0, 0, 0];
   const from3 = whole ? [0, 1, 2].map((c) => [of(whole), c, much]) : parts.map((p) => p && [of(p[0]), p[1], p[2]]);
   from3.forEach((p, c) => {
@@ -103,14 +103,14 @@ for (const [file, { light: whole, much = 1, parts, even }] of Object.entries(fil
     some.sort((a, b) => a - b);
     high[c] = some[Math.floor(some.length * 0.99)];
   });
-  const text = await page.evaluate(async ([t, W, H, kind]) => {
+  const text = await page.evaluate(async ([t, W, H, kind, fine]) => {
     const bytes = Uint8ClampedArray.from(atob(t), (c) => c.charCodeAt(0)), sheet = new OffscreenCanvas(W, H);
     sheet.getContext("2d").putImageData(new ImageData(bytes, W, H), 0, 0);
-    const b = new Uint8Array(await (await sheet.convertToBlob({ type: kind, quality: 0.94 })).arrayBuffer());
+    const b = new Uint8Array(await (await sheet.convertToBlob({ type: kind, quality: fine })).arrayBuffer());
     let s = "";
     for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return btoa(s);
-  }, [sheet.toString("base64"), W, H, png ? "image/png" : "image/webp"]);
+  }, [sheet.toString("base64"), W, H, png ? "image/png" : "image/webp", fine]);
   const to = path.join(out, `${scene}-${name}-${file}.${png ? "png" : "webp"}`);
   writeFileSync(to, Buffer.from(text, "base64"));
   console.log(`${path.basename(to)}: ${(Buffer.byteLength(text, "base64") / 1024).toFixed(0)} KB; the brightest hundredth is over ${high.map((v) => v.toFixed(3)).join(", ")}`);
