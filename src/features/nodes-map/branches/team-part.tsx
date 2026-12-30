@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, PartyPopper, Pencil, Star } from "lucide-react";
+import { BarChart3, MessagesSquare, PartyPopper, Pencil, Star } from "lucide-react";
 import { useMemo } from "react";
 import { canChangeMemberJob, canManageTeams, TeamDialog } from "@/features/admin";
 import { canCelebrateTeams, CelebrateDialog } from "@/features/celebrations";
@@ -8,14 +8,16 @@ import type { PersonPerf } from "@/features/performance";
 import { MemberJob, RatingDialog, ratingsApi, RatingsPanel, type RatingTarget } from "@/features/ratings";
 import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
+import { inTeamChat } from "@/shared/lib/access";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
-import { useRoleName } from "@/shared/lib/site";
+import { featureOn, useRoleName, useSiteLive } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { today as todayIso } from "@/shared/lib/utils";
 import { MapWindow, NearNode, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf } from "../faces";
+import { chatHref } from "../chat";
 import { orFailed } from "../failed";
 import { useAsked, useLevels, useMap } from "../map-context";
 import { leaderFirst, memberNode, periodOf, periodQuery, saidStars, stars } from "../people";
@@ -26,7 +28,7 @@ import { PersonPart } from "./person-part";
 /**
  * One open team: its people round it, the leader first and bigger, each opening beside them how their work goes
  * (`?person=`). Its ratings are a window (`?open=ratings`); rating it, changing it and celebrating it are forms beside
- * their nodes, for who may.
+ * their nodes, for who may. The team's chat stands beside its people, for who is in it.
  */
 export function TeamPart({ id, node, users, now }: { id: number; /** Its node among the teams, once the list is here. */ node?: MapNode; users: User[]; now: Map<number, PersonPerf> }) {
   const { here, go } = useMap();
@@ -48,6 +50,7 @@ export function TeamPart({ id, node, users, now }: { id: number; /** Its node am
   const [writing, setWriting] = useAsked<"rate" | "edit" | "celebrate">();
   const mayEdit = canManageTeams(me);
   const mayCelebrate = canCelebrateTeams(me);
+  const chatOn = featureOn(useSiteLive(), "chat", me.role) && inTeamChat(me, { id });
 
   const memberOf = useMemo(() => (u: User) => (data ? memberNode(u, data.detail.team, now.get(u.id), data.rated.get(u.id), `/teams/${id}?person=${u.id}`, f) : undefined), [data, now, id, f]);
   const personNode = useMemo(() => person && memberOf(person), [person, memberOf]);
@@ -60,6 +63,8 @@ export function TeamPart({ id, node, users, now }: { id: number; /** Its node am
     const { members, tasks, can_see_ratings } = data.detail;
     const summary = data.row?.ratings;
     const nodes = leaderFirst(members, data.detail.team.lead_id).map((u) => memberOf(u)!);
+    // The CEO looked for it here (TSK-1556, 30 December 2026).
+    if (chatOn) nodes.push({ key: "chat", label: tr("محادثة الفريق", "Team chat"), note: tr("مع كل الفريق", "With the whole team"), href: chatHref(`t-${id}`), weight: 0.6, face: <MessagesSquare />, keep: true });
     // The report of its people, for who reads the reports: after everyone, so a big team shows its people first.
     if (tasks) nodes.push({ key: "report", label: tr("تقرير الفريق", "Team report"), href: `/reports?tab=people&team=${id}`, note: openNote(tasks.open, f), weight: 0.3, face: <BarChart3 /> });
     const ratings: MapNode = {
@@ -86,7 +91,7 @@ export function TeamPart({ id, node, users, now }: { id: number; /** Its node am
     // Not of this team (they moved, an old link): said on their node, not a blank place.
     if (personId && !person) return [first, { node: { key: `u${personId}`, label: tr("شخص", "Person"), weight: 0.6 }, nodes: [], state: "ready", empty: tr("لم نجد هذا الشخص.", "This person was not found.") }];
     return [first];
-  }, [id, base, node, team, lang, data, load.state, load.reload, memberOf, mayEdit, mayCelebrate, reading, personId, person, setWriting, f, tr]);
+  }, [id, base, node, team, lang, data, load.state, load.reload, memberOf, chatOn, mayEdit, mayCelebrate, reading, personId, person, setWriting, f, tr]);
   useLevels(2, levels);
 
   if (!data || !team) return null;

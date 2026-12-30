@@ -1,15 +1,17 @@
 import { arN, G, W } from "@/shared/lib/count-words";
-import { ArrowDown, ArrowUp, Pencil, Plus, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, MessagesSquare, Pencil, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { canManageTeams, TeamDialog } from "@/features/admin";
 import { authApi } from "@/features/auth";
 import { CelebrateButton } from "@/features/celebrations";
 import { TrialMark } from "@/features/projects";
+import { inTeamChat } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { usePageTitle } from "@/shared/lib/page-title";
 import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
+import { featureOn, useSiteLive } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import type { Team } from "@/shared/api/types";
@@ -22,9 +24,11 @@ import { profileHref } from "@/shared/lib/people";
 
 /** A team "waits for a rating" when nobody rated it in the last 30 days. */
 const WAIT_DAYS = 30;
-/** The table's columns on a computer; the last one is wider when it holds "Edit" next to "Rate". */
-const COLS = "md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_5.5rem]";
-const COLS_EDIT = "md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_8rem]";
+/** The table's columns on a computer; the last one is wider when it holds "Edit" next to the chat and "Rate". */
+const COLS = "md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_8rem]";
+const COLS_EDIT = "md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_10.5rem]";
+/** The small square buttons at the end of a row, above its stretched link. */
+const SMALL = "relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-card text-muted transition-colors hover:border-accent hover:text-accent-ink";
 
 const waiting = (row: TeamListRow, now: Date) => !!row.ratings && (!row.ratings.last || now.getTime() - new Date(row.ratings.last.created_at).getTime() > WAIT_DAYS * 86_400_000);
 
@@ -38,6 +42,7 @@ export function TeamsPage() {
   const { tr, lang, num, ago } = useFmt();
   usePageTitle(tr("الفرق", "Teams"));
   const me = useUser();
+  const chatOn = featureOn(useSiteLive(), "chat", me.role);
   const load = useLoad(() => Promise.all([ratingsApi.teams(), authApi.users()]));
   const [show, setShow] = useQueryParam<"all" | "waiting">("show", "all", ["all", "waiting"]);
   const [editing, setEditing] = useState<{ team?: Team } | null>(null);
@@ -179,6 +184,11 @@ export function TeamsPage() {
                   {waiting(row, now) && row.can_rate && <span className="block text-danger">{tr("ينتظر تقييماً", "Waiting for a rating")}</span>}
                 </div>
                 <div className="flex items-center gap-1.5 justify-self-end">
+                  {chatOn && inTeamChat(me, row.team) && (
+                    <Link href={`/chat/t-${row.team.id}`} aria-label={tr(`محادثة ${nameOf(row.team)}`, `${nameOf(row.team)} chat`)} title={tr("محادثة الفريق", "Team chat")} className={SMALL}>
+                      <MessagesSquare size={15} aria-hidden="true" />
+                    </Link>
+                  )}
                   {/* Above the row's stretched link, like "Rate": it opens the team window, not the team's page. */}
                   {manager && (
                     <button
@@ -186,7 +196,7 @@ export function TeamsPage() {
                       onClick={() => setEditing({ team: row.team })}
                       aria-label={tr(`عدّل ${nameOf(row.team)}`, `Edit ${nameOf(row.team)}`)}
                       title={tr("عدّل الفريق", "Edit the team")}
-                      className="relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-card text-muted transition-colors hover:border-accent hover:text-accent-ink"
+                      className={SMALL}
                     >
                       <Pencil size={14} aria-hidden="true" />
                     </button>

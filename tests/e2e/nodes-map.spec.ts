@@ -576,7 +576,7 @@ test("the chats are sorted: chats with people, project chats, servers and channe
   await signIn(page, /مريم العبيدي/);
   await press(page, "chat");
   await arrived(page);
-  for (const kind of ["people", "projects", "servers", "channels"]) await expect(node(page, `talk-${kind}`)).toBeVisible();
+  for (const kind of ["people", "teams", "projects", "servers", "channels"]) await expect(node(page, `talk-${kind}`)).toBeVisible();
   // No chat among them, only the circles.
   await expect(node(page, "p-1")).toHaveCount(0);
 
@@ -595,4 +595,27 @@ test("the chats are sorted: chats with people, project chats, servers and channe
   await expect(node(page, "join-server")).toBeVisible();
   await press(page, "s-1");
   await expect(page).toHaveURL(/\/chat\/s-1$/);
+});
+
+// The CEO, 30 December 2026 (TSK-1556): "add chat with teams". The team's chat stands beside its people, and closed it is
+// among the teams' chats.
+test("a team's chat: from the team itself, and from the circle of the team chats", async ({ page }) => {
+  await signIn(page, /مريم العبيدي/);
+  await page.goto("/teams/1");
+  await arrived(page);
+  await press(page, "chat");
+  await expect(page).toHaveURL(/\/chat\/t-1$/);
+  await expect(page.getByRole("textbox", { name: /رسالة/ }).first()).toBeVisible({ timeout: 20_000 });
+  await page.goto("/chat?open=teams");
+  await arrived(page);
+  await press(page, "t-1");
+  await expect(page).toHaveURL(/\/chat\/t-1$/);
+});
+
+test("a project manager sees the team, but not a way into its chat: they are not in it", async ({ page }) => {
+  await signIn(page, /أحمد كريم/);
+  await page.goto("/teams/1");
+  await arrived(page);
+  await expect(node(page, "u5")).toBeVisible();
+  await expect(node(page, "chat")).toHaveCount(0);
 });

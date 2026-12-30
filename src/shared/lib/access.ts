@@ -254,6 +254,12 @@ export function activeNavKey(path: string) {
 export const canSeeTeam = (user: Pick<User, "id" | "role" | "team_id" | "admin_rights">, team: { id: number }) =>
   isCeo(user) || hasAdminRights(user) || ["pm", "viewer"].includes(user.role) || (!!user.team_id && user.team_id === team.id);
 
+/**
+ * Is in a team's chat: the people of the team, and the CEO and the monitor, who follow every team (docs/backend.md
+ * section 11). Others who see the team's page (a project manager, the admin) are not in its chat, so they get no way to it.
+ */
+export const inTeamChat = (user: Pick<User, "role" | "team_id">, team: { id: number }) => isCeo(user) || user.role === "monitor" || user.team_id === team.id;
+
 /** A monitoring note or a request, as far as who may see it goes (monitoring's notes; also their files). */
 interface NoteAccess {
   author_id: number;

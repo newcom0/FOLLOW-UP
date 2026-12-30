@@ -74,24 +74,25 @@ describe("servers and their channels", () => {
   });
 });
 
-describe("the four circles of the chats", () => {
+describe("the circles of the chats", () => {
   const chats = [chat("g-1"), chat("g-2", { unread: 1 }), chat("g-3", { unread: 5, muted: {} }), chat("d-7", { kind: "direct" }), chat("t-1", { kind: "team" }), chat("p-1", { kind: "project" }), chat("p-2", { unread: 2, kind: "project" }), chat("b-1", { kind: "broadcast" })];
   const servers = [server({ id: 4 }), server({ id: 5, channels: [channel(9, { unread: 1 })] })];
   const inside = (talk: Parameters<typeof talkNodes>[0]) => talkNodes(talk, chats, servers, people, ME, en);
 
   it("each kind is behind its own circle, what waits to be read first", () => {
-    expect(inside("people").map((n) => n.key)).toEqual(["g-2", "g-1", "g-3", "d-7", "t-1"]);
+    expect(inside("people").map((n) => n.key)).toEqual(["g-2", "g-1", "g-3", "d-7"]);
+    expect(inside("teams").map((n) => n.key)).toEqual(["t-1"]);
     expect(inside("projects").map((n) => n.key)).toEqual(["p-2", "p-1"]);
     expect(inside("servers").map((n) => n.key)).toEqual(["s-5", "s-4"]);
     expect(inside("channels").map((n) => n.key)).toEqual(["b-1"]);
   });
 
   it("a chat opened from a link stands behind the circle of its kind", () => {
-    expect((["direct", "team", "group", "project", "broadcast"] as const).map(talkOf)).toEqual(["people", "people", "people", "projects", "channels"]);
+    expect((["direct", "team", "group", "project", "broadcast"] as const).map(talkOf)).toEqual(["people", "teams", "people", "projects", "channels"]);
   });
 
   it("a circle says how many it holds, and in how many of them something is new", () => {
-    expect(talkNode("people", inside("people"), en)).toMatchObject({ key: "talk-people", href: "/chat?open=people", note: "5 chats", badge: 1, hint: "1 with new messages" });
+    expect(talkNode("people", inside("people"), en)).toMatchObject({ key: "talk-people", href: "/chat?open=people", note: "4 chats", badge: 1, hint: "1 with new messages" });
     expect(talkNode("servers", inside("servers"), ar)).toMatchObject({ label: "الخوادم", note: "خادمان", badge: 1 });
     expect(talkNode("channels", [], en)).toMatchObject({ note: "Nothing yet", badge: undefined, hint: undefined });
   });

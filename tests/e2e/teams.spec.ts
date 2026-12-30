@@ -130,3 +130,21 @@ test("the monitor opens a team and changes a member's job (never to CEO); others
   await expect(page.getByRole("heading", { name: "الأعضاء" })).toBeVisible();
   await expect(page.getByRole("button", { name: /غيّر وظيفة/ })).toHaveCount(0);
 });
+
+// The CEO, 30 December 2026 (TSK-1556): "add chat with teams".
+test("the team's chat opens from its row and from its page, for who is in it", async ({ page }) => {
+  await signInAs(page, /مريم العبيدي/);
+  await page.goto("/teams");
+  await page.getByRole("link", { name: "محادثة فريق التطوير" }).click();
+  await expect(page).toHaveURL(/\/chat\/t-1$/);
+  await page.goto("/teams/1");
+  await page.getByRole("link", { name: "محادثة الفريق" }).click();
+  await expect(page).toHaveURL(/\/chat\/t-1$/);
+  await expect(page.getByRole("textbox", { name: /رسالة/ }).first()).toBeVisible();
+  // The project manager opens the team's page, but is not in its chat.
+  await page.goto("/teams");
+  await switchTo(page, /أحمد كريم/);
+  await page.goto("/teams/1");
+  await expect(page.getByRole("heading", { level: 1, name: "فريق التطوير" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "محادثة الفريق" })).toHaveCount(0);
+});
