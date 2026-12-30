@@ -96,7 +96,7 @@ export function rowsFor(asked: ReturnType<typeof askedFor>, { pages, lists, hits
   const first = (g: Row[]) => (g[0].kind === "page" ? -1 : 0);
   groups.sort((a, b) => a[0].score - b[0].score || first(a) - first(b));
   const shown = groups.map((g) => g.slice(0, each));
-  return { rows: shown.flat().map(({ score: _, ...row }) => row), more: found.length - shown.reduce((n, g) => n + g.length, 0) };
+  return { rows: shown.flat(), more: found.length - shown.reduce((n, g) => n + g.length, 0) };
 }
 
 /** A name in pieces, the matched letters apart from the rest. */
