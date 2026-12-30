@@ -200,7 +200,7 @@ function RatingLine({ ratings, people }: { ratings: Rating[] | null; people: Map
             </button>
           </div>
           <p dir="auto" className="ph-reason">
-            <LinkedText text={r.reason} linkClassName="text-inherit decoration-current/50 hover:decoration-current" />
+            {r.reason ? <LinkedText text={r.reason} linkClassName="text-inherit decoration-current/50 hover:decoration-current" /> : <span className="ph-soft">{tr("بلا سبب مكتوب", "No reason written")}</span>}
           </p>
         </>
       )}

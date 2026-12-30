@@ -64,7 +64,7 @@ export interface Rating {
   reason_type: ReasonType;
   /** The factors rated, each with its stars. Left out by older ratings (one kind, one score). */
   factors?: RatingFactor[];
-  /** In the rater's own words (required, at most 1000 letters). */
+  /** In the rater's own words, at most 1000 letters. Optional: "" when they wrote none. */
   reason: string;
   /** Compliments given with it (at most 3, each once). Left out when none. */
   praise?: PraiseKey[];
@@ -88,6 +88,7 @@ export interface RatingInput {
   reason_type: ReasonType;
   /** The factors rated (at least one, each kind once, 1–5 stars each). `score` and `reason_type` follow from them. */
   factors?: RatingFactor[];
+  /** Optional: "" for none. */
   reason: string;
   /** Compliments (at most 3, each once, from the list). */
   praise?: PraiseKey[];

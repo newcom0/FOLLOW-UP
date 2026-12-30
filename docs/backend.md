@@ -2418,13 +2418,13 @@ Rating {
   rater_id, score: 1..5,                                   // stars: 1 ضعيف Poor · 2 مقبول Fair · 3 جيد Good · 4 جيد جداً Very good · 5 ممتاز Excellent
   factors?: [{ type: reason_type, score: 1..5 }],          // 30 November 2026: several factors, each with its stars
   reason_type: "quality" | "deadlines" | "teamwork" | "attitude" | "incident" | "other",
-  reason (1–1000, trimmed),                                // in the rater's own words, required
+  reason (0–1000, trimmed),                                // in the rater's own words, OPTIONAL since 30 December 2026: "" or left out = none
   project_id?, project_name?, project_name_en?,            // optional; the names are copied when it is written
   period?: { from, to },                                   // optional, "YYYY-MM-DD", from ≤ to
   private: boolean,                                        // only the CEO and the rater see it
   created_at, edited_at?, edited_by?                       // edited_by: set when someone other than the rater changed it (the CEO)
 }
-RatingInput { score, reason_type, factors?, reason, project_id?: number | null, period?: { from, to } | null, private?: boolean }
+RatingInput { score, reason_type, factors?, reason?, project_id?: number | null, period?: { from, to } | null, private?: boolean }
 RatingSummary { count, average (1 decimal) | null, recent: {count, average}, before: {count, average},   // last 90 days / older
                 by_type: { [reason_type]: n }, by_score: [n1..n5], last?: { score, reason_type, created_at } }
 ```

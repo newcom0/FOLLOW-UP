@@ -33,7 +33,8 @@ test("the monitoring officer rates a team for another reason; the leader is told
   // An empty form shows every problem under its field.
   await page.getByRole("button", { name: "قيّم الفريق" }).click();
   await page.getByRole("dialog", { name: "تقييم فريق التطوير" }).getByRole("button", { name: "احفظ التقييم" }).click();
-  await expect(page.getByText("اكتب سبب التقييم بكلماتك.")).toBeVisible();
+  await expect(page.getByText("اختر عاملاً واحداً على الأقل.")).toBeVisible();
+  await expect(page.getByText("اكتب سبب التقييم بكلماتك.")).toHaveCount(0); // the reason is optional
   await fillRating(page, "تقييم فريق التطوير", { score: "ممتاز، 5 من 5", type: "سبب آخر", reason: "نظّم الفريق يوماً مفتوحاً لتعريف الأقسام بالمنصة." });
   await expect(page.getByText("حُفظ التقييم وأُبلغ قائد الفريق.")).toBeVisible();
   const list = page.getByRole("list", { name: "التقييمات، الأحدث أولاً" });
@@ -55,6 +56,18 @@ test("the monitoring officer rates a team for another reason; the leader is told
   await expect(page.getByText("ملاحظة خاصة عن تأخر الردود هذا الأسبوع.")).toHaveCount(0);
   await expect(page.getByText(/ملاحظة للإدارة فقط/)).toHaveCount(0); // the seeded private one
   await expect(page.getByRole("button", { name: "قيّم الفريق" })).toHaveCount(0); // leaders don't rate
+});
+
+test("a rating is saved with its stars alone: the reason is optional", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/teams/1");
+  await page.getByRole("button", { name: "قيّم الفريق" }).click();
+  await expect(page.getByRole("dialog", { name: "تقييم فريق التطوير" }).getByText("السبب بكلماتك (اختياري)")).toBeVisible();
+  await fillRating(page, "تقييم فريق التطوير", { score: "ممتاز، 5 من 5", type: "التعاون", reason: "" });
+  await expect(page.getByText("حُفظ التقييم وأُبلغ قائد الفريق.")).toBeVisible();
+  const newest = page.getByRole("list", { name: "التقييمات، الأحدث أولاً" }).getByRole("listitem").first();
+  await expect(newest.getByText("التعاون")).toBeVisible();
+  await expect(newest.locator("p:empty")).toHaveCount(0);
 });
 
 test("the monitoring officer rates Sara from the performance page; Sara reads it on her page, not the private one", async ({ page }) => {

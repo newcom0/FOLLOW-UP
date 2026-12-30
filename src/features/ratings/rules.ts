@@ -146,9 +146,9 @@ export function ratingProblems(input: Partial<RatingInput>): Record<string, { ar
     if (!Array.isArray(p) || p.length > PRAISE_MAX || new Set(p).size !== p.length || p.some((k) => !PRAISES.some((x) => x.key === k)))
       e.praise = { ar: `اختر حتى ${PRAISE_MAX} إطراءات من القائمة.`, en: `Choose up to ${PRAISE_MAX} compliments from the list.` };
   }
+  // The words are optional (Yasser, 30 December 2026: "make the reason optional"): the factors and their stars are enough.
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
-  if (!reason) e.reason = { ar: "اكتب سبب التقييم بكلماتك.", en: "Write the reason in your own words." };
-  else if (reason.length > RATING_LIMITS.reason) e.reason = { ar: `السبب حتى ${RATING_LIMITS.reason} حرف.`, en: `The reason is up to ${RATING_LIMITS.reason} letters.` };
+  if (reason.length > RATING_LIMITS.reason) e.reason = { ar: `السبب حتى ${RATING_LIMITS.reason} حرف.`, en: `The reason is up to ${RATING_LIMITS.reason} letters.` };
   const p = input.period;
   if (p) {
     if (!isDay(p.from) || !isDay(p.to)) e.period = { ar: "اختر بداية الفترة ونهايتها، أو اتركهما فارغتين.", en: "Choose the period's start and end, or leave both empty." };

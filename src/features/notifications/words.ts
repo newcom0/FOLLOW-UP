@@ -175,7 +175,8 @@ export function notificationText(n: Notification, fmt: Fmt, people: Map<number, 
 export function notificationDetail(n: Notification) {
   // The morning reminder's note is a count, already in its sentence.
   if (n.kind === "daily_checkin") return undefined;
-  return n.data.note || n.data.task_title || n.data.bug_title || undefined;
+  // A dash alone is no words (a rating without a reason, features/ratings/api.ts).
+  return (n.data.note !== "—" && n.data.note) || n.data.task_title || n.data.bug_title || undefined;
 }
 
 /**

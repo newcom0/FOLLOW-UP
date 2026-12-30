@@ -91,9 +91,10 @@ describe("the rules", () => {
     expect(rules.canChangeRating({ id: 2, role: "pm" }, r, new Date())).toBe(false);
   });
 
-  it("the form's checks: a score 1–5, a known kind, a reason of 1–1000 letters, a period in order", () => {
+  it("the form's checks: a score 1–5, a known kind, a reason of at most 1000 letters or none, a period in order", () => {
     expect(rules.ratingProblems(good)).toEqual({});
-    expect(Object.keys(rules.ratingProblems({ score: 6, reason_type: "x" as never, reason: "  " })).sort()).toEqual(["reason", "reason_type", "score"]);
+    expect(Object.keys(rules.ratingProblems({ score: 6, reason_type: "x" as never, reason: "  " })).sort()).toEqual(["reason_type", "score"]);
+    expect(rules.ratingProblems({ ...good, reason: "" })).toEqual({});
     expect(rules.ratingProblems({ ...good, reason: "a".repeat(1001) })).toHaveProperty("reason");
     expect(rules.ratingProblems({ ...good, period: { from: "2026-11-10", to: "2026-11-01" } })).toHaveProperty("period");
   });
@@ -167,10 +168,15 @@ describe("the demo backend: teams", () => {
 
   it("each field's problem comes back at once (422)", async () => {
     as(3);
-    const e = await fails(api.rate(TEAM, { score: 0, reason_type: "nope" as never, reason: "" }));
+    const e = await fails(api.rate(TEAM, { score: 0, reason_type: "nope" as never, reason: "x".repeat(1001) }));
     expect(e?.status).toBe(422);
     expect(Object.keys(e?.errors ?? {}).sort()).toEqual(["reason", "reason_type", "score"]);
     expect((await fails(api.rate(TEAM, { ...good, project_id: 999 })))?.errors).toHaveProperty("project_id");
+  });
+
+  it("the reason is optional: a rating is saved without words", async () => {
+    as(3);
+    expect((await api.rate(TEAM, { ...good, reason: "  " })).reason).toBe("");
   });
 
   it("the list and the team page: members, the leader first, the numbers and the trend", async () => {
