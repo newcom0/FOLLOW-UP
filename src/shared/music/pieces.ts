@@ -47,6 +47,10 @@ const PIECES: Partial<Record<Look, readonly Piece[]>> = {
     piece("mafia", "الغرفة الخلفية بعد منتصف الليل", "The back room after midnight", (96 * 60) / 76),
     piece("mafia-siciliana", "العائلة على المائدة الطويلة", "The family at the long table", (192 * 60) / 168),
   ],
+  baghdad: [
+    piece("baghdad", "مساء على دجلة", "An evening on the Tigris", (96 * 60) / 66),
+    piece("baghdad-mutanabbi", "صباح في شارع المتنبي", "A morning in Mutanabbi Street", (128 * 60) / 100),
+  ],
   galaxy: [
     // "This is the music I want", of a slow organ that grows from almost nothing: our own piece in that mood comes first.
     piece("galaxy-tide", "المدّ البعيد", "The far tide", 88),

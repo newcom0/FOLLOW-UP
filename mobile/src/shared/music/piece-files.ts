@@ -19,6 +19,8 @@ const FILES: Record<string, number> = {
   "iraq-jurjina": require("../../../../public/music/iraq-jurjina.m4a"),
   mafia: require("../../../../public/music/mafia.m4a"),
   "mafia-siciliana": require("../../../../public/music/mafia-siciliana.m4a"),
+  baghdad: require("../../../../public/music/baghdad.m4a"),
+  "baghdad-mutanabbi": require("../../../../public/music/baghdad-mutanabbi.m4a"),
   "galaxy-tide": require("../../../../public/music/galaxy-tide.m4a"),
   galaxy: require("../../../../public/music/galaxy.m4a"),
   "galaxy-drift": require("../../../../public/music/galaxy-drift.m4a"),

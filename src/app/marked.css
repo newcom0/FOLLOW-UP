@@ -26,6 +26,9 @@ html[data-look="cyberpunk"] {
 html[data-look="mafia"] {
   --mark: #e0434f;
 }
+html[data-look="baghdad"] {
+  --mark: #e58a4a;
+}
 
 /* ── The star, as a button ── */
 .nd-star,

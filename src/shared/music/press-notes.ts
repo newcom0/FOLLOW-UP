@@ -1,7 +1,7 @@
 // Which sound a circle has in each theme, and which note of it. No page and no sound card here: tests/unit/press.test.ts.
 import type { Look } from "@/shared/lib/look";
 
-export type Voice = "drop" | "bell" | "bones" | "brick" | "drum" | "synth" | "star" | "lighter";
+export type Voice = "drop" | "bell" | "bones" | "brick" | "drum" | "synth" | "star" | "lighter" | "glass";
 
 interface PressSound {
   voice: Voice;
@@ -18,6 +18,7 @@ const WORLDS: Partial<Record<Look, PressSound>> = {
   iraq: { voice: "drum", ar: "دربكة", en: "A darbuka", notes: [148, 156, 165, 175, 185] },
   cyberpunk: { voice: "synth", ar: "نبضة إلكترونية", en: "An electric pulse", notes: [330, 392, 440, 523, 587] },
   mafia: { voice: "lighter", ar: "قدّاحة معدنية", en: "A steel lighter", notes: [440, 523, 587, 698, 880] },
+  baghdad: { voice: "glass", ar: "ملعقة في استكان الشاي", en: "A spoon in a glass of tea", notes: [587, 698, 784, 1047, 1175] },
   galaxy: { voice: "star", ar: "رحلة إلى كوكب", en: "A flight to a planet", notes: [294, 349, 392, 440, 523] },
 };
 /** The colours all sound like the plain look. */

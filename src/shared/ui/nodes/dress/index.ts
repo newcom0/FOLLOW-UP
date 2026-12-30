@@ -15,4 +15,5 @@ export const DRESS: Record<MapWorld, () => Promise<{ dress: Dress }>> = {
   cyberpunk: () => import("./cyberpunk"),
   galaxy: () => import("./galaxy"),
   mafia: () => import("./mafia"),
+  baghdad: () => import("./baghdad"),
 };

@@ -5,6 +5,7 @@ import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } f
 import { looksHere } from "@/shared/lib/looks-here";
 import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
+import { SkyWord } from "@/shared/weather/sky-word";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
@@ -115,6 +116,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
           ) : (
             <p>{tr("لون هادئ، بلا حركة ولا موسيقى.", "A calm colour, without movement or music.")}</p>
           )}
+          {look === "baghdad" && <SkyWord />}
           <MusicControl />
           <PressControl />
         </section>

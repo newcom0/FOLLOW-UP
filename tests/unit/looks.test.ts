@@ -7,7 +7,7 @@ import { DRESS } from "@/shared/ui/nodes/dress";
 
 describe("the themes", () => {
   it("everyone's, black on white first; only a dashboard; the three special events; the members'", () => {
-    expect(LOOKS.filter((l) => !l.special && !l.event && !l.board).map((l) => l.key)).toEqual(["ink", "night", "navy", "wine", "forest", "babylon", "mafia"]);
+    expect(LOOKS.filter((l) => !l.special && !l.event && !l.board).map((l) => l.key)).toEqual(["ink", "night", "navy", "wine", "forest", "babylon", "mafia", "baghdad"]);
     // It says before it is chosen that it is only for showing, or that it has no map; the others need no note.
     expect(LOOKS.filter((l) => l.note).map((l) => l.key)).toEqual(["glow", "galaxy"]);
     expect(LOOKS.filter((l) => l.board).map((l) => l.key)).toEqual(["glow"]);
