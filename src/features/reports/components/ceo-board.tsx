@@ -10,6 +10,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { markedFirst, useMarkedProjects } from "@/shared/lib/marked-projects";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, greetingFor, ProgressBar, usePaged } from "@/shared/ui";
+import { Rolling } from "@/shared/ui/animate";
 import { planHealth, podium, rankTeams, workFlow } from "../ceo-board";
 import type { totals } from "../compute";
 import type { Overview } from "../types";
@@ -179,7 +180,9 @@ export function CeoBoard({
                 <span className="bd-card-kicker">
                   <s.Icon size={13} aria-hidden="true" /> {s.title}
                 </span>
-                <span className="bd-card-value num">{num(s.value)}</span>
+                <span className="bd-card-value num">
+                  <Rolling>{num(s.value)}</Rolling>
+                </span>
                 <span className="bd-card-note">{s.note}</span>
               </Link>
             </li>
@@ -265,7 +268,9 @@ function Feature({ href, Icon, value, title, note, alert }: { href: string; Icon
         <span className="bd-card-kicker">
           <Icon size={13} aria-hidden="true" /> {title}
         </span>
-        <span className="bd-card-value num">{value}</span>
+        <span className="bd-card-value num">
+          <Rolling>{value}</Rolling>
+        </span>
         <span className="bd-card-note">{note}</span>
       </Link>
     </li>

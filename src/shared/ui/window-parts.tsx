@@ -1,6 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
+import { SlideMark } from "./animate";
 
 /*
  * Every window of the site has the same order (Yasser, 27 December 2026: "organised, and better to use, for all the
@@ -82,6 +83,7 @@ export function WindowTabs<T extends string>({ id, label, tabs, value, onChange 
           {t.count !== undefined && <span className="num">{t.count}</span>}
         </button>
       ))}
+      <SlideMark at={value} />
     </div>
   );
   if (el) return createPortal(list, el);
