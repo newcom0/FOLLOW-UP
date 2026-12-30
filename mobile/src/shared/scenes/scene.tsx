@@ -29,10 +29,9 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   // Its signs are written in the site's font; a phone has no room for them.
   cyberpunk: () => Promise.all([import("./cyberpunk"), Math.min(window.innerWidth, window.innerHeight) < 600 ? null : fontsReady([400, 700])]).then(([m]) => m.cyberpunk),
   galaxy: () => import("./galaxy").then((m) => m.galaxy),
-  mafia: () => import("./mafia").then((m) => m.mafia),
 };
 /** These ask for the graphics card. Its view is there a moment later than the page, and they wait for it. */
-const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "galaxy", "mafia"];
+const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "galaxy"];
 /** How many points the graphics card draws for each point of the layout. */
 const SHARP: Record<Stage["place"], number> = { door: 1.25, map: 1, site: 0.8 };
 /** Pictures a second: behind pages of words fewer are enough. The last ones are for a phone that is too slow. */
