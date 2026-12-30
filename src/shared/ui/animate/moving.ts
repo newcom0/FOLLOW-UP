@@ -38,6 +38,8 @@ export function playIcon(svg: SVGElement | null | undefined, page: string) {
 
 /** From one chosen button of a row to the next: a copy of the mark glides, and the button shows its own again at the end. */
 export function glide(row: HTMLElement, mark: HTMLElement, from: Element, to: Element) {
+  // Said before anything is measured: measuring starts the buttons' own change of colour, which has to wait for the mark.
+  row.dataset.gliding = "";
   const at = row.getBoundingClientRect();
   const place = (el: Element) => {
     const r = el.getBoundingClientRect();
@@ -46,8 +48,6 @@ export function glide(row: HTMLElement, mark: HTMLElement, from: Element, to: El
   // Chosen again before the mark arrived: it goes on from where it is.
   const a = playing.has(row) ? place(mark) : place(from), b = place(to);
   playing.get(row)?.();
-  if (!b.width) return;
-  row.dataset.gliding = "";
   const run = animate(mark, { x: [a.x, b.x], width: [a.width, b.width] }, GLIDE);
   Object.assign(mark.style, { top: `${b.y}px`, height: `${b.height}px` });
   const end = () => {
