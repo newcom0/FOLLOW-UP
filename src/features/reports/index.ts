@@ -8,4 +8,5 @@ export { ArchivedReportView } from "./components/archived-report";
 export { AddReport } from "./components/report-archive";
 export { archiveTable } from "./archive-table";
 export { canAddArchivedReport, canSeeReports, daysLeft, formatLabel, reportFormat } from "./rules";
-export { totals } from "./compute";
+export { teamShares, totals } from "./compute";
+export { planHealth, workFlow } from "./ceo-board";

@@ -6,9 +6,11 @@ export const LOCALE_KEY = "p3.locale";
 /** The chosen look (shared/lib/look.ts); none = black on white. */
 export const LOOK_KEY = "p3.look";
 /** The colours on a dark paper. (Of the worlds only those whose windows are dark too.) */
-export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora", "cyberpunk", "galaxy"];
+export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora", "cyberpunk", "galaxy", "glow"];
 /** The looks that are more than a colour (shared/lib/look.ts). */
-export const WORLDS: readonly string[] = ["babylon", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"];
+export const WORLDS: readonly string[] = ["babylon", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"];
+/** The worlds that are only a dashboard: no map, whatever design the person chose (shared/lib/design.tsx). */
+export const BOARDS: readonly string[] = ["glow"];
 /** "1": the person stopped what moves for its looks. */
 export const STILL_KEY = "p3.look-still";
 /** Each person's design, after this their id: "nodes" or "dashboard" (shared/lib/design.tsx). */
@@ -46,7 +48,7 @@ export const BOOT_SCRIPT = `(function () {
     // The map or the dashboard, as the signed-in person chose. The HTML says "nodes", which is the sign-in page's too.
     if (signedIn) {
       try {
-        if (localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id) === "dashboard") d.setAttribute("data-design", "dashboard");
+        if (/^(${BOARDS.join("|")})$/.test(lo || "") || localStorage.getItem("${DESIGN_KEY}" + JSON.parse(signedIn).user.id) === "dashboard") d.setAttribute("data-design", "dashboard");
       } catch (e) {}
     }
     // Signed out on a signed-in page: straight to the sign-in page now, before the whole site downloads (the same

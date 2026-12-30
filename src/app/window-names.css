@@ -184,6 +184,18 @@ html[data-look="iraq"] {
   --word-node-edge: 2px solid #e3b457;
   --word-arm: #e3b457;
 }
+/* The green glow: the lit pill of the menu for the title; a thin dark one for each part, with a green light at its node. */
+html[data-look="glow"] {
+  --name: #f6fff7;
+  --name-ink: #0b3a1b;
+  --name-round: 999px;
+  --name-room: 0.14rem 1rem 0.22rem;
+  --word: rgb(5 17 15 / 0.55);
+  --word-ink: #f3faf4;
+  --word-border: 1px solid rgb(206 255 214 / 0.34);
+  --word-node: #5ecb68;
+  --word-arm: rgb(206 255 214 / 0.5);
+}
 /* The galaxy: the light of a nebula, and for the parts a thin plate of ice; the node is a planet. */
 html[data-look="galaxy"] {
   --name: radial-gradient(ellipse at 85% 0, #7a5be0, transparent 62%), linear-gradient(110deg, #2b2f7a, #4b2f8f 60%, #6d3a8f);

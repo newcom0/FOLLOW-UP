@@ -1,6 +1,7 @@
 import { LayoutDashboard, type LucideIcon, Waypoints } from "lucide-react";
 import { useDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
+import { useBoard } from "@/shared/lib/look";
 import { opened } from "@/shared/lib/opened";
 import { MenuRow } from "@/shared/ui";
 
@@ -46,10 +47,11 @@ export function DesignButton() {
   );
 }
 
-/** The same in the account menu, on every screen. `onOpen` closes the menu, then opens the window it is given. */
+/** The same in the account menu, on every screen. `onOpen` closes the menu, then opens the window it is given. Not in a theme that is only a dashboard. */
 export function DesignMenuItem({ onOpen }: { onOpen: (openWindow: () => void) => void }) {
   const { tr } = useFmt();
   const { ar, en, icon: Icon } = DESIGNS[useDesign()];
+  if (useBoard()) return null;
   return (
     <button type="button" role="menuitem" tabIndex={-1} aria-haspopup="dialog" onClick={() => onOpen(openDesigns)} className="am-row">
       <MenuRow icon={<Icon />} value={tr(ar, en)} opens>

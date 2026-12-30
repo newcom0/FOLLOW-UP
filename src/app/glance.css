@@ -1,0 +1,689 @@
+/* ── The board of the day (features/glance): tiles of glass over one light ───────────────────────────────────────────
+   Only in the themes that are only a dashboard (app/world-glow.css has their colours, --gap, --glass, --edge, --tall).
+   A line of tiles shares its room by --wide; a tile that is not there leaves its room to the others. */
+.gl {
+  /* Quiet words are read on every strength of the light that passes under them. */
+  --muted: #dae9dc;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.7rem;
+  box-shadow: 0 0 0 100vmax var(--gap);
+}
+.gl-gaps {
+  position: absolute;
+  inset: 0;
+  background: var(--gap);
+  pointer-events: none;
+}
+.gl-line-of {
+  display: flex;
+  gap: 0.7rem;
+}
+.gl-side {
+  display: flex;
+  min-inline-size: 0;
+  flex: var(--wide) 1 0;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.gl-side > * {
+  flex: 1 1 auto;
+}
+.gl-tile {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 9.5rem;
+  flex: var(--wide) 1 0;
+  flex-direction: column;
+  gap: 0.7rem;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 0.9rem 1rem;
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+/* The tiles are lit one after the other when the page opens. */
+.gl-tile::before {
+  position: absolute;
+  z-index: 2;
+  inset: -1px;
+  border-radius: inherit;
+  background: #060d11;
+  opacity: 0;
+  pointer-events: none;
+  animation: gl-lit 0.7s ease-out backwards;
+  content: "";
+}
+.gl-line-of:nth-of-type(3)::before,
+.gl-line-of:nth-child(3) .gl-tile::before {
+  animation-delay: 0.14s;
+}
+.gl-line-of:nth-child(n + 4) .gl-tile::before {
+  animation-delay: 0.26s;
+}
+.gl-line-of > .gl-tile:nth-child(2)::before {
+  animation-delay: 0.07s;
+}
+.gl-line-of > .gl-tile:nth-child(3)::before {
+  animation-delay: 0.12s;
+}
+@keyframes gl-lit {
+  from {
+    opacity: 1;
+  }
+}
+
+/* ── The head of a tile ── */
+.gl-head {
+  display: flex;
+  min-block-size: 1.6rem;
+  align-items: center;
+  gap: 0.55rem;
+}
+.gl-icon {
+  display: grid;
+  inline-size: 1.55rem;
+  block-size: 1.55rem;
+  flex: none;
+  place-items: center;
+  border-radius: 7px;
+  color: #06200d;
+  background: linear-gradient(160deg, #8be291, #55bd60);
+}
+.gl-icon > svg {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+}
+.gl-head > h2 {
+  min-inline-size: 0;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.gl-note {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+/* Latin letters are small capitals of a machine, as on the planner; Arabic letters are joined and stay as they are. */
+html[lang="en"] .gl-head > h2 {
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+html[lang="en"] :is(.gl-note, .gl-foot, .gl-when, .gl-row-note, .gl-meter-note, .gl-day-foot) {
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+}
+/* All of the tile opens its page; what is pressed inside it is over that. */
+.gl-open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  content: "";
+}
+.gl-open:focus-visible {
+  outline: none;
+}
+.gl-open:focus-visible::after {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.gl-tile :is(.gl-rows, .gl-pager, .gl-faces, .gl-chips, .gl-lit, .gl-wheel li, a.gl-meter) {
+  position: relative;
+  z-index: 1;
+}
+@media (hover: hover) {
+  .gl-tile:has(.gl-open:hover) {
+    border-color: rgb(206 255 214 / 0.42);
+  }
+}
+
+/* ── The day ── */
+.gl-day {
+  justify-content: space-between;
+  gap: 1.1rem;
+  padding: 1.1rem 1.2rem 1rem;
+  /* The one that is lit the most; darker at its foot, where the small words stand. */
+  background: linear-gradient(to top, rgb(4 32 14 / 0.72), rgb(4 32 14 / 0.5) 45%, transparent 78%), linear-gradient(150deg, rgb(120 220 124 / 0.22), rgb(60 150 74 / 0.1) 60%, transparent), rgb(8 40 22 / 0.28);
+}
+.gl-day-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+/* It is the page's title too, so it says its size as strongly as the site's titles do (app/styles.css). */
+.site-panel main h1.gl-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.7rem;
+  font-family: var(--tall);
+  font-size: clamp(3.6rem, 5.6vw, 5.4rem);
+  font-stretch: 75%;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 0.95;
+}
+html[lang="en"] .gl-month {
+  text-transform: uppercase;
+}
+html[lang="ar"] .gl-month {
+  order: 1;
+  font-size: 0.52em;
+  line-height: 1.5;
+}
+.gl-day-number {
+  color: #d4f9d5;
+}
+html[lang="ar"] .gl-day-number {
+  font-size: 1.15em;
+}
+.gl-hello {
+  margin-block-start: 0.6rem;
+  font-size: 15px;
+  font-weight: 650;
+}
+.gl-line {
+  font-size: 13.5px;
+  color: #e3f6e4;
+}
+.gl-day-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  font-size: 12.5px;
+}
+.gl-month-line {
+  display: block;
+  overflow: hidden;
+  inline-size: 100%;
+  block-size: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.2);
+}
+.gl-month-line > i {
+  display: block;
+  block-size: 100%;
+  border-radius: 3px;
+  background: #f6fff7;
+}
+
+/* ── A round share ── */
+.gl-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+.gl-ring > svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.gl-ring circle {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 8;
+}
+.gl-ring circle + circle {
+  stroke: #f6fff7;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s ease;
+}
+.gl-ring circle + circle[stroke-dasharray^="0 "] {
+  stroke: none;
+}
+.gl-row .gl-ring circle {
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 11;
+}
+.gl-row .gl-ring circle + circle {
+  stroke: var(--green);
+  stroke-width: 11;
+}
+.gl-row .gl-ring circle + circle[stroke-dasharray^="0 "] {
+  stroke: none;
+}
+.gl-ring-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.gl-ring-words > b {
+  font-family: var(--tall);
+  font-size: 1.75rem;
+  font-stretch: 75%;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── Numbers ── */
+.gl-big {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.gl-big > b {
+  font-family: var(--tall);
+  font-size: 3.1rem;
+  font-stretch: 75%;
+  font-weight: 700;
+  line-height: 0.9;
+  color: var(--text);
+}
+.gl-tile.is-late .gl-big > b {
+  color: var(--danger);
+}
+.gl-foot,
+.gl-quiet {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.gl-foot {
+  margin-block-start: auto;
+}
+
+/* ── Rows ── */
+.gl-rows {
+  display: flex;
+  flex-direction: column;
+}
+.gl-rows > li + li {
+  border-block-start: 1px solid rgb(206 255 214 / 0.13);
+}
+.gl-row {
+  display: flex;
+  min-block-size: 2.55rem;
+  align-items: center;
+  gap: 0.65rem;
+  margin-inline: -0.4rem;
+  border-radius: 9px;
+  padding: 0.3rem 0.4rem;
+  font-size: 13.5px;
+  transition: background-color 0.15s ease;
+}
+.gl-row-words {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.gl-row-name {
+  overflow: hidden;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A name in the other language stands at the same side as all the others, and is still cut at its own end. */
+html[dir="ltr"] :is(.gl-row-name, .gl-meter-name) {
+  text-align: left;
+}
+html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
+  text-align: right;
+}
+.gl-row-note {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.gl-when {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.gl-when.is-late {
+  font-weight: 650;
+  color: var(--danger);
+}
+.gl-dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.28);
+}
+.gl-dot.is-new {
+  background: #f6fff7;
+  box-shadow: 0 0 8px rgb(200 255 210 / 0.9);
+}
+@media (hover: hover) {
+  :is(a.gl-row, .gl-row:has(a), a.gl-meter):hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+:is(a.gl-row, a.gl-meter, .gl-lit, .gl-chips a, .gl-wheel a, .gl-face):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.gl-pager {
+  margin-block-start: auto;
+  font-size: 12px;
+}
+
+/* ── A share as ten bars ── */
+.gl-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.gl-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-inline: -0.4rem;
+  border-radius: 9px;
+  padding: 0.3rem 0.4rem;
+  font-size: 13.5px;
+  transition: background-color 0.15s ease;
+}
+.gl-meter-name {
+  overflow: hidden;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gl-meter > b {
+  font-family: var(--tall);
+  font-size: 1.35rem;
+  font-stretch: 75%;
+  font-weight: 700;
+  line-height: 1;
+}
+.gl-meter > :is(.gl-bars, .gl-meter-note) {
+  grid-column: 1 / -1;
+}
+.gl-meter-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+.gl-meter.is-late > b {
+  color: var(--danger);
+}
+.gl-bars {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+}
+.gl-bars > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#f6fff7, #f6fff7) left / calc(var(--at) * 100%) 100% no-repeat rgb(255 255 255 / 0.2);
+  mask: linear-gradient(90deg, #000 calc(100% - 3px), transparent 0) left / 10% 100%;
+  transition: background-size 0.6s ease;
+}
+[dir="rtl"] .gl-bars > i {
+  background-position: right;
+  mask-position: right;
+}
+/* Where the plan says it should be. */
+.gl-bars > b {
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-start: calc(var(--plan) * 100% - 1px);
+  inline-size: 2px;
+  border-radius: 1px;
+  background: var(--green);
+  box-shadow: 0 0 0 1.5px rgb(5 17 15 / 0.8);
+}
+@container (min-width: 1px) {
+  .gl-meters.is-two {
+    gap: 0.45rem;
+  }
+}
+@media (min-width: 640px) {
+  .gl-meters.is-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem 1.75rem;
+  }
+}
+
+/* ── Seven days ── */
+.gl-week {
+  position: relative;
+  display: flex;
+  min-block-size: 5.4rem;
+  flex: 1;
+  gap: 0.55rem;
+}
+.gl-week::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(1.4rem + var(--average) * (100% - 1.4rem));
+  border-block-start: 1.5px dashed rgb(240 255 242 / 0.42);
+  content: "";
+}
+.gl-week > li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 11.5px;
+  line-height: 1.15rem;
+  color: var(--muted);
+}
+.gl-week-bar {
+  display: flex;
+  inline-size: 100%;
+  max-inline-size: 2.6rem;
+  flex: 1;
+  align-items: flex-end;
+}
+.gl-week-bar > i {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 4px;
+  border-radius: 5px;
+  background: linear-gradient(rgb(226 236 226 / 0.86), rgb(186 208 190 / 0.6));
+  transition: block-size 0.5s ease;
+}
+.gl-week > [data-lit] {
+  font-weight: 700;
+  color: var(--text);
+}
+.gl-week > [data-lit] i {
+  background: #f6fff7;
+  box-shadow: 0 0 12px rgb(200 255 210 / 0.75);
+}
+
+/* ── Every day of the last weeks ── */
+.gl-year {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 3px;
+}
+.gl-year > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.gl-year i {
+  aspect-ratio: 1;
+  max-block-size: 1.15rem;
+  border-radius: 3px;
+}
+.gl-year i[data-lit] {
+  background: rgb(255 255 255 / 0.12);
+}
+.gl-year i[data-lit="1"] {
+  background: rgb(190 240 196 / 0.45);
+}
+.gl-year i[data-lit="2"] {
+  background: rgb(200 246 206 / 0.65);
+}
+.gl-year i[data-lit="3"] {
+  background: rgb(220 252 224 / 0.84);
+}
+.gl-year i[data-lit="4"] {
+  background: #f6fff7;
+  box-shadow: 0 0 7px rgb(200 255 210 / 0.7);
+}
+.gl-year i[data-now] {
+  outline: 1.5px solid #f6fff7;
+  outline-offset: 1px;
+}
+
+/* ── The wheel of the teams ── */
+.gl-wheel {
+  position: relative;
+  inline-size: min(100%, 24rem);
+  margin-inline: auto;
+  padding: 1.6rem 4.5rem;
+}
+.gl-wheel svg {
+  display: block;
+  inline-size: 100%;
+  overflow: visible;
+}
+.gl-wheel :is(polygon, line) {
+  fill: none;
+  stroke: rgb(214 255 221 / 0.2);
+  stroke-width: 0.8;
+}
+.gl-wheel .gl-wheel-shape {
+  fill: rgb(104 212 114 / 0.5);
+  stroke: #f6fff7;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.gl-wheel circle {
+  fill: #ffffff;
+}
+.gl-wheel li {
+  position: absolute;
+  inline-size: 6.4rem;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.gl-wheel ul {
+  position: absolute;
+  inset: 0;
+}
+.gl-wheel li a {
+  display: block;
+  border-radius: 8px;
+  padding: 0.15rem;
+}
+.gl-wheel li a:hover {
+  text-decoration: underline;
+}
+
+/* ── Faces, chips, the lit button ── */
+.gl-faces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-block-start: auto;
+}
+.gl-face {
+  display: block;
+  border-radius: 50%;
+}
+.gl-more {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.gl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.gl-chips a {
+  display: block;
+  border: 1px dashed rgb(214 255 221 / 0.45);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 12.5px;
+}
+.gl-chips a:hover {
+  border-style: solid;
+  background: rgb(255 255 255 / 0.08);
+}
+.gl-lit {
+  align-self: flex-end;
+  margin-block-start: auto;
+  border-radius: 999px;
+  padding: 0.4rem 1.15rem;
+  font-size: 13px;
+  font-weight: 650;
+  color: #1b6a2e;
+  background: #f6fff7;
+  box-shadow: 0 0 16px rgb(190 255 200 / 0.6);
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.gl-lit:hover {
+  box-shadow: 0 0 24px rgb(200 255 210 / 0.9);
+}
+.gl-lit:active {
+  transform: scale(0.96);
+}
+
+/* ── A smaller window: the tiles take their own room and go on under each other ── */
+@media (max-width: 1099px) {
+  .gl-line-of {
+    flex-wrap: wrap;
+  }
+  .gl-tile {
+    flex-basis: calc(var(--wide) * 4.4rem);
+  }
+  .gl-tall,
+  .gl-side,
+  .gl-day {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 639px) {
+  .gl-tile {
+    min-block-size: 8rem;
+    flex-basis: 100%;
+  }
+  .gl-tile.gl-small {
+    flex-basis: 9.5rem;
+  }
+  .gl-wheel {
+    padding-inline: 4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-tile::before {
+    animation: none;
+  }
+  .gl-tile :is(i, circle) {
+    transition: none;
+  }
+}
+@media print {
+  .gl,
+  .gl-tile {
+    box-shadow: none;
+  }
+  .gl-gaps,
+  .gl-tile::before {
+    display: none;
+  }
+}

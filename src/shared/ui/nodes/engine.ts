@@ -1,7 +1,7 @@
 // What moves on the Nodes map: where every circle is this moment, the sticky arms between them, and the camera. Plain
 // code without React (node-map.tsx draws the circles as real links and hands them over here), so a frame costs no
 // drawing of the page: it only writes each circle's place and repaints one canvas. Nothing runs once all is still.
-import { isStill, isWorld, type Look } from "@/shared/lib/look";
+import { isMapWorld, isStill, isWorld, type Look } from "@/shared/lib/look";
 import { DRESS, FREE, type Dress, type Knot, type Layer, type Orb } from "./dress";
 import type { FreeMap, Room } from "./free-map";
 import type { Seen } from "@/shared/space/flight";
@@ -545,7 +545,7 @@ export class MapEngine {
     if (look === this.world_) return;
     this.world_ = look;
     this.undress();
-    if (!look || !isWorld(look)) return;
+    if (!look || !isMapWorld(look)) return;
     DRESS[look]().then(({ dress }) => {
       if (this.world_ !== look || this.stop.signal.aborted) return;
       this.dress = dress;

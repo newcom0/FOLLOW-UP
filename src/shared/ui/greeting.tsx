@@ -4,7 +4,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 /** The time now, redrawn when the minute changes (and when the tab is shown again). */
-function useNow() {
+export function useNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;

@@ -4,24 +4,15 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import type { NavItem } from "@/shared/lib/access";
 import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
-import { isWorld, useLook, useStill } from "@/shared/lib/look";
+import { isMapWorld, useLook, useStill } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
-import { Dialog, NodesMark, PageNode, TONES } from "@/shared/ui";
+import { NodesMark, PageNode, TONES } from "@/shared/ui";
 import { useMoves } from "@/shared/ui/animate";
+import { AllPages } from "./all-pages";
+import { forPhone, inGroups } from "./menu-groups";
 import { runMenu } from "./menu-run";
 import { useNameTip } from "./name-tip";
 
-// The menu's three parts, in the order people need them: the daily work, how it is going, and the office's own pages.
-// A page not named here (a new one) joins the last part.
-const GROUPS: { key: string; ar: string; en: string; pages: string[] }[] = [
-  { key: "work", ar: "العمل", en: "Work", pages: ["dashboard", "my-tasks", "projects", "chat", "quick-actions", "announcements"] },
-  { key: "people", ar: "الأداء والفرق", en: "People and results", pages: ["overview", "performance", "teams", "ratings", "reports", "monitoring", "request-tracking"] },
-  { key: "office", ar: "الإدارة", en: "Office", pages: [] },
-];
-function inGroups(items: NavItem[]) {
-  const named = new Set(GROUPS.flatMap((g) => g.pages));
-  return GROUPS.map((g) => ({ ...g, items: items.filter((i) => (g.pages.length ? g.pages.includes(i.key) : !named.has(i.key))) })).filter((g) => g.items.length);
-}
 /** Each page's colour in a world (app/worlds.css), going round down the whole menu. */
 function tinted(groups: ReturnType<typeof inGroups>) {
   let n = 0;
@@ -72,7 +63,7 @@ interface MenuProps {
 }
 
 /** The page a press asked for lights at once, before it has opened; `active` is the one that is open. */
-function useOpening(active: string | undefined) {
+export function useOpening(active: string | undefined) {
   const [going, setGoing] = useState<{ from: string | undefined; to: string } | null>(null);
   // It opened, or another one did.
   if (going && going.from !== active) setGoing(null);
@@ -103,7 +94,7 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
   useLayoutEffect(() => {
     const from = was.current;
     was.current = lit;
-    if (nav.current && from && lit && from !== lit) runMenu(nav.current, from, lit, isWorld(look) && !still ? look : "ink");
+    if (nav.current && from && lit && from !== lit) runMenu(nav.current, from, lit, isMapWorld(look) && !still ? look : "ink");
     // Only when the lit page changes: the theme is read as it is then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lit]);
@@ -151,15 +142,12 @@ export function SideMenu({ items, active, home, small, onSmall }: MenuProps & { 
   );
 }
 
-// What a phone's bar shows first, in this order: what people open many times a day.
-const PHONE_FIRST = ["dashboard", "my-tasks", "projects", "chat", "announcements", "overview", "performance", "reports", "requests", "admin", "audit"];
-
 /** The menu on a phone: the four pages this job opens most on one line along the bottom, and a window with all of them. */
 export function PhoneBar({ items, active }: Omit<MenuProps, "home">) {
   const { tr } = useFmt();
   const moves = useMoves();
   const [all, setAll] = useState(false);
-  const first = PHONE_FIRST.flatMap((k) => items.find((i) => i.key === k) ?? []).slice(0, 4);
+  const first = forPhone(items);
   const elsewhere = !!active && !first.some((i) => i.key === active);
   return (
     <>
@@ -177,25 +165,7 @@ export function PhoneBar({ items, active }: Omit<MenuProps, "home">) {
           <span className="truncate">{tr("كل الصفحات", "All pages")}</span>
         </button>
       </nav>
-      <Dialog open={all} onClose={() => setAll(false)} title={tr("كل الصفحات", "All pages")}>
-        <nav aria-label={tr("كل الصفحات", "All pages")} className="flex flex-col gap-5">
-          {inGroups(items).map((g) => (
-            <section key={g.key} className="flex flex-col gap-3">
-              <h3 className="nb-tag self-start">{tr(g.ar, g.en)}</h3>
-              <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
-                {g.items.map((i) => (
-                  <li key={i.key}>
-                    <Link href={i.href} aria-current={i.key === active ? "page" : undefined} onClick={() => setAll(false)} className="nb-tab">
-                      <PageNode k={i.key} />
-                      <span>{tr(i.ar, i.en)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </nav>
-      </Dialog>
+      <AllPages items={items} active={active} open={all} onClose={() => setAll(false)} />
     </>
   );
 }

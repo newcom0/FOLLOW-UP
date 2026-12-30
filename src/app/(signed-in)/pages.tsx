@@ -4,7 +4,9 @@
 // (the Nodes design) draws nearly everything itself and never needs most of them. `warmPage` asks for the page of an
 // address before that: at the start of a visit to the dashboard design, and when the pointer or the keyboard reaches a link to it
 // (layout.tsx), so moving to it stays instant. The pages themselves live in their features; page.tsx files only name one.
-import { lazyPart } from "@/shared/lib/lazy-part";
+import { createElement } from "react";
+import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
+import { isBoard, lookNow, useBoard } from "@/shared/lib/look";
 
 const PAGES: { at: RegExp; warm: () => Promise<void> }[] = [];
 
@@ -47,7 +49,13 @@ export const BugsPage = page(/^\/bugs$/, () => import("@/features/bugs").then((m
 export const BugPage = page(/^\/bugs\/[^/]+$/, () => import("@/features/bugs").then((m) => m.BugPage));
 export const QuickActionsPage = page(/^\/quick-actions$/, () => import("@/features/bugs").then((m) => m.QuickActionsPage));
 export const ChatPage = page(/^\/chat(\/|$)/, () => import("@/features/chat").then((m) => m.ChatPage));
-export const DashboardPage = page(/^\/dashboard$/, () => import("@/features/reports").then((m) => m.DashboardPage));
+// The dashboard is another page in a theme that is only a dashboard, and there it is for every job.
+const DASHBOARDS: Record<"site" | "board", LazyPart<object>> = {
+  site: lazyPart(() => import("@/features/reports").then((m) => m.DashboardPage)),
+  board: lazyPart(() => import("@/features/glance").then((m) => m.GlancePage)),
+};
+PAGES.push({ at: /^\/dashboard$/, warm: () => DASHBOARDS[isBoard(lookNow()) ? "board" : "site"].warm() });
+export const DashboardPage = () => createElement(DASHBOARDS[useBoard() ? "board" : "site"]);
 export const ReportsPage = page(/^\/reports$/, () => import("@/features/reports").then((m) => m.ReportsPage));
 export const OverviewPage = page(/^\/overview$/, () => import("@/features/overview").then((m) => m.OverviewPage));
 export const NotificationsPage = page(/^\/notifications$/, () => import("@/features/notifications").then((m) => m.NotificationsPage));

@@ -1,5 +1,6 @@
 // When the reminder of the themes comes and goes (theme-reminder.tsx), without React: tests/unit/theme-reminder.test.ts.
-import { isWorld, LOOKS, type Look } from "@/shared/lib/look";
+import { isWorld, type Look } from "@/shared/lib/look";
+import { looksHere } from "@/shared/lib/looks-here";
 
 /** How long it stays. The mouse on it, or the keyboard in it, stops the count. */
 export const SECONDS = 12;
@@ -34,4 +35,4 @@ export function isOpening({ off, from, site, again }: Visit) {
 }
 
 /** The themes it shows in small: the ones with a scene, but not the one in use, nor one this person can't choose. */
-export const themesToShow = (now: Look, member: boolean) => LOOKS.filter((l) => isWorld(l.key) && l.key !== now && (member || !l.special));
+export const themesToShow = (now: Look, member: boolean) => looksHere.filter((l) => isWorld(l.key) && l.key !== now && (member || !l.special));

@@ -1,0 +1,5 @@
+// The themes to choose from in the app. The ones that are only a dashboard have a frame of their own on the website
+// (src/shared/shell/board-frame.tsx), which the app doesn't draw yet.
+import { isBoard, LOOKS, type LookInfo } from "@/shared/lib/look";
+
+export const looksHere: readonly LookInfo[] = LOOKS.filter((l) => !isBoard(l.key));

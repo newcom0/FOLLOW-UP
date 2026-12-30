@@ -26,6 +26,8 @@ import "./world-halloween.css";
 import "./world-iraq.css";
 import "./world-cyberpunk.css";
 import "./world-galaxy.css";
+import "./world-glow.css";
+import "./glance.css";
 import "./marked.css";
 import "./folders.css";
 import "./music.css";

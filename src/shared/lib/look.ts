@@ -4,12 +4,18 @@
 // - a world (27 December 2026: "make it a whole different theme, not just one colour"): its own circles and lines, many
 //   colours, its own windows, and a scene that moves behind the pages (shared/scenes). One style file each,
 //   app/world-<key>.css.
+// - a board (30 December 2026: "a pure dashboard without a map, so when I press it, it only has a dashboard"): a world that
+//   also has a frame of its own, with one page that holds the whole day, and never the map (shared/shell/board-frame.tsx,
+//   features/glance).
 // Saved in this browser. On <html>: data-look (none for the first), data-world on a world, and the class "dark" for a
 // colour on a dark paper.
 import { useSyncExternalStore } from "react";
-import { DARK_LOOKS, LOOK_KEY, STILL_KEY, WORLDS } from "./boot";
+import { BOARDS, DARK_LOOKS, LOOK_KEY, STILL_KEY, WORLDS } from "./boot";
 
-export type World = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk" | "galaxy";
+/** The worlds that can also be the map. */
+export type MapWorld = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk" | "galaxy";
+export type Board = "glow";
+export type World = MapWorld | Board;
 export type Look = "ink" | "night" | "navy" | "wine" | "forest" | "onyx" | "aurora" | World;
 
 export interface LookInfo {
@@ -23,6 +29,8 @@ export interface LookInfo {
   special?: true;
   /** For a day of the year (Yasser, 27 December 2026: "put it in a place called special event"). For everyone. */
   event?: true;
+  /** Only a dashboard, without the map: in a group of its own in the list. For everyone. */
+  board?: true;
   /** Said under it in the list, before somebody chooses it. */
   note?: { ar: string; en: string };
 }
@@ -34,6 +42,7 @@ export const LOOKS: LookInfo[] = [
   { key: "wine", ar: "نبيذي", en: "Wine", paper: "#f8f4f5", ink: "#571527" },
   { key: "forest", ar: "أخضر غابي", en: "Forest", paper: "#f3f6f4", ink: "#143c2b" },
   { key: "babylon", ar: "بابل", en: "Babylon", paper: "#071633", ink: "#d9a94f" },
+  { key: "glow", ar: "وهج أخضر", en: "Green glow", paper: "#081014", ink: "#5ecb68", board: true, note: { ar: "يومك كله في صفحة واحدة، بلا خريطة.", en: "Your whole day on one page, without the map." } },
   { key: "christmas", ar: "عيد الميلاد", en: "Christmas", paper: "#0f2e35", ink: "#c4253b", event: true },
   { key: "halloween", ar: "هالووين", en: "Halloween", paper: "#150d1f", ink: "#f0831e", event: true },
   { key: "iraq", ar: "اليوم الوطني العراقي", en: "Iraqi National Day", paper: "#0c1a1c", ink: "#ce1126", event: true },
@@ -47,6 +56,9 @@ export const LOOKS: LookInfo[] = [
 
 export const isSpecialLook = (key: Look) => LOOKS.some((l) => l.key === key && l.special);
 export const isWorld = (key: Look): key is World => WORLDS.includes(key);
+export const isBoard = (key: Look): key is Board => BOARDS.includes(key);
+/** A world with its own way on the map and down the side menu; a board has neither. */
+export const isMapWorld = (key: Look): key is MapWorld => isWorld(key) && !isBoard(key);
 
 const listeners = new Set<() => void>();
 const subscribe = (cb: () => void) => {
@@ -90,6 +102,10 @@ export function setLook(look: Look) {
 }
 
 export const useLook = (): Look => useSyncExternalStore(subscribe, savedLook, () => "ink");
+/** The same outside React. */
+export const lookNow = (): Look => savedLook();
+/** Is the site only a dashboard now? */
+export const useBoard = (): boolean => isBoard(useLook());
 
 /* ── Does what moves for its looks move? The person's choice, kept in this browser. ── */
 

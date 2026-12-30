@@ -1,7 +1,7 @@
 // The chat feature's front door: other parts of the app import only from here.
 export { chatApi, type ChatApi } from "./api";
 export { ChatPage } from "./pages/chat-page";
-export { chatTitle, isMuted } from "./rules";
+export { chatTitle, isMuted, oursWith } from "./rules";
 export type * from "./types";
 // For the Nodes map: the rules, windows and forms its chat branch opens beside the nodes.
 export { canCreateBroadcast, canCreateGroupChat, canCreateServer, canOpenServerSettings, canUseBroadcasts, SERVER_LIMITS, serverCan, serverInitials, serverKey, serverOf, serverWithoutDeleted, withoutDeleted } from "./rules";

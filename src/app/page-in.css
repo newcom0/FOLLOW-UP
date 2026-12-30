@@ -52,6 +52,33 @@
   }
 }
 
+/* Green glow: the page rises a little, and a light goes down it. */
+html[data-look="glow"] .page-in {
+  --in: 0.5s;
+  animation: page-rises 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@keyframes page-rises {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+html[data-look="glow"] .page-over {
+  border-radius: 18px;
+  animation: over-shows 0.8s;
+}
+html[data-look="glow"] .page-over > i {
+  inset-block: -45% auto;
+  block-size: 45%;
+  background: linear-gradient(transparent, rgb(176 255 188 / 0.13) 70%, transparent);
+  animation: light-goes-down 0.8s ease-in-out both;
+}
+@keyframes light-goes-down {
+  to {
+    transform: translateY(330%);
+  }
+}
+
 /* Christmas: it is unrolled from the top, on a candy cane. */
 html[data-look="christmas"] .page-in {
   --in: 0.7s;

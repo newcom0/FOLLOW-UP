@@ -1,9 +1,9 @@
 // How the mark of the menu goes from the page that was open to the next one (Yasser, 27 December 2026: "I don't like how
 // it moves from one to another, make it more animated based on the theme"). Numbers only, no page: tests/unit/menu-way.test.ts.
-import type { World } from "@/shared/lib/look";
+import type { MapWorld } from "@/shared/lib/look";
 
 /** The plain look and the colours share one way. */
-export type WayKey = World | "ink";
+export type WayKey = MapWorld | "ink";
 
 const smooth = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2);
 
