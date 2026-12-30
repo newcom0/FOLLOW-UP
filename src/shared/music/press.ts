@@ -110,24 +110,6 @@ const VOICES: Record<Voice, (at: Bench, freq: number, back: boolean) => void> = 
     });
     tone(at, "sine", f / 2, 0.24, 0.12);
   },
-  lighter(at, f, back) {
-    // Its lid: open it and it rings, shut it and it is a short dull knock.
-    const { t } = at, hit = (late: number, much: number, high: number) => {
-      noise({ ...at, t: t + late }, "bandpass", high, 2.4, 0.6 * much, 0.012);
-      noise({ ...at, t: t + late }, "highpass", 6800, 0.7, 0.22 * much, 0.022);
-    };
-    if (back) {
-      hit(0, 1, 2100);
-      tone(at, "triangle", f * 1.5, 0.3, 0.05, { to: f * 1.42, in: 0.03 }, 0.001);
-      tone(at, "sine", f * 0.42, 0.42, 0.09, { to: f * 0.36, in: 0.05 }, 0.002);
-      return;
-    }
-    hit(0, 0.5, 3000);
-    hit(0.034, 1, 4300);
-    // Thin steel, a little out of tune with itself.
-    for (const [times, loud, secs] of [[2, 0.2, 0.5], [2.013, 0.12, 0.42], [5.42, 0.085, 0.3], [8.9, 0.045, 0.16], [13.1, 0.02, 0.09]]) tone({ ...at, t: t + 0.034 }, "sine", f * times, loud, secs, undefined, 0.001);
-    tone({ ...at, t: t + 0.034 }, "sine", f * 0.5, 0.16, 0.08);
-  },
   star(at, f, back) {
     // Something large goes by without a sound of its own: only the air of the hall, that opens as we leave and closes as we come back.
     const rush = at.a.createBiquadFilter(), { t } = at;
