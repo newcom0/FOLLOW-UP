@@ -86,7 +86,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
       <div className="looks-in">
         <div className="look-parts">
           {PARTS.map((part) => {
-            const all = looksHere.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key));
+            const all = looksHere.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key)), first = colours.length > 0 ? 1 : 0;
             if (!all.length) return null;
             const shut = part.key === "special" && !member;
             return (
@@ -96,8 +96,8 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
                   {shut && <p>{locked}</p>}
                 </div>
                 <div role="radiogroup" aria-labelledby={`${id}-${part.key}`} className="look-row">
-                  {/* Where the list is narrow, the first of a row that is not all pictures has the whole width. */}
-                  {worlds.map((l, i) => one(l, shut, i === 0 && (colours.length > 0 || worlds.length === 1)))}
+                  {/* Where the list is narrow, three in a row: the first of a row that is not all pictures has the whole width, and so has one that is left alone. */}
+                  {worlds.map((l, i) => one(l, shut, (i === 0 && first > 0) || (i === worlds.length - 1 && (worlds.length - first) % 3 === 1)))}
                   {colours.length > 0 && (
                     <div className="look-colours" style={{ "--many": colours.length } as React.CSSProperties}>
                       {colours.map((l) => one(l, shut))}

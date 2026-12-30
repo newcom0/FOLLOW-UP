@@ -27,9 +27,10 @@ export function AutoPanel({ member }: { member: boolean }) {
   const save = (change: Partial<AutoLook>) => saveAuto(planned({ ...auto, ...change }, look, member));
   const turns = taking(auto, member);
   const choose = (mode: AutoMode) => {
+    // One for this hour at once: what a plan holds is for the next part of the day.
+    if (mode === "all") turnNow(member, { ...auto, mode, next: null });
     // The first time, the one in use is the first of those that take turns.
-    save({ mode, ...(mode === "mine" && !turns.length ? { looks: [...auto.looks, look] } : {}) });
-    if (mode === "all") turnNow(member);
+    else save({ mode, ...(mode === "mine" && !turns.length ? { looks: [...auto.looks, look] } : {}) });
   };
   return (
     <section aria-labelledby={`${id}-title`} className="auto-look">

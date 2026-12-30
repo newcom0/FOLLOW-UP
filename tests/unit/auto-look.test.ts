@@ -79,6 +79,9 @@ describe("fully automatic", () => {
     // By day there are six to choose from, so four in a row are four different ones.
     expect(new Set(seen.slice(0, 2)).size).toBe(2);
   });
+  it("just chosen: at once one that suits this hour", () => {
+    for (const now of [NOON, at("2027-03-10", 17), at("2027-03-10", 21)]) expect(suits(now, true)).toContain(turned(all, "galaxy", true, now).look);
+  });
   it("after a night away, one that suits this hour instead of the one planned for the evening", () => {
     const evening = planned(all, "ink", false, at("2027-03-10", 17), first);
     expect(evening.next).toBe("night");

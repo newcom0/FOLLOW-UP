@@ -63,6 +63,11 @@ test("fully automatic: one press, and the site chooses, never the galaxy", async
   const auto = await page.evaluate(() => JSON.parse(localStorage.getItem("p3.look-auto")!));
   expect(auto.mode).toBe("all");
   expect(auto.at).toBeGreaterThan(Date.now());
+  // At once one for this hour: a light one by day, a dark one or a world in the evening.
+  const [look, hour] = await page.evaluate(() => [localStorage.getItem("p3.look")!, new Date().getHours()] as const);
+  const dark = ["night", "onyx", "aurora", "cyberpunk", "glow"];
+  if (hour >= 6 && hour < 18) expect(dark).not.toContain(look);
+  else expect(["navy", "wine", "forest", "ink"]).not.toContain(look);
   expect([auto.next, await page.evaluate(() => localStorage.getItem("p3.look"))]).not.toContain("galaxy");
 });
 

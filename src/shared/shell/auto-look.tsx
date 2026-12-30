@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { flushSync } from "react-dom";
-import { autoNow, holds, onAuto, planned, saveAuto, turned } from "@/shared/lib/auto-look";
+import { type AutoLook as Plan, autoNow, holds, onAuto, planned, saveAuto, turned } from "@/shared/lib/auto-look";
 import { isStill, lookNow, savedElsewhere, setLook, takeSaved } from "@/shared/lib/look";
 import { useSession } from "@/shared/lib/session";
 import { isSpecial, memberHere } from "@/shared/lib/special";
@@ -18,8 +18,8 @@ function softly(change: () => void) {
 }
 
 /** The next one now, whatever the time. */
-export function turnNow(member: boolean) {
-  const { look, auto } = turned(autoNow(), lookNow(), member);
+export function turnNow(member: boolean, plan: Plan = autoNow()) {
+  const { look, auto } = turned(plan, lookNow(), member);
   softly(() => setLook(look, true));
   saveAuto(auto);
 }
