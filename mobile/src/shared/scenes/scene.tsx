@@ -22,6 +22,7 @@ installCanvas();
 /** Each world's scene, made only for the people who wear it. */
 const SCENES: Record<World, () => Promise<MakePainter>> = {
   babylon: () => import("./babylon").then((m) => m.ready().then(() => m.babylon)),
+  glow: () => import("./glow").then((m) => m.glow),
   christmas: () => import("./christmas").then((m) => m.christmas),
   halloween: () => import("./halloween").then((m) => m.halloween),
   iraq: () => import("./iraq").then((m) => m.iraq),
@@ -30,7 +31,7 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   galaxy: () => import("./galaxy").then((m) => m.galaxy),
 };
 /** These ask for the graphics card. Its view is there a moment later than the page, and they wait for it. */
-const CARD: readonly World[] = ["babylon", "cyberpunk", "galaxy"];
+const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "galaxy"];
 /** How many points the graphics card draws for each point of the layout. */
 const SHARP: Record<Stage["place"], number> = { door: 1.25, map: 1, site: 0.8 };
 /** Pictures a second: behind pages of words fewer are enough. The last ones are for a phone that is too slow. */

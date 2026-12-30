@@ -49,10 +49,10 @@ test("after it, she is on her map again", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/dashboard$/);
 });
 
-test("Sara's day: her first three, her tasks, her week; each opens what is behind it", async ({ page }) => {
+test("Sara's day: what to start with, her tasks, her week; each opens what is behind it", async ({ page }) => {
   await wear(page, /سارة علي/);
   await page.goto("/dashboard");
-  await expect(tile(page, "ابدأ بهذه").getByRole("listitem")).toHaveCount(3);
+  await expect(tile(page, "ابدأ بهذه").getByRole("listitem")).toHaveCount(2);
   const mine = tile(page, "مهامي");
   const first = mine.getByRole("list").first().getByRole("link").first();
   const name = await first.locator(".gl-row-name").textContent();
@@ -70,7 +70,7 @@ test("Sara's day: her first three, her tasks, her week; each opens what is behin
 });
 
 test("the CEO sees everyone's work, and the teams as a wheel", async ({ page }) => {
-  await wear(page, /هدى ناصر/);
+  await wear(page, /مريم العبيدي/);
   await page.goto("/dashboard");
   for (const name of ["تحتاج إلى قرار", "ملاحظات المتابعة", "المشاريع أمام خطتها", "حركة الأسبوع", "مهام متأخرة", "أين العمل الآن", "مستوى الفرق", "أخطاء مفتوحة"]) await expect(tile(page, name)).toBeVisible();
   await expect(tile(page, "مهامي")).toHaveCount(0);
@@ -79,7 +79,7 @@ test("the CEO sees everyone's work, and the teams as a wheel", async ({ page }) 
 });
 
 test("the pages are in one pill: as many as fit, and all of them in a window", async ({ page, isMobile }) => {
-  await wear(page, /هدى ناصر/);
+  await wear(page, /مريم العبيدي/);
   await page.goto("/dashboard");
   const menu = page.getByRole("navigation", { name: "القائمة الرئيسية" });
   await expect(menu.getByRole("link", { name: "لوحة التحكم", exact: true })).toHaveAttribute("aria-current", "page");
@@ -88,6 +88,9 @@ test("the pages are in one pill: as many as fit, and all of them in a window", a
   await expect(menu.getByRole("link", { name: "المشاريع", exact: true })).toHaveAttribute("aria-current", "page");
   await menu.getByRole("button", { name: /كل الصفحات$/ }).click();
   const all = page.getByRole("dialog", { name: "كل الصفحات" });
+  // The open window is not something beside the pill: it keeps its pages.
+  await expect(menu.getByRole("link", { name: "الإعلانات", exact: true, includeHidden: true })).toHaveCount(1);
+  if (!isMobile) await expect(menu.locator('[data-page="announcements"]')).not.toHaveClass(/is-out/);
   await all.getByRole("link", { name: "سجل العمليات", exact: true }).click();
   await expect(page).toHaveURL(/\/audit/);
   // Not in the pill: its last button says where we are.
@@ -96,7 +99,7 @@ test("the pages are in one pill: as many as fit, and all of them in a window", a
 
 for (const lang of ["ar", "en"]) {
   test(`nothing is wider than the window, and no tile cuts its words (${lang})`, async ({ page }) => {
-    await wear(page, /كرم حداد/);
+    await wear(page, /أحمد كريم/);
     await page.evaluate((l) => localStorage.setItem("p3.locale", l), lang);
     await page.goto("/dashboard");
     await expect(page.locator(".gl-tile").nth(8)).toBeVisible();

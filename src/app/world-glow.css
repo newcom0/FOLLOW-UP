@@ -16,7 +16,7 @@ html[data-look="glow"] {
   --st-blocked-ink: #ffcfc2;
   --green: #5ecb68;
   --gap: rgb(5 11 18 / 0.93);
-  --glass: linear-gradient(170deg, rgb(255 255 255 / 0.06), transparent 34%), rgb(5 20 17 / 0.46);
+  --glass: linear-gradient(170deg, rgb(255 255 255 / 0.06), transparent 34%), rgb(5 20 17 / 0.5);
   --edge: rgb(206 255 214 / 0.2);
   --line: color-mix(in srgb, #d6ffdd 17%, var(--bg));
   --t0: #5ecb68;  --t0-on: #03140a;

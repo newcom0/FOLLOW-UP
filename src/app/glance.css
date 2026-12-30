@@ -2,6 +2,8 @@
    Only in the themes that are only a dashboard (app/world-glow.css has their colours, --gap, --glass, --edge, --tall).
    A line of tiles shares its room by --wide; a tile that is not there leaves its room to the others. */
 .gl {
+  /* Quiet words are read on every strength of the light that passes under them. */
+  --muted: #dae9dc;
   position: relative;
   display: flex;
   flex: 1;
@@ -148,7 +150,7 @@ html[lang="en"] :is(.gl-note, .gl-foot, .gl-when, .gl-row-note, .gl-meter-note, 
   gap: 1.1rem;
   padding: 1.1rem 1.2rem 1rem;
   /* The one that is lit the most; darker at its foot, where the small words stand. */
-  background: linear-gradient(to top, rgb(4 32 14 / 0.72), rgb(4 32 14 / 0.5) 45%, transparent 78%), linear-gradient(150deg, rgb(120 220 124 / 0.22), rgb(60 150 74 / 0.1) 60%, transparent), rgb(8 40 22 / 0.18);
+  background: linear-gradient(to top, rgb(4 32 14 / 0.72), rgb(4 32 14 / 0.5) 45%, transparent 78%), linear-gradient(150deg, rgb(120 220 124 / 0.22), rgb(60 150 74 / 0.1) 60%, transparent), rgb(8 40 22 / 0.28);
 }
 .gl-day-top {
   display: flex;

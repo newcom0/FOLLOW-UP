@@ -2,6 +2,7 @@ import { Check, Lock } from "lucide-react";
 import { useId } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
+import { looksHere } from "@/shared/lib/looks-here";
 import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { LookPicture } from "./look-picture";
@@ -79,7 +80,8 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
       <div className="looks-in">
         <div className="look-parts">
           {PARTS.map((part) => {
-            const all = LOOKS.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key));
+            const all = looksHere.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key));
+            if (!all.length) return null;
             const shut = part.key === "special" && !member;
             return (
               <section key={part.key} className="look-part">
