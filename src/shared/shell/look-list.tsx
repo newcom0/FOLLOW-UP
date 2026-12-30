@@ -1,11 +1,13 @@
 import { Check, Lock } from "lucide-react";
 import { useId } from "react";
 import { useFmt } from "@/shared/lib/i18n";
+import { autoNow, planned, saveAuto } from "@/shared/lib/auto-look";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
 import { looksHere } from "@/shared/lib/looks-here";
 import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { SkyWord } from "@/shared/weather/sky-word";
+import { AutoPanel } from "./auto-panel";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
@@ -33,6 +35,8 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
     if (shut) return;
     setLook(key);
     pickedTheme(key);
+    // It has its whole time from now on, and then they go on taking turns.
+    if (autoNow().mode !== "off") saveAuto(planned(autoNow(), key, member));
   };
   const one = (l: LookInfo, shut: boolean, wide = false) => {
     const at = `${id}-${l.key}`, world = isWorld(l.key);
@@ -78,10 +82,11 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
   };
   return (
     <div className="looks">
+      <AutoPanel member={member} />
       <div className="looks-in">
         <div className="look-parts">
           {PARTS.map((part) => {
-            const all = looksHere.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key));
+            const all = looksHere.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key)), first = colours.length > 0 ? 1 : 0;
             if (!all.length) return null;
             const shut = part.key === "special" && !member;
             return (
@@ -91,8 +96,8 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
                   {shut && <p>{locked}</p>}
                 </div>
                 <div role="radiogroup" aria-labelledby={`${id}-${part.key}`} className="look-row">
-                  {/* Where the list is narrow, the first of a row that is not all pictures has the whole width. */}
-                  {worlds.map((l, i) => one(l, shut, i === 0 && (colours.length > 0 || worlds.length === 1)))}
+                  {/* Where the list is narrow, three in a row: the first of a row that is not all pictures has the whole width, and so has one that is left alone. */}
+                  {worlds.map((l, i) => one(l, shut, (i === 0 && first > 0) || (i === worlds.length - 1 && (worlds.length - first) % 3 === 1)))}
                   {colours.length > 0 && (
                     <div className="look-colours" style={{ "--many": colours.length } as React.CSSProperties}>
                       {colours.map((l) => one(l, shut))}

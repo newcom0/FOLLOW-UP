@@ -2,4 +2,4 @@
 export { Music } from "./music";
 export { MusicButton, MusicControl, PressControl } from "./control";
 export { pickedTheme } from "./choice";
-export { hush } from "./player";
+export { hush, inUse } from "./player";

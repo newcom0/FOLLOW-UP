@@ -11,6 +11,8 @@ export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora", "cyberp
 export const WORLDS: readonly string[] = ["babylon", "baghdad", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"];
 /** The worlds that are only a dashboard: no map, whatever design the person chose (shared/lib/design.tsx). */
 export const BOARDS: readonly string[] = ["glow"];
+/** The themes change by themselves: how, and what comes next and when (shared/lib/auto-look.ts). */
+export const AUTO_KEY = "p3.look-auto";
 /** "1": the person stopped what moves for its looks. */
 export const STILL_KEY = "p3.look-still";
 /** Each person's design, after this their id: "nodes" or "dashboard" (shared/lib/design.tsx). */
@@ -42,7 +44,13 @@ export const BOOT_SCRIPT = `(function () {
     var signedIn = sessionStorage.getItem("${SESSION_KEY}") || localStorage.getItem("${SESSION_KEY}");
     // The look chosen on this computer (app/nodes.css), on the sign-in page too.
     var lo = localStorage.getItem("${LOOK_KEY}");
-    if (lo && /^(night|navy|wine|forest|onyx|aurora|${WORLDS.join("|")})$/.test(lo)) d.setAttribute("data-look", lo);
+    var all = /^(ink|night|navy|wine|forest|onyx|aurora|${WORLDS.join("|")})$/;
+    // The time of the next one came while the site was closed: it opens in it, and nobody sees it change.
+    try {
+      var au = JSON.parse(localStorage.getItem("${AUTO_KEY}") || "{}"), t = Date.now();
+      if (au.mode && au.mode !== "off" && all.test(au.next) && t >= au.at && (!au.until || t < au.until)) { lo = au.next; localStorage.setItem("${LOOK_KEY}", lo); }
+    } catch (e) {}
+    if (lo && lo !== "ink" && all.test(lo)) d.setAttribute("data-look", lo);
     if (/^(${WORLDS.join("|")})$/.test(lo || "")) d.setAttribute("data-world", "");
     if (/^(${DARK_LOOKS.join("|")})$/.test(lo || "")) d.classList.add("dark");
     // The map or the dashboard, as the signed-in person chose. The HTML says "nodes", which is the sign-in page's too.

@@ -10,7 +10,7 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { DESIGN_KEY } from "./boot";
 import { getSessionUser, useSession } from "./session";
-import { isBoard, lookNow, useBoard, wearLook } from "./look";
+import { byHand, isBoard, lookNow, useBoard, wearLook } from "./look";
 
 export type Design = "nodes" | "dashboard";
 export const DESIGN_KEYS: readonly Design[] = ["nodes", "dashboard"];
@@ -34,6 +34,7 @@ export function chosenDesign(userId: number): Design | null {
 
 export function setDesign(userId: number, design: Design) {
   unsaved.set(userId, design);
+  byHand();
   try {
     localStorage.setItem(DESIGN_KEY + userId, design);
   } catch {
