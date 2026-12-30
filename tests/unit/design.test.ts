@@ -48,6 +48,22 @@ describe("the design each person chose", () => {
     expect(classes.has("dark")).toBe(false);
   });
 
+  it("is never the map in a theme that is only a dashboard, and is the map again after it", () => {
+    localStorage.setItem("p3.session", JSON.stringify({ token: "t", user: { id: 77 } }));
+    setDesign(77, "nodes");
+    localStorage.setItem("p3.look", "glow");
+    new Function(BOOT_SCRIPT)();
+    expect(attrs["data-design"]).toBe("dashboard");
+    expect(attrs["data-look"]).toBe("glow");
+    expect(classes.has("dark")).toBe(true);
+    // What the person chose is kept as it was.
+    expect(chosenDesign(77)).toBe("nodes");
+    delete attrs["data-design"];
+    localStorage.setItem("p3.look", "babylon");
+    new Function(BOOT_SCRIPT)();
+    expect(attrs["data-design"]).toBeUndefined();
+  });
+
   it("wears the look they chose from the first paint, dark only when its paper is", () => {
     localStorage.setItem("p3.session", JSON.stringify({ token: "t", user: { id: 75 } }));
     for (const [look, dark] of [["wine", false], ["night", true], ["aurora", true], ["babylon", false], ["cyberpunk", true], ["galaxy", true]] as const) {

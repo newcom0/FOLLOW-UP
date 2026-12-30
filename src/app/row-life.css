@@ -309,6 +309,15 @@ html[data-look="iraq"] {
 html[data-look="iraq"] .am-more {
   --pass-clear: 0.18;
 }
+/* The white light of the open page, and the green one behind the words. */
+html[data-look="glow"] {
+  --fill: #f6fff7;
+  --fill-on: #0b3a1b;
+  --ring: #9df0a8;
+  --arm: linear-gradient(calc(var(--to) * 90deg), #f6fff7, rgb(246 255 247 / 0));
+  --pass: linear-gradient(calc(var(--to) * 90deg), transparent 40%, rgb(120 230 134 / 0.32), transparent);
+  --pass-move: row-pass 1.9s linear infinite;
+}
 /* A planet, and the stars that go by. */
 html[data-look="galaxy"] {
   --fill: radial-gradient(circle at 22% 16%, #e3d4ff, #8a66e0 14%, #5637a8 46%, #1a0f45);

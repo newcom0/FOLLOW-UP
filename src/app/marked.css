@@ -17,6 +17,9 @@ html[data-look="halloween"] {
 html[data-look="galaxy"] {
   --mark: #c3ccff;
 }
+html[data-look="glow"] {
+  --mark: #d5f29a;
+}
 html[data-look="cyberpunk"] {
   --mark: #fcee0a;
 }

@@ -1,10 +1,10 @@
 import { usePathname } from "next/navigation";
-import { Suspense, useLayoutEffect, useMemo } from "react";
-import { activeNavKey, inAccountMenu, menuOf } from "@/shared/lib/access";
+import { useLayoutEffect } from "react";
+import { activeNavKey } from "@/shared/lib/access";
 import { useUser } from "@/shared/lib/session";
-import { hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
 import { LookScene } from "@/shared/scenes";
 import type { FrameProps } from "./app-frame";
+import { PageSheet, useMenuPages } from "./frame-parts";
 import { PhoneBar, SideMenu, useSmallMenu } from "./side-menu";
 import { SiteNotices } from "./site-notices";
 import { TopNav } from "./top-nav";
@@ -16,8 +16,8 @@ import { TopNav } from "./top-nav";
  */
 export function DashboardFrame({ children, search, actions, profile, status, switches, badge, invites, home }: FrameProps) {
   const user = useUser();
-  const live = useSiteLive();
-  const path = usePathname();
+  const active = activeNavKey(usePathname());
+  const { pages } = useMenuPages();
   const [small, setSmall] = useSmallMenu();
   // How wide the menu is, for all that stands beside it (app/nodes-dashboard.css).
   useLayoutEffect(() => {
@@ -25,17 +25,6 @@ export function DashboardFrame({ children, search, actions, profile, status, swi
     root.dataset.menu = small ? "small" : "wide";
     return () => void delete root.dataset.menu;
   }, [small]);
-
-  // A feature the CEO switched off leaves the menu; the account menu's own pages and the bugs (opened from inside a
-  // project) are not in it.
-  const hidden = hiddenNavKeys(live, user).join(",");
-  const active = activeNavKey(path);
-  const pages = useMemo(() => {
-    const off = hidden.split(",");
-    return menuOf(user).filter((n) => !off.includes(n.key) && !inAccountMenu(n, user.role) && !n.insideProjects);
-  }, [user, hidden]);
-  // Each part of the site comes in when you move to it; moving inside a part (one chat to another) keeps it.
-  const part = path.split("/")[1] ?? "";
 
   return (
     <>
@@ -45,19 +34,7 @@ export function DashboardFrame({ children, search, actions, profile, status, swi
       <div data-menu={small ? "small" : "wide"} className="site-panel nb-panel relative flex min-h-dvh flex-col">
         <TopNav user={user} home={home} search={search} actions={actions} profile={profile} status={status} switches={switches} badge={badge} />
         <SiteNotices user={user} />
-        <main id="main" className="nb-sheet flex min-h-0 flex-1 flex-col">
-          {/* One wait round all of them: the page that is open stays until the next one is here. */}
-          <Suspense>
-            <div key={part} className="page-in flex min-h-0 flex-1 flex-col">
-              {invites}
-              {children}
-            </div>
-          </Suspense>
-          {/* What the theme draws over the page while it comes in (app/page-in.css). */}
-          <span key={`${part}-over`} aria-hidden="true" className="page-over">
-            <i />
-          </span>
-        </main>
+        <PageSheet invites={invites}>{children}</PageSheet>
       </div>
     </>
   );

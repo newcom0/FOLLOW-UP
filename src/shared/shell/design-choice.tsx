@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { DESIGN_KEYS, RECOMMENDED, setDesign, useChosenDesign, type Design } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
+import { useBoard } from "@/shared/lib/look";
 import { useUser } from "@/shared/lib/session";
 import { Dialog } from "@/shared/ui";
 import { closeDesigns, DESIGNS, useDesignsAsked } from "./design-switch";
@@ -20,7 +21,9 @@ export function DesignChoice({ ready, home }: { ready: boolean; /** The dashboar
   const chosen = useChosenDesign();
   const asked = !!useDesignsAsked();
   const first = chosen === null;
-  const open = ready && (first || asked);
+  // A theme that is only a dashboard has nothing to choose here.
+  const board = useBoard();
+  const open = ready && !board && (first || asked);
   // Downloaded before the press, so it opens at once.
   useEffect(() => {
     if (open) router.prefetch(home);
@@ -74,7 +77,8 @@ export function DesignChoice({ ready, home }: { ready: boolean; /** The dashboar
 
 /** What waits until the person has chosen (other windows that open by themselves). */
 export function AfterDesignChoice({ children }: { children: React.ReactNode }) {
-  return useChosenDesign() === null ? null : children;
+  const chosen = useChosenDesign();
+  return useBoard() || chosen !== null ? children : null;
 }
 
 /** The big circle, one of its nodes with nodes of its own, and the small window beside one. */

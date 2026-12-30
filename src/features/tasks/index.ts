@@ -15,3 +15,6 @@ export type * from "./types";
 export { ProjectTimeline } from "./components/project-timeline";
 export { ProjectTaskList } from "./components/project-task-list";
 export { NewTaskIn } from "./components/new-task-in";
+// For the board of the day (features/glance): the numbers of my own tasks, and when a task was finished.
+export { myNumbers, openByProject } from "./my-summary";
+export { dateOf } from "./task-sort";

@@ -4,4 +4,5 @@ export { presenceApi, type PresenceApi } from "./api";
 export { LivePresence } from "./components/live-presence";
 export { StatusMenu } from "./components/status-menu";
 export { TodayProjects } from "./components/today-projects";
+export { openToday } from "./today-window";
 export { saysToday, type PresenceLine } from "./rules";

@@ -26,7 +26,7 @@ export { bannerCss, ProfileBanner } from "./profile-banner";
 export { Mention } from "./mention";
 export { LoadingRing, Reveal } from "./motion";
 export { ColorPicker, HEX_COLOR, hexToHsv, hsvToHex } from "./color-picker";
-export { Greeting, greetingFor } from "./greeting";
+export { Greeting, greetingFor, useNow } from "./greeting";
 export { PrintButton, printPart } from "./print-button";
 export { ExportButton, ExportChoices, TablePdfWindow, type TablePdf } from "./export-button";
 export { PdfWindow, type PdfDocument } from "./pdf-window";

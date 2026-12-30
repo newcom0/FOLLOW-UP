@@ -1,7 +1,7 @@
 // The themes' music (shared/music): which themes have a piece, its file, and when it plays for someone who never asked.
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isWorld, LOOKS } from "@/shared/lib/look";
+import { isMapWorld, LOOKS } from "@/shared/lib/look";
 import { afterPick, musicNow, pickPiece, readChoice, SOFT } from "@/shared/music/choice";
 import { LAP, pieceOf, piecesOf } from "@/shared/music/pieces";
 import { loudOf } from "@/shared/music/player";
@@ -22,8 +22,8 @@ import * as jurjina from "../../scripts/music/iraq-jurjina.mjs";
 const never = readChoice(null);
 
 describe("the music of the themes", () => {
-  it("every theme that changes the whole site has two pieces to choose from, the galaxy three; the colours are quiet", () => {
-    for (const { key } of LOOKS) expect(piecesOf(key), key).toHaveLength(key === "galaxy" ? 3 : isWorld(key) ? 2 : 0);
+  it("every theme that changes the whole site has two pieces to choose from, the galaxy three; the colours and the one that is only a dashboard are quiet", () => {
+    for (const { key } of LOOKS) expect(piecesOf(key), key).toHaveLength(key === "galaxy" ? 3 : isMapWorld(key) ? 2 : 0);
     const all = LOOKS.flatMap((l) => piecesOf(l.key));
     for (const of of ["id", "src", "ar", "en"] as const) expect(new Set(all.map((p) => p[of])).size).toBe(all.length);
   });

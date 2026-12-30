@@ -6,10 +6,11 @@
 // were deleted that day; they are kept on the branch design/galaxy-saved.
 // Saved in this browser for each person, so two people on one computer each keep their own. A person who has not chosen
 // yet is asked once after signing in (shared/shell/design-choice.tsx) and sees the map until then.
+// A theme that is only a dashboard (isBoard, ./look.ts) is always the dashboard; the choice waits for the other themes.
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { DESIGN_KEY } from "./boot";
 import { getSessionUser, useSession } from "./session";
-import { wearLook } from "./look";
+import { isBoard, lookNow, useBoard, wearLook } from "./look";
 
 export type Design = "nodes" | "dashboard";
 export const DESIGN_KEYS: readonly Design[] = ["nodes", "dashboard"];
@@ -67,12 +68,13 @@ export function useChosenDesign(): Design | null {
 /** The same outside React, for the signed-in person; null when nobody is. */
 export function designNow(): Design | null {
   const user = getSessionUser();
-  return user && (chosenDesign(user.id) ?? RECOMMENDED);
+  return user && (isBoard(lookNow()) ? "dashboard" : (chosenDesign(user.id) ?? RECOMMENDED));
 }
 
-/** The design to draw: the person's choice, else the one we suggest. */
+/** The design to draw: the dashboard in a theme that is only that; else the person's choice, or the one we suggest. */
 export function useDesign(): Design {
-  return useChosenDesign() ?? RECOMMENDED;
+  const chosen = useChosenDesign();
+  return useBoard() ? "dashboard" : (chosen ?? RECOMMENDED);
 }
 
 /** Keeps <html data-design> on the design being drawn (the start-up script sets it first, shared/lib/boot.ts). */

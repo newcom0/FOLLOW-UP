@@ -13,6 +13,7 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   iraq: () => import("./iraq").then((m) => m.iraq),
   cyberpunk: () => import("./cyberpunk").then((m) => m.cyberpunk),
   galaxy: () => import("./galaxy").then((m) => m.galaxy),
+  glow: () => import("./glow").then((m) => m.glow),
 };
 /** How many points the graphics card draws for each pixel. */
 const SHARP: Record<Stage["place"], (dpr: number) => number> = { door: (dpr) => Math.min(dpr, 1.25), map: () => 1, site: () => 0.8 };

@@ -7,7 +7,9 @@ import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
-  { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event },
+  { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event && !l.board },
+  // Yasser, 30 December 2026: "put it in a section called only dashboard".
+  { key: "board", ar: "لوحة التحكم فقط", en: "Only dashboard", of: (l: LookInfo) => !!l.board },
   { key: "event", ar: "مناسبات خاصة", en: "Special events", of: (l: LookInfo) => !!l.event },
   { key: "special", ar: "للأعضاء المميّزين", en: "For special members", of: (l: LookInfo) => !!l.special },
 ] as const;
@@ -87,7 +89,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
                 </div>
                 <div role="radiogroup" aria-labelledby={`${id}-${part.key}`} className="look-row">
                   {/* Where the list is narrow, the first of a row that is not all pictures has the whole width. */}
-                  {worlds.map((l, i) => one(l, shut, i === 0 && colours.length > 0))}
+                  {worlds.map((l, i) => one(l, shut, i === 0 && (colours.length > 0 || worlds.length === 1)))}
                   {colours.length > 0 && (
                     <div className="look-colours" style={{ "--many": colours.length } as React.CSSProperties}>
                       {colours.map((l) => one(l, shut))}
