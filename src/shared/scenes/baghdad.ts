@@ -275,27 +275,32 @@ vec4 boats(vec3 o, vec3 d, float far, int steps, out vec3 glow) {
     vec3 a = (vec3(-5.4, -0.6, -1.4) - ro) / rd, c = (vec3(5.4, 2.9, 1.4) - ro) / rd, lo = min(a, c), hi = max(a, c);
     float t = max(0.0, max(lo.x, max(lo.y, lo.z))), end_ = min(hi.x, min(hi.y, hi.z));
     if (end_ <= t || t > first) continue;
-    float least = 1e3, tn = t, what = 1.0;
-    for (int k = NONE; k < steps; k++) {
-      vec2 h = boat(ro + rd * t, kind);
-      if (h.x < least) { least = h.x; tn = t; what = h.y; }
-      if (h.x < 0.004) break;
-      t += max(h.x, 0.012);
-      if (t > end_) break;
+    float least = 1e3, tn = t, what = 1.0, one = 0.0, fills = 0.0, open_ = 1.0, u = 0.10, e = 0.0;
+    vec3 p = ro, n = vec3(0.0);
+    // First the way to it. Then four looks round the place say which way it faces, the next nine whether the sun gets there.
+    int seen = -1;
+    for (int k = NONE; k < steps + 13; k++) {
+      vec3 to = seen < 4 ? vec3(seen == 0 || seen == 3 ? 1.0 : -1.0, seen > 1 ? 1.0 : -1.0, seen == 1 || seen == 3 ? 1.0 : -1.0) : vec3(0.0);
+      vec2 h = boat(seen < 0 ? ro + rd * t : seen < 4 ? p + to * e : p + n * 0.05 + l * u, kind);
+      if (seen < 0) {
+        if (h.x < least) { least = h.x; tn = t; what = h.y; }
+        t += max(h.x, 0.012);
+        if (h.x >= 0.004 && t <= end_ && k < steps - 1) continue;
+        one = tn / (uFit.w * 0.5 * uZoom);
+        fills = ramp(one * 1.1, 0.0, least);
+        if (fills < 0.02) break;
+        p = ro + rd * tn;
+        e = 0.012 + one * 0.4;
+      } else if (seen < 4) {
+        n += to * h.x;
+        if (seen == 3) n = normalize(n);
+      } else {
+        open_ = min(open_, ramp(-0.02, 0.05, h.x));
+        u += clamp(h.x, 0.10, 0.6);
+      }
+      if (++seen > 12) break;
     }
-    float one = tn / (uFit.w * 0.5 * uZoom), fills = ramp(one * 1.1, 0.0, least);
     if (fills < 0.02) continue;
-    vec3 p = ro + rd * tn;
-    // Four looks round the place say which way it faces, the next nine whether the sun gets there.
-    float open_ = 1.0, u = 0.10, e = 0.012 + one * 0.4;
-    vec3 n = vec3(0.0);
-    for (int k = NONE; k < 13; k++) {
-      if (k == 4) n = normalize(n);
-      vec3 to = k < 4 ? vec3(k == 0 || k == 3 ? 1.0 : -1.0, k > 1 ? 1.0 : -1.0, k == 1 || k == 3 ? 1.0 : -1.0) : vec3(0.0);
-      float h = boat(k < 4 ? p + to * e : p + n * 0.05 + l * u, kind).x;
-      if (k < 4) n += to * h;
-      else { open_ = min(open_, ramp(-0.02, 0.05, h)); u += clamp(h, 0.10, 0.6); }
-    }
     vec3 c_ = what < 1.5 ? (kind > 1.5 ? vec3(0.10, 0.065, 0.040) : q_hull(p)) : what < 2.5 ? (kind > 1.5 ? vec3(0.30, 0.17, 0.08) : vec3(0.04, 0.30, 0.36)) : what < 3.5 ? (kind > 1.5 ? vec3(0.62, 0.60, 0.55) : vec3(0.12, 0.16, 0.24)) : what < 4.5 ? (p.y > 1.66 ? vec3(0.05, 0.04, 0.035) : vec3(0.36, 0.21, 0.13))
       : what < 5.5 ? mix(vec3(0.68, 0.64, 0.56), vec3(0.50, 0.09, 0.07), step(0.5, fract(p.x * 1.25))) : what < 6.5 ? vec3(0.32, 0.20, 0.11) : what < 7.5 ? vec3(0.20, 0.24, 0.20) : (p.x > -0.3 ? vec3(0.42, 0.10, 0.11) : vec3(0.14, 0.22, 0.34));
     vec3 light = uSunLight * max(dot(n, l), 0.0) * open_ * through(vec3(b.x, 0.0, b.y)) / PI + mix(uSide * 0.8, uOver, n.y * 0.5 + 0.5) * 0.40 + uMoonLight * (max(0.0, n.y) * 0.3 + 0.05);
@@ -331,7 +336,10 @@ vec3 city(vec2 uv, vec3 d, float far, vec3 shape, bool near_) {
       vec3 sx = normalize(cross(vec3(0.0, 1.0, 0.0), uSun)), sy = cross(uSun, sx), q = here_ - vec3(8.3, 15.4, 14.0);
       vec2 g = vec2(dot(q, sx), dot(q, sy)), go = vec2(uSun.x * 2.2 + 0.4, uSun.y * 1.4);
       float dark = 0.0;
-      for (int k = NONE; k < 2; k++) dark = max(dark, k == 0 ? fronds(g - vec2(1.5, 1.9) + go, 0.035, 0.0) : 0.8 * fronds((g - vec2(-2.6, 0.2) + go) * 0.85, 0.10, 4.0));
+      for (int k = NONE; k < 2; k++) {
+        bool one = k == 0;
+        dark = max(dark, (one ? 1.0 : 0.8) * fronds((g + go - (one ? vec2(1.5, 1.9) : vec2(-2.6, 0.2))) * (one ? 1.0 : 0.85), one ? 0.035 : 0.10, one ? 0.0 : 4.0));
+      }
       seen *= 1.0 - 0.86 * dark;
     }
   }
@@ -372,18 +380,6 @@ vec3 city(vec2 uv, vec3 d, float far, vec3 shape, bool near_) {
   float thick = far * (uDust * uDust * 0.0042 + uFog * uFog * 0.0085 * exp(-max(0.0, p.y - 8.0) * 0.028) + uRain * 0.0008 + 0.00006);
   return mix(uDust + uFog > 0.01 ? milk(d) : side, c, exp(-thick));
 }
-/** What a ray that leaves the water meets. */
-vec3 mirrored(vec3 r) {
-  // The city stands about three hundred metres off: seen from the water it is that much lower.
-  vec3 low = normalize(vec3(r.x, r.y - 0.100 * r.z, r.z));
-  vec2 uv = onto(low);
-  if (r.y < 0.42 && uv.x > 0.0 && uv.x < 1.0 && uv.y < 1.0) {
-    vec3 place = look(uPlace, uv).rgb;
-    float far = place.r * place.r * 2000.0;
-    if (place.b < 0.95 && place.g < 0.3 && far > 120.0) return mix(city(uv, low, far, look(uShape, uv).rgb, false), sky(r, true), place.b);
-  }
-  return sky(r, true);
-}
 /** How the river leans at a place: waves of all sizes that push each other on, up to what is too fine to see from here (z: how much of that there is). */
 vec3 waves(vec2 p, float far) {
   float strong = 0.026 + 0.0105 * uWind, turn_ = 0.0, k = 0.42, much = 1.0, fine = 0.0, one = uSize.y * uZoom * 0.5 / far;
@@ -402,8 +398,8 @@ vec3 waves(vec2 p, float far) {
   }
   return vec3(s * strong, sqrt(fine) * strong);
 }
-/** The river. \`r\`: where it sends a ray on, \`much\`: how much of what is there it shows, \`seen_\`: what it showed (without the boats). */
-vec3 river(vec3 d, float far, out vec3 r, out float much, out vec3 seen_) {
+/** The river, without what it mirrors. \`r\`: where it sends a ray on, \`much\`: how much of what is there it shows, \`fine_\`: how rough it is where one can't see it. */
+vec3 river(vec3 d, float far, out vec3 r, out float much, out float fine_) {
   vec3 p = uEye + d * far;
   vec3 lean3 = waves(p.xz, far);
   vec2 s = lean3.xy;
@@ -445,16 +441,9 @@ vec3 river(vec3 d, float far, out vec3 r, out float much, out vec3 seen_) {
   r = reflect(d, n);
   r.y = abs(r.y) + 0.002;
   float facing = max(0.02, dot(n, -d)), back_ = 0.02 + 0.98 * pow(max(0.0, 1.0 - facing), 5.0) * mix(1.0, 0.72, min(1.0, uWind * 0.1));
-  // Fine waves draw what they mirror out, upwards.
   vec3 c = vec3(0.0);
-  for (int k = NONE; k < 2; k++) {
-    if (k == 0 && uEasy > 0.5) continue;
-    c += mirrored(normalize(r + vec3(0.0, k == 0 ? 0.0 : (0.03 + lean3.z * 1.1) * (1.0 - 0.45 * uEasy), 0.0))) * (k == 0 ? 0.55 : 0.45 + 0.55 * uEasy);
-  }
-  r = normalize(r);
   much = back_;
-  c *= back_;
-  seen_ = c;
+  fine_ = lean3.z;
   float open_ = through(p) * (1.0 - 0.75 * under);
   // The Tigris carries earth: green and brown below.
   c += vec3(0.070, 0.082, 0.048) * (uSunLight * max(uSun.y, 0.0) * open_ / PI + uOver * 0.30 + uMoonLight * 0.05) * (1.0 - back_);
@@ -468,8 +457,7 @@ vec3 river(vec3 d, float far, out vec3 r, out float much, out vec3 seen_) {
     float lean = length(h.xz / h.y - vec2(-n.x, -n.z) * -0.5);
     c += light * exp(-lean * lean / (rough * 2.2)) * ramp(0.55, 1.0, fine) * 1.7 * back_ / max(0.12, l.y + 0.10);
   }
-  float thick = far * (uDust * uDust * 0.0042 + uFog * uFog * 0.0085 + uRain * 0.0008);
-  return mix(uDust + uFog > 0.01 ? milk(d) : c, c, exp(-thick));
+  return c;
 }
 void main() {
   vec2 px = at, uv = (px - uFit.xy) / uFit.zw;
@@ -481,18 +469,41 @@ void main() {
   if (shape.b < 0.3) { bent = uv; shape = look(uShape, uv).rgb; }
   vec3 place = look(uPlace, bent).rgb, d = way(uv);
   float far = place.r * place.r * 2000.0;
-  vec3 c = vec3(0.0);
-  if (place.b > 0.004) c += sky(d, false) * place.b;
-  float solid_ = max(0.0, 1.0 - place.b), much = 0.0;
-  vec3 on_ = uEye, r = d, seen_ = vec3(0.0);
-  if (solid_ > 0.004) {
-    float wet = ramp(0.25, 0.75, place.g);
-    vec3 there = vec3(0.0);
-    if (wet > 0.0 && d.y < -0.003) { far = 16.0 / -d.y; there += river(d, far, r, much, seen_) * wet; on_ = uEye + d * far; much *= wet * solid_; }
-    else wet = 0.0;
-    if (wet < 1.0) there += city(bent, d, place.r * place.r * 2000.0, shape, true) * (1.0 - wet);
-    c += there * solid_;
+  float solid_ = max(0.0, 1.0 - place.b), much = 0.0, fine_ = 0.0, wet = solid_ > 0.004 && d.y < -0.003 ? ramp(0.25, 0.75, place.g) : 0.0, thin = 1.0;
+  vec3 c = vec3(0.0), on_ = uEye, r = d, seen_ = vec3(0.0);
+  if (wet > 0.0) {
+    far = 16.0 / -d.y;
+    on_ = uEye + d * far;
+    c = river(d, far, r, much, fine_);
+    thin = exp(-far * (uDust * uDust * 0.0042 + uFog * uFog * 0.0085 + uRain * 0.0008));
   }
+  // The sky and the city: first what the river shows of them (twice, for its fine waves draw it out, upwards), then
+  // themselves. One loop, for the card needs seconds to make them ready three times.
+  for (int k = NONE; k < 3; k++) {
+    bool self = k == 2;
+    if (!self && (wet <= 0.0 || (k == 0 && uEasy > 0.5))) continue;
+    vec3 to = self ? d : normalize(r + vec3(0.0, k == 0 ? 0.0 : (0.03 + fine_ * 1.1) * (1.0 - 0.45 * uEasy), 0.0)), look_ = to, its = shape, there = place;
+    vec2 spot = bent;
+    float open_ = place.b, stone = solid_ * (1.0 - wet);
+    if (!self) {
+      // The city stands about three hundred metres off: seen from the water it is that much lower.
+      look_ = normalize(vec3(to.x, to.y - 0.100 * to.z, to.z));
+      spot = onto(look_);
+      there = look(uPlace, spot).rgb;
+      its = look(uShape, spot).rgb;
+      bool hit = to.y < 0.42 && spot.x > 0.0 && spot.x < 1.0 && spot.y < 1.0 && there.b < 0.95 && there.g < 0.3 && there.r * there.r * 2000.0 > 120.0;
+      open_ = hit ? there.b : 1.0;
+      stone = 1.0 - open_;
+    }
+    vec3 got = vec3(0.0);
+    if (open_ > 0.004) got += sky(to, !self) * open_;
+    if (stone > 0.004) got += city(spot, look_, there.r * there.r * 2000.0, its, self) * stone;
+    if (!self) { seen_ += got * (k == 0 ? 0.55 : 0.45 + 0.55 * uEasy) * much; continue; }
+    if (wet > 0.0) got += mix(uDust + uFog > 0.01 ? milk(d) : c + seen_, c + seen_, thin) * wet * solid_;
+    c = got;
+  }
+  r = normalize(r);
+  much *= wet * solid_;
   // The smoke over the bank, before the city and the sky behind it.
   if (far > 190.0 && d.y < 0.24) { vec4 s = smoke(d); c = mix(c, s.rgb, s.a); }
   // The boats.
