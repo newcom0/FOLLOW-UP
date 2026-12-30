@@ -215,8 +215,8 @@ export function MessageItem({
         </span>
       )}
 
-      <div className="cm-wrap">
-        <div dir={pageDir} data-bare={bare || undefined} data-pictures={pictures.length > 0 || undefined} className={cn("cm-bubble", post && "post-card")}>
+      <div data-pictures={(pictures.length > 0 && !post) || undefined} className="cm-wrap">
+        <div dir={pageDir} data-bare={bare || undefined} className={cn("cm-bubble", post && "post-card")}>
           <p className={cn("cm-name", (grouped || post || mine || !names) && "sr-only")}>
             <b>
               {author ? (

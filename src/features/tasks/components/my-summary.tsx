@@ -21,7 +21,7 @@ const CARD = "flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-card
  * is done as a half gauge. Every number is counted from the same tasks as the list under it (../my-summary.ts).
  */
 /** Where a tile takes you in the list under the summary. */
-export type ListPlace = "top" | "late" | "soon" | "done";
+export type ListPlace = "top" | "late" | "soon" | "review" | "done";
 
 export function MySummary({ tasks, projects, today, onShow }: { tasks: Task[]; projects: ProjectSummary[]; today: string; onShow?: (place: ListPlace) => void }) {
   const { tr, lang, num, pct, due } = useFmt();
@@ -57,7 +57,7 @@ export function MySummary({ tasks, projects, today, onShow }: { tasks: Task[]; p
             note={n.late > 0 ? tr(`أقدمها ${due(-n.longestLate)}`, `Oldest: ${due(-n.longestLate)}`) : undefined}
           />
           <Tile
-            onClick={onShow && (() => onShow("top"))}
+            onClick={onShow && (() => onShow("review"))}
             value={num(n.inReview)}
             label={tr("قيد المراجعة", "In review")}
             note={n.awaitingApproval > 0 ? tr(`بانتظار الاعتماد: ${num(n.awaitingApproval)}`, `${n.awaitingApproval} waiting for approval`) : undefined}

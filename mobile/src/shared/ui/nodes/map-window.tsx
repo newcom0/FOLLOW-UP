@@ -15,6 +15,12 @@ import type { MapApi, MapPanel } from "@web/shared/ui/nodes/map-window";
 import { useKeyboard } from "@/shared/phone/keyboard";
 import { elementOf, Panel, useEdges, type PanelHandle, type Stop } from "../sheet";
 import { RoundButton, WindowHead } from "../window-bits";
+import { Branch } from "./phone/branch";
+import { Head } from "./phone/head";
+import { OpenLevelContext, PhoneBitsContext } from "./phone/open-level";
+import { inWindow } from "./phone/parts";
+import { BAR as TABS } from "./phone/tab-bar";
+import { useWay } from "./phone/way";
 import { useSlotFull, useWindowSlots, WindowSlot, WindowSlotsProvider } from "../window-parts";
 import { BodyPlace, LeadPlace, PAD, SiteFoot, useWindowAs } from "../window-places";
 
@@ -48,11 +54,13 @@ export const useBarCovered = () => useMapCovered() > free.current + 1;
 /** 0: the window is down, 1: open or higher. It changes on every frame of its way, for a worklet. */
 export const mapWindowShown = makeMutable(0);
 
+const address = () => hrefOf(here());
 /**
  * The phone's Back closes the window. On the website closing one is a step on ("/projects/5" after "/projects/5?open=…"),
  * and there Back would open it again. Here it is the step back to where it was opened from, or that step in its place.
+ * `anywhere`: a phone's pages go back to the page before this one, whichever that is (from a notice, a search, a list).
  */
-function shutByBack(shut: () => void) {
+export function stepUp(shut: () => void, anywhere = false) {
   const from = here().id;
   shut();
   const to = hrefOf(here());
@@ -60,7 +68,7 @@ function shutByBack(shut: () => void) {
   if (here().id !== from) return void go(1);
   if (canGoBack()) {
     go(-1);
-    if (hrefOf(here()) === to) return;
+    if (anywhere || hrefOf(here()) === to) return;
     go(1);
   }
   replace(to);
@@ -91,9 +99,11 @@ export function MapWindow({
   /** The content has a main title of its own (a page of the site). */
   ownTitle?: boolean;
 }) {
-  const { tr } = useFmt();
+  const { tr, lang } = useFmt();
   const map = useContext(MapContext);
-  const [stop, setStop] = useState<Stop>(startsLow ? "low" : "open");
+  // On a phone's pages (phone/phone-map.tsx) a window is a page too: over the one it was opened from, with a way back to it.
+  const line = useWay() === "line", level = useContext(OpenLevelContext), bits = useContext(PhoneBitsContext), tab = line ? level?.tab : null;
+  const [stop, setStop] = useState<Stop>(startsLow && !line ? "low" : "open");
   const low = stop === "low";
 
   /* ── Closing ── */
@@ -108,6 +118,7 @@ export function MapWindow({
     here.current = true;
     return () => void (here.current = false);
   }, []);
+  const up = line ? level?.up : undefined;
   const [shut, down, byBack] = useMemo(() => {
     const say = () => (leave ? leave(() => close.current()) : close.current());
     // Down first, then its owner hears of it. Still there after that, it comes up again.
@@ -116,16 +127,22 @@ export function MapWindow({
       setTimeout(() => here.current && panel.current?.rise(), 160);
     };
     const go = (told: () => void) => () => (panel.current ? panel.current.close(after(told)) : told());
-    return [go(say), after(say), go(() => shutByBack(say))];
-  }, [leave]);
+    // Closed, a page leaves its circle too: only the window went, and the address stayed.
+    const step = () => {
+      const from = address();
+      stepUp(say, !!up);
+      if (up && address() === from) up();
+    };
+    return [go(up ? step : say), after(say), go(step)];
+  }, [leave, up]);
   const behind = !!map?.behind;
   useEffect(() => {
-    if (behind) return;
+    if (behind || tab) return;
     return onBack(() => {
       byBack();
       return true;
     });
-  }, [behind, byBack]);
+  }, [behind, tab, byBack]);
 
   const setPanel = map?.setPanel;
   useEffect(() => {
@@ -145,8 +162,8 @@ export function MapWindow({
   // What of the phone's edge is not already under another part of the app (its bar at the bottom).
   const inset = Math.max(0, edges.bottom - place.below);
   const keys = Math.max(0, useKeyboard(() => topLayer() === GROUND) - place.below);
-  const page = size === "page";
-  const gap = Math.max(0, edges.top - place.top) + (page ? 0 : 8);
+  const page = size === "page" || line;
+  const gap = line ? 0 : Math.max(0, edges.top - place.top) + (page ? 0 : 8);
   const width = Math.min(place.w, 640);
   // Its height is a part of what is under the app's bar (56) and the line with the open path (28): the map goes on under them.
   const bars = Math.max(0, edges.top + 84 - place.top);
@@ -155,7 +172,7 @@ export function MapWindow({
     free.current = place.h - bars;
   }, [place.h, bars]);
   // On a wide screen the map is still seen at both sides of it.
-  const whole = page && !low && !behind && place.w > 0 && width === place.w;
+  const whole = page && !tab && !low && !behind && place.w > 0 && width === place.w;
   useEffect(() => {
     if (!whole) return;
     coverScenes(true);
@@ -165,9 +182,10 @@ export function MapWindow({
   const as = useWindowAs("nd-win", width, { className, size, bare });
   const slots = useWindowSlots("nd-win");
   const hasLead = useSlotFull(slots, "lead"), hasTabs = useSlotFull(slots, "tabs"), hasFoot = useSlotFull(slots, "foot");
+  const circles = useMemo(() => (line && size === "side" && !bare && level ? inWindow(level.level.nodes) : []), [line, size, bare, level]);
   if (behind) return null;
   return (
-    <View ref={box} pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={measure} collapsable={false}>
+    <View ref={box} pointerEvents="box-none" style={[StyleSheet.absoluteFill, tab && { bottom: TABS + edges.bottom }]} onLayout={measure} collapsable={false}>
       {place.h > 0 && (
         <Paper on="window">
           <View {...elementOf("section", { className: "nd-win", "data-map-window": size, "data-low": low || undefined, "data-bare": bare || undefined })} pointerEvents="box-none" style={[s.column, { width }]} accessibilityLabel={typeof title === "string" ? title : undefined} onAccessibilityEscape={shut}>
@@ -180,7 +198,8 @@ export function MapWindow({
               keys={keys}
               stop={stop}
               onStop={setStop}
-              low
+              low={!line}
+              from={!line ? undefined : tab ? 0 : lang === "ar" ? -1 : 1}
               full={!page}
               most={page ? 1 : (bare ? 0.8 : 0.74) * (1 - bars / place.h)}
               tall={page}
@@ -188,9 +207,17 @@ export function MapWindow({
               onDown={down}
               shown={mapWindowShown}
               onRest={cover}
-              pad={hasTabs ? { ...PAD["nd-win"], top: 16 } : PAD["nd-win"]}
+              pad={hasTabs ? { ...PAD["nd-win"], top: 16 } : line ? { ...PAD["nd-win"], top: 8 } : PAD["nd-win"]}
               hasFoot={hasFoot}
               head={
+                line ? (
+                  <View style={{ paddingTop: Math.max(0, edges.top - place.top) }}>
+                    <Head title={tab ? tab.label : typeof title === "string" ? title : (level?.level.node.label ?? "")} over={tab ? undefined : level?.over} node={tab ?? undefined} onBack={tab ? undefined : shut}>
+                      {actions}
+                      {tab && bits?.controls}
+                    </Head>
+                  </View>
+                ) : (
                 <WindowHead title={title} of="nd-win" onClose={shut}>
                   {actions}
                   <RoundButton
@@ -201,9 +228,11 @@ export function MapWindow({
                     onPress={() => setStop(low ? "open" : "low")}
                   />
                 </WindowHead>
+                )
               }
               top={
                 <>
+                  {circles.length > 0 && <Branch nodes={circles} from={0} onOpen={(n) => (n.press ? n.press() : n.href && level?.open(n.href))} />}
                   {hasLead && (
                     <LeadPlace as={as}>
                       <WindowSlot slots={slots} place="lead" />

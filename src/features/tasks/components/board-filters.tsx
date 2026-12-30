@@ -2,11 +2,10 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import type { Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
-import type { BoardShow } from "@/shared/lib/board-link";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar } from "@/shared/ui";
-import type { BoardFilter } from "../board-filter";
+import { SHOW_NAMES, type BoardFilter } from "../board-filter";
 
 const nameOf = (u: User, lang: string) => (lang === "en" && u.name_en ? u.name_en : u.name);
 
@@ -72,16 +71,10 @@ export function FilterBar({
   onChange: (next: Partial<BoardFilter>) => void;
 }) {
   const { tr, lang, num } = useFmt();
-  const SHOW: Record<Exclude<BoardShow, "">, [string, string]> = {
-    open: ["المفتوحة", "Open"],
-    late: ["المتأخرة", "Late"],
-    blocked: ["المتوقفة", "Blocked"],
-    review: ["قيد المراجعة", "In review"],
-  };
   const person = people.find((u) => u.id === filter.assignee);
   const phase = filter.phase === "none" ? tr("بلا مرحلة", "No phase") : project.phases.find((p) => String(p.id) === filter.phase)?.name;
   const parts: { key: string; label: string; drop: Partial<BoardFilter> }[] = [];
-  if (filter.show) parts.push({ key: "show", label: tr(...SHOW[filter.show]), drop: { show: "" } });
+  if (filter.show) parts.push({ key: "show", label: tr(...SHOW_NAMES[filter.show]), drop: { show: "" } });
   if (person) parts.push({ key: "assignee", label: nameOf(person, lang), drop: { assignee: 0 } });
   if (filter.phase && phase) parts.push({ key: "phase", label: phase, drop: { phase: "" } });
   if (!parts.length) return null;

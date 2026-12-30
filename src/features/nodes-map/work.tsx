@@ -1,7 +1,7 @@
 // Projects, tracks, tasks and steps as nodes of the map. Plain functions (tests/unit/nodes-map.test.ts).
 import { Search, UserRound, Wrench } from "lucide-react";
 import { isFinished, keysOfTone, lateDays, PROJECT_STATE, type Project, type ProjectSummary } from "@/features/projects";
-import { epicStats, statusOf, urgentFirst, type Epic, type Subtask, type Task } from "@/features/tasks";
+import { epicStats, fitsShow, SHOW_NAMES, statusOf, urgentFirst, type Epic, type Subtask, type Task } from "@/features/tasks";
 import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
@@ -178,7 +178,7 @@ export interface TaskFilter {
   keep: (t: Task) => boolean;
 }
 
-/** The late, the open, the blocked and the waiting tasks of a project, asked for by ?show=. */
+/** The late, the open, or those in one state of a project, asked for by ?show=. */
 function shown(show: BoardShow, project: Project, f: Fmt, today: string): TaskFilter | null {
   const tone = (name: "blocked" | "review") => {
     const keys = keysOfTone(project, name);
@@ -189,6 +189,7 @@ function shown(show: BoardShow, project: Project, f: Fmt, today: string): TaskFi
   if (show === "open") return { key, label: f.tr("مفتوحة", "Open"), keep: (t) => !isFinished(project, t) };
   if (show === "blocked") return { key, label: f.tr("متوقفة", "Blocked"), keep: tone("blocked") };
   if (show === "review") return { key, label: f.tr("قيد المراجعة", "In review"), keep: tone("review") };
+  if (show && SHOW_NAMES[show]) return { key, label: f.tr(...SHOW_NAMES[show]), keep: (t) => fitsShow(project, t, show, today) };
   return null;
 }
 

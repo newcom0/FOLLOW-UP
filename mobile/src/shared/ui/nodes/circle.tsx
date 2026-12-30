@@ -55,14 +55,9 @@ export interface CircleProps {
 export const Circle = memo(function Circle(p: CircleProps) {
   const { node, role, kid, root, tone, at, r, w, lines, text = p.node.label, up, look, mirror, over, lifted, reach, path } = p;
   const theme = themeOf(look, "page"), { c } = theme;
-  const hub = role === "hub", dot = role === "dot", past = role === "past", big = hub;
-  const own = tone === undefined || !c.tones.length ? { bg: c.accent, ink: c.onAccent } : c.tones[tone % c.tones.length];
+  const hub = role === "hub", dot = role === "dot", past = role === "past";
   // The cells of the city are drawn with their tracks: here only what is in them.
   const cell = look === "cyberpunk" && !hub && !past;
-  const kind = root && look === "iraq" && hub ? "flag" : big || (!node.look && !cell) ? "full" : cell && !node.photo ? "none" : node.look === "add" ? "add" : node.look === "todo" ? "todo" : node.look === "done" ? "plain" : "full";
-  const bg = big || !node.look ? own.bg : node.look === "add" ? c.bg : node.look === "todo" ? c.card : c.ndSoft;
-  const ink = cell ? (node.look === "done" ? c.text : own.bg) : big || !node.look ? own.ink : c.text;
-  const k = R / r;
   const { mark } = node, marked = !!mark?.on && !dot, plate = marked ? plateOf(theme) : null, low = marked ? LOWER : 0;
 
   const disc = useAnimatedStyle(() => {
@@ -76,8 +71,6 @@ export const Circle = memo(function Circle(p: CircleProps) {
       : { opacity: s.o * s.f, transform: [{ translateX: SPAN + s.x - BOX / 2 }, { translateY: SPAN + (up ? s.y - s.s - 5 - low - HIGH : s.y + s.s + 5 + low) }] };
   });
 
-  const face = node.look === "add" && node.face === undefined ? <Plus /> : (node.look === "todo" || node.look === "done") && node.checked !== undefined ? node.checked && <Check /> : node.face;
-  const faced = face !== undefined && face !== null && face !== false;
   const said = [node.label, root ? undefined : node.note, node.hint ?? (node.badge ? String(node.badge) : undefined)].filter(Boolean).join("، ");
   const act = (e: AccessibilityActionEvent) => (e.nativeEvent.actionName === "details" ? p.onDetails(path) : e.nativeEvent.actionName === "mark" ? mark?.press() : p.onPress(path));
 
@@ -96,28 +89,7 @@ export const Circle = memo(function Circle(p: CircleProps) {
         onAccessibilityAction={act}
         testID={`node:${path}`}
       >
-        {dot ? (
-          !cell && <View style={[s.dot, { backgroundColor: bg }]} />
-        ) : (
-          <>
-            {marked && <Line k={k} past={past} theme={theme} />}
-            <Disc look={look} bg={bg} ink={ink} k={k} kind={kind} ring={past ? undefined : node.ring} thin={hub} mirror={mirror} />
-            {hub ? <Open node={node} face={faced ? face : null} root={root} r={r} k={k} ink={ink} flag={kind === "flag"} over={over} theme={theme} /> : faced && <Face face={face} ink={ink} bold={node.look === "done"} icon={0.82 * R} text={(kid ? 10.5 : Math.min(18, Math.max(12, r * 0.46))) * k} person={(kid ? 1.8 : 1.62) * R} theme={theme} />}
-            {node.alert && <View style={[s.alert, { width: 15.2 * k, height: 15.2 * k, borderRadius: 7.6 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.danger, top: 0.292 * R - 8.8 * k, [mirror ? "left" : "right"]: 0.292 * R - 8.8 * k }]} />}
-            {node.lead !== undefined && !past && <Lead face={node.lead} size={Math.min(36, Math.max(24, r * 0.78)) * k} edge={3 * k} mirror={mirror} ink={ink} theme={theme} />}
-            {mark && (hub || (marked && !past)) && <Star on={mark.on} k={k} mirror={mirror} theme={theme} />}
-            {node.person !== undefined && !big && !kid && <Status id={node.person} size={Math.min(16, Math.max(9.9, r * 0.36)) * k} edge={c.bg} mirror={mirror} k={k} />}
-            {!!node.badge && (
-              <View style={[s.badge, { left: 1.35 * R, top: -0.15 * R, height: 27.6 * k, minWidth: 27.6 * k, borderRadius: 14 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.bg }]}>
-                <View style={[s.count, { minWidth: 21.6 * k, height: 21.6 * k, borderRadius: 11 * k, borderWidth: 1.5 * k, borderColor: c.text, backgroundColor: c.card, paddingHorizontal: 4 * k }]}>
-                  <Text allowFontScaling={false} style={[s.number, { fontSize: 12 * k, lineHeight: 16 * k, color: c.text }]}>
-                    {node.badge > 99 ? "99+" : node.badge}
-                  </Text>
-                </View>
-              </View>
-            )}
-          </>
-        )}
+        {dot ? !cell && <View style={[s.dot, { backgroundColor: paintOf(node, theme, tone, hub).bg }]} /> : <Body node={node} hub={hub} past={past} kid={kid} root={root} tone={tone} r={r} look={look} mirror={mirror} over={over} cell={cell} />}
       </Animated.View>
       {!hub && !dot && !kid && (
         <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[past ? s.beside : up ? s.over : s.under, { zIndex: lifted ? 7 : 5 }, words]}>
@@ -142,6 +114,41 @@ export const Circle = memo(function Circle(p: CircleProps) {
     </>
   );
 });
+
+/** Its colour, and the colour of what is written in it. */
+export function paintOf(node: Pick<MapNode, "look">, { c }: Theme, tone: number | undefined, big: boolean) {
+  const own = tone === undefined || !c.tones.length ? { bg: c.accent, ink: c.onAccent } : c.tones[tone % c.tones.length];
+  return { own, bg: big || !node.look ? own.bg : node.look === "add" ? c.bg : node.look === "todo" ? c.card : c.ndSoft, ink: big || !node.look ? own.ink : c.text };
+}
+
+/** All that is in a circle and on its edge, in the size it is drawn in (R). `r`: its size on the screen. `cell`: the city draws its body. */
+export function Body({ node, hub, past = false, kid = false, root = false, tone, r, look, mirror, over = false, cell = false }: { node: MapNode; hub: boolean; past?: boolean; kid?: boolean; root?: boolean; tone: number | undefined; r: number; look: Look; mirror: boolean; over?: boolean; cell?: boolean }) {
+  const theme = themeOf(look, "page"), { c } = theme, k = R / r, { own, bg, ink: plain } = paintOf(node, theme, tone, hub), { mark } = node, marked = !!mark?.on;
+  const kind = root && look === "iraq" && hub ? "flag" : hub || (!node.look && !cell) ? "full" : cell && !node.photo ? "none" : node.look === "add" ? "add" : node.look === "todo" ? "todo" : node.look === "done" ? "plain" : "full";
+  const ink = cell ? (node.look === "done" ? c.text : own.bg) : plain;
+  const face = node.look === "add" && node.face === undefined ? <Plus /> : (node.look === "todo" || node.look === "done") && node.checked !== undefined ? node.checked && <Check /> : node.face;
+  const faced = face !== undefined && face !== null && face !== false;
+  return (
+    <>
+      {marked && <Line k={k} past={past} theme={theme} />}
+      <Disc look={look} bg={bg} ink={ink} k={k} kind={kind} ring={past ? undefined : node.ring} thin={hub} mirror={mirror} />
+      {hub ? <Open node={node} face={faced ? face : null} root={root} r={r} k={k} ink={ink} flag={kind === "flag"} over={over} theme={theme} /> : faced && <Face face={face} ink={ink} bold={node.look === "done"} icon={0.82 * R} text={(kid ? 10.5 : Math.min(18, Math.max(12, r * 0.46))) * k} person={(kid ? 1.8 : 1.62) * R} theme={theme} />}
+      {node.alert && <View style={[s.alert, { width: 15.2 * k, height: 15.2 * k, borderRadius: 7.6 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.danger, top: 0.292 * R - 8.8 * k, [mirror ? "left" : "right"]: 0.292 * R - 8.8 * k }]} />}
+      {node.lead !== undefined && !past && <Lead face={node.lead} size={Math.min(36, Math.max(24, r * 0.78)) * k} edge={3 * k} mirror={mirror} ink={ink} theme={theme} />}
+      {mark && (hub || (marked && !past)) && <Star on={mark.on} k={k} mirror={mirror} theme={theme} />}
+      {node.person !== undefined && !hub && !kid && <Status id={node.person} size={Math.min(16, Math.max(9.9, r * 0.36)) * k} edge={c.bg} mirror={mirror} k={k} />}
+      {!!node.badge && (
+        <View style={[s.badge, { left: 1.35 * R, top: -0.15 * R, height: 27.6 * k, minWidth: 27.6 * k, borderRadius: 14 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.bg }]}>
+          <View style={[s.count, { minWidth: 21.6 * k, height: 21.6 * k, borderRadius: 11 * k, borderWidth: 1.5 * k, borderColor: c.text, backgroundColor: c.card, paddingHorizontal: 4 * k }]}>
+            <Text allowFontScaling={false} style={[s.number, { fontSize: 12 * k, lineHeight: 16 * k, color: c.text }]}>
+              {node.badge > 99 ? "99+" : node.badge}
+            </Text>
+          </View>
+        </View>
+      )}
+    </>
+  );
+}
 
 /** The words' own box: wide enough for any of them, so that their middle is always the circle's. */
 const BOX = 190, HIGH = 70;
@@ -200,7 +207,7 @@ interface Within {
 }
 
 /** What a circle holds: a number or a word, an icon, someone's picture, or whatever else it is given. */
-function Face({ face, ink, icon, text, person, bold, theme }: { face: ReactNode; ink: string; icon: number; text: number; person: number; bold?: boolean; theme: Theme }) {
+export function Face({ face, ink, icon, text, person, bold, theme }: { face: ReactNode; ink: string; icon: number; text: number; person: number; bold?: boolean; theme: Theme }) {
   if (typeof face === "string" || typeof face === "number") {
     const room = 1.62 * R, long = widthOf(String(face), 1) * 1.05;
     return (

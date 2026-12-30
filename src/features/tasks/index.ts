@@ -8,6 +8,7 @@ export { TrackMenu } from "./components/track-menu";
 export { hasTaskWords, taskEventText } from "./components/history";
 export { TaskForm } from "./components/task-form";
 export { StepForm } from "./components/step-form";
+export { fitsShow, SHOW_NAMES } from "./board-filter";
 export { epicStats, NO_EPIC, stepsOf, tasksOf } from "./epics";
 export { canAddTasks, canApprove, canCancelTask, canComment, canEditSubtasks, canEditTask, canManageEpics, canManageTasks, canMoveTask, latestFirst, LIMITS, planMove, statusOf, stepsClosed, urgentFirst, type MovePlan } from "./rules";
 export type * from "./types";

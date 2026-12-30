@@ -16,6 +16,29 @@ test("after signing in, a welcome greets the person by name, never blocks a clic
   await expect(splash).toHaveCount(0);
 });
 
+test.describe("on a slow line", () => {
+  // The site's service worker asks for the pages itself, and nothing can be held back from it.
+  test.use({ serviceWorkers: "block" });
+
+  test("a page chosen from the menu before the first page has come stays: nobody is brought back to the dashboard", async ({ page }) => {
+    // The dashboard is held back until we let it come, as on a slow line.
+    let letItCome = () => {};
+    const held = new Promise<void>((done) => (letItCome = done));
+    await page.route(/\/dashboard[^/]*$/, async (route) => {
+      await held;
+      await route.continue().catch(() => {});
+    });
+    await page.goto("/login");
+    await page.getByRole("button", { name: /هدى ناصر/ }).click();
+    await (await menuLink(page, "المحادثات")).click();
+    await expect(page).toHaveURL(/\/chat$/);
+    await expect(page.getByRole("navigation", { name: "قائمة المحادثات" })).toBeVisible();
+    letItCome();
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveURL(/\/chat$/);
+  });
+});
+
 test("after signing out and in again, the welcome shows again", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /هدى ناصر/ }).click();

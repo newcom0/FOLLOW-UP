@@ -114,6 +114,8 @@ export interface PanelProps<T = never> {
   steady?: boolean;
   /** Only its title is pulled: what is in it is moved by the finger itself (wheels). */
   headOnly?: boolean;
+  /** A page and not a sheet: it takes its whole place, stands still under the finger, and comes from this side (1: the right, -1: the left, 0: it is there at once). */
+  from?: 1 | 0 | -1;
   /** 0: down, 1: up. */
   shown?: SharedValue<number>;
   /** How much of its place it takes where it stands now. */
@@ -121,12 +123,13 @@ export interface PanelProps<T = never> {
   children?: ReactNode;
 }
 
+const NO_EDGE = { top: 0, side: 0 };
 const AnimatedList = Animated.createAnimatedComponent(FlatList) as unknown as <T>(p: FlatListProps<T> & { animatedProps?: object }) => ReactElement;
 
 export function Panel<T = never>(p: PanelProps<T>) {
   const { room, gap, inset, keys, stop, most = 1, tall, bare, list, pad, hasFoot, guard = false } = p;
   const theme = themeOf(useLook(), "window");
-  const edge = edgeOf(theme);
+  const whole = p.from !== undefined, edge = whole ? NO_EDGE : edgeOf(theme);
   const [size, setSize] = useState({ head: 0, top: 0, body: 0, foot: 0 });
   const measure = (k: keyof typeof size) => (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
@@ -182,7 +185,7 @@ export function Panel<T = never>(p: PanelProps<T>) {
     place.value = { low: lowY, open: openY, full: fullY, top: canFull ? fullY : openY, down: room + 12, canLow: !!p.low, canFull, guard, at, calm };
     if (!up.current) {
       up.current = true;
-      y.value = room;
+      y.value = p.from === 0 ? openY : room;
       floor.value = openY;
       bottom.value = end;
     }
@@ -281,6 +284,7 @@ export function Panel<T = never>(p: PanelProps<T>) {
   };
 
   const headPull = usePanGesture({
+    enabled: !whole,
     activeOffsetY: [-8, 8],
     failOffsetX: [-18, 18],
     onActivate: (e) => {
@@ -303,7 +307,7 @@ export function Panel<T = never>(p: PanelProps<T>) {
   // In the content the hand scrolls; at its very top, going on down, it takes the whole window.
   const native = useNativeGesture({});
   const bodyPull = usePanGesture({
-    enabled: !p.headOnly && !bare,
+    enabled: !p.headOnly && !bare && !whole,
     activeOffsetY: 10,
     failOffsetX: [-14, 14],
     simultaneousWith: native,
@@ -380,7 +384,8 @@ export function Panel<T = never>(p: PanelProps<T>) {
   const onTouchStart = (e: GestureResponderEvent) => void (finger.current = { el: e.target, y: e.nativeEvent.locationY });
 
   /* ── What is drawn ── */
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  const { from: comes = 0, width: wide } = p;
+  const slide = useAnimatedStyle(() => ({ transform: [whole ? { translateX: (comes * wide * y.value) / Math.max(1, room) } : { translateY: y.value }] }));
   const { shown } = p;
   useAnimatedReaction(
     () => (floor.value ? Math.min(1, Math.max(0, (room - y.value) / Math.max(1, room - floor.value))) : 0),
@@ -401,12 +406,12 @@ export function Panel<T = never>(p: PanelProps<T>) {
 
   return (
     <Animated.View style={[styles.panel, { height: high }, slide]}>
-      <WindowFrame theme={theme} width={p.width} height={high} />
+      {whole ? <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.c.card }]} /> : <WindowFrame theme={theme} width={p.width} height={high} />}
       <View style={{ flex: 1, marginTop: edge.top, marginHorizontal: edge.side }}>
         <GestureDetector gesture={headPull}>
           <View collapsable={false}>
             <View collapsable={false} onLayout={measure("head")}>
-              <View style={[styles.grip, { backgroundColor: theme.c.lineStrong }]} />
+              {!whole && <View style={[styles.grip, { backgroundColor: theme.c.lineStrong }]} />}
               {p.head}
             </View>
             <Animated.View style={dim} onLayout={measure("top")} importantForAccessibility={hidden ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={hidden}>

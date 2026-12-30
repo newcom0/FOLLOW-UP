@@ -99,3 +99,183 @@ kbd,
 .door-field:focus-within label {
   transform: translateY(-0.75rem) scale(0.8);
 }
+
+/* A chat over the keyboard (features/chat): on a small phone less room is left than the page asks for on the website, and the
+   box of the message would lie under the keyboard. */
+.site-panel .chat-page {
+  min-block-size: 0;
+}
+/* The box of a message grows by five lines at most, by three on a small phone, so that the messages stay in sight. */
+.bg-chip > .field-sizing-content {
+  max-block-size: min(9.75rem, 15vh);
+}
+/* On one line again after a long message: its width is worked out anew (html/css/compute.ts, where a width is a basis). */
+.bg-chip > .field-sizing-content.flex-1 {
+  flex-basis: auto;
+  inline-size: 0;
+}
+/* With more than one line the words stand over the buttons. The paper clip is written before them and is put in its corner
+   from here: a field that changed its place among the others would lose the keyboard. */
+.bg-chip.flex-wrap.justify-between > button {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0.25rem;
+}
+.bg-chip.flex-wrap.justify-between > span {
+  margin-inline-start: auto;
+}
+
+/* The Nodes design as pages (shared/ui/nodes/phone): each page has a head of its own, so the open path has no line there. */
+.nd-nowhere {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+.nodes-panel[data-pages] .nd-tip {
+  display: none;
+}
+
+/* The list of the chats (features/chat/pages/chat-page.tsx): from edge to edge, and the servers in a row over it. Their
+   column beside it left the names of the chats half of the phone. */
+.nodes-panel[data-pages] .nd-whole {
+  padding: 0;
+}
+.nodes-panel[data-pages] .nd-whole > .chat-page > .border {
+  border-width: 0;
+  border-radius: 0;
+}
+.chat-page > .border > .border-line:first-child {
+  flex-direction: column;
+}
+.chat-page > .border > .border-line:first-child > .border-s {
+  border-inline-start-width: 0;
+}
+.server-rail {
+  flex-direction: row;
+  inline-size: 100%;
+  block-size: 4rem;
+  gap: 0.125rem;
+  padding: 0 0.625rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-block-end: 1px solid var(--line);
+}
+.server-rail > ul {
+  flex-direction: row;
+  gap: 0.125rem;
+}
+.server-rail > .h-0\.5 {
+  inline-size: 2px;
+  block-size: 1.75rem;
+  margin-inline: 0.25rem;
+}
+.server-rail .group\/item {
+  inline-size: 3.5rem;
+  block-size: 4rem;
+  align-items: center;
+}
+/* The mark of the open one lies under it. */
+.server-rail .group\/item > .absolute.start-0 {
+  inset-block-start: auto;
+  inset-block-end: 0;
+  inset-inline-start: 1.125rem;
+  inline-size: 1.25rem;
+  block-size: 3px;
+  border-radius: 3px 3px 0 0;
+  transform: none;
+}
+
+/* Room for the member's badge between the bell and the picture. */
+.nodes-panel[data-pages] .nd-controls {
+  gap: 0;
+}
+.nodes-panel[data-pages] .nd-controls > :last-child {
+  margin-inline-start: 0.6rem;
+}
+
+/* ── The sizes of a phone ──
+   The website's titles and numbers were made for a wide screen, and here they took half of the page ("big texts", Yasser,
+   29 December 2026). One scale for all of them: a page's name 20, a number 22 to 26, a title inside a page 17. */
+.text-2xl {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.text-3xl {
+  font-size: 1.375rem;
+  line-height: 1.875rem;
+}
+.text-4xl {
+  font-size: 1.625rem;
+  line-height: 2.125rem;
+}
+.text-5xl {
+  font-size: 1.875rem;
+  line-height: 2.375rem;
+}
+.site-panel main h1:not(.sr-only),
+.gx-title,
+.bd-title,
+.site-panel main h1.bd-title {
+  font-size: 1.25rem;
+  line-height: 1.8rem;
+}
+.cb-display {
+  font-size: 1.35rem;
+  line-height: 1.95rem;
+}
+.cb-title,
+:is(.nd-win-body, .dlg-body) .cb-title,
+html[data-design] .nd-win h1 {
+  font-size: 1.0625rem;
+  line-height: 1.6rem;
+}
+.gx-stat-value,
+.bd-card-value,
+html[data-design] :is(.dash-fact-value, .gx-stat-value, .bd-card-value) {
+  font-size: 1.375rem;
+  line-height: 1.8rem;
+}
+.ph-number {
+  font-size: 2.25rem;
+}
+.ph-big {
+  font-size: 1.75rem;
+}
+.ob-big-value,
+.ep-panel-big b {
+  font-size: 1.5rem;
+}
+
+/* The dashboard's first row: as high as a phone's own, so that the page begins higher. */
+.nb-top {
+  min-block-size: calc(3.375rem + env(safe-area-inset-top));
+}
+/* An open chat stands under the phone's clock itself. */
+[data-chat="open"] .nb-panel .nb-sheet {
+  border: 0;
+  border-radius: 0;
+  padding-block-start: env(safe-area-inset-top);
+}
+/* The manager's page: what waits for a decision is in sight without scrolling. */
+.cb {
+  gap: 3rem;
+}
+.cb-hero {
+  gap: 1.75rem;
+}
+.cb-orb {
+  width: 10.5rem;
+}
+.cb-orb-core > .text-5xl {
+  font-size: 1.625rem;
+  line-height: 2.1rem;
+}
+.cb-pill {
+  font-size: 0.875rem;
+}
+/* The galaxy's name beside its note: the note gives way, never the name. */
+.look-pick.is-wide .look-name {
+  flex: none;
+}

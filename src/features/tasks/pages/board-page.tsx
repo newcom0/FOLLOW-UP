@@ -15,6 +15,7 @@ import { tasksApi } from "../api";
 import {
   filterTasks,
   isFiltered,
+  isOneStatus,
   matchesSearch,
   type BoardFilter,
 } from "../board-filter";
@@ -27,11 +28,13 @@ import { ClosingFile } from "../components/closing-file";
 import { FilterBar, TeamFilter } from "../components/board-filters";
 import { Kanban } from "../components/kanban";
 import { TaskForm } from "../components/task-form";
+import { ShowSelect, SortTools } from "../components/task-order";
 import { inTrack, trackOf, TrackSelect } from "../components/track-select";
 import { Timeline } from "../components/timeline";
 import { TracksView } from "../components/tracks-view";
 import { useMoveTask } from "../hooks/use-move-task";
 import { canAddTasks } from "../rules";
+import { SORT_KEYS, type SortKey } from "../task-sort";
 import type { Epic, Task } from "../types";
 
 /**
@@ -165,6 +168,8 @@ function Board({
   const [phase, setPhase] = useQueryParam<string>("phase", "");
   // One track's tasks (?track=2; 0 = the tasks in no track), from the chips above the board.
   const [track, setTrack] = useQueryParam<string>("track", "");
+  // The date that orders the tasks inside each column, group or circle (?sort=created-desc).
+  const [sort, setSort] = useQueryParam<SortKey>("sort", "", SORT_KEYS);
   const filter: BoardFilter = {
     show,
     assignee: Number(assigneeParam) || 0,
@@ -290,6 +295,9 @@ function Board({
           total={tasks.length}
         >
           <TeamFilter members={members} assignee={filter.assignee} onChange={(id) => setFilter({ assignee: id })} />
+          <ShowSelect project={project} tasks={tasks} today={today} value={show} onChange={setShow} />
+          {/* The timeline is in time order already. */}
+          {tab !== "timeline" && <SortTools value={sort} onChange={setSort} />}
           {epics && <TrackSelect epics={epics} tasks={tasks} value={track} onChange={setTrack} />}
           {project.phases.length > 0 && (
             <Select aria-label={tr("عرض مرحلة", "Show a phase")} value={phase} onChange={(e) => setPhase(e.target.value)} className="h-10 w-auto max-w-52">
@@ -352,6 +360,8 @@ function Board({
             user={user}
             today={today}
             group={group}
+            sort={sort}
+            oneStatus={isOneStatus(show)}
             onMove={move}
             onAdd={
               adds ? (title) => add(title) : undefined
@@ -367,6 +377,7 @@ function Board({
             user={user}
             today={today}
             details={details}
+            sort={sort}
             onAdd={adds ? (title) => add(title) : undefined}
             onMove={move}
           />
@@ -380,6 +391,8 @@ function Board({
             user={user}
             today={today}
             group={group}
+            sort={sort}
+            oneStatus={isOneStatus(show)}
             onMove={move}
             onChanged={reload}
           />

@@ -476,7 +476,10 @@ function finish(k: Kind) {
     // (`flex: 1` in a column that is only as high as what is in it: a browser starts from the height of its content. The phone
     // would start from nothing as soon as it knows a limit, and the part would be gone.)
     const loose = col && raw.flexBasis === "0" && up!.box.height === undefined && !up!.box.flexGrow && !up!.box.minHeight;
-    if (basis) box.flexBasis = basis.pct ? `${basis.pct}%` : loose ? "auto" : basis.px;
+    // (The phone works out where a thing starts from once, and keeps it when its look changes: the box of a message that needs a
+    // second line stayed as narrow as its edges, one letter on each line. A width it works out again each time.)
+    if (row && basis?.pct) box.width = `${basis.pct}%`;
+    else if (basis) box.flexBasis = basis.pct ? `${basis.pct}%` : loose ? "auto" : basis.px;
     // A browser never makes a thing in a row smaller than what is in it; React Native would. So a thing with a size of
     // its own keeps it, and in a column only what may scroll or was told it can (min-height: 0) gives way.
     const given = raw.flexShrink !== undefined ? Number(raw.flexShrink) : 1;

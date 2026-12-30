@@ -69,7 +69,8 @@ test("the monitoring officer rates Sara from the performance page; Sara reads it
   await fillRating(page, "تقييم سارة علي", { score: "جيد، 3 من 5", type: "جودة العمل", reason: "للإدارة: تحتاج مراجعة أدق قبل الدمج.", private: true });
   // The Rate button didn't open her page (it sits above the row's link); her average opens her ratings.
   await expect(page).toHaveURL(/\/performance$/);
-  await table.getByRole("link", { name: /متوسط التقييم .* 4 تقييم/ }).click();
+  // (Three from the demo and these two.)
+  await table.getByRole("link", { name: /متوسط التقييم .* 5 تقييم/ }).click();
   await expect(page).toHaveURL(/\/performance\/5#ratings/);
   await expect(page.getByRole("heading", { name: /تقييمات سريعة/ })).toBeVisible();
 

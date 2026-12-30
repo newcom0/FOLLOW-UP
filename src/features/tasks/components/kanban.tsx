@@ -21,6 +21,7 @@ import { groupByStatus, lateDays, type Project } from "@/features/projects";
 import type { TaskStatus, User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { canMoveTask, DONE_SHOWN, latestFirst, movedBy, openDependencies, planMove, statusOf } from "../rules";
+import { readSort, sortTasks, type SortKey } from "../task-sort";
 import type { Task } from "../types";
 import { cn } from "@/shared/lib/utils";
 import { QuickAdd } from "./quick-add";
@@ -184,6 +185,7 @@ export function Kanban({
   user,
   today,
   details,
+  sort = "",
   onAdd,
   onMove,
   allTasks,
@@ -197,6 +199,8 @@ export function Kanban({
   today: string;
   /** The cards also say who moved them, and when they were made and moved. */
   details?: boolean;
+  /** Every column's cards by this date; "" keeps the usual order (finished work the latest first). */
+  sort?: SortKey;
   /** Writes a new task from the first column. Absent for someone who may not. */
   onAdd?: (title: string) => void;
   onMove: (task: Task, to: string) => void;
@@ -215,6 +219,7 @@ export function Kanban({
   }
   const view = tasks.map((t) => (moved[t.id] ? { ...t, status: moved[t.id] } : t));
   const columns = groupByStatus(project, view);
+  const byDate = readSort(sort);
   const { board: sideBoard, bar: sideBar, width: sideWidth, wide, onBoardScroll, onBarScroll } = useSideBar();
   const fill = useFillHeight(sideBoard, wide);
   // How many "done" cards each done column shows (5, then 10 more per "Show more").
@@ -277,10 +282,11 @@ export function Kanban({
         <div className="gx-lanes">
           {columns.map(({ status, tasks: all }, i) => {
             const adds = i === 0 && !!onAdd;
-            // Done and cancelled columns grow forever: the latest first, 5 at a time.
+            // Done and cancelled columns grow forever: 5 at a time, the latest first (or in the order that was chosen).
             const done = status.tone === "done" || status.tone === "cancelled";
             const limit = doneShown[status.key] ?? DONE_SHOWN;
-            const list = done ? latestFirst(all).slice(0, limit) : all;
+            const ordered = byDate ? sortTasks(all, byDate, () => project) : done ? latestFirst(all) : all;
+            const list = done ? ordered.slice(0, limit) : ordered;
             const more = all.length - list.length;
             return (
               <Column key={status.key} status={status} count={all.length} strip={adds ? false : !all.length || folded.includes(status.key)} onFold={adds || !all.length ? undefined : () => fold(status.key)}>

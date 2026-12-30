@@ -82,3 +82,39 @@ test("the summary speaks English, left to right, and fits the screen", async ({ 
   await expect(page.getByRole("img", { name: "Done: 0 of 2 tasks (0%)" })).toBeVisible();
   expect(await sideways(page)).toBe(0);
 });
+
+// Ali, 29 December 2026: "filter the tasks: open, new, late, in progress… and sort them up or down by a date".
+test("My tasks shows one state at a time, sorted by a date both ways, and Back returns to the choice before", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.goto("/my-tasks");
+  const states = page.getByRole("group", { name: "اعرض المهام حسب حالتها" });
+  const codes = () => page.locator("section[aria-labelledby^=group-] a").evaluateAll((rows) => rows.map((r) => /TSK-\d+/.exec(r.textContent!)![0]));
+
+  // Open at first; each choice says how many it holds.
+  await expect(states.getByRole("button", { name: /المفتوحة\s*2/ })).toHaveAttribute("aria-pressed", "true");
+  await states.getByRole("button", { name: /الجديدة\s*1/ }).click();
+  await expect(page).toHaveURL(/state=new/);
+  await expect.poll(codes).toEqual(["TSK-118"]);
+  await states.getByRole("button", { name: /قيد التنفيذ\s*1/ }).click();
+  await expect.poll(codes).toEqual(["TSK-109"]);
+  await states.getByRole("button", { name: /المكتملة\s*0/ }).click();
+  await expect(page.getByText("لا مهام لك في هذه الحالة الآن.")).toBeVisible();
+  await states.getByRole("button", { name: /الكل\s*2/ }).click();
+
+  // By the due day: the nearest first, then turned round.
+  await page.getByLabel("رتّب المهام").selectOption({ label: "حسب موعد التسليم" });
+  await expect.poll(codes).toEqual(["TSK-109", "TSK-118"]);
+  await page.getByRole("button", { name: "الأقرب أولاً" }).click();
+  await expect(page).toHaveURL(/sort=due-desc/);
+  await expect.poll(codes).toEqual(["TSK-118", "TSK-109"]);
+  await page.goBack();
+  await expect.poll(codes).toEqual(["TSK-109", "TSK-118"]);
+
+  // A number in the summary shows its tasks; the date they were completed shows the completed ones.
+  await tiles(page).filter({ hasText: "متأخرة" }).getByRole("button").click();
+  await expect(states.getByRole("button", { name: /المتأخرة/ })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(codes).toEqual(["TSK-109"]);
+  await page.getByLabel("رتّب المهام").selectOption({ label: "حسب تاريخ الإكمال" });
+  await expect(states.getByRole("button", { name: /المكتملة/ })).toHaveAttribute("aria-pressed", "true");
+  expect(await sideways(page)).toBe(0);
+});
