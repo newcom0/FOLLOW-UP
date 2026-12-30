@@ -197,6 +197,12 @@ export function onTop<T extends { key: string }>(list: T[], top: readonly string
   return [...first, ...list.filter((c) => !top.includes(c.key))];
 }
 
+/**
+ * The private chat I already have with this person and may write in (docs/backend.md section 16): for the CEO, whom only
+ * the monitor writes to first. A message in it means the CEO wrote.
+ */
+export const oursWith = (chats: readonly Conversation[], personId: number) => chats.find((c) => c.kind === "direct" && !!c.last_message && c.member_ids.includes(personId));
+
 /** Whether this person may pass a message on to this chat: one they may write in. */
 export function canForwardTo(me: Pick<User, "id" | "role">, c: Conversation, people: Map<number, User>) {
   if (c.kind === "broadcast") return canPostInBroadcast(me, c);
