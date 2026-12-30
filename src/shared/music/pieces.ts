@@ -43,10 +43,6 @@ const PIECES: Partial<Record<Look, readonly Piece[]>> = {
     piece("iraq", "موطني، النشيد الوطني العراقي", "Mawtini, the anthem of Iraq", 5076785 / 48000),
     piece("iraq-jurjina", "فرحة على إيقاع الجورجينا", "A joyful jurjina", 320 * 0.19),
   ],
-  mafia: [
-    piece("mafia", "الغرفة الخلفية بعد منتصف الليل", "The back room after midnight", (96 * 60) / 76),
-    piece("mafia-siciliana", "العائلة على المائدة الطويلة", "The family at the long table", (192 * 60) / 168),
-  ],
   baghdad: [
     piece("baghdad", "مساء على دجلة", "An evening on the Tigris", (96 * 60) / 66),
     piece("baghdad-mutanabbi", "صباح في شارع المتنبي", "A morning in Mutanabbi Street", (128 * 60) / 100),

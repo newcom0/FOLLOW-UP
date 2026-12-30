@@ -1,5 +1,5 @@
 // Makes the pictures of public/scenes from what trace.mjs gathered:
-//   node scripts/scenes/mix.mjs mafia --size 1280x720 --name wide --from <the folder of the raw numbers>
+//   node scripts/scenes/mix.mjs baghdad --size 1920x1080 --name wide --from <the folder of the raw numbers>
 // First the noise is taken out: each point is mixed with those round it that are the same thing (its colour, how far it is)
 // and as bright, as far as the noise there lets one tell. How noisy a place is, the two halves say by how much they differ.
 //   --out <folder>   somewhere else     --png   to look at one closely     --raw   with its noise

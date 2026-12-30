@@ -14,7 +14,6 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   cyberpunk: () => import("./cyberpunk").then((m) => m.cyberpunk),
   galaxy: () => import("./galaxy").then((m) => m.galaxy),
   glow: () => import("./glow").then((m) => m.glow),
-  mafia: () => import("./mafia").then((m) => m.mafia),
   baghdad: () => import("./baghdad").then((m) => m.baghdad),
 };
 /** How many points the graphics card draws for each pixel. */

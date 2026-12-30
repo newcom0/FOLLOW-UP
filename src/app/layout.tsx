@@ -25,7 +25,6 @@ import "./world-christmas.css";
 import "./world-halloween.css";
 import "./world-iraq.css";
 import "./world-cyberpunk.css";
-import "./world-mafia.css";
 import "./world-baghdad.css";
 import "./world-galaxy.css";
 import "./world-glow.css";

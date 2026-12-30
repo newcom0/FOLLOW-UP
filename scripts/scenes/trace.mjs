@@ -1,5 +1,5 @@
 // Follows the light of a theme's scene, one light at a time (trace.glsl, and the scene's own .glsl file):
-//   node scripts/scenes/trace.mjs mafia --size 1280x720 --name wide --samples 200 --to <a folder for the raw numbers>
+//   node scripts/scenes/trace.mjs baghdad --size 1920x1080 --name wide --samples 200 --to <a folder for the raw numbers>
 // It needs a graphics card and runs in Chrome. What it writes is only numbers, in two halves, so that mix.mjs can see how
 // much of them is noise; a second run adds to the first. mix.mjs makes the pictures of public/scenes from them.
 //   --layers lamp,street   only these     --each 4   looks in one go

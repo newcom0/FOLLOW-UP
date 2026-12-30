@@ -6,9 +6,9 @@ export const LOCALE_KEY = "p3.locale";
 /** The chosen look (shared/lib/look.ts); none = black on white. */
 export const LOOK_KEY = "p3.look";
 /** The colours on a dark paper. (Of the worlds only those whose windows are dark too.) */
-export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora", "cyberpunk", "galaxy", "glow", "mafia"];
+export const DARK_LOOKS: readonly string[] = ["night", "onyx", "aurora", "cyberpunk", "galaxy", "glow"];
 /** The looks that are more than a colour (shared/lib/look.ts). */
-export const WORLDS: readonly string[] = ["babylon", "mafia", "baghdad", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"];
+export const WORLDS: readonly string[] = ["babylon", "baghdad", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"];
 /** The worlds that are only a dashboard: no map, whatever design the person chose (shared/lib/design.tsx). */
 export const BOARDS: readonly string[] = ["glow"];
 /** "1": the person stopped what moves for its looks. */

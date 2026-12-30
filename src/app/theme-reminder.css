@@ -157,8 +157,8 @@ body:has(:is([role="menu"], .look-panel[role="dialog"])) > .theme-tip {
 .theme-tip-themes > [data-theme-picture="babylon"] img {
   object-position: 59% 0;
 }
-.theme-tip-themes > [data-theme-picture="mafia"] img {
-  object-position: 100% 0;
+.theme-tip-themes > [data-theme-picture="baghdad"] img {
+  object-position: 60% 0;
 }
 .theme-tip-themes > [data-theme-picture="galaxy"] img {
   object-position: 0 0;

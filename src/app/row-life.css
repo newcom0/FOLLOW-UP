@@ -318,18 +318,6 @@ html[data-look="glow"] {
   --pass: linear-gradient(calc(var(--to) * 90deg), transparent 40%, rgb(120 230 134 / 0.32), transparent);
   --pass-move: row-pass 1.9s linear infinite;
 }
-/* A seal of red wax, the thread, and the light that falls through the blinds. */
-html[data-look="mafia"] {
-  --fill: radial-gradient(circle at 36% 28%, rgb(255 190 180 / 0.55), transparent 34%), radial-gradient(circle, #a3202b 58%, #7d141d 62% 74%, #b32a35 78%);
-  --fill-on: #fff1e2;
-  --ring: #c22a36;
-  --arm: repeating-linear-gradient(118deg, #e0434f 0 2px, #7d141d 2px 4px);
-  --arm-w: 3px;
-  --pass: repeating-linear-gradient(calc(var(--to) * 104deg), transparent 0 13px, rgb(230 180 124 / 0.2) 15px 23px, transparent 25px 30px);
-  --pass-room: 0 -30px;
-  --pass-clear: 0.9;
-  --pass-move: row-blinds 2.6s ease-in-out infinite alternate;
-}
 /* A boss of beaten copper, and the river that runs under the words. */
 html[data-look="baghdad"] {
   --fill: radial-gradient(circle at 36% 28%, rgb(255 236 206 / 0.75), transparent 32%), repeating-radial-gradient(circle, #c8743c 0 3px, #b0602c 3px 5px);
@@ -399,14 +387,6 @@ html[data-look="cyberpunk"] {
   }
   to {
     transform: translateX(calc(var(--to) * 100%));
-  }
-}
-@keyframes row-blinds {
-  from {
-    transform: translateX(-26px);
-  }
-  to {
-    transform: translateX(26px);
   }
 }
 @keyframes row-turn {

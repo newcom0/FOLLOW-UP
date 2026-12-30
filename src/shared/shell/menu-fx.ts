@@ -24,7 +24,7 @@ export interface Shot {
 /** Draws the picture of one moment, `ms` after the start. */
 export type Paint = (g: G, ms: number) => void;
 /** Milliseconds after the mark has arrived that something still moves. */
-export const TAIL: Record<WayKey, number> = { ink: 0, christmas: 620, halloween: 560, iraq: 620, babylon: 620, cyberpunk: 160, galaxy: 640, mafia: 760, baghdad: 700 };
+export const TAIL: Record<WayKey, number> = { ink: 0, christmas: 620, halloween: 560, iraq: 620, babylon: 620, cyberpunk: 160, galaxy: 640, baghdad: 700 };
 
 const disc = (g: G, x: number, y: number, r: number, color: string) => {
   g.fillStyle = color;
@@ -250,46 +250,6 @@ const MAKE: Record<WayKey, (s: Shot) => Paint> = {
         g.globalAlpha = 1;
       }
       dust(g, s.x, s.to, ms - s.ms * 0.8);
-    };
-  },
-  mafia: (s) => {
-    // A coin of brass rolls over the mark, turning on its edge, and leaves the smoke of a cigar that rises and is gone.
-    const smoke = passed(s, 9), dust = bits(14, ["#f4e8d3", "#e6b47c", "#c22a36"], 105, 90, 560, 2);
-    return (g, ms) => {
-      const p = ms / s.ms, y = s.at(Math.min(1, p));
-      for (const h of smoke) {
-        const age = ms - h.ms, life = 900 + (h.i % 4) * 90;
-        if (age < 0 || age > life) continue;
-        const u = age / life, off = Math.sin(h.i * 2.3 + age / 260) * (3 + 13 * u);
-        g.globalAlpha = 0.2 * (1 - u) * Math.min(1, age / 90);
-        disc(g, s.x + off, h.y - 26 * u, 3 + 11 * u, "#e9dfd0");
-      }
-      g.globalAlpha = 1;
-      if (p < 1.12) {
-        // It turns as far as it has rolled.
-        const face = Math.cos((y - s.from) / 15), wide = Math.max(0.1, Math.abs(face)), out = Math.min(1, (1.12 - p) / 0.14), r = s.r * 1.16;
-        g.save();
-        g.translate(s.x, y);
-        g.globalAlpha = out;
-        g.scale(wide, 1);
-        disc(g, 0, 0, r, "#8b5a24");
-        disc(g, 0, 0, r * 0.93, face > 0 ? "#e8bd7e" : "#cf9a55");
-        g.strokeStyle = "#8b5a24";
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.arc(0, 0, r * 0.76, 0, TURN);
-        g.stroke();
-        g.fillStyle = "#8b5a24";
-        g.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * TURN - Math.PI / 2, far = r * (i % 2 ? 0.22 : 0.52);
-          g.lineTo(Math.cos(a) * far, Math.sin(a) * far);
-        }
-        g.fill();
-        g.restore();
-        g.globalAlpha = 1;
-      }
-      dust(g, s.x, s.to, ms - s.ms * 0.92);
     };
   },
   baghdad: (s) => {

@@ -26,7 +26,7 @@ it("it waits a moment, counts its seconds, leaves and is gone", () => {
 
 describe("the themes in small", () => {
   it("not the one in use", () => {
-    expect(themesToShow("ink", true).map((l) => l.key)).toEqual(["babylon", "mafia", "baghdad", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"]);
+    expect(themesToShow("ink", true).map((l) => l.key)).toEqual(["babylon", "baghdad", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"]);
     expect(themesToShow("christmas", true).map((l) => l.key)).not.toContain("christmas");
   });
   it("nor one this person can't choose", () => expect(themesToShow("ink", false).some((l) => l.special)).toBe(false));
