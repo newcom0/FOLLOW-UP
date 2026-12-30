@@ -162,3 +162,30 @@ test("on the map: a project's chat beside it, and each online person's projects 
   await project.dispatchEvent("click");
   await expect(page).toHaveURL(/\/projects\/3$/);
 });
+
+test("the CEO's profile: the chat we already have opens; nobody starts one with the CEO", async ({ page, context }) => {
+  test.slow();
+  await signInAs(page, /سارة علي/);
+  await page.goto("/people/1");
+  await expect(page.getByRole("heading", { name: /مريم العبيدي/ })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("button", { name: "محادثة", exact: true })).toHaveCount(0);
+
+  // The CEO writes to Sara first.
+  const ceo = await second(context, /مريم العبيدي/);
+  await ceo.goto("/people/5");
+  await ceo.getByRole("button", { name: "محادثة", exact: true }).click();
+  await expect(ceo).toHaveURL(/\/chat\/d-/);
+  await box(ceo).fill("أهلاً سارة");
+  await box(ceo).press("Enter");
+  await expect(ceo.getByText("أهلاً سارة").first()).toBeVisible();
+  await ceo.close();
+
+  // Now that chat is one press away, and Sara may answer in it.
+  await page.reload();
+  await page.getByRole("button", { name: "محادثة", exact: true }).click();
+  await expect(page).toHaveURL(/\/chat\/d-/);
+  await expect(page.getByText("أهلاً سارة").locator("visible=true").last()).toBeVisible();
+  await box(page).fill("أهلاً دكتورة");
+  await expect(box(page)).toHaveValue("أهلاً دكتورة");
+});

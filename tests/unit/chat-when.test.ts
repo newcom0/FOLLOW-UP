@@ -1,7 +1,7 @@
 // How the chat writes times, like Telegram (27 December 2026): the day over a day's first message, the short time in
 // the list of chats, the first unread message, and the chats put on top.
 import { describe, expect, it } from "vitest";
-import { canForwardTo, firstUnread, onTop } from "@/features/chat/rules";
+import { canForwardTo, firstUnread, onTop, oursWith } from "@/features/chat/rules";
 import type { Conversation } from "@/features/chat";
 import { dayName, listTime } from "@/features/chat/when";
 import type { User } from "@/shared/api/types";
@@ -60,5 +60,15 @@ describe("canForwardTo", () => {
     expect(canForwardTo(me, chat({ member_ids: [1, 9] }), people)).toBe(false);
     expect(canForwardTo(me, chat({ kind: "broadcast", created_by: 2, admin_ids: [] }), people)).toBe(false);
     expect(canForwardTo(me, chat({ kind: "broadcast", created_by: 2, admin_ids: [1] }), people)).toBe(true);
+  });
+});
+
+describe("oursWith", () => {
+  const chat = (o: Partial<Conversation>) => ({ key: "d-1", kind: "direct", title: "", member_ids: [1, 9], unread: 0, last_message: {}, ...o }) as Conversation;
+  it("finds the private chat with someone, once something is written in it", () => {
+    const group = chat({ key: "g-1", kind: "group" }), other = chat({ key: "d-2", member_ids: [1, 2] });
+    expect(oursWith([group, other, chat({})], 9)?.key).toBe("d-1");
+    expect(oursWith([group, other], 9)).toBeUndefined();
+    expect(oursWith([chat({ last_message: undefined })], 9)).toBeUndefined();
   });
 });
