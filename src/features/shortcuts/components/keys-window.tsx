@@ -1,10 +1,12 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { KINDS } from "@/features/search";
-import { canBeUsed, Caps, COMMANDS, comboOf, keysOf, resetKeys, setKeys, takenBy, useChosenKeys, type Combo, type Command } from "@/shared/keys";
+import { canBeUsed, Caps, COMMANDS, comboOf, keysOf, resetKeys, setKeys, takenBy, tileCommand, TILE_KEYS, useChosenKeys, type Combo, type Command } from "@/shared/keys";
 import { useFmt } from "@/shared/lib/i18n";
+import { openTiles } from "@/shared/lib/own-shortcuts";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, tabPanel, WindowFoot, WindowLead, WindowTabs } from "@/shared/ui";
+import { tileName, useTiles } from "../tiles";
 
 type Tab = "keys" | "search";
 /** After a first plain key, so long for a second one ("G" then "P"). */
@@ -28,7 +30,9 @@ export function KeysWindow({ onClose, pages }: { onClose: () => void; pages: { c
     setEditing(command);
     setPressed(null);
   };
-  const named = new Map(pages.map((p) => [p.command, p]));
+  // The panel's places by their own names; those that are not there have no keys to show.
+  const tiles = useTiles();
+  const named = new Map([...pages, ...tiles.slice(0, TILE_KEYS).map((t, i) => ({ command: tileCommand(i), ar: tileName(t, "ar"), en: tileName(t, "en") }))].map((p) => [p.command, p]));
   const nameOf = (c: Pick<Command, "key" | "ar" | "en">) => tr((named.get(c.key) ?? c).ar, (named.get(c.key) ?? c).en);
 
   // While a shortcut waits for its new keys, every press is that, wherever it would have gone.
@@ -113,9 +117,10 @@ export function KeysWindow({ onClose, pages }: { onClose: () => void; pages: { c
     );
   };
 
-  const mine = COMMANDS.filter((c) => c.group !== "pages" || named.has(c.key));
+  const mine = COMMANDS.filter((c) => (c.group !== "pages" && c.group !== "own") || named.has(c.key));
   const groups = [
     { key: "everywhere", title: tr("في كل مكان", "Everywhere") },
+    { key: "own", title: tr("لوحة اختصاراتي", "My panel of shortcuts") },
     { key: "pages", title: tr("اذهب إلى", "Go to") },
     { key: "board", title: tr("في لوحة مهام المشروع", "On a project's task board") },
   ] as const;
@@ -162,6 +167,19 @@ export function KeysWindow({ onClose, pages }: { onClose: () => void; pages: { c
               <section key={g.key} aria-labelledby={`keys-${g.key}`} className={`is-${g.key}`}>
                 <h3 id={`keys-${g.key}`}>{g.title}</h3>
                 <ul>{mine.filter((c) => c.group === g.key).map(row)}</ul>
+                {/* One window at a time: this one closes, that one opens. */}
+                {g.key === "own" && (
+                  <button
+                    type="button"
+                    className="own-keys"
+                    onClick={() => {
+                      onClose();
+                      openTiles();
+                    }}
+                  >
+                    {tiles.length ? tr("عدّل اللوحة", "Edit the panel") : tr("اصنع لوحة بما تفتحه كثيراً", "Make a panel of what you open often")}
+                  </button>
+                )}
               </section>
             ))}
             <section aria-labelledby="keys-fixed" className="is-fixed">

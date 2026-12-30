@@ -161,7 +161,7 @@ export function QuickSearch({ lists }: { lists?: () => Promise<Listed[]> }) {
               {KINDS.map((k) => (
                 <button key={k.key} type="button" aria-pressed={kind === k.key} onClick={() => ask(kind === k.key ? null : k.key)}>
                   {tr(k.ar, k.en)}
-                  <kbd dir="ltr">{k.short}:</kbd>
+                  <code dir="ltr">{k.short}:</code>
                 </button>
               ))}
             </div>

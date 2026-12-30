@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { MOST, moved, readTiles, renamed, tileName, withoutTile, withTile, type Tile } from "@/features/shortcuts/tiles";
+
+const tile = (href: string, title = href): Tile => ({ href, kind: "page", title });
+const three = [tile("/a"), tile("/b"), tile("/c")];
+const order = (tiles: Tile[]) => tiles.map((t) => t.href).join("");
+
+describe("a person's own shortcuts", () => {
+  it("one of each, at the end, and not more than there is room for", () => {
+    expect(order(withTile(three, tile("/d")))).toBe("/a/b/c/d");
+    expect(withTile(three, tile("/b", "again"))).toBe(three);
+    const full = Array.from({ length: MOST }, (_, i) => tile(`/${i}`));
+    expect(withTile(full, tile("/x"))).toHaveLength(MOST);
+    expect(order(withoutTile(three, "/b"))).toBe("/a/c");
+  });
+  it("one goes to another place, and the rest keep their order", () => {
+    expect(order(moved(three, "/c", 0))).toBe("/c/a/b");
+    expect(order(moved(three, "/a", 1))).toBe("/b/a/c");
+    expect(order(moved(three, "/a", 9))).toBe("/b/c/a");
+    expect(moved(three, "/x", 0)).toBe(three);
+  });
+  it("a name of one's own, and its first name back when it is left empty", () => {
+    const team: Tile = { href: "/chat/t-1", kind: "chat", title: "فريق التطوير", title_en: "Development" };
+    expect(tileName(team, "ar")).toBe("فريق التطوير");
+    expect(tileName(team, "en")).toBe("Development");
+    const [mine] = renamed([team], team.href, "  الشباب ");
+    expect(tileName(mine, "en")).toBe("الشباب");
+    expect(tileName(renamed([mine], team.href, " ")[0], "en")).toBe("Development");
+  });
+  it("only addresses of this site are read back", () => {
+    const kept = JSON.stringify([tile("/chat"), tile("https://elsewhere.test"), tile("//elsewhere.test"), tile("javascript:alert(1)"), { href: "/x" }, { ...tile("/y"), kind: "door" }, null]);
+    expect(order(readTiles(kept))).toBe("/chat");
+    expect(readTiles("{broken")).toEqual([]);
+    expect(readTiles('{"a":1}')).toEqual([]);
+  });
+});

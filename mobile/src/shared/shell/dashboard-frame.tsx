@@ -33,7 +33,7 @@ function Page({ children }: { children: ReactNode }) {
   );
 }
 
-export function DashboardFrame({ search, actions, profile, status, switches, badge, invites, home, children }: FrameProps) {
+export function DashboardFrame({ search, actions, panel, profile, status, switches, badge, invites, home, children }: FrameProps) {
   const user = useUser(), live = useSiteLive(), path = usePathname();
   const hidden = hiddenNavKeys(live, user).join(",");
   const active = activeNavKey(path);
@@ -63,6 +63,7 @@ export function DashboardFrame({ search, actions, profile, status, switches, bad
       {!chat && (
         <>
           <TopNav user={user} home={home} search={search} actions={actions} profile={profile} status={status} switches={switches} badge={badge} />
+          {panel}
           <SiteNotices user={user} />
         </>
       )}

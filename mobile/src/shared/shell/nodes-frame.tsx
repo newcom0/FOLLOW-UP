@@ -19,7 +19,7 @@ import { ThemesButton } from "./themes-button";
 
 export const NODES_HOME = "/?at=home";
 
-export function NodesFrame({ children, search, actions, profile, status, switches, badge, map, setMap, nodesMap, invites }: FrameProps) {
+export function NodesFrame({ children, search, actions, panel, profile, status, switches, badge, map, setMap, nodesMap, invites }: FrameProps) {
   const { tr } = useFmt();
   const user = useUser();
   // The galaxy's map draws space itself, behind the whole screen (galaxy-map.tsx).
@@ -31,7 +31,7 @@ export function NodesFrame({ children, search, actions, profile, status, switche
   const account = <AccountMenu user={user} profile={profile} status={status} switches={switches} badge={badge} />;
   // As pages: the head of each page is its own (ui/nodes/phone), and what stands in it comes from here. The design is in
   // the account's menu; so are the themes, whose window belongs to their button (@web/shared/shell/themes-button.tsx).
-  const bits: PhoneBits = { controls: <div className="nd-controls">{search}<ThemesButton />{actions}{account}</div>, notices: <SiteNotices user={user} />, invites };
+  const bits: PhoneBits = { controls: <div className="nd-controls">{search}<ThemesButton />{actions}{account}</div>, notices: <>{panel}<SiteNotices user={user} /></>, invites };
   if (line)
     return (
       <PhoneBitsContext value={bits}>
@@ -62,6 +62,7 @@ export function NodesFrame({ children, search, actions, profile, status, switche
           {account}
         </div>
       </TopBar>
+      {panel}
       <SiteNotices user={user} />
       {row && nodesMap?.({ page: children, row, map, setMap })}
       {invites && <div className="nd-invites">{invites}</div>}

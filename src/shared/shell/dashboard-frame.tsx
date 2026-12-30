@@ -14,7 +14,7 @@ import { TopNav } from "./top-nav";
  * dashboard"). Every page shares one layout that never moves: the menu's nodes at the side (a bar along the bottom on a
  * phone), the search and the account on top, and the page as a white sheet, tied to its node like a window of the map.
  */
-export function DashboardFrame({ children, search, actions, profile, status, switches, badge, invites, home }: FrameProps) {
+export function DashboardFrame({ children, search, actions, panel, profile, status, switches, badge, invites, home }: FrameProps) {
   const user = useUser();
   const active = activeNavKey(usePathname());
   const { pages } = useMenuPages();
@@ -33,6 +33,7 @@ export function DashboardFrame({ children, search, actions, profile, status, swi
       <PhoneBar items={pages} active={active} />
       <div data-menu={small ? "small" : "wide"} className="site-panel nb-panel relative flex min-h-dvh flex-col">
         <TopNav user={user} home={home} search={search} actions={actions} profile={profile} status={status} switches={switches} badge={badge} />
+        {panel}
         <SiteNotices user={user} />
         <PageSheet invites={invites}>{children}</PageSheet>
       </div>

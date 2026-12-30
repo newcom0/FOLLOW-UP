@@ -8,7 +8,7 @@
   gap: 0.25rem;
 }
 .key-caps kbd,
-.qs-kinds kbd,
+.qs-kinds code,
 .key-row code {
   display: inline-grid;
   place-items: center;
@@ -58,7 +58,7 @@
   color: var(--accent-ink);
   font-weight: 600;
 }
-.qs-kinds kbd {
+.qs-kinds code {
   min-inline-size: 0;
   block-size: 1.2rem;
   padding-inline: 0.3rem;
@@ -105,6 +105,8 @@
 }
 @media (width < 40rem), (hover: none) {
   .am-row.am-keys,
+  .own-tile kbd,
+  .own-key,
   .qs-hint,
   .qs-keys .key-caps {
     display: none;
@@ -276,6 +278,285 @@
     transform: translateY(0.6rem);
   }
 }
+
+/* ── A person's own shortcuts: the flat strip under the top row, and the window where they are chosen ── */
+.own-panel {
+  z-index: 23;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 1.4rem 0.6rem;
+}
+.nb-panel > .own-panel {
+  position: sticky;
+  inset-block-start: 4.75rem;
+  margin-block-start: -0.35rem;
+  padding-inline: 0.25rem 1.5rem;
+  background: var(--bg);
+}
+.bd-panel > .own-panel {
+  inset-block-start: 4.25rem;
+  padding-inline: 1.25rem;
+}
+/* Over a theme's scene: only its own pieces, like the row above it (worlds.css). */
+html[data-world] .own-panel {
+  background: none;
+}
+.own-panel ul {
+  display: flex;
+  min-inline-size: 0;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+}
+.own-panel li {
+  flex: none;
+}
+.own-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-inline-size: 13rem;
+  block-size: 2.35rem;
+  padding-inline: 0.7rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.84rem;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.own-tile:not(:has(kbd)) {
+  padding-inline-end: 0.7rem;
+}
+.own-tile:hover {
+  border-color: var(--line-strong);
+  background: var(--chip);
+}
+.own-tile[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.own-tile svg,
+.own-mine li > svg,
+.own-more li > svg {
+  flex: none;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+}
+.own-tile span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.own-tile kbd {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: 0.3rem;
+  color: var(--muted);
+  font: 600 0.68rem/1 ui-monospace, monospace;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.own-tile[aria-current] kbd {
+  color: inherit;
+}
+.own-edit,
+.own-start {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  border-radius: 0.6rem;
+  color: var(--muted);
+}
+.own-start {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 50%;
+  color: var(--text);
+}
+.own-start svg:last-child {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.45rem;
+}
+:is(.own-edit, .own-start):hover {
+  background: var(--chip);
+  color: var(--text);
+}
+@media (width < 48rem) {
+  /* The phone's row has no room for one more; the account menu opens the same window. */
+  .own-start {
+    display: none;
+  }
+  .own-panel,
+  .nb-panel > .own-panel {
+    padding: 0 0.75rem 0.55rem;
+  }
+  .nb-panel > .own-panel {
+    inset-block-start: 4rem;
+  }
+  .own-tile {
+    block-size: 2.6rem;
+  }
+  .own-edit {
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
+  }
+  /* An open chat needs the whole screen. */
+  html[data-chat="open"] .own-panel {
+    display: none;
+  }
+}
+
+.own-mine h3,
+.own-more h3 {
+  margin-block-end: 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.own-more {
+  margin-block-start: 1.4rem;
+}
+:is(.own-mine, .own-more) li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.9rem;
+  padding-inline: 0.35rem;
+  border-block-end: 1px solid var(--line);
+}
+.own-mine li[draggable="true"] {
+  cursor: grab;
+}
+.own-mine li.is-dragged {
+  background: var(--accent-soft);
+  opacity: 0.7;
+}
+.own-mine li > .own-grip {
+  color: var(--faint);
+}
+.own-name {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.own-name:not(:has(small)) {
+  display: block;
+}
+.own-name small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+.own-tools {
+  display: flex;
+  flex: none;
+}
+.own-tools button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  border-radius: 0.5rem;
+  color: var(--muted);
+}
+.own-tools button:hover:enabled {
+  background: var(--chip);
+  color: var(--text);
+}
+.own-tools button:disabled {
+  opacity: 0.3;
+}
+.own-naming {
+  flex: 1;
+}
+.own-naming input {
+  inline-size: 100%;
+  block-size: 2.2rem;
+  padding-inline: 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+.own-keys {
+  margin-block-start: 0.55rem;
+  color: var(--accent-ink);
+  font-size: 0.84rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.own-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  block-size: 2.9rem;
+  padding-inline: 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.7rem;
+  background: var(--bg);
+}
+.own-line:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.own-line svg {
+  flex: none;
+  color: var(--muted);
+}
+.own-line input {
+  min-inline-size: 0;
+  flex: 1;
+  background: none;
+  outline: none;
+}
+.own-line input::placeholder {
+  color: var(--faint);
+}
+.own-add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.1rem;
+  padding-inline: 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+}
+.own-add:hover:enabled {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.own-add:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+}
+.own-says {
+  margin-block-start: 0.6rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.own-says:empty {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .key-letters b,
   .key-next {

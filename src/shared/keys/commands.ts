@@ -2,7 +2,7 @@
 import { NAV, type NavItem } from "@/shared/lib/access";
 import type { Combo } from "./combo";
 
-export type Group = "everywhere" | "pages" | "board";
+export type Group = "everywhere" | "own" | "pages" | "board";
 export interface Command {
   key: string;
   group: Group;
@@ -31,12 +31,17 @@ const PAGES: Command[] = [
   { key: pageCommand("notifications"), group: "pages", ar: "الإشعارات", en: "Notifications", keys: ["G N"] },
 ];
 
+/** The first of a person's own shortcuts (features/shortcuts), by their place on the panel. */
+export const TILE_KEYS = 9;
+export const tileCommand = (at: number) => `tile-${at + 1}`;
+const OWN: Command[] = Array.from({ length: TILE_KEYS }, (_, i) => ({ key: tileCommand(i), group: "own", ar: `الاختصار ${i + 1}`, en: `Shortcut ${i + 1}`, keys: [String(i + 1)] }));
+
 const BOARD: Command[] = [
   { key: "find-task", group: "board", ar: "ابحث في مهام المشروع", en: "Search the project's tasks", keys: ["F"] },
   { key: "new-task", group: "board", ar: "مهمة جديدة", en: "New task", keys: ["N"] },
 ];
 
-export const COMMANDS: readonly Command[] = [...EVERYWHERE, ...PAGES, ...BOARD];
+export const COMMANDS: readonly Command[] = [...EVERYWHERE, ...OWN, ...PAGES, ...BOARD];
 
 /** The commands of a person: the pages only of their own menu. */
 export const commandsFor = (menu: Pick<NavItem, "key">[]) => {

@@ -2,7 +2,7 @@
 import { opened } from "@/shared/lib/opened";
 export { Caps } from "./caps";
 export { canBeUsed, clash, comboOf, inTwo, type Combo } from "./combo";
-export { COMMANDS, commandsFor, pageCommand, type Command, type Group } from "./commands";
+export { COMMANDS, commandsFor, pageCommand, TILE_KEYS, tileCommand, type Command, type Group } from "./commands";
 export { isTyping, stopWaiting, useCommand, useWaiting } from "./press";
 export { keysOf, resetKeys, setKeys, takenBy, useChosenKeys, useKeysOf } from "./store";
 

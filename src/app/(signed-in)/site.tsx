@@ -14,7 +14,7 @@ import { TodayProjects } from "@/features/presence";
 import { projectsApi } from "@/features/projects";
 import { MembershipButton } from "@/features/ratings";
 import { QuickSearch } from "@/features/search";
-import { Shortcuts } from "@/features/shortcuts";
+import { Shortcuts, ShortcutsButton, ShortcutsPanel } from "@/features/shortcuts";
 import { registerProjectsLoader } from "@/shared/lib/managed-projects";
 import { useOpenProfile, useProfilePresses } from "@/shared/lib/people";
 import { Later } from "@/shared/lib/started";
@@ -50,8 +50,10 @@ export function Site({ children }: { children: React.ReactNode }) {
       <Shortcuts chatHere={chatHere} mayHaveChat={mayHaveChat} />
       <AppFrame
         search={<QuickSearch lists={searchLists} />}
+        panel={<ShortcutsPanel lists={searchLists} />}
         actions={
           <>
+            <ShortcutsButton />
             <TodayProjects />
             <NotificationBell />
           </>
