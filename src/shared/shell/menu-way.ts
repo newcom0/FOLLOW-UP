@@ -24,10 +24,12 @@ export const GOES: Record<WayKey, (u: number) => number> = {
   babylon: (u) => (1 - Math.cos(Math.PI * u)) / 2,
   // A ship: it leaves slowly, is quickest half way, and comes in softly.
   galaxy: (u) => u ** 3 * (u * (u * 6 - 15) + 10),
+  // A coin that rolls along the wood: pushed off at once, it slows down and settles.
+  mafia: (u) => 1 - (1 - u) ** 2.6,
   // A signal: it is here, there, and there.
   cyberpunk: (u) => [0, 0.38, 0.72, 1].reduce((at, stop, i, all) => (i ? at + (stop - all[i - 1]) * smooth(Math.min(1, Math.max(0, (u - (i - 1) * 0.34) / 0.2))) : 0), 0),
 };
-const LONG: Record<WayKey, number> = { ink: 520, christmas: 760, halloween: 820, iraq: 640, babylon: 760, cyberpunk: 460, galaxy: 780 };
+const LONG: Record<WayKey, number> = { ink: 520, christmas: 760, halloween: 820, iraq: 640, babylon: 760, cyberpunk: 460, galaxy: 780, mafia: 720 };
 
 /** Milliseconds for a way of `px`: a far page takes a little longer, never much. */
 export const wayTime = (key: WayKey, px: number) => Math.round(LONG[key] + Math.min(220, Math.abs(px) * 0.3));
