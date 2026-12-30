@@ -22,7 +22,7 @@ export interface RatingTarget {
 /**
  * A quick rating (or changing one): the factors it is about, chosen together (quality, deadlines, teamwork…; "another
  * reason" is always there), each with its own 1–5 stars, and the overall stars from them (the client, 30 November 2026:
- * "she can choose multiple factors to rate, and stars, not numbers"); the reason in the rater's own words, optionally the project or period it is about, and whether the team (or
+ * "she can choose multiple factors to rate, and stars, not numbers"); optionally the reason in the rater's own words, the project or period it is about, and whether the team (or
  * the person) sees it. `choices`: several teams or people to pick from first (the dashboard's quick rating).
  */
 export function RatingDialog({
@@ -258,7 +258,11 @@ export function RatingDialog({
         </fieldset>
 
         <Field
-          label={tr("السبب بكلماتك", "The reason, in your words")}
+          label={
+            <>
+              {tr("السبب بكلماتك", "The reason, in your words")} <span className="font-normal text-muted">{tr("(اختياري)", "(optional)")}</span>
+            </>
+          }
           htmlFor="rating-reason"
           error={errors.reason}
           hint={

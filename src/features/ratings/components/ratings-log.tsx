@@ -100,9 +100,11 @@ export function RatingsLog({
                       ) : null;
                     })}
                   </p>
-                  <p dir="auto" className="line-clamp-2 text-[13px] text-text/85 select-text">
-                    <LinkedText text={r.reason} />
-                  </p>
+                  {r.reason && (
+                    <p dir="auto" className="line-clamp-2 text-[13px] text-text/85 select-text">
+                      <LinkedText text={r.reason} />
+                    </p>
+                  )}
                   <p className="text-xs text-faint">
                     {tr(`المقيِّم: ${name(rater)}`, `By ${name(rater)}`)} · <time dateTime={r.created_at} title={dateTime(r.created_at)}>{ago(r.created_at)}</time>
                     {r.period && <> · {tr(`عن ${day(r.period.from)} – ${day(r.period.to)}`, `For ${day(r.period.from)} – ${day(r.period.to)}`)}</>}
