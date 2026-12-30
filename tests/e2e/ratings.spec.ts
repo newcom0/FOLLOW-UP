@@ -27,7 +27,7 @@ test("the monitoring officer rates a team for another reason; the leader is told
   test.setTimeout(60_000);
   await signInAs(page, /هدى ناصر/);
   await (await menuLink(page, "الفرق")).click();
-  await page.getByRole("list", { name: "قائمة الفرق" }).getByRole("link", { name: "فريق التطوير" }).click();
+  await page.getByRole("list", { name: "قائمة الفرق" }).getByRole("link", { name: "فريق التطوير", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "فريق التطوير" })).toBeVisible();
 
   // An empty form shows every problem under its field.
