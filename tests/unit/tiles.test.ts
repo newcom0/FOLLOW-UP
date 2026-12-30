@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { MOST, moved, readTiles, renamed, tileName, withoutTile, withTile, type Tile } from "@/features/shortcuts/tiles";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { changeTiles, MOST, moved, readTiles, renamed, tileName, tilesNow, withoutTile, withTile, type Tile } from "@/features/shortcuts/tiles";
 
 const tile = (href: string, title = href): Tile => ({ href, kind: "page", title });
 const three = [tile("/a"), tile("/b"), tile("/c")];
@@ -32,5 +32,21 @@ describe("a person's own shortcuts", () => {
     expect(order(readTiles(kept))).toBe("/chat");
     expect(readTiles("{broken")).toEqual([]);
     expect(readTiles('{"a":1}')).toEqual([]);
+  });
+});
+
+describe("what is on the panel at this moment", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("a chat that the server gives a moment later does not take away what was added meanwhile", async () => {
+    const kept = new Map<string, string>();
+    const localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+    vi.stubGlobal("window", Object.assign(new EventTarget(), { localStorage }));
+    vi.stubGlobal("localStorage", localStorage);
+    const chat = Promise.resolve("d-2").then((key) => changeTiles((now) => withTile(now, tile(`/chat/${key}`))));
+    changeTiles((now) => withTile(now, tile("/announcements")));
+    await chat;
+    expect(order(tilesNow())).toBe("/announcements/chat/d-2");
+    changeTiles(() => []);
+    expect(kept.size).toBe(0);
   });
 });

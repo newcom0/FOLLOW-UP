@@ -7,7 +7,7 @@ import { BRAND } from "@/shared/lib/brand";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, errorText, useToast, WindowFoot, WindowLead } from "@/shared/ui";
-import { MOST, moved, renamed, saveTiles, type Tile, tileName, useTiles, withoutTile, withTile } from "../tiles";
+import { changeTiles, MOST, moved, renamed, type Tile, tileName, useTiles, withoutTile, withTile } from "../tiles";
 import { TileIcon } from "./panel";
 
 /** So many to choose from at once: more words find the rest. */
@@ -30,7 +30,7 @@ export function TilesWindow({ onClose, lists }: { onClose: () => void; lists: ()
   const { rows, more } = useSearch(q, lists, true);
   const full = tiles.length >= MOST;
   const has = (href: string) => tiles.some((t) => t.href === href);
-  const add = (tile: Tile) => saveTiles(withTile(tiles, tile));
+  const add = (tile: Tile) => changeTiles((now) => withTile(now, tile));
 
   /** The page behind this window, with what is chosen on it (a track, a filter). */
   const here = (): Tile => {
@@ -69,7 +69,7 @@ export function TilesWindow({ onClose, lists }: { onClose: () => void; lists: ()
                 onDragStart={() => setDragged(t.href)}
                 onDragEnd={() => setDragged(null)}
                 onDragOver={(e) => dragged && e.preventDefault()}
-                onDragEnter={() => dragged && dragged !== t.href && saveTiles(moved(tiles, dragged, i))}
+                onDragEnter={() => dragged && dragged !== t.href && changeTiles((now) => moved(now, dragged, i))}
                 className={cn(dragged === t.href && "is-dragged")}
               >
                 <GripVertical size={15} aria-hidden="true" className="own-grip" />
@@ -78,7 +78,7 @@ export function TilesWindow({ onClose, lists }: { onClose: () => void; lists: ()
                   <NameLine
                     name={tileName(t, lang)}
                     onDone={(name) => {
-                      if (name !== null) saveTiles(renamed(tiles, t.href, name));
+                      if (name !== null) changeTiles((now) => renamed(now, t.href, name));
                       setNaming(null);
                     }}
                   />
@@ -93,13 +93,13 @@ export function TilesWindow({ onClose, lists }: { onClose: () => void; lists: ()
                     <button type="button" onClick={() => setNaming(t.href)} aria-label={tr(`سمِّ «${tileName(t, lang)}» باسم آخر`, `Rename “${tileName(t, lang)}”`)} title={tr("اسم آخر", "Rename")}>
                       <Pencil size={15} aria-hidden="true" />
                     </button>
-                    <button type="button" disabled={i === 0} onClick={() => saveTiles(moved(tiles, t.href, i - 1))} aria-label={tr(`قدّم «${tileName(t, lang)}»`, `Move “${tileName(t, lang)}” earlier`)} title={tr("قدّمه", "Earlier")}>
+                    <button type="button" disabled={i === 0} onClick={() => changeTiles((now) => moved(now, t.href, i - 1))} aria-label={tr(`قدّم «${tileName(t, lang)}»`, `Move “${tileName(t, lang)}” earlier`)} title={tr("قدّمه", "Earlier")}>
                       <ArrowUp size={15} aria-hidden="true" />
                     </button>
-                    <button type="button" disabled={i === tiles.length - 1} onClick={() => saveTiles(moved(tiles, t.href, i + 1))} aria-label={tr(`أخّر «${tileName(t, lang)}»`, `Move “${tileName(t, lang)}” later`)} title={tr("أخّره", "Later")}>
+                    <button type="button" disabled={i === tiles.length - 1} onClick={() => changeTiles((now) => moved(now, t.href, i + 1))} aria-label={tr(`أخّر «${tileName(t, lang)}»`, `Move “${tileName(t, lang)}” later`)} title={tr("أخّره", "Later")}>
                       <ArrowDown size={15} aria-hidden="true" />
                     </button>
-                    <button type="button" onClick={() => saveTiles(withoutTile(tiles, t.href))} aria-label={tr(`أزل «${tileName(t, lang)}»`, `Remove “${tileName(t, lang)}”`)} title={tr("أزله", "Remove")}>
+                    <button type="button" onClick={() => changeTiles((now) => withoutTile(now, t.href))} aria-label={tr(`أزل «${tileName(t, lang)}»`, `Remove “${tileName(t, lang)}”`)} title={tr("أزله", "Remove")}>
                       <X size={16} aria-hidden="true" />
                     </button>
                   </span>

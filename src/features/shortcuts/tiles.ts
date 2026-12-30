@@ -51,7 +51,12 @@ const place = () => `p3.tiles.${getSessionUser()?.id ?? 0}`;
 const CHANGED = "p3:tiles";
 const raw = () => (typeof window === "undefined" ? "" : (window.localStorage.getItem(place()) ?? ""));
 export const tilesNow = () => readTiles(raw());
-export function saveTiles(tiles: Tile[]) {
+/**
+ * Changes the panel, from what is on it at this moment: adding a person's chat waits for the server, and what was put on
+ * the panel meanwhile stays.
+ */
+export function changeTiles(how: (now: Tile[]) => Tile[]) {
+  const tiles = how(tilesNow());
   if (tiles.length) window.localStorage.setItem(place(), JSON.stringify(tiles));
   else window.localStorage.removeItem(place());
   window.dispatchEvent(new Event(CHANGED));
