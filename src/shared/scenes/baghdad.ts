@@ -12,8 +12,8 @@ import { between, ease, rnd, type Box, type Painter, type Point, type Stage } fr
 type V3 = readonly [number, number, number];
 /** Where the eye stood, as in scripts/scenes/scenes.mjs: x north, y up, z west; in metres. */
 const VIEWS = {
-  wide: { eye: [0, 16, 0], aim: [0, 17, 10], zoom: 2, w: 1920, h: 1080 },
-  tall: { eye: [0, 16, 0], aim: [0.9, 17.2, 10], zoom: 1.7, w: 900, h: 1600 },
+  wide: { eye: [0, 16, 0], aim: [0, 17.7, 10], zoom: 2, w: 1920, h: 1080 },
+  tall: { eye: [0, 16, 0], aim: [0.9, 18, 10], zoom: 1.7, w: 900, h: 1600 },
 } as const;
 type Shape = keyof typeof VIEWS;
 const PARTS = ["colors", "shape", "place", "shade", "early", "late"] as const;
@@ -142,7 +142,7 @@ vec3 city(vec2 uv, vec3 d, float far, vec3 shape) {
   float leaf = shape.b;
   float wet = uRain * 0.45;
   vec3 light = uSunLight * (max(dot(n, uSun), 0.0) + leaf * 0.16) * seen * open_ / PI;
-  light += (mix(uSide, uOver, n.y * 0.5 + 0.5) + uSunLight * 0.045 * max(uSun.y, 0.0) * open_ * (1.0 - n.y)) * shade.r * 0.42;
+  light += (mix(uSide, uOver, n.y * 0.5 + 0.5) + uSunLight * vec3(0.115, 0.092, 0.066) * max(uSun.y, 0.0) * open_ * (1.0 - n.y)) * shade.r * 0.42;
   light += uMoonLight * (max(dot(n, uMoon), 0.0) * 0.30 + 0.05) * open_;
   // The lamps of the streets, warm.
   light += vec3(1.0, 0.56, 0.23) * shade.g * uLamps * 0.62;
@@ -151,8 +151,8 @@ vec3 city(vec2 uv, vec3 d, float far, vec3 shape) {
   // The windows: each has its own hour to go dark.
   if (shade.b > 0.10 && uLamps > 0.01) {
     float id = shade.b, near = step(far, 32.0), on = near > 0.5 ? 1.0 : smoothstep(uAwake + 0.02, uAwake - 0.02, fract(id * 7.31));
-    vec3 tint = mix(vec3(1.0, 0.60, 0.27), vec3(0.72, 0.84, 1.0), step(0.80, fract(id * 13.7)));
-    c += (near > 0.5 ? color_ * 1.9 : tint * 0.34 * smoothstep(0.10, 0.2, id)) * on * uLamps;
+    vec3 tint = mix(vec3(1.0, 0.60, 0.27), vec3(0.72, 0.84, 1.0), step(0.86, fract(id * 13.7)));
+    c += (near > 0.5 ? color_ * vec3(0.95, 0.80, 0.62) : tint * 0.27 * smoothstep(0.10, 0.2, id)) * on * uLamps;
   }
   c += vec3(0.6, 0.7, 1.0) * color_ * uFlash * 0.5 * max(0.0, n.y * 0.6 + 0.5);
   // The air between: blue by day, brown in the dust, white in the fog.
@@ -173,22 +173,28 @@ vec3 mirrored(vec3 r) {
   }
   return sky(r, true);
 }
-/** How the river leans at a place, and how rough what is too fine to see is. */
-vec2 waves(vec2 p, float far) {
-  float strong = 0.030 + 0.012 * uWind;
-  vec2 flow = vec2(-0.35, 0.10) * uTime, e = vec2(0.35, 0.0) * (1.0 + far * 0.012);
-  vec2 s = vec2(0.0);
-  for (int k = 0; k < 3; k++) {
-    float size = k == 0 ? 0.0125 : k == 1 ? 0.041 : 0.135, much = (k == 0 ? 1.5 : k == 1 ? 0.62 : 0.24) * smoothstep(1.0, 0.0, far * size * (k == 2 ? 0.105 : 0.03));
-    vec2 q = p * vec2(1.0, 0.62) * size + flow * size * (1.0 + float(k) * 0.9) + float(k) * 0.37;
-    float a = texture(uGrain, q).g;
-    s += (vec2(texture(uGrain, q + e.xy * size).g, texture(uGrain, q + e.yx * size).g) - a) * much * 3.2;
+/** How the river leans at a place: waves of all sizes that push each other on, up to what is too fine to see from here (z: how much of that there is). */
+vec3 waves(vec2 p, float far) {
+  float strong = 0.050 + 0.011 * uWind, turn_ = 0.0, k = 0.42, much = 1.0, fine = 0.0, one = uSize.y * uZoom * 0.5 / far;
+  vec2 s = vec2(0.0), q = p + vec2(0.5, -0.12) * uTime;
+  for (int i = 0; i < 13; i++) {
+    vec2 w = vec2(sin(turn_), cos(turn_));
+    float x = dot(w, q) * k + uTime * sqrt(9.8 * k) * 0.62, up = exp(sin(x) - 1.0) * cos(x);
+    // So many points long it is on the screen, lying flat before us.
+    float seen = smoothstep(1.5, 5.0, 6.2832 / k * one * mix(16.0 / far, 1.0, abs(w.x)));
+    q -= w * up * much * 0.30 / k;
+    s += w * up * much * seen;
+    fine += much * much * (1.0 - seen);
+    k *= 1.36;
+    much *= 0.87;
+    turn_ += 2.39996;
   }
-  return s * strong * 6.0;
+  return vec3(s * strong, sqrt(fine) * strong);
 }
 vec3 river(vec3 d, float far) {
   vec3 p = EYE + d * far;
-  vec2 s = waves(p.xz, far);
+  vec3 lean3 = waves(p.xz, far);
+  vec2 s = lean3.xy;
   // The rings of a press.
   for (int i = 0; i < 6; i++) {
     float age = uRings[i].z;
@@ -210,12 +216,12 @@ vec3 river(vec3 d, float far) {
   r.y = abs(r.y) + 0.002;
   float facing = max(0.02, dot(n, -d)), back_ = 0.02 + 0.98 * pow(1.0 - facing, 5.0) * mix(1.0, 0.72, min(1.0, uWind * 0.1));
   // Fine waves draw what they mirror out, upwards.
-  vec3 c = mix(mirrored(normalize(r)), mirrored(normalize(r + vec3(0.0, 0.055 + uWind * 0.004, 0.0))), 0.42) * back_;
+  vec3 c = mix(mirrored(normalize(r)), mirrored(normalize(r + vec3(0.0, 0.03 + lean3.z * 1.1, 0.0))), 0.45) * back_;
   float open_ = uClouds > 0.02 ? 1.0 - 0.90 * cloud((p.xz + uSun.xz / max(0.15, uSun.y) * 900.0) * 0.00115) : 1.0;
   // The Tigris carries earth: green and brown below.
   c += vec3(0.070, 0.082, 0.048) * (uSunLight * max(uSun.y, 0.0) * open_ / PI + uOver * 0.30 + uMoonLight * 0.05) * (1.0 - back_);
   // The path of the sun, and of the moon: a glint on every wave that leans the right way.
-  float fine = hash(floor(p.xz * vec2(3.2, 1.3) * 60.0 / (20.0 + far)) + floor(uTime * 7.0)), rough = 0.004 + 0.0016 * uWind;
+  float fine = hash(floor(p.xz * vec2(3.2, 1.3) * 60.0 / (20.0 + far)) + floor(uTime * 7.0)), rough = 0.004 + 0.0012 * uWind + lean3.z * lean3.z * 0.6;
   for (int k = 0; k < 2; k++) {
     vec3 l = k == 0 ? uSun : uMoon, light = k == 0 ? uSunLight * open_ : uMoonLight * 0.6;
     if (light.r < 0.0005 || l.y < 0.0) continue;
@@ -261,7 +267,7 @@ void main() {
   c *= uExpose;
   // Quieter under the words of a page.
   vec2 from = max(uWords.xy - px, px - uWords.zw);
-  c *= mix(uHush, 1.0, smoothstep(0.0, 260.0, length(max(from, 0.0)))) * uPlaceDim;
+  c *= mix(uHush, 1.0, smoothstep(0.0, 1.0, length(max(from, 0.0) / (uSize * vec2(0.30, 0.46))))) * uPlaceDim;
   c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
   c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
   c += (hash(px + fract(uTime) * 91.0) - 0.5) * 0.014;
@@ -407,7 +413,7 @@ export function baghdad(stage: Stage): Painter {
           uTime: t % 900, uFit: [fit.x, fit.y, fit.w, fit.h], uRight: [...right], uUp: [...up], uAhead: [...ahead], uZoom: view.zoom, uPalms: palms, uSun: [...last.sun], uMoon: [...last.moon], uSunLight: last.sunLight, uMoonLight: last.moonLight,
           uOver: last.over, uSide: last.side, uEarlyHour: last.early, uLateHour: last.late, uDrift: drift, uExpose: last.expose, uClouds: weather.clouds, uRain: weather.rain, uFog: weather.fog, uDust: weather.dust, uWind: Math.min(14, wind), uNight: last.night,
           uLamps: last.lamps, uAwake: awake(last.hour), uMoonLit: last.lit, uMoonSide: last.grows ? -1 : 1, uFlash: flash * (0.6 + 0.4 * Math.sin(t * 70)), uGust: (rnd(Math.floor(struck), 42) - 0.5) * 1.1, uCome: ease(t, 0, 1.4), uWords: words,
-          "uRings[0]": Array.from({ length: 6 }, (_, i) => (rings[i] ? [rings[i].x, rings[i].z, rings[i].age] : [0, 0, 0])).flat(), uHush: stage.place === "map" ? 0.82 : door ? 0.55 : 0.6, uPlaceDim: door ? 1 : site ? 0.78 : 0.9,
+          "uRings[0]": Array.from({ length: 6 }, (_, i) => (rings[i] ? [rings[i].x, rings[i].z, rings[i].age] : [0, 0, 0])).flat(), uHush: stage.place === "map" ? 0.82 : door ? 0.62 : 0.6, uPlaceDim: door ? 1 : site ? 0.78 : 0.9,
         });
       }
       // The cars on the bridge: their lamps at night, a glint of their roofs by day.

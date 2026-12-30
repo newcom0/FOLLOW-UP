@@ -24,7 +24,7 @@ float palm(vec3 q, float h, float seed, bool fine, out int m) {
   vec3 c = q - vec3(0.0, h, 0.0);
   float near = length(c - vec3(0, 0.2, 0)) - 5.6;
   if (near > 0.6) return min(d, near);
-  int n = fine ? 34 : 15;
+  int n = fine ? 54 : 15;
   for (int i = 0; i < n; i++) {
     float u = (float(i) + 0.5) / float(n), a = float(i) * 2.39996 + seed * 7.0, up = mix(1.25, -0.75, pow(u, 0.85)) + 0.12 * sin(float(i) * 3.7 + seed), long_ = mix(3.4, 4.9, sin(u * PI)) * (0.9 + 0.2 * hash(vec2(float(i), seed)));
     vec2 f = vec2(cos(a), sin(a));
@@ -33,11 +33,11 @@ float palm(vec3 q, float h, float seed, bool fine, out int m) {
     float run = max(s, 0.0) / max(0.35, cos(up)), k = clamp(run / long_, 0.0, 1.0);
     // It rises, bends over, and its end hangs.
     float yy = run * sin(up) - 0.105 * run * run * (0.55 + 0.45 * cos(up));
-    float wide = 0.62 * pow(sin(PI * clamp(k * 0.93 + 0.06, 0.0, 1.0)), 0.6) * (1.0 - 0.35 * k);
+    float wide = (fine ? 0.44 + 0.16 * hash(vec2(seed, float(i))) : 0.62) * pow(sin(PI * clamp(k * 0.93 + 0.06, 0.0, 1.0)), 0.6) * (1.0 - 0.35 * k);
     float off = abs(c.y - yy + w * w * 0.75) * 0.62 - 0.012;
     float leaf = max(off, max(w - wide, run - long_));
     // Its leaves, side by side, all pointing out.
-    if (fine) leaf = max(leaf, (abs(fract((run - w * 1.1) * 8.5) - 0.5) - 0.27) * 0.085);
+    if (fine) leaf = max(leaf, (abs(fract((run - w * 1.3) * 7.5 + float(i) * 0.37) - 0.5) - 0.15) * 0.10);
     float rib = max(length(vec2(w, c.y - yy)) - 0.035 * (1.0 - 0.7 * k), run - long_);
     leaf = min(leaf, rib * 0.8) * 0.55;
     if (leaf < d) { d = leaf; m = 6; }
@@ -182,7 +182,11 @@ float shanasheel(vec3 p, out int m) {
   m = 11;
   float far = p.x + 7.2;
   if (far > 1.5) return far;
-  float d = box(p - vec3(-19.4, 8.0, 14.4), vec3(9.6, 13.4, 5.4), 0.04);
+  float d = box(p - vec3(-19.4, 6.9, 14.4), vec3(9.6, 12.3, 5.4), 0.04);
+  // Under the edge of its roof a row of small blind arches, as the masons of the city lay them.
+  float z1 = (fract(p.z / 0.62) - 0.5) * 0.62, nook = max(min(max(abs(z1) - 0.18, abs(p.y - 18.22) - 0.30), length(vec2(z1, max(p.y - 18.52, 0.0) * 0.8)) - 0.18), -9.98 - p.x);
+  d = max(d, -max(nook, 17.92 - p.y));
+  d = min(d, min(box(p - vec3(-19.4, 19.08, 14.4), vec3(9.74, 0.13, 5.54), 0.01), box(p - vec3(-19.4, 17.78, 14.4), vec3(9.68, 0.05, 5.48), 0.01)));
   // The bay: it stands out of the wall over the street, on three beams.
   vec3 q = p - vec3(-9.0, 15.0, 14.2);
   vec3 b = vec3(1.15, 2.55, 3.5);
@@ -290,7 +294,7 @@ Skin skin(int m, vec3 p, vec3 n) {
     if (q.y > 12.0 && q.y < 14.6 && length(q.xz) < 9.6) { float a = fract(atan(q.z, q.x) * 3.2); if (abs(a - 0.5) < 0.2) { s.color = vec3(0.05); s.window = 0.75; } }
   } else if (m == 4) s.color = vec3(0.50, 0.50, 0.485) * (0.8 + 0.3 * old);
   else if (m == 5) s.color = mix(vec3(0.19, 0.135, 0.085), vec3(0.34, 0.255, 0.165), fine);
-  else if (m == 6) s.color = mix(vec3(0.060, 0.100, 0.028), vec3(0.150, 0.185, 0.060), fbm(p * 1.7 + 4.0));
+  else if (m == 6) s.color = mix(vec3(0.066, 0.092, 0.042), vec3(0.165, 0.190, 0.092), fbm(p * 1.7 + 4.0));
   else if (m == 7) s.color = mix(vec3(0.42, 0.18, 0.04), vec3(0.62, 0.36, 0.08), fine);
   else if (m == 8) s.color = vec3(0.66, 0.63, 0.57) * (0.85 + 0.2 * old);
   else if (m == 9) { float c = hash(floor(p.xz / PLOT) + 3.0); s.color = c < 0.4 ? vec3(0.58, 0.57, 0.54) : c < 0.7 ? vec3(0.10, 0.22, 0.42) : vec3(0.42, 0.09, 0.06); }

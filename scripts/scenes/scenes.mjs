@@ -19,8 +19,8 @@ export const SCENES = {
   },
   baghdad: {
     views: {
-      wide: { eye: [0, 16, 0], aim: [0, 17, 10], zoom: 2, lens: [0, 100] },
-      tall: { eye: [0, 16, 0], aim: [0.9, 17.2, 10], zoom: 1.7, lens: [0, 100] },
+      wide: { eye: [0, 16, 0], aim: [0, 17.7, 10], zoom: 2, lens: [0, 100] },
+      tall: { eye: [0, 16, 0], aim: [0.9, 18, 10], zoom: 1.7, lens: [0, 100] },
     },
     layers: { colors: { id: 8, few: 64 }, shape: { id: 9, few: 64 }, place: { id: 10, few: 64 }, shade: { id: 11, few: 192 }, early: { id: 12, few: 96 }, late: { id: 13, few: 96 } },
     files: {
