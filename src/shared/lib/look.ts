@@ -29,6 +29,8 @@ export interface LookInfo {
   special?: true;
   /** For a day of the year (Yasser, 27 December 2026: "put it in a place called special event"). For everyone. */
   event?: true;
+  /** An event's season, from its first day to its last ("MM-DD"): only then does the site choose it by itself (./auto-look.ts). */
+  days?: readonly [from: string, to: string];
   /** Only a dashboard, without the map: in a group of its own in the list. For everyone. */
   board?: true;
   /** Said under it in the list, before somebody chooses it. */
@@ -44,9 +46,9 @@ export const LOOKS: LookInfo[] = [
   { key: "babylon", ar: "بابل", en: "Babylon", paper: "#071633", ink: "#d9a94f" },
   { key: "baghdad", ar: "بغداد الآن", en: "Baghdad now", paper: "#0d2430", ink: "#1f97a0", note: { ar: "سماء بغداد كما هي الآن: وقتها وطقسها.", en: "The sky of Baghdad as it is now: its hour and its weather." } },
   { key: "glow", ar: "وهج أخضر", en: "Green glow", paper: "#081014", ink: "#5ecb68", board: true, note: { ar: "يومك كله في صفحة واحدة، بلا خريطة.", en: "Your whole day on one page, without the map." } },
-  { key: "christmas", ar: "عيد الميلاد", en: "Christmas", paper: "#0f2e35", ink: "#c4253b", event: true },
-  { key: "halloween", ar: "هالووين", en: "Halloween", paper: "#150d1f", ink: "#f0831e", event: true },
-  { key: "iraq", ar: "اليوم الوطني العراقي", en: "Iraqi National Day", paper: "#0c1a1c", ink: "#ce1126", event: true },
+  { key: "christmas", ar: "عيد الميلاد", en: "Christmas", paper: "#0f2e35", ink: "#c4253b", event: true, days: ["12-20", "01-01"] },
+  { key: "halloween", ar: "هالووين", en: "Halloween", paper: "#150d1f", ink: "#f0831e", event: true, days: ["10-25", "10-31"] },
+  { key: "iraq", ar: "اليوم الوطني العراقي", en: "Iraqi National Day", paper: "#0c1a1c", ink: "#ce1126", event: true, days: ["10-01", "10-04"] },
   // "Put a note for this theme that this is not ideal UX, just for showcasing", and later "put the galaxy themes as
   // premium members only" (Yasser, 27 December 2026).
   { key: "galaxy", ar: "المجرّة", en: "Galaxy", paper: "#070817", ink: "#a98bf0", special: true, note: { ar: "للعرض فقط، وليس الأنسب للاستخدام اليومي.", en: "Just for showcasing. Not ideal for daily use." } },
@@ -79,10 +81,19 @@ function savedLook(): Look {
   }
 }
 
+/** What this page wears. Another tab may have saved another one since; this one takes it when nobody is in the middle of something (takeSaved). */
+let worn: Look | undefined;
+const lookOn = (): Look => (worn ??= savedLook());
+/** The site changed it by itself: whoever is reading a page stays on it (shared/shell/app-frame.tsx). */
+let alone = false;
+export const cameAlone = () => alone;
+/** The person changes the design themselves now (./design.tsx). */
+export const byHand = () => void (alone = false);
+
 /** Puts the chosen look on the page: the signed-in site and the sign-in page both wear it. */
 export function wearLook() {
   const root = document.documentElement;
-  const look = savedLook();
+  const look = lookOn();
   root.classList.toggle("dark", DARK_LOOKS.includes(look));
   root.toggleAttribute("data-world", isWorld(look));
   if (look !== "ink") root.dataset.look = look;
@@ -91,8 +102,9 @@ export function wearLook() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", LOOKS.find((l) => l.key === look)!.paper);
 }
 
-export function setLook(look: Look) {
-  unsaved = look;
+export function setLook(look: Look, byItself = false) {
+  unsaved = worn = look;
+  alone = byItself;
   try {
     localStorage.setItem(LOOK_KEY, look);
   } catch {
@@ -102,9 +114,18 @@ export function setLook(look: Look) {
   listeners.forEach((l) => l());
 }
 
-export const useLook = (): Look => useSyncExternalStore(subscribe, savedLook, () => "ink");
+/** Another tab saved another look, and this one still wears its own. */
+export const savedElsewhere = () => savedLook() !== lookOn();
+export function takeSaved() {
+  worn = savedLook();
+  alone = true;
+  wearLook();
+  listeners.forEach((l) => l());
+}
+
+export const useLook = (): Look => useSyncExternalStore(subscribe, lookOn, () => "ink");
 /** The same outside React. */
-export const lookNow = (): Look => savedLook();
+export const lookNow = (): Look => lookOn();
 /** Is the site only a dashboard now? */
 export const useBoard = (): boolean => isBoard(useLook());
 

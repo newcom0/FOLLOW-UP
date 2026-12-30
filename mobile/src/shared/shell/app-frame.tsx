@@ -5,7 +5,8 @@ import { useCallback, useLayoutEffect, useState } from "react";
 import { NAV, navFor } from "@/shared/lib/access";
 import { type Design, useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
-import { useBoard } from "@/shared/lib/look";
+import { cameAlone, useBoard } from "@/shared/lib/look";
+import { onMapPart } from "@/shared/lib/main-page";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
@@ -39,9 +40,14 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   // The same for a theme that is only a dashboard, and on leaving its page when it is not one of this person's in the others.
   const frame = board ? "board" : design;
   const [drawn, setDrawn] = useState(frame);
+  const [splashGone, setSplashGone] = useState(false);
   if (drawn !== frame) {
     setDrawn(frame);
-    setMapState(frame !== "dashboard" || (path === "/dashboard" && home !== path));
+    // A theme that came by itself takes nobody away from the page they are on: only a main page becomes the other's main
+    // page. Nor does it say hello again: nobody came in.
+    const alone = cameAlone(), main = drawn === "nodes" ? map || onMapPart() : path === "/dashboard" && (frame === "nodes" || home !== path);
+    if (alone) setSplashGone(true);
+    setMapState(alone ? main : frame !== "dashboard" || (path === "/dashboard" && home !== path));
   }
   const arriving = map && design === "dashboard";
   if (arriving && path === home) setMapState(false);
@@ -51,7 +57,6 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   }, [arriving, path, home]);
   // The map says hello in its big circle instead of the welcome.
   const splash = featureOn(live, "welcome", user.role) && design !== "nodes";
-  const [splashGone, setSplashGone] = useState(false);
   const onSplashGone = useCallback(() => setSplashGone(true), []);
   const Frame = FRAMES[design];
   return (
@@ -59,7 +64,7 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
       <Frame {...props} home={home} map={map} setMap={setMap}>
         {arriving && path !== home ? null : props.children}
       </Frame>
-      {splash && <WelcomeSplash onGone={onSplashGone} />}
+      {splash && !splashGone && <WelcomeSplash onGone={onSplashGone} />}
       <DesignChoice home={home} ready={!splash || splashGone} />
     </div>
   );

@@ -4,6 +4,7 @@
 // last. (The website's own, with its columns beside each other: @web/shared/shell/look-list.tsx.)
 import { Check, Lock } from "lucide-react";
 import { useId } from "react";
+import { autoNow, planned, saveAuto } from "@/shared/lib/auto-look";
 import { useFmt } from "@/shared/lib/i18n";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
 import { looksHere } from "@/shared/lib/looks-here";
@@ -11,6 +12,7 @@ import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { useTablet } from "@/shared/ui/nodes/phone/size";
 import { SkyWord } from "@/shared/weather/sky-word";
+import { AutoPanel } from "./auto-panel";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
@@ -37,6 +39,8 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
           if (shut) return;
           setLook(l.key);
           pickedTheme(l.key);
+          // It has its whole time from now on, and then they go on taking turns.
+          if (autoNow().mode !== "off") saveAuto(planned(autoNow(), l.key, member));
         }}
         className={cn("look-pick", world && "is-world", wide && "al-wide")}
       >
@@ -59,6 +63,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
   };
   return (
     <div className="al">
+      <AutoPanel member={member} />
       {PARTS.map((part) => {
         const all = looksHere.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key)), shut = part.key === "special" && !member;
         if (!all.length) return null;
