@@ -8,6 +8,9 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 const STATIC = process.env.E2E_STATIC === "true";
 const channel = process.env.E2E_CHROME === "true" ? "chrome" : undefined;
+// The scenes behind the pages are drawn by the graphics card. Without one the small Chromium draws them with the processor,
+// which then has no time left for the tests: on a Windows machine it is told to use the card.
+const launchOptions = process.platform === "win32" && !process.env.CI ? { args: ["--use-angle=d3d11", "--enable-gpu"] } : {};
 
 // Every demo person has already chosen their design, so the first sign-in's question does not open over each test
 // (its own tests start without it: tests/e2e/design.spec.ts).
@@ -34,8 +37,8 @@ export default defineConfig({
     storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "p3.celebrations", value: "off" }, { name: "p3.project-view", value: "board" }, { name: "p3.theme-reminder", value: "off" }, ...chosen("dashboard")] }] },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], channel } },
-    { name: "phone", use: { ...devices["Pixel 7"], channel } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], channel, launchOptions } },
+    { name: "phone", use: { ...devices["Pixel 7"], channel, launchOptions } },
   ],
   webServer: {
     command: STATIC ? `node scripts/serve-static.mjs ${PORT}` : `npm run start -- --port ${PORT}`,
