@@ -52,6 +52,7 @@ const PAGES: [RegExp, ComponentType][] = [
   [/^\/users$/, P.UsersPage],
   [/^\/advanced$/, P.AdvancedPage],
   [/^\/permissions$/, P.PermissionsPage],
+  [/^\/integrations$/, P.IntegrationsPage],
 ];
 
 const pageAt = (path: string) => PAGES.find(([at]) => at.test(path))?.[1];

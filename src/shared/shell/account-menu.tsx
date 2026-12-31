@@ -1,4 +1,4 @@
-import { Keyboard, Languages, LogOut, RotateCcw, ScrollText, ServerCog, ShieldCheck, SlidersHorizontal, TrendingUp, UserRound, UsersRound, Zap, type LucideIcon } from "lucide-react";
+import { Keyboard, Languages, LogOut, Plug, RotateCcw, ScrollText, ServerCog, ShieldCheck, SlidersHorizontal, TrendingUp, UserRound, UsersRound, Zap, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -32,6 +32,7 @@ export type StatusSlot = (o: { close: () => void }) => React.ReactNode;
 const PAGE_ICONS: Record<string, LucideIcon> = {
   users: UsersRound,
   permissions: ShieldCheck,
+  integrations: Plug,
   admin: ServerCog,
   audit: ScrollText,
 };

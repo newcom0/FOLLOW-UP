@@ -5,7 +5,7 @@ import { createContext, useContext, useId } from "react";
 import type { Tr } from "@/shared/lib/i18n";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Input, Pill } from "@/shared/ui";
+import { Input, Pill, Switch } from "@/shared/ui";
 import type { AdvancedRules } from "../types";
 
 /** What every part gets: the draft, what is saved, a way to change the draft, and the mistakes by field. */
@@ -115,25 +115,8 @@ export function Row({
   );
 }
 
-/** An on/off switch (a real switch for screen readers), with the state written beside it. */
-export function Switch({ checked, onChange, label, text, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; text?: string; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className="group inline-flex items-center gap-3 rounded-full text-sm disabled:opacity-60"
-    >
-      <span className={cn("flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors", checked ? "justify-end bg-accent" : "justify-start bg-line-strong/60")}>
-        <span className="size-5 rounded-full bg-card shadow-sm transition-transform group-active:scale-90" />
-      </span>
-      {text && <span className={cn("font-medium", checked ? "text-text" : "text-muted")}>{text}</span>}
-    </button>
-  );
-}
+/** The shared on/off switch, with the other controls. */
+export { Switch };
 
 /** Pick several (jobs, days). Locked chips can't change. */
 export function Chips<T extends string | number>({ value, options, onChange, locked = [], label }: { value: T[]; options: { v: T; l: string }[]; onChange: (v: T[]) => void; locked?: T[]; label: string }) {

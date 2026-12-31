@@ -199,6 +199,8 @@ export const NAV: NavItem[] = [
   // Who may see and change what, per job and role (TSK-1181, 21 December 2026: "done by the system admin and the
   // monitor"; the CEO too).
   { key: "permissions", ar: "الصلاحيات", en: "Permissions", href: "/permissions", roles: ["ceo", "monitor", "admin"], ready: true, inAccountMenu: true },
+  // A person's keys for their AI assistants (TSK-1546, 31 December 2026). Not for the view-only employee, who changes nothing.
+  { key: "integrations", ar: "ربط الذكاء الاصطناعي", en: "AI & Integrations", href: "/integrations", roles: ["ceo", "pm", "monitor", "lead", "employee", "admin"], ready: true, inAccountMenu: true },
 ];
 
 /** Is this item in the account menu (the avatar) for this job, instead of the side rail? */

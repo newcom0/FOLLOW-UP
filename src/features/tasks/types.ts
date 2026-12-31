@@ -126,6 +126,9 @@ export interface TaskEvent {
   /** A blocked reason, an approval note, or a due-date change reason. */
   note?: string;
   at: string;
+  /** Done by the person's AI assistant ("mcp"), and the name of the key it used. */
+  via?: string;
+  token_name?: string;
 }
 
 /** A new task. */

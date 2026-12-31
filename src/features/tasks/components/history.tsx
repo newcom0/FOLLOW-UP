@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Avatar, LinkedText, PRIORITY, PersonName, StatusPill, TONE_CLASS, usePaged } from "@/shared/ui";
+import { Avatar, LinkedText, PRIORITY, PersonName, StatusPill, TONE_CLASS, usePaged, ViaAi } from "@/shared/ui";
 import type { Project } from "@/features/projects";
 import { boardHref } from "@/shared/lib/board-link";
 import type { Priority, StatusTone, User } from "@/shared/api/types";
@@ -256,6 +256,7 @@ export function History({
                     )}
                       <span className="truncate">{name}</span>
                     </span>
+                    <ViaAi by={e} />
                   </span>
                   <span className="shrink-0 text-xs text-faint">{withinWeek(e.at) ? fmt.ago(e.at) : fmt.day(e.at)}</span>
                   <ChevronDown size={15} aria-hidden="true" className={cn("shrink-0 text-faint transition-transform", shown && "rotate-180")} />

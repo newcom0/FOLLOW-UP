@@ -11,7 +11,7 @@ import { useQueryParam } from "@/shared/lib/query-param";
 import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Empty, ErrorBox, Input, LoadingBlock, MaybeLink, Pill, Select, Skeleton, usePaged } from "@/shared/ui";
+import { Avatar, Button, Empty, ErrorBox, Input, LoadingBlock, MaybeLink, Pill, Select, Skeleton, usePaged, ViaAi } from "@/shared/ui";
 import { adminApi } from "../api";
 import { buildDiff, deviceWords, fieldName, parseUserAgent, valueWords } from "../audit-detail";
 import { ACTION_WORDS, actionWords, KIND_WORDS, kindWords, targetHref } from "../audit-words";
@@ -278,6 +278,9 @@ export function AuditPage() {
                       <MaybeLink href={targetHref(e.target)} className="relative z-10">
                         <bdi>{e.target.label}</bdi>
                       </MaybeLink>
+                      <span className="ms-2 inline-block align-middle">
+                        <ViaAi by={e} />
+                      </span>
                       {failure && (
                         <span className="ms-2 inline-flex items-center gap-1 align-middle text-xs font-medium text-danger">
                           {e.action === "login_locked" ? <Lock size={12} aria-hidden="true" /> : <ShieldX size={12} aria-hidden="true" />}

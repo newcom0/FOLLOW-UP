@@ -140,6 +140,10 @@ export const FIELD_WORDS: Record<string, { ar: string; en: string }> = {
   created: { ar: "أُنشئت", en: "Created" },
   skipped: { ar: "تُركت", en: "Skipped" },
   format: { ar: "صيغة الملف", en: "File format" },
+  scopes: { ar: "الصلاحيات", en: "Permissions" },
+  owner: { ar: "صاحبه", en: "Its owner" },
+  ai_link: { ar: "ربط المساعدين", en: "Assistants may connect" },
+  ai_link_roles: { ar: "الوظائف التي تستعمله", en: "Jobs that may use it" },
 };
 
 export const fieldName = (field: string, tr: Tr) => {

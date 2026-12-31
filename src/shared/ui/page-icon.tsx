@@ -10,6 +10,7 @@ import {
   type LucideIcon,
   Megaphone,
   MessagesSquare,
+  Plug,
   Radar,
   ScrollText,
   Settings,
@@ -46,6 +47,7 @@ const ICON: Record<string, LucideIcon> = {
   admin: Settings,
   audit: ScrollText,
   advanced: SlidersHorizontal,
+  integrations: Plug,
 };
 
 /** The icon of what a page is for, alone (the circles of the Nodes map). */
