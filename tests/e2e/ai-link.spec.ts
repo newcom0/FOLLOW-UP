@@ -65,6 +65,7 @@ test("the CEO sees everyone's keys and turns the link off; then nobody makes one
 
 test("what an assistant did says so in the task's history", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
-  await page.goto("/tasks/4?part=history");
+  await page.goto("/tasks/4");
+  await page.getByRole("tab", { name: /السجل/ }).click();
   await expect(page.getByText("عبر الذكاء الاصطناعي").first()).toBeVisible();
 });
