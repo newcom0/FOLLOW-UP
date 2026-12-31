@@ -45,7 +45,7 @@ export function BoardFrame({ children, search, actions, panel, profile, status, 
             <HistoryButtons className="hidden lg:flex" />
           </div>
           <BoardMenu items={pages} active={active} />
-          <div className="nd-controls bd-end">
+          <div className="nd-controls bd-corner">
             {search}
             <ThemesButton />
             {actions}

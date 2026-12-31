@@ -8,7 +8,7 @@ import { isWorld, useLook } from "@/shared/lib/look";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, Field, Input, Select, Textarea, errorText, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
-import { epicColor } from "../epics";
+import { epicColor, leadsKept, leadsOf, leadsPatch, ONE_KEPT } from "../epics";
 import { LIMITS } from "../rules";
 import type { Epic } from "../types";
 
@@ -43,7 +43,10 @@ export function EpicForm({
   // Only a theme has six colours to choose from; in the plain looks a track is black, whatever is chosen (Yasser, 29
   // December 2026: "only show them in themes"). One made there still takes the next colour, for who wears a theme.
   const colours = isWorld(useLook());
-  const [owner, setOwner] = useState(epic?.owner_id ? String(epic.owner_id) : "");
+  // One person or two; whoever is left when the first is cleared becomes the first.
+  const before = leadsOf(epic);
+  const [leads, setLeads] = useState(before);
+  const setLead = (at: number, id: number) => setLeads((now) => (at ? [now[0], id] : [id, now[1]]).filter((x) => !!x));
   const [start, setStart] = useState(epic?.start ?? "");
   const [due, setDue] = useState(epic?.due ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -52,7 +55,7 @@ export function EpicForm({
   const [confirm, setConfirm] = useState(false);
   // The people who may answer for it: the project's manager and members. Not a deleted account (TSK-1240), unless the
   // track is still theirs: the box then shows who has it now.
-  const people = users.filter((u) => u.id === epic?.owner_id || (!u.deleted_at && (u.id === project.pm_id || project.member_ids.includes(u.id))));
+  const people = users.filter((u) => before.includes(u.id) || (!u.deleted_at && (u.id === project.pm_id || project.member_ids.includes(u.id))));
 
   const save = async () => {
     if (!title.trim()) {
@@ -64,16 +67,18 @@ export function EpicForm({
     setFormError(null);
     try {
       const saved = epic
-        ? await tasksApi.updateEpic(epic.id, { title, description, tone, ...(owner !== String(epic.owner_id ?? "") ? { owner_id: owner ? Number(owner) : null } : {}), start: start || null, due: due || null })
+        ? await tasksApi.updateEpic(epic.id, { title, description, tone, ...leadsPatch(leads, epic), start: start || null, due: due || null })
         : await tasksApi.createEpic(project.id, {
             title,
             description,
             tone,
-            ...(owner ? { owner_id: Number(owner) } : {}),
+            ...(leads[0] && { owner_id: leads[0] }),
+            ...(leads[1] && { co_owner_id: leads[1] }),
             ...(start ? { start } : {}),
             ...(due ? { due } : {}),
           });
       toast(epic ? tr("حُفظ المحور.", "Track saved.") : tr(`أُضيف المحور ${saved.code}.`, `Track ${saved.code} added.`));
+      if (!leadsKept(saved, leads)) toast(tr(...ONE_KEPT), "info");
       onSaved(saved);
     } catch (e) {
       if (e instanceof ApiError && e.errors) setErrors(e.errors);
@@ -156,16 +161,23 @@ export function EpicForm({
             </div>
           </fieldset>
         )}
-        <Field label={tr("المسؤول", "Owner")} htmlFor="epic-owner" error={errors.owner_id}>
-          <Select id="epic-owner" value={owner} invalid={!!errors.owner_id} onChange={(e) => setOwner(e.target.value)}>
-            <option value="">{tr("بلا مسؤول", "No owner")}</option>
-            {people.map((u) => (
-              <option key={u.id} value={u.id}>
-                {lang === "en" && u.name_en ? u.name_en : u.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {/* The second one is asked for once there is a first. */}
+          {(["owner_id", "co_owner_id"] as const).slice(0, leads.length ? 2 : 1).map((key, at) => (
+            <Field key={key} label={at ? tr("مسؤول ثانٍ (اختياري)", "Second owner (optional)") : tr("المسؤول", "Owner")} htmlFor={at ? "epic-co-owner" : "epic-owner"} error={errors[key]}>
+              <Select id={at ? "epic-co-owner" : "epic-owner"} value={leads[at] ?? ""} invalid={!!errors[key]} onChange={(e) => setLead(at, Number(e.target.value))}>
+                <option value="">{at ? tr("لا أحد", "Nobody") : tr("بلا مسؤول", "No owner")}</option>
+                {people
+                  .filter((u) => u.id !== leads[at ? 0 : 1])
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {lang === "en" && u.name_en ? u.name_en : u.name}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+          ))}
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={tr("تاريخ البدء", "Start date")} htmlFor="epic-start" error={errors.start}>
             <Input id="epic-start" type="date" value={start} invalid={!!errors.start} onChange={(e) => setStart(e.target.value)} />

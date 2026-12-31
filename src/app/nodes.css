@@ -369,6 +369,16 @@ html[data-look="aurora"] {
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--bg);
 }
+/* Two of them: side by side along the edge, the first one chosen above and in front. */
+.nd-lead[data-of="1/2"] {
+  inset-block-start: calc(9.5% - var(--lead) / 2);
+  inset-inline-start: calc(20.6% - var(--lead) / 2);
+  z-index: 1;
+}
+.nd-lead[data-of="2/2"] {
+  inset-block-start: calc(36.2% - var(--lead) / 2);
+  inset-inline-start: calc(1.9% - var(--lead) / 2);
+}
 .nd-lead > .nd-person {
   inline-size: 100%;
   block-size: 100%;

@@ -171,8 +171,12 @@ export interface Fluid {
   destroy(): void;
 }
 
-/** The ink on this canvas; null when the browser or the computer cannot draw it well. */
-export function createFluid(canvas: HTMLCanvasElement, quality: Quality): Fluid | null {
+interface Begun {
+  gl: WebGL2RenderingContext;
+  made: Map<Name, { program: WebGLProgram; fragment: WebGLShader }>;
+}
+/** The card is asked for all the programs, and nothing about them: a question would stop the page until they are made. */
+function begin(canvas: HTMLCanvasElement): Begun | null {
   const gl = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,
@@ -191,13 +195,50 @@ export function createFluid(canvas: HTMLCanvasElement, quality: Quality): Fluid 
     return s;
   };
   const vertex = compile(gl.VERTEX_SHADER, VERTEX);
-  const programs = {} as Record<Name, { program: WebGLProgram; at: Record<string, WebGLUniformLocation | null> }>;
+  const made: Begun["made"] = new Map();
   for (const name of Object.keys(SHADERS) as Name[]) {
     const program = gl.createProgram();
     const fragment = compile(gl.FRAGMENT_SHADER, HEAD + SHADERS[name]);
     gl.attachShader(program, vertex);
     gl.attachShader(program, fragment);
     gl.linkProgram(program);
+    made.set(name, { program, fragment });
+  }
+  return { gl, made };
+}
+
+/** The ink on this canvas; null when the browser or the computer cannot draw it well. The page waits for it (the app's way). */
+export function createFluid(canvas: HTMLCanvasElement, quality: Quality): Fluid | null {
+  const begun = begin(canvas);
+  return begun && finish(canvas, begun, quality);
+}
+
+/**
+ * The same, made beside the page: a slow or busy card kept the whole sign-in page standing still until its programs were
+ * made (31 December 2026). `gone`: nobody waits for it any more.
+ */
+export async function fluidBeside(canvas: HTMLCanvasElement, quality: Quality, gone: () => boolean): Promise<Fluid | null> {
+  const begun = begin(canvas);
+  if (!begun) return null;
+  const { gl, made } = begun, side = gl.getExtension("KHR_parallel_shader_compile");
+  // This question alone is answered at once.
+  const waits = () => !!side && !gl.isContextLost() && [...made.values()].some(({ program }) => !gl.getProgramParameter(program, side.COMPLETION_STATUS_KHR));
+  const later = () => new Promise((r) => setTimeout(r, 30));
+  while (waits()) await later();
+  // Every other question waits for all the card was asked before it, so the last of that has to be done too.
+  const calm = side && gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  while (calm && !gl.isContextLost() && gl.getSyncParameter(calm, gl.SYNC_STATUS) !== gl.SIGNALED) await later();
+  gl.deleteSync(calm);
+  if (!gone() && !gl.isContextLost()) return finish(canvas, begun, quality);
+  letGo(gl);
+  return null;
+}
+const letGo = (gl: WebGL2RenderingContext) => gl.getExtension("WEBGL_lose_context")?.loseContext();
+
+function finish(canvas: HTMLCanvasElement, { gl, made }: Begun, quality: Quality): Fluid | null {
+  const programs = {} as Record<Name, { program: WebGLProgram; at: Record<string, WebGLUniformLocation | null> }>;
+  for (const [name, { program, fragment }] of made) {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       if (process.env.NODE_ENV !== "production") console.warn(name, gl.getShaderInfoLog(fragment), gl.getProgramInfoLog(program));
       return null;

@@ -186,8 +186,9 @@ export interface Epic {
   description: string;
   /** Its circle's colour: 0–5, one of the six. */
   tone: number;
-  /** The person who answers for it. */
+  /** The person who answers for it, and a second one beside them (Yasser, 31 December 2026: "choose two"). */
   owner_id?: number;
+  co_owner_id?: number;
   start?: string;
   due?: string;
   created_by: number;
@@ -201,13 +202,15 @@ export interface EpicInput {
   description?: string;
   tone?: number;
   owner_id?: number;
+  co_owner_id?: number;
   start?: string;
   due?: string;
 }
 
-/** Fields that can be changed on a track. `null` clears the owner or a day. */
+/** Fields that can be changed on a track. `null` clears an owner or a day. */
 export type EpicPatch = Partial<Pick<Epic, "title" | "description" | "tone">> & {
   owner_id?: number | null;
+  co_owner_id?: number | null;
   start?: string | null;
   due?: string | null;
 };

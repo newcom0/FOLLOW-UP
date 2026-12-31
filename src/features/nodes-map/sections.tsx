@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { inAccountMenu, NAV, menuOf, navName } from "@/shared/lib/access";
+import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { useTilesOpen } from "@/shared/lib/own-shortcuts";
 import { usePresence } from "@/shared/lib/presence";
@@ -58,7 +59,13 @@ export function useSections(news: News): MapNode[] {
     const overview = pages.find((n) => n.key === OVERVIEW);
     if (overview) nodes.push({ key: OVERVIEW, label: tr(overview.ar, overview.en), href: overview.href, weight: 1, face: <PageIcon k={OVERVIEW} />, second: overviewParts({ online, working, done: news.done, updated: news.updated }, f) });
     if (tiles.length || choosing) nodes.push({ key: SHORTCUTS, label: tr("اختصاراتي", "My shortcuts"), href: SHORTCUTS_HREF, weight: 0.8, face: <PageIcon k={SHORTCUTS} />, second: shortcutNodes(tiles, f, AT_HOME), left: true });
-    return nodes.map((n) => (news[n.key] ? { ...n, badge: news[n.key], hint: tr(`جديد: ${news[n.key]}`, `${news[n.key]} new`), more: [{ label: tr("جديد", "New"), value: String(news[n.key]) }] } : n));
+    return nodes.map((n) => {
+      const badge = news[n.key];
+      if (!badge) return n;
+      // The CEO's requests are counted until they are answered, read or not; the others until they are read.
+      if (n.key === "inbox") return { ...n, badge, hint: tr(`${arN(badge, W.request)} بلا جواب منك`, `${enN(badge, W.request)} without your answer`), more: [{ label: tr("طلبات بلا جواب", "Requests to answer"), value: String(badge) }] };
+      return { ...n, badge, hint: tr(`جديد: ${badge}`, `${badge} new`), more: [{ label: tr("جديد", "New"), value: String(badge) }] };
+    });
   }, [pages, user.role, f, tr, news, online, working, tiles, choosing]);
 }
 

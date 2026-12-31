@@ -2,7 +2,7 @@
 import { use, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { unstable_NativeView as NativeView, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ready } from "./dom";
+import { learn, ready } from "./dom";
 import { boxHere, HereCtx } from "./element";
 import { makeEvent, touchAt, touchStarts } from "./events";
 import { bodyKind, markedKind, type Kind, type Page } from "./kinds";
@@ -45,6 +45,9 @@ export function Marked({ attrs, children }: { attrs: Record<string, string>; chi
   return <HereCtx value={useMemo(() => ({ ...here, kind }), [here, kind])}>{children}</HereCtx>;
 }
 
+const teach = (el: unknown) => void (el && learn(el));
+const NOTHING = { position: "absolute", width: 0, height: 0 } as const;
+
 /** Everything that the website draws stands in this. A window over the page takes it again: a new page in the same look. */
 // (The page's colour is <html>'s, behind a see-through <body>.)
 export function Body({ children, calm = false, clear, style }: { children: ReactNode; calm?: boolean; /** Without its own paper (a window over the page). */ clear?: boolean; style?: object }) {
@@ -52,6 +55,8 @@ export function Body({ children, calm = false, clear, style }: { children: React
   const [first] = useState(() => (el: unknown) => void (el && ready(el)));
   return (
     <NativeView style={[{ flex: 1, direction: body.dir as "rtl", backgroundColor: clear ? undefined : ((body.box.backgroundColor ?? body.parent?.box.backgroundColor) as string) }, style]}>
+      {/* Before the page: its parts measure themselves before their own page is there. */}
+      <NativeView ref={teach} collapsable={false} style={NOTHING} />
       <NativeView ref={first} collapsable={false} style={{ flex: 1 }} onTouchStart={pressed}>
         <HereCtx value={boxHere(body)}>
           <Over>{children}</Over>

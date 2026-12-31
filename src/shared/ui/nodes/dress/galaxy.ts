@@ -3,7 +3,7 @@
 // ringed one; what is finished is a grey moon; something that can be made is still a small core in the wide disc of dust
 // that will be a planet one day. The scene behind
 // them, with the clouds, the sun and the black hole, is seen by the same camera (shared/scenes/galaxy.ts).
-import { openCard } from "@/shared/space/card";
+import { letGo, openCard } from "@/shared/space/card";
 import { axisOf, back, flip, frontOf, join, long, part, plus, turnOf, unit, type M3, type V3 } from "@/shared/space/flight";
 import { kindFor, KINDS, seedOf, type KindKey } from "@/shared/space/kinds";
 import { makeLands, type Glass } from "@/shared/space/land";
@@ -211,7 +211,7 @@ function layer(canvas: HTMLCanvasElement): Layer | null {
     free() {
       planets.free();
       lands.free();
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      letGo(gl);
     },
   };
 }

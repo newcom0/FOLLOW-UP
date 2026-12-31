@@ -2,7 +2,7 @@
 // seal of glazed stone, a lantern, enamel, a planet: app/world-*.css), with the ring that says how far it is.
 import { memo, useId } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, Path, Pattern, RadialGradient, Stop } from "react-native-svg";
 import type { Look } from "@/shared/lib/look";
 import { fade, mix } from "@/shared/theme/theme";
 
@@ -29,7 +29,7 @@ function arcOf(part: number, r: number, mirror: boolean): string {
 }
 
 export const Disc = memo(function Disc({ look, bg, ink, k, kind, ring, thin, mirror }: Body) {
-  const world = kind === "full" && (look === "christmas" || look === "babylon" || look === "halloween" || look === "iraq");
+  const world = kind === "full" && (look === "christmas" || look === "babylon" || look === "halloween" || look === "iraq" || look === "baghdad");
   const drawn = world || kind === "flag" || kind === "add" || kind === "todo" || ring !== undefined;
   const flat = kind !== "none" && kind !== "flag" && !world;
   const wide = (thin ? 0.026 : 0.05) * R * 2, at = 0.92 * R, part = ring === undefined ? 0 : Math.min(1, Math.round(ring * 100) / 100);
@@ -38,7 +38,7 @@ export const Disc = memo(function Disc({ look, bg, ink, k, kind, ring, thin, mir
       {flat && <View style={[s.flat, { backgroundColor: bg }]} />}
       {drawn && (
         <Svg width={R * 2} height={R * 2} viewBox={`0 0 ${R * 2} ${R * 2}`}>
-          {world && <World look={look} bg={bg} k={k} />}
+          {world && <World look={look} bg={bg} k={k} open={thin} />}
           {kind === "flag" && <Circle cx={R} cy={R} r={R - k} stroke="#e3b457" strokeWidth={2 * k} fill="none" />}
           {kind === "add" && <Circle cx={R} cy={R} r={R - k} stroke={ink} strokeWidth={2 * k} strokeDasharray={[5.4 * k, 4 * k]} fill="none" />}
           {kind === "todo" && <Circle cx={R} cy={R} r={R - 1.25 * k} stroke={ink} strokeWidth={2.5 * k} fill="none" />}
@@ -51,7 +51,7 @@ export const Disc = memo(function Disc({ look, bg, ink, k, kind, ring, thin, mir
 });
 
 /** The glass, stone or light of a world. The numbers are the parts of the website's gradients. */
-function World({ look, bg, k }: { look: Look; bg: string; k: number }) {
+function World({ look, bg, k, open }: { look: Look; bg: string; k: number; open: boolean }) {
   const id = useId();
   const light = (name: string, x: number, y: number, far: number, stops: [number, string, number?][]) => (
     <RadialGradient id={`${id}${name}`} gradientUnits="userSpaceOnUse" cx={x * R * 2} cy={y * R * 2} r={far * R * 2} fx={x * R * 2} fy={y * R * 2}>
@@ -97,6 +97,27 @@ function World({ look, bg, k }: { look: Look; bg: string; k: number }) {
         <Circle cx={R} cy={R} r={R - k} stroke="#e3b457" strokeWidth={2 * k} fill="none" />
       </>
     );
+  // Glaze over the star of eight, with the light of the sky on it; the open one is plain, for the words on it.
+  if (look === "baghdad") {
+    const tile = 30 * k;
+    return (
+      <>
+        <Defs>
+          {spot(open ? 0.26 : 0.34)}
+          {open
+            ? light("body", 0.5, 0.42, 0.766, [[0, "#14808a"], [1, "#0b4c5a"]])
+            : light("body", 0.5, 0.5, 0.5, [[0, "#000000", 0], [0.62, "#000000", 0], [1, "#000000", 0.2]])}
+          <Pattern id={`${id}star`} patternUnits="userSpaceOnUse" x={R - tile / 2} y={R - tile / 2} width={tile} height={tile} viewBox="0 0 36 36">
+            <Path d="M18 0L36 18L18 36L0 18ZM5.3 5.3H30.7V30.7H5.3Z" stroke="#ffffff" strokeOpacity={0.2} strokeWidth={1.3} fill="none" />
+          </Pattern>
+        </Defs>
+        {!open && <Circle cx={R} cy={R} r={R} fill={bg} />}
+        {!open && <Circle cx={R} cy={R} r={R} fill={`url(#${id}star)`} />}
+        <Circle cx={R} cy={R} r={R} fill={fill} />
+        {shine(0.42, open ? 0.13 : 0.15, 0.43, open ? 0.26 : 0.29)}
+      </>
+    );
+  }
   if (look === "babylon") {
     // The gold round it is beaten: light and dark by turns, in short pieces.
     const edge = Math.min(5 * k, Math.max(1.5 * k, R * 0.085)), r = R - edge / 2, n = METAL.length;

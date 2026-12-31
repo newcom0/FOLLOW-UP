@@ -132,9 +132,11 @@ let first: El | null = null;
 /** The page's own elements, for document.querySelector(). */
 export const top = () => first;
 
-export function ready(el: unknown) {
-  if (first) return;
-  first = el as El;
+let learned = false;
+/** With the very first element: who measures the page as soon as it stands already asks for these (./page.tsx). */
+export function learn(el: unknown) {
+  if (learned) return;
+  learned = true;
   const proto = Object.getPrototypeOf(el) as object;
   const add = (all: Record<string, PropertyDescriptor>) => {
     for (const name in all) if (!(name in proto)) Object.defineProperty(proto, name, { configurable: true, ...all[name] });
@@ -260,6 +262,12 @@ export function ready(el: unknown) {
   // The names people type in selectors, not the phone's ("RN:View").
   Object.defineProperty(proto, "tagName", { configurable: true, get(this: El) { return (tagOf(this) ?? "div").toUpperCase(); } });
   Object.defineProperty(proto, "localName", { configurable: true, get(this: El) { return tagOf(this) ?? "div"; } });
+}
+
+export function ready(el: unknown) {
+  if (first) return;
+  learn(el);
+  first = el as El;
   const doc = document as unknown as Record<string, unknown>;
   doc.querySelector = (text: string) => find(first as unknown as { children: Iterable<Element> }, text);
   doc.querySelectorAll = (text: string) => [...inside(first as unknown as { children: Iterable<Element> })].filter((c) => is(c, text));

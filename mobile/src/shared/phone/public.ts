@@ -9,7 +9,7 @@ interface Found {
   keys: () => string[];
 }
 type Packer = { context: (folder: string, deep: boolean, names: RegExp, mode: "sync") => Found };
-const pictures = (require as unknown as Packer).context("../../../../public", true, /^\.\/(art|badges|icons|themes)\/[^/]+\.(webp|png)$/, "sync");
+const pictures = (require as unknown as Packer).context("../../../../public", true, /^\.\/(art|badges|icons|scenes|themes)\/[^/]+\.(webp|png)$/, "sync");
 
 let names: Set<string> | null = null;
 /** The picture at this address of the website (`?v=2` and the like are left out), or null: the app has none there. */
