@@ -8,11 +8,11 @@ import { useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffec
 import { Dimensions, FlatList, Keyboard, Modal, Pressable, StyleSheet, useWindowDimensions, View, type FlatListProps, type GestureResponderEvent, type HostInstance, type LayoutChangeEvent, type ListRenderItem, type NativeSyntheticEvent } from "react-native";
 import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Easing, interpolate, ReduceMotion, useAnimatedProps, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
-import { initialWindowMetrics, SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { boxHere, HereCtx, Over, Sticks } from "@/html";
 import { PlaceContext, useOnTop, usePlace } from "@/shared/phone/address";
 import { backIn } from "@/shared/phone/back";
+import { useEdges } from "@/shared/phone/edges";
 import { useKeyboard } from "@/shared/phone/keyboard";
 import { LayerHost, topLayer, useLayer } from "@/shared/phone/layers";
 import { pick, warn } from "@/shared/phone/haptics";
@@ -45,9 +45,6 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 /** Up and into place: quick, with the least bit of a swing. (Less motion is looked after here, not by the package.) */
 const SPRING = { mass: 1, stiffness: 330, damping: 33, reduceMotion: ReduceMotion.Never } as const;
 const KEYS = { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
-
-/** The phone's own edges (the clock, the line at the bottom), also where nobody gave them. */
-export const useEdges = () => useContext(SafeAreaInsetsContext) ?? initialWindowMetrics?.insets ?? { top: 0, bottom: 0, left: 0, right: 0 };
 
 const same = (a: number, b: number) => Math.abs(a - b) < 0.6;
 /** Pulled further than it goes, it follows less and less. */

@@ -97,12 +97,9 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
       };
     };
 
-    const flow = (createFluid: (c: HTMLCanvasElement, q: Quality) => Fluid | null) => {
-      const el = canvas();
-      const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+    const flow = (el: HTMLCanvasElement, fluid: Fluid, small: boolean) => {
       let light = small;
-      const fluid = createFluid(el, light ? LIGHT : FULL);
-      if (!fluid) return standStill();
+      box.replaceChildren(el);
       box.dataset.ink = "moving";
       onMoving(true);
 
@@ -270,12 +267,22 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
       };
     };
 
+    let turn = 0;
     const start = () => {
       stop();
       stop = () => {};
+      const mine = ++turn;
+      const over = () => gone || mine !== turn;
       if (still.matches) return standStill();
-      import("./fluid").then(({ createFluid }) => {
-        if (!gone && !still.matches) flow(createFluid);
+      import("./fluid").then(async ({ fluidBeside }) => {
+        if (over()) return;
+        // Put on the page once it has something to show: until then it would be a black sheet.
+        const el = document.createElement("canvas");
+        const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+        const fluid = await fluidBeside(el, small ? LIGHT : FULL, over);
+        if (over()) fluid?.destroy();
+        else if (fluid) flow(el, fluid, small);
+        else standStill();
       });
     };
     start();
