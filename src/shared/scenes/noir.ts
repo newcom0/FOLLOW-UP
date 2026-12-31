@@ -94,12 +94,14 @@ void main() {
   // Clouds of ink that pass before the moon, with the moon's light on their upper edge.
   float bank = cloud(vec2(v.x * 0.62 - uTime * 0.017, v.y * 2.3) + 11.0);
   float low = smoothstep(-0.55, 0.75, q.y / r) * smoothstep(2.6, 1.1, abs(q.y / r - 0.5));
-  float body = bank * 0.86 + low * 0.20 - 0.60, fine = 0.012;
-  float mask = smoothstep(-fine, fine, body);
-  float rim = smoothstep(0.030, 0.0, abs(body - 0.006)) * exp(-max(far - r, 0.0) / (r * 0.7));
+  float body = bank * 0.86 + low * 0.20 - 0.625;
+  // In points of the screen from the cloud's edge: cut with a knife, and a line of one width drawn along it.
+  float inside = body / max(fwidth(body) * uPoints, 1e-5);
+  float mask = smoothstep(-0.7, 0.7, inside * uPoints);
+  float rim = mask * smoothstep(1.9, 1.2, inside) * exp(-max(far - r, 0.0) / (r * 0.8));
   float shine = pen(0.34 * exp(-far / (r * 1.5)), stroke(at.y / space + bank * 3.0), edge);
   paint = mix(paint, mix(INK * 0.8, AMBER, shine * 0.9), mask * 0.94);
-  paint = mix(paint, CREAM, rim * 0.62 * uSky.z);
+  paint = mix(paint, CREAM, rim * 0.85 * uSky.z);
 
   // Paper.
   paint += (hash(gl_FragCoord.xy + 3.0) - 0.5) * 0.020;
@@ -192,8 +194,9 @@ export const noir: MakePainter = (stage) => {
   const door = place === "door", site = place === "site";
   const unit = between(Math.min(w / 1100, h / 820), 0.52, 1.7), power = site ? 0.72 : 1;
   // The tower stands on the far side of the page, the moon behind its lantern.
-  const far = small ? 0.8 : door ? 0.83 : 0.86, tx = (mirror ? 1 - far : far) * w;
-  const moon = { x: tx + (mirror ? 1 : -1) * 26 * unit, y: h * (small ? 0.24 : 0.3), r: (small ? 92 : 148) * unit };
+  const far = small ? (door ? 0.92 : 0.8) : door ? 0.83 : 0.86, tx = (mirror ? 1 - far : far) * w;
+  // On a phone the words of the sign-in page fill its upper half, as wide as the page: there the moon rises under them.
+  const moon = { x: tx + (mirror ? 1 : -1) * 26 * unit, y: h * (small ? (door ? 0.71 : 0.24) : 0.3), r: (small ? 92 : 148) * unit };
   const foot = h, wide = (small ? 42 : 52) * unit;
   const lamp = { x: tx, y: moon.y - moon.r * 0.36, h: 128 * unit, w: 42 * unit };
   const glass = pane(SHADER);
@@ -214,6 +217,10 @@ export const noir: MakePainter = (stage) => {
     }
   }
 
+  /** What stands here hides the windows behind it: they don't light up through it. */
+  const hide = (x: number, y: number, wide: number) => {
+    for (let i = panes.length; i--; ) if (panes[i].x + panes[i].w > x && panes[i].x < x + wide && panes[i].y + panes[i].h > y) panes.splice(i, 1);
+  };
   function building(g: G, row: 0 | 1 | 2, x: number, bw: number, tall: number, seed: number) {
     const { front, side, line, window, lit } = ROWS[row], y = foot - tall, u = unit * [0.7, 0.86, 1.1][row];
     // The side that looks at the tower takes its light.
@@ -224,6 +231,8 @@ export const noir: MakePainter = (stage) => {
     g.fillStyle = front;
     g.strokeStyle = line;
     const mx = fx + fw / 2;
+    hide(x, y, bw);
+    if (kind < 2 || kind === 4) hide(mx - fw * 0.36, y - 46 * u, fw * 0.72);
     if (kind === 0) {
       // Steps, one on the other, and a needle.
       for (const [part, high] of [[0.72, 12], [0.44, 26], [0.2, 40]] as const) g.fillRect(mx - (fw * part) / 2, y - high * u, fw * part, high * u);
@@ -436,7 +445,10 @@ export const noir: MakePainter = (stage) => {
       ];
       rows.forEach(({ from, more, width, gap }, row) => {
         // The tower stands behind the last row.
-        if (row === 2) tower(g);
+        if (row === 2) {
+          hide(tx - wide * 0.8, lamp.y - lamp.h, wide * 1.6);
+          tower(g);
+        }
         const bw = width * unit * (small ? 0.8 : 1), n = Math.ceil(w / (bw * gap)) + 2;
         for (let i = 0; i < n; i++) {
           const x = (i - 0.6 + (rnd(i, row + 1) - 0.5) * 0.4) * bw * gap, wide = bw * (0.72 + 0.5 * rnd(i, row + 5)), mid = x + wide / 2;
@@ -455,6 +467,7 @@ export const noir: MakePainter = (stage) => {
         }
       });
       // The arches.
+      hide(0, rail - 1, w);
       g.fillStyle = INK;
       g.fillRect(0, rail, w, foot - rail);
       const span = 74 * unit;

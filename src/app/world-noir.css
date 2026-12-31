@@ -60,6 +60,10 @@ html[data-look="noir"] .nd-node:not([data-role="hub"], [data-role="past"], [data
     var(--accent);
   outline-color: transparent;
 }
+/* Their names stand clear of the ring that is drawn round them. */
+html[data-look="noir"] .nd-node[data-role="leaf"]:not([data-kid]) > .nd-circle > .nd-words {
+  margin-block: 7px;
+}
 /* The open one is the moon. */
 html[data-look="noir"] :is(.nd-node[data-role="hub"], .nd-node[data-role="past"], .nd-node[data-role="second"]) > .nd-circle .nd-disc:not([data-photo], [data-look]) {
   color: #14110a;
