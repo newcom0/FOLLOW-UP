@@ -79,7 +79,9 @@ function KeyForm({ onMade, onClose }: { onMade: (key: NewAiKey) => void; onClose
     try {
       onMade(await aiLinkApi.create({ ...input, name: input.name.trim() }));
     } catch (e) {
-      setErrors(e instanceof ApiError && e.errors ? e.errors : { form: errorText(e, tr) });
+      // One the form has no place for (the server may check more than this page knows) is said above the buttons.
+      const shown = e instanceof ApiError && !!e.errors && Object.keys(e.errors).some((k) => k in input);
+      setErrors(shown ? e.errors! : { form: errorText(e, tr) });
       setBusy(false);
     }
   };
