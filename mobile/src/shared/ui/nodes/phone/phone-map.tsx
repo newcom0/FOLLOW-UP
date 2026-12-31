@@ -299,11 +299,11 @@ const Level = memo(function Level({ path, level, top, facts: more, over, tone, o
 
 /** The line goes aside to the other columns of a tablet. */
 function Fork({ columns, cell }: { columns: number; cell: number }) {
-  const color = useTheme().c.ndInk;
+  const color = useTheme().c.ndInk, rtl = useFmt().lang === "ar";
   return (
     <View pointerEvents="none" style={s.fork}>
       <Piece />
-      <View style={[s.forkOut, { borderColor: color, width: (columns - 1) * cell + THICK }]} />
+      <View style={[s.forkOut, rtl ? s.forkLeft : s.forkRight, { borderColor: color, width: (columns - 1) * cell + THICK }]} />
       {columns > 2 && <View style={[s.forkDown, { backgroundColor: color, start: LINE_X + cell - THICK / 2 }]} />}
     </View>
   );
@@ -426,7 +426,10 @@ const s = StyleSheet.create({
   factName: { fontFamily: FONT, fontWeight: "400", fontSize: 11.5, lineHeight: 16 },
   factValue: { fontFamily: FONT, fontWeight: "600", fontSize: 13.5, lineHeight: 20 },
   fork: { height: 22 },
-  forkOut: { position: "absolute", start: LINE_X - THICK / 2, top: 6, bottom: 0, borderTopWidth: THICK, borderEndWidth: THICK, borderTopEndRadius: 14 },
+  forkOut: { position: "absolute", start: LINE_X - THICK / 2, top: 6, bottom: 0, borderTopWidth: THICK },
+  // (By their real sides: a border's "end" is at the right in Arabic too, and the last column had no line.)
+  forkRight: { borderRightWidth: THICK, borderTopRightRadius: 14 },
+  forkLeft: { borderLeftWidth: THICK, borderTopLeftRadius: 14 },
   forkDown: { position: "absolute", top: 6, bottom: 0, width: THICK },
   hint: { flexDirection: "row", alignItems: "center", marginStart: WORDS_X - 4, marginEnd: 16, marginTop: 8, marginBottom: 8, borderWidth: 1, borderRadius: 16, paddingStart: 14, paddingEnd: 4 },
   factNameBig: { fontSize: 13, lineHeight: 18 },

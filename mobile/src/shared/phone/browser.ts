@@ -127,6 +127,13 @@ function rootElement() {
       return () => void watching.delete(l);
     },
     style: { setProperty() {}, removeProperty() {} },
+    // How much room the page has: what hangs from a button (a menu, the reminder of the themes) stays inside it.
+    get clientWidth() {
+      return Dimensions.get("window").width;
+    },
+    get clientHeight() {
+      return Dimensions.get("window").height;
+    },
     classList: {
       add: (...names: string[]) => names.forEach((n) => !classes.has(n) && (classes.add(n), changed())),
       remove: (...names: string[]) => names.forEach((n) => classes.delete(n) && changed()),

@@ -2,15 +2,17 @@
 // the app, so the circles beside it still work: let down to its title it shows all of them, pulled up it takes the whole
 // place. The map draws it as the last child of a box that is as big as the map (it fills it, and lets every touch that is
 // not on the window through).
+import { StatusBar } from "expo-status-bar";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Dimensions, StyleSheet, View, type HostInstance } from "react-native";
 import { makeMutable } from "react-native-reanimated";
+import { isDark } from "@/html/css/color";
 import { canGoBack, go, here, hrefOf, onBack, replace } from "@/shared/phone/address";
 import { GROUND, topLayer } from "@/shared/phone/layers";
 import { useFmt } from "@/shared/lib/i18n";
 import { coverScenes } from "@/shared/scenes/cover";
-import { Paper } from "@/shared/theme/theme";
+import { Paper, useTheme } from "@/shared/theme/theme";
 import type { MapApi, MapPanel } from "@web/shared/ui/nodes/map-window";
 import { useKeyboard } from "@/shared/phone/keyboard";
 import { elementOf, Panel, useEdges, type PanelHandle, type Stop } from "../sheet";
@@ -193,6 +195,7 @@ export function MapWindow({
     <View ref={box} pointerEvents="box-none" style={[StyleSheet.absoluteFill, tab && { bottom: TABS + edges.bottom }]} onLayout={measure} collapsable={false}>
       {place.h > 0 && (
         <Paper on="window">
+          {line && <Clock />}
           <View {...elementOf("section", { className: "nd-win", "data-map-window": size, "data-low": low || undefined, "data-bare": bare || undefined })} pointerEvents="box-none" style={[s.column, { width }]} accessibilityLabel={typeof title === "string" ? title : undefined} onAccessibilityEscape={shut}>
             <Panel
               ref={panel}
@@ -268,6 +271,11 @@ export function MapWindow({
       )}
     </View>
   );
+}
+
+/** The phone's clock and battery, readable on the page's paper: in some themes it is light where the picture behind the map is dark. */
+function Clock() {
+  return <StatusBar style={isDark(useTheme().c.bg) ? "light" : "dark"} />;
 }
 
 /** On the website a window opened inside stands beside this node. A phone's windows all come from the bottom. */
