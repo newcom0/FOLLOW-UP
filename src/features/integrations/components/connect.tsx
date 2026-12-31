@@ -17,13 +17,13 @@ export function Connect({ url, secret = HIDDEN, onCopied }: { url: string; secre
         items={[
           { key: "app", label: tr("Claude وn8n", "Claude and n8n") },
           { key: "command", label: "Claude Code" },
-          { key: "file", label: tr("Cursor وغيره", "Cursor and others") },
+          { key: "file", label: "Cursor" },
         ]}
         value={way}
         onChange={setWay}
       />
       {way === "command" && <CopyBox label={tr("أمر يُكتب في الطرفية", "A command for the terminal")} value={commandFor(url, secret)} onCopied={onCopied} />}
-      {way === "file" && <CopyBox label={tr("يوضع في ملف mcp.json", "Goes into mcp.json")} value={fileFor(url, secret)} onCopied={onCopied} />}
+      {way === "file" && <CopyBox label={tr("يوضع في ملف mcp.json (Cursor وغيره)", "Goes into mcp.json (Cursor and others)")} value={fileFor(url, secret)} onCopied={onCopied} />}
       {way === "app" && (
         <>
           <p className="text-[13px] text-muted">
@@ -33,7 +33,7 @@ export function Connect({ url, secret = HIDDEN, onCopied }: { url: string; secre
           <CopyBox label={tr("الترويسة (header)", "Header")} value={`Authorization: Bearer ${secret}`} onCopied={onCopied} />
         </>
       )}
-      {secret === HIDDEN && <p className="text-[13px] text-muted">{tr("ضع مفتاحك مكان fup_… : الموقع لا يحتفظ به.", "Put your key where fup_… stands: the site doesn't keep it.")}</p>}
+      {secret === HIDDEN && <p className="text-[13px] text-muted">{tr("الموقع لا يحتفظ بمفتاحك: ضعه أنت مكان \u2066fup_…\u2069", "The site doesn't keep your key: put it where fup_… stands.")}</p>}
     </div>
   );
 }

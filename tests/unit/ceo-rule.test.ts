@@ -14,6 +14,7 @@ import * as announcements from "@/features/announcements/rules";
 import * as bugs from "@/features/bugs/rules";
 import * as celebrations from "@/features/celebrations/rules";
 import * as chat from "@/features/chat/rules";
+import * as integrations from "@/features/integrations/rules";
 import * as monitoring from "@/features/monitoring/rules";
 import * as overview from "@/features/overview/rules";
 import * as performance from "@/features/performance/rules";
@@ -78,6 +79,8 @@ const CHECKS: Record<string, () => boolean> = {
   canCreateBroadcast: () => chat.canCreateBroadcast(ceo),
   canPostInBroadcast: () => chat.canPostInBroadcast(ceo, { created_by: 7, admin_ids: [] }),
   canManageBroadcast: () => chat.canManageBroadcast(ceo, { created_by: 7 }),
+  // the AI link (its switch, and everyone's keys)
+  canManageAi: () => integrations.canManageAi(ceo),
   // monitoring
   canWriteNotes: () => monitoring.canWriteNotes(ceo),
   // The one exception (the client: requests go TO the CEO, "who will he request?"): checked below, not here.

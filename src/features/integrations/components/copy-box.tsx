@@ -28,7 +28,7 @@ export function CopyBox({ label, value, onCopied, main }: { label: string; value
           {done ? tr("نُسخ", "Copied") : tr("انسخ", "Copy")}
         </Button>
       </div>
-      <pre dir="ltr" className="num max-h-44 overflow-auto rounded-lg border border-line bg-chip/50 px-3 py-2.5 text-start text-[12.5px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+      <pre dir="ltr" className="max-h-44 overflow-auto rounded-lg border border-line bg-chip/50 px-3 py-2.5 text-start text-[12.5px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
         {value}
       </pre>
     </div>

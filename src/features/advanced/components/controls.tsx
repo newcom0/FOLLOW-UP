@@ -5,7 +5,7 @@ import { createContext, useContext, useId } from "react";
 import type { Tr } from "@/shared/lib/i18n";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Input, Pill } from "@/shared/ui";
+import { Input, Pill, Switch } from "@/shared/ui";
 import type { AdvancedRules } from "../types";
 
 /** What every part gets: the draft, what is saved, a way to change the draft, and the mistakes by field. */
@@ -116,7 +116,7 @@ export function Row({
 }
 
 /** The shared on/off switch, with the other controls. */
-export { Switch } from "@/shared/ui";
+export { Switch };
 
 /** Pick several (jobs, days). Locked chips can't change. */
 export function Chips<T extends string | number>({ value, options, onChange, locked = [], label }: { value: T[]; options: { v: T; l: string }[]; onChange: (v: T[]) => void; locked?: T[]; label: string }) {

@@ -111,12 +111,10 @@ function KeyForm({ onMade, onClose }: { onMade: (key: NewAiKey) => void; onClose
         <legend className="mb-1.5 text-sm font-medium">{tr("ماذا يستطيع؟", "What may it do?")}</legend>
         <div className={cn("overflow-hidden rounded-xl border border-line", errors.scopes && "border-danger")}>
           {SCOPES.map((s) => (
-            <label key={s.key} className="flex cursor-pointer items-start gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0 hover:bg-chip/50">
-              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-(--accent)" checked={input.scopes.includes(s.key)} onChange={() => toggle(s.key)} />
-              <span className="flex flex-col">
-                <span className="text-sm font-medium">{tr(s.ar, s.en)}</span>
-                <span className="text-[13px] text-muted">{tr(...s.more)}</span>
-              </span>
+            <label key={s.key} className="grid cursor-pointer grid-cols-[auto_1fr] items-start gap-x-3 border-b border-line px-3.5 py-2.5 last:border-b-0 hover:bg-chip/50">
+              <input type="checkbox" className="row-span-2 mt-1 size-4 accent-(--accent)" checked={input.scopes.includes(s.key)} onChange={() => toggle(s.key)} />
+              <span className="text-sm font-medium">{tr(s.ar, s.en)}</span>
+              <span className="text-[13px] text-muted">{tr(...s.more)}</span>
             </label>
           ))}
         </div>
