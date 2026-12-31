@@ -10,8 +10,9 @@ import { isOpening, partOf, REMINDER_KEY, SECONDS, themesToShow, WAIT } from "./
 
 /** Seen, closed or used since the site was opened: it doesn't come again on the next page. */
 let done = false;
-/** What its count had left when its button went away (in the app every page has a top row of its own): it goes on from there. */
-let kept: number | null = null;
+/** What its count had left when its button went away (in the app every page has a top row of its own): it goes on from there.
+ *  After signing in it hangs from another button, and starts anew. */
+let kept: { inside: boolean; left: number } | null = null;
 
 /** Read once, and taken away: it is about this page only. The sign-in page asks, and then the site itself. */
 let cameFrom: string | undefined;
@@ -28,9 +29,9 @@ function pageBefore() {
 }
 const loadedAgain = () => performance.getEntriesByType("navigation").some((n) => (n as PerformanceNavigationTiming).type === "reload");
 
-function starts() {
+function starts(inside: boolean) {
   if (done || typeof window === "undefined") return -1;
-  if (kept !== null) return kept;
+  if (kept?.inside === inside) return kept.left;
   let off = false;
   try {
     off = localStorage.getItem(REMINDER_KEY) === "off";
@@ -48,12 +49,12 @@ const elsewhere = () => document.hidden || !!document.querySelector('dialog[open
  * button to tell and direct them to change the theme"). A small window that hangs by a thread from the button the themes
  * are behind (`from`: the palette in the top row, or on the sign-in page), so it also shows where to find them later.
  * It counts its seconds in a ring and leaves by itself; the count waits while the mouse or the keyboard is on it.
- * `found`: the themes are open, there is nothing left to say.
+ * `inside`: the person is signed in. `found`: the themes are open, there is nothing left to say.
  */
-export function ThemeReminder({ from, where, member, found, onOpen }: { from: React.RefObject<HTMLElement | null>; where: string; member: boolean; found: boolean; onOpen: () => void }) {
+export function ThemeReminder({ from, where, inside = false, member, found, onOpen }: { from: React.RefObject<HTMLElement | null>; where: string; inside?: boolean; member: boolean; found: boolean; onOpen: () => void }) {
   const { tr } = useFmt();
   const look = useLook();
-  const [left, setLeft] = useState(starts);
+  const [left, setLeft] = useState(() => starts(inside));
   const box = useRef<HTMLDivElement>(null);
   const title = useId();
   if (found && left >= 0) setLeft(-1);
@@ -71,9 +72,9 @@ export function ThemeReminder({ from, where, member, found, onOpen }: { from: Re
     return () => clearInterval(tick);
   }, [counting]);
   useEffect(() => {
-    kept = left;
+    kept = { inside, left };
     if (left <= 0) done = true;
-  }, [left]);
+  }, [left, inside]);
 
   // Escape closes it from the keyboard, when the focus is in it; the Nodes map behind it stays where it is.
   useEffect(() => {
