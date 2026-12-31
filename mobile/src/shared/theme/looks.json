@@ -2966,5 +2966,242 @@
    "color": "#19e3ff",
    "radius": 6
   }
+ },
+ "noir": {
+  "dark": true,
+  "world": true,
+  "page": {
+   "bg": "#0b0a08",
+   "card": "#15130f",
+   "card2": "#100e0b",
+   "pop": "#15130f",
+   "text": "#fbf5e6",
+   "muted": "#ded9cb",
+   "faint": "#cbc6ba",
+   "chip": "#191815",
+   "line": "#3b3934",
+   "lineStrong": "#66635c",
+   "accent": "#f5b915",
+   "onAccent": "#151003",
+   "accentHover": "#d9a413",
+   "accentSoft": "#1e1809",
+   "accentInk": "#f8dc8e",
+   "onAccentSoft": "#423207",
+   "danger": "#ff9b86",
+   "dangerSoft": "#4a1c12",
+   "success": "#fbf5e6",
+   "successSoft": "#1e1809",
+   "ndInk": "#f5b915",
+   "ndSoft": "#363430",
+   "star": "#f5b915",
+   "st": {
+    "new": {
+     "bg": "#12110f",
+     "ink": "#aeaa9f"
+    },
+    "todo": {
+     "bg": "#191815",
+     "ink": "#bab6aa"
+    },
+    "progress": {
+     "bg": "#252420",
+     "ink": "#d0cbbe"
+    },
+    "review": {
+     "bg": "#31302c",
+     "ink": "#e3ddd0"
+    },
+    "testing": {
+     "bg": "#3d3b37",
+     "ink": "#efe9db"
+    },
+    "done": {
+     "bg": "#494742",
+     "ink": "#fbf5e6"
+    },
+    "blocked": {
+     "bg": "#4a1c12",
+     "ink": "#ffc0b1"
+    },
+    "cancelled": {
+     "bg": "#12110f",
+     "ink": "#aeaa9f"
+    }
+   },
+   "av": [
+    {
+     "bg": "#1c1a18",
+     "ink": "#fbf5e6"
+    },
+    {
+     "bg": "#2a2925",
+     "ink": "#fbf5e6"
+    },
+    {
+     "bg": "#363430",
+     "ink": "#fbf5e6"
+    },
+    {
+     "bg": "#45423d",
+     "ink": "#fbf5e6"
+    },
+    {
+     "bg": "#12110f",
+     "ink": "#fbf5e6"
+    }
+   ],
+   "tones": [
+    {
+     "bg": "#f5b915",
+     "ink": "#151003"
+    },
+    {
+     "bg": "#f3ead3",
+     "ink": "#1a1509"
+    },
+    {
+     "bg": "#8a5d04",
+     "ink": "#ffffff"
+    },
+    {
+     "bg": "#a39c8c",
+     "ink": "#100e0a"
+    },
+    {
+     "bg": "#ffd968",
+     "ink": "#1c1403"
+    },
+    {
+     "bg": "#403a2e",
+     "ink": "#fbf5e6"
+    }
+   ],
+   "radius": {
+    "md": 4,
+    "lg": 6,
+    "xl": 8,
+    "2xl": 10,
+    "3xl": 10
+   }
+  },
+  "window": {
+   "bg": "#0d0c09",
+   "card": "#14120e",
+   "card2": "#110f0b",
+   "pop": "#14120e",
+   "text": "#fbf5e6",
+   "muted": "#bdb8ad",
+   "faint": "#aca89d",
+   "chip": "#1b1a16",
+   "line": "#383631",
+   "lineStrong": "#67655d",
+   "accent": "#f5b915",
+   "onAccent": "#151003",
+   "accentHover": "#d9a414",
+   "accentSoft": "#201a0a",
+   "accentInk": "#f5b915",
+   "onAccentSoft": "#423207",
+   "danger": "#ff9b86",
+   "dangerSoft": "#4a1c12",
+   "success": "#fbf5e6",
+   "successSoft": "#201a0a",
+   "ndInk": "#f5b915",
+   "ndSoft": "#383631",
+   "star": "#f5b915",
+   "st": {
+    "new": {
+     "bg": "#141310",
+     "ink": "#afaa9f"
+    },
+    "todo": {
+     "bg": "#1b1a16",
+     "ink": "#bbb6aa"
+    },
+    "progress": {
+     "bg": "#272621",
+     "ink": "#d0cbbe"
+    },
+    "review": {
+     "bg": "#33312c",
+     "ink": "#e3ded0"
+    },
+    "testing": {
+     "bg": "#3f3d37",
+     "ink": "#efe9db"
+    },
+    "done": {
+     "bg": "#4b4942",
+     "ink": "#fbf5e6"
+    },
+    "blocked": {
+     "bg": "#4a1c12",
+     "ink": "#ffc0b1"
+    },
+    "cancelled": {
+     "bg": "#141310",
+     "ink": "#afaa9f"
+    }
+   },
+   "av": [
+    {
+     "bg": "#1e1c18",
+     "ink": "#fbf5e6"
+    },
+    {
+     "bg": "#2c2a26",
+     "ink": "#fbf5e6"
+    },
+    {
+     "bg": "#383631",
+     "ink": "#fbf5e6"
+    },
+    {
+     "bg": "#46443e",
+     "ink": "#fbf5e6"
+    },
+    {
+     "bg": "#141310",
+     "ink": "#fbf5e6"
+    }
+   ],
+   "tones": [
+    {
+     "bg": "#f5b915",
+     "ink": "#151003"
+    },
+    {
+     "bg": "#f3ead3",
+     "ink": "#1a1509"
+    },
+    {
+     "bg": "#8a5d04",
+     "ink": "#ffffff"
+    },
+    {
+     "bg": "#a39c8c",
+     "ink": "#100e0a"
+    },
+    {
+     "bg": "#ffd968",
+     "ink": "#1c1403"
+    },
+    {
+     "bg": "#403a2e",
+     "ink": "#fbf5e6"
+    }
+   ],
+   "radius": {
+    "md": 4,
+    "lg": 6,
+    "xl": 8,
+    "2xl": 10,
+    "3xl": 10
+   }
+  },
+  "frame": {
+   "width": 2,
+   "color": "#fbf5e6",
+   "radius": 6
+  }
  }
 }

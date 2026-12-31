@@ -78,6 +78,16 @@ const FILES: number[] = [
   require("../../../assets/press/synth-back-2.wav"),
   require("../../../assets/press/synth-back-3.wav"),
   require("../../../assets/press/synth-back-4.wav"),
+  require("../../../assets/press/key-open-0.wav"),
+  require("../../../assets/press/key-open-1.wav"),
+  require("../../../assets/press/key-open-2.wav"),
+  require("../../../assets/press/key-open-3.wav"),
+  require("../../../assets/press/key-open-4.wav"),
+  require("../../../assets/press/key-back-0.wav"),
+  require("../../../assets/press/key-back-1.wav"),
+  require("../../../assets/press/key-back-2.wav"),
+  require("../../../assets/press/key-back-3.wav"),
+  require("../../../assets/press/key-back-4.wav"),
   require("../../../assets/press/chime-chat.wav"),
   require("../../../assets/press/chime-notification.wav"),
   require("../../../assets/press/chime-nudge.wav"),
@@ -94,12 +104,13 @@ export const PRESS_FILES: Record<Voice, { open: number[]; back: number[] }> = {
   drum: { open: all([50, 51, 52, 53, 54]), back: all([55, 55, 55, 55, 55]) },
   star: { open: all([56, 57, 58, 59, 60]), back: all([61, 62, 63, 64, 65]) },
   synth: { open: all([66, 67, 68, 69, 70]), back: all([71, 72, 73, 74, 75]) },
+  key: { open: all([76, 77, 78, 79, 80]), back: all([81, 82, 83, 84, 85]) },
 };
 /** How loud they are played, to be as loud as on the website. */
 export const PRESS_LEVEL = 0.519;
 
 export const CHIME_FILES = {
-  chat: { file: FILES[76], level: 0.123 },
-  notification: { file: FILES[77], level: 0.211 },
-  nudge: { file: FILES[78], level: 0.262 },
+  chat: { file: FILES[86], level: 0.123 },
+  notification: { file: FILES[87], level: 0.211 },
+  nudge: { file: FILES[88], level: 0.262 },
 };

@@ -354,6 +354,45 @@ html[data-look="cyberpunk"] .page-over > i::before {
   }
 }
 
+/* Noir: the moon opens, and the page is behind it. */
+html[data-look="noir"] .page-in {
+  --in: 0.72s;
+  animation: page-moon 0.72s cubic-bezier(0.6, 0.02, 0.24, 1) backwards;
+}
+@keyframes page-moon {
+  from {
+    clip-path: circle(0 at 50% min(50%, 46vh));
+  }
+  to {
+    clip-path: circle(120vmax at 50% min(50%, 46vh));
+  }
+}
+html[data-look="noir"] .page-over {
+  animation: over-shows 0.72s;
+}
+/* Its rim, as large as the hole at every moment: cream, a line of ink, and a gold one. */
+html[data-look="noir"] .page-over > i::before {
+  position: absolute;
+  inset-block-start: min(50%, 46vh);
+  inset-inline-start: 50%;
+  inline-size: 24vmax;
+  block-size: 24vmax;
+  margin-block-start: -12vmax;
+  margin-inline-start: -12vmax;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5vmax #fbf5e6, 0 0 0 1.75vmax #080705, 0 0 0 2.1vmax #f5b915, 0 0 0 2.6vmax #080705;
+  animation: moon-opens 0.72s cubic-bezier(0.6, 0.02, 0.24, 1) both;
+  content: "";
+}
+@keyframes moon-opens {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(10);
+  }
+}
+
 /* Baghdad: the page was under the river, and the water goes down from it. */
 html[data-look="baghdad"] .page-in {
   --in: 0.82s;

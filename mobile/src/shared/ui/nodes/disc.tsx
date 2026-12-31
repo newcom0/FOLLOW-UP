@@ -22,6 +22,10 @@ interface Body {
   mirror: boolean;
 }
 
+/** The moon of Noir, and its seas: where each is and how large, in parts of the circle (app/world-noir.css). */
+export const MOON = "#fbf5e6";
+const SEAS = [[0.76, 0.22, 0.075], [0.88, 0.5, 0.043], [0.22, 0.78, 0.06], [0.16, 0.36, 0.033]] as const;
+
 /** From the top, the way one reads. */
 function arcOf(part: number, r: number, mirror: boolean): string {
   const a = part * Math.PI * 2, way = mirror ? -1 : 1;
@@ -29,7 +33,7 @@ function arcOf(part: number, r: number, mirror: boolean): string {
 }
 
 export const Disc = memo(function Disc({ look, bg, ink, k, kind, ring, thin, mirror }: Body) {
-  const world = kind === "full" && (look === "christmas" || look === "babylon" || look === "halloween" || look === "iraq" || look === "baghdad");
+  const world = kind === "full" && (look === "christmas" || look === "babylon" || look === "halloween" || look === "iraq" || look === "baghdad" || look === "noir");
   const drawn = world || kind === "flag" || kind === "add" || kind === "todo" || ring !== undefined;
   const flat = kind !== "none" && kind !== "flag" && !world;
   const wide = (thin ? 0.026 : 0.05) * R * 2, at = 0.92 * R, part = ring === undefined ? 0 : Math.min(1, Math.round(ring * 100) / 100);
@@ -115,6 +119,32 @@ function World({ look, bg, k, open }: { look: Look; bg: string; k: number; open:
         {!open && <Circle cx={R} cy={R} r={R} fill={`url(#${id}star)`} />}
         <Circle cx={R} cy={R} r={R} fill={fill} />
         {shine(0.42, open ? 0.13 : 0.15, 0.43, open ? 0.26 : 0.29)}
+      </>
+    );
+  }
+  // A button of gold with the pen's strokes at its foot; the open one is the moon, with its seas.
+  if (look === "noir") {
+    if (open)
+      return (
+        <>
+          <Circle cx={R} cy={R} r={R} fill={MOON} />
+          {SEAS.map(([x, y, r]) => (
+            <Circle key={x} cx={x * R * 2} cy={y * R * 2} r={r * R * 2} fill="#ded5bf" />
+          ))}
+        </>
+      );
+    const space = 6.3 * k;
+    return (
+      <>
+        <Defs>
+          {light("body", 0.42, 0.32, 0.9, [[0, bg], [0.48, bg], [0.76, bg, 0]])}
+          <Pattern id={`${id}pen`} patternUnits="userSpaceOnUse" width={space} height={space} viewBox="0 0 10 10">
+            <Path d="M-2 2L2 -2M0 10L10 0M8 12L12 8" stroke="#000000" strokeOpacity={0.34} strokeWidth={2} fill="none" />
+          </Pattern>
+        </Defs>
+        <Circle cx={R} cy={R} r={R} fill={bg} />
+        <Circle cx={R} cy={R} r={R} fill={`url(#${id}pen)`} />
+        <Circle cx={R} cy={R} r={R} fill={fill} />
       </>
     );
   }

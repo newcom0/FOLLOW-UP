@@ -2,6 +2,8 @@
 // The loops are composed here (a file each: LOOPS) and written to public/music. The anthem is a recording: "Mawtini" by the United States Navy Band, in the public domain
 // (commons.wikimedia.org/wiki/File:United_States_Navy_Band_-_Mawtini.ogg). Installed Chrome compresses them (AAC).
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { m4a } from "./m4a.mjs";
 import { loudness, master, SR, Track } from "./synth.mjs";
@@ -9,11 +11,13 @@ import { loudness, master, SR, Track } from "./synth.mjs";
 /** Each file has this much of the loop's end before it and of its beginning after it, so the player can loop inside
     the file whatever a browser adds at its ends (src/shared/music/pieces.ts has the same number). */
 const LAP = 0.25, BITRATE = 96_000, LEVEL = -17.5;
-const LOOPS = ["babylon", "babylon-procession", "halloween", "halloween-bones", "christmas", "christmas-sleigh", "cyberpunk", "cyberpunk-rain", "iraq-jurjina", "galaxy-tide", "galaxy", "galaxy-drift", "baghdad", "baghdad-mutanabbi"];
+const LOOPS = ["babylon", "babylon-procession", "halloween", "halloween-bones", "christmas", "christmas-sleigh", "cyberpunk", "cyberpunk-rain", "iraq-jurjina", "galaxy-tide", "galaxy", "galaxy-drift", "baghdad", "baghdad-mutanabbi", "noir", "noir-lift"];
 const asked = process.argv.slice(2);
 const jobs = asked.length ? asked : LOOPS;
 
-const chrome = await chromium.launch({ channel: "chrome" });
+// Only the installed Chrome can write AAC. It keeps one folder for all the times: a Chrome that starts in a new folder
+// tries an empty Windows password, once each time, and ten of those lock the person out of the computer.
+const chrome = await chromium.launchPersistentContext(join(tmpdir(), "p3-music-chrome"), { channel: "chrome" });
 const page = await chrome.newPage();
 // The browser's sound tools need a secure page; this one is never fetched from anywhere.
 await page.route("https://music.test/", (r) => r.fulfill({ contentType: "text/html", body: "<title>music</title>" }));

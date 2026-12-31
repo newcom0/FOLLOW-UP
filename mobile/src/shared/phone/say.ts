@@ -30,10 +30,10 @@ const SAYS: [RegExp, string][] = [
   [/^إصدار الواجهة$/, "إصدار التطبيق"],
   [/^Front end version$/, "App version"],
   // The app has no planets (../lib/looks-here.ts).
-  [/^ثيما «المجرّة» و«سايبربنك» في المظهر، ومعهما لونا /, "ثيم «سايبربنك» في المظهر، ومعه لونا "],
-  [/^The Galaxy and Cyberpunk themes in Appearance, and two colours: /, "The Cyberpunk theme in Appearance, and two colours: "],
-  [/ولك ثيما «المجرّة» و«سايبربنك» ولونان آخران في المظهر\.$/, "ولك ثيم «سايبربنك» ولونان آخران في المظهر."],
-  [/and the Galaxy and Cyberpunk themes with two more colours in Appearance\.$/, "and the Cyberpunk theme with two more colours in Appearance."],
+  [/^ثيمات «المجرّة» و«سايبربنك» و«مدينة الليل» في المظهر، ومعها لونا /, "ثيما «سايبربنك» و«مدينة الليل» في المظهر، ومعهما لونا "],
+  [/^The Galaxy, Cyberpunk and Noir themes in Appearance, and two colours: /, "The Cyberpunk and Noir themes in Appearance, and two colours: "],
+  [/ولك ثيمات «المجرّة» و«سايبربنك» و«مدينة الليل» ولونان آخران في المظهر\.$/, "ولك ثيما «سايبربنك» و«مدينة الليل» ولونان آخران في المظهر."],
+  [/and the Galaxy, Cyberpunk and Noir themes with two more colours in Appearance\.$/, "and the Cyberpunk and Noir themes with two more colours in Appearance."],
   // The timeline.
   [/^انقر للجدولة$/, "اضغط للجدولة"],
   [/^Click to schedule$/, "Press to schedule"],

@@ -66,13 +66,13 @@ describe("the design each person chose", () => {
 
   it("wears the look they chose from the first paint, dark only when its paper is", () => {
     localStorage.setItem("p3.session", JSON.stringify({ token: "t", user: { id: 75 } }));
-    for (const [look, dark] of [["wine", false], ["night", true], ["aurora", true], ["babylon", false], ["cyberpunk", true], ["galaxy", true]] as const) {
+    for (const [look, dark] of [["wine", false], ["night", true], ["aurora", true], ["babylon", false], ["cyberpunk", true], ["noir", true], ["galaxy", true]] as const) {
       localStorage.setItem("p3.look", look);
       new Function(BOOT_SCRIPT)();
       expect(attrs["data-look"]).toBe(look);
       expect(classes.has("dark")).toBe(dark);
       // A world is marked too: it has a scene and windows of its own.
-      expect("data-world" in attrs).toBe(["babylon", "cyberpunk", "galaxy"].includes(look));
+      expect("data-world" in attrs).toBe(["babylon", "cyberpunk", "noir", "galaxy"].includes(look));
       // The next page load starts from the HTML as it was sent.
       classes.clear();
       delete attrs["data-look"];

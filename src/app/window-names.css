@@ -224,6 +224,23 @@ html[data-look="baghdad"] {
   --word-arm: #1f97a0;
   --word-bad: #8f1f12;
 }
+/* Noir: the title is the caption of a comic, cream with two cut corners and a gold bar on its edge; a part is a quiet one. */
+html[data-look="noir"] {
+  --name: linear-gradient(#f5b915 0 0) 26% 0 / 46% 3px no-repeat, linear-gradient(#080705 0 0) 26% 3px / 46% 1px no-repeat, #fbf5e6;
+  --name-ink: #100d06;
+  --name-round: 0;
+  --name-room: 0.24rem 1.05rem 0.24rem;
+  --name-cut: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  --word: linear-gradient(#f5b915 0 0) 0 0 / 34% 2px no-repeat, #0b0a08;
+  --word-ink: #fbf5e6;
+  --word-border: 1.5px solid #fbf5e6;
+  --word-edge: 1px;
+  --word-round: 2px;
+  --word-node: #f5b915;
+  --word-node-round: 0;
+  --word-node-turn: rotate(45deg) scale(0.82);
+  --word-arm: #fbf5e6;
+}
 html[data-look="cyberpunk"] {
   --name: #fcee0a;
   --name-ink: #07060f;

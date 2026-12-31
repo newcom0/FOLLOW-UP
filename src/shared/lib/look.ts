@@ -13,7 +13,7 @@ import { useSyncExternalStore } from "react";
 import { BOARDS, DARK_LOOKS, LOOK_KEY, STILL_KEY, WORLDS } from "./boot";
 
 /** The worlds that can also be the map. */
-export type MapWorld = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk" | "galaxy" | "baghdad";
+export type MapWorld = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk" | "noir" | "galaxy" | "baghdad";
 export type Board = "glow";
 export type World = MapWorld | Board;
 export type Look = "ink" | "night" | "navy" | "wine" | "forest" | "onyx" | "aurora" | World;
@@ -53,6 +53,8 @@ export const LOOKS: LookInfo[] = [
   // premium members only" (Yasser, 27 December 2026).
   { key: "galaxy", ar: "المجرّة", en: "Galaxy", paper: "#070817", ink: "#a98bf0", special: true, note: { ar: "للعرض فقط، وليس الأنسب للاستخدام اليومي.", en: "Just for showcasing. Not ideal for daily use." } },
   { key: "cyberpunk", ar: "سايبربنك", en: "Cyberpunk", paper: "#07060f", ink: "#fcee0a", special: true },
+  // From a video of his (Yasser, 31 December 2026: "I want this as a new premium theme"): a night city in ink, black, cream and gold.
+  { key: "noir", ar: "مدينة الليل", en: "Noir", paper: "#0b0a08", ink: "#f5b915", special: true },
   { key: "onyx", ar: "أسود وذهب", en: "Onyx & gold", paper: "#12100c", ink: "#e3bd5e", special: true },
   { key: "aurora", ar: "شفق قطبي", en: "Aurora", paper: "#081220", ink: "#6fe3c6", special: true },
 ];

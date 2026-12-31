@@ -39,6 +39,10 @@ const PIECES: Partial<Record<Look, readonly Piece[]>> = {
     piece("cyberpunk", "مدينة النيون", "Neon city", 57.6),
     piece("cyberpunk-rain", "مطر على الأسلاك", "Rain on the wires", (80 * 60) / 72),
   ],
+  noir: [
+    piece("noir", "الطابق الأخير بعد منتصف الليل", "The top floor, after midnight", (72 * 60) / 80),
+    piece("noir-lift", "المصعد لا يتوقف", "The lift doesn't stop", (112 * 60) / 108),
+  ],
   iraq: [
     piece("iraq", "موطني، النشيد الوطني العراقي", "Mawtini, the anthem of Iraq", 5076785 / 48000),
     piece("iraq-jurjina", "فرحة على إيقاع الجورجينا", "A joyful jurjina", 320 * 0.19),

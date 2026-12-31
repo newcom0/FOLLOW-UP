@@ -58,7 +58,7 @@ describe("fully automatic", () => {
   it("light papers by day; the dark ones and the scenes in the evening", () => {
     expect(suits(NOON, true)).toEqual(["ink", "navy", "wine", "forest", "babylon", "baghdad"]);
     expect(suits(at("2027-03-10", 21), false)).toEqual(["night", "babylon", "baghdad", "glow"]);
-    expect(suits(at("2027-03-10", 21), true)).toEqual(["night", "babylon", "baghdad", "glow", "cyberpunk", "onyx", "aurora"]);
+    expect(suits(at("2027-03-10", 21), true)).toEqual(["night", "babylon", "baghdad", "glow", "cyberpunk", "noir", "onyx", "aurora"]);
   });
   it("an event's theme only in its days, also over the new year", () => {
     const has = (look: Look, day: string) => suits(at(day, 12), false).includes(look);
