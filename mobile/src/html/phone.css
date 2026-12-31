@@ -44,8 +44,14 @@ html[data-world] .nb-top {
 .gl-gaps {
   background: none;
 }
-html[data-look="glow"]:not([data-chat="open"]) .nb-panel .nb-sheet {
+html[data-look="glow"]:not([data-chat]) .nb-panel .nb-sheet {
   margin: 0 0.6rem;
+}
+/* The chats are cut at their edges, so there is no dark round them: their glass goes from side to side. */
+html[data-look="glow"][data-chat] .nb-panel .nb-sheet {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 /* The board of the day has its own glass, tile by tile. */
 html[data-look="glow"] .nb-panel .nb-sheet.is-bare {

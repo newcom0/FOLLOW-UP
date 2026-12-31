@@ -2,7 +2,7 @@
 // as long as the whole page, so the dark is laid round them in plain boxes (../between.ts), and each tile gets its round
 // corners from a frame that is only seen in the corners.
 import { useLayoutEffect, useRef, useState } from "react";
-import { PixelRatio, StyleSheet, unstable_NativeView as NativeView } from "react-native";
+import { PixelRatio, StyleSheet, View } from "react-native";
 import { between, type Edges } from "../between";
 
 const ROUND = 16, OVER = 8;
@@ -42,11 +42,11 @@ export function Gaps() {
   });
   return (
     <div ref={sheet} aria-hidden="true" className="gl-gaps">
-      {dark?.gaps.map((g, i) => <NativeView key={i} style={[boxOf(g), { backgroundColor: dark.color }]} />)}
+      {dark?.gaps.map((g, i) => <View key={i} style={[boxOf(g), { backgroundColor: dark.color }]} />)}
       {dark?.tiles.map((t, i) => (
-        <NativeView key={`t${i}`} style={[boxOf(t), styles.tile]}>
-          <NativeView style={[styles.corners, { borderColor: dark.color }]} />
-        </NativeView>
+        <View key={`t${i}`} style={[boxOf(t), styles.tile]}>
+          <View style={[styles.corners, { borderColor: dark.color }]} />
+        </View>
       ))}
     </div>
   );

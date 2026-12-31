@@ -86,7 +86,7 @@ export function DashboardFrame({ search, actions, panel, profile, status, switch
       )}
       {/* The page ends where the keyboard begins, so what is being written is in sight. */}
       <View onLayout={place} style={[styles.fill, keys > 0 && { paddingBottom: keys }]}>
-        <Screens draw={draw} />
+        <Screens draw={draw} clear={board} />
       </View>
       {!keys && !chat && <PhoneBar items={pages} active={active} />}
     </div>
