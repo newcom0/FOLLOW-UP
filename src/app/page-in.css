@@ -52,7 +52,7 @@
   }
 }
 
-/* Green glow: the page rises a little, and a light goes down it. */
+/* The glowing dashboard: the page rises a little, and a light goes down it. */
 html[data-look="glow"] .page-in {
   --in: 0.5s;
   animation: page-rises 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
@@ -70,7 +70,7 @@ html[data-look="glow"] .page-over {
 html[data-look="glow"] .page-over > i {
   inset-block: -45% auto;
   block-size: 45%;
-  background: linear-gradient(transparent, rgb(176 255 188 / 0.13) 70%, transparent);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--g-soft) 13%, transparent) 70%, transparent);
   animation: light-goes-down 0.8s ease-in-out both;
 }
 @keyframes light-goes-down {

@@ -9,6 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { SkyWord } from "@/shared/weather/sky-word";
 import { AutoPanel } from "./auto-panel";
+import { GlowWheel } from "./glow-wheel";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
@@ -107,6 +108,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
                 <div role="radiogroup" aria-labelledby={`${id}-${part.key}`} className="look-row">
                   {/* Where the list is narrow, three in a row: the first of a row that is not all pictures has the whole width, and so has one that is left alone. */}
                   {worlds.map((l, i) => one(l, shut, (i === 0 && first > 0) || (i === worlds.length - 1 && (worlds.length - first) % 3 === 1)))}
+                  {part.key === "board" && <GlowWheel onWear={() => look !== "glow" && pick("glow", false)} />}
                   {colours.length > 0 && (
                     <div className="look-colours" style={{ "--many": colours.length } as React.CSSProperties}>
                       {colours.map((l) => one(l, shut))}

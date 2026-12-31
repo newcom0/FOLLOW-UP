@@ -162,6 +162,71 @@
   outline-offset: 7px;
 }
 
+/* The wheel beside the glowing dashboard's card: every colour round it, white in its middle (shared/shell/glow-wheel.tsx). */
+.glow-pick {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 1.1rem;
+}
+.glow-wheel {
+  position: relative;
+  inline-size: 8.5rem;
+  block-size: 8.5rem;
+  flex: none;
+  margin: 4px;
+  border-radius: 50%;
+  outline: 1px solid var(--line-strong);
+  outline-offset: 3px;
+  background: radial-gradient(closest-side, #ffffff, rgb(255 255 255 / 0)), conic-gradient(#ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  cursor: crosshair;
+  touch-action: none;
+}
+.glow-wheel:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.glow-wheel > span {
+  position: absolute;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.glow-words {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+.glow-words > b {
+  font-size: 14px;
+  font-weight: 650;
+}
+.glow-words > p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.glow-back {
+  display: inline-flex;
+  min-block-size: 2.25rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: 0.2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding-inline: 0.75rem;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.glow-back:hover {
+  background: var(--chip);
+}
+
 /* The theme in use: its name, does it move, its music and its sounds. */
 .look-now {
   display: flex;
@@ -225,6 +290,10 @@
   }
 }
 @container looks (min-width: 42rem) {
+  .glow-pick {
+    grid-column: span 2;
+    padding-inline-start: 0.5rem;
+  }
   .looks-in {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 16.5rem;

@@ -12,6 +12,8 @@ import { ThemeReminder } from "./theme-reminder";
 const looks = opened();
 /** Opens the window with every theme, from anywhere (the account menu has it too). */
 export const openLooks = () => looks.open(true);
+/** The frame closes it when its person leaves. Not this button: a theme with another frame has a button of its own, and the window stays open while themes are tried. */
+export const closeLooks = looks.close;
 
 /**
  * The themes' round button in the top row (Yasser, 28 December 2026: "put the themes button here"). It draws the window
@@ -23,7 +25,6 @@ export function ThemesButton() {
   const user = useUser();
   const open = !!looks.useOpen();
   const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => looks.close, []);
   const look = useLook(), fresh = useNewLooks().length;
   // Who wears it knows it, also when the themes change by themselves.
   useEffect(() => seeLook(look), [look]);

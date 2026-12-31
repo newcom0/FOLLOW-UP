@@ -1,6 +1,8 @@
 // The board's light (Yasser's video of 30 December 2026: a planner on a dark laptop, with a green light behind its tiles).
+// Its colour is the person's own when they chose one (shared/lib/glow-colour.ts), and changes while it moves.
 // Near black, and a few large lights that wander over it slowly; the tiles of the page are glass, so they go dark and
 // bright as the light passes under them. The gaps between the tiles stay dark (app/world-glow.css).
+import { tinted } from "@/shared/lib/glow-colour";
 import { between, ease, type MakePainter, type Point, TURN } from "./stage";
 
 /** One light: where it wanders round (parts of the screen), how far, how large, how strong, and its own two clocks. */
@@ -23,7 +25,12 @@ const LIGHTS: Light[] = [
   { x: 0.8, y: 0.2, far: [0.14, 0.16], size: 0.26, strong: 0.3, turns: [73, 47], from: 5.3 },
 ];
 
+/** The ground without light, which stays nearly black, and then the light from its far edge to its middle, in the green it came in. */
+const NIGHT = [0.026, 0.05, 0.066] as const;
+const TONES = [[0.03, 0.118, 0.094], [0.082, 0.3, 0.152], [0.255, 0.64, 0.29], [0.34, 0.73, 0.36]] as const;
+
 const SHADER = `
+uniform vec3 uTones[4];
 uniform vec3 uLights[5];
 uniform float uStrong[5];
 uniform vec3 uPress;
@@ -38,10 +45,10 @@ void main() {
   // A press: a ring of light that opens and is gone.
   float ring = (distance(at, uPress.xy) - uPress.z * 520.0) / 70.0;
   f += 0.34 * exp(-ring * ring) * (1.0 - uPress.z) * step(0.001, uPress.z);
-  vec3 c = mix(vec3(0.026, 0.050, 0.066), vec3(0.030, 0.118, 0.094), smoothstep(0.0, 0.3, f));
-  c = mix(c, vec3(0.082, 0.300, 0.152), smoothstep(0.2, 0.62, f));
-  c = mix(c, vec3(0.255, 0.640, 0.290), smoothstep(0.52, 1.02, f));
-  c = mix(c, vec3(0.340, 0.730, 0.360), smoothstep(0.98, 1.5, f));
+  vec3 c = mix(vec3(${NIGHT.map((v) => v.toFixed(3)).join(", ")}), uTones[0], smoothstep(0.0, 0.3, f));
+  c = mix(c, uTones[1], smoothstep(0.2, 0.62, f));
+  c = mix(c, uTones[2], smoothstep(0.52, 1.02, f));
+  c = mix(c, uTones[3], smoothstep(0.98, 1.5, f));
   // Fine grain, so that such slow changes of light show no steps.
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.016;
   color = vec4(c, 1.0);
@@ -65,10 +72,11 @@ export const glow: MakePainter = ({ w, h, small, mirror, place, pane }) => {
       g.fillStyle = "#07100f";
       g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = "lighter";
+      const light = tinted([0.275, 0.667, 0.306]).map((v) => Math.round(v * 255)).join(" ");
       for (const l of LIGHTS) {
         const { x, y, r } = where(l, 30);
         const soft = g.createRadialGradient(x, y, 0, x, y, r * 1.25);
-        for (const [stop, much] of [[0, 1], [0.35, 0.62], [0.7, 0.16], [1, 0]] as const) soft.addColorStop(stop, `rgb(70 170 78 / ${(much * l.strong * power * 0.8).toFixed(3)})`);
+        for (const [stop, much] of [[0, 1], [0.35, 0.62], [0.7, 0.16], [1, 0]] as const) soft.addColorStop(stop, `rgb(${light} / ${(much * l.strong * power * 0.8).toFixed(3)})`);
         g.fillStyle = soft;
         g.fillRect(0, 0, w, h);
       }
@@ -80,6 +88,7 @@ export const glow: MakePainter = ({ w, h, small, mirror, place, pane }) => {
       const grown = press ? ease(press.age, -0.25, 1) : 0;
       glass.draw({
         uTime: t,
+        "uTones[0]": TONES.flatMap((c) => tinted(c)),
         "uLights[0]": LIGHTS.flatMap((l) => Object.values(where(l, t))),
         uPress: press ? [press.x, press.y, between(grown, 0.002, 1)] : [0, 0, 0],
       });

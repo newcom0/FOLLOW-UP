@@ -22,7 +22,7 @@ test("it is in a part of its own in the themes, for everyone; choosing it opens 
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
   const only = page.getByRole("dialog", { name: "المظهر" }).getByRole("radiogroup", { name: "لوحة التحكم فقط" });
   await expect(only.getByRole("radio")).toHaveCount(1);
-  await only.getByRole("radio", { name: /^وهج أخضر/ }).click();
+  await only.getByRole("radio", { name: /^اللوحة المتوهّجة/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-design", "dashboard");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator(".bd-panel")).toBeVisible();

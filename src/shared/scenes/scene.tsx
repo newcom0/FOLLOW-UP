@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { onGlowColour } from "@/shared/lib/glow-colour";
 import { isWorld, useLook, useStill, type World } from "@/shared/lib/look";
 import { makePane } from "./pane";
 import type { Box, Fitted, MakePainter, Painter, Point, Stage } from "./stage";
@@ -243,6 +244,8 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
       }
       box.dataset.scene = calm.matches ? "still" : "moving";
       onMoving?.(!calm.matches);
+      // The colour of the board was changed: what moves has it in its next picture, what stands still is drawn again.
+      const recoloured = onGlowColour(() => (pane ? still() : again()));
       window.addEventListener("resize", again);
       window.addEventListener("scroll", scrolled, { passive: true });
       window.addEventListener("pointermove", moved, { passive: true });
@@ -262,6 +265,7 @@ function Scene({ world, place, onMoving }: { world: World; place: Stage["place"]
           keep(text, { glass: glassOf, pane });
         } else pane?.free();
         control.current = null;
+        recoloured();
         window.removeEventListener("resize", again);
         window.removeEventListener("scroll", scrolled);
         window.removeEventListener("pointermove", moved);
