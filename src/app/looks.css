@@ -91,6 +91,24 @@
   inset-block-start: 0.45rem;
   inset-inline: auto 0.45rem;
 }
+/* One that came lately, until it is pressed (shared/lib/new-looks.ts): on the other corner. */
+.look-new {
+  position: absolute;
+  inset-block-start: -0.35rem;
+  inset-inline-end: calc(50% + 0.6rem);
+  border: 2px solid var(--card);
+  border-radius: 7px;
+  padding: 0.05rem 0.45rem 0.1rem;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.look-pick.is-world > .look-new {
+  inset-block-start: 0.45rem;
+  inset-inline: 0.45rem auto;
+}
 .look-colours {
   display: grid;
   grid-column: span 2;

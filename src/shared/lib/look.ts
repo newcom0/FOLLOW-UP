@@ -33,6 +33,8 @@ export interface LookInfo {
   days?: readonly [from: string, to: string];
   /** Only a dashboard, without the map: in a group of its own in the list. For everyone. */
   board?: true;
+  /** The day it came ("YYYY-MM-DD"), on every theme that is added from now on: it is shown as new (./new-looks.ts). */
+  since?: string;
   /** Said under it in the list, before somebody chooses it. */
   note?: { ar: string; en: string };
 }
@@ -54,7 +56,7 @@ export const LOOKS: LookInfo[] = [
   { key: "galaxy", ar: "المجرّة", en: "Galaxy", paper: "#070817", ink: "#a98bf0", special: true, note: { ar: "للعرض فقط، وليس الأنسب للاستخدام اليومي.", en: "Just for showcasing. Not ideal for daily use." } },
   { key: "cyberpunk", ar: "سايبربنك", en: "Cyberpunk", paper: "#07060f", ink: "#fcee0a", special: true },
   // From a video of his (Yasser, 31 December 2026: "I want this as a new premium theme"): a night city in ink, black, cream and gold.
-  { key: "noir", ar: "مدينة الليل", en: "Noir", paper: "#0b0a08", ink: "#f5b915", special: true },
+  { key: "noir", ar: "مدينة الليل", en: "Noir", paper: "#0b0a08", ink: "#f5b915", special: true, since: "2026-12-31" },
   { key: "onyx", ar: "أسود وذهب", en: "Onyx & gold", paper: "#12100c", ink: "#e3bd5e", special: true },
   { key: "aurora", ar: "شفق قطبي", en: "Aurora", paper: "#081220", ink: "#6fe3c6", special: true },
 ];

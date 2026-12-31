@@ -8,6 +8,7 @@ import { autoNow, planned, saveAuto } from "@/shared/lib/auto-look";
 import { useFmt } from "@/shared/lib/i18n";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
 import { looksHere } from "@/shared/lib/looks-here";
+import { seeLook, useNewLooks } from "@/shared/lib/new-looks";
 import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { useTablet } from "@/shared/ui/nodes/phone/size";
@@ -23,10 +24,10 @@ const PARTS = [
 ] as const;
 
 export function LookList({ member, locked }: { member: boolean; locked: string }) {
-  const { tr } = useFmt(), look = useLook(), still = useStill(), id = useId(), across = useTablet() ? 3 : 2;
+  const { tr } = useFmt(), look = useLook(), still = useStill(), fresh = useNewLooks(), id = useId(), across = useTablet() ? 3 : 2;
   const now = LOOKS.find((l) => l.key === look) ?? LOOKS[0];
   const one = (l: LookInfo, shut: boolean, wide = false) => {
-    const world = isWorld(l.key), chosen = look === l.key, name = tr(l.ar, l.en), note = l.note && tr(l.note.ar, l.note.en);
+    const world = isWorld(l.key), chosen = look === l.key, isNew = fresh.includes(l.key), name = tr(l.ar, l.en), note = l.note && tr(l.note.ar, l.note.en);
     return (
       <button
         key={l.key}
@@ -34,8 +35,10 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
         role="radio"
         aria-checked={chosen}
         aria-disabled={shut || undefined}
-        aria-label={note ? `${name}. ${note}` : name}
+        aria-label={[name, isNew && tr("جديد", "New"), note].filter(Boolean).join(". ")}
         onClick={() => {
+          // Pressed, also by somebody it does not open for: they know of it.
+          seeLook(l.key);
           if (shut) return;
           setLook(l.key);
           pickedTheme(l.key);
@@ -45,6 +48,11 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
         className={cn("look-pick", world && "is-world", wide && "al-wide")}
       >
         <LookPicture look={l} />
+        {isNew && (
+          <span className="look-new" aria-hidden="true">
+            {tr("جديد", "New")}
+          </span>
+        )}
         {(shut || chosen) && (
           <span className="look-mark" aria-hidden="true">
             {shut ? <Lock size={12} /> : <Check size={13} strokeWidth={3} />}

@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BOARDS, DARK_LOOKS, WORLDS } from "@/shared/lib/boot";
+import { newOnes } from "@/shared/lib/new-looks";
 import { isBoard, isMapWorld, isWorld, LOOKS } from "@/shared/lib/look";
 import { DRESS } from "@/shared/ui/nodes/dress";
 
@@ -40,5 +41,14 @@ describe("the themes", () => {
       expect(dress.link).toBeTypeOf("function");
       expect(dress.knot).toBeTypeOf("function");
     }
+  });
+
+  it("a theme that was added is new for a month, until it is pressed; the others never are", () => {
+    const at = (day: string) => Date.parse(day);
+    expect(newOnes(LOOKS, [], at("2026-12-31T09:00:00Z"))).toEqual(["noir"]);
+    expect(newOnes(LOOKS, ["noir"], at("2026-12-31T09:00:00Z"))).toEqual([]);
+    expect(newOnes(LOOKS, [], at("2027-01-29T09:00:00Z"))).toEqual(["noir"]);
+    expect(newOnes(LOOKS, [], at("2027-01-30T09:00:00Z"))).toEqual([]);
+    for (const l of LOOKS) if (l.since) expect(new Date(l.since).toISOString().slice(0, 10)).toBe(l.since);
   });
 });
