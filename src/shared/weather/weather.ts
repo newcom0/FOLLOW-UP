@@ -5,6 +5,7 @@
 // Nothing about the person is sent: only the place of the city.
 import { useSyncExternalStore } from "react";
 import { PLACE } from "./sun";
+import { WHO } from "./who";
 
 export interface Weather {
   /** In the shade, in degrees. */
@@ -100,7 +101,7 @@ export async function ask(now = Date.now()) {
   asking = true;
   const stop = new AbortController(), late = setTimeout(() => stop.abort(), 12_000);
   try {
-    const answer = await fetch(FROM, { credentials: "omit", referrerPolicy: "origin", signal: stop.signal });
+    const answer = await fetch(FROM, { headers: WHO, credentials: "omit", referrerPolicy: "origin", signal: stop.signal });
     const hours = answer.ok ? hoursOf(await answer.json()) : [];
     if (hours.length) kept = { asked: now, hours: hours.filter((h) => h.at < now + KEPT) };
     // Not reached: not again before half an hour has gone by.

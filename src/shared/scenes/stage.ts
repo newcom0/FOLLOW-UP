@@ -24,6 +24,8 @@ export interface Stage {
   place: "door" | "map" | "site";
   /** A phone. */
   small: boolean;
+  /** The phone app: its card is always asked for the lighter way, and the app itself says how many pictures a second there are. */
+  light?: boolean;
   /** Arabic: the reading side is the right. */
   mirror: boolean;
   /**

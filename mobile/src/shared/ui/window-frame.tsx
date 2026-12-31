@@ -9,7 +9,7 @@ import type { Theme } from "@/shared/theme/theme";
 /** It goes on under the end of the screen: a window that is pulled up, or springs a little too far, has no hole under it. */
 const TAIL = 640;
 /** The themes whose windows have the edge on their sides too. */
-const AROUND = new Set(["babylon", "christmas", "halloween", "cyberpunk"]);
+const AROUND = new Set(["babylon", "christmas", "halloween", "cyberpunk", "baghdad"]);
 
 /** How wide the edge is: what is in the window starts after it. */
 export const edgeOf = ({ look, frame }: Theme) => ({ top: frame.width, side: AROUND.has(look) ? PixelRatio.roundToNearestPixel(frame.width) : 0 });
@@ -62,6 +62,8 @@ export function WindowFrame({ theme, width, height }: { theme: Theme; width: num
         <View style={inside} />
       </View>
     );
+  // A course of brick, and the line of glaze inside it.
+  const glaze: ViewStyle = { flex: 1, margin: 3, borderWidth: 1.5, borderColor: "#1f97a0", borderTopLeftRadius: r - side - 3, borderTopRightRadius: r - side - 3 };
   return (
     <View
       pointerEvents="none"
@@ -70,7 +72,9 @@ export function WindowFrame({ theme, width, height }: { theme: Theme; width: num
         backgroundColor: c.card, borderColor: frame.color, borderTopWidth: top, borderLeftWidth: side, borderRightWidth: side,
         borderTopLeftRadius: r, borderTopRightRadius: r, boxShadow: GLOW[look],
       }}
-    />
+    >
+      {look === "baghdad" && <View style={glaze} />}
+    </View>
   );
 }
 

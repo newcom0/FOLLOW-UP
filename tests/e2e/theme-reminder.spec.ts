@@ -66,15 +66,21 @@ test("a page opened in a new tab from inside the site is quiet, also when it lea
 });
 
 test("it leaves by itself when its seconds are over, and comes again the next time the site is opened", async ({ page }) => {
+  // Eighteen seconds in one go: every picture of the moving scene in them would be drawn too, so it stands still here.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
+  // On a busy computer the page is ready later than its address: a second at a time, until it has come.
+  const comes = () =>
+    expect(async () => {
+      await page.clock.runFor(1000);
+      await expect(tip(page)).toBeVisible({ timeout: 250 });
+    }).toPass({ timeout: 20_000 });
   await page.goto("/login");
-  await page.clock.runFor(4000);
-  await expect(tip(page)).toBeVisible();
+  await comes();
   await page.clock.runFor(14_000);
   await expect(tip(page)).toBeHidden();
   await page.reload();
-  await page.clock.runFor(4000);
-  await expect(tip(page)).toBeVisible();
+  await comes();
 });
 
 test("inside the site it hangs from the themes' button, once, and opens Appearance", async ({ page }) => {

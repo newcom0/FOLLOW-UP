@@ -1,6 +1,6 @@
 // Following every request (Yasser, 21 December 2026): where a request stands, and its way step by step.
 import { describe, expect, it } from "vitest";
-import { answerWaits, canReturnAnswer, canTrackRequests, requestStage, requestSteps } from "@/features/monitoring/rules";
+import { answerWaits, canReturnAnswer, canTrackRequests, requestStage, requestSteps, waitsForCeo } from "@/features/monitoring/rules";
 import { activeNavKey, inAccountMenu, navFor, pageOfPath } from "@/shared/lib/access";
 import { ALL_FEATURES_ON, hiddenNavKeys, readOnlyPage, type CustomRole } from "@/shared/lib/site";
 
@@ -18,6 +18,20 @@ describe("where a request stands", () => {
     // Straight to the CEO (no monitoring officer then): done once answered or marked done.
     expect(requestStage({ ...base, ceo_state: "new" })).toBe("with_ceo");
     expect(requestStage({ ...base, ceo_reply: "تم" })).toBe("done");
+  });
+});
+
+describe("the number on the CEO's circle (31 December 2026)", () => {
+  it("counts the requests that reached the CEO and have no answer, read or not", () => {
+    const at = "2026-12-21T09:00:00.000Z";
+    expect(waitsForCeo({ ...base, ceo_state: "new" })).toBe(true);
+    expect(waitsForCeo({ ...base, triage: "forwarded", ceo_state: "seen" })).toBe(true);
+    // Not hers to answer yet, answered, marked done, or no request at all.
+    expect(waitsForCeo({ ...base, triage: "pending" })).toBe(false);
+    expect(waitsForCeo({ ...base, triage: "answered" })).toBe(false);
+    expect(waitsForCeo({ ...base, triage: "forwarded", ceo_reply: "نعم", replied_at: at })).toBe(false);
+    expect(waitsForCeo({ ...base, ceo_state: "done" })).toBe(false);
+    expect(waitsForCeo({ ...base, kind: "problem", ceo_state: "new" })).toBe(false);
   });
 });
 

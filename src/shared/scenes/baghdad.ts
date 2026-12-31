@@ -643,7 +643,7 @@ export function baghdad(stage: Stage): Painter {
   /** The boats: how far out each goes, how fast and which way, and what it is. */
   const lanes = [{ z: 78, pace: 3.6, kind: 1, from: 0.36 }, { z: 118, pace: -0.9, kind: 2, from: 0.44 }, { z: 172, pace: -4.4, kind: 1, from: 0.1 }];
 
-  let pane: Pane | null = null, here = false, bare = false, gone = false, came = -1, easy = false, turn = false, pace = 16, drawn = 0, middle: Box | null = null, behind: CanvasRenderingContext2D | null = null, got: Loaded | null = null;
+  let pane: Pane | null = null, here = false, bare = false, gone = false, came = -1, easy = !!stage.light, turn = false, pace = 16, drawn = 0, middle: Box | null = null, behind: CanvasRenderingContext2D | null = null, got: Loaded | null = null;
   let last = moment(Date.now(), skyNow().weather), weather = skyNow().weather, counted = -99, drift: [number, number] = [0, 0];
   let flash = 0, struck = 6;
   const rings: { x: number; z: number; age: number }[] = [];
@@ -765,7 +765,7 @@ export function baghdad(stage: Stage): Painter {
       for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].age += dt) > 6) rings.splice(i, 1);
       // There the card also gets every second picture off; what the canvas draws goes on as smoothly as before.
       turn = !turn;
-      if (pane && !(easy && dt && turn)) {
+      if (pane && !(easy && !stage.light && dt && turn)) {
         const m = door && middle ? middle : null, words = m ? [m.x + (small ? 0 : 30), m.y, m.x + m.w - (small ? 0 : 30), m.y + m.h - 10] : [w * 0.22, h * 0.12, w * 0.78, h * 0.86];
         const thick = Math.min(1, Math.max(weather.fog, weather.dust)) * (1 - last.night);
         pane.draw({
