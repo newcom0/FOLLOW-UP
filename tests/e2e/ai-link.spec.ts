@@ -34,9 +34,10 @@ test("a member makes a key, sees it only once, and revokes it", async ({ page, c
   await made.getByRole("button", { name: "تم" }).click();
   await expect(made).toHaveCount(0);
 
-  // It is in the list, without its secret, also after a reload.
-  await page.reload();
+  // It is in the list at once, without its secret, also after a reload.
   const row = page.getByRole("button", { name: /Claude Code/ });
+  await expect(row).toBeVisible();
+  await page.reload();
   await expect(row).toContainText(`fup_…${secret.slice(-4)}`);
   expect(await page.content()).not.toContain(secret);
   await row.click();
