@@ -21,7 +21,8 @@ for (const [who, member] of [["a special member, who puts it on", true], ["someb
     // (By force: the test tool waits for a locked card to open, a person just presses it.)
     await card.click({ force: true });
     await expect(card).not.toHaveAccessibleDescription(/جديد/);
-    await expect(page.locator("html")).toHaveAttribute("data-look", member ? "noir" : /^(?!noir)/);
+    const look = expect(page.locator("html"));
+    await (member ? look : look.not).toHaveAttribute("data-look", "noir");
     await page.reload();
     await expect(palette).toHaveAccessibleName("المظهر: اختر ثيماً");
   });
