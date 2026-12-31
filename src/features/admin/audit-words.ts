@@ -31,6 +31,8 @@ export const ACTION_WORDS: Record<AuditAction, { ar: string; en: string }> = {
   report_archived: { ar: "أضاف تقريراً إلى الأرشيف", en: "added a report to the archive" },
   report_archive_deleted: { ar: "حذف تقريراً من الأرشيف", en: "deleted a report from the archive" },
   report_archive_restored: { ar: "أعاد تقريراً محذوفاً إلى الأرشيف", en: "restored a report to the archive" },
+  ai_key_created: { ar: "أنشأ مفتاحاً لمساعد ذكي", en: "made a key for an AI assistant" },
+  ai_key_revoked: { ar: "ألغى مفتاح مساعد ذكي", en: "revoked an AI assistant's key" },
 };
 
 /** The kind of an action: the part of the platform it is about. The admin page shows it as a small coloured label. */
@@ -61,6 +63,8 @@ export const ACTION_KIND: Record<AuditAction, AuditKind> = {
   report_archived: "report",
   report_archive_deleted: "report",
   report_archive_restored: "report",
+  ai_key_created: "account",
+  ai_key_revoked: "account",
 };
 
 /** Each kind in words, with its colour family (sign-in trouble is the red one). */
@@ -83,7 +87,7 @@ export const KIND_WORDS: Record<AuditKind, { ar: string; en: string; tone: Statu
 export const actionWords = (action: string): { ar: string; en: string } =>
   ACTION_WORDS[action as AuditAction] ?? { ar: `عملية أخرى (${action})`, en: `other action (${action})` };
 
-const TARGETS: Record<AuditTarget, true> = { user: true, team: true, settings: true, project: true, announcement: true, criteria: true, review: true, login: true, import: true, report_archive: true };
+const TARGETS: Record<AuditTarget, true> = { user: true, team: true, settings: true, project: true, announcement: true, criteria: true, review: true, login: true, import: true, report_archive: true, ai_key: true };
 /** Whether the site can tell a line: one with an unknown action about a kind of thing the site doesn't have is left out. */
 export const canTell = (e: AuditEntry) => e.action in ACTION_WORDS || e.target.type in TARGETS;
 
@@ -112,6 +116,8 @@ export function targetHref(target: { type: string; id?: number }): string | unde
       return "/admin?tab=settings";
     case "import":
       return "/admin/import";
+    case "ai_key":
+      return "/integrations?tab=all";
     case "report_archive":
       return "/reports";
     default:

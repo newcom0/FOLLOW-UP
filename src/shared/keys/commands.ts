@@ -23,7 +23,7 @@ const EVERYWHERE: Command[] = [
 ];
 
 /** After "G" (go): the letter of each page. */
-const LETTER: Record<string, string> = { dashboard: "D", "my-tasks": "T", projects: "P", chat: "C", "quick-actions": "X", announcements: "A", overview: "O", performance: "F", teams: "M", ratings: "R", reports: "E", monitoring: "W", "request-tracking": "K", users: "U", inbox: "I", requests: "Q", admin: "S", audit: "L", advanced: "V", permissions: "B" };
+const LETTER: Record<string, string> = { dashboard: "D", "my-tasks": "T", projects: "P", chat: "C", "quick-actions": "X", announcements: "A", overview: "O", performance: "F", teams: "M", ratings: "R", reports: "E", monitoring: "W", "request-tracking": "K", users: "U", inbox: "I", requests: "Q", admin: "S", audit: "L", advanced: "V", permissions: "B", integrations: "Y" };
 
 export const pageCommand = (page: string) => `page-${page}`;
 const PAGES: Command[] = [

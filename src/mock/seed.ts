@@ -11,6 +11,7 @@ import type { Message, RoleColor, RolePower, ServerAccess, ServerAuditAction, Se
 import type { Criteria, Review } from "@/features/performance";
 import type { AuditEntry, SessionRecord, Settings } from "@/features/admin";
 import type { GithubItem, GithubSettings } from "@/features/github";
+import type { AiKey, AiSettings } from "@/features/integrations";
 import type { MonitorNote } from "@/features/monitoring";
 import type { Notification, NotificationPrefs } from "@/features/notifications";
 import type { AboutMe } from "@/features/profile";
@@ -189,6 +190,9 @@ export interface MockDb {
   checkin_settings: Record<number, CheckinSettings>;
   /** The CEO's advanced settings: only what differs from the defaults (the security numbers live in `settings`). */
   advanced: Partial<AdvancedRules>;
+  /** The keys of people's AI assistants, and the link's switch (docs/backend.md section 35). */
+  ai_keys: AiKey[];
+  ai_settings: Omit<AiSettings, "url">;
   /** Every save of the advanced settings, oldest first. */
   advanced_log: SettingsChange[];
   /** The last id given to each kind of record. */
@@ -397,7 +401,7 @@ export function seed(now = new Date()): MockDb {
   const events: TaskEvent[] = tasks.map((t) => ({ id: ++eventId, task_id: t.id, actor_id: t.created_by!, kind: "created", to: t.start, at: t.created_at! }));
   const ev = (code: string, e: Omit<TaskEvent, "id" | "task_id">) =>
     events.push({ id: ++eventId, task_id: tasks.find((t) => t.code === code)!.id, ...e });
-  ev("TSK-104", { actor_id: 4, kind: "status", from: "todo", to: "in_progress", at: at(5) });
+  ev("TSK-104", { actor_id: 4, kind: "status", from: "todo", to: "in_progress", at: at(5), via: "mcp", token_name: "n8n" });
   ev("TSK-097", { actor_id: 4, kind: "status", from: "todo", to: "in_progress", at: at(6) });
   ev("TSK-097", { actor_id: 4, kind: "blocked", from: "in_progress", to: "blocked", note: "بانتظار صلاحية الوصول إلى المستودع", at: at(2, 11) });
   ev("TSK-099", { actor_id: 6, kind: "status", from: "in_progress", to: "in_review", at: at(2, 15) });
@@ -862,6 +866,13 @@ export function seed(now = new Date()): MockDb {
     announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
+    ai_settings: { enabled: true, roles: ["ceo", "pm", "monitor", "lead", "employee", "admin"] },
+    ai_keys: [
+      { id: 1, user_id: 1, name: "Claude Code", hint: "a91c", scopes: ["projects:read", "tasks:read", "tasks:write"], created_at: at(12), last_used_at: at(0, 7), expires_at: `${d(78)}T09:00:00.000Z` },
+      { id: 2, user_id: 5, name: "Cursor", hint: "07fe", scopes: ["projects:read", "tasks:read"], created_at: at(26), last_used_at: at(1), expires_at: `${d(4)}T09:00:00.000Z` },
+      { id: 3, user_id: 4, name: "n8n", hint: "c2d8", scopes: ["tasks:read", "tasks:write", "bugs:write"], created_at: at(5), last_used_at: at(1) },
+      { id: 4, user_id: 1, name: "n8n", hint: "5b30", scopes: ["projects:read", "tasks:read"], created_at: at(41), last_used_at: at(13), expires_at: `${d(-11)}T09:00:00.000Z` },
+    ],
     seq: {
       project: projects.length, task: id, comment: commentId, event: eventId, phase: 3,
       project_event: projectEventId, notification: notificationId, attachment: attachments.length, announcement: announcements.length,

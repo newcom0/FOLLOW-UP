@@ -273,6 +273,12 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 30 | `PUT` | `/presence/me` | signed in | My status, for a while or until I change it |
 | 30 | `PUT` | `/presence/today` | who is given work | The projects I work on today |
 | 31 | `GET` | `/overview?from=` | ceo, monitor, admin | What was done since that day, every project's progress, and the tasks in progress |
+| 35 | `GET` | `/mcp/settings` | signed in | The AI link: `{ enabled, roles, url }` (not on the server yet) |
+| 35 | `PATCH` | `/mcp/settings` | admin, monitor, ceo | Turn the link on or off, and choose the jobs that may use it |
+| 35 | `GET` | `/mcp/tokens` | signed in | My own keys, newest first |
+| 35 | `GET` | `/mcp/tokens/all` | admin, monitor, ceo | Everyone's keys |
+| 35 | `POST` | `/mcp/tokens` | the jobs in `roles` | Make a key: its secret is in this answer only |
+| 35 | `DELETE` | `/mcp/tokens/:id` | whose key it is; admin, monitor, ceo | Revoke a key at once |
 
 ### Who may do what (summary)
 
@@ -3067,3 +3073,46 @@ Android app needs Firebase Cloud Messaging (FCM).
 
 - `url` and `tag`: the same as in section 22. `channel_id`: `chat` when the tag begins with `chat-`, else `notices`.
 - Every value in `data` is text. `UNREGISTERED` (404): delete that token.
+
+## 35. The AI link: MCP keys (31 December 2026, TSK-1546) — not on the server yet
+
+The page `/integrations` ("AI & Integrations") is ready on the site and in the app. A person makes a **key** there and puts it
+into their AI assistant, which then works in their name through the MCP endpoint. Until the server has these calls it answers
+404, and the page says that the link hasn't started yet. Types: `src/features/integrations/types.ts`; rules: `rules.ts`; the
+demo server that keeps them all: `mock.ts`.
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /mcp/settings` | signed in | `AiSettings` |
+| `PATCH /mcp/settings` `{ "enabled"?, "roles"? }` | the `ceo`, and the system admin's rights (`admin`, `monitor`, `admin_rights`) | `AiSettings`; 403 for others |
+| `GET /mcp/tokens` | signed in | my `AiKey[]`, newest first, the ended ones too |
+| `GET /mcp/tokens/all` | as `PATCH /mcp/settings` | everyone's `AiKey[]`, newest first; 403 for others |
+| `POST /mcp/tokens` `{ "name", "scopes", "expires_in_days" }` | a job in `roles`, while `enabled` | **201** `{ key, secret }`; 422 by field; 403 while it is off for them; 409 `BAD_STATE` with 10 working keys already |
+| `DELETE /mcp/tokens/:id` | whose key it is, or as `PATCH /mcp/settings` | 204; 404 for a key that isn't theirs to see |
+
+```json
+{ "enabled": true, "roles": ["ceo", "pm", "monitor", "lead", "employee", "admin"], "url": "https://<the API's address>/mcp" }
+```
+```json
+{ "key": { "id": 7, "user_id": 5, "name": "Claude Code", "hint": "a91c", "scopes": ["projects:read", "tasks:read"],
+           "created_at": "2026-12-31T09:00:00Z", "last_used_at": null, "expires_at": "2027-03-31T09:00:00Z" },
+  "secret": "fup_…" }
+```
+
+- `name`: 1 to 40 letters, trimmed. `expires_in_days`: 30, 90, 365 or `null` (no end). `hint`: the secret's last 4 letters.
+- `scopes`, at least one: `projects:read`, `tasks:read`, `tasks:write` (make and change tasks), `bugs:write` (report bugs). The
+  page shows one it doesn't know by its key, so the server may add more.
+- **The secret:** at least 160 random bits after `fup_`. The server keeps only a hash of it, sends it once, and never writes it
+  to a log. The site never stores it either.
+- **A key never does more than its owner.** Every MCP call checks the scope, and then the same rules as the site's own calls for
+  that person (their projects, their job, the read-only mode, a stopped account). A key's calls do not work on `/api/v1`, and
+  no MCP tool makes keys, changes accounts or changes settings.
+- A key stops at once when it is revoked or past `expires_at`, when the link is off or off for its owner's job, and when the
+  account is stopped. Turned on again, the keys that are left work again. A wrong or dead key: **401**.
+- `last_used_at`: at most one write a minute. Limit the calls of one key (60 a minute, for example): **429**.
+- **Who did it:** a change made with a key is the owner's, and says so: a task's history line (section 4) and an audit line
+  (section 14) get `"via": "mcp"` and `"token_name": "Claude Code"`. The site shows "via AI" beside the name.
+- Audit log: `ai_key_created` and `ai_key_revoked` (target `{ "type": "ai_key", "id", "label": name }`; someone else's: change
+  `owner`), and `settings_changed` with `ai_link` and `ai_link_roles`.
+- **Later (phase 2):** assistants that only sign in with OAuth need `/oauth/authorize` and a page where the person agrees. The
+  site makes that page when the server's side is decided.

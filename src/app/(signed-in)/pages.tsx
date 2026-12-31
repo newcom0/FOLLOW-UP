@@ -81,4 +81,5 @@ export const StructurePage = page(/^\/admin\/structure$/, () => import("@/featur
 export const AuditPage = page(/^\/audit$/, () => import("@/features/admin").then((m) => m.AuditPage));
 export const UsersPage = page(/^\/users$/, () => import("@/features/admin").then((m) => m.UsersPage));
 export const AdvancedPage = page(/^\/advanced$/, () => import("@/features/advanced").then((m) => m.AdvancedPage));
+export const IntegrationsPage = page(/^\/integrations$/, () => import("@/features/integrations").then((m) => m.IntegrationsPage));
 export const PermissionsPage = page(/^\/permissions$/, () => import("@/features/advanced").then((m) => m.PermissionsPage));

@@ -6,7 +6,7 @@ import { useFmt } from "@/shared/lib/i18n";
 import { useRoleName } from "@/shared/lib/site";
 import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, ErrorBox, MaybeLink, PersonName, Pill, Skeleton, usePaged } from "@/shared/ui";
+import { Avatar, ErrorBox, MaybeLink, PersonName, Pill, Skeleton, usePaged, ViaAi } from "@/shared/ui";
 import { adminApi } from "../api";
 import { buildDiff, DEVICE_KIND, detailText, deviceWords, fieldName, parseUserAgent, shortSession, valueWords } from "../audit-detail";
 import { actionWords, kindWords, targetHref } from "../audit-words";
@@ -229,6 +229,9 @@ export function AuditDrawer({
                       capital(actionOf(entry))
                     )}
                   </h2>
+                  <span className="self-start empty:hidden">
+                    <ViaAi by={entry} />
+                  </span>
                   <p className="text-sm break-words">
                     <bdi>{entry.target.label}</bdi>
                   </p>

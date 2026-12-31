@@ -210,10 +210,12 @@ export type AuditAction =
   | "rating_deleted"
   | "report_archived"
   | "report_archive_deleted"
-  | "report_archive_restored";
+  | "report_archive_restored"
+  | "ai_key_created"
+  | "ai_key_revoked";
 
 /** What an action was done to. */
-export type AuditTarget = "user" | "team" | "settings" | "project" | "announcement" | "criteria" | "review" | "login" | "import" | "report_archive";
+export type AuditTarget = "user" | "team" | "settings" | "project" | "announcement" | "criteria" | "review" | "login" | "import" | "report_archive" | "ai_key";
 
 /** The part of the platform an action is about (the audit log shows it as a small label and filters by it). */
 export type AuditKind = "account" | "team" | "settings" | "signin" | "project" | "announcement" | "review" | "report";
@@ -236,6 +238,9 @@ export interface AuditEntry {
   session_id?: string;
   /** The request that wrote the line, to find it in the server's own logs. */
   request_id?: string;
+  /** Done by the person's AI assistant ("mcp"), and the name of the key it used. */
+  via?: string;
+  token_name?: string;
 }
 
 /** `GET /audit/:id`: one line, with the same person's other lines that day and the other lines about the same subject. */

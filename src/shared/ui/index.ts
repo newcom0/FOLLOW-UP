@@ -19,6 +19,8 @@ export { Skeleton, LoadingBlock, Empty, ErrorBox } from "./feedback";
 export { errorText } from "./error-text";
 export { OrbitProgress, ProgressBar } from "./progress";
 export { Stat } from "./stat";
+export { Switch, SwitchMark } from "./switch";
+export { ViaAi } from "./via-ai";
 export { MaybeLink } from "./maybe-link";
 export { PersonName } from "./person-name";
 export { BadgeIcon, badgeOf, SpecialBadge, useBadgeName } from "./special-badge";
