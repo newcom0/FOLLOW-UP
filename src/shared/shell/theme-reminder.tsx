@@ -76,6 +76,15 @@ export function ThemeReminder({ from, where, inside = false, member, found, onOp
     if (left <= 0) done = true;
   }, [left, inside]);
 
+  // It waits behind an open menu. The website's styles see that by themselves (theme-reminder.css), the app's are told
+  // (mobile/src/html/phone.css).
+  const [behind, setBehind] = useState(false);
+  useEffect(() => {
+    if (!seen) return;
+    const look = setInterval(() => setBehind(elsewhere()), 200);
+    return () => clearInterval(look);
+  }, [seen]);
+
   // Escape closes it from the keyboard, when the focus is in it; the Nodes map behind it stays where it is.
   useEffect(() => {
     if (!seen) return;
@@ -124,7 +133,7 @@ export function ThemeReminder({ from, where, inside = false, member, found, onOp
     setLeft(0);
   };
   return createPortal(
-    <div ref={box} className="theme-tip" style={spot} data-leaving={part === "leaving" || undefined}>
+    <div ref={box} className="theme-tip" style={spot} data-leaving={part === "leaving" || undefined} data-behind={behind || undefined}>
       <aside aria-labelledby={title} className="look-panel">
         <div className="theme-tip-head">
           <h2 id={title}>{tr("غيّر شكل الموقع", "Change how the site looks")}</h2>

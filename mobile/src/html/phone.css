@@ -122,6 +122,18 @@ kbd,
   transform: translateY(-0.75rem) scale(0.8);
 }
 
+/* The frame of the site is a box of its own at all times, not only while an open menu lifts it (html/dom.ts): the moving
+   picture of a theme stands in it, and Android makes that anew when what it stands in changes. */
+.site-panel {
+  isolation: isolate;
+}
+
+/* The reminder of the themes makes way for an open menu, which here lies under it (shared/shell/theme-reminder.tsx). */
+.theme-tip[data-behind] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* A chat over the keyboard (features/chat): on a small phone less room is left than the page asks for on the website, and the
    box of the message would lie under the keyboard. */
 .site-panel .chat-page {
@@ -154,6 +166,12 @@ kbd,
   block-size: 0;
   overflow: hidden;
   opacity: 0;
+}
+/* A low window (an app beside another, or one that floats): the map needs all of it, down to its foot. */
+@media (max-height: 640px) {
+  .nd-tip {
+    display: none;
+  }
 }
 .nodes-panel[data-pages] .nd-tip {
   display: none;

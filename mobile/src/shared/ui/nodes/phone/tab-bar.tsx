@@ -17,6 +17,8 @@ import { flare, THICK } from "./line";
 import { useTablet } from "./size";
 
 export const BAR = 62;
+/** All of it: over the phone's own line at the bottom, and never with its words on the very edge (a window that floats). */
+export const barOf = (inset: number) => BAR + Math.max(inset, 8);
 const DISC = 36, MID = 27, W = 60;
 /** On a tablet its pages stand together in the middle, as far from each other as a hand is used to. */
 const WIDEST = 640;
@@ -37,7 +39,7 @@ export const TabBar = memo(function TabBar({ tabs, at, inset, onPress }: { tabs:
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - W / 2 }] }));
   const paint = paintOf({}, theme, all[open]?.tone ?? (open > 0 ? open - 1 : undefined), false);
   return (
-    <View accessibilityRole="tablist" onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ height: BAR + inset, backgroundColor: c.bg }}>
+    <View accessibilityRole="tablist" onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ height: barOf(inset), backgroundColor: c.bg }}>
       <View pointerEvents="none" style={[s.edge, { backgroundColor: c.ndInk }]} />
       {open >= 0 && (
         <Animated.View pointerEvents="none" style={[s.open, place]}>

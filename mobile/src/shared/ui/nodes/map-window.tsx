@@ -14,15 +14,16 @@ import { useFmt } from "@/shared/lib/i18n";
 import { coverScenes } from "@/shared/scenes/cover";
 import { Paper, useTheme } from "@/shared/theme/theme";
 import type { MapApi, MapPanel } from "@web/shared/ui/nodes/map-window";
+import { useEdges } from "@/shared/phone/edges";
 import { useKeyboard } from "@/shared/phone/keyboard";
-import { elementOf, Panel, useEdges, type PanelHandle, type Stop } from "../sheet";
+import { elementOf, Panel, type PanelHandle, type Stop } from "../sheet";
 import { RoundButton, WindowHead } from "../window-bits";
 import { Branch } from "./phone/branch";
 import { Head } from "./phone/head";
 import { OpenLevelContext, PhoneBitsContext } from "./phone/open-level";
 import { inWindow } from "./phone/parts";
 import { READ } from "./phone/size";
-import { BAR as TABS } from "./phone/tab-bar";
+import { barOf } from "./phone/tab-bar";
 import { useWay } from "./phone/way";
 import { useSlotFull, useWindowSlots, WindowSlot, WindowSlotsProvider } from "../window-parts";
 import { BodyPlace, LeadPlace, PAD, SiteFoot, useWindowAs } from "../window-places";
@@ -192,7 +193,7 @@ export function MapWindow({
   const circles = useMemo(() => (line && size === "side" && !bare && level ? inWindow(level.level.nodes) : []), [line, size, bare, level]);
   if (behind) return null;
   return (
-    <View ref={box} pointerEvents="box-none" style={[StyleSheet.absoluteFill, tab && { bottom: TABS + edges.bottom }]} onLayout={measure} collapsable={false}>
+    <View ref={box} pointerEvents="box-none" style={[StyleSheet.absoluteFill, tab && { bottom: barOf(edges.bottom) }]} onLayout={measure} collapsable={false}>
       {place.h > 0 && (
         <Paper on="window">
           {line && <Clock />}

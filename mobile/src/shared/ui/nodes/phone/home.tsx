@@ -16,8 +16,8 @@ import { LARGEST, type RowProps } from "./row";
 import { type HomeSize, homeSize, useTablet } from "./size";
 
 /** The line through all circles: along a row, round at the edge of the page, and back along the next one. */
-export function winding(count: number, wide: number, mirror: boolean, { across, disc, high, top }: HomeSize): string[] {
-  const col = wide / across, r = disc / 2, out = Math.min(wide < 600 ? 18 : 34, col / 2 - r - 4), parts: string[] = [];
+export function winding(count: number, wide: number, mirror: boolean, { across, disc, high, top, out }: HomeSize): string[] {
+  const col = wide / across, r = disc / 2, parts: string[] = [];
   // Where the circle `i` stands: the rows go to and fro.
   const at = (i: number) => {
     const row = Math.floor(i / across), k = i % across, c = row % 2 ? across - 1 - k : k;
@@ -77,7 +77,7 @@ export const Groups = memo(function Groups({ groups, onOpen, onHold }: { groups:
   ));
 });
 
-function Section({ node, tone, size: { across, disc, high, top }, small, onOpen, onHold }: { node: MapNode; tone: number; size: HomeSize; small: boolean } & Pick<RowProps, "onOpen" | "onHold">) {
+function Section({ node, tone, size: { across, disc, high, top, name }, small, onOpen, onHold }: { node: MapNode; tone: number; size: HomeSize; small: boolean } & Pick<RowProps, "onOpen" | "onHold">) {
   const theme = useTheme(), tablet = useTablet();
   // One long word is written smaller, or the phone breaks it in the middle.
   const long = node.label.split(" ").some((w) => w.length > (small ? 9 : 11));
@@ -102,7 +102,7 @@ function Section({ node, tone, size: { across, disc, high, top }, small, onOpen,
           <View style={{ transform: [{ scale: pressed ? 0.94 : 1 }] }}>
             <Ball node={node} size={disc} tone={tone} />
           </View>
-          <Text maxFontSizeMultiplier={LARGEST} numberOfLines={2} style={[s.name, small && s.less, tablet && (small ? s.lessBig : s.big), long && (tablet ? !small && s.bigLong : small ? s.lessLong : s.long), halo(theme), { color: theme.c.text }]}>
+          <Text maxFontSizeMultiplier={LARGEST} numberOfLines={2} style={[s.name, !long && { maxWidth: name }, small && s.less, tablet && (small ? s.lessBig : s.big), long && (tablet ? !small && s.bigLong : small ? s.lessLong : s.long), halo(theme), { color: theme.c.text }]}>
             {node.label}
           </Text>
         </>
