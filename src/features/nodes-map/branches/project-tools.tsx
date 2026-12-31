@@ -7,6 +7,7 @@ import { GithubSettingsTab } from "@/features/github";
 import { MemberProfile } from "@/features/profile";
 import {
   canAddClosingNotes,
+  canChangeMembers,
   canManageProject,
   isFinished,
   MembersDialog,
@@ -117,7 +118,7 @@ export function ProjectTools({
 
     if (tool === "members") {
       const nodes = members.map((m) => projectMemberNode(project, m, f));
-      if (manage && !done) nodes.push({ key: "edit-members", label: tr("أضف أو أزل", "Add or remove"), weight: 0.3, look: "add", keep: true, press: () => setWriting("edit-members") });
+      if (canChangeMembers(user, project) && !done) nodes.push({ key: "edit-members", label: tr("أضف أو أزل", "Add or remove"), weight: 0.3, look: "add", keep: true, press: () => setWriting("edit-members") });
       put({ node: open, nodes });
       const who = person && members.find((m) => m.user.id === person.id);
       if (who) {

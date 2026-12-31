@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { takesWork } from "@/shared/lib/access";
+import { ApiError } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { Button, WindowFoot } from "@/shared/ui";
@@ -39,7 +40,14 @@ export function MembersTab({ project, people, onSaved }: { project: Project; peo
         <Button
           disabled={busy || !changed}
           onClick={async () => {
-            if (await save(() => projectsApi.updateProject(project.id, { member_ids: ids }), tr("حُفظ الأعضاء.", "Members saved."))) onSaved?.();
+            // The server may not know the monitoring officer's right to this yet (docs/backend.md section 6).
+            const change = () =>
+              projectsApi.updateProject(project.id, { member_ids: ids }).catch((e: unknown) => {
+                // Another refusal (the site is read only now) says it by itself.
+                if (!(e instanceof ApiError) || e.status !== 403 || (e.code && e.code !== "FORBIDDEN")) throw e;
+                throw new ApiError(403, tr("الخادم لا يسمح لك بتغيير أعضاء هذا المشروع بعد. يغيّرهم الآن مسؤوله أو المدير التنفيذي.", "The server doesn't let you change this project's members yet. For now its leader or the CEO does."), undefined, e.code);
+              });
+            if (await save(change, tr("حُفظ الأعضاء.", "Members saved."))) onSaved?.();
           }}
         >
           {busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ الأعضاء", "Save members")}

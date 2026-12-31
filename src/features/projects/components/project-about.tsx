@@ -10,6 +10,7 @@ import type { Project } from "../types";
 import { ChangeLeaderButton } from "./change-leader-button";
 import { EndProjectButton } from "./end-project-button";
 import { MarkButton } from "./mark-button";
+import { MembersButton } from "./members-button";
 import { OverwatchButton } from "./overwatch-button";
 import { ProjectVideoButton } from "./project-video";
 import { RenameProjectButton } from "./rename-project-button";
@@ -21,7 +22,7 @@ const nothing = () => {};
 
 /**
  * What a project is, in one small window (the Nodes map): its state, what it is for, who runs it and by when, and the
- * buttons to follow it, end it, open it again and change its name or its leader, each only for who may.
+ * buttons to follow it, end it, open it again and change its people, its name or its leader, each only for who may.
  */
 export function ProjectAbout({ project, user, users, done, total }: { project: Project; user: User; users: User[]; /** Its finished tasks, of how many. */ done: number; total: number }) {
   const { tr, day, num } = useFmt();
@@ -80,6 +81,7 @@ export function ProjectAbout({ project, user, users, done, total }: { project: P
       </div>
       <WindowActions>
         <ProjectVideoButton key={project.video?.url ?? ""} project={project} />
+        <MembersButton project={project} user={user} users={users} />
         <RenameProjectButton project={project} user={user} onDone={nothing} full />
         <ChangeLeaderButton project={project} user={user} users={users} onDone={nothing} full />
         <EndProjectButton project={project} user={user} onDone={nothing} full />

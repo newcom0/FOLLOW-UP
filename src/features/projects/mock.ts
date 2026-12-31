@@ -11,7 +11,7 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isFinished } from "./counts";
-import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canMakeActive, canManageProject, canRenameProject, canReopenProject, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
+import { canAddClosingNotes, canChangeLeader, canChangeMembers, canCreateProject, canDeleteClosingNote, canMakeActive, canManageProject, canRenameProject, canReopenProject, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, ProjectVideo } from "./types";
 
 /** The demo keeps each project's video in this tab only (a link to the file in the browser's memory), not in the saved data. */
@@ -230,7 +230,7 @@ export const projectsMock: ProjectsApi = {
 
   async updateProject(id, patch) {
     const user = currentUser();
-    // The monitoring officer may change the name of any project (canRenameProject), and the leader of any project (canChangeLeader, the CEO too), with a reason; the rest stays its managers'.
+    // The monitoring officer may change the name of any project (canRenameProject), its people (canChangeMembers), and its leader (canChangeLeader, the CEO too), with a reason; the rest stays its managers'.
     const keys = Object.keys(patch);
     trialAllowed(user, patch);
     const seen = projectFor(user, id);
@@ -238,9 +238,10 @@ export const projectsMock: ProjectsApi = {
     const trialOnly = keys.length > 0 && keys.every((k) => k === "trial");
     const nameOnly = keys.every((k) => k === "name" || k === "name_en") && canRenameProject(user, seen);
     const leaderOnly = keys.every((k) => k === "pm_id" || k === "note") && !canManageProject(user, seen) && canChangeLeader(user);
+    const membersOnly = keys.length === 1 && keys[0] === "member_ids" && canChangeMembers(user, seen);
     // One the server still keeps as "planned" (a real server's; the demo makes none) may be made active by the system admin too.
     const activeOnly = keys.length === 1 && patch.state === "active" && canMakeActive(user, seen);
-    const project = nameOnly || leaderOnly || trialOnly || activeOnly ? seen : manageable(user, id);
+    const project = nameOnly || leaderOnly || membersOnly || trialOnly || activeOnly ? seen : manageable(user, id);
     if (patch.state) delete project.still_planned;
     const p: ProjectPatch = { ...patch };
     if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangeLeader(user)) {

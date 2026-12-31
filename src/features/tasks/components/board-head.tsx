@@ -1,7 +1,7 @@
 import { Ellipsis, MessagesSquare, Paperclip, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { canManageProject, ChangeLeaderButton, EndProjectButton, MarkButton, OverwatchButton, PROJECT_STATE, ProjectVideoButton, RenameProjectButton, TrialMark, type Project } from "@/features/projects";
+import { canManageProject, ChangeLeaderButton, EndProjectButton, MarkButton, MembersButton, OverwatchButton, PROJECT_STATE, ProjectVideoButton, RenameProjectButton, TrialMark, type Project } from "@/features/projects";
 import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { featureOn, useSiteLive } from "@/shared/lib/site";
@@ -75,6 +75,7 @@ export function BoardHead({
         <More>
           <OverwatchButton project={project} user={user} onDone={reload} full />
           <ProjectVideoButton key={project.video?.url ?? ""} project={project} />
+          <MembersButton project={project} user={user} users={users} />
           <RenameProjectButton project={project} user={user} onDone={reload} full />
           <ChangeLeaderButton project={project} user={user} users={users} onDone={reload} full />
           {canManageProject(user, project) && (
