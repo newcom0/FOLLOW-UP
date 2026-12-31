@@ -4,7 +4,7 @@ import { seenProject } from "@/features/projects";
 import { useFmt } from "@/shared/lib/i18n";
 import { addMenuItems, type MenuItem } from "@/shared/lib/menu-items";
 import { useUser } from "@/shared/lib/session";
-import { NO_EPIC } from "../epics";
+import { leadsOf, NO_EPIC } from "../epics";
 import { canEditTask, canManageEpics } from "../rules";
 import { seenTask, seenTrack } from "../seen";
 import { taskIn, trackIn } from "../track-of-link";
@@ -44,7 +44,7 @@ export function TrackMenu() {
         if (track && canManageEpics(user, project))
           items.push(
             { key: "track-name", label: tr("غيّر اسم المحور", "Rename the track"), icon: PencilLine, run: () => setOpen({ what: "name", track }) },
-            { key: "track-lead", label: track.owner_id ? tr("غيّر مسؤول المحور", "Change the track's lead") : tr("اختر مسؤولاً للمحور", "Choose a lead for the track"), icon: UserRound, run: () => setOpen({ what: "lead", track }) },
+            { key: "track-lead", label: leadsOf(track).length ? tr("غيّر مسؤول المحور", "Change the track's lead") : tr("اختر مسؤولاً للمحور", "Choose a lead for the track"), icon: UserRound, run: () => setOpen({ what: "lead", track }) },
           );
         return items;
       }),

@@ -338,7 +338,7 @@ function Hint() {
 
 /** What the open one is, in a few facts beside its circle. */
 function Facts({ node, facts, on }: { node: MapNode; facts: NonNullable<MapNode["more"]>; on: boolean }) {
-  const { c } = useTheme(), tablet = useTablet(), plain: MapNode = { ...node, mark: undefined, badge: undefined, lead: undefined };
+  const { c } = useTheme(), tablet = useTablet(), plain: MapNode = { ...node, mark: undefined, badge: undefined, leads: undefined };
   return (
     <View style={[s.facts, { maxWidth: READ }]}>
       <Piece bottom={on ? 0 : "50%"} />

@@ -1,7 +1,7 @@
 // The tracks (محاور, the epics) of a project: what each one holds, how far along it is, and where its circles
 // stand in the view (components/epic-sky.tsx, epic-stage.tsx). Plain functions, so they can be tested without a
 // browser.
-import type { Epic, Subtask, Task } from "./types";
+import type { Epic, EpicPatch, Subtask, Task } from "./types";
 
 /** How many tracks the project's sky shows at once, and how many tasks round one track (the rest on other pages). */
 export const EPIC_PAGE = 8;
@@ -9,6 +9,25 @@ export const EPIC_TASK_PAGE = 8;
 
 /** The key of the tasks in no track (their own dim circle). */
 export const NO_EPIC = 0;
+
+/** How many people may answer for one track. */
+export const MAX_LEADS = 2;
+
+/** Who answers for a track, the first one chosen first: nobody, one person or two. */
+export function leadsOf(track: Pick<Epic, "owner_id" | "co_owner_id"> | null | undefined): number[] {
+  return [...new Set([track?.owner_id, track?.co_owner_id])].filter((id) => !!id) as number[];
+}
+
+/** Those people as the track's two fields, only where they changed: one that stays as it was is not checked again. */
+export function leadsPatch(next: number[], track?: Pick<Epic, "owner_id" | "co_owner_id">): Pick<EpicPatch, "owner_id" | "co_owner_id"> {
+  const [owner_id = null, co_owner_id = null] = next;
+  return { ...(owner_id !== (track?.owner_id ?? null) && { owner_id }), ...(co_owner_id !== (track?.co_owner_id ?? null) && { co_owner_id }) };
+}
+
+/** Whether the server kept everyone who was chosen: one that knows only `owner_id` keeps the first (docs/backend.md, 28). */
+export const leadsKept = (saved: Pick<Epic, "owner_id" | "co_owner_id">, chosen: number[]) => leadsOf(saved).length === chosen.length;
+/** What is said then, in both languages. */
+export const ONE_KEPT = ["حُفظ مسؤول واحد فقط: الخادم لا يحفظ المسؤول الثاني بعد.", "Only one lead was saved: the server can't keep a second one yet."] as const;
 
 export interface EpicStats {
   /** Tasks in it, finished ones counted, and the share finished. */

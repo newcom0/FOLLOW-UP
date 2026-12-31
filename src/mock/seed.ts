@@ -343,7 +343,7 @@ export function seed(now = new Date()): MockDb {
   // The tracks (محاور, the epics; 19 December 2026): the big areas of each project's work, and the tasks in each.
   const epics: Epic[] = [
     { id: 1, project_id: 1, code: "TRK-1", title: "الحجز والدخول", description: "كل ما يمرّ به العميل من الدخول إلى تأكيد موعده.", tone: 0, owner_id: 5, start: d(-30), due: d(10) },
-    { id: 2, project_id: 1, code: "TRK-2", title: "لوحة الموظفين", description: "لوحة المهام والإعلانات والتنبيهات التي يعمل منها الفريق كل يوم.", tone: 2, owner_id: 4, start: d(-25), due: d(15) },
+    { id: 2, project_id: 1, code: "TRK-2", title: "لوحة الموظفين", description: "لوحة المهام والإعلانات والتنبيهات التي يعمل منها الفريق كل يوم.", tone: 2, owner_id: 4, co_owner_id: 5, start: d(-25), due: d(15) },
     { id: 3, project_id: 1, code: "TRK-3", title: "الأمان والجودة", description: "الأدوار والصلاحيات وسجل العمليات والاختبار الآلي.", tone: 4, owner_id: 6, start: d(-40), due: d(20) },
     { id: 4, project_id: 1, code: "TRK-4", title: "التكامل مع الأدوات", description: "ربط المنصة بـ GitHub وأدوات الفريق الأخرى.", tone: 1, owner_id: 4, due: d(25) },
     { id: 5, project_id: 2, code: "TRK-5", title: "الطلبات في الميدان", description: "تسجيل الطلب من عند العميل، ولو بلا إنترنت.", tone: 3, owner_id: 6, start: d(-15), due: d(14) },
