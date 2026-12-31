@@ -70,6 +70,12 @@ html[data-look="glow"] .nb-panel .nb-bar {
   padding: 0.4rem;
   background: rgb(11 25 23 / 0.97);
 }
+/* On a narrow phone the longest name still has air in its pill. */
+@media (max-width: 400px) {
+  html[data-look="glow"] .nb-panel .nb-tab {
+    font-size: 10px;
+  }
+}
 
 /* The board is moved with the finger: no second bar for it, which would also pull it back while it moves. */
 .gx-side-bar {
@@ -127,9 +133,14 @@ kbd,
 }
 .bd-head-name > .gx-kicker {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.1rem 0.35rem;
+  letter-spacing: 0;
+}
+/* Each part keeps its whole word: on a narrow phone the last one goes to the next line. */
+.bd-head-name > .gx-kicker > * {
+  flex: none;
 }
 .gx-kicker > .bd-end {
   margin-inline-start: 0.25rem;

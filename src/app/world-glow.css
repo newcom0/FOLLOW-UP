@@ -88,13 +88,13 @@ html[data-look="glow"] .nb-sheet:has(.gl) {
   text-shadow: none;
 }
 .bd-start,
-.bd-end {
+.bd-corner {
   display: flex;
   flex: none;
   align-items: center;
   gap: 0.75rem;
 }
-.bd-end {
+.bd-corner {
   gap: 0.35rem;
 }
 .bd-brand {
@@ -193,7 +193,7 @@ html[data-look="glow"] .nb-sheet:has(.gl) {
   .bd-menu {
     display: flex;
   }
-  .bd-end > button:first-child:has(kbd) {
+  .bd-corner > button:first-child:has(kbd) {
     inline-size: 2.5rem;
     justify-content: center;
     border: 0;
@@ -201,7 +201,7 @@ html[data-look="glow"] .nb-sheet:has(.gl) {
     padding: 0;
     background: none;
   }
-  .bd-end > button:first-child:has(kbd) > :not(svg) {
+  .bd-corner > button:first-child:has(kbd) > :not(svg) {
     position: absolute;
     overflow: hidden;
     inline-size: 1px;
@@ -215,7 +215,7 @@ html[data-look="glow"] .nb-sheet:has(.gl) {
 }
 @media (max-width: 1279px) {
   .bd-name,
-  .bd-end .design-open > span {
+  .bd-corner .design-open > span {
     display: none;
   }
 }
