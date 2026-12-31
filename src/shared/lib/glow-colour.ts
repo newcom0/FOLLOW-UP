@@ -113,9 +113,11 @@ export function wearGlowColour() {
   }
 }
 
+/** So near the middle of the wheel means white: nobody hits the middle itself. */
+export const WHITE = 0.08;
 /** Another colour; null: the green it came in. */
 export function setGlowColour(next: Place | null) {
-  take(next && { hue: Math.round(next.hue) % 360, strength: Math.round(Math.min(1, Math.max(0, next.strength)) * 100) / 100 });
+  take(next && { hue: Math.round(next.hue) % 360, strength: next.strength < WHITE ? 0 : Math.round(Math.min(1, next.strength) * 100) / 100 });
   try {
     if (place) localStorage.setItem(GLOW_KEY, [place.hue, place.strength, shades.h, shades.c, shades.k].join());
     else localStorage.removeItem(GLOW_KEY);
@@ -127,6 +129,7 @@ export function setGlowColour(next: Place | null) {
 }
 
 /** The chosen place on the wheel, or null for the green it came in. */
+export const glowColour = (): Place | null => now();
 export const useGlowColour = (): Place | null => useSyncExternalStore(onGlowColour, now, () => null);
 
 /** One of the green theme's colours, as it is in the chosen one. What is nearly white stays as light as it is. */

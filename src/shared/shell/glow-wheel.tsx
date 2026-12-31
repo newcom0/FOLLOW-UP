@@ -1,6 +1,6 @@
 import { RotateCcw } from "lucide-react";
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { GREEN, hexOf, setGlowColour, useGlowColour, wheelColour, type Place } from "@/shared/lib/glow-colour";
+import { GREEN, hexOf, setGlowColour, useGlowColour, WHITE, wheelColour, type Place } from "@/shared/lib/glow-colour";
 import { useFmt } from "@/shared/lib/i18n";
 
 /** The wheel's hues by name, thirty degrees each, red first: for who hears the wheel. */
@@ -8,7 +8,7 @@ const NAMES = [
   ["أحمر", "red"], ["برتقالي", "orange"], ["أصفر", "yellow"], ["ليموني", "lime"], ["أخضر", "green"], ["أخضر بحري", "sea green"],
   ["سماوي", "cyan"], ["أزرق فاتح", "sky blue"], ["أزرق", "blue"], ["بنفسجي", "violet"], ["أرجواني", "magenta"], ["وردي", "pink"],
 ] as const;
-export const hueName = ({ hue, strength }: Place) => (strength < 0.08 ? (["أبيض", "white"] as const) : NAMES[Math.round(hue / 30) % 12]);
+export const hueName = ({ hue, strength }: Place) => (strength < WHITE ? (["أبيض", "white"] as const) : NAMES[Math.round(hue / 30) % 12]);
 
 /** From the middle of the wheel, in halves of it (1: its edge), to a place on it. A press past the edge counts as the edge. */
 export const placeAt = (x: number, y: number): Place => ({ hue: ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360, strength: Math.min(1, Math.hypot(x, y)) });

@@ -14,6 +14,7 @@ import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { useTablet } from "@/shared/ui/nodes/phone/size";
 import { SkyWord } from "@/shared/weather/sky-word";
 import { AutoPanel } from "./auto-panel";
+import { GlowWheel } from "./glow-wheel";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
@@ -26,6 +27,15 @@ const PARTS = [
 export function LookList({ member, locked }: { member: boolean; locked: string }) {
   const { tr } = useFmt(), look = useLook(), still = useStill(), fresh = useNewLooks(), id = useId(), across = useTablet() ? 3 : 2;
   const now = LOOKS.find((l) => l.key === look) ?? LOOKS[0];
+  const pick = (key: LookInfo["key"], shut: boolean) => {
+    // Pressed, also by somebody it does not open for: they know of it.
+    seeLook(key);
+    if (shut) return;
+    setLook(key);
+    pickedTheme(key);
+    // It has its whole time from now on, and then they go on taking turns.
+    if (autoNow().mode !== "off") saveAuto(planned(autoNow(), key, member));
+  };
   const one = (l: LookInfo, shut: boolean, wide = false) => {
     const world = isWorld(l.key), chosen = look === l.key, isNew = fresh.includes(l.key), name = tr(l.ar, l.en), note = l.note && tr(l.note.ar, l.note.en);
     return (
@@ -36,15 +46,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
         aria-checked={chosen}
         aria-disabled={shut || undefined}
         aria-label={[name, isNew && tr("جديد", "New"), note].filter(Boolean).join(". ")}
-        onClick={() => {
-          // Pressed, also by somebody it does not open for: they know of it.
-          seeLook(l.key);
-          if (shut) return;
-          setLook(l.key);
-          pickedTheme(l.key);
-          // It has its whole time from now on, and then they go on taking turns.
-          if (autoNow().mode !== "off") saveAuto(planned(autoNow(), l.key, member));
-        }}
+        onClick={() => pick(l.key, shut)}
         className={cn("look-pick", world && "is-world", wide && "al-wide")}
       >
         <LookPicture look={l} />
@@ -84,6 +86,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
             <div role="radiogroup" aria-labelledby={`${id}-${part.key}`} className="al-part">
               {colours.length > 0 && <div className="al-colours">{colours.map((l) => one(l, shut))}</div>}
               {worlds.length > 0 && <div className="al-worlds">{worlds.map((l, i) => one(l, shut, i === 0 && worlds.length % across === 1))}</div>}
+              {part.key === "board" && <GlowWheel onWear={() => look !== "glow" && pick("glow", false)} />}
             </div>
           </section>
         );

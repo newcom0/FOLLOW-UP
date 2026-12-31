@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PixelRatio, StyleSheet, View, type HostInstance } from "react-native";
 import type { SkImage } from "@shopify/react-native-skia";
 import { useFmt } from "@/shared/lib/i18n";
+import { onGlowColour } from "@/shared/lib/glow-colour";
 import { isWorld, useLook, useStill, type World } from "@/shared/lib/look";
 import { CanvasView, fontsReady, installCanvas, play, SurfaceView } from "@/shared/phone/canvas";
 import type { PhoneCanvas } from "@/shared/phone/canvas/element";
@@ -355,6 +356,11 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       }
       stand();
       setLayers({ w, h, behind: image, over, glass: !!c.pane });
+      // The colour of the glowing dashboard was changed: what moves has it in its next picture, what stands still is drawn again.
+      const recoloured = onGlowColour(() => {
+        if (!c.pane) start();
+        else if (!player) stand();
+      });
       const me = { front: (on: boolean) => ((front = on), go(on && wanted.current)) };
       here.push(me);
       toFront();
@@ -376,6 +382,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
         rest();
         cancelAnimationFrame(later);
         clearTimeout(settles);
+        recoloured();
         painter.end?.();
         c.pane?.free();
         c.pane = null;

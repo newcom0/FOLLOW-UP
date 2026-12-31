@@ -375,7 +375,7 @@ html[data-look="aurora"] {
   z-index: 1;
 }
 .nd-lead[data-of="2/2"] {
-  inset-inline-start: calc(14.6% - var(--lead) * 1.28);
+  inset-inline-start: calc(14.6% - var(--lead) * 1.4);
 }
 .nd-lead > .nd-person {
   inline-size: 100%;

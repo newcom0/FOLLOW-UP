@@ -19,7 +19,7 @@ import { pick, warn } from "@/shared/phone/haptics";
 import { RestingHand } from "@/shared/phone/resting-hand";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLook } from "@/shared/lib/look";
-import { fade, Paper, themeOf } from "@/shared/theme/theme";
+import { fade, Paper, themeOf, useThemeOn } from "@/shared/theme/theme";
 import { ToastHost } from "./toast";
 import { edgeOf, WindowFrame } from "./window-frame";
 
@@ -130,7 +130,7 @@ const AnimatedList = Animated.createAnimatedComponent(FlatList) as unknown as <T
 
 export function Panel<T = never>(p: PanelProps<T>) {
   const { room, gap, inset, keys, stop, most = 1, tall, bare, list, pad, hasFoot, guard = false } = p;
-  const theme = themeOf(useLook(), "window");
+  const theme = useThemeOn("window");
   const whole = p.from !== undefined, edge = whole ? NO_EDGE : edgeOf(theme);
   const [size, setSize] = useState({ head: 0, top: 0, body: 0, foot: 0 });
   const measure = (k: keyof typeof size) => (e: LayoutChangeEvent) => {

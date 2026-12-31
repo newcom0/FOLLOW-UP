@@ -34,7 +34,8 @@ export function AlertsInvite() {
   };
 
   return (
-    <aside aria-label={tr("التنبيهات", "Alerts")} className="page-col mb-4 flex items-center gap-x-3 rounded-xl border border-line bg-card py-1.5 ps-4 pe-1.5">
+    // Over what a theme lays round its page: the dark of the glowing dashboard (app/glance.css) would hide it.
+    <aside aria-label={tr("التنبيهات", "Alerts")} className="page-col relative z-1 mb-4 flex items-center gap-x-3 rounded-xl border border-line bg-card py-1.5 ps-4 pe-1.5">
       <BellRing size={16} aria-hidden="true" className="shrink-0 text-accent-ink max-sm:hidden" />
       <p className="min-w-0 flex-1 text-[13px] text-muted">
         {tr("فعّل التنبيهات لتصلك الرسائل حتى والمنصة في الخلفية.", "Turn on alerts to get messages even while the platform is in the background.")}

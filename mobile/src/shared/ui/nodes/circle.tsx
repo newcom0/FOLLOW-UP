@@ -125,8 +125,8 @@ export function paintOf(node: Pick<MapNode, "look">, { c, look }: Theme, tone: n
   return { own, bg: big || !node.look ? own.bg : node.look === "add" ? c.bg : node.look === "todo" ? c.card : c.ndSoft, ink: big || !node.look ? own.ink : c.text };
 }
 
-/** All that is in a circle and on its edge, in the size it is drawn in (R). `r`: its size on the screen. `cell`: the city draws its body. */
-export function Body({ node, hub, past = false, kid = false, root = false, tone, r, look, mirror, over = false, cell = false }: { node: MapNode; hub: boolean; past?: boolean; kid?: boolean; root?: boolean; tone: number | undefined; r: number; look: Look; mirror: boolean; over?: boolean; cell?: boolean }) {
+/** All that is in a circle and on its edge, in the size it is drawn in (R). `r`: its size on the screen. `cell`: the city draws its body. `line`: on a phone's line. */
+export function Body({ node, hub, past = false, kid = false, root = false, tone, r, look, mirror, over = false, cell = false, line = false }: { node: MapNode; hub: boolean; past?: boolean; kid?: boolean; root?: boolean; tone: number | undefined; r: number; look: Look; mirror: boolean; over?: boolean; cell?: boolean; line?: boolean }) {
   const theme = themeOf(look, "page"), { c } = theme, k = R / r, { own, bg, ink: plain } = paintOf(node, theme, tone, hub), { mark } = node, marked = !!mark?.on;
   const kind = root && look === "iraq" && hub ? "flag" : hub || (!node.look && !cell) ? "full" : cell && !node.photo ? "none" : node.look === "add" ? "add" : node.look === "todo" ? "todo" : node.look === "done" ? "plain" : "full";
   const ink = cell ? (node.look === "done" ? c.text : own.bg) : plain;
@@ -139,7 +139,7 @@ export function Body({ node, hub, past = false, kid = false, root = false, tone,
       {hub ? <Open node={node} face={faced ? face : null} root={root} r={r} k={k} ink={ink} flag={kind === "flag"} over={over} theme={theme} /> : faced && <Face face={face} ink={ink} bold={node.look === "done"} icon={0.82 * R} text={(kid ? 10.5 : Math.min(18, Math.max(12, r * 0.46))) * k} person={(kid ? 1.8 : 1.62) * R} theme={theme} />}
       {node.alert && <View style={[s.alert, { width: 15.2 * k, height: 15.2 * k, borderRadius: 7.6 * k, borderWidth: 3 * k, borderColor: c.bg, backgroundColor: c.danger, top: 0.292 * R - 8.8 * k, [mirror ? "left" : "right"]: 0.292 * R - 8.8 * k }]} />}
       {/* The second one first: the one chosen first stands in front of them. */}
-      {!past && node.leads?.map((face, i) => <Lead key={i} face={face} beside={i > 0} size={Math.min(36, Math.max(24, r * 0.78)) * k} edge={3 * k} mirror={mirror} ink={ink} theme={theme} />).reverse()}
+      {!past && node.leads?.map((face, i) => <Lead key={i} face={face} at={i ? (line ? "under" : "beside") : "edge"} size={Math.min(36, Math.max(24, r * 0.78)) * k} edge={3 * k} mirror={mirror} ink={ink} theme={theme} />).reverse()}
       {mark && (hub || (marked && !past)) && <Star on={mark.on} k={k} mirror={mirror} theme={theme} />}
       {node.person !== undefined && !hub && !kid && <Status id={node.person} size={Math.min(16, Math.max(9.9, r * 0.36)) * k} edge={c.bg} mirror={mirror} k={k} />}
       {!!node.badge && (
@@ -257,11 +257,12 @@ function Inside({ face, ink, icon, person, bold, theme }: { face: ReactNode; ink
 
 /** Where a picture stands on the edge, from its top and its side in parts of the circle's radius (nodes.css). */
 const EDGE = 0.292;
-/** Who answers for it: their small round picture on its edge; the second one's is beside the first, outside the circle. */
-function Lead({ face, beside, size, edge, mirror, ink, theme }: { face: ReactNode; beside: boolean; size: number; edge: number; mirror: boolean; ink: string; theme: Theme }) {
+/** Who answers for it: their small round picture on its edge. The second one's is beside the first, outside the circle; on a
+    phone's line there is no room outside (the screen ends there), so it has the lower corner of the same side. */
+function Lead({ face, at, size, edge, mirror, ink, theme }: { face: ReactNode; at: "edge" | "beside" | "under"; size: number; edge: number; mirror: boolean; ink: string; theme: Theme }) {
   const all = size + edge * 2;
   return (
-    <View style={{ position: "absolute", top: EDGE * R - all / 2, [mirror ? "right" : "left"]: EDGE * R - all / 2 - (beside ? size * 0.78 : 0), width: all, height: all, borderRadius: all / 2, backgroundColor: theme.c.bg, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ position: "absolute", top: (at === "under" ? 2 - EDGE : EDGE) * R - all / 2, [mirror ? "right" : "left"]: EDGE * R - all / 2 - (at === "beside" ? size * 0.9 : 0), width: all, height: all, borderRadius: all / 2, backgroundColor: theme.c.bg, alignItems: "center", justifyContent: "center" }}>
       <Inside face={face} ink={ink} icon={size * 0.5} person={size} theme={theme} />
     </View>
   );

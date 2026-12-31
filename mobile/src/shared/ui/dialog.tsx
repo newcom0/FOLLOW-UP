@@ -7,8 +7,7 @@ import { propsOf } from "@/html/events";
 import { useOnTop } from "@/shared/phone/address";
 import { useFmt } from "@/shared/lib/i18n";
 import { Text } from "@/shared/theme/text";
-import { themeOf, type Theme } from "@/shared/theme/theme";
-import { useLook } from "@/shared/lib/look";
+import { useThemeOn, type Theme } from "@/shared/theme/theme";
 import { DialogAnchorContext } from "./dialog-anchor";
 import { Sheet } from "./sheet";
 import { FootButton, WindowHead, WORDS } from "./window-bits";
@@ -42,7 +41,7 @@ export function Dialog({
   unsaved?: boolean;
 }) {
   const { tr } = useFmt();
-  const theme = themeOf(useLook(), "window");
+  const theme = useThemeOn("window");
   const s = stylesOf(theme);
   const slots = useWindowSlots("dlg");
   const [asks, setAsks] = useState(false);

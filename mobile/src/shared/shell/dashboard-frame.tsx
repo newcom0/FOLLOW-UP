@@ -80,8 +80,11 @@ export function DashboardFrame({ search, actions, panel, profile, status, switch
       {!chat && (
         <>
           <TopNav user={user} home={home} search={search} actions={actions} profile={profile} status={status} switches={switches} badge={badge} />
-          {panel}
-          <SiteNotices user={user} />
+          {/* Over the dark of the glowing dashboard, as the row above it is. */}
+          <View style={styles.over}>
+            {panel}
+            <SiteNotices user={user} />
+          </View>
         </>
       )}
       {/* The page ends where the keyboard begins, so what is being written is in sight. */}
@@ -92,4 +95,4 @@ export function DashboardFrame({ search, actions, panel, profile, status, switch
     </div>
   );
 }
-const styles = StyleSheet.create({ fill: { flex: 1 }, page: { flexGrow: 1 } });
+const styles = StyleSheet.create({ fill: { flex: 1 }, page: { flexGrow: 1 }, over: { zIndex: 1 } });
