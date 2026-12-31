@@ -42,6 +42,18 @@ const HEAD = "#version 300 es\nprecision highp float;\nprecision highp int;\npre
 /** A triangle over all of the picture. */
 export const OVER_ALL = `void main() { gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4.0 - 1.0, 0.0, 1.0); }`;
 
+/** The programs that were asked for on each card. */
+const asked = new WeakMap<GL, WebGLProgram[]>();
+/**
+ * Lets go of the card, but never while it is still making a program: the whole page would wait for that, for seconds
+ * (signing in at once in the galaxy theme stood still for seven).
+ */
+export function letGo(gl: GL) {
+  const side = gl.getExtension("KHR_parallel_shader_compile");
+  if (side && !gl.isContextLost() && asked.get(gl)?.some((own) => !gl.getProgramParameter(own, side.COMPLETION_STATUS_KHR))) setTimeout(letGo, 500, gl);
+  else gl.getExtension("WEBGL_lose_context")?.loseContext();
+}
+
 /** A program from two shaders. `broken` is told when the card does not take it. */
 export function program(gl: GL, vertex: string, fragment: string, broken: (why: string) => void): Program {
   const own = gl.createProgram();
@@ -53,6 +65,7 @@ export function program(gl: GL, vertex: string, fragment: string, broken: (why: 
     return part;
   });
   gl.linkProgram(own);
+  asked.set(gl, [...(asked.get(gl) ?? []), own]);
   // The card makes it beside the page; without this a big shader stops the page for as long as it takes.
   const side = gl.getExtension("KHR_parallel_shader_compile");
   let state: "waits" | "ready" | "broken" = "waits";
