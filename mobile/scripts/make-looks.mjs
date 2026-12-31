@@ -1,7 +1,7 @@
 // Reads the real colours and corners of every theme from the website's own style files, and writes them to
 // src/shared/theme/looks.json for the app. So a colour is decided in one place, the site's CSS (src/app/*.css), and the
 // app never has a copy that somebody typed. Run it after a theme's colours change:
-//   node mobile/scripts/make-looks.mjs <folder of a built site>      (npm run build makes ../out)
+//   node mobile/scripts/make-looks.mjs <folder of a built site>      (npm run build:static makes ../out)
 // It opens the built site in a browser, puts each theme on, and asks the browser what every colour comes to: once on the
 // page itself (behind it is the theme's scene) and once inside a window, which is another paper in the themes with a scene.
 import { createServer } from "node:http";
@@ -35,6 +35,7 @@ for (const look of LOOKS) {
   await page.goto(`${base}/login`);
   await page.evaluate((l) => { localStorage.clear(); localStorage.setItem("p3.look", l); }, look);
   await page.goto(`${base}/login`, { waitUntil: "load" });
+  if ((await page.evaluate(() => document.documentElement.dataset.look ?? "ink")) !== look) throw new Error(`The built site in ${site} does not know the theme "${look}": build it again (npm run build:static).`);
   all[look] = await page.evaluate(([COLORS, STATES, RADII]) => {
     const dot = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     /** What a colour comes to: "#rrggbb", or "rgba(…)" when it can be seen through. */

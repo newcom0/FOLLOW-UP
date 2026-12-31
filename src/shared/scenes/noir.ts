@@ -18,6 +18,8 @@ uniform vec3 uLamp;
 /** Where the sky ends, how dark the middle of the page is kept, and how bright the whole is. */
 uniform vec3 uSky;
 uniform vec3 uPress;
+/** 1: a low moon of old gold, for a page whose words stand before it. */
+uniform float uGold;
 const vec3 INK = vec3(0.030, 0.026, 0.020);
 const vec3 AMBER = vec3(0.655, 0.405, 0.020);
 const vec3 LIGHT = vec3(0.965, 0.730, 0.100);
@@ -88,6 +90,7 @@ void main() {
     float dark = smoothstep(lines - 0.22, lines + 0.22, shade * 0.86);
     vec3 face = mix(CREAM, vec3(0.835, 0.800, 0.730), sea);
     face = mix(face, vec3(0.700, 0.610, 0.430), dark * 0.62);
+    face *= mix(vec3(1.0), vec3(0.42, 0.28, 0.085), uGold);
     paint = mix(paint, face * mix(0.74, 1.0, uSky.z), disc);
   }
 
@@ -190,11 +193,13 @@ interface Pane {
 }
 
 export const noir: MakePainter = (stage) => {
-  const { w, h, small, mirror, place, pane, hand } = stage;
+  const { w, h, small, light, mirror, place, pane, hand } = stage;
   const door = place === "door", site = place === "site";
   const unit = between(Math.min(w / 1100, h / 820), 0.52, 1.7), power = site ? 0.72 : 1;
+  // On an upright screen, and on every page of the app, words stand right before the scene: there it is quieter.
+  const quiet = !door && (small || w < h || !!light);
   // The tower stands on the far side of the page, the moon behind its lantern.
-  const far = small ? (door ? 0.92 : 0.8) : door ? 0.83 : 0.86, tx = (mirror ? 1 - far : far) * w;
+  const far = small || quiet ? 0.92 : door ? 0.83 : 0.86, tx = (mirror ? 1 - far : far) * w;
   // On a phone the words of the sign-in page fill its upper half, as wide as the page: there the moon rises under them.
   const moon = { x: tx + (mirror ? 1 : -1) * 26 * unit, y: h * (small ? (door ? 0.71 : 0.24) : 0.3), r: (small ? 92 : 148) * unit };
   const foot = h, wide = (small ? 42 : 52) * unit;
@@ -448,6 +453,13 @@ export const noir: MakePainter = (stage) => {
         if (row === 2) {
           hide(tx - wide * 0.8, lamp.y - lamp.h, wide * 1.6);
           tower(g);
+          if (quiet) {
+            // What is drawn so far steps back into the dark.
+            g.globalCompositeOperation = "source-atop";
+            g.fillStyle = "rgb(8 7 5 / 0.45)";
+            g.fillRect(0, 0, w, h);
+            g.globalCompositeOperation = "source-over";
+          }
         }
         const bw = width * unit * (small ? 0.8 : 1), n = Math.ceil(w / (bw * gap)) + 2;
         for (let i = 0; i < n; i++) {
@@ -501,6 +513,7 @@ export const noir: MakePainter = (stage) => {
         uMoon: [moon.x, moon.y, moon.r],
         uLamp: [lamp.x, lamp.y, (t * TURN) / 46 + (mirror ? 0.4 : 2.6)],
         uSky: [foot, door ? 0.42 : site ? 0.3 : 0.62, power],
+        uGold: quiet ? 1 : 0,
         uPress: press && press.age < 1.1 ? [press.x, press.y, between(press.age / 1.1, 0.002, 1)] : [0, 0, 0],
       });
       const at = hand();
@@ -532,7 +545,9 @@ export const noir: MakePainter = (stage) => {
       g.fillStyle = glow;
       g.fillRect(lamp.x - 110 * unit, lamp.y - 110 * unit, 220 * unit, 220 * unit);
       g.globalCompositeOperation = "source-over";
+      if (quiet) g.globalAlpha = 0.5;
       crystal(g, lamp.x, lamp.y + 3 * unit, 10.5 * unit, t * 0.5);
+      g.globalAlpha = 1;
       // Its splinters go round it: before the tower, then behind it.
       for (const s of splinters) {
         const a = s.from + t * s.pace, x = lamp.x + Math.cos(a) * moon.r * s.far, y = lamp.y + s.up * 46 * unit + Math.sin(a) * 15 * unit + Math.sin(t * 0.7 + s.from) * 5 * unit;

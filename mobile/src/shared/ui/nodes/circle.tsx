@@ -58,7 +58,9 @@ export const Circle = memo(function Circle(p: CircleProps) {
   const hub = role === "hub", dot = role === "dot", past = role === "past";
   // The cells of the city are drawn with their tracks: here only what is in them.
   const cell = look === "cyberpunk" && !hub && !past;
-  const { mark } = node, marked = !!mark?.on && !dot, plate = marked ? plateOf(theme) : null, low = marked ? LOWER : 0;
+  const { mark } = node, marked = !!mark?.on && !dot, plate = marked ? plateOf(theme) : null;
+  // Clear of what is drawn round the circle: its mark, or the ring of a button in Noir.
+  const low = marked ? LOWER : look === "noir" ? 7 : 0;
 
   const disc = useAnimatedStyle(() => {
     const s = at.value;

@@ -33,6 +33,8 @@ const SCENES: Partial<Record<World, () => Promise<MakePainter>>> = {
 };
 /** These ask for the graphics card. Its view is there a moment later than the page, and they wait for it. */
 const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "noir", "baghdad"];
+/** Of those, the ones whose city stands on a sheet of its own before the shader, as on the website; the others give theirs to it. */
+const STILL: readonly World[] = ["noir"];
 /** How many points the graphics card draws for each point of the layout. */
 const SHARP: Record<Stage["place"], number> = { door: 1.25, map: 1, site: 0.8 };
 /** Pictures a second: behind pages of words fewer are enough. The last ones are for a phone that is too slow. */
@@ -421,7 +423,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       onLayout={(e) => sized(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
     >
       {CARD.includes(world) && glass !== "none" && <GlassPane key={turn} style={StyleSheet.absoluteFill} points={SHARP[place]} start={world === "baghdad" ? 0.72 : 1} keep={`${world}/${place}`} busy={() => card.current.busy()} make={makeGlass} onFail={noGlass} />}
-      {layers && (layers.glass ? <CanvasView canvas={layers.over} w={layers.w} h={layers.h} style={StyleSheet.absoluteFill} /> : <SurfaceView canvas={layers.over} under={layers.behind} w={layers.w} h={layers.h} />)}
+      {layers && (layers.glass ? <CanvasView canvas={layers.over} under={STILL.includes(world) ? layers.behind : null} w={layers.w} h={layers.h} style={StyleSheet.absoluteFill} /> : <SurfaceView canvas={layers.over} under={layers.behind} w={layers.w} h={layers.h} />)}
     </View>
   );
 }
