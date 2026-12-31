@@ -31,6 +31,29 @@ test("the ink is behind the page, never covers the form, and stands still with r
   await expect(page.getByRole("button", { name: "أوقف حركة الحبر" })).toHaveCount(0);
 });
 
+test("a slow graphics card does not hold the page: the ink waits for it by itself", async ({ page }) => {
+  // For three seconds the card says that its programs are not made yet. Any other question about them until then would
+  // stop the whole page until they are.
+  await page.addInitScript(() => {
+    const COMPLETION_STATUS = 0x91b1;
+    const own = WebGL2RenderingContext.prototype;
+    const answer = own.getProgramParameter;
+    const tooSoon: number[] = [];
+    Object.assign(window, { tooSoon });
+    own.getProgramParameter = function (program, what) {
+      const busy = performance.now() < 3000;
+      if (what === COMPLETION_STATUS) return !busy && answer.call(this, program, what);
+      if (busy) tooSoon.push(what);
+      return answer.call(this, program, what);
+    };
+  });
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: /سارة علي/ })).toBeVisible();
+  await expect(page.locator(".door-ink")).toHaveAttribute("data-ink", /moving|still/);
+  await expect(page.locator("canvas")).toHaveCount(1);
+  expect(await page.evaluate(() => (window as unknown as { tooSoon: number[] }).tooSoon)).toEqual([]);
+});
+
 test("what is missing or wrong is said under the bar, tied to its field", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "دخول", exact: true }).click();

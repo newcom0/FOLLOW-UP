@@ -196,6 +196,13 @@ body:has(:is([role="menu"], .look-panel[role="dialog"])) > .theme-tip {
   .theme-tip > .look-panel {
     gap: 0.7rem;
   }
+  /* Both of its buttons whole, in the longer language too. */
+  .theme-tip > .look-panel > .theme-tip-foot {
+    gap: 0.5rem;
+  }
+  .theme-tip > .look-panel > .theme-tip-foot > .theme-tip-go {
+    padding-inline: 0.9rem;
+  }
 }
 .theme-tip-go::after {
   position: absolute;
@@ -209,6 +216,7 @@ body:has(:is([role="menu"], .look-panel[role="dialog"])) > .theme-tip {
 .theme-tip-never {
   position: relative;
   z-index: 1;
+  flex: none;
   padding-block: 0.5rem;
   white-space: nowrap;
   color: var(--muted);
