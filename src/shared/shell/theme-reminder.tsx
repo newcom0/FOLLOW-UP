@@ -10,6 +10,8 @@ import { isOpening, partOf, REMINDER_KEY, SECONDS, themesToShow, WAIT } from "./
 
 /** Seen, closed or used since the site was opened: it doesn't come again on the next page. */
 let done = false;
+/** What its count had left when its button went away (in the app every page has a top row of its own): it goes on from there. */
+let kept: number | null = null;
 
 /** Read once, and taken away: it is about this page only. The sign-in page asks, and then the site itself. */
 let cameFrom: string | undefined;
@@ -28,6 +30,7 @@ const loadedAgain = () => performance.getEntriesByType("navigation").some((n) =>
 
 function starts() {
   if (done || typeof window === "undefined") return -1;
+  if (kept !== null) return kept;
   let off = false;
   try {
     off = localStorage.getItem(REMINDER_KEY) === "off";
@@ -68,6 +71,7 @@ export function ThemeReminder({ from, where, member, found, onOpen }: { from: Re
     return () => clearInterval(tick);
   }, [counting]);
   useEffect(() => {
+    kept = left;
     if (left <= 0) done = true;
   }, [left]);
 
@@ -85,7 +89,9 @@ export function ThemeReminder({ from, where, member, found, onOpen }: { from: Re
     return () => document.removeEventListener("keydown", key, true);
   }, [seen, from]);
 
-  // Under its button, wherever that is on this screen.
+  // Under its button, wherever that is on this screen. Written on it at once, before it is painted, and kept as its style
+  // for the app, which draws the thread only from that.
+  const [spot, setSpot] = useState<Record<string, string>>();
   useLayoutEffect(() => {
     if (!seen) return;
     const put = () => {
@@ -93,9 +99,9 @@ export function ThemeReminder({ from, where, member, found, onOpen }: { from: Re
       if (!at || !box.current) return;
       const middle = at.left + at.width / 2, wide = document.documentElement.clientWidth, own = box.current.offsetWidth;
       const x = Math.min(wide - own - 12, Math.max(12, middle < wide / 2 ? middle - 34 : middle + 34 - own));
-      box.current.style.setProperty("--x", `${Math.round(x)}px`);
-      box.current.style.setProperty("--y", `${Math.round(at.bottom)}px`);
-      box.current.style.setProperty("--thread", `${Math.round(middle - x)}px`);
+      const next = { "--x": `${Math.round(x)}px`, "--y": `${Math.round(at.bottom)}px`, "--thread": `${Math.round(middle - x)}px` };
+      for (const [name, value] of Object.entries(next)) box.current.style.setProperty(name, value);
+      setSpot((was) => (was && was["--x"] === next["--x"] && was["--y"] === next["--y"] && was["--thread"] === next["--thread"] ? was : next));
     };
     // Told by the browser once it has laid the page out, still before it is painted.
     const placed = new ResizeObserver(put);
@@ -117,7 +123,7 @@ export function ThemeReminder({ from, where, member, found, onOpen }: { from: Re
     setLeft(0);
   };
   return createPortal(
-    <div ref={box} className="theme-tip" data-leaving={part === "leaving" || undefined}>
+    <div ref={box} className="theme-tip" style={spot} data-leaving={part === "leaving" || undefined}>
       <aside aria-labelledby={title} className="look-panel">
         <div className="theme-tip-head">
           <h2 id={title}>{tr("غيّر شكل الموقع", "Change how the site looks")}</h2>

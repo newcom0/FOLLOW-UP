@@ -98,7 +98,7 @@ export const Row = memo(function Row({ node, tone, last, takes, onOpen, onHold }
                 <Ball node={plain as MapNode} size={tablet ? WIDE : DISC} tone={tone} up down={!last} />
               </View>
             </OnLine>
-            <View style={s.words}>
+            <View style={[s.words, tablet ? s.near : s.wide]}>
               <Text maxFontSizeMultiplier={LARGEST} numberOfLines={2} style={[s.name, tablet && s.nameBig, edge, { color: node.look === "done" ? c.muted : c.text }]}>
                 {node.label}
               </Text>
@@ -153,7 +153,10 @@ const s = StyleSheet.create({
   nameBig: { fontSize: 16.5, lineHeight: 23 },
   noteBig: { fontSize: 13.5, lineHeight: 19 },
   lit: { position: "absolute", top: 3, bottom: 3, start: WORDS_X - 10, end: 8, borderRadius: 14 },
-  words: { flex: 1, minWidth: 0, gap: 1, paddingEnd: 8 },
+  words: { minWidth: 0, gap: 1, paddingEnd: 8 },
+  wide: { flex: 1 },
+  // On a tablet its number stands beside its name: at the far end it would seem to be the next column's.
+  near: { flexShrink: 1 },
   name: { fontFamily: FONT, fontWeight: "600", fontSize: 15, lineHeight: 21, textAlign: "auto" },
   note: { fontFamily: FONT, fontWeight: "400", fontSize: 12.5, lineHeight: 18 },
   kids: { flexDirection: "row", alignItems: "center", paddingStart: 8, marginEnd: 4 },
