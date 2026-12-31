@@ -8,12 +8,13 @@ import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, AvatarStack, errorText, LinkedText, Select, StatusPill, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
-import { EPIC_TASK_PAGE, epicColor, epicTone, epicStats, NO_EPIC, ratioArc, ringSpots, stepsOf, tasksOf } from "../epics";
+import { EPIC_TASK_PAGE, epicColor, epicTone, epicStats, leadsOf, NO_EPIC, ratioArc, ringSpots, stepsOf, tasksOf } from "../epics";
 import { canEditTask, canMoveTask, planMove, statusOf, urgentFirst } from "../rules";
 import type { Epic, Subtask, Task } from "../types";
 import { Ring } from "./epic-sky";
 import { OpenDone } from "./open-done";
 import { Subtasks } from "./subtasks";
+import { TrackOwners } from "./track-owners";
 
 /**
  * Inside one track (the second and third levels: track → its tasks → their sub-tasks). The track is the planet in the
@@ -113,7 +114,7 @@ export function EpicStage({
   const rx = Math.max(200, Math.min(w * 0.38, 330));
   const ry = 210;
   const spots = ringSpots(shown.length, rx, ry, shown.length === 2 ? 0 : -90);
-  const owner = epic?.owner_id ? byId.get(epic.owner_id) : undefined;
+  const owners = leadsOf(epic).flatMap((id) => byId.get(id) ?? []);
   const people = stats.people.flatMap((id) => byId.get(id) ?? []);
 
   return (
@@ -333,15 +334,7 @@ export function EpicStage({
                   {tr("الانتهاء", "Ends")}
                 </span>
               </div>
-              {owner && (
-                <p className="ep-card-owner">
-                  <Avatar user={owner} size="sm" />
-                  <span>
-                    <small>{tr("المسؤول", "Owner")}</small>
-                    {nameOf(owner)}
-                  </span>
-                </p>
-              )}
+              <TrackOwners owners={owners} />
               {people.length > 0 && (
                 <div className="flex items-center gap-2 text-xs text-muted">
                   <AvatarStack users={people} max={6} />

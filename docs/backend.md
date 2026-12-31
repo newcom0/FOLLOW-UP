@@ -2322,6 +2322,19 @@ them on every device: `GET /me/shortcuts` and `PUT /me/shortcuts` (signed in, on
 
 The server only keeps it. The site does not call it yet: it will once it is there.
 
+### 18.3 Old requests a person hid (31 December 2026): not on the server yet
+
+On «طلباتي» each person may hide their own old requests and bring them back. Hiding changes nobody else's list, no count
+and no status: the request itself stays as it is. Today it is kept on the device, in the browser. To have it on every
+device: `GET /me/hidden-requests` and `PUT /me/hidden-requests` (signed in, one's own only), the same body both ways:
+
+```text
+{ hidden: { [note_id: string]: string } }        // the time of the answer it had when it was hidden, "" when it had none: at most 500
+```
+
+The server only keeps it: the site compares that time with the request's answer now, so one that gets a new answer comes
+back by itself. The site does not call it yet: it will once it is there.
+
 ## 19. Profile pictures
 
 Rules and limits: `src/features/profile/rules.ts`; the calls: `src/features/profile/api.ts`; the demo backend (the reference):
@@ -2816,7 +2829,7 @@ API, the word you know from Jira) is one big area of a project's work. A task be
 view (status groups, sub-task counts only), so nothing breaks before you add them.
 
 **Track** `Epic`: `{id, project_id, code ("TRK-n"), title, description, tone (0–5, its circle's colour), owner_id?,
-start?, due?, created_by, created_at, updated_at}`.
+co_owner_id?, start?, due?, created_by, created_at, updated_at}`.
 **Sub-task** `Subtask`: `{id, task_id, title, done, assignee_id?, position, created_by, created_at, done_by?, done_at?}`.
 **Task**: new optional `epic_id` (on `GET`, `POST /projects/:id/tasks`, and `PATCH /tasks/:id`, where `null` takes the
 task out of its track).
@@ -2824,8 +2837,8 @@ task out of its track).
 | Method | Path | Who | Body → answer |
 |---|---|---|---|
 | `GET` | `/projects/:id/epics` | anyone who sees the project | → `Epic[]`, in the order they were made |
-| `POST` | `/projects/:id/epics` | the project's PM, `ceo`, `monitor`, a `lead` in it (= who manages its tasks) | `{title, description?, tone?, owner_id?, start?, due?}` → `Epic` (201) |
-| `PATCH` | `/epics/:id` | same | any of those fields; `null` clears `owner_id`, `start`, `due` → `Epic` |
+| `POST` | `/projects/:id/epics` | the project's PM, `ceo`, `monitor`, a `lead` in it (= who manages its tasks) | `{title, description?, tone?, owner_id?, co_owner_id?, start?, due?}` → `Epic` (201) |
+| `PATCH` | `/epics/:id` | same | any of those fields; `null` clears `owner_id`, `co_owner_id`, `start`, `due` → `Epic` |
 | `DELETE` | `/epics/:id` | same | → 204. Its tasks **stay**, with `epic_id` removed |
 | `GET` | `/projects/:id/subtasks` | anyone who sees the project | → every sub-task of the project's tasks, by `task_id` then `position` (one call for the project's view) |
 | `GET` | `/tasks/:id/subtasks` | anyone who sees the task | → `Subtask[]` by `position` |
@@ -2836,6 +2849,10 @@ task out of its track).
 Rules (422 on the field named, like the other forms):
 - Track `title` trimmed, not empty, ≤ 80 letters; at most 30 tracks per project. `tone` an integer 0–5 (default: the
   next colour). `owner_id` someone active in the project (its PM or a member), not the admin. `due` not before `start`.
+- **`co_owner_id` (31 December 2026, not on the server yet)**: a second person who answers for the track, checked like
+  `owner_id` (422 on `co_owner_id`). A track never has a second without a first: when `owner_id` is cleared and a second
+  is there, the second becomes the first; the same person twice counts once. `PATCH` with one of the two leaves the other
+  as it is. Until the server keeps it, its answer has no `co_owner_id`: the site then says that only one was saved.
 - A task's `epic_id` must be a track **of the same project** (422 on `epic_id`).
 - Sub-task `title` trimmed, not empty, ≤ 160 letters; at most 30 per task. `assignee_id` someone in the project.
 - Ticking (`done: true`) sets `done_by` (the person) and `done_at` (now); unticking clears both.

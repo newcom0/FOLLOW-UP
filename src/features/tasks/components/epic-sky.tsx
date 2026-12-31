@@ -6,10 +6,11 @@ import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, AvatarStack } from "@/shared/ui";
-import { EPIC_PAGE, epicColor, epicTone, epicStats, NO_EPIC, planetSize, ratioArc, ringSpots, tasksOf, type EpicStats } from "../epics";
+import { EPIC_PAGE, epicColor, epicTone, epicStats, leadsOf, NO_EPIC, planetSize, ratioArc, ringSpots, tasksOf, type EpicStats } from "../epics";
 import { statusOf } from "../rules";
 import type { Epic, Task } from "../types";
 import { OpenDone } from "./open-done";
+import { TrackOwners } from "./track-owners";
 
 /** One planet of the sky: a track, or the tasks in none (`epic` undefined). */
 interface Body {
@@ -126,7 +127,7 @@ export function EpicSky({
           {shown.map((b, i) => {
             const s = spots[i] ?? { x: 0, y: 0 };
             const size = planetSize(b.stats.total);
-            const owner = b.epic?.owner_id ? byId.get(b.epic.owner_id) : undefined;
+            const owners = leadsOf(b.epic).flatMap((id) => byId.get(id) ?? []);
             const people = b.stats.people.flatMap((id) => byId.get(id) ?? []);
             const title = b.epic ? b.epic.title : tr("بلا محور", "No track");
             const color = b.epic ? epicColor(b.epic.tone) : "var(--muted)";
@@ -144,7 +145,9 @@ export function EpicSky({
                     <Ring size={size + 18} ratio={b.stats.ratio} color={color} />
                     <i />
                     {/* Who answers for it, on its edge (Yasser, 29 December 2026); the name is in its card. */}
-                    {owner && <Avatar user={owner} size="sm" className="ep-lead" />}
+                    {owners.map((u) => (
+                      <Avatar key={u.id} user={u} size="sm" className={cn("ep-lead", owners.length > 1 && "is-pair")} />
+                    ))}
                   </span>
                   <span className="ep-name" dir="auto">
                     {title}
@@ -203,17 +206,9 @@ export function EpicSky({
                       {tr("فرعية", "Sub-tasks")}
                     </span>
                   </span>
-                  {(owner || people.length > 0) && (
+                  {owners.length + people.length > 0 && (
                     <span className="ep-card-people">
-                      {owner && (
-                        <span className="ep-card-owner">
-                          <Avatar user={owner} size="sm" />
-                          <span>
-                            <small>{tr("المسؤول", "Owner")}</small>
-                            {lang === "en" && owner.name_en ? owner.name_en : owner.name}
-                          </span>
-                        </span>
-                      )}
+                      <TrackOwners owners={owners} />
                       {people.length > 0 && <AvatarStack users={people} max={4} />}
                     </span>
                   )}

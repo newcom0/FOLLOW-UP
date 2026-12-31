@@ -1,7 +1,7 @@
 // Projects, tracks, tasks and steps as nodes of the map. Plain functions (tests/unit/nodes-map.test.ts).
 import { Search, UserRound, Wrench } from "lucide-react";
 import { isFinished, keysOfTone, lateDays, PROJECT_STATE, type Project, type ProjectSummary } from "@/features/projects";
-import { epicStats, fitsShow, SHOW_NAMES, statusOf, urgentFirst, type Epic, type Subtask, type Task } from "@/features/tasks";
+import { epicStats, fitsShow, leadsOf, SHOW_NAMES, statusOf, urgentFirst, type Epic, type Subtask, type Task } from "@/features/tasks";
 import type { User } from "@/shared/api/types";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import type { Fmt } from "@/shared/lib/format";
@@ -100,7 +100,8 @@ export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt,
   const s = epicStats(tasks, (t) => isFinished(project, t), today);
   const blocked = keysOfTone(project, "blocked");
   const stopped = tasks.filter((t) => blocked.has(t.status)).length;
-  const lead = track?.owner_id ? people?.get(track.owner_id) : undefined;
+  const leads = leadsOf(track).flatMap((id) => people?.get(id) ?? []);
+  const names = leads.map((u) => nameOf(u, f.lang));
   return {
     key: `t${track?.id ?? 0}`,
     label: track?.title ?? f.tr("بلا محور", "No track"),
@@ -110,7 +111,7 @@ export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt,
     face: s.total ? `${s.done}/${s.total}` : "0",
     ring: s.total ? s.ratio : undefined,
     tone: track?.tone,
-    lead: lead && personFace(lead, f.lang),
+    leads: leads.map((u) => personFace(u, f.lang)),
     look: s.total && !s.open ? "done" : undefined,
     alert: s.late + stopped > 0,
     more: [
@@ -118,11 +119,11 @@ export function trackNode(project: P, track: Epic | null, tasks: Task[], f: Fmt,
       { label: f.tr("متأخرة", "Late"), value: String(s.late), bad: s.late > 0 },
       { label: f.tr("متوقفة", "Blocked"), value: String(stopped), bad: stopped > 0 },
       { label: f.tr("المهام الفرعية", "Sub-tasks"), value: `${s.subDone}/${s.subTotal}` },
-      ...(lead ? [{ label: f.tr("المسؤول", "Lead"), value: nameOf(lead, f.lang) }] : []),
+      ...(names.length ? [{ label: names[1] ? f.tr("المسؤولان", "Leads") : f.tr("المسؤول", "Lead"), value: names.join(f.tr("، ", ", ")) }] : []),
       ...(track?.due ? [{ label: f.tr("التسليم", "Due"), value: f.day(track.due), bad: s.open > 0 && track.due < today }] : []),
     ],
     about: brief(track?.description),
-    hint: hear(f, lead && f.tr(`المسؤول ${nameOf(lead, f.lang)}`, `led by ${nameOf(lead, f.lang)}`), doneOf(s.done, s.total, f), s.late > 0 && stopped > 0 && blockedNote(stopped, f)),
+    hint: hear(f, !!names.length && f.tr(`${names[1] ? "المسؤولان" : "المسؤول"} ${names.join(" و")}`, `led by ${names.join(" and ")}`), doneOf(s.done, s.total, f), s.late > 0 && stopped > 0 && blockedNote(stopped, f)),
   };
 }
 

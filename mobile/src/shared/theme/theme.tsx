@@ -59,7 +59,8 @@ export function themeOf(look: Look, on: Theme["on"]): Theme {
   const key = `${look}/${on}`;
   let theme = made.get(key);
   if (!theme) {
-    const l = looks[look] as unknown as { dark: boolean; world: boolean; page: Colors; window: Colors; frame: Theme["frame"] };
+    // One that the app has not (the planets) is the usual one.
+    const l = (look in looks ? looks[look as keyof typeof looks] : looks.ink) as unknown as { dark: boolean; world: boolean; page: Colors; window: Colors; frame: Theme["frame"] };
     made.set(key, (theme = { look, dark: l.dark, world: l.world, on, c: l[on], frame: l.frame }));
   }
   return theme;
