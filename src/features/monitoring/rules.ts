@@ -105,6 +105,9 @@ export function requestStage(note: Tracked): RequestStage {
   return note.ceo_reply || note.returned_at || note.ceo_state === "done" ? "done" : "with_ceo";
 }
 
+/** It stands with the CEO and has no answer: what the number on the CEO's circle counts (Yasser, 31 December 2026). */
+export const waitsForCeo = (note: Tracked) => note.kind === "request" && requestStage(note) === "with_ceo";
+
 export const REQUEST_STAGES: { key: RequestStage; ar: string; en: string }[] = [
   { key: "waiting", ar: "تنتظرك", en: "Waiting for you" },
   { key: "with_ceo", ar: "عند المدير التنفيذي، لم يردّ بعد", en: "With the CEO, no answer yet" },

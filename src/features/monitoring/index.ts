@@ -15,4 +15,4 @@ export { RequestActions } from "./components/request-actions";
 export { HideRequest } from "./components/hide-request";
 export { useHiddenRequests } from "./hidden";
 export { ReportWriter } from "./components/report-writer";
-export { answeredAt, canReturnAnswer, canSendRequests, canTrackRequests, canUseCeoInbox, canWriteNotes, isAnswered, REQUEST_STAGES, requestStage, type RequestStage } from "./rules";
+export { answeredAt, canReturnAnswer, canSendRequests, canTrackRequests, canUseCeoInbox, canWriteNotes, isAnswered, REQUEST_STAGES, requestStage, type RequestStage, waitsForCeo } from "./rules";
