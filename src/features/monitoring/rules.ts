@@ -76,6 +76,11 @@ export const canEditRequest = (user: Pick<User, "id" | "role">, note: Pick<Monit
 export const canDeleteRequest = (user: Pick<User, "id" | "role">, note: Pick<MonitorNote, "kind" | "author_id">) =>
   note.kind === "request" && note.author_id === user.id && user.role === "monitor";
 
+/** When a request of mine was answered: by the monitoring officer, or the CEO's answer once it reached me. */
+export const answeredAt = (n: Pick<MonitorNote, "monitor_reply" | "triaged_at" | "ceo_reply" | "returned_at" | "replied_at">) =>
+  n.monitor_reply ? n.triaged_at : n.ceo_reply ? (n.returned_at ?? n.replied_at) : undefined;
+export const isAnswered = (n: Pick<MonitorNote, "monitor_reply" | "ceo_reply" | "ceo_state">) => !!n.monitor_reply || !!n.ceo_reply || n.ceo_state === "done";
+
 export const NOTE_LIMITS = { title: 160, body: 5000, reply: 2000, subject: 120, people: 30 };
 
 // ── Following every request (Yasser, 21 December 2026: "the monitor does not have a page to see who sent a request and

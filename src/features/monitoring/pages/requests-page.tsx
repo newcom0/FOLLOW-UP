@@ -1,4 +1,4 @@
-import { HandHelping, Inbox, Plus } from "lucide-react";
+import { Eye, EyeOff, HandHelping, Inbox, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FilePicker, uploadFiles } from "@/features/attachments";
@@ -11,19 +11,21 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Button, Dialog, Empty, ErrorBox, Field, Input, LoadingBlock, Skeleton, Textarea, errorText, useToast, usePaged } from "@/shared/ui";
 import { monitoringApi } from "../api";
+import { HideRequest } from "../components/hide-request";
 import { NoteCard } from "../components/note-card";
 import { RequestActions } from "../components/request-actions";
+import { useHiddenRequests } from "../hidden";
 import { canSendRequests, canTrackRequests, NOTE_LIMITS as L } from "../rules";
 import type { MonitorNote } from "../types";
 
-type Tab = "mine" | "received";
-const TABS = ["mine", "received"] as const;
+type Tab = "mine" | "received" | "hidden";
+const TABS = ["mine", "received", "hidden"] as const;
 
 /**
  * My requests to the CEO, and what the monitoring officer sent me. Nobody but the monitoring officer messages the CEO
  * directly: everyone sends a request about anything; it reaches the monitoring officer first, who answers it herself or
  * sends it on to the CEO (whose answer comes straight back here). "Received" holds the reports, feedback and problems
- * she chose to send me; opening one tells her I read it.
+ * she chose to send me; opening one tells her I read it. "Hidden" holds my old requests I put away (31 December 2026).
  */
 export function RequestsPage() {
   const { tr, num } = useFmt();
@@ -52,9 +54,11 @@ export function RequestsPage() {
     return [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
   }, [load.data, added, gone, user.id]);
   const received = load.data?.[1] ?? [];
+  const { seen, away, finished, hide, show } = useHiddenRequests(mine);
+  const asked = tab === "hidden" ? away : seen;
   const unread = received.filter((n) => !n.shared_with?.find((s) => s.id === user.id)?.seen_at).length;
   // The open tab's list, in pages of 12 (big cards); before the returns below, so the hook always runs.
-  const { items, pager, top } = usePaged(tab === "mine" ? mine : received, { label: tr("صفحات الطلبات", "Request pages"), size: 12, resetOn: tab });
+  const { items, pager, top } = usePaged(tab === "received" ? received : asked, { label: tr("صفحات الطلبات", "Request pages"), size: 12, resetOn: tab });
 
   if (!allowed) return <Empty title={tr("الطلبات تصل إليك في «ملاحظات المتابعة»", "Requests reach you in your monitoring notes")} />;
   if (load.state.status === "loading") {
@@ -130,8 +134,9 @@ export function RequestsPage() {
       <div role="tablist" aria-label={tr("اعرض", "Show")} className="flex max-w-full gap-1 self-start overflow-x-auto rounded-full bg-chip p-1 [scrollbar-width:none]">
         {(
           [
-            { key: "mine", ar: "طلباتي", en: "My requests", icon: HandHelping, n: mine.length },
+            { key: "mine", ar: "طلباتي", en: "My requests", icon: HandHelping, n: seen.length },
             { key: "received", ar: "وصلني من المتابعة", en: "Received from monitoring", icon: Inbox, n: unread },
+            ...(away.length || tab === "hidden" ? [{ key: "hidden", ar: "المخفية", en: "Hidden", icon: EyeOff, n: away.length } as const] : []),
           ] as const
         ).map((t) => (
           <button
@@ -157,18 +162,36 @@ export function RequestsPage() {
         )}
       </div>
 
-      {tab === "mine" ? (
-        mine.length === 0 ? (
-          <Empty title={tr("لا طلبات بعد", "No requests yet")} body={tr("أرسل أول طلب إلى المدير التنفيذي.", "Send your first request to the CEO.")} />
+      {(tab === "mine" ? finished : tab === "hidden" ? away : []).length > 0 && (
+        <Button variant="secondary" size="sm" pill className="self-start" onClick={() => (tab === "mine" ? hide(finished) : show(away))}>
+          {tab === "mine" ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+          {tab === "mine" ? tr(`أخفِ المنتهية (${finished.length})`, `Hide the finished (${finished.length})`) : tr("أظهرها كلها", "Show them all")}
+        </Button>
+      )}
+
+      {tab !== "received" ? (
+        asked.length === 0 ? (
+          tab === "hidden" ? (
+            <Empty title={tr("لا طلبات مخفية", "Nothing is hidden")} body={tr("ما تخفيه من طلباتك القديمة تجده هنا.", "The old requests you hide are kept here.")} />
+          ) : away.length ? (
+            <Empty title={tr("كل طلباتك مخفية", "All your requests are hidden")} body={tr("تجدها في «المخفية».", "They are in “Hidden”.")} />
+          ) : (
+            <Empty title={tr("لا طلبات بعد", "No requests yet")} body={tr("أرسل أول طلب إلى المدير التنفيذي.", "Send your first request to the CEO.")} />
+          )
         ) : (
-          <ul ref={top} aria-label={tr("طلباتي", "My requests")} className="flex flex-col gap-3">
+          <ul ref={top} aria-label={tab === "hidden" ? tr("المخفية", "Hidden") : tr("طلباتي", "My requests")} className="flex flex-col gap-3">
             {items.map((n) => (
               <li key={n.id} id={`note-${n.id}`} className="scroll-mt-32">
                 <NoteCard
                   note={n}
                   open={opened === n.id}
                   onToggle={() => setOpened(opened === n.id ? null : n.id)}
-                  actions={<RequestActions note={n} onChanged={(x) => setAdded((list) => [...list.filter((y) => y.id !== x.id), x])} onDeleted={(id) => setGone((g) => [...g, id])} />}
+                  actions={
+                    <>
+                      <RequestActions note={n} onChanged={(x) => setAdded((list) => [...list.filter((y) => y.id !== x.id), x])} onDeleted={(id) => setGone((g) => [...g, id])} />
+                      <HideRequest note={n} away={away} hide={hide} show={show} />
+                    </>
+                  }
                 />
               </li>
             ))}
