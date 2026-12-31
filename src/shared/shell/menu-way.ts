@@ -6,6 +6,7 @@ import type { MapWorld } from "@/shared/lib/look";
 export type WayKey = MapWorld | "ink";
 
 const smooth = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2);
+const smoothStep = (u: number) => u * u * (3 - 2 * u);
 
 /** How far along it is (0 to 1; a spring goes a little past), `u` of its travelling time. */
 export const GOES: Record<WayKey, (u: number) => number> = {
@@ -27,10 +28,12 @@ export const GOES: Record<WayKey, (u: number) => number> = {
   // A coin that rolls along the wood: pushed off at once, it slows down and settles.
   // A paper kite: a gust takes it, a little too far, and it comes back on its string.
   baghdad: (u) => (u >= 1 ? 1 : 1 - (1 - u) ** 2.3 * Math.cos(4.9 * u)),
+  // A lift: it gathers speed, slows down before its floor, and settles on it.
+  noir: (u) => (u >= 1 ? 1 : smoothStep(Math.min(1, u / 0.86)) + 0.018 * Math.sin(Math.PI * Math.max(0, (u - 0.8) / 0.2))),
   // A signal: it is here, there, and there.
   cyberpunk: (u) => [0, 0.38, 0.72, 1].reduce((at, stop, i, all) => (i ? at + (stop - all[i - 1]) * smooth(Math.min(1, Math.max(0, (u - (i - 1) * 0.34) / 0.2))) : 0), 0),
 };
-const LONG: Record<WayKey, number> = { ink: 520, christmas: 760, halloween: 820, iraq: 640, babylon: 760, cyberpunk: 460, galaxy: 780, baghdad: 800 };
+const LONG: Record<WayKey, number> = { ink: 520, christmas: 760, halloween: 820, iraq: 640, babylon: 760, cyberpunk: 460, noir: 760, galaxy: 780, baghdad: 800 };
 
 /** Milliseconds for a way of `px`: a far page takes a little longer, never much. */
 export const wayTime = (key: WayKey, px: number) => Math.round(LONG[key] + Math.min(220, Math.abs(px) * 0.3));

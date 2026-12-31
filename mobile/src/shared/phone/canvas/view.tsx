@@ -11,9 +11,10 @@ const views = () => (globalThis as unknown as { SkiaViewApi: { setJsiProperty: (
 /**
  * Shows this canvas (`document.createElement("canvas")`) in a box of `w` by `h`: again each time something was drawn on it,
  * without React. The view has as many points as the canvas has and is made larger by the phone, so a canvas with fewer
- * points costs the graphics card less.
+ * points costs the graphics card less. `under` stands still below it, in the same view: a second see-through one would
+ * be drawn into the app's window again with each picture.
  */
-export function CanvasView({ canvas, w, h, style }: { canvas: HTMLCanvasElement; w: number; h: number; style?: StyleProp<ViewStyle> }) {
+export function CanvasView({ canvas, under, w, h, style }: { canvas: HTMLCanvasElement; under?: SkImage | null; w: number; h: number; style?: StyleProp<ViewStyle> }) {
   const own = canvas as unknown as PhoneCanvas, dpr = PixelRatio.get();
   // The canvas may be sized after the view is here (a turned phone): the view follows.
   const [size, setSize] = useState([own.width, own.height]);
@@ -21,6 +22,12 @@ export function CanvasView({ canvas, w, h, style }: { canvas: HTMLCanvasElement;
     if (own.width !== size[0] || own.height !== size[1]) setSize([own.width, own.height]);
     // The phone counts in its own points: one of the canvas's is one of the screen's.
     on.scale(1 / dpr, 1 / dpr);
+    if (under) {
+      on.save();
+      on.scale(own.width / under.width(), own.height / under.height());
+      on.drawImageOptions(under, 0, 0, FilterMode.Linear, MipmapMode.None);
+      on.restore();
+    }
     if (drawn) on.drawPicture(drawn);
   });
   const wide = size[0] / dpr, high = size[1] / dpr;

@@ -14,6 +14,8 @@ const FILES: Record<string, number> = {
   halloween: require("../../../../public/music/halloween.m4a"),
   "halloween-bones": require("../../../../public/music/halloween-bones.m4a"),
   cyberpunk: require("../../../../public/music/cyberpunk.m4a"),
+  noir: require("../../../../public/music/noir.m4a"),
+  "noir-lift": require("../../../../public/music/noir-lift.m4a"),
   "cyberpunk-rain": require("../../../../public/music/cyberpunk-rain.m4a"),
   iraq: require("../../../../public/music/iraq.m4a"),
   "iraq-jurjina": require("../../../../public/music/iraq-jurjina.m4a"),

@@ -60,6 +60,7 @@ the front end's 127 calls** are there (the 5 request and sharing calls, the 9 ra
 | **19 December 2026:** pictures can be copied | the CORS header on every picture address (files, profile pictures, banners, server pictures, emoji), also on signed links | 8 |
 | **New, 21 December 2026:** the permissions page (TSK-1181) | `GET`/`PUT /site/roles` for the CEO, the system admin and the monitor; `read_pages` on a custom role (pages it only reads: **403 `READ_ONLY_PAGE`** on changes made there); `PATCH /admin/users/:id` takes `{ custom_role }` alone from the `monitor` | 17.2 |
 | **New, 21 December 2026:** the monitor changes the leader of **any** project, the CEO too | `PATCH /projects/:id` with only `pm_id` (+ `note`) from the `monitor`: allowed on every project, not only the ones she created; she may pick an active `pm`, `lead` or the `ceo` | 6 |
+| **New, 31 December 2026:** the monitor adds and removes people on **any** project | `PATCH /projects/:id` with only `member_ids` from the `monitor`: allowed on every project she sees, not only the ones she runs | 6 |
 | **New, 21 December 2026:** a new job `viewer` («موظف», view only); `employee` is now called «مطوّر» (Developer) | a database change (`users.role` enum gets `viewer`); he sees what a `pm` sees, every change but chat answers 403 `VIEW_ONLY` | 2.1 |
 | **New, 21 December 2026:** the monitor has the system admin's rights | `access.CanAdminister` also true for `monitor`; she never gives the job `ceo` (422) and never changes the CEO's account (403); the audit log, sessions, birth years, removing pictures and announcements as the admin | 14.0 |
 | **New, 21 December 2026:** the monitor changes a member's job | `PATCH /admin/users/:id` also takes `{ role }` alone from the `monitor`: `pm`, `monitor`, `lead` or `employee`, never `ceo`/`admin`, not on the CEO, an admin or herself | 14 |
@@ -572,7 +573,7 @@ Every change updates the task's `updated_at`.
 | `PATCH /comments/:id`, `DELETE /comments/:id` | its writer, within 60 minutes | `TaskComment` / nothing |
 | `GET /tasks/:id/history` | can see its project | `TaskEvent[]` |
 | `POST /projects` | `ceo`, `pm` | `Project` |
-| `PATCH /projects/:id` | its PM, `ceo`; `monitor` for `{name, name_en}` only | `Project` |
+| `PATCH /projects/:id` | its PM, `ceo`; the `monitor` for `{name, name_en}`, for `{pm_id, note}` or for `{member_ids}` alone (section 6) | `Project` |
 | `POST /projects/:id/end` `{note?}` | its PM (lead), `ceo`, `monitor` (the client, 29 November 2026) | `Project` with `state: "done"`; already done → 409 `BAD_STATE`; `note` ≤ 300 (422); logs a `state` event `active → done` with the note |
 | `POST /projects/:id/reopen` `{note?}` | the same people as `/end`: its PM (lead), `ceo`, `monitor` (the client, 7 December 2026: "the monitor can un-complete a completed project") | `Project` with `state: "active"` (back in the lists of projects at work; tasks and members as they were); not `done` → 409 `BAD_STATE`; others → 403; `note` ≤ 300 (422); logs a `state` event `done → active` with the note. Rule: `canReopenProject` |
 | `GET /projects/:id/notes` | can see the project | `ProjectNote[]` oldest first: `{id, project_id, author_id, body, created_at}` (30 November 2026: the closing notes of a completed project) |
@@ -692,6 +693,13 @@ The demo backend (`src/features/projects/mock.ts`) is the exact reference.
   project when she wants"): a body with only `name` and/or `name_en` → 200, same checks as above (422 on `name`), logged
   as a `details` event with her as the actor. Any other field from her → 403. Rule: `canRenameProject` in
   `src/features/projects/rules.ts`; the site shows her a "غيّر الاسم" (Rename) button on the project's board.
+- **The `monitor` changes who works on any project** (Yasser, 31 December 2026: "make the monitor see a button to add
+  people to a project even if the monitor wasn't its leader"): a body with only `member_ids` → 200, with the same checks as
+  above (its PM always stays in; someone with open tasks there can't be taken out: 409 `BAD_STATE`), the same
+  `member_added` and `member_removed` events with her as the actor, and `project_added` to the new ones. `member_ids`
+  together with any other field from her → 403. On the server: `membersOnly` beside `nameOnly` and `leaderOnly` in
+  `internal/projects/projects.go`. Until then it answers 403 and the site says so in the window. Rule: `canChangeMembers`
+  in `src/features/projects/rules.ts`; her button is "أضف أشخاصاً" (Add people).
 - **The system admin's rights make a `planned` project active** (Yasser, 29 December 2026: "give me a permission to do it,
   like change from planned to active"): a body with only `{ "state": "active" }` on a project whose state is `planned`, from
   anyone with the system admin's rights (`HasAdminRights`: the `admin`, the `monitor`, or `admin_rights` on their own

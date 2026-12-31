@@ -31,6 +31,11 @@ function drawingIn(src: string) {
 }
 
 const FIT: Record<string, "cover" | "contain" | "stretch" | "center"> = { cover: "cover", contain: "contain", fill: "stretch", none: "center", "scale-down": "contain" };
+/** Where a wide picture is cut (`object-position: 87% 50%`): the phone itself always keeps the middle. Null for the middle. */
+function cutAt(fit: string | undefined, position: string | undefined, wide: number) {
+  const x = fit === "cover" && wide > 0 ? /^([\d.]+)%/.exec(position ?? "")?.[1] : undefined;
+  return x === undefined || Number(x) === 50 ? null : ({ position: "absolute", top: 0, width: "auto", height: "100%", aspectRatio: wide, left: `${x}%`, transform: [{ translateX: `-${x}%` }] } as const);
+}
 export function Picture(props: Props) {
   const here = use(HereCtx), k = kindOf(here.kind, "img", props), src = props.src as string | undefined;
   const [ratio, setRatio] = useState<number | null>(null);
@@ -55,6 +60,13 @@ export function Picture(props: Props) {
     const more = { ...(nativeProps("img", props) as object), ref: props.ref as never, style: { overflow: "hidden", aspectRatio: box.width !== undefined && box.height !== undefined ? undefined : 1, ...box } as object };
     return props.onClick ? <Pressable {...more} onPress={(e) => void (movedSince(e) || click(e.currentTarget, touchAt(e)))}>{drawing}</Pressable> : <NativeView {...more}>{drawing}</NativeView>;
   }
+  const cut = cutAt(k.raw.objectFit, k.raw.objectPosition, Number(props.width) / Number(props.height));
+  if (cut && !props.onClick)
+    return (
+      <NativeView {...(nativeProps("img", props) as object)} ref={props.ref as never} style={{ ...box, overflow: "hidden" } as object}>
+        <Image source={source} style={cut} resizeMode="cover" fadeDuration={0} />
+      </NativeView>
+    );
   return (
     <Image
       {...(nativeProps("img", props) as object)}

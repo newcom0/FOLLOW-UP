@@ -15,7 +15,7 @@ import { mix, themeOf, type Theme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
 import type { MapNode } from "@web/shared/ui/nodes/node-map";
 import { NAME, NOTE } from "./arrange";
-import { Disc, R } from "./disc";
+import { Disc, MOON, R } from "./disc";
 import { Line, LOWER, plateOf, Star } from "./priority";
 import type { Role } from "./engine";
 import type { Spot } from "./stage";
@@ -58,7 +58,9 @@ export const Circle = memo(function Circle(p: CircleProps) {
   const hub = role === "hub", dot = role === "dot", past = role === "past";
   // The cells of the city are drawn with their tracks: here only what is in them.
   const cell = look === "cyberpunk" && !hub && !past;
-  const { mark } = node, marked = !!mark?.on && !dot, plate = marked ? plateOf(theme) : null, low = marked ? LOWER : 0;
+  const { mark } = node, marked = !!mark?.on && !dot, plate = marked ? plateOf(theme) : null;
+  // Clear of what is drawn round the circle: its mark, or the ring of a button in Noir.
+  const low = marked ? LOWER : look === "noir" ? 7 : 0;
 
   const disc = useAnimatedStyle(() => {
     const s = at.value;
@@ -116,7 +118,9 @@ export const Circle = memo(function Circle(p: CircleProps) {
 });
 
 /** Its colour, and the colour of what is written in it. */
-export function paintOf(node: Pick<MapNode, "look">, { c }: Theme, tone: number | undefined, big: boolean) {
+export function paintOf(node: Pick<MapNode, "look">, { c, look }: Theme, tone: number | undefined, big: boolean) {
+  // The open one is the moon there, whatever its colour is.
+  if (big && look === "noir") return { own: { bg: MOON, ink: "#14110a" }, bg: MOON, ink: "#14110a" };
   const own = tone === undefined || !c.tones.length ? { bg: c.accent, ink: c.onAccent } : c.tones[tone % c.tones.length];
   return { own, bg: big || !node.look ? own.bg : node.look === "add" ? c.bg : node.look === "todo" ? c.card : c.ndSoft, ink: big || !node.look ? own.ink : c.text };
 }

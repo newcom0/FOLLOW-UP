@@ -14,7 +14,7 @@ describe("the themes", () => {
     expect(LOOKS.filter((l) => l.board && (l.special || l.event))).toEqual([]);
     expect(LOOKS.filter((l) => l.special && l.event)).toEqual([]);
     expect(LOOKS.filter((l) => l.event).map((l) => l.key)).toEqual(["christmas", "halloween", "iraq"]);
-    expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["galaxy", "cyberpunk", "onyx", "aurora"]);
+    expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["galaxy", "cyberpunk", "noir", "onyx", "aurora"]);
     // The metro is gone (27 December 2026): who had it gets black on white.
     expect(LOOKS.some((l) => (l.key as string) === "metro")).toBe(false);
   });

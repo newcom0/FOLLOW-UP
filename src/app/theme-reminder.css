@@ -166,6 +166,9 @@ body:has(:is([role="menu"], .look-panel[role="dialog"])) > .theme-tip {
 .theme-tip-themes > [data-theme-picture="cyberpunk"] img {
   object-position: 82% 0;
 }
+.theme-tip-themes > [data-theme-picture="noir"] img {
+  object-position: 82% 0;
+}
 .theme-tip:hover .theme-tip-themes > span {
   transform: translateY(-3px);
 }

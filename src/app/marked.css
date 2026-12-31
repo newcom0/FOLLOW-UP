@@ -23,6 +23,9 @@ html[data-look="glow"] {
 html[data-look="cyberpunk"] {
   --mark: #fcee0a;
 }
+html[data-look="noir"] {
+  --mark: #f5b915;
+}
 html[data-look="baghdad"] {
   --mark: #e58a4a;
 }

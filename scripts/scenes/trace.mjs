@@ -18,7 +18,7 @@ const { views, layers } = SCENES[scene];
 const wanted = String(flag("layers", Object.keys(layers).join())).split(",");
 const shader = readFileSync(path.join(here, "trace.glsl"), "utf8").replace("//SCENE", () => readFileSync(path.join(here, `${scene}.glsl`), "utf8"));
 
-const browser = await chromium.launch({ channel: "chrome", args: [`--use-angle=${flag("angle", "vulkan")}`, "--enable-gpu", "--ignore-gpu-blocklist", "--force_high_performance_gpu", "--disable-gpu-watchdog"] });
+const browser = await chromium.launch({ args: [`--use-angle=${flag("angle", "d3d11")}`, "--enable-gpu", "--ignore-gpu-blocklist", "--force_high_performance_gpu", "--disable-gpu-watchdog"] });
 const page = await browser.newPage();
 page.on("console", (m) => console.log(m.text()));
 await page.goto("about:blank");

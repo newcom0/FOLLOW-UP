@@ -201,8 +201,8 @@ export function LiveCelebrations() {
         eyebrow: tr("عضوية مميّزة", "Special membership"),
         title: tr(`أنت عضو مميّز يا ${firstName(name)}!`, `You're a special member, ${firstName(name)}!`),
         body: tr(
-          `قيّمك زملاؤك بـ ${SPECIAL_MEMBER.stars} نجوم أو أكثر. لك الآن شارة بجانب اسمك، وبانر خاص يراه من يفتح ملفك، وترى من قرأ رسائلك ومن لم يقرأها، ولك ثيما «المجرّة» و«سايبربنك» ولونان آخران في المظهر.`,
-          `Your colleagues rate you ${SPECIAL_MEMBER.stars} stars or more. You now have a badge next to your name, a banner of your own on your profile card, who has seen your messages, and the Galaxy and Cyberpunk themes with two more colours in Appearance.`,
+          `قيّمك زملاؤك بـ ${SPECIAL_MEMBER.stars} نجوم أو أكثر. لك الآن شارة بجانب اسمك، وبانر خاص يراه من يفتح ملفك، وترى من قرأ رسائلك ومن لم يقرأها، ولك ثيمات «المجرّة» و«سايبربنك» و«مدينة الليل» ولونان آخران في المظهر.`,
+          `Your colleagues rate you ${SPECIAL_MEMBER.stars} stars or more. You now have a badge next to your name, a banner of your own on your profile card, who has seen your messages, and the Galaxy, Cyberpunk and Noir themes with two more colours in Appearance.`,
         ),
         close: tr("رائع، شكراً!", "Awesome, thanks!"),
       });

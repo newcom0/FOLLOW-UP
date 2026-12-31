@@ -9,7 +9,7 @@ import type { Theme } from "@/shared/theme/theme";
 /** It goes on under the end of the screen: a window that is pulled up, or springs a little too far, has no hole under it. */
 const TAIL = 640;
 /** The themes whose windows have the edge on their sides too. */
-const AROUND = new Set(["babylon", "christmas", "halloween", "cyberpunk", "baghdad"]);
+const AROUND = new Set(["babylon", "christmas", "halloween", "cyberpunk", "noir", "baghdad"]);
 
 /** How wide the edge is: what is in the window starts after it. */
 export const edgeOf = ({ look, frame }: Theme) => ({ top: frame.width, side: AROUND.has(look) ? PixelRatio.roundToNearestPixel(frame.width) : 0 });
@@ -74,11 +74,14 @@ export function WindowFrame({ theme, width, height }: { theme: Theme; width: num
       }}
     >
       {look === "baghdad" && <View style={glaze} />}
+      {look === "noir" && <View style={styles.bar} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   cane: { position: "absolute", overflow: "hidden", backgroundColor: "#ffffff" },
+  /** The gold bar on the edge of a comic's panel. */
+  bar: { position: "absolute", top: 0, left: "18%", width: "34%", height: 3, backgroundColor: "#f5b915" },
   metal: { position: "absolute", top: 0, left: 0, right: 0, bottom: -120, backgroundImage: METAL },
 });

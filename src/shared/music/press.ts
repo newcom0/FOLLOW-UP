@@ -126,6 +126,20 @@ const VOICES: Record<Voice, (at: Bench, freq: number, back: boolean) => void> = 
     clink(0, 0.62, f, 0.8);
     clink(0.112, 1, f * 1.004, 1);
   },
+  key(at, f, back) {
+    // A typewriter: the key goes down, its letter strikes the paper on the roller. Back: the carriage's small bell, and it runs home.
+    const { t } = at;
+    if (back) {
+      for (const [times, loud, secs] of [[4, 0.2, 0.6], [8.06, 0.1, 0.34], [12.9, 0.05, 0.16]]) tone(at, "sine", f * times, loud, secs, undefined, 0.001);
+      for (let i = 0; i < 4; i++) noise({ ...at, t: t + 0.07 + i * 0.026 }, "bandpass", 2600 - i * 240, 3, 0.2, 0.012);
+      return;
+    }
+    noise(at, "bandpass", 1300, 1.4, 0.28, 0.014);
+    noise({ ...at, t: t + 0.028 }, "bandpass", 3400, 1.2, 0.75, 0.016);
+    noise({ ...at, t: t + 0.028 }, "highpass", 6000, 0.7, 0.2, 0.01);
+    tone({ ...at, t: t + 0.028 }, "triangle", f * 0.62, 0.5, 0.07, { to: f * 0.5, in: 0.03 }, 0.001);
+    tone({ ...at, t: t + 0.03 }, "sine", f * 2, 0.09, 0.16, undefined, 0.001);
+  },
   star(at, f, back) {
     // Something large goes by without a sound of its own: only the air of the hall, that opens as we leave and closes as we come back.
     const rush = at.a.createBiquadFilter(), { t } = at;

@@ -4,7 +4,7 @@ import { isWorld, type LookInfo } from "@/shared/lib/look";
 const TAKEN = 2;
 
 /** The wide pictures, and the part of each that is kept (from its left, of what is left over) where it is cut. */
-const WIDE: Partial<Record<LookInfo["key"], string>> = { babylon: "32%", galaxy: "100%", cyberpunk: "87%" };
+const WIDE: Partial<Record<LookInfo["key"], string>> = { babylon: "32%", galaxy: "100%", cyberpunk: "87%", noir: "100%" };
 
 /** A theme in small: a colour is a few nodes in its ink on its paper, a world a picture taken of its scene. */
 export function LookPicture({ look }: { look: LookInfo }) {
