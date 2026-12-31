@@ -18,13 +18,19 @@ export interface HomeSize {
   /** A row's height, and where the middle of its circles is. */
   high: number;
   top: number;
+  /** How far the line swings out of the last circle of a row, and how wide a name is so that the line does not cross it. */
+  out: number;
+  name: number;
 }
 const between = (least: number, n: number, most: number) => Math.min(most, Math.max(least, Math.round(n)));
-export const homeSize = (wide: number, small: boolean): HomeSize =>
-  wide < TABLET
+export function homeSize(wide: number, small: boolean): HomeSize {
+  const tablet = wide >= TABLET;
+  const size = tablet
     ? small
-      ? { across: 4, disc: 46, high: 100, top: 32 }
-      : { across: 3, disc: 62, high: 112, top: 40 }
+      ? { across: between(6, wide / 128, 9), disc: 56, high: 118, top: 38, name: 100 }
+      : { across: between(4, wide / 160, 7), disc: 78, high: 144, top: 50, name: 130 }
     : small
-      ? { across: between(6, wide / 128, 9), disc: 56, high: 118, top: 38 }
-      : { across: between(4, wide / 160, 7), disc: 78, high: 144, top: 50 };
+      ? { across: between(4, wide / 100, 5), disc: 46, high: 100, top: 32, name: 78 }
+      : { across: between(3, wide / 140, 4), disc: 62, high: 112, top: 40, name: 92 };
+  return { ...size, out: Math.min(tablet ? 34 : 18, wide / size.across / 2 - size.disc / 2 - 8) };
+}

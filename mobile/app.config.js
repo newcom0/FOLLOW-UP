@@ -1,11 +1,12 @@
 // app.json, and what is worked out: which updates this app may take (scripts/native.js) and where it asks for them.
 // The website's own build puts them there each time `main` changes (scripts/publish-update.mjs).
+const { withAnySize } = require("./scripts/any-size");
 const { withKeeps } = require("./scripts/keeps");
 const { nativeName, UPDATES } = require("./scripts/native");
 
 module.exports = ({ config }) => {
   const runtimeVersion = nativeName();
-  return withKeeps({
+  const app = {
     ...config,
     runtimeVersion,
     updates: {
@@ -16,5 +17,6 @@ module.exports = ({ config }) => {
       fallbackToCacheTimeout: 0,
       enableBsdiffPatchSupport: false,
     },
-  });
+  };
+  return withKeeps(withAnySize(app));
 };

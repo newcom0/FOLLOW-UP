@@ -14,6 +14,8 @@ import { currentLocale } from "@/shared/lib/boot";
 import { designNow } from "@/shared/lib/design";
 import { wearLook } from "@/shared/lib/look";
 import { onlyLooksHere } from "@/shared/lib/looks-here";
+import { MAP_HOME } from "@/shared/lib/main-page";
+import { openMapFirst } from "@/shared/lib/map-first";
 import { getSessionUser } from "@/shared/lib/session";
 import { circlePressed } from "@/shared/music";
 import { homeNow } from "@/shared/shell/app-frame";
@@ -67,6 +69,9 @@ wearLook();
 const again = wasHere();
 if (!getSessionUser()) restart("/login");
 else if (again) restart(again);
+// The app opens on its home, as every app does ("/" alone is the projects). A link that started it opens over that.
+else if (html.dataset.design === "nodes") restart(MAP_HOME);
+else openMapFirst();
 hearLinks();
 
 /** The page moved in its list: the ink and the scene behind it look again where its words are. */

@@ -127,6 +127,13 @@ function rootElement() {
       return () => void watching.delete(l);
     },
     style: { setProperty() {}, removeProperty() {} },
+    // How much room the page has: what hangs from a button (a menu, the reminder of the themes) stays inside it.
+    get clientWidth() {
+      return Dimensions.get("window").width;
+    },
+    get clientHeight() {
+      return Dimensions.get("window").height;
+    },
     classList: {
       add: (...names: string[]) => names.forEach((n) => !classes.has(n) && (classes.add(n), changed())),
       remove: (...names: string[]) => names.forEach((n) => classes.delete(n) && changed()),
@@ -193,7 +200,18 @@ define(win, "innerWidth", () => Dimensions.get("window").width);
 define(win, "innerHeight", () => Dimensions.get("window").height);
 define(win, "screen", () => Dimensions.get("screen"));
 define(win, "devicePixelRatio", () => PixelRatio.get());
-Dimensions.addEventListener("change", () => tell("resize"));
+/** Who asked something about the width, and what they heard last. */
+const asked = new Set<{ l: Heard; answer: () => boolean; was: boolean }>();
+// A tablet was turned, or its window made larger or smaller.
+Dimensions.addEventListener("change", () => {
+  for (const a of [...asked]) {
+    const now = a.answer();
+    if (now === a.was) continue;
+    a.was = now;
+    a.l({ type: "change", matches: now });
+  }
+  tell("resize");
+});
 
 let calm = false;
 const calmListeners = new Set<Heard>();
@@ -220,8 +238,11 @@ win.matchMedia = (query: string) => {
       return answer();
     },
     media: query,
-    addEventListener: (_: string, l: Heard) => void calmListeners.add(l),
-    removeEventListener: (_: string, l: Heard) => void calmListeners.delete(l),
+    addEventListener: (_: string, l: Heard) => void (/width/.test(query) ? asked.add({ l, answer, was: answer() }) : calmListeners.add(l)),
+    removeEventListener: (_: string, l: Heard) => {
+      calmListeners.delete(l);
+      asked.forEach((a) => a.l === l && asked.delete(a));
+    },
   };
 };
 

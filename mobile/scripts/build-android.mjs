@@ -6,7 +6,7 @@
 // --task=… (another task of Gradle).
 // The copy is only for building; what is committed is here. Only what changed is copied the next time.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,6 +83,9 @@ const task = option("task", kind === "release" ? "app:assembleRelease" : "app:as
 const live = kind === "release" && !process.argv.includes("--demo");
 const server = live ? { EXPO_PUBLIC_USE_MOCK: "false", EXPO_PUBLIC_API_URL: "https://followapi.ama8.uk", EXPO_PUBLIC_WS_URL: "wss://followapi.ama8.uk/api/v1/ws" } : { EXPO_PUBLIC_USE_MOCK: "true" };
 const env = { ANDROID_HOME: sdk, JAVA_HOME: java, NODE_ENV: kind === "release" ? "production" : "development", EXPO_PUBLIC_LAB: "0", ...server, ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith("EXPO_PUBLIC_"))) };
+// The app's own code is packed anew every time. Gradle only asks whether a script in mobile/ has changed, not one of the
+// website's, the styles or the server it is for, and would put the code of the last time in the file without a word.
+rmSync(path.join(to, "mobile/android/app/build/generated/assets"), { recursive: true, force: true });
 const failed = run(path.join(to, "mobile/android/gradlew.bat"), [task, `-PreactNativeArchitectures=${abi}`, `--max-workers=${workers}`, "--console=plain"], path.join(to, "mobile/android"), env);
 if (failed || option("task")) process.exit(failed);
 

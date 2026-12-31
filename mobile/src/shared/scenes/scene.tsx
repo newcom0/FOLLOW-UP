@@ -40,6 +40,8 @@ const PICTURES: Record<Stage["place"], readonly number[]> = { door: [30, 20, 15]
 const REST_AFTER = 120_000;
 /** So many milliseconds of a picture may be ours, or the scene is asked to draw less. */
 const OURS = 8;
+/** A window whose edge is pulled has many sizes: the scene is made anew for the one it keeps for so long. */
+const SIZED = 250;
 /** The card makes its shader beside us, mostly in a second (the city of Baghdad is a long one); after this long it never will. */
 const SHADER = 20_000;
 
@@ -85,7 +87,14 @@ interface Layers {
 function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Stage["place"]; onMoving?: (moving: boolean) => void; onNumbers?: (n: SceneNumbers) => void }) {
   const host = useRef<HostInstance>(null);
   const stopped = useStill();
-  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [box, setBox] = useState({ w: 0, h: 0 }), sizing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(sizing.current), []);
+  const sized = (w: number, h: number) => {
+    clearTimeout(sizing.current);
+    const next = () => setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
+    if (box.w) sizing.current = setTimeout(next, SIZED);
+    else next();
+  };
   const [layers, setLayers] = useState<Layers | null>(null);
   /** The graphics card's canvas while there is one; `none`: this phone cannot, and the scene draws something simpler. */
   const [glass, setGlass] = useState<HTMLCanvasElement | "none" | null>(CARD.includes(world) ? null : "none");
@@ -408,7 +417,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={styles.scene}
-      onLayout={({ nativeEvent: { layout } }) => setBox((b) => (b.w === layout.width && b.h === layout.height ? b : { w: layout.width, h: layout.height }))}
+      onLayout={(e) => sized(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
     >
       {CARD.includes(world) && glass !== "none" && <GlassPane key={turn} style={StyleSheet.absoluteFill} points={SHARP[place]} start={world === "baghdad" ? 0.72 : 1} keep={`${world}/${place}`} busy={() => card.current.busy()} make={makeGlass} onFail={noGlass} />}
       {layers && (layers.glass ? <CanvasView canvas={layers.over} w={layers.w} h={layers.h} style={StyleSheet.absoluteFill} /> : <SurfaceView canvas={layers.over} under={layers.behind} w={layers.w} h={layers.h} />)}
