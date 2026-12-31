@@ -66,14 +66,21 @@ describe("a track's circle", () => {
 
   it("has the picture of who leads it, says their name, and has its own colour", () => {
     const node = trackNode(project, track, [], f, "2026-12-29", people);
-    expect(node.lead).toBeTruthy();
+    expect(node.leads).toHaveLength(1);
     expect(node.hint).toContain("led by Sara Ali");
     expect(node.tone).toBe(4);
   });
+  it("has both pictures of two who lead it, and says both names", () => {
+    const two = new Map([...people, [4, { id: 4, name: "مصطفى جواد", name_en: "Mustafa Jawad" } as User]]);
+    const node = trackNode(project, { ...track, co_owner_id: 4 }, [], f, "2026-12-29", two);
+    expect(node.leads).toHaveLength(2);
+    expect(node.hint).toContain("led by Sara Ali and Mustafa Jawad");
+    expect(node.more).toContainEqual({ label: "Leads", value: "Sara Ali, Mustafa Jawad" });
+  });
   it("has none without a lead, or outside every track", () => {
-    expect(trackNode(project, { ...track, owner_id: undefined }, [], f, "2026-12-29", people).lead).toBeUndefined();
+    expect(trackNode(project, { ...track, owner_id: undefined }, [], f, "2026-12-29", people).leads).toEqual([]);
     const none = trackNode(project, null, [], f, "2026-12-29", people);
-    expect(none.lead).toBeUndefined();
+    expect(none.leads).toEqual([]);
     expect(none.tone).toBeUndefined();
   });
 });

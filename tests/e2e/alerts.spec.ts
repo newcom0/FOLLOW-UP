@@ -29,8 +29,9 @@ async function recordAlerts(page: Page) {
     };
     const Real = window.Notification;
     class Recorded {
+      // Allowed: the small browser of the tests has no notifications of its own, and would always say "denied".
       static get permission() {
-        return Real.permission;
+        return "granted";
       }
       static requestPermission = () => Real.requestPermission();
       onclick: unknown = null;
@@ -78,7 +79,6 @@ const shown = (page: Page) => page.evaluate(() => (window as unknown as { shown:
 const notes = (page: Page) => page.evaluate(() => (window as unknown as { notes: number }).notes);
 
 test("a new message from someone else rings and shows a notification; Sara's own message doesn't", async ({ page, context }) => {
-  await context.grantPermissions(["notifications"]);
   await recordAlerts(page);
   await signInAs(page, /سارة علي/);
   // Opening the app alerts for nothing, even with unread messages and notifications waiting.
@@ -100,7 +100,6 @@ test("a new message from someone else rings and shows a notification; Sara's own
 });
 
 test("no notification for the chat Sara is reading", async ({ page, context }) => {
-  await context.grantPermissions(["notifications"]);
   await recordAlerts(page);
   await signInAs(page, /سارة علي/);
   await page.goto("/chat/d-1");
@@ -152,6 +151,8 @@ test("the notifications page sets this device's alerts, kept after a reload", as
 });
 
 test("after sign-in a card invites to turn alerts on; a blocked browser gets the way to unblock instead", async ({ page }) => {
+  // Nobody has answered yet.
+  await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default" }));
   await signInAs(page, /سارة علي/);
   const invite = page.getByRole("complementary", { name: "التنبيهات" });
   await expect(invite).toContainText("فعّل التنبيهات لتصلك الرسائل حتى والمنصة في الخلفية");

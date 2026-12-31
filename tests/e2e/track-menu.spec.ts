@@ -59,7 +59,21 @@ test.describe("with a mouse", () => {
 
     await openMenu(track);
     await item(page, "غيّر مسؤول المحور").click();
-    await page.getByRole("dialog", { name: "مسؤول المحور" }).getByRole("button", { name: "بلا مسؤول" }).click();
+    const who = page.getByRole("dialog", { name: "مسؤول المحور" });
+    const save = who.getByRole("button", { name: "احفظ" });
+    await expect(who.getByRole("button", { pressed: true })).toHaveText(/علي حسين/);
+    // A second one beside the first; then the others wait until one of the two is taken out.
+    await who.getByRole("button", { name: /سارة علي/ }).click();
+    await expect(who.getByRole("button", { pressed: true })).toHaveCount(2);
+    await expect(who.getByRole("button", { name: /مصطفى جواد/ })).toBeDisabled();
+    await save.click();
+    await expect(who).toHaveCount(0);
+    await expect(track.locator(".ep-lead")).toHaveCount(2);
+
+    await openMenu(track);
+    await item(page, "غيّر مسؤول المحور").click();
+    await who.getByRole("button", { name: "بلا مسؤول" }).click();
+    await save.click();
     await expect(track.locator(".ep-lead")).toHaveCount(0);
   });
 
@@ -69,6 +83,8 @@ test.describe("with a mouse", () => {
     await page.goto("/projects/1");
     const circle = page.locator('.nd-node[data-role="leaf"] > .nd-circle[data-node="t3"]');
     await expect(circle.locator(".nd-lead")).toHaveCount(1, { timeout: 20_000 });
+    // Two lead this one: both their pictures.
+    await expect(page.locator('.nd-node[data-role="leaf"] > .nd-circle[data-node="t2"] .nd-lead')).toHaveCount(2);
     await openMenu(circle);
     await expect(item(page, "افتح المحور")).toBeVisible();
     await item(page, "غيّر اسم المحور").click();

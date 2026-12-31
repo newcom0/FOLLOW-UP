@@ -28,8 +28,8 @@ export interface MapNode {
   /** What its circle holds: an icon, a number, or (`photo`) a person's round picture. */
   face?: React.ReactNode;
   photo?: boolean;
-  /** Who answers for it: their small round picture on its edge. */
-  lead?: React.ReactNode;
+  /** Who answers for it, one person or two: their small round pictures on its edge. */
+  leads?: React.ReactNode[];
   /** Its own of a theme's six colours (0–5); else they are given in turn. */
   tone?: number;
   /** Whose circle it is: whether they are online stands on its edge. */
@@ -513,11 +513,12 @@ function Circle({ node, role, second, root, free, reach, said, onGrow, onReach, 
           )
         )}
         {node.alert && role !== "dot" && <i aria-hidden="true" className="nd-alert" />}
-        {node.lead && role !== "dot" && (
-          <span aria-hidden="true" className="nd-lead">
-            {node.lead}
-          </span>
-        )}
+        {role !== "dot" &&
+          node.leads?.map((face, i, all) => (
+            <span key={i} aria-hidden="true" className="nd-lead" data-of={all.length > 1 ? `${i + 1}/2` : undefined}>
+              {face}
+            </span>
+          ))}
         {node.person !== undefined && !big && role !== "dot" && <PresenceMark id={node.person} className="nd-presence" />}
       </span>
       {free && (role === "hub" || role === "leaf") && <Tale node={{ ...node, face }} root={root} />}

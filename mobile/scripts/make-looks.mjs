@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const { chromium } = createRequire(path.join(root, "package.json"))("@playwright/test");
 const site = path.resolve(process.argv[2] ?? path.join(root, "out"));
-const LOOKS = ["ink", "night", "navy", "wine", "forest", "onyx", "aurora", "babylon", "baghdad", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk", "noir"];
+const LOOKS = ["ink", "night", "navy", "wine", "forest", "onyx", "aurora", "babylon", "baghdad", "glow", "christmas", "halloween", "iraq", "cyberpunk", "noir"];
 const COLORS = ["bg", "card", "card-2", "pop", "text", "muted", "faint", "chip", "line", "line-strong", "accent", "on-accent", "accent-hover", "accent-soft", "accent-ink", "on-accent-soft", "danger", "danger-soft", "success", "success-soft", "nd-ink", "nd-soft", "star"];
 const STATES = ["new", "todo", "progress", "review", "testing", "done", "blocked", "cancelled"];
 const RADII = ["md", "lg", "xl", "2xl", "3xl"];

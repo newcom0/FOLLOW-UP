@@ -2,7 +2,7 @@
 // layout (features/tasks/epics.ts), and the demo backend's rules, which the real backend must keep (docs/backend.md):
 // who may change tracks and sub-tasks, a task's counts following its ticks, a removed track keeping its tasks.
 import { beforeEach, describe, expect, it } from "vitest";
-import { epicStats, NO_EPIC, planetSize, ratioArc, ringSpots, stepsOf, tasksOf } from "@/features/tasks/epics";
+import { epicStats, leadsKept, leadsOf, leadsPatch, NO_EPIC, planetSize, ratioArc, ringSpots, stepsOf, tasksOf } from "@/features/tasks/epics";
 import type { Subtask, Task } from "@/features/tasks/types";
 import { ApiError } from "@/shared/api/errors";
 
@@ -110,6 +110,29 @@ describe("the demo backend", () => {
     await api.deleteEpic(e.id);
     expect(byCode("TSK-115").epic_id).toBeUndefined();
     expect(getDb().tasks.some((x) => x.code === "TSK-115")).toBe(true);
+  });
+
+  it("keeps a second person who answers for a track, never one without a first or the same one twice", async () => {
+    as(2);
+    const e = await api.createEpic(1, { title: "الدفع", owner_id: 4, co_owner_id: 5 });
+    expect(leadsOf(e)).toEqual([4, 5]);
+    expect(leadsOf(await api.updateEpic(e.id, { title: "المال" }))).toEqual([4, 5]);
+    // The first one leaves: the second takes their place.
+    const left = await api.updateEpic(e.id, { owner_id: null });
+    expect([left.owner_id, left.co_owner_id]).toEqual([5, undefined]);
+    expect(leadsOf(await api.updateEpic(e.id, { co_owner_id: 5 }))).toEqual([5]);
+    expect((await fails(api.updateEpic(e.id, { co_owner_id: 9 })))?.errors?.co_owner_id).toBeTruthy();
+    expect(leadsOf(await api.updateEpic(e.id, { owner_id: null, co_owner_id: null }))).toEqual([]);
+  });
+
+  it("sends only what changed of the two, and knows when a server kept one of them", () => {
+    const track = { owner_id: 4, co_owner_id: 5 };
+    expect(leadsPatch([4, 5], track)).toEqual({});
+    expect(leadsPatch([4, 6], track)).toEqual({ co_owner_id: 6 });
+    expect(leadsPatch([5], track)).toEqual({ owner_id: 5, co_owner_id: null });
+    expect(leadsPatch([], track)).toEqual({ owner_id: null, co_owner_id: null });
+    expect(leadsPatch([4], { owner_id: 4 })).toEqual({});
+    expect([leadsKept({ owner_id: 4 }, [4, 5]), leadsKept({ owner_id: 4 }, [4]), leadsKept({}, [])]).toEqual([false, true, true]);
   });
 
   it("refuses tracks from an employee, an empty name, an owner outside the project and a track of another project", async () => {

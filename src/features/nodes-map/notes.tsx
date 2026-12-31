@@ -1,7 +1,7 @@
 // What monitoring writes, and everyone's requests, as nodes of the map: the monitoring officer's, the CEO's and the
 // person's who asked. Plain functions (tests/unit/nodes-map-notes.test.ts).
 import { FileText, HandHelping, MessageSquareHeart, TriangleAlert } from "lucide-react";
-import { NOTE_KIND, requestStage, type MonitorNote, type NoteKind, type RequestStage } from "@/features/monitoring";
+import { answeredAt, isAnswered, NOTE_KIND, requestStage, type MonitorNote, type NoteKind, type RequestStage } from "@/features/monitoring";
 import type { User } from "@/shared/api/types";
 import type { Fmt } from "@/shared/lib/format";
 import { matches } from "@/shared/lib/utils";
@@ -149,10 +149,6 @@ export function inboxNode(n: MonitorNote, people: People, href: string, f: Fmt):
 }
 
 // ---------- my requests, and what monitoring sent me ----------
-
-/** When my request was answered: by the monitoring officer, or the CEO's answer once it reached me. */
-const answeredAt = (n: MonitorNote) => (n.monitor_reply ? n.triaged_at : n.ceo_reply ? (n.returned_at ?? n.replied_at) : undefined);
-export const isAnswered = (n: MonitorNote) => !!n.monitor_reply || !!n.ceo_reply || n.ceo_state === "done";
 
 /** Still waiting first (the newest on top), then the answered ones from the last answer. */
 export const myRequestOrder = (list: MonitorNote[]) =>
