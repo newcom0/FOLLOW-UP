@@ -3055,6 +3055,17 @@ a.cb-card:hover {
   inset-inline-start: 0;
   box-shadow: 0 0 0 2.5px var(--card);
 }
+/* Two of them: side by side along its edge, the first one chosen above and in front. */
+.ep-ball > .ep-lead.is-pair {
+  inset-block-start: -5px;
+  inset-inline-start: 12px;
+  z-index: 1;
+}
+.ep-ball > .ep-lead.is-pair + .ep-lead.is-pair {
+  inset-block-start: 14px;
+  inset-inline-start: -7px;
+  z-index: 0;
+}
 .ep-ball > i {
   inline-size: var(--sz);
   aspect-ratio: 1;
@@ -3241,6 +3252,13 @@ html[data-world] .ep-card-kicker {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text);
+}
+.ep-card-faces {
+  display: inline-flex;
+}
+.ep-card-faces > * + * {
+  margin-inline-start: -8px;
+  box-shadow: 0 0 0 2px var(--card);
 }
 .ep-card-owner small {
   display: block;

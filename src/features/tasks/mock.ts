@@ -458,7 +458,7 @@ export const tasksMock: TasksApi = {
       title: fields.title!,
       description: fields.description?.trim() ?? "",
       tone: fields.tone ?? (id - 1) % 6,
-      ...(fields.owner_id ? { owner_id: fields.owner_id } : {}),
+      ...ownersOf(fields.owner_id, fields.co_owner_id),
       ...(fields.start ? { start: fields.start } : {}),
       ...(fields.due ? { due: fields.due } : {}),
       created_by: user.id,
@@ -478,7 +478,11 @@ export const tasksMock: TasksApi = {
     if (p.title !== undefined) epic.title = p.title;
     if (p.description !== undefined) epic.description = p.description.trim();
     if (p.tone !== undefined) epic.tone = p.tone;
-    for (const key of ["owner_id", "start", "due"] as const) {
+    const owners = ownersOf(patch.owner_id === undefined ? epic.owner_id : patch.owner_id, patch.co_owner_id === undefined ? epic.co_owner_id : patch.co_owner_id);
+    delete epic.owner_id;
+    delete epic.co_owner_id;
+    Object.assign(epic, owners);
+    for (const key of ["start", "due"] as const) {
       if (patch[key] === undefined) continue;
       const v = patch[key];
       if (v === null || v === "") delete epic[key];
@@ -586,7 +590,13 @@ function epicFor(user: User, id: number): { epic: Epic; project: Project } {
   return { epic, project };
 }
 
-/** Checks a track's fields (new or changed): the title, the colour, the owner and the days. */
+/** A track's two owners: never the same person twice, and never a second without a first. */
+function ownersOf(first?: number | null, second?: number | null): Pick<Epic, "owner_id" | "co_owner_id"> {
+  const [owner_id, co_owner_id] = [...new Set([first, second])].filter((id) => !!id) as number[];
+  return { ...(owner_id && { owner_id }), ...(co_owner_id && { co_owner_id }) };
+}
+
+/** Checks a track's fields (new or changed): the title, the colour, the owners and the days. */
 function checkEpic<T extends Partial<EpicInput> | EpicPatch>(project: Project, f: T): T {
   if (f.title !== undefined) {
     const title = f.title.trim();
@@ -596,11 +606,13 @@ function checkEpic<T extends Partial<EpicInput> | EpicPatch>(project: Project, f
   }
   if (f.description !== undefined && f.description !== null && f.description.length > LIMITS.description) invalid("description", "الوصف أطول من المسموح.", "The description is too long.");
   if (f.tone !== undefined && (!Number.isInteger(f.tone) || f.tone < 0 || f.tone > 5)) invalid("tone", "اختر لوناً من الألوان.", "Choose one of the colours.");
-  if (f.owner_id !== undefined && f.owner_id !== null) {
-    const person = data().users.find((u) => u.id === f.owner_id);
+  for (const key of ["owner_id", "co_owner_id"] as const) {
+    const id = f[key];
+    if (id === undefined || id === null) continue;
+    const person = data().users.find((u) => u.id === id);
     // Someone working in the project: its manager or a member.
-    const inProject = f.owner_id === project.pm_id || project.member_ids.includes(f.owner_id);
-    if (!person || !person.active || person.role === "admin" || !inProject) invalid("owner_id", "اختر المسؤول من أعضاء المشروع.", "Choose the owner from the project's members.");
+    const inProject = id === project.pm_id || project.member_ids.includes(id);
+    if (!person || !person.active || person.role === "admin" || !inProject) invalid(key, "اختر المسؤول من أعضاء المشروع.", "Choose the owner from the project's members.");
   }
   if (f.start && f.due && f.due < f.start) invalid("due", "موعد الانتهاء قبل البدء.", "The end is before the start.");
   return f;
