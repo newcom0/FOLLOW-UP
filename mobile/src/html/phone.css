@@ -34,6 +34,37 @@ html[data-world] .nb-top {
   background: transparent;
 }
 
+/* Green glow (app/world-glow.css): only a dashboard. The bar has its own place here too, and the page ends over it. */
+.bd-dark {
+  position: absolute;
+  inset-inline: 0;
+  background: var(--gap);
+  pointer-events: none;
+}
+.gl-gaps {
+  background: none;
+}
+html[data-look="glow"]:not([data-chat="open"]) .nb-panel .nb-sheet {
+  margin: 0 0.6rem;
+}
+/* The board of the day has its own glass, tile by tile. */
+html[data-look="glow"] .nb-panel .nb-sheet.is-bare {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-look="glow"] .nb-panel .nb-bar {
+  inset-inline: auto;
+  inset-block-end: auto;
+  margin: 0.6rem 0.6rem calc(0.6rem + env(safe-area-inset-bottom));
+  border: 1px solid rgb(206 255 214 / 0.24);
+  border-radius: 26px;
+  padding: 0.4rem;
+  background: rgb(11 25 23 / 0.97);
+}
+
 /* The board is moved with the finger: no second bar for it, which would also pull it back while it moves. */
 .gx-side-bar {
   display: none;
@@ -242,6 +273,10 @@ kbd,
 .site-panel main h1.bd-title {
   font-size: 1.25rem;
   line-height: 1.8rem;
+}
+.site-panel main h1.gl-date {
+  font-size: 3.6rem;
+  line-height: 1.05;
 }
 .cb-display {
   font-size: 1.35rem;

@@ -182,3 +182,23 @@ test("a function of the drawing thread uses only those above it in its file", ()
     }
   }
 });
+
+test("the dark of the green dashboard is everywhere between the tiles, and nowhere twice", async () => {
+  const { between } = await import(pathToFileURL(path.join(app, "features/glance/between.ts")).href);
+  // A phone's one column, a tablet's rows of two and three, and a high tile beside two low ones.
+  const row = (top, bottom, ...sides) => sides.map(([left, right]) => ({ left, top, right, bottom }));
+  const boards = [
+    { wide: 390, high: 700, tiles: [...row(0, 200, [0, 390]), ...row(211, 400, [0, 390]), ...row(411, 700, [0, 390])] },
+    { wide: 760, high: 640, tiles: [...row(0, 180, [0, 760]), ...row(191, 380, [0, 300], [311, 760]), ...row(391, 640, [0, 200], [211, 400], [411, 760])] },
+    { wide: 760, high: 400, tiles: [{ left: 0, top: 0, right: 300, bottom: 400 }, ...row(0, 190, [311, 760]), ...row(201, 380, [311, 500], [511, 760])] },
+    { wide: 390, high: 300, tiles: [] },
+  ];
+  for (const { wide, high, tiles } of boards) {
+    const dark = between(tiles, wide, high);
+    for (let y = 0.5; y < high; y += 3) for (let x = 0.5; x < wide; x += 3) {
+      const over = (e) => x > e.left && x < e.right && y > e.top && y < e.bottom;
+      assert.equal(dark.filter(over).length, tiles.some(over) ? 0 : 1, `${x}, ${y} of ${wide}x${high}`);
+    }
+  }
+  assert.equal(between(boards[0].tiles, 390, 700).length, 2);
+});
