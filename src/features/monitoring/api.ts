@@ -36,6 +36,9 @@ export interface MonitoringApi {
   comment(id: number, body: string): Promise<MonitorNote>;
   /** The report builder: the counted numbers about a team, a person or a project over a period. */
   reportFacts(about: { type: Exclude<NoteAbout["type"], "general">; id: number }, period: ReportPeriod): Promise<ReportFacts>;
+  /** The requests I put out of my sight: their numbers, each with the answer it had then (./hidden.ts). Only mine. */
+  hidden(): Promise<Record<string, string>>;
+  saveHidden(hidden: Record<string, string>): Promise<void>;
 }
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
@@ -56,6 +59,8 @@ export const monitoringHttp: MonitoringApi = {
   remove: (id) => http.delete(`/monitoring/notes/${id}`).then(() => undefined),
   comment: (id, body) => data(http.post<MonitorNote>(`/monitoring/notes/${id}/comments`, { body })),
   reportFacts: (about, period) => data(http.get<ReportFacts>("/monitoring/report-facts", { params: { type: about.type, id: about.id, ...period } })),
+  hidden: () => data(http.get<{ hidden: Record<string, string> }>("/me/hidden-requests")).then((r) => r.hidden),
+  saveHidden: (hidden) => http.put("/me/hidden-requests", { hidden }).then(() => undefined),
 };
 
 // Written out in full on purpose (see shared/api/demo.ts): the real build drops the demo backend.

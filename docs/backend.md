@@ -274,6 +274,14 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 30 | `PUT` | `/presence/me` | signed in | My status, for a while or until I change it |
 | 30 | `PUT` | `/presence/today` | who is given work | The projects I work on today |
 | 31 | `GET` | `/overview?from=` | ceo, monitor, admin | What was done since that day, every project's progress, and the tasks in progress |
+| 18.2 | `GET`, `PUT` | `/me/shortcuts` | signed in | My own keyboard shortcuts (not on the server yet) |
+| 18.3 | `GET`, `PUT` | `/me/hidden-requests` | signed in | The requests I put out of my sight |
+| 33 | `GET` | `/project-folders` | signed in | My folders of projects |
+| 33 | `POST` | `/project-folders` | signed in | Make a folder `{name, project_ids}` |
+| 33 | `PATCH` | `/project-folders/:id` | whose folder it is | Its name, or its projects |
+| 33 | `DELETE` | `/project-folders/:id` | whose folder it is | Remove it; its projects stay |
+| 33 | `PUT` | `/projects/:id/folders` | who may see the project | The project in exactly these folders of mine |
+| 33.1 | `GET`, `PUT` | `/me/priority-projects` | signed in | The projects I made a priority of mine (not on the server yet) |
 
 ### Who may do what (summary)
 
@@ -346,7 +354,8 @@ anything, only chat; things just for the CEO he can't see, and things for the sy
     (a chat picture, file or voice message);
   - his own bookkeeping: `/auth/logout`, reading notifications (`/notifications/:id/read`, `/notifications/read-all`),
     `/notifications/preferences`, `/me/avatar`, `/me/banner`, `/me/special`, `/me/push-subscriptions`,
-    `/me/password`, `POST /announcements/:id/seen`.
+    `/me/password`, `POST /announcements/:id/seen`, their folders (`/project-folders…`, `/projects/:id/folders`),
+    `/me/priority-projects`, `/me/hidden-requests`.
   - **not** in chat: making a group, a server or a broadcast channel (`POST /chats/groups`, `/servers`,
     `/broadcasts`). The server refuses these (597ddec) and the site shows no button for them (22 December 2026).
   One middleware after sign-in is enough (the method + the path). The site refuses the same calls before sending them
@@ -2272,7 +2281,8 @@ account menu of the CEO, the system admin and the monitor). Three things for the
      `ratings`: the ratings calls; `requests`: `/requests/…`; `performance`: `/reviews/…`.
    - Never for the CEO, and never a person's own bookkeeping (the same list as read-only mode: signing out, reading
      notifications, chats, announcements and notes, notification choices, their picture, banner, phone and profile
-     (`/me/profile`), their online status and projects today (`/presence/…`), following a project:
+     (`/me/profile`), their online status and projects today (`/presence/…`), following a project, their folders,
+     priorities and hidden requests (`/project-folders…`, `/projects/:id/folders`, `/me/priority-projects`, `/me/hidden-requests`):
      `isOwnBookkeepingRoute` in internal/advanced).
 3. **`PATCH /admin/users/:id` from the monitor** also takes `{ custom_role: <key> | null }` **alone**: putting a person
    in a role of their own job, or taking them out. A role of another job → **403** (changing jobs stays the admin's).
@@ -2330,18 +2340,20 @@ them on every device: `GET /me/shortcuts` and `PUT /me/shortcuts` (signed in, on
 
 The server only keeps it. The site does not call it yet: it will once it is there.
 
-### 18.3 Old requests a person hid (31 December 2026): not on the server yet
+### 18.3 Old requests a person hid (31 December 2026): on the server and used by the site since the same day
 
 On «طلباتي» each person may hide their own old requests and bring them back. Hiding changes nobody else's list, no count
-and no status: the request itself stays as it is. Today it is kept on the device, in the browser. To have it on every
-device: `GET /me/hidden-requests` and `PUT /me/hidden-requests` (signed in, one's own only), the same body both ways:
+and no status: the request itself stays as it is. It is the same on every device: `GET /me/hidden-requests` and
+`PUT /me/hidden-requests` (signed in, one's own only), the same body both ways:
 
 ```text
 { hidden: { [note_id: string]: string } }        // the time of the answer it had when it was hidden, "" when it had none: at most 500
 ```
 
-The server only keeps it: the site compares that time with the request's answer now, so one that gets a new answer comes
-back by itself. The site does not call it yet: it will once it is there.
+- The server only keeps it: the site compares that time with the request's answer now, so one that gets a new answer comes
+  back by itself.
+- `PUT` replaces the whole list. The site asks when the requests are opened (`features/monitoring/hidden.ts`), and sends a
+  moment after something was hidden or brought back. What a browser hid before goes up once, together with what is there.
 
 ## 19. Profile pictures
 

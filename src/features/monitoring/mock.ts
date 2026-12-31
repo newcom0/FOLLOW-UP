@@ -6,6 +6,7 @@ import { notify } from "@/mock/notify";
 import { requireFeature } from "@/mock/site";
 import { today } from "@/shared/lib/utils";
 import type { MonitoringApi } from "./api";
+import { MOST } from "./hidden";
 import { canDeleteRequest, canDiscussRequest, canEditRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L, answerGoesThroughMonitor, ceoComments, replyWaits, sentAnswer } from "./rules";
 import { countReport } from "./report";
 import type { MonitorNote, NoteAbout, ReportPeriod } from "./types";
@@ -352,5 +353,16 @@ export const monitoringMock: MonitoringApi = {
     }
     commit();
     return wait(view(note));
+  },
+  // A person's own bookkeeping: allowed in read-only mode and for the view-only employee.
+  async hidden() {
+    return wait({ ...getDb().hidden_requests?.[currentUser().id] });
+  },
+  async saveHidden(hidden) {
+    const user = currentUser();
+    if (Object.keys(hidden).length > MOST) invalid("hidden", `الحد الأعلى ${MOST} طلب.`, `At most ${MOST} requests.`);
+    (getDb().hidden_requests ??= {})[user.id] = { ...hidden };
+    commit({ own: true });
+    return wait(undefined);
   },
 };

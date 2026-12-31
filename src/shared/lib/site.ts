@@ -147,7 +147,8 @@ export function isOwnBookkeeping(url: string) {
     (p.startsWith("/projects/") && (p.endsWith("/watch") || p.endsWith("/folders"))) ||
     p === "/project-folders" ||
     p.startsWith("/project-folders/") ||
-    p === "/me/priority-projects"
+    p === "/me/priority-projects" ||
+    p === "/me/hidden-requests"
   );
 }
 

@@ -51,6 +51,13 @@ test("old requests are hidden together or one by one, wait in a place of their o
   await expect(page.getByText("كل طلباتك مخفية")).toBeVisible();
   await page.reload();
   await expect(page.getByText("كل طلباتك مخفية")).toBeVisible();
+  // On another device too: this browser forgets its own copy, and her account still has it.
+  await expect.poll(() => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("p3.mock.db")!).hidden_requests?.[5] ?? {}).length)).toBe(2);
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("p3.hidden-requests")) localStorage.removeItem(k);
+  });
+  await page.reload();
+  await expect(page.getByText("كل طلباتك مخفية")).toBeVisible();
   await page.getByRole("tab", { name: /المخفية/ }).click();
   const away = page.getByRole("list", { name: "المخفية" }).getByRole("article");
   await expect(away).toHaveCount(2);
