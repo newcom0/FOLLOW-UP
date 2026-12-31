@@ -298,6 +298,8 @@ test("with reduced motion the nodes are simply there", async ({ page }) => {
   await press(page, "projects");
   await expect(node(page, "p1")).toBeVisible();
   await expect(page.locator('.nd-node[data-role="leaf"]:not([data-out])')).toHaveCount(0, { timeout: 1500 });
+  // A place that was just written is drawn with the next picture: until then the browser still tells the one before.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await apart(page);
 });
 
