@@ -33,7 +33,7 @@ export const Ball = memo(function Ball({ node, size, tone, up, down }: { node: M
         </Svg>
       )}
       <View style={[s.body, { left: r - R, top: r - R, transform: [{ scale: r / R }] }]}>
-        <Body node={node} hub={false} tone={tone} r={r} look={look} mirror={mirror} />
+        <Body node={node} hub={false} tone={tone} r={r} look={look} mirror={mirror} line />
       </View>
     </View>
   );

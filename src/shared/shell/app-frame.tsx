@@ -12,6 +12,7 @@ import { featureOn, useSiteLive } from "@/shared/lib/site";
 import type { ProfileSlot, StatusSlot } from "./account-menu";
 import { DesignChoice } from "./design-choice";
 import { StartScreen } from "./start-screen";
+import { closeLooks } from "./themes-button";
 import { WelcomeSplash } from "./welcome-splash";
 
 export interface FrameProps {
@@ -74,6 +75,7 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   const path = usePathname();
   const design = useDesign();
   useDesignOnPage(design);
+  useEffect(() => closeLooks, []);
   const board = useBoard();
   const home = useFirstPage();
   // Right after signing in, the main page opens (shared/lib/map-first.ts): the map's home, or the dashboard page.

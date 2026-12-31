@@ -11,6 +11,7 @@
 // colour on a dark paper.
 import { useSyncExternalStore } from "react";
 import { BOARDS, DARK_LOOKS, LOOK_KEY, STILL_KEY, WORLDS } from "./boot";
+import { wearGlowColour } from "./glow-colour";
 
 /** The worlds that can also be the map. */
 export type MapWorld = "babylon" | "christmas" | "halloween" | "iraq" | "cyberpunk" | "noir" | "galaxy" | "baghdad";
@@ -33,6 +34,8 @@ export interface LookInfo {
   days?: readonly [from: string, to: string];
   /** Only a dashboard, without the map: in a group of its own in the list. For everyone. */
   board?: true;
+  /** The day it came ("YYYY-MM-DD"), on every theme that is added from now on: it is shown as new (./new-looks.ts). */
+  since?: string;
   /** Said under it in the list, before somebody chooses it. */
   note?: { ar: string; en: string };
 }
@@ -45,7 +48,8 @@ export const LOOKS: LookInfo[] = [
   { key: "forest", ar: "أخضر غابي", en: "Forest", paper: "#f3f6f4", ink: "#143c2b" },
   { key: "babylon", ar: "بابل", en: "Babylon", paper: "#071633", ink: "#d9a94f" },
   { key: "baghdad", ar: "بغداد الآن", en: "Baghdad now", paper: "#0d2430", ink: "#1f97a0", note: { ar: "سماء بغداد كما هي الآن: وقتها وطقسها.", en: "The sky of Baghdad as it is now: its hour and its weather." } },
-  { key: "glow", ar: "وهج أخضر", en: "Green glow", paper: "#081014", ink: "#5ecb68", board: true, note: { ar: "يومك كله في صفحة واحدة، بلا خريطة.", en: "Your whole day on one page, without the map." } },
+  // It came as "Green glow"; since its colour can be chosen (./glow-colour.ts) it has the name Yasser gave it.
+  { key: "glow", ar: "اللوحة المتوهّجة", en: "Glowing dashboard", paper: "#081014", ink: "#5ecb68", board: true, note: { ar: "يومك كله في صفحة واحدة، بلا خريطة.", en: "Your whole day on one page, without the map." } },
   { key: "christmas", ar: "عيد الميلاد", en: "Christmas", paper: "#0f2e35", ink: "#c4253b", event: true, days: ["12-20", "01-01"] },
   { key: "halloween", ar: "هالووين", en: "Halloween", paper: "#150d1f", ink: "#f0831e", event: true, days: ["10-25", "10-31"] },
   { key: "iraq", ar: "اليوم الوطني العراقي", en: "Iraqi National Day", paper: "#0c1a1c", ink: "#ce1126", event: true, days: ["10-01", "10-04"] },
@@ -54,7 +58,7 @@ export const LOOKS: LookInfo[] = [
   { key: "galaxy", ar: "المجرّة", en: "Galaxy", paper: "#070817", ink: "#a98bf0", special: true, note: { ar: "للعرض فقط، وليس الأنسب للاستخدام اليومي.", en: "Just for showcasing. Not ideal for daily use." } },
   { key: "cyberpunk", ar: "سايبربنك", en: "Cyberpunk", paper: "#07060f", ink: "#fcee0a", special: true },
   // From a video of his (Yasser, 31 December 2026: "I want this as a new premium theme"): a night city in ink, black, cream and gold.
-  { key: "noir", ar: "مدينة الليل", en: "Noir", paper: "#0b0a08", ink: "#f5b915", special: true },
+  { key: "noir", ar: "مدينة الليل", en: "Noir", paper: "#0b0a08", ink: "#f5b915", special: true, since: "2026-12-31" },
   { key: "onyx", ar: "أسود وذهب", en: "Onyx & gold", paper: "#12100c", ink: "#e3bd5e", special: true },
   { key: "aurora", ar: "شفق قطبي", en: "Aurora", paper: "#081220", ink: "#6fe3c6", special: true },
 ];
@@ -100,6 +104,7 @@ export function wearLook() {
   root.toggleAttribute("data-world", isWorld(look));
   if (look !== "ink") root.dataset.look = look;
   else delete root.dataset.look;
+  wearGlowColour();
   // The colour a phone puts round the page.
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", LOOKS.find((l) => l.key === look)!.paper);
 }

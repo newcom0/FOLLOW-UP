@@ -11,6 +11,8 @@ export function readColor(text: string): Rgba | null {
   if (c === undefined) known.set(t, (c = read(t)));
   return c;
 }
+/** "calc(0.755 * 0.9)", "calc(146 - 4)": a sum inside a colour, as a number. */
+const sums = (s: string) => s.replace(/calc\(\s*([-\d.]+)\s*([-+*/])\s*([-\d.]+)\s*\)/g, (_, a, op, b) => String(op === "*" ? a * b : op === "/" ? a / b : op === "+" ? Number(a) + Number(b) : a - b));
 const num = (s: string, of = 255) => (s.endsWith("%") ? (parseFloat(s) / 100) * of : parseFloat(s));
 
 function read(text: string): Rgba | null {
@@ -24,7 +26,7 @@ function read(text: string): Rgba | null {
   if (!m) return null;
   const how = m[1].toLowerCase();
   if (how === "color-mix") return mix(m[2]);
-  const p = m[2].replace(/[,/]/g, " ").trim().split(/\s+/);
+  const p = sums(m[2]).replace(/[,/]/g, " ").trim().split(/\s+/);
   const alpha = p[3] === undefined ? 1 : num(p[3], 1);
   if (how === "rgb" || how === "rgba") return [num(p[0]), num(p[1]), num(p[2]), alpha];
   if (how === "hsl" || how === "hsla") {

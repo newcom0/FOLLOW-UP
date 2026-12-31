@@ -10,7 +10,7 @@ import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGestur
 import Animated, { cancelAnimation, Easing, interpolate, ReduceMotion, useAnimatedProps, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { boxHere, HereCtx, Over, Sticks } from "@/html";
-import { PlaceContext, useOnTop, usePlace } from "@/shared/phone/address";
+import { PlaceContext, useOnTop, usePlace, wasBrought } from "@/shared/phone/address";
 import { backIn } from "@/shared/phone/back";
 import { useEdges } from "@/shared/phone/edges";
 import { useKeyboard } from "@/shared/phone/keyboard";
@@ -19,7 +19,7 @@ import { pick, warn } from "@/shared/phone/haptics";
 import { RestingHand } from "@/shared/phone/resting-hand";
 import { useFmt } from "@/shared/lib/i18n";
 import { useLook } from "@/shared/lib/look";
-import { fade, Paper, themeOf } from "@/shared/theme/theme";
+import { fade, Paper, themeOf, useThemeOn } from "@/shared/theme/theme";
 import { ToastHost } from "./toast";
 import { edgeOf, WindowFrame } from "./window-frame";
 
@@ -130,7 +130,7 @@ const AnimatedList = Animated.createAnimatedComponent(FlatList) as unknown as <T
 
 export function Panel<T = never>(p: PanelProps<T>) {
   const { room, gap, inset, keys, stop, most = 1, tall, bare, list, pad, hasFoot, guard = false } = p;
-  const theme = themeOf(useLook(), "window");
+  const theme = useThemeOn("window");
   const whole = p.from !== undefined, edge = whole ? NO_EDGE : edgeOf(theme);
   const [size, setSize] = useState({ head: 0, top: 0, body: 0, foot: 0 });
   const measure = (k: keyof typeof size) => (e: LayoutChangeEvent) => {
@@ -610,11 +610,11 @@ function Up<T>({ open, onClose, mayClose, onAway, widest = 560, handle, label, c
   };
   useImperativeHandle(handle, () => ({ leave }));
   // One that belongs to no page (the themes, the search, all of them on the map) goes away when a page opens under it.
-  const free = !useContext(PlaceContext), { path } = usePlace(), openedAt = useRef(path);
+  const free = !useContext(PlaceContext), place = usePlace(), { path } = place, openedAt = useRef(path);
   useEffect(() => {
     if (openedAt.current === path) return;
     openedAt.current = path;
-    if (free) leave();
+    if (free && !wasBrought(place)) leave();
   }, [path]);
 
   const away = useRef(onAway);

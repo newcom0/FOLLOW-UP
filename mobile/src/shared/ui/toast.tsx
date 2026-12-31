@@ -11,9 +11,8 @@ import { useKeyboard } from "@/shared/phone/keyboard";
 import { GROUND, topLayer, useTopLayer } from "@/shared/phone/layers";
 import { done, pick, warn } from "@/shared/phone/haptics";
 import { useFmt } from "@/shared/lib/i18n";
-import { useLook } from "@/shared/lib/look";
 import { Text } from "@/shared/theme/text";
-import { themeOf } from "@/shared/theme/theme";
+import { useThemeOn } from "@/shared/theme/theme";
 import { WORDS } from "./window-bits";
 import { ToastContext, type ToastTone } from "./use-toast";
 
@@ -79,7 +78,7 @@ export function ToastHost({ layer, keys = 0, foot }: { layer: string; keys?: num
 }
 
 function Message({ toast }: { toast: Toast }) {
-  const theme = themeOf(useLook(), "page"), { c } = theme;
+  const theme = useThemeOn("page"), { c } = theme;
   const { lang } = useFmt();
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // One that was there already (its window closed under it) does not come in again.

@@ -3,7 +3,7 @@
    A line of tiles shares its room by --wide; a tile that is not there leaves its room to the others. */
 .gl {
   /* Quiet words are read on every strength of the light that passes under them. */
-  --muted: #dae9dc;
+  --muted: var(--g-words);
   position: relative;
   display: flex;
   flex: 1;
@@ -90,8 +90,8 @@
   flex: none;
   place-items: center;
   border-radius: 7px;
-  color: #06200d;
-  background: linear-gradient(160deg, #8be291, #55bd60);
+  color: var(--g-dark);
+  background: linear-gradient(160deg, var(--g-bright), var(--g-main));
 }
 .gl-icon > svg {
   inline-size: 0.9rem;
@@ -140,7 +140,7 @@ html[lang="en"] :is(.gl-note, .gl-foot, .gl-when, .gl-row-note, .gl-meter-note, 
 }
 @media (hover: hover) {
   .gl-tile:has(.gl-open:hover) {
-    border-color: rgb(206 255 214 / 0.42);
+    border-color: color-mix(in srgb, var(--g-pale) 42%, transparent);
   }
 }
 
@@ -150,7 +150,7 @@ html[lang="en"] :is(.gl-note, .gl-foot, .gl-when, .gl-row-note, .gl-meter-note, 
   gap: 1.1rem;
   padding: 1.1rem 1.2rem 1rem;
   /* The one that is lit the most; darker at its foot, where the small words stand. */
-  background: linear-gradient(to top, rgb(4 32 14 / 0.72), rgb(4 32 14 / 0.5) 45%, transparent 78%), linear-gradient(150deg, rgb(120 220 124 / 0.22), rgb(60 150 74 / 0.1) 60%, transparent), rgb(8 40 22 / 0.28);
+  background: linear-gradient(to top, color-mix(in srgb, var(--g-dark) 72%, transparent), color-mix(in srgb, var(--g-dark) 50%, transparent) 45%, transparent 78%), linear-gradient(150deg, color-mix(in srgb, var(--g-bright) 22%, transparent), color-mix(in srgb, var(--g-main) 10%, transparent) 60%, transparent), color-mix(in srgb, var(--g-dark) 28%, transparent);
 }
 .gl-day-top {
   display: flex;
@@ -180,7 +180,7 @@ html[lang="ar"] .gl-month {
   line-height: 1.5;
 }
 .gl-day-number {
-  color: #d4f9d5;
+  color: var(--g-words);
 }
 html[lang="ar"] .gl-day-number {
   font-size: 1.15em;
@@ -192,7 +192,7 @@ html[lang="ar"] .gl-day-number {
 }
 .gl-line {
   font-size: 13.5px;
-  color: #e3f6e4;
+  color: var(--g-words);
 }
 .gl-day-foot {
   display: flex;
@@ -213,7 +213,7 @@ html[lang="ar"] .gl-day-number {
   display: block;
   block-size: 100%;
   border-radius: 3px;
-  background: #f6fff7;
+  background: var(--g-lit);
 }
 
 /* ── A round share ── */
@@ -234,7 +234,7 @@ html[lang="ar"] .gl-day-number {
   stroke-width: 8;
 }
 .gl-ring circle + circle {
-  stroke: #f6fff7;
+  stroke: var(--g-lit);
   stroke-linecap: round;
   transition: stroke-dasharray 0.6s ease;
 }
@@ -302,7 +302,7 @@ html[lang="ar"] .gl-day-number {
   flex-direction: column;
 }
 .gl-rows > li + li {
-  border-block-start: 1px solid rgb(206 255 214 / 0.13);
+  border-block-start: 1px solid color-mix(in srgb, var(--g-pale) 13%, transparent);
 }
 .gl-row {
   display: flex;
@@ -358,8 +358,8 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
   background: rgb(255 255 255 / 0.28);
 }
 .gl-dot.is-new {
-  background: #f6fff7;
-  box-shadow: 0 0 8px rgb(200 255 210 / 0.9);
+  background: var(--g-lit);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--g-soft) 90%, transparent);
 }
 @media (hover: hover) {
   :is(a.gl-row, .gl-row:has(a), a.gl-meter):hover {
@@ -424,7 +424,7 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
 .gl-bars > i {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#f6fff7, #f6fff7) left / calc(var(--at) * 100%) 100% no-repeat rgb(255 255 255 / 0.2);
+  background: linear-gradient(var(--g-lit), var(--g-lit)) left / calc(var(--at) * 100%) 100% no-repeat rgb(255 255 255 / 0.2);
   mask: linear-gradient(90deg, #000 calc(100% - 3px), transparent 0) left / 10% 100%;
   transition: background-size 0.6s ease;
 }
@@ -440,7 +440,7 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
   inline-size: 2px;
   border-radius: 1px;
   background: var(--green);
-  box-shadow: 0 0 0 1.5px rgb(5 17 15 / 0.8);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--g-black) 80%, transparent);
 }
 @container (min-width: 1px) {
   .gl-meters.is-two {
@@ -467,7 +467,7 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
   position: absolute;
   inset-inline: 0;
   inset-block-end: calc(1.4rem + var(--average) * (100% - 1.4rem));
-  border-block-start: 1.5px dashed rgb(240 255 242 / 0.42);
+  border-block-start: 1.5px dashed color-mix(in srgb, var(--g-pale) 42%, transparent);
   content: "";
 }
 .gl-week > li {
@@ -493,7 +493,7 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
   inline-size: 100%;
   min-block-size: 4px;
   border-radius: 5px;
-  background: linear-gradient(rgb(226 236 226 / 0.86), rgb(186 208 190 / 0.6));
+  background: linear-gradient(color-mix(in srgb, var(--g-words) 86%, transparent), color-mix(in srgb, var(--g-quiet) 60%, transparent));
   transition: block-size 0.5s ease;
 }
 .gl-week > [data-lit] {
@@ -501,8 +501,8 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
   color: var(--text);
 }
 .gl-week > [data-lit] i {
-  background: #f6fff7;
-  box-shadow: 0 0 12px rgb(200 255 210 / 0.75);
+  background: var(--g-lit);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--g-soft) 75%, transparent);
 }
 
 /* ── Every day of the last weeks ── */
@@ -527,20 +527,20 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
   background: rgb(255 255 255 / 0.12);
 }
 .gl-year i[data-lit="1"] {
-  background: rgb(190 240 196 / 0.45);
+  background: color-mix(in srgb, var(--g-pale) 45%, transparent);
 }
 .gl-year i[data-lit="2"] {
-  background: rgb(200 246 206 / 0.65);
+  background: color-mix(in srgb, var(--g-pale) 65%, transparent);
 }
 .gl-year i[data-lit="3"] {
-  background: rgb(220 252 224 / 0.84);
+  background: color-mix(in srgb, var(--g-pale) 84%, transparent);
 }
 .gl-year i[data-lit="4"] {
-  background: #f6fff7;
-  box-shadow: 0 0 7px rgb(200 255 210 / 0.7);
+  background: var(--g-lit);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--g-soft) 70%, transparent);
 }
 .gl-year i[data-now] {
-  outline: 1.5px solid #f6fff7;
+  outline: 1.5px solid var(--g-lit);
   outline-offset: 1px;
 }
 
@@ -558,12 +558,12 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
 }
 .gl-wheel :is(polygon, line) {
   fill: none;
-  stroke: rgb(214 255 221 / 0.2);
+  stroke: color-mix(in srgb, var(--g-pale) 20%, transparent);
   stroke-width: 0.8;
 }
 .gl-wheel .gl-wheel-shape {
-  fill: rgb(104 212 114 / 0.5);
-  stroke: #f6fff7;
+  fill: color-mix(in srgb, var(--g-main) 50%, transparent);
+  stroke: var(--g-lit);
   stroke-width: 1.8;
   stroke-linejoin: round;
 }
@@ -614,7 +614,7 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
 }
 .gl-chips a {
   display: block;
-  border: 1px dashed rgb(214 255 221 / 0.45);
+  border: 1px dashed color-mix(in srgb, var(--g-pale) 45%, transparent);
   border-radius: 999px;
   padding: 0.25rem 0.75rem;
   font-size: 12.5px;
@@ -630,14 +630,14 @@ html[dir="rtl"] :is(.gl-row-name, .gl-meter-name) {
   padding: 0.4rem 1.15rem;
   font-size: 13px;
   font-weight: 650;
-  color: #1b6a2e;
-  background: #f6fff7;
-  box-shadow: 0 0 16px rgb(190 255 200 / 0.6);
+  color: var(--g-deep);
+  background: var(--g-lit);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--g-soft) 60%, transparent);
   cursor: pointer;
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 .gl-lit:hover {
-  box-shadow: 0 0 24px rgb(200 255 210 / 0.9);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--g-soft) 90%, transparent);
 }
 .gl-lit:active {
   transform: scale(0.96);
