@@ -78,6 +78,15 @@ export function canRenameProject(user: Pick<User, "id" | "role">, project: { pm_
   return canManageProject(user, project) || user.role === "monitor";
 }
 
+/**
+ * Change who works on a project (its `member_ids`): whoever manages its setup, and the monitoring officer on every project
+ * (Yasser, 31 December 2026: "make the monitor see a button to add people to a project even if the monitor wasn't its
+ * leader"). The leader always stays in, and someone with open tasks there can't be taken out.
+ */
+export function canChangeMembers(user: Pick<User, "id" | "role">, project: { pm_id: number }) {
+  return canManageProject(user, project) || user.role === "monitor";
+}
+
 /** Give the project to another department manager. */
 export function canChangePm(user: Pick<User, "role">) {
   return isCeo(user);
