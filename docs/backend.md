@@ -2322,6 +2322,19 @@ them on every device: `GET /me/shortcuts` and `PUT /me/shortcuts` (signed in, on
 
 The server only keeps it. The site does not call it yet: it will once it is there.
 
+### 18.3 Old requests a person hid (31 December 2026): not on the server yet
+
+On «طلباتي» each person may hide their own old requests and bring them back. Hiding changes nobody else's list, no count
+and no status: the request itself stays as it is. Today it is kept on the device, in the browser. To have it on every
+device: `GET /me/hidden-requests` and `PUT /me/hidden-requests` (signed in, one's own only), the same body both ways:
+
+```text
+{ hidden: { [note_id: string]: string } }        // the time of the answer it had when it was hidden, "" when it had none: at most 500
+```
+
+The server only keeps it: the site compares that time with the request's answer now, so one that gets a new answer comes
+back by itself. The site does not call it yet: it will once it is there.
+
 ## 19. Profile pictures
 
 Rules and limits: `src/features/profile/rules.ts`; the calls: `src/features/profile/api.ts`; the demo backend (the reference):
