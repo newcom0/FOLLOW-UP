@@ -66,6 +66,13 @@ mobile/
 
 The rules are the website's: a feature is used only through its `index.ts`, and `shared/` never takes from a feature.
 
+## Phones and tablets
+
+A phone stays upright. On a tablet the person sizes the app: it turns, stands beside another app, and floats as a small
+window. Nothing asks "is this a tablet?" to draw a page: each page measures its own window (`src/shared/ui/nodes/phone/size.ts`,
+and the website's own widths), so a narrow window on a tablet looks like a phone and a wide one has more circles in a row
+and two or three columns. `scripts/any-size.js` puts the Android part of it in the project.
+
 ## What makes it fast
 
 - A look is worked out once for each kind of element and then kept, not again for each one or while scrolling.

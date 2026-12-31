@@ -9,13 +9,13 @@ import type { MapLevel, MapNode } from "@web/shared/ui/nodes/node-map";
 import { useFmt } from "@/shared/lib/i18n";
 import { canGoBack, go, here as placeNow, hrefOf, onBack, root, usePlace } from "@/shared/phone/address";
 import { useCalm } from "@/shared/phone/calm";
+import { useEdges } from "@/shared/phone/edges";
 import { tap } from "@/shared/phone/haptics";
 import { menu } from "@/shared/phone/pickers";
 import { RestingHand } from "@/shared/phone/resting-hand";
 import { Text } from "@/shared/theme/text";
 import { fade, useTheme } from "@/shared/theme/theme";
 import { FONT } from "@/shared/theme/tw";
-import { useEdges } from "../../sheet";
 import { Face, halo } from "../circle";
 import { Details, inCard } from "../details";
 import type { MapEngine } from "../engine";
@@ -33,7 +33,7 @@ import { OpenLevelContext, PhoneBitsContext, type OpenLevel, type PhoneBits } fr
 import { levelUnder, PAGE, partsOf, pathOf, tabsOf } from "./parts";
 import { LARGEST, Row } from "./row";
 import { columnsOf, READ, useTablet } from "./size";
-import { BAR, TabBar } from "./tab-bar";
+import { barOf, TabBar } from "./tab-bar";
 
 /** The first page of the map: the person with all sections (features/nodes-map/place.ts). */
 const HOME = "/?at=home";
@@ -153,7 +153,7 @@ export function PhoneMap({ levels, panel, label, onOpen, onAgain, onEngine, touc
         {held && size.w > 0 && (
           <>
             <Pressable accessibilityLabel={tr("إغلاق", "Close")} style={[StyleSheet.absoluteFill, { backgroundColor: fade(c.bg, 0.72) }]} onPress={() => setHeld(null)} />
-            <Details node={held.node} look={theme.look} me={held.me.r ? held.me : { l: size.w / 2 - 1, r: size.w / 2 + 1, t: size.h / 2 - 1, b: size.h / 2 + 1 }} others={[]} field={{ w: size.w, h: size.h, top: edges.top + 8, bottom: BAR + edges.bottom + 8 }} calm={calm} onPlace={nowhere} onDone={() => setHeld(null)} />
+            <Details node={held.node} look={theme.look} me={held.me.r ? held.me : { l: size.w / 2 - 1, r: size.w / 2 + 1, t: size.h / 2 - 1, b: size.h / 2 + 1 }} others={[]} field={{ w: size.w, h: size.h, top: edges.top + 8, bottom: barOf(edges.bottom) + 8 }} calm={calm} onPlace={nowhere} onDone={() => setHeld(null)} />
           </>
         )}
       </View>

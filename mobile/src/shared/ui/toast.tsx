@@ -5,8 +5,8 @@ import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "re
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
-import { initialWindowMetrics } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { useEdges } from "@/shared/phone/edges";
 import { useKeyboard } from "@/shared/phone/keyboard";
 import { GROUND, topLayer, useTopLayer } from "@/shared/phone/layers";
 import { done, pick, warn } from "@/shared/phone/haptics";
@@ -66,7 +66,7 @@ function GroundToasts() {
 export function ToastHost({ layer, keys = 0, foot }: { layer: string; keys?: number; foot?: boolean }) {
   const list = useSyncExternalStore(subscribe, all);
   const top = useTopLayer();
-  const inset = initialWindowMetrics?.insets.bottom ?? 0;
+  const inset = useEdges().bottom;
   if (top !== layer || !list.length) return null;
   return (
     // A root of its own for the fingers: the provider may stand outside the app's.
