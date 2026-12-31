@@ -1,11 +1,13 @@
 import { Folder } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ApiError } from "@/shared/api";
 import { arN, enN, W } from "@/shared/lib/count-words";
-import { useFmt } from "@/shared/lib/i18n";
+import { useFmt, type Tr } from "@/shared/lib/i18n";
 import { useLoad } from "@/shared/lib/use-load";
 import { Button, Dialog, errorText, Field, Input, usePaged, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
-import { FOLDER_NAME, foldersOf, nameTaken, removeFolder, saveFolder, setFolders, useFolders, type ProjectFolder } from "../folders";
+import { foldersOf, nameTaken, removeFolder, saveFolder, setFolders, useFolders, type ProjectFolder } from "../folders";
+import { FOLDER_NAME } from "../kept-limits";
 import { seenProject } from "../seen";
 import { fits } from "../shows";
 import type { Project } from "../types";
@@ -15,8 +17,11 @@ type Named = Pick<Project, "id" | "name" | "name_en">;
 /** Said wherever a folder is made: nobody else has it (folders.ts). */
 export function useFolderNote() {
   const { tr } = useFmt();
-  return tr("المجلدات ترتيب خاص بك: تظهر لك وحدك، في هذا المتصفح.", "Folders are your own way to sort: only you see them, in this browser.");
+  return tr("المجلدات ترتيب خاص بك: تظهر لك وحدك، على كل جهاز تدخل منه.", "Folders are your own way to sort: only you see them, on every device you sign in on.");
 }
+
+/** Why the server did not take it: the field's own words when it has some. */
+const folderError = (e: unknown, tr: Tr) => (e instanceof ApiError && e.errors ? (Object.values(e.errors)[0] ?? errorText(e, tr)) : errorText(e, tr));
 
 /** What is wrong with a folder's name, or nothing. */
 export function useFolderNameCheck() {
@@ -37,6 +42,7 @@ export function FolderWindow({ folder, onClose, onMade, onRemoved }: { /** Left 
   const [inside, setInside] = useState<readonly number[]>(folder?.projects ?? []);
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
   const line = useRef<HTMLInputElement>(null);
   useEffect(() => line.current?.select(), []);
 
@@ -45,19 +51,32 @@ export function FolderWindow({ folder, onClose, onMade, onRemoved }: { /** Left 
   const { items, pager, top } = usePaged(list, { size: 6, param: null, label: tr("صفحات المشاريع", "Project pages") });
   const chosen = list.filter((p) => inside.includes(p.id)).length;
 
-  const save = () => {
+  const save = async () => {
     const wrong = check(name, folder?.id);
     if (wrong) {
       setError(wrong);
       return line.current?.focus();
     }
-    const id = saveFolder({ id: folder?.id, name, projects: inside });
+    setBusy(true);
+    let id: number;
+    try {
+      id = await saveFolder({ id: folder?.id, name, projects: inside });
+    } catch (e) {
+      setBusy(false);
+      return setError(folderError(e, tr));
+    }
     toast(folder ? tr("حُفظ المجلد.", "The folder is saved.") : tr(`أُنشئ مجلد «${name.trim()}».`, `The folder “${name.trim()}” is made.`));
     onClose();
     if (!folder) onMade?.(id);
   };
-  const remove = () => {
-    removeFolder(folder!.id);
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await removeFolder(folder!.id);
+    } catch (e) {
+      setBusy(false);
+      return setError(folderError(e, tr));
+    }
     toast(tr("حُذف المجلد. مشاريعه باقية.", "The folder is deleted. Its projects are still here."));
     onClose();
     onRemoved?.();
@@ -73,7 +92,7 @@ export function FolderWindow({ folder, onClose, onMade, onRemoved }: { /** Left 
         <>
           {folder &&
             (asking ? (
-              <Button onClick={remove} className="me-auto bg-danger text-white hover:bg-danger/90">
+              <Button onClick={remove} disabled={busy} className="me-auto bg-danger text-white hover:bg-danger/90">
                 {tr("نعم، احذف المجلد فقط", "Yes, delete only the folder")}
               </Button>
             ) : (
@@ -84,7 +103,9 @@ export function FolderWindow({ folder, onClose, onMade, onRemoved }: { /** Left 
           <Button variant="secondary" onClick={onClose}>
             {tr("إلغاء", "Cancel")}
           </Button>
-          <Button onClick={save}>{folder ? tr("احفظ", "Save") : tr("أنشئ المجلد", "Create the folder")}</Button>
+          <Button onClick={save} disabled={busy}>
+            {folder ? tr("احفظ", "Save") : tr("أنشئ المجلد", "Create the folder")}
+          </Button>
         </>
       }
     >
@@ -93,7 +114,7 @@ export function FolderWindow({ folder, onClose, onMade, onRemoved }: { /** Left 
         className="win-stack"
         onSubmit={(e) => {
           e.preventDefault();
-          save();
+          if (!busy) void save();
         }}
       >
         <Field label={tr("اسم المجلد", "Folder name")} htmlFor="folder-name" error={error}>
@@ -147,15 +168,22 @@ export function ProjectFolderWindow({ project, onClose }: { project: Named; onCl
   const [into, setInto] = useState<readonly number[]>(() => foldersOf(folders, project.id).map((f) => f.id));
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const { items, pager, top } = usePaged(folders, { size: 6, param: null, label: tr("صفحات المجلدات", "Folder pages") });
   // As the folder itself counts them: the ones this person sees that are not completed.
   const count = (f: ProjectFolder) => f.projects.filter((id) => (seenProject(id)?.state ?? "done") !== "done").length;
 
-  const save = () => {
+  const save = async () => {
     const wrong = name.trim() ? check(name) : "";
     if (wrong) return setError(wrong);
-    setFolders(project.id, into);
-    if (name.trim()) saveFolder({ name, projects: [project.id] });
+    setBusy(true);
+    try {
+      await setFolders(project.id, into);
+      if (name.trim()) await saveFolder({ name, projects: [project.id] });
+    } catch (e) {
+      setBusy(false);
+      return setError(folderError(e, tr));
+    }
     const names = [...folders.filter((f) => into.includes(f.id)).map((f) => f.name), ...(name.trim() ? [name.trim()] : [])];
     if (!names.length) toast(tr("المشروع ليس في أي مجلد الآن.", "The project is in no folder now."));
     else if (names.length === 1) toast(tr(`صار المشروع في مجلد «${names[0]}».`, `The project is in the folder “${names[0]}” now.`));
@@ -174,7 +202,9 @@ export function ProjectFolderWindow({ project, onClose }: { project: Named; onCl
           <Button variant="secondary" onClick={onClose}>
             {tr("إلغاء", "Cancel")}
           </Button>
-          <Button onClick={save}>{tr("احفظ", "Save")}</Button>
+          <Button onClick={save} disabled={busy}>
+            {tr("احفظ", "Save")}
+          </Button>
         </>
       }
     >
@@ -183,7 +213,7 @@ export function ProjectFolderWindow({ project, onClose }: { project: Named; onCl
         className="win-stack"
         onSubmit={(e) => {
           e.preventDefault();
-          save();
+          if (!busy) void save();
         }}
       >
         <p className="text-sm font-medium">

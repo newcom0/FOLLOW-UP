@@ -3,7 +3,7 @@ import { useState } from "react";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { useToast } from "@/shared/ui";
+import { errorText, useToast } from "@/shared/ui";
 import { folderHref, putInFolder, type ProjectFolder } from "../folders";
 import type { ProjectSummary } from "../types";
 
@@ -40,8 +40,10 @@ export function FolderTile({ folder, projects }: { folder: ProjectFolder; /** Th
         setOver(false);
         if (!id) return;
         e.preventDefault();
-        putInFolder(id, folder.id);
-        toast(tr(`صار المشروع في مجلد «${folder.name}».`, `The project is in the folder “${folder.name}” now.`));
+        putInFolder(id, folder.id).then(
+          () => toast(tr(`صار المشروع في مجلد «${folder.name}».`, `The project is in the folder “${folder.name}” now.`)),
+          (e) => toast(errorText(e, tr), "danger"),
+        );
       }}
     >
       <span className="fd-name">

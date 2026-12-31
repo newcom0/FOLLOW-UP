@@ -2,7 +2,7 @@
 // project that I'm interested in", "it should be both in the map and in the dashboard, and it's called priority"): a star
 // on the project's circle or card, a ring round it and its name on a plate, and it stands first in the list. Nobody else
 // sees it, and it is not the project's own level (high, medium, low), which is the same for everyone. It is kept in this
-// browser (./kept.ts). The map, the cards, the project's window and the right-click menu all use this one list.
+// browser (./kept.ts) and, once the server has a place for it, in the person's account (features/projects/kept-sync.ts). The map, the cards, the project's window and the right-click menu all use this one list.
 import { keptFor } from "./kept";
 
 const NONE: readonly number[] = [];
@@ -30,7 +30,18 @@ export const isMarked = (project: number) => kept.now().includes(project);
 export function flipMark(project: number) {
   const old = kept.now();
   kept.save(old.includes(project) ? old.filter((id) => id !== project) : [...old, project]);
+  flips.forEach((l) => l());
 }
+
+const flips = new Set<() => void>();
+/** Tells `l` about every priority that is set or taken away here, in this tab. */
+export function onFlip(l: () => void) {
+  flips.add(l);
+  return () => void flips.delete(l);
+}
+/** All of them, outside React; and a whole new list, from the account. */
+export const marksNow = kept.now;
+export const keepMarks = (marks: readonly number[]) => kept.save(marks);
 
 /** The signed-in person's priorities. The lists put them first at once ("the priority ones should be on top", 29 December 2026). */
 export const useMarkedProjects = kept.use;

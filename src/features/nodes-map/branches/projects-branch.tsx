@@ -16,7 +16,7 @@ import { useLoad } from "@/shared/lib/use-load";
 import type { User } from "@/shared/api/types";
 import type { Fmt } from "@/shared/lib/format";
 import { today as todayIso } from "@/shared/lib/utils";
-import { NearNode, useToast, type MapLevel, type MapNode } from "@/shared/ui";
+import { errorText, NearNode, useToast, type MapLevel, type MapNode } from "@/shared/ui";
 import { nameOf, personFace } from "../faces";
 import { orNothing } from "../failed";
 import { useFinish } from "../finish-dialog";
@@ -101,10 +101,16 @@ export function ProjectsBranch({ node }: BranchProps) {
     const put = (p: ProjectSummary) => (back: () => void, on: string) => {
       const into = folders.find((x) => folderKey(x) === on);
       if (!into) return drop({ what: "project", project: p })(back);
-      putInFolder(p.id, into.id);
+      const put = putInFolder(p.id, into.id);
       // A priority keeps its place on top.
       if (marks.includes(p.id)) back();
-      toast(tr(`صار المشروع في مجلد «${into.name}».`, `The project is in the folder “${into.name}” now.`));
+      put.then(
+        () => toast(tr(`صار المشروع في مجلد «${into.name}».`, `The project is in the folder “${into.name}” now.`)),
+        (e) => {
+          back();
+          toast(errorText(e, tr), "danger");
+        },
+      );
     };
     const circles = (some: ProjectSummary[]) => markedFirst(attentionFirst(some), marks).map((p): MapNode => ({ ...projectNode(p, f, today, people, marks), ...(p.state !== "done" && { finish: put(p) }) }));
     const of = (which: ProjectShow) => circles(list.filter((p) => fits(p, which)));
