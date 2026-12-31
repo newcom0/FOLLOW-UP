@@ -119,6 +119,9 @@ export interface MockDb {
   project_events: ProjectEvent[];
   /** Overwatch: who is told of every new and finished task in a project (section 7.1). */
   project_watchers: { project_id: number; user_id: number }[];
+  /** Each person's own folders of projects, and the projects they made a priority of theirs (section 33). */
+  project_folders?: { id: number; user_id: number; name: string; project_ids: number[] }[];
+  priority_projects?: Record<number, number[]>;
   /** Notes on completed projects (the monitoring officer's closing remarks). */
   project_notes?: ProjectNote[];
   notifications: Notification[];

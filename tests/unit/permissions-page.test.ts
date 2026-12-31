@@ -102,6 +102,9 @@ describe("page access", () => {
     expect(readOnlyPage(live, { role: "ceo", custom_role: "role-audit" }, "/bugs")).toBeNull();
     expect(isOwnBookkeeping("/notifications/4/read")).toBe(true);
     expect(isOwnBookkeeping("/bugs")).toBe(false);
+    // Their own folders and priorities (section 33), and not the project itself.
+    expect(["/project-folders", "/project-folders/3", "/projects/3/folders", "/me/priority-projects"].map(isOwnBookkeeping)).toEqual([true, true, true, true]);
+    expect(isOwnBookkeeping("/projects/3")).toBe(false);
   });
 });
 

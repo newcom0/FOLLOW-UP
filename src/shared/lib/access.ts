@@ -41,7 +41,11 @@ export function viewerMay(url: string) {
     p.startsWith("/presence/") ||
     ["/auth/logout", "/notifications/read-all", "/notifications/preferences", "/me/avatar", "/me/banner", "/me/special", "/me/profile", "/me/push-subscriptions", "/me/password"].includes(p) ||
     (p.startsWith("/notifications/") && p.endsWith("/read")) ||
-    (p.startsWith("/announcements/") && p.endsWith("/seen"))
+    (p.startsWith("/announcements/") && p.endsWith("/seen")) ||
+    // Their own folders and priorities (section 33).
+    /^\/project-folders(\/\d+)?$/.test(p) ||
+    /^\/projects\/\d+\/folders$/.test(p) ||
+    p === "/me/priority-projects"
   );
 }
 

@@ -3035,12 +3035,14 @@ tested in `tests/unit/member-profile.test.ts`; the demo backend, the reference: 
   `birth_date` changed, never the date.
 - The email, the phone, the job and the team are not changed here: they stay with the admin.
 
-## 33. Folders of projects (29 December 2026) — not on the server yet
+## 33. Folders of projects (29 December 2026), on the server and used by the site since 31 December 2026
 
 Yasser: "Put folders here and in the dashboard, and I can put projects in them; and when creating a project they can choose
-a folder or create a new one". The site has them now, kept in the browser for each person apart
-(`features/projects/folders.ts`, tested in `tests/unit/project-folders.test.ts`): the server is not asked for anything,
-nobody else sees them, and they don't follow the person to another device. For that the server needs:
+a folder or create a new one", and on 31 December: "I need the folders and the highlights to transfer with my account
+everywhere I open it". Nobody else sees them. The site and the phone app ask for them when they open, when somebody comes
+back to them and every five minutes (`features/projects/folders.ts`, tested in `tests/unit/project-folders.test.ts`; the
+calls: `features/projects/kept-api.ts`; the demo backend: `features/projects/kept-mock.ts`). Folders that were made
+before, in one browser only, go up once from each browser: by name, so two of the same name become one.
 
 | Call | Who | Answer |
 |---|---|---|
@@ -3058,8 +3060,26 @@ nobody else sees them, and they don't follow the person to another device. For t
 - A project may be in several of a person's folders: putting it in one never takes it out of another.
 - `project_ids`: only projects this person may see (422 for another). One they can no longer see is left out of the answers.
 - A folder changes nothing for the project or for anyone else, so it is allowed in read-only mode and is not in the audit log.
+- A change of the name alone sends only `name`: projects in it that the person can't see now stay in it.
 - Open with Yasser: whether folders should be the same for everyone. Then a folder has no owner, and whoever may create a
   project may make and change folders.
+
+### 33.1 A person's priority projects (31 December 2026): not on the server yet
+
+The star on a project («أولوية», "Priority") puts it on top for the person who pressed it, and only for them. It is not the
+project's own level (`priority`: high, medium, low), which is the same for everyone. Today it is kept in the browser it was
+pressed in. To have it on every device: `GET /me/priority-projects` and `PUT /me/priority-projects` (signed in, one's own
+only), the same body both ways:
+
+```text
+{ project_ids: number[] }        // e.g. { "project_ids": [4, 7] }; [] for none; at most 500
+```
+
+- `PUT` replaces the whole list. A project the person can't see is left out, silently, there and in the answer to `GET`.
+- A person's own bookkeeping: allowed in read-only mode and for the `viewer`, not in the audit log, no notification
+  (`isOwnBookkeepingRoute`, as `/project-folders`).
+- **The site calls it already** (`features/projects/kept-sync.ts`): on a 404 it keeps the stars in the browser as before, and
+  the first visit after the call is there sends them up. Nothing has to be released for it.
 
 ## 34. Notifications for the Android app (29 December 2026) — not on the server yet
 

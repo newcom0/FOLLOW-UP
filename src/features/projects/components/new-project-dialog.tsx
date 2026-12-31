@@ -6,7 +6,8 @@ import { canMarkTrial } from "@/shared/lib/access";
 import { useFmt } from "@/shared/lib/i18n";
 import { Button, Dialog, errorText, Field, Input, Select, useShowFirstError, useToast } from "@/shared/ui";
 import { projectsApi } from "../api";
-import { FOLDER_NAME, NO_FOLDER, putInFolder, saveFolder, useFolders } from "../folders";
+import { NO_FOLDER, putInFolder, saveFolder, useFolders } from "../folders";
+import { FOLDER_NAME } from "../kept-limits";
 import { canChangePm, mayLeadNewProject } from "../rules";
 import { useFolderNameCheck, useFolderNote } from "./folder-windows";
 import { MemberPicker } from "./member-picker";
@@ -99,8 +100,9 @@ export function NewProjectDialog({
         priority: v.priority,
         ...(canMarkTrial(user) ? { trial: v.trial } : {}),
       });
-      if (into === NEW) saveFolder({ name: folderName, projects: [project.id] });
-      else if (Number(into)) putInFolder(project.id, Number(into));
+      // The project is made: a folder that is refused is only said, not a reason to ask for the project again.
+      const filed = into === NEW ? saveFolder({ name: folderName, projects: [project.id] }) : Number(into) ? putInFolder(project.id, Number(into)) : undefined;
+      await filed?.catch(() => toast(tr("أُنشئ المشروع، لكنه لم يوضع في المجلد.", "The project is created, but it was not put in the folder."), "danger"));
       toast(tr(`أُنشئ المشروع ${project.code}.`, `Project ${project.code} created.`));
       onClose();
       if (onCreated) onCreated(project);
