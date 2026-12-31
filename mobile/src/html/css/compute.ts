@@ -663,7 +663,8 @@ const weight = (w: string) => (/^\d+$/.test(w) ? String(Math.min(900, Math.max(1
 
 function letters(k: Kind): Style {
   const d = k.down, out: Style = {
-    fontFamily: /mono/i.test(d.fontFamily) && !/readex/i.test(d.fontFamily) ? "monospace" : "Readex Pro",
+    // (Android has a tall, narrow letter of its own, for the big numbers of a dashboard.)
+    fontFamily: /mono/i.test(d.fontFamily) && !/readex/i.test(d.fontFamily) ? "monospace" : /^"?Bahnschrift/.test(d.fontFamily) ? "sans-serif-condensed" : "Readex Pro",
     fontSize: k.em,
     fontWeight: weight(d.fontWeight),
     color: k.color,

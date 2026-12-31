@@ -1,10 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests: they serve the built site (`npm run build` first, with NEXT_PUBLIC_USE_MOCK=true) on port 3100.
-// On a developer's Windows machine they use the installed Chrome; on Jenkins, Playwright's own Chromium.
+// Everywhere they use Playwright's own small Chromium (once: `npx playwright install chromium-headless-shell`). Not the
+// installed Chrome: each new one tries an empty Windows password, and ten wrong ones lock the person out of the computer.
+// E2E_CHROME=true: the installed Chrome all the same.
 // E2E_STATIC=true: test the plain-files build instead (`npm run build:static` first), served like Cloudflare Pages does.
 const PORT = 3100;
 const STATIC = process.env.E2E_STATIC === "true";
+const channel = process.env.E2E_CHROME === "true" ? "chrome" : undefined;
 
 // Every demo person has already chosen their design, so the first sign-in's question does not open over each test
 // (its own tests start without it: tests/e2e/design.spec.ts).
@@ -31,8 +34,8 @@ export default defineConfig({
     storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "p3.celebrations", value: "off" }, { name: "p3.project-view", value: "board" }, { name: "p3.theme-reminder", value: "off" }, ...chosen("dashboard")] }] },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.CI ? undefined : "chrome" } },
-    { name: "phone", use: { ...devices["Pixel 7"], channel: process.env.CI ? undefined : "chrome" } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], channel } },
+    { name: "phone", use: { ...devices["Pixel 7"], channel } },
   ],
   webServer: {
     command: STATIC ? `node scripts/serve-static.mjs ${PORT}` : `npm run start -- --port ${PORT}`,

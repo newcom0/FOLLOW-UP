@@ -66,6 +66,8 @@ test("a page opened in a new tab from inside the site is quiet, also when it lea
 });
 
 test("it leaves by itself when its seconds are over, and comes again the next time the site is opened", async ({ page }) => {
+  // Eighteen seconds in one go: every picture of the moving scene in them would be drawn too, so it stands still here.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.goto("/login");
   await page.clock.runFor(4000);

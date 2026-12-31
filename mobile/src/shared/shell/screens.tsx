@@ -23,10 +23,11 @@ function pagesOf(trail: Place[]) {
 /** So many pages under the open one stay as they were; those further down are drawn again when one comes back to them. */
 const KEPT = 4;
 
-export function Screens({ draw }: { draw: (place: Place) => ReactNode }) {
+/** `clear`: the pages are glass over the theme's own light, so they have no paper; one that slid would lie over the other's words. */
+export function Screens({ draw, clear }: { draw: (place: Place) => ReactNode; clear?: boolean }) {
   const trail = useTrail();
   const pages = useMemo(() => pagesOf(trail).slice(-KEPT), [trail]);
-  const calm = useCalm(), body = useBody(calm), paper = colorOf(body, "var(--bg)") ?? "transparent";
+  const calm = useCalm(), body = useBody(calm), paper = (!clear && colorOf(body, "var(--bg)")) || "transparent";
   return (
     <ScreenStack style={styles.fill}>
       {pages.map((p, i) => (
@@ -37,7 +38,7 @@ export function Screens({ draw }: { draw: (place: Place) => ReactNode }) {
           // The one right under is seen while the open one is pulled away; those further down rest.
           freezeOnBlur
           shouldFreeze={i < pages.length - 2}
-          stackAnimation={calm ? "none" : p.how === "root" || i === 0 ? "fade" : body.dir === "rtl" ? "slide_from_left" : "slide_from_right"}
+          stackAnimation={calm ? "none" : clear || p.how === "root" || i === 0 ? "fade" : body.dir === "rtl" ? "slide_from_left" : "slide_from_right"}
           transitionDuration={260}
           gestureEnabled={i > 0}
           onDismissed={() => back()}

@@ -11,11 +11,13 @@ import { looksHere } from "@/shared/lib/looks-here";
 import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { useTablet } from "@/shared/ui/nodes/phone/size";
+import { SkyWord } from "@/shared/weather/sky-word";
 import { AutoPanel } from "./auto-panel";
 import { LookPicture } from "./look-picture";
 
 const PARTS = [
-  { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event },
+  { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event && !l.board },
+  { key: "board", ar: "لوحة التحكم فقط", en: "Only dashboard", of: (l: LookInfo) => !!l.board },
   { key: "event", ar: "مناسبات خاصة", en: "Special events", of: (l: LookInfo) => !!l.event },
   { key: "special", ar: "للأعضاء المميّزين", en: "For special members", of: (l: LookInfo) => !!l.special },
 ] as const;
@@ -91,6 +93,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
         ) : (
           <p>{tr("لون هادئ، بلا حركة ولا موسيقى.", "A calm colour, without movement or music.")}</p>
         )}
+        {look === "baghdad" && <SkyWord />}
         <MusicControl />
         <PressControl />
       </section>

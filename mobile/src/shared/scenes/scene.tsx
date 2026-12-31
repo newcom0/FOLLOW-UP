@@ -40,8 +40,8 @@ const PICTURES: Record<Stage["place"], readonly number[]> = { door: [30, 20, 15]
 const REST_AFTER = 120_000;
 /** So many milliseconds of a picture may be ours, or the scene is asked to draw less. */
 const OURS = 8;
-/** The card makes its shader beside us, in a second at most; after this long it never will. */
-const SHADER = 8000;
+/** The card makes its shader beside us, mostly in a second (the city of Baghdad is a long one); after this long it never will. */
+const SHADER = 20_000;
 
 /** How the scene goes, for the tests: our own time for a picture in milliseconds, and pictures a second. */
 export interface SceneNumbers {
@@ -199,7 +199,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       };
       const from = performance.now();
       const painter: Painter = make({
-        w, h, place, small, mirror: document.documentElement.dir === "rtl", hand: () => hand,
+        w, h, place, small, light: true, mirror: document.documentElement.dir === "rtl", hand: () => hand,
         find: (selector) => boxesAt(selector).map((b) => ({ ...b, x: b.x - place0.x, y: b.y - place0.y })),
         pane: (text) =>
           onCard((canvas) => {
@@ -410,7 +410,7 @@ function Scene({ world, place, onMoving, onNumbers }: { world: World; place: Sta
       style={styles.scene}
       onLayout={({ nativeEvent: { layout } }) => setBox((b) => (b.w === layout.width && b.h === layout.height ? b : { w: layout.width, h: layout.height }))}
     >
-      {CARD.includes(world) && glass !== "none" && <GlassPane key={turn} style={StyleSheet.absoluteFill} points={SHARP[place]} keep={`${world}/${place}`} busy={() => card.current.busy()} make={makeGlass} onFail={noGlass} />}
+      {CARD.includes(world) && glass !== "none" && <GlassPane key={turn} style={StyleSheet.absoluteFill} points={SHARP[place]} start={world === "baghdad" ? 0.72 : 1} keep={`${world}/${place}`} busy={() => card.current.busy()} make={makeGlass} onFail={noGlass} />}
       {layers && (layers.glass ? <CanvasView canvas={layers.over} w={layers.w} h={layers.h} style={StyleSheet.absoluteFill} /> : <SurfaceView canvas={layers.over} under={layers.behind} w={layers.w} h={layers.h} />)}
     </View>
   );
