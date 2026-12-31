@@ -11,7 +11,7 @@ import { Connect } from "./connect";
 import { CopyBox } from "./copy-box";
 
 /** What people connect most: one press writes the name. */
-const NAMES = ["Claude Code", "Cursor", "n8n"];
+const NAMES = ["Claude", "Claude Code", "Cursor", "n8n"];
 
 /** Making a key: its name, what it may do and for how long; then the key itself, the only time it is seen. */
 export function NewKey({ url, onClose, onMade }: { url: string; onClose: () => void; onMade: () => void }) {

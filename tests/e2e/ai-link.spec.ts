@@ -17,7 +17,7 @@ test("a member makes a key, sees it only once, and revokes it", async ({ page, c
   const form = window_(page, "مفتاح جديد");
   await form.getByRole("button", { name: "أنشئ المفتاح" }).click();
   await expect(form.getByText("اكتب اسماً للمفتاح.")).toBeVisible();
-  await form.getByRole("button", { name: "Claude Code" }).click();
+  await form.getByRole("button", { name: "Claude Code", exact: true }).click();
   await form.getByRole("checkbox", { name: /إنشاء المهام وتعديلها/ }).check();
   await form.getByRole("button", { name: "30 يوماً" }).click();
   await form.getByRole("button", { name: "أنشئ المفتاح" }).click();
@@ -28,6 +28,7 @@ test("a member makes a key, sees it only once, and revokes it", async ({ page, c
   // Closing it before it is copied asks first.
   await made.getByRole("button", { name: "تم" }).click();
   await expect(made.getByText("لم تنسخ المفتاح بعد")).toBeVisible();
+  await made.getByRole("button", { name: "Claude Code", exact: true }).click();
   await made.getByRole("button", { name: "انسخ أمر يُكتب في الطرفية" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`Bearer ${secret}`);
   await made.getByRole("button", { name: "تم" }).click();
@@ -40,7 +41,7 @@ test("a member makes a key, sees it only once, and revokes it", async ({ page, c
   expect(await page.content()).not.toContain(secret);
   await row.click();
   const key = window_(page, "Claude Code");
-  await expect(key.locator("pre").first()).toContainText("fup_…");
+  await expect(key.locator("pre").last()).toContainText("fup_…");
   await key.getByRole("button", { name: "ألغِ المفتاح" }).click();
   await key.getByRole("button", { name: "نعم، ألغِه" }).click();
   await expect(row).toHaveCount(0);
