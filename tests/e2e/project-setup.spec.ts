@@ -160,6 +160,35 @@ test("the monitoring officer renames a project from its board; its manager uses 
   await expect(page.getByRole("button", { name: "غيّر الاسم" })).toHaveCount(0);
 });
 
+// Yasser, 31 December 2026: the monitor adds people to a project she doesn't run.
+test("the monitoring officer adds someone to a project from its board; its manager uses the settings instead", async ({ page }) => {
+  await signInAs(page, /هدى ناصر/);
+  await page.goto("/projects/2");
+  await moreTools(page);
+  await page.getByRole("button", { name: "أضف أشخاصاً" }).click();
+  const dialog = page.getByRole("dialog", { name: "من يعمل في المشروع؟" });
+  // Someone who isn't in it yet.
+  const other = dialog.locator("li").filter({ has: page.locator("input:not(:checked)") }).first();
+  const name = (await other.locator(".font-medium").innerText()).trim();
+  await other.click();
+  await dialog.getByRole("button", { name: "احفظ الأعضاء" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.reload();
+  await moreTools(page);
+  await page.getByRole("button", { name: "أضف أشخاصاً" }).click();
+  await expect(dialog.locator("li").filter({ hasText: name }).getByRole("checkbox")).toBeChecked();
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/projects/1");
+  await moreTools(page);
+  await expect(page.getByRole("link", { name: "الإعدادات" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "أضف أشخاصاً" })).toHaveCount(0);
+});
+
 // The client, 7 December 2026: the monitor opens a completed project again; it goes back to the projects at work.
 test("the monitoring officer opens a completed project again; it is back among the projects at work", async ({ page }) => {
   await signInAs(page, /هدى ناصر/);

@@ -59,7 +59,7 @@ describe("renaming a project", () => {
   it("the monitor can't change anything else (403); an employee can't rename (403)", async () => {
     as(3);
     expect((await fails(api.updateProject(1, { name: "x", description: "y" })))?.status).toBe(403);
-    expect((await fails(api.updateProject(1, { member_ids: [2] })))?.status).toBe(403);
+    expect((await fails(api.updateProject(1, { member_ids: [2], state: "paused" })))?.status).toBe(403);
     as(5);
     expect((await fails(api.updateProject(1, { name: "x" })))?.status).toBe(403);
     expect(project1().name).not.toBe("x");
