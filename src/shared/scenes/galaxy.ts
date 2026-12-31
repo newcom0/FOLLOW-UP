@@ -2,7 +2,7 @@
 // real volume of clouds that the camera flies through, stars, glittering dust, and planets with a relief of their own.
 // The graphics card makes it (shared/space). On the sign-in page the great ringed planet is the picture; behind the map
 // there is only space, because there the circles themselves are the planets; behind pages of words one planet, far away.
-import { openCard } from "@/shared/space/card";
+import { letGo, openCard } from "@/shared/space/card";
 import { KINDS, seedOf, type KindKey } from "@/shared/space/kinds";
 import { makePlanets, type Globe } from "@/shared/space/planets";
 import { makeSpace } from "@/shared/space/space";
@@ -73,7 +73,7 @@ function makeCard(canvas: HTMLCanvasElement): Card | null {
     free() {
       space.free();
       planets.free();
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      letGo(gl);
     },
   };
 }
