@@ -66,8 +66,8 @@ test("the members' themes are locked for Zainab; Babylon and the special events 
   await page.getByRole("menuitem", { name: /^المظهر/ }).click();
   const looks = page.getByRole("dialog", { name: "المظهر" });
   const members = looks.getByRole("radiogroup", { name: "للأعضاء المميّزين" });
-  await expect(members.getByRole("radio")).toHaveCount(4);
-  for (const [name, key] of [[/^المجرّة/, "galaxy"], [/^سايبربنك/, "cyberpunk"], [/^أسود وذهب/, "onyx"]] as const) {
+  await expect(members.getByRole("radio")).toHaveCount(5);
+  for (const [name, key] of [[/^المجرّة/, "galaxy"], [/^سايبربنك/, "cyberpunk"], [/^مدينة الليل/, "noir"], [/^أسود وذهب/, "onyx"]] as const) {
     await expect(members.getByRole("radio", { name })).toHaveAttribute("aria-disabled", "true");
     await members.getByRole("radio", { name }).click({ force: true });
     await expect(page.locator("html")).not.toHaveAttribute("data-look", key);
@@ -165,4 +165,18 @@ test("Zainab's profile says the badge and banner are for members", async ({ page
   await profile.getByRole("tab", { name: "الشارة والبانر" }).click();
   await expect(profile.getByRole("heading", { name: "الشارة والبانر" })).toBeVisible();
   await expect(profile.getByRole("radio", { name: /الشارة/ })).toHaveCount(0);
+});
+
+test("Sara puts on the night city: its scene is behind the map, the dashboard and a window", async ({ page }) => {
+  await signInAs(page, /سارة علي/);
+  await page.getByRole("button", { name: /حسابي/ }).click();
+  await page.getByRole("menuitem", { name: /^المظهر/ }).click();
+  await page.getByRole("dialog", { name: "المظهر" }).getByRole("radio", { name: /^مدينة الليل/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "noir");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  for (const path of ["/", "/dashboard", "/tasks/104"]) {
+    await page.goto(path);
+    await expect(page.locator(".look-scene canvas").first()).toBeAttached();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
 });

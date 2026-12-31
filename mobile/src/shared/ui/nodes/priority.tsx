@@ -8,7 +8,7 @@ import { PLATE_W } from "./arrange";
 import { R } from "./disc";
 import { STAR } from "./hand";
 
-const LINE: Partial<Record<Look, string>> = { babylon: "#e3b457", iraq: "#e3b457", christmas: "#f2cf74", halloween: "#ff9a37", cyberpunk: "#fcee0a", baghdad: "#e2ba7c" };
+const LINE: Partial<Record<Look, string>> = { babylon: "#e3b457", iraq: "#e3b457", christmas: "#f2cf74", halloween: "#ff9a37", cyberpunk: "#fcee0a", noir: "#f5b915", baghdad: "#e2ba7c" };
 interface Paint {
   ink: string;
   color: string;
@@ -25,6 +25,7 @@ const PLATE: Partial<Record<Look, Paint>> = {
   halloween: { ink: "#1c0d22", color: "#ff9a37", image: "linear-gradient(#ff9a37, #e8780f)", round: 0, side: 18.4 },
   iraq: { ink: "#ffffff", color: "#0d7d45", image: "linear-gradient(#0d7d45, #0b5f36)", round: 8 },
   cyberpunk: { ink: "#07060f", color: "#fcee0a", round: 0, side: 19.2 },
+  noir: { ink: "#100d06", color: "#fbf5e6", image: "linear-gradient(#f5b915 0, #f5b915 2.5px, #fbf5e6 2.5px)", round: 0, side: 14 },
   baghdad: { ink: "#ffffff", color: "#0f767d", image: "linear-gradient(#3a9096, #0f767d 45%)", round: 6 },
 };
 /** So much lower a name stands on its plate: the line round the circle is over it. */

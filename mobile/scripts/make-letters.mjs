@@ -8,7 +8,7 @@ import path from "node:path";
 const HERE = path.resolve(import.meta.dirname, ".."), need = createRequire(path.join(HERE, "../package.json"));
 const { chromium } = need("@playwright/test");
 const font = (name) => fs.readFileSync(path.join(HERE, `node_modules/@expo-google-fonts/readex-pro/${name}.ttf`)).toString("base64");
-const browser = await chromium.launch({ channel: "chrome" }), page = await browser.newPage();
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: "chrome" })), page = await browser.newPage();
 const found = await page.evaluate(
   async ({ bold, plain }) => {
     for (const [name, data] of [["bold", bold], ["plain", plain]]) document.fonts.add(await new FontFace(name, `url(data:font/ttf;base64,${data})`).load());

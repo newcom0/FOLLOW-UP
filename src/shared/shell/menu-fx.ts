@@ -24,7 +24,7 @@ export interface Shot {
 /** Draws the picture of one moment, `ms` after the start. */
 export type Paint = (g: G, ms: number) => void;
 /** Milliseconds after the mark has arrived that something still moves. */
-export const TAIL: Record<WayKey, number> = { ink: 0, christmas: 620, halloween: 560, iraq: 620, babylon: 620, cyberpunk: 160, galaxy: 640, baghdad: 700 };
+export const TAIL: Record<WayKey, number> = { ink: 0, christmas: 620, halloween: 560, iraq: 620, babylon: 620, cyberpunk: 160, noir: 520, galaxy: 640, baghdad: 700 };
 
 const disc = (g: G, x: number, y: number, r: number, color: string) => {
   g.fillStyle = color;
@@ -317,6 +317,48 @@ const MAKE: Record<WayKey, (s: Shot) => Paint> = {
       g.quadraticCurveTo(0, -r * 0.34, r * 0.86, -r * 0.12);
       g.stroke();
       g.restore();
+      g.globalAlpha = 1;
+    };
+  },
+  // The lift: its cables run from the page it left to the cabin, the floors it passes light up, and where it stops the
+  // moon's rings go out from it.
+  noir: (s) => {
+    const floors = gaps(s, 17);
+    return (g, ms) => {
+      const p = Math.min(1, ms / s.ms), y = s.at(p), over = Math.max(0, ms - s.ms) / TAIL.noir, left = 1 - over, dir = Math.sign(s.to - s.from) || 1;
+      g.globalAlpha = left;
+      for (const [off, color, wide] of [[-5, "#fbf5e6", 1.6], [5, "#fbf5e6", 1.6], [0, "#f5b915", 1]] as const) {
+        g.fillStyle = color;
+        g.fillRect(s.x + off - wide / 2, Math.min(s.from, y), wide, Math.abs(y - s.from));
+      }
+      for (const f of floors) {
+        const since = ms - f.ms;
+        if (since < 0) continue;
+        g.globalAlpha = left * Math.max(0.25, 1 - since / 420);
+        g.fillStyle = f.i % 2 ? "#fbf5e6" : "#f5b915";
+        g.fillRect(s.x - 8, f.y - 2, 16, 4);
+      }
+      // Strokes of speed, behind it.
+      const fast = Math.sin(Math.PI * p);
+      if (p < 1) {
+        g.globalAlpha = 0.9 * fast;
+        g.fillStyle = "#fbf5e6";
+        for (let i = 0; i < 7; i++) {
+          const off = (i - 3) * (s.r / 3) * 1.15, long = (14 + 40 * Math.abs(Math.sin(i * 5.1 + Math.floor(ms / 50)))) * fast;
+          g.fillRect(s.x + off, dir > 0 ? y - s.r - 6 - long : y + s.r + 6, 1.3, long);
+        }
+      }
+      if (ms > s.ms * 0.86)
+        for (let i = 0; i < 3; i++) {
+          const u = (ms - s.ms * 0.86) / (s.ms * 0.14 + TAIL.noir) - i * 0.16;
+          if (u <= 0 || u >= 1) continue;
+          g.globalAlpha = 0.8 * (1 - u);
+          g.strokeStyle = i ? "#fbf5e6" : "#f5b915";
+          g.lineWidth = i ? 1.2 : 2.6;
+          g.beginPath();
+          g.arc(s.x, s.to, s.r + 3 + u * 30, 0, TURN);
+          g.stroke();
+        }
       g.globalAlpha = 1;
     };
   },

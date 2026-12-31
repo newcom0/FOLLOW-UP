@@ -13,6 +13,7 @@ export const DRESS: Record<MapWorld, () => Promise<{ dress: Dress }>> = {
   halloween: () => import("./halloween"),
   iraq: () => import("./iraq"),
   cyberpunk: () => import("./cyberpunk"),
+  noir: () => import("./noir"),
   galaxy: () => import("./galaxy"),
   baghdad: () => import("./baghdad"),
 };

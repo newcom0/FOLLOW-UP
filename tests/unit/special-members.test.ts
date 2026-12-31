@@ -44,8 +44,8 @@ describe("the rule", () => {
     expect(earnedSpecial({ role: "lead", special_member: true })).toBe(false);
   });
 
-  it("the galaxy, Cyberpunk and two colours, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
-    expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["galaxy", "cyberpunk", "onyx", "aurora"]);
+  it("the galaxy, Cyberpunk, Noir and two colours, for members only; sixteen badges, the gem first, with six coloured scorpions", () => {
+    expect(LOOKS.filter((l) => l.special).map((l) => l.key)).toEqual(["galaxy", "cyberpunk", "noir", "onyx", "aurora"]);
     expect(isSpecialLook("wine")).toBe(false);
     // Babylon and the special events are everyone's (27 December 2026).
     expect(isSpecialLook("babylon")).toBe(false);

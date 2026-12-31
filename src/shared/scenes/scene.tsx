@@ -12,6 +12,7 @@ const SCENES: Record<World, () => Promise<MakePainter>> = {
   halloween: () => import("./halloween").then((m) => m.halloween),
   iraq: () => import("./iraq").then((m) => m.iraq),
   cyberpunk: () => import("./cyberpunk").then((m) => m.cyberpunk),
+  noir: () => import("./noir").then((m) => m.noir),
   galaxy: () => import("./galaxy").then((m) => m.galaxy),
   glow: () => import("./glow").then((m) => m.glow),
   baghdad: () => import("./baghdad").then((m) => m.baghdad),

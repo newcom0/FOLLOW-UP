@@ -28,10 +28,11 @@ const SCENES: Partial<Record<World, () => Promise<MakePainter>>> = {
   iraq: () => import("./iraq").then((m) => m.iraq),
   // Its signs are written in the site's font; a phone has no room for them.
   cyberpunk: () => Promise.all([import("./cyberpunk"), Math.min(window.innerWidth, window.innerHeight) < 600 ? null : fontsReady([400, 700])]).then(([m]) => m.cyberpunk),
+  noir: () => import("./noir").then((m) => m.noir),
   baghdad: () => import("./baghdad").then((m) => m.baghdad),
 };
 /** These ask for the graphics card. Its view is there a moment later than the page, and they wait for it. */
-const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "baghdad"];
+const CARD: readonly World[] = ["babylon", "glow", "cyberpunk", "noir", "baghdad"];
 /** How many points the graphics card draws for each point of the layout. */
 const SHARP: Record<Stage["place"], number> = { door: 1.25, map: 1, site: 0.8 };
 /** Pictures a second: behind pages of words fewer are enough. The last ones are for a phone that is too slow. */

@@ -2,7 +2,7 @@
 // src/shared/theme/looks.json for the app. So a colour is decided in one place, the site's CSS (src/app/*.css), and the
 // app never has a copy that somebody typed. Run it after a theme's colours change:
 //   node mobile/scripts/make-looks.mjs <folder of a built site>      (npm run build makes ../out)
-// It opens the built site in Chrome, puts each theme on, and asks the browser what every colour comes to: once on the
+// It opens the built site in a browser, puts each theme on, and asks the browser what every colour comes to: once on the
 // page itself (behind it is the theme's scene) and once inside a window, which is another paper in the themes with a scene.
 import { createServer } from "node:http";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const { chromium } = createRequire(path.join(root, "package.json"))("@playwright/test");
 const site = path.resolve(process.argv[2] ?? path.join(root, "out"));
-const LOOKS = ["ink", "night", "navy", "wine", "forest", "onyx", "aurora", "babylon", "baghdad", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk"];
+const LOOKS = ["ink", "night", "navy", "wine", "forest", "onyx", "aurora", "babylon", "baghdad", "glow", "christmas", "halloween", "iraq", "galaxy", "cyberpunk", "noir"];
 const COLORS = ["bg", "card", "card-2", "pop", "text", "muted", "faint", "chip", "line", "line-strong", "accent", "on-accent", "accent-hover", "accent-soft", "accent-ink", "on-accent-soft", "danger", "danger-soft", "success", "success-soft", "nd-ink", "nd-soft", "star"];
 const STATES = ["new", "todo", "progress", "review", "testing", "done", "blocked", "cancelled"];
 const RADII = ["md", "lg", "xl", "2xl", "3xl"];
@@ -28,7 +28,7 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: "chrome" }));
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 const all = {};
 for (const look of LOOKS) {

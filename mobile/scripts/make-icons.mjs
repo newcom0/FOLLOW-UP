@@ -27,7 +27,7 @@ const PICTURES = [
   { file: "splash-icon-dark.png", size: 512, svg: svg(`<circle cx="12" cy="12" r="12" fill="#ffffff"/>${tick(1, INK)}`) },
 ];
 
-const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: "chrome" }));
 const page = await browser.newPage({ deviceScaleFactor: 1 });
 for (const p of PICTURES) {
   await page.setViewportSize({ width: p.size, height: p.size });
