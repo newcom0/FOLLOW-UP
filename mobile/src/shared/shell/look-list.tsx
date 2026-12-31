@@ -3,7 +3,7 @@
 // as cards of one size; one that would be alone in its row has the whole width. What belongs to the theme in use comes
 // last. (The website's own, with its columns beside each other: @web/shared/shell/look-list.tsx.)
 import { Check, Lock } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { autoNow, planned, saveAuto } from "@/shared/lib/auto-look";
 import { useFmt } from "@/shared/lib/i18n";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
@@ -16,6 +16,7 @@ import { SkyWord } from "@/shared/weather/sky-word";
 import { AutoPanel } from "./auto-panel";
 import { GlowWheel } from "./glow-wheel";
 import { LookPicture } from "./look-picture";
+import { choseHere, useSamePlace } from "./look-place";
 
 const PARTS = [
   { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event && !l.board },
@@ -25,12 +26,14 @@ const PARTS = [
 ] as const;
 
 export function LookList({ member, locked }: { member: boolean; locked: string }) {
-  const { tr } = useFmt(), look = useLook(), still = useStill(), fresh = useNewLooks(), id = useId(), across = useTablet() ? 3 : 2;
+  const { tr } = useFmt(), look = useLook(), still = useStill(), fresh = useNewLooks(), id = useId(), across = useTablet() ? 3 : 2, list = useRef<HTMLDivElement>(null);
+  useSamePlace(list);
   const now = LOOKS.find((l) => l.key === look) ?? LOOKS[0];
   const pick = (key: LookInfo["key"], shut: boolean) => {
     // Pressed, also by somebody it does not open for: they know of it.
     seeLook(key);
     if (shut) return;
+    choseHere();
     setLook(key);
     pickedTheme(key);
     // It has its whole time from now on, and then they go on taking turns.
@@ -72,7 +75,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
     );
   };
   return (
-    <div className="al">
+    <div ref={list} className="al">
       <AutoPanel member={member} />
       {PARTS.map((part) => {
         const all = looksHere.filter(part.of), worlds = all.filter((l) => isWorld(l.key)), colours = all.filter((l) => !isWorld(l.key)), shut = part.key === "special" && !member;

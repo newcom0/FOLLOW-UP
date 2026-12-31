@@ -10,7 +10,7 @@ import { onMapPart } from "@/shared/lib/main-page";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
-import { push, restart } from "@/shared/phone/address";
+import { bring, push, restart } from "@/shared/phone/address";
 import { closeLooks } from "@/shared/shell/themes-button";
 import type { FrameProps, NodesMapProps } from "@web/shared/shell/app-frame";
 import { DesignChoice } from "./design-choice";
@@ -55,7 +55,7 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   if (arriving && path === home) setMapState(false);
   useLayoutEffect(() => {
     // A page that was asked for before signing in stays one step back.
-    if (arriving && path !== home) (path === "/" ? restart : push)(home);
+    if (arriving && path !== home) bring(path === "/" ? restart : push, home);
   }, [arriving, path, home]);
   // The map says hello in its big circle instead of the welcome.
   const splash = featureOn(live, "welcome", user.role) && design !== "nodes";

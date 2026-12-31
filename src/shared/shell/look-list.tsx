@@ -1,5 +1,5 @@
 import { Check, Lock } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { autoNow, planned, saveAuto } from "@/shared/lib/auto-look";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
@@ -11,6 +11,7 @@ import { SkyWord } from "@/shared/weather/sky-word";
 import { AutoPanel } from "./auto-panel";
 import { GlowWheel } from "./glow-wheel";
 import { LookPicture } from "./look-picture";
+import { choseHere, useSamePlace } from "./look-place";
 
 const PARTS = [
   { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event && !l.board },
@@ -33,11 +34,14 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
   const still = useStill();
   const fresh = useNewLooks();
   const id = useId();
+  const list = useRef<HTMLDivElement>(null);
+  useSamePlace(list);
   const now = LOOKS.find((l) => l.key === look) ?? LOOKS[0];
   const pick = (key: LookInfo["key"], shut: boolean) => {
     // Pressed, also by somebody it does not open for: they know of it.
     seeLook(key);
     if (shut) return;
+    choseHere();
     setLook(key);
     pickedTheme(key);
     // It has its whole time from now on, and then they go on taking turns.
@@ -91,7 +95,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
     );
   };
   return (
-    <div className="looks">
+    <div ref={list} className="looks">
       <AutoPanel member={member} />
       <div className="looks-in">
         <div className="look-parts">

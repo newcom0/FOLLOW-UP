@@ -35,7 +35,7 @@ export function GlowWheel({ onWear }: { onWear: () => void }) {
     frame.current = requestAnimationFrame(() => setGlowColour(next));
   };
   const keys = (e: KeyboardEvent) => {
-    const turn = e.shiftKey ? 30 : 5, out = e.shiftKey ? 0.2 : 0.05;
+    const turn = e.shiftKey ? 30 : 5, out = e.shiftKey ? 0.2 : 0.1;
     const step: Record<string, [number, number]> = { ArrowRight: [turn, 0], ArrowLeft: [-turn, 0], ArrowUp: [0, out], ArrowDown: [0, -out] };
     const by = step[e.key];
     if (!by) return;
