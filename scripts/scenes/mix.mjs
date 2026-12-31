@@ -88,7 +88,7 @@ function clean(layer, colors, air) {
 const done = new Map();
 /** From 8 on a layer is no light, and has no noise to take out. */
 const of = (layer) => done.get(layer) ?? done.set(layer, layers[layer].id >= 8 ? read(layer).mean : clean(layer, of("colors"), of("air"))).get(layer);
-const browser = await chromium.launch({ channel: "chrome" }), page = await browser.newPage(), png = !!flag("png", false);
+const browser = await chromium.launch(), page = await browser.newPage(), png = !!flag("png", false);
 mkdirSync(out, { recursive: true });
 for (const [file, { light: whole, much = 1, parts, even, fine = 0.94 }] of Object.entries(files)) {
   const sheet = Buffer.alloc(N * 4, 255), high = [0, 0, 0];
