@@ -12,6 +12,15 @@ export function openMapFirst() {
   }
 }
 
+/** Not any more: something else was asked for before the frame was here (in the app, the link that opened it). */
+export function notMapFirst() {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Storage turned off: nothing was asked for.
+  }
+}
+
 /**
  * True right after signing in: on every sign-in, also a second one in the same tab after signing out (the page is not
  * loaded again then). React may draw the frame twice in development: a second ask within a moment gets the same answer.

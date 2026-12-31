@@ -154,11 +154,12 @@ export function Body({ node, hub, past = false, kid = false, root = false, tone,
 /** The words' own box: wide enough for any of them, so that their middle is always the circle's. */
 const BOX = 190, HIGH = 70;
 
-/** On a picture the words have an edge in the page's colour; on a plain page nothing is behind them. */
-const halos = new Map<Look, TextStyle>();
-export function halo({ look, world, c }: Theme): TextStyle {
-  let own = halos.get(look);
-  if (!own) halos.set(look, (own = world ? { textShadowColor: c.bg, textShadowRadius: blur(7), textShadowOffset: { width: 0, height: 0 } } : {}));
+/** On a picture the words have an edge in the page's colour; on a plain page, and on a window's paper, nothing is behind them. */
+const halos = new Map<Theme, TextStyle>();
+export function halo(theme: Theme): TextStyle {
+  const { world, on, c } = theme;
+  let own = halos.get(theme);
+  if (!own) halos.set(theme, (own = world && on === "page" ? { textShadowColor: c.bg, textShadowRadius: blur(7), textShadowOffset: { width: 0, height: 0 } } : {}));
   return own;
 }
 

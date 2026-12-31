@@ -82,7 +82,8 @@ export function arrange(scene: Act, words: (path: string) => Words, frame: Frame
   const end = chain.length - 1, open = chain[end], home = end <= 0;
   const leaves = open ? (heldBy.get(open.path) ?? []) : [];
   const r = home ? HOME : HUB;
-  const most = nameRoom(leaves.length) + (nearest(w, h) > 1 ? 16 : 0);
+  // (Also in a low, wide window: a name of two lines has no room over its circle there.)
+  const most = nameRoom(leaves.length) + (nearest(w, h) > 1 || w >= 700 ? 16 : 0);
   const items = leaves.map((t): Item & { lines: number; text: string } => {
     const { label, note, mark } = words(t.path), plate = mark?.on ? 1 : 0, name = breakUp(label, NAME * text, most * text - plate * PLATE_W);
     // In steps, so that a number that changes in a note moves nothing.

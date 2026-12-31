@@ -3,18 +3,27 @@
     "name": "منصة المشاريع",
     "slug": "project-3-mobile",
     "scheme": "followup",
-    "version": "2.0.0",
-    "orientation": "portrait",
+    "version": "2.1.0",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#f5f5f5",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.newcom.followup"
+      "bundleIdentifier": "com.newcom.followup",
+      "infoPlist": {
+        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      }
     },
     "android": {
       "package": "com.newcom.followup",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#211d1e",
         "foregroundImage": "./assets/android-icon-foreground.png",

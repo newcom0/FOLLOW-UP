@@ -40,6 +40,7 @@ export function ThemesButton() {
       <ThemeReminder
         from={button}
         where={tr("تجدها دائماً في هذا الزر.", "Find them any time behind this button.")}
+        inside
         member={isSpecial(user)}
         found={open}
         onOpen={() => {
