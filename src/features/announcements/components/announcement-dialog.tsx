@@ -4,20 +4,24 @@ import { ApiError } from "@/shared/api";
 import { useFmt } from "@/shared/lib/i18n";
 import { Button, Dialog, Field, Input, Textarea, errorText, useToast } from "@/shared/ui";
 import { announcementsApi } from "../api";
+import { draftOf, inputOf, pollProblem, pollWords, samePoll, type PollDraft } from "../poll";
 import { ANNOUNCEMENT_LIMITS as L } from "../rules";
 import type { Announcement } from "../types";
+import { PollFields } from "./poll-fields";
 
 /**
  * Post an announcement to the whole company. Everyone gets a notification; the new announcement opens after (`onCreated`:
- * another way to open it). With `edit` it changes one that is posted already (TSK-1616): nobody is told again.
+ * another way to open it). With `edit` it changes one that is posted already (TSK-1616): nobody is told again. `polls`: the
+ * server keeps polls, so one can be added (TSK-1655); a posted one says so itself.
  */
-export function AnnouncementDialog({ open, onClose, onCreated, edit }: { open: boolean; onClose: () => void; onCreated?: (a: Announcement) => void; edit?: Announcement }) {
+export function AnnouncementDialog({ open, onClose, onCreated, edit, polls = edit?.poll !== undefined }: { open: boolean; onClose: () => void; onCreated?: (a: Announcement) => void; edit?: Announcement; polls?: boolean }) {
   const { tr } = useFmt();
   const toast = useToast();
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [important, setImportant] = useState(false);
+  const [poll, setPoll] = useState<PollDraft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -30,24 +34,30 @@ export function AnnouncementDialog({ open, onClose, onCreated, edit }: { open: b
       setTitle(edit?.title ?? "");
       setBody(edit?.body ?? "");
       setImportant(edit?.important ?? false);
+      setPoll(edit?.poll ? draftOf(edit.poll) : null);
       setErrors({});
       setFormError(undefined);
     }
   }
 
-  const changed = !edit || title.trim() !== edit.title || body.trim() !== edit.body || important !== edit.important;
+  const asks = poll && inputOf(poll), pollChanged = !samePoll(asks, edit?.poll ? pollWords(edit.poll) : null);
+  const changed = !edit || title.trim() !== edit.title || body.trim() !== edit.body || important !== edit.important || pollChanged;
   const save = async () => {
     if (!title.trim()) return setErrors({ title: tr("اكتب عنوان الإعلان.", "Enter the announcement's title.") });
+    const wrong = asks && pollChanged && pollProblem(asks, tr, edit?.poll?.ends_on);
+    if (wrong) return setErrors({ [wrong.field]: wrong.says });
+    // Left out when it is as it was: a server without polls never hears of it.
+    const input = { title, body, important, ...(pollChanged ? { poll: asks } : {}) };
     setBusy(true);
     setErrors({});
     setFormError(undefined);
     try {
       if (edit) {
-        await announcementsApi.update(edit.id, { title, body, important });
+        await announcementsApi.update(edit.id, input);
         toast(tr("حُفظ الإعلان.", "The announcement is saved."));
         return onClose();
       }
-      const a = await announcementsApi.create({ title, body, important });
+      const a = await announcementsApi.create(input);
       toast(tr("نُشر الإعلان وأُبلغ الجميع.", "Posted. Everyone has been notified."));
       onClose();
       if (onCreated) onCreated(a);
@@ -99,6 +109,7 @@ export function AnnouncementDialog({ open, onClose, onCreated, edit }: { open: b
             <span className="text-[13px] font-normal text-muted">{tr("يُثبَّت أعلى القائمة ويظهر في لوحة التحكم.", "Pinned at the top, and shown on the CEO dashboard.")}</span>
           </span>
         </label>
+        {polls && <PollFields draft={poll} onChange={setPoll} errors={errors} voters={edit?.poll?.voters} />}
         {formError && (
           <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
             {formError}

@@ -8,6 +8,8 @@ export type * from "./types";
 export { AnnouncementView } from "./pages/announcement-page";
 export { AnnouncementDialog } from "./components/announcement-dialog";
 export { canManageAnnouncement, postsByOwnRight } from "./rules";
+// The poll in an announcement: its state in two words, and whether it waits for this person.
+export { canHavePolls, pollNote, waitsForMyVote } from "./poll";
 // The ones a person put out of their own sight: the map and the dashboards leave them out.
 export { useHiddenAnnouncements } from "./hidden";
 export { HideOldDialog } from "./components/hide-old-dialog";

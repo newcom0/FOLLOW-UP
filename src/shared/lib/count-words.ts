@@ -38,6 +38,7 @@ export const W = {
   channel: pair("قناة واحدة", "قناتان", "قنوات", "قناة", ["channel", "channels"]),
   announcement: pair("إعلان واحد", "إعلانان", "إعلانات", "إعلاناً", ["announcement", "announcements"]),
   request: pair("طلب واحد", "طلبان", "طلبات", "طلباً", ["request", "requests"]),
+  vote: pair("صوت واحد", "صوتان", "أصوات", "صوتاً", ["vote", "votes"]),
   line: pair("سطر واحد", "سطران", "أسطر", "سطراً", ["line", "lines"]),
 } as const;
 

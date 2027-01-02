@@ -2,7 +2,7 @@
 // demo backend (./mock.ts). Both follow `AnnouncementsApi`.
 import { http, lazyApi } from "@/shared/api";
 import type { Hidden } from "@/shared/lib/hidden-list";
-import type { Announcement, AnnouncementInput, AnnouncementReads } from "./types";
+import type { Announcement, AnnouncementInput, AnnouncementReads, PollVote } from "./types";
 
 export interface AnnouncementsApi {
   /** Every announcement, important ones first, then newest first. */
@@ -15,6 +15,13 @@ export interface AnnouncementsApi {
   /** The signed-in person has opened it. */
   markSeen(id: number): Promise<void>;
   reads(id: number): Promise<AnnouncementReads>;
+
+  /** My vote: the options I choose, all of them each time; none takes it back. */
+  vote(id: number, options: number[]): Promise<Announcement>;
+  /** Nobody votes any more (its author and the management). */
+  endPoll(id: number): Promise<Announcement>;
+  /** Who chose what, in the order they voted (its author and the management). */
+  votes(id: number): Promise<PollVote[]>;
 
   /** The ones I put out of my sight. The real server answers 404 until it has this call (docs/backend.md section 9.1). */
   hidden(): Promise<Hidden>;
@@ -31,6 +38,9 @@ export const announcementsHttp: AnnouncementsApi = {
   remove: (id) => data(http.delete<void>(`/announcements/${id}`)),
   markSeen: (id) => data(http.post<void>(`/announcements/${id}/seen`)),
   reads: (id) => data(http.get<AnnouncementReads>(`/announcements/${id}/reads`)),
+  vote: (id, options) => data(http.put<Announcement>(`/announcements/${id}/vote`, { options })),
+  endPoll: (id) => data(http.post<Announcement>(`/announcements/${id}/poll/end`)),
+  votes: (id) => data(http.get<PollVote[]>(`/announcements/${id}/votes`)),
   hidden: () => data(http.get<{ hidden: Hidden }>("/me/hidden-announcements")).then((r) => r.hidden),
   saveHidden: (hidden) => data(http.put<void>("/me/hidden-announcements", { hidden })),
 };

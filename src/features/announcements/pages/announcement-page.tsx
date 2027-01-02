@@ -10,12 +10,14 @@ import { useUser } from "@/shared/lib/session";
 import { useLoad } from "@/shared/lib/use-load";
 import { useRouteParam } from "@/shared/lib/route-param";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, usePaged, PersonName, WindowFoot } from "@/shared/ui";
+import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, PersonName, WindowFoot } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { AnnouncementDialog } from "../components/announcement-dialog";
 import { HideAnnouncement } from "../components/hide-announcement";
+import { PeopleBox } from "../components/people-box";
+import { PollBox } from "../components/poll-box";
 import { canEditAnnouncement, canManageAnnouncement } from "../rules";
-import type { Announcement } from "../types";
+import type { Announcement, Poll } from "../types";
 
 /** One announcement. Opening it marks it seen. Its author and the management also see who has and hasn't seen it. */
 export function AnnouncementPage() {
@@ -124,6 +126,7 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
             <LinkedText text={a.body} />
           </p>
         )}
+        {a.poll && <PollBox a={a} poll={a.poll} manages={mine} />}
         {inWindow ? (
           <WindowFoot>
             {edit}
@@ -146,6 +149,7 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
         )}
       </article>
 
+      {mine && a.poll && <Votes id={a.id} poll={a.poll} people={people} inWindow={inWindow} />}
       {mine && <Reads id={a.id} people={people} inWindow={inWindow} />}
 
       {editable && <AnnouncementDialog open={editing} onClose={() => setEditing(false)} edit={a} />}
@@ -183,6 +187,23 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
   );
 }
 
+/** Who chose what, in the order they voted: for its author and the management. */
+function Votes({ id, poll, people, inWindow }: { id: number; poll: Poll; people: Map<number, User>; inWindow: boolean }) {
+  const { tr, ago } = useFmt();
+  const load = useLoad(() => announcementsApi.votes(id), [id]);
+  if (!load.data) return load.state.status === "error" ? <ErrorBox error={load.state.error} onRetry={load.reload} /> : <Skeleton className="h-24 rounded-xl" />;
+  const textOf = new Map(poll.options.map((o) => [o.id, o.text]));
+  return (
+    <PeopleBox
+      title={tr("من صوّت", "Who voted")}
+      param={inWindow ? null : "votes-page"}
+      rows={load.data.map((v) => ({ id: v.user_id, under: v.options.map((o) => textOf.get(o) ?? "-").join(tr("، ", ", ")), note: ago(v.at) }))}
+      people={people}
+      empty={tr("لم يصوّت أحد بعد.", "Nobody has voted yet.")}
+    />
+  );
+}
+
 /** Who has seen it (with when) and who hasn't yet: the brief asks for both lists. */
 function Reads({ id, people, inWindow }: { id: number; people: Map<number, User>; inWindow: boolean }) {
   const { tr, ago } = useFmt();
@@ -192,40 +213,8 @@ function Reads({ id, people, inWindow }: { id: number; people: Map<number, User>
 
   return (
     <div id="reads" className="grid scroll-mt-24 gap-4 sm:grid-cols-2">
-      <ReadsBox title={tr("شاهدوه", "Seen")} param={inWindow ? null : "seen-page"} rows={seen.map((s) => ({ id: s.user_id, note: ago(s.at) }))} people={people} empty={tr("لم يشاهده أحد بعد.", "Nobody yet.")} />
-      <ReadsBox title={tr("لم يشاهدوه بعد", "Not seen yet")} param={inWindow ? null : "unseen-page"} rows={not_seen.map((u) => ({ id: u }))} people={people} empty={tr("شاهده الجميع.", "Everyone has seen it.")} />
+      <PeopleBox title={tr("شاهدوه", "Seen")} param={inWindow ? null : "seen-page"} rows={seen.map((s) => ({ id: s.user_id, note: ago(s.at) }))} people={people} empty={tr("لم يشاهده أحد بعد.", "Nobody yet.")} />
+      <PeopleBox title={tr("لم يشاهدوه بعد", "Not seen yet")} param={inWindow ? null : "unseen-page"} rows={not_seen.map((u) => ({ id: u }))} people={people} empty={tr("شاهده الجميع.", "Everyone has seen it.")} />
     </div>
-  );
-}
-
-/** One of the two lists, in pages of its own (each with its own address key, as both sit on one page; none in a window). */
-function ReadsBox({ title, param, rows, people, empty }: { title: string; param: string | null; rows: { id: number; note?: string }[]; people: Map<number, User>; empty: string }) {
-  const { tr, lang } = useFmt();
-  const nameOf = (u?: User) => (u ? (lang === "en" && u.name_en ? u.name_en : u.name) : "-");
-  const { items, pager, top } = usePaged(rows, { label: tr(`صفحات «${title}»`, `"${title}" pages`), param });
-  return (
-    <section ref={top} aria-label={title} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4">
-      <h2 className="font-semibold">
-        {title} <span className="num text-sm font-normal text-muted">({rows.length})</span>
-      </h2>
-      {rows.length === 0 ? (
-        <p className="text-sm text-faint">{empty}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((r) => {
-            const u = people.get(r.id);
-            return (
-              // The whole row opens the person's performance, when this viewer may open it.
-              <li key={r.id} className="relative flex items-center gap-2 text-sm">
-                {u && <Avatar user={u} size="sm" />}
-                {u ? <PersonName person={u} cover className="flex-1" /> : <span className="flex-1">{nameOf(u)}</span>}
-                {r.note && <span className="text-xs text-faint">{r.note}</span>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {pager}
-    </section>
   );
 }

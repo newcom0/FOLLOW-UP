@@ -142,7 +142,7 @@ export function isOwnBookkeeping(url: string) {
     p.startsWith("/presence/") ||
     (p.startsWith("/notifications/") && p.endsWith("/read")) ||
     (p.startsWith("/chats/") && p.endsWith("/read")) ||
-    (p.startsWith("/announcements/") && p.endsWith("/seen")) ||
+    (p.startsWith("/announcements/") && (p.endsWith("/seen") || p.endsWith("/vote"))) ||
     (p.startsWith("/monitoring/notes/") && p.endsWith("/seen")) ||
     (p.startsWith("/projects/") && (p.endsWith("/watch") || p.endsWith("/folders"))) ||
     p === "/project-folders" ||
