@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { signInAs, menuLink } from "./helpers";
+import { signInAs, menuLink, withoutCard } from "./helpers";
 
 // Every test starts with celebrations off (playwright.config.ts); these turn them on where they need them.
 const turnOn = (page: Page) => page.evaluate(() => localStorage.removeItem("p3.celebrations"));
@@ -149,6 +149,7 @@ for (const look of ["christmas", "cyberpunk", "noir", "iraq", "galaxy"]) {
       localStorage.setItem("p3.look", l);
       localStorage.setItem("p3.member-here", "1");
     }, look);
+    if (look === "galaxy") await withoutCard(page);
     await signInAs(page, /مريم العبيدي/);
     const cover = page.locator(".cel-dialog[open]");
     await expect(cover).toBeVisible();

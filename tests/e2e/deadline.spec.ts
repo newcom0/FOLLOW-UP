@@ -1,7 +1,7 @@
 // The deadline has a tick box next to it, on tasks and projects; the task board's tab shows how many are open (the client,
 // 14 December 2026).
 import { expect, test, type Page } from "@playwright/test";
-import { moreTools, signInAs } from "./helpers";
+import { dayFromNow, moreTools, signInAs } from "./helpers";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name: `عمود ${name}` });
 
@@ -19,7 +19,7 @@ test("a task's due day is off until ticked, and unticking takes it away", async 
   await dialog.getByLabel("العنوان").fill("تقرير الحضور الشهري");
   await dialog.getByRole("button", { name: "أضف المهمة" }).click();
   await expect(dialog.getByText("اختر موعد التسليم، أو أزل العلامة.")).toBeVisible();
-  await dialog.getByLabel("موعد التسليم").fill("2027-01-20");
+  await dialog.getByLabel("موعد التسليم").fill(dayFromNow(18));
   await dialog.getByRole("button", { name: "أضف المهمة" }).click();
   await expect(dialog).toBeHidden();
 
@@ -50,7 +50,7 @@ test("a project can be made without a deadline, and given one later", async ({ p
   await moreTools(page);
   await page.getByRole("link", { name: "الإعدادات" }).click();
   await page.getByRole("checkbox", { name: "له موعد إنجاز" }).check();
-  await page.getByLabel("الإنجاز المتوقع").fill("2027-02-01");
+  await page.getByLabel("الإنجاز المتوقع").fill(dayFromNow(30));
   await page.getByRole("button", { name: "احفظ البيانات" }).click();
   await expect(page.getByText("حُفظت بيانات المشروع.")).toBeVisible();
 });

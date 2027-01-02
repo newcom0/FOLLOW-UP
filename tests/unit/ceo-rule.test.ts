@@ -56,6 +56,7 @@ const CHECKS: Record<string, () => boolean> = {
   // announcements
   canPostAnnouncements: () => announcements.canPostAnnouncements(ceo),
   canManageAnnouncement: () => announcements.canManageAnnouncement(ceo, { author_id: 7 }),
+  canEditAnnouncement: () => announcements.canEditAnnouncement(ceo, { author_id: 7, edited_at: null }),
   // bugs
   canReportBug: () => bugs.canReportBug(ceo, project),
   canManageBugs: () => bugs.canManageBugs(ceo, project),

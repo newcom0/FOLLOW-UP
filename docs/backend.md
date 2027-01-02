@@ -173,9 +173,11 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 9 | `GET` | `/announcements` | signed in | Announcements, important first |
 | 9 | `GET` | `/announcements/:id` | signed in | One announcement |
 | 9 | `POST` | `/announcements` | ceo, admin, monitor, and people with `can_post_announcements` | Post one (everyone is told) |
+| 9.2 | `PATCH` | `/announcements/:id` | its author, ceo, admin, monitor | Change one (not on the server yet) |
 | 9 | `DELETE` | `/announcements/:id` | its author, ceo, admin | Remove one |
 | 9 | `POST` | `/announcements/:id/seen` | signed in | I have seen it |
 | 9 | `GET` | `/announcements/:id/reads` | its author, ceo, admin | Who has and hasn't seen it |
+| 9.1 | `GET`, `PUT` | `/me/hidden-announcements` | signed in | The old announcements I put out of my sight (not on the server yet) |
 | 10 | `GET` | `/bugs?project_id=&task_id=` | see §2 | Bugs of the projects I see; one project's or one task's with the filters |
 | 10 | `GET` | `/bugs/:id` | see §2 | One bug |
 | 10 | `POST` | `/projects/:projectId/bugs` | takes part | Report a bug |
@@ -274,14 +276,14 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 30 | `PUT` | `/presence/me` | signed in | My status, for a while or until I change it |
 | 30 | `PUT` | `/presence/today` | who is given work | The projects I work on today |
 | 31 | `GET` | `/overview?from=` | ceo, monitor, admin | What was done since that day, every project's progress, and the tasks in progress |
-| 18.2 | `GET`, `PUT` | `/me/shortcuts` | signed in | My own keyboard shortcuts (not on the server yet) |
+| 18.2 | `GET`, `PUT` | `/me/shortcuts` | signed in | My own keyboard shortcuts (the site does not use it yet) |
 | 18.3 | `GET`, `PUT` | `/me/hidden-requests` | signed in | The requests I put out of my sight |
 | 33 | `GET` | `/project-folders` | signed in | My folders of projects |
 | 33 | `POST` | `/project-folders` | signed in | Make a folder `{name, project_ids}` |
 | 33 | `PATCH` | `/project-folders/:id` | whose folder it is | Its name, or its projects |
 | 33 | `DELETE` | `/project-folders/:id` | whose folder it is | Remove it; its projects stay |
 | 33 | `PUT` | `/projects/:id/folders` | who may see the project | The project in exactly these folders of mine |
-| 33.1 | `GET`, `PUT` | `/me/priority-projects` | signed in | The projects I made a priority of mine (not on the server yet) |
+| 33.1 | `GET`, `PUT` | `/me/priority-projects` | signed in | The projects I made a priority of mine |
 
 ### Who may do what (summary)
 
@@ -355,7 +357,7 @@ anything, only chat; things just for the CEO he can't see, and things for the sy
   - his own bookkeeping: `/auth/logout`, reading notifications (`/notifications/:id/read`, `/notifications/read-all`),
     `/notifications/preferences`, `/me/avatar`, `/me/banner`, `/me/special`, `/me/push-subscriptions`,
     `/me/password`, `POST /announcements/:id/seen`, their folders (`/project-folders…`, `/projects/:id/folders`),
-    `/me/priority-projects`, `/me/hidden-requests`.
+    `/me/priority-projects`, `/me/hidden-requests`, `/me/hidden-announcements`.
   - **not** in chat: making a group, a server or a broadcast channel (`POST /chats/groups`, `/servers`,
     `/broadcasts`). The server refuses these (597ddec) and the site shows no button for them (22 December 2026).
   One middleware after sign-in is enough (the method + the path). The site refuses the same calls before sending them
@@ -615,6 +617,7 @@ Every change updates the task's `updated_at`.
 | `GET /announcements` | signed in | `Announcement[]`, important first, then newest |
 | `GET /announcements/:id` | signed in | `Announcement` |
 | `POST /announcements` | `ceo`, `admin` | `Announcement` |
+| `PATCH /announcements/:id` | whoever may remove it (section 9.2) | `Announcement` |
 | `DELETE /announcements/:id` | its author, `ceo`, `admin` | nothing |
 | `POST /announcements/:id/seen` | signed in | nothing |
 | `GET /announcements/:id/reads` | its author, `ceo`, `admin` | `{ seen: [{user_id, at}], not_seen: number[] }` |
@@ -953,8 +956,37 @@ person asking; `seen_count` / `audience_count` count active people only.
 - **Who has seen it** (`GET /announcements/:id/reads`): the author, `ceo`, `admin` (403 for others). `seen` in the order
   people opened it, `not_seen` = active people who haven't.
 - **Order:** important ones first, then newest first.
-- **No editing** (*assumption*): what people saw stays what it was. To fix a mistake: `DELETE /announcements/:id` (author,
-  `ceo`, `admin`) and post again. The audit log (a later part) must record the removal.
+- **Removing:** `DELETE /announcements/:id` (author, `ceo`, `admin`). The audit log records it.
+- **Changing** one that is posted: section 9.2.
+
+### 9.1 Old announcements a person hid (2 January 2027): not on the server yet
+
+On «الإعلانات» each person may put old announcements out of their own sight, after a question, and bring them back. Nobody
+else's list changes and nothing is removed: `GET /announcements` stays as it is, with all of them. It works exactly like the
+hidden requests (18.3): `GET /me/hidden-announcements` and `PUT /me/hidden-announcements` (signed in, one's own only, also
+for a `viewer` and in read-only mode), the same body both ways:
+
+```text
+{ hidden: { [announcement_id: string]: string } }        // at most 500 (422 on `hidden`); the text is kept as it is sent
+```
+
+- `PUT` replaces the whole list. The server only keeps it; the site compares.
+- Until the call is there (404) the list stays in the browser, and goes up once when it is.
+
+### 9.2 Changing an announcement (2 January 2027, TSK-1616): not on the server yet
+
+After it is posted an announcement could only be removed. Now its words can be put right or brought up to date, and it can
+stop being (or become) an important one.
+
+- `PATCH /announcements/:id` `{ title, body, important }`, for whoever may remove it (`CanManageAnnouncement`; 403 for
+  others, 404 when it is not there). The same checks as `POST`: `title` required, trimmed, ≤ 160; `body` ≤ 5000 (422 on the
+  field). The site always sends all three. The answer is the `Announcement`.
+- A new column `edited_at` (a time, empty at first), set when something really changed: saving the same words changes nothing.
+- **`edited_at` in every `Announcement`** the server sends (`GET /announcements`, `GET /announcements/:id`, and the answers to
+  `POST` and `PATCH`): the time, or `null`. The site shows "edited" beside the date, and **shows the "Edit" button only when
+  the field is there**, so nothing has to be released for it.
+- Nobody is told again, and who has seen it stays as it is. Like every change it goes out on the WebSocket.
+- Audit: `announcement_changed`, with the title it has now.
 
 ## 10. Bug tracker
 
@@ -1880,7 +1912,7 @@ on it, never `UPDATE` or `DELETE`, and the new columns are written once with the
 Written for:
 `user_created`, `user_changed` (with every changed field), `user_stopped`, `user_restarted`, `user_unlocked`,
 `team_created`, `team_changed`, `settings_changed`, `login_failed`, `login_locked`, `project_created`,
-`project_pm_changed`, `announcement_deleted`, `criteria_changed`,
+`project_pm_changed`, `announcement_changed` (section 9.2), `announcement_deleted`, `criteria_changed`,
 `criteria_approved`, `review_finalized`, `picture_removed` (someone else's picture, section 19), `rating_deleted` (every removed quick
 rating), `rating_changed` (the CEO changing someone else's; section 21), `session_ended`, `sessions_ended`, `users_imported` (14.1, 14.2). (Task, project and bug histories stay where they are, sections 4, 6, 10.)
 
@@ -2294,7 +2326,7 @@ account menu of the CEO, the system admin and the monitor). Three things for the
    - Never for the CEO, and never a person's own bookkeeping (the same list as read-only mode: signing out, reading
      notifications, chats, announcements and notes, notification choices, their picture, banner, phone and profile
      (`/me/profile`), their online status and projects today (`/presence/…`), following a project, their folders,
-     priorities and hidden requests (`/project-folders…`, `/projects/:id/folders`, `/me/priority-projects`, `/me/hidden-requests`):
+     priorities and hidden requests (`/project-folders…`, `/projects/:id/folders`, `/me/priority-projects`, `/me/hidden-requests`, `/me/hidden-announcements`):
      `isOwnBookkeepingRoute` in internal/advanced).
 3. **`PATCH /admin/users/:id` from the monitor** also takes `{ custom_role: <key> | null }` **alone**: putting a person
    in a role of their own job, or taking them out. A role of another job → **403** (changing jobs stays the admin's).
@@ -2326,7 +2358,7 @@ the rest. `GET /search?q=` (signed in; `q` 2–80 characters, else **422** on `q
   matter, like the front end's `matches()` in `src/shared/lib/utils.ts`.
 - It is called while typing (after a 160 ms pause): keep it fast (an index on titles and codes, or Postgres full-text).
 
-### 18.1 The first letters of the words (30 December 2026, TSK-1557): not on the server yet
+### 18.1 The first letters of the words (30 December 2026, TSK-1557): on the server since 31 December 2026
 
 The CEO asked for a search like GitHub's: "aha" finds "Ali Hameed Abdulhakeem", and "pro:fu" the project "Follow Up". For
 projects, teams, people and chats the site does it by itself, from the lists it already has. **Tasks, bugs and
@@ -2341,7 +2373,7 @@ as before, and nothing breaks.
 An optional `kind=` ("project", "team", "person", "task", "bug", "announcement") with up to 30 results of that kind would
 let "ts:" show more than 8. The site does not send it yet.
 
-### 18.2 A person's own shortcuts (30 December 2026, TSK-1557, TSK-1558): not on the server yet
+### 18.2 A person's own shortcuts (30 December 2026, TSK-1557, TSK-1558): on the server since 1 January 2027, not used by the site yet
 
 Each person may choose their own keys. Today these are kept on the device they were chosen on, in the browser. To have
 them on every device: `GET /me/shortcuts` and `PUT /me/shortcuts` (signed in, one's own only), the same body both ways:
@@ -3088,7 +3120,7 @@ before, in one browser only, go up once from each browser: by name, so two of th
 - Open with Yasser: whether folders should be the same for everyone. Then a folder has no owner, and whoever may create a
   project may make and change folders.
 
-### 33.1 A person's priority projects (31 December 2026): not on the server yet
+### 33.1 A person's priority projects (31 December 2026): on the server since the same day
 
 The star on a project («أولوية», "Priority") puts it on top for the person who pressed it, and only for them. It is not the
 project's own level (`priority`: high, medium, low), which is the same for everyone. Today it is kept in the browser it was
@@ -3102,8 +3134,7 @@ only), the same body both ways:
 - `PUT` replaces the whole list. A project the person can't see is left out, silently, there and in the answer to `GET`.
 - A person's own bookkeeping: allowed in read-only mode and for the `viewer`, not in the audit log, no notification
   (`isOwnBookkeepingRoute`, as `/project-folders`).
-- **The site calls it already** (`features/projects/kept-sync.ts`): on a 404 it keeps the stars in the browser as before, and
-  the first visit after the call is there sends them up. Nothing has to be released for it.
+- The site uses it (`features/projects/kept-sync.ts`). On a 404 it keeps the stars in the browser.
 
 ## 34. Notifications for the Android app (29 December 2026) — not on the server yet
 

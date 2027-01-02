@@ -4,9 +4,9 @@ import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, nowIso, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import { requireFeature } from "@/mock/site";
+import { MOST_HIDDEN } from "@/shared/lib/hidden-list";
 import { today } from "@/shared/lib/utils";
 import type { MonitoringApi } from "./api";
-import { MOST } from "./hidden";
 import { canDeleteRequest, canDiscussRequest, canEditRequest, canSeeNote, canSendRequests, canSendToCeo, canShareNote, canTriageRequests, canUseCeoInbox, canWriteNotes, NOTE_LIMITS as L, answerGoesThroughMonitor, ceoComments, replyWaits, sentAnswer } from "./rules";
 import { countReport } from "./report";
 import type { MonitorNote, NoteAbout, ReportPeriod } from "./types";
@@ -360,7 +360,7 @@ export const monitoringMock: MonitoringApi = {
   },
   async saveHidden(hidden) {
     const user = currentUser();
-    if (Object.keys(hidden).length > MOST) invalid("hidden", `الحد الأعلى ${MOST} طلب.`, `At most ${MOST} requests.`);
+    if (Object.keys(hidden).length > MOST_HIDDEN) invalid("hidden", `الحد الأعلى ${MOST_HIDDEN} طلب.`, `At most ${MOST_HIDDEN} requests.`);
     (getDb().hidden_requests ??= {})[user.id] = { ...hidden };
     commit({ own: true });
     return wait(undefined);

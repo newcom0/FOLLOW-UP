@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openCard, settled, signInAs } from "./helpers";
+import { dayFromNow, openCard, settled, signInAs } from "./helpers";
 
 const column = (page: Page, name: string) => page.getByRole("region", { name: `عمود ${name}` });
 const card = (page: Page, code: string) => page.getByRole("link", { name: new RegExp(code) });
@@ -175,7 +175,7 @@ test("the PM changes the due date with a reason; it shows in the history", async
   await card(page, "TSK-118").click();
   await page.getByRole("button", { name: "تعديل" }).click();
   const dialog = page.getByRole("dialog", { name: /تعديل TSK-118/ });
-  await dialog.getByLabel("موعد التسليم").fill("2027-01-10");
+  await dialog.getByLabel("موعد التسليم").fill(dayFromNow(8));
   await dialog.getByLabel(/سبب تغيير موعد التسليم/).fill("أُضيف تقرير الفرق");
   await dialog.getByRole("button", { name: "احفظ" }).click();
   await expect(dialog).toBeHidden();

@@ -6,5 +6,8 @@ export { AnnouncementsPage } from "./pages/announcements-page";
 export type * from "./types";
 // For the Nodes map: one announcement in a window, and the form to write one.
 export { AnnouncementView } from "./pages/announcement-page";
-export { NewAnnouncementDialog } from "./components/new-announcement-dialog";
+export { AnnouncementDialog } from "./components/announcement-dialog";
 export { canManageAnnouncement, postsByOwnRight } from "./rules";
+// The ones a person put out of their own sight: the map and the dashboards leave them out.
+export { useHiddenAnnouncements } from "./hidden";
+export { HideOldDialog } from "./components/hide-old-dialog";

@@ -124,6 +124,8 @@ export interface MockDb {
   priority_projects?: Record<number, number[]>;
   /** The requests each person put out of their sight, with the answer each had then (section 18.3). */
   hidden_requests?: Record<number, Record<string, string>>;
+  /** The announcements each person put out of their sight (section 9.1). */
+  hidden_announcements?: Record<number, Record<string, string>>;
   /** Notes on completed projects (the monitoring officer's closing remarks). */
   project_notes?: ProjectNote[];
   notifications: Notification[];

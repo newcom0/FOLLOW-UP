@@ -1,7 +1,7 @@
 // The tiles that are for more than one job: who is here, today's projects, the news, what waits, the birthdays.
 import { Cake, FolderCheck, Inbox, Megaphone, Radio } from "lucide-react";
 import Link from "next/link";
-import type { Announcement } from "@/features/announcements";
+import { type Announcement, useHiddenAnnouncements } from "@/features/announcements";
 import type { MonitorNote } from "@/features/monitoring";
 import { openToday } from "@/features/presence";
 import type { User } from "@/shared/api/types";
@@ -90,13 +90,15 @@ export function Waiting({ notes, href, title, wide }: { notes: MonitorNote[]; hr
   );
 }
 
-export function News({ news, wide }: { news: Announcement[]; wide: number }) {
+/** The news, without what this person hid. */
+export function News({ news: all, wide }: { news: Announcement[]; wide: number }) {
   const { tr, num, ago } = useFmt();
+  const { seen: news } = useHiddenAnnouncements(all);
   const fresh = news.filter((a) => !a.seen).length;
   const { items, pager, top } = usePaged(news, { size: 3, param: null, label: tr("صفحات الإعلانات", "Announcements pages") });
   return (
     <Tile icon={Megaphone} title={tr("الإعلانات", "Announcements")} href="/announcements" note={fresh > 0 ? tr(`جديدة ${num(fresh)}`, `${fresh} new`) : undefined} wide={wide}>
-      {news.length === 0 && <p className="gl-quiet">{tr("لا إعلانات بعد.", "No announcements yet.")}</p>}
+      {news.length === 0 && <p className="gl-quiet">{all.length ? tr("لا جديد.", "Nothing new.") : tr("لا إعلانات بعد.", "No announcements yet.")}</p>}
       <ul ref={top} className="gl-rows">
         {items.map((a) => (
           <li key={a.id}>

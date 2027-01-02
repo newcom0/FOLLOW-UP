@@ -36,6 +36,7 @@ export const W = {
   message: pair("رسالة واحدة", "رسالتان", "رسائل", "رسالة", ["message", "messages"]),
   server: pair("خادم واحد", "خادمان", "خوادم", "خادماً", ["server", "servers"]),
   channel: pair("قناة واحدة", "قناتان", "قنوات", "قناة", ["channel", "channels"]),
+  announcement: pair("إعلان واحد", "إعلانان", "إعلانات", "إعلاناً", ["announcement", "announcements"]),
   request: pair("طلب واحد", "طلبان", "طلبات", "طلباً", ["request", "requests"]),
   line: pair("سطر واحد", "سطران", "أسطر", "سطراً", ["line", "lines"]),
 } as const;

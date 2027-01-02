@@ -1,4 +1,4 @@
-import { Pin, Trash2 } from "lucide-react";
+import { Pencil, Pin, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,9 @@ import { useRouteParam } from "@/shared/lib/route-param";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, usePaged, PersonName, WindowFoot } from "@/shared/ui";
 import { announcementsApi } from "../api";
-import { canManageAnnouncement } from "../rules";
+import { AnnouncementDialog } from "../components/announcement-dialog";
+import { HideAnnouncement } from "../components/hide-announcement";
+import { canEditAnnouncement, canManageAnnouncement } from "../rules";
 import type { Announcement } from "../types";
 
 /** One announcement. Opening it marks it seen. Its author and the management also see who has and hasn't seen it. */
@@ -34,16 +36,18 @@ export function AnnouncementPage() {
   return <AnnouncementView a={a} users={users} />;
 }
 
-/** `inWindow`: in a window that already says its title (the Nodes map); `onRemoved`: where to go once it is removed. */
-export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a: Announcement; users: User[]; inWindow?: boolean; onRemoved?: () => void }) {
+/** `inWindow`: in a window that already says its title (the Nodes map); `onGone`: where to go once it is removed, hidden or back in sight. */
+export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: Announcement; users: User[]; inWindow?: boolean; onGone?: () => void }) {
   const { tr, dateTime, num } = useFmt();
   const user = useUser();
   const toast = useToast();
   const router = useRouter();
   const [removing, setRemoving] = useState(false);
+  const [editing, setEditing] = useState(false);
   usePageTitle(a.title);
   const people = new Map(users.map((u) => [u.id, u]));
   const author = people.get(a.author_id);
+  const mine = canManageAnnouncement(user, a), editable = canEditAnnouncement(user, a);
   const seenLine = tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`);
 
   // Opening the announcement is "seeing" it (once; the server ignores a second time).
@@ -51,6 +55,12 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
     if (!a.seen) announcementsApi.markSeen(a.id);
   }, [a.id, a.seen]);
 
+  const edit = editable && (
+    <Button variant={inWindow ? undefined : "secondary"} size={inWindow ? undefined : "sm"} onClick={() => setEditing(true)}>
+      <Pencil size={14} aria-hidden="true" />
+      {tr("تعديل", "Edit")}
+    </Button>
+  );
   const remove = (
     <Button variant="secondary" size={inWindow ? undefined : "sm"} onClick={() => setRemoving(true)} className="text-danger">
       <Trash2 size={14} aria-hidden="true" />
@@ -99,9 +109,14 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
               </p>
             )
           )}
-          <p className="flex items-center gap-2 text-sm text-muted">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted">
             {author && <Avatar user={author} size="sm" />}
-            {author ? <PersonName person={author} className="hover:text-text" /> : "-"} · <time dateTime={a.created_at}>{dateTime(a.created_at)}</time>
+            {author ? <PersonName person={author} className="hover:text-text" /> : "-"}
+            {/* Whole: on a narrow phone it goes to the next line, not half of it. */}
+            <span className="whitespace-nowrap">
+              <time dateTime={a.created_at}>{dateTime(a.created_at)}</time>
+              {a.edited_at && <span title={dateTime(a.edited_at)}>{tr(" · عُدّل", " · edited")}</span>}
+            </span>
           </p>
         </div>
         {a.body && (
@@ -109,25 +124,31 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
             <LinkedText text={a.body} />
           </p>
         )}
-        {canManageAnnouncement(user, a) && !inWindow && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            {/* Opens the lists of who saw it and who didn't, below. */}
-            <a href="#reads" className="text-sm text-muted hover:text-text hover:underline">
-              {seenLine}
-            </a>
-            {remove}
-          </div>
-        )}
-        {canManageAnnouncement(user, a) && inWindow && (
+        {inWindow ? (
           <WindowFoot>
-            {remove}
-            <span className="ms-auto text-[13px] text-muted">{seenLine}</span>
+            {edit}
+            <HideAnnouncement a={a} onDone={onGone} />
+            {mine && remove}
+            {mine && <span className="ms-auto text-[13px] text-muted">{seenLine}</span>}
           </WindowFoot>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+            {/* Opens the lists of who saw it and who didn't, below. */}
+            {mine && (
+              <a href="#reads" className="me-auto text-sm text-muted hover:text-text hover:underline">
+                {seenLine}
+              </a>
+            )}
+            {edit}
+            <HideAnnouncement a={a} small />
+            {mine && remove}
+          </div>
         )}
       </article>
 
-      {canManageAnnouncement(user, a) && <Reads id={a.id} people={people} inWindow={inWindow} />}
+      {mine && <Reads id={a.id} people={people} inWindow={inWindow} />}
 
+      {editable && <AnnouncementDialog open={editing} onClose={() => setEditing(false)} edit={a} />}
       <Dialog
         open={removing}
         onClose={() => setRemoving(false)}
@@ -143,7 +164,7 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
                 try {
                   await announcementsApi.remove(a.id);
                   toast(tr("حُذف الإعلان.", "Announcement removed."));
-                  if (onRemoved) onRemoved();
+                  if (onGone) onGone();
                   else router.replace("/announcements");
                 } catch (e) {
                   toast(errorText(e, tr), "danger");
@@ -156,7 +177,7 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
           </>
         }
       >
-        <p className="text-sm">{tr("يختفي الإعلان عند الجميع. لتصحيح خطأ، احذفه وانشر إعلاناً جديداً.", "It disappears for everyone. To fix a mistake, remove it and post a new one.")}</p>
+        <p className="text-sm">{editable ? tr("يختفي الإعلان عند الجميع. لتصحيح خطأ، اضغط «تعديل» بدلاً من ذلك.", "It disappears for everyone. To fix a mistake, press “Edit” instead.") : tr("يختفي الإعلان عند الجميع. لتصحيح خطأ، احذفه وانشر إعلاناً جديداً.", "It disappears for everyone. To fix a mistake, remove it and post a new one.")}</p>
       </Dialog>
     </div>
   );

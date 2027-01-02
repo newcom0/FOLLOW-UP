@@ -1,7 +1,7 @@
 import { arN, G, W } from "@/shared/lib/count-words";
 import { AlertTriangle, ChevronLeft, Inbox, Megaphone } from "lucide-react";
 import Link from "next/link";
-import { announcementsApi } from "@/features/announcements";
+import { type Announcement, announcementsApi, useHiddenAnnouncements } from "@/features/announcements";
 import { authApi } from "@/features/auth";
 import { monitoringApi } from "@/features/monitoring";
 import { PriorityProjects, PrioritySign, PROJECT_STATE } from "@/features/projects";
@@ -22,6 +22,8 @@ import { PmPlan } from "../components/pm-plan";
 import { UpcomingBirthdays } from "../components/upcoming-birthdays";
 import { teamShares, totals } from "../compute";
 import { canSeeReports } from "../rules";
+
+const NONE: Announcement[] = [];
 
 /**
  * The executive dashboard (the brief, CEO): projects (active, done, stopped), overall progress, the projects that need a
@@ -44,6 +46,8 @@ export function DashboardPage() {
           ]) : Promise.resolve(null)),
     [allowed],
   );
+  // Without the ones this person hid.
+  const { seen: announcements } = useHiddenAnnouncements(load.data?.[2] ?? NONE);
 
   if (!allowed) return <Empty title={tr("لوحة التحكم للإدارة", "The dashboard is for management")} body={tr("افتح «مهامي» لترى مهامك.", 'Open "My tasks" to see your tasks.')} />;
   if (load.state.status === "loading") {
@@ -62,7 +66,7 @@ export function DashboardPage() {
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
   if (!load.data) return null;
 
-  const [o, users, announcements, inbox] = load.data;
+  const [o, users, , inbox] = load.data;
   const waiting = inbox.filter((n) => n.ceo_state === "new");
   const requests = waiting.filter((n) => n.kind === "request").length;
   const t = totals(o);

@@ -1,6 +1,26 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+/** A day so many days from today, as a date field takes it: a fixed one in a test is in the past one day, and then refused. */
+export function dayFromNow(days: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+}
+
+/**
+ * A browser without a graphics card: a scene draws something simpler. For a test that wears the galaxy theme but is not
+ * about its sky. Its programs take the card seconds to make, and a page closed in the middle of that leaves the whole
+ * browser waiting: the next test stood still on its sign-in page for 27 seconds (2 January 2027).
+ */
+export const withoutCard = (page: Page) =>
+  page.addInitScript(() => {
+    const own = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, how?: unknown) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, how?: unknown) {
+      return kind.startsWith("webgl") ? null : own.call(this, kind, how);
+    } as never;
+  });
+
 /** Signs in with a demo account's one-tap button (the demo build only) and opens the projects page. */
 export async function signInAs(page: Page, name: string | RegExp) {
   await page.goto("/login");
