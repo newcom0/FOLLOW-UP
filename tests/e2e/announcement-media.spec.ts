@@ -71,6 +71,7 @@ test("a picture is pasted, one that did not go up is sent again, and closing wit
   await again.click();
   await expect(again).toHaveCount(0);
   await expect(files.getByRole("progressbar")).toHaveCount(0);
+  await expect(form.getByRole("alert")).toHaveCount(0);
 
   await chooser.setInputFiles(picture("الثانية.png"));
   await expect(files.getByText("2/10")).toBeVisible();
