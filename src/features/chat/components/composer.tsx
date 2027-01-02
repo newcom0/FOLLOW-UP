@@ -1,7 +1,6 @@
 import { Check, Paperclip, PencilLine, Reply, Send, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ACCEPT, type Attachment, attachmentsApi, fileProblem, isImage, voiceProblem } from "@/features/attachments";
-import { ApiError } from "@/shared/api";
+import { ACCEPT, attachmentsApi, fileProblem, isImage, voiceProblem } from "@/features/attachments";
 import type { User } from "@/shared/api/types";
 import { isTyping, pastedFiles, pasteIsFiles } from "@/shared/lib/clipboard";
 import { editMinutesLeft } from "@/shared/lib/edit-window";
@@ -279,17 +278,15 @@ export function Composer({
    * Sends a message whose files follow it. When one of them doesn't get through, sending again goes on where it stopped,
    * on the same message. `arrived`: that one is there. True when everything is.
    */
-  const deliver = async (one: Unfinished, input: MessageInput, files: ((messageId: number) => Promise<Attachment>)[], arrived?: (at: number) => void) => {
+  const deliver = async (one: Unfinished, input: MessageInput, files: Parameters<Unfinished["add"]>[], arrived?: (at: number) => void) => {
     setBusy(true);
     setError(undefined);
     going.current = one;
-    // Deleted in the chat meanwhile: nothing to go on with.
-    if (one.now && outbox?.isGone(one.now.id)) one.end();
     try {
       outbox?.file(await one.begin(chatKey, input), "sending");
       setSentWords(input.body);
-      for (const [at, put] of files.entries()) {
-        await one.add(put);
+      for (const [at, file] of files.entries()) {
+        await one.add(...file);
         arrived?.(at);
       }
       // With its files: in the chat now, not at the next refresh.
@@ -301,8 +298,6 @@ export function Composer({
       setSentWords("");
       return true;
     } catch (e) {
-      // The message isn't there any more: the next try writes a new one.
-      if (e instanceof ApiError && e.status === 404) one.end();
       const left = one.now;
       if (!here.current) void one.giveUp();
       else if (left) {
@@ -321,7 +316,6 @@ export function Composer({
     if (id === undefined) return null;
     setError(undefined);
     setSentWords("");
-    if (outbox?.isGone(id)) one.end();
     const left = await one.giveUp();
     outbox?.file(id, null);
     if (left) outbox?.done(null, left);
@@ -393,7 +387,7 @@ export function Composer({
       return;
     }
 
-    const puts = files.map((f) => (id: number) => attachmentsApi.upload({ type: "message", id }, f));
+    const puts = files.map((f): Parameters<Unfinished["add"]> => [(id) => attachmentsApi.upload({ type: "message", id }, f), (there) => there.size === f.size]);
     // Each file leaves the box when it is there, so the box holds what is still missing.
     if (await deliver(parts.files, { body, reply_to: replyTo?.id, mentions }, puts, (at) => setFiles((l) => l.filter((f) => f !== files[at])))) {
       setText("");
@@ -433,7 +427,7 @@ export function Composer({
       setError(tr("لا يمكن إرسال هذا التسجيل: نوعه أو حجمه أو مدته غير مسموح.", "This recording can't be sent: its type, size or length isn't allowed."));
       return;
     }
-    if (await deliver(parts.voice, { body: "", reply_to: replyTo?.id }, [(id) => attachmentsApi.upload({ type: "message", id }, take.file, undefined, voice)])) {
+    if (await deliver(parts.voice, { body: "", reply_to: replyTo?.id }, [[(id) => attachmentsApi.upload({ type: "message", id }, take.file, undefined, voice)]])) {
       rec.discard();
       onCancelReply();
     }
@@ -447,7 +441,7 @@ export function Composer({
   /** A GIF from the search: sent at once, as a message of its own (with the reply, if any), like other chat apps. */
   const sendGif = async (gif: GifItem) => {
     if (busy) return;
-    const sent = await deliver(parts.gif, { body: "", reply_to: replyTo?.id }, [(id) => chatApi.sendGif(id, gif.id)]);
+    const sent = await deliver(parts.gif, { body: "", reply_to: replyTo?.id }, [[(id) => chatApi.sendGif(id, gif.id)]]);
     setGifLeft(sent || !parts.gif.now ? null : gif);
     if (sent) onCancelReply();
     box.current?.focus({ preventScroll: true });

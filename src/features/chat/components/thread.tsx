@@ -47,8 +47,6 @@ export interface Outbox {
   drop(temp: number, reply?: Message): void;
   /** A message's file is on its way from here, or didn't get through (null: neither). */
   file(id: number, state: FileState | null): void;
-  /** This message was deleted here meanwhile. */
-  isGone(id: number): boolean;
 }
 
 /** Older pages and the newest one together, each message once, oldest first. */
@@ -155,7 +153,6 @@ export function Thread({
       if (reply) setReplyTo(reply);
     },
     file: (id, state) => setFileStates((all) => ({ ...all, [id]: state })),
-    isGone: (id) => gone.includes(id) || !!messages?.find((m) => m.id === id)?.deleted,
   };
   // A message changed here (a reaction, deleted for everyone): shown at once, until the next refresh brings the server's
   // copy. `done`: the server has answered, so the next refresh has it.

@@ -1047,7 +1047,8 @@ asking older pages the same way.
   after (`POST /messages/:id/attachments`); the real server may prefer one `multipart` call with the files.
 - **When a file doesn't get through** (2 January 2027, TSK-1620, TSK-1623) the message is there without it. The site and
   the phone app keep what is missing in the writing box, and sending again puts it on **the same message** (changed words
-  go with `PATCH /messages/:id`). If the person takes it out of the box or leaves the chat, a message with no words and
+  go with `PATCH /messages/:id`). It first asks what the server has of it (`GET …/messages?before=<id + 1>&limit=1`): a file
+  may have arrived though its answer didn't, and then it is not sent again. If the person takes it out of the box or leaves the chat, a message with no words and
   no files is deleted (`DELETE /messages/:id`); one with words or other files stays.
 - Until its file is there, a message with `body: ""`, `files: []` and not `deleted` shows as "Sending a file…", and
   after 5 minutes as "The file did not arrive" (`missingFile` in `src/features/chat/rules.ts`). Nobody sees an empty bubble.
