@@ -1,4 +1,4 @@
-import { Film, ImagePlus, Play, Plus, RotateCcw, X } from "lucide-react";
+import { ImagePlus, Play, Plus, RotateCcw, X } from "lucide-react";
 import { useRef } from "react";
 import { useDropFiles } from "@/shared/lib/drop-files";
 import { useFmt } from "@/shared/lib/i18n";
@@ -45,7 +45,17 @@ export function MediaFields({ draft, error }: { draft: MediaDraft; error?: strin
           <ImagePlus size={18} aria-hidden="true" className="shrink-0" />
           <span className="flex flex-col gap-0.5">
             {tr("أضف صوراً أو فيديو", "Add pictures or a video")}
-            <span className="text-[13px] font-normal text-muted">{over ? tr("أفلت الملفات هنا", "Drop the files here") : tr(`اخترها، أو اسحبها إلى هنا، أو الصقها. حتى ${L.most}.`, `Choose them, drag them here, or paste them. Up to ${L.most}.`)}</span>
+            <span className="text-[13px] font-normal text-muted">
+              {over ? (
+                tr("أفلت الملفات هنا", "Drop the files here")
+              ) : (
+                <>
+                  {/* A finger can't drag files here. */}
+                  <span className="pointer-coarse:hidden">{tr("اخترها، أو اسحبها إلى هنا، أو الصقها.", "Choose them, drag them here, or paste them.")} </span>
+                  {tr(`حتى ${L.most}.`, `Up to ${L.most}.`)}
+                </>
+              )}
+            </span>
           </span>
         </button>
       ) : (
@@ -94,9 +104,6 @@ function Tile({ item: i, onRemove, onAgain }: { item: MediaItem; onRemove: () =>
     <li className="relative aspect-square overflow-hidden rounded-lg border border-line bg-chip">
       {i.video ? (
         <>
-          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-muted">
-            <Film size={22} />
-          </span>
           {/* Its first picture, where the browser draws it. */}
           <video src={`${i.url}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} className="absolute inset-0 size-full object-cover" />
           <span aria-hidden="true" className="absolute start-1.5 bottom-1.5 flex size-6 items-center justify-center rounded-full bg-black/60 text-white">
