@@ -2,7 +2,7 @@
 
 import { Eye, EyeOff } from "lucide-react";
 import { useMemo } from "react";
-import { type Announcement, announcementsApi, AnnouncementView, canPostAnnouncements, HideOldDialog, NewAnnouncementDialog, postsByOwnRight, useHiddenAnnouncements } from "@/features/announcements";
+import { type Announcement, announcementsApi, AnnouncementView, canPostAnnouncements, HideOldDialog, AnnouncementDialog, postsByOwnRight, useHiddenAnnouncements } from "@/features/announcements";
 import { authApi } from "@/features/auth";
 import { arN, enN, W } from "@/shared/lib/count-words";
 import { useFmt } from "@/shared/lib/i18n";
@@ -88,7 +88,7 @@ export function AnnouncementsBranch({ node }: BranchProps) {
       </NearNode>
       {mayPost && (
         <NearNode node="new-announcement">
-          <NewAnnouncementDialog open={asked === "new"} onClose={() => setAsked(null)} onCreated={(a) => go(announcementHref(a.id))} />
+          <AnnouncementDialog open={asked === "new"} onClose={() => setAsked(null)} onCreated={(a) => go(announcementHref(a.id))} />
         </NearNode>
       )}
     </>

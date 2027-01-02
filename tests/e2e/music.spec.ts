@@ -1,5 +1,6 @@
 // The themes' music: two pieces for each theme, and the person's choice between them (Yasser, 27 December 2026).
 import { expect, test } from "@playwright/test";
+import { withoutCard } from "./helpers";
 
 test("a theme has two pieces: the first plays, the other when it is chosen, and the choice is kept", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("p3.look", "babylon"));
@@ -24,6 +25,7 @@ test("a theme has two pieces: the first plays, the other when it is chosen, and 
 });
 
 test("the galaxy has three, and begins with the slow organ", async ({ page }) => {
+  await withoutCard(page);
   await page.addInitScript(() => localStorage.setItem("p3.look", "galaxy"));
   await page.goto("/login");
   const first = page.waitForResponse((r) => r.url().endsWith("/music/galaxy-tide.m4a") && r.ok());

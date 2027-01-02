@@ -96,3 +96,28 @@ test("the system admin lets one developer post announcements, and she posts one 
   await dialog.getByRole("button", { name: "انشر لكل الشركة" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "تحديث المنصة الليلة" })).toBeVisible();
 });
+
+test("an announcement is changed after it was posted: its words, and it is important no longer (TSK-1616)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAs(page, /مريم العبيدي/);
+  await page.goto("/announcements/1");
+  await page.getByRole("button", { name: "تعديل" }).click();
+  const dialog = page.getByRole("dialog", { name: "تعديل الإعلان" });
+  // It opens with what the announcement says, and there is nothing to save yet.
+  await expect(dialog.getByLabel("العنوان")).toHaveValue("اجتماع عام يوم الخميس");
+  await expect(dialog.getByRole("button", { name: "احفظ التعديل" })).toBeDisabled();
+  await dialog.getByLabel("العنوان").fill("اجتماع عام يوم الأحد");
+  await dialog.getByRole("checkbox", { name: /إعلان مهم/ }).uncheck();
+  await dialog.getByRole("button", { name: "احفظ التعديل" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "اجتماع عام يوم الأحد" })).toBeVisible();
+  await expect(page.getByText("· عُدّل")).toBeVisible();
+  await expect(page.getByText("مهم", { exact: true })).toHaveCount(0);
+  await signOut(page);
+
+  // Everyone reads the new words; an employee can't change them.
+  await signInAs(page, /سارة علي/);
+  await page.goto("/announcements/1");
+  await expect(page.getByRole("heading", { level: 1, name: "اجتماع عام يوم الأحد" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "تعديل" })).toHaveCount(0);
+});

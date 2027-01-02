@@ -17,9 +17,12 @@ export function canPostAnnouncements(user: Pick<User, "role" | "can_post_announc
  */
 export const postsByOwnRight = (user: Pick<User, "role" | "can_post_announcements" | "admin_rights">) => (!!user.can_post_announcements && !isViewer(user)) || hasAddedAdminRights(user);
 
-/** See who has and hasn't seen it, and remove it. */
+/** See who has and hasn't seen it, change it and remove it. */
 export function canManageAnnouncement(user: Pick<User, "id" | "role" | "admin_rights">, a: Pick<Announcement, "author_id">) {
   return isCeo(user) || a.author_id === user.id || hasAdminRights(user);
 }
+
+/** Change its words or its importance: whoever may remove it, once the server has the call (it then sends `edited_at`, also as null). */
+export const canEditAnnouncement = (user: Pick<User, "id" | "role" | "admin_rights">, a: Pick<Announcement, "author_id" | "edited_at">) => a.edited_at !== undefined && canManageAnnouncement(user, a);
 
 export const ANNOUNCEMENT_LIMITS = { title: 160, body: 5000 };

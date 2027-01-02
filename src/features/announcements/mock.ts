@@ -8,7 +8,7 @@ import { requireAction, requireFeature } from "@/mock/site";
 import { MOST_HIDDEN } from "@/shared/lib/hidden-list";
 import type { AnnouncementsApi } from "./api";
 import { ANNOUNCEMENT_LIMITS as L, canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "./rules";
-import type { Announcement } from "./types";
+import type { Announcement, AnnouncementInput } from "./types";
 
 type Stored = Omit<Announcement, "seen" | "seen_count" | "audience_count">;
 
@@ -19,13 +19,22 @@ const audience = () => getDb().users.filter((u) => u.active).map((u) => u.id);
 function view(a: Stored, userId: number): Announcement {
   const people = new Set(audience());
   const reads = getDb().announcement_reads.filter((r) => r.announcement_id === a.id && people.has(r.user_id));
-  return { ...a, seen: reads.some((r) => r.user_id === userId), seen_count: reads.length, audience_count: people.size };
+  return { ...a, edited_at: a.edited_at ?? null, seen: reads.some((r) => r.user_id === userId), seen_count: reads.length, audience_count: people.size };
 }
 
 function find(id: number) {
   const a = getDb().announcements.find((x) => x.id === id);
   if (!a) return fail(404, "NOT_FOUND", "لم يُعثر على الإعلان.", "Announcement not found.");
   return a;
+}
+
+/** What was written, trimmed; refused when it is empty or too long. */
+function clean(input: AnnouncementInput) {
+  const title = input.title.trim(), body = input.body.trim();
+  if (!title) invalid("title", "اكتب عنوان الإعلان.", "Enter the announcement's title.");
+  if (title.length > L.title) invalid("title", "العنوان أطول من المسموح.", "The title is too long.");
+  if (body.length > L.body) invalid("body", "النص أطول من المسموح.", "The text is too long.");
+  return { title, body, important: !!input.important };
 }
 
 export const announcementsMock: AnnouncementsApi = {
@@ -46,18 +55,27 @@ export const announcementsMock: AnnouncementsApi = {
     requireFeature(user, "announcements");
     if (!canPostAnnouncements(user)) return fail(403, "FORBIDDEN", "ينشر الإعلانات المدير التنفيذي ومسؤول النظام ومسؤول المتابعة ومن أُعطي هذا الحق.", "Announcements are posted by the CEO, the system admin, the monitoring officer and people given this right.");
     if (!postsByOwnRight(user)) requireAction(user, "post_announcement");
-    const title = input.title.trim();
-    const body = input.body.trim();
-    if (!title) invalid("title", "اكتب عنوان الإعلان.", "Enter the announcement's title.");
-    if (title.length > L.title) invalid("title", "العنوان أطول من المسموح.", "The title is too long.");
-    if (body.length > L.body) invalid("body", "النص أطول من المسموح.", "The text is too long.");
+    const words = clean(input);
     const db = getDb();
-    const a: Stored = { id: ++db.seq.announcement, title, body, important: !!input.important, author_id: user.id, created_at: nowIso() };
+    const a: Stored = { id: ++db.seq.announcement, ...words, author_id: user.id, created_at: nowIso() };
     db.announcements.push(a);
     // The author has seen their own announcement.
     db.announcement_reads.push({ announcement_id: a.id, user_id: user.id, at: a.created_at });
     // The brief: everyone is told when a new announcement is posted.
-    notify(audience(), "announcement", { actor_id: user.id, announcement_id: a.id, data: { title } });
+    notify(audience(), "announcement", { actor_id: user.id, announcement_id: a.id, data: { title: a.title } });
+    commit();
+    return wait(view(a, user.id));
+  },
+
+  async update(id, input) {
+    const user = currentUser();
+    const a = find(id);
+    if (!canManageAnnouncement(user, a)) return fail(403, "FORBIDDEN", "لا يحق لك تعديل هذا الإعلان.", "You can't change this announcement.");
+    const words = clean(input);
+    // Saved as it was: nothing happened, and nobody reads "edited".
+    if (words.title === a.title && words.body === a.body && words.important === a.important) return wait(view(a, user.id));
+    Object.assign(a, words, { edited_at: nowIso() });
+    audit(user.id, "announcement_changed", { type: "announcement", id, label: a.title });
     commit();
     return wait(view(a, user.id));
   },

@@ -15,7 +15,7 @@ globalThis.localStorage = {
 
 const { announcementsMock: api } = await import("@/features/announcements/mock");
 const { adminMock } = await import("@/features/admin/mock");
-const { canPostAnnouncements } = await import("@/features/announcements/rules");
+const { canEditAnnouncement, canPostAnnouncements } = await import("@/features/announcements/rules");
 const { notificationsMock } = await import("@/features/notifications/mock");
 const { setDbForTests, getDb } = await import("@/mock/db");
 const { seed } = await import("@/mock/seed");
@@ -113,6 +113,41 @@ describe("who has seen it", () => {
   it("an employee can't see the lists (403)", async () => {
     as(5);
     expect((await fails(api.reads(1)))?.status).toBe(403);
+  });
+});
+
+describe("changing (TSK-1616)", () => {
+  const words = { title: " اجتماع عام يوم الأحد ", body: "في القاعة الكبيرة.", important: false };
+
+  it("its author changes the words and whether it is important; nobody is told again, and who has seen it stays", async () => {
+    as(1);
+    const told = getDb().notifications.length, before = await api.announcement(1);
+    expect(before.edited_at).toBeNull();
+    const a = await api.update(1, words);
+    expect(a).toMatchObject({ title: "اجتماع عام يوم الأحد", body: "في القاعة الكبيرة.", important: false, created_at: before.created_at, seen_count: before.seen_count });
+    expect(Date.parse(a.edited_at!)).toBeGreaterThan(Date.parse(before.created_at));
+    expect(getDb().notifications).toHaveLength(told);
+    expect(getDb().audit.at(-1)).toMatchObject({ actor_id: 1, action: "announcement_changed" });
+  });
+
+  it("saving the same words changes nothing", async () => {
+    as(1);
+    const { title, body, important } = await api.announcement(1);
+    expect((await api.update(1, { title, body, important })).edited_at).toBeNull();
+  });
+
+  it("the management may too; an employee may not (403), and an empty title is refused (422)", async () => {
+    as(5);
+    expect((await fails(api.update(1, words)))?.status).toBe(403);
+    as(8);
+    expect((await fails(api.update(1, { ...words, title: " " })))?.errors).toHaveProperty("title");
+    expect((await api.update(1, words)).title).toBe("اجتماع عام يوم الأحد");
+  });
+
+  it("the button waits for a server that can: no edited_at in its answer, no button", () => {
+    const author = { id: 1, role: "ceo" as const };
+    expect([undefined, null, "2027-01-02T08:00:00Z"].map((edited_at) => canEditAnnouncement(author, { author_id: 1, edited_at }))).toEqual([false, true, true]);
+    expect(canEditAnnouncement({ id: 5, role: "employee" }, { author_id: 1, edited_at: null })).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { signInAs, withoutCard } from "./helpers";
 
 // The galaxy (Yasser, 27 December 2026: "a new theme and a new category of themes… even the nodes show it like travelling
 // between planets… make it so advanced, real and realistic").
@@ -32,6 +32,7 @@ const open = async (page: Page, there = true) => {
 
 // "Put the galaxy themes as premium members only" (Yasser, 27 December 2026).
 test("it is the special members' theme, says that it is for showcasing, and stays after a reload", async ({ page }) => {
+  await withoutCard(page);
   await page.goto("/login");
   const list = page.getByRole("button", { name: /المظهر|الثيم/ }).first(), theme = page.getByRole("radiogroup", { name: "للأعضاء المميّزين" }).getByRole("radio", { name: "المجرّة" });
   await list.click();
@@ -192,12 +193,7 @@ test("a planet is taken in the hand and let go on the finished ones: it asks fir
 });
 
 test("without a graphics card there are still planets, and everything opens", async ({ page }) => {
-  await page.addInitScript(() => {
-    const own = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
-      return kind.startsWith("webgl") ? null : (own as (...a: unknown[]) => unknown).call(this, kind, ...rest);
-    } as typeof own;
-  });
+  await withoutCard(page);
   await open(page);
   await expect(page.locator(".nd-globes")).toHaveCount(0);
   await row(page).nth(2).click();
@@ -222,6 +218,8 @@ test("with less motion nothing flies: the next planet is simply there", async ({
 });
 
 test("the dashboard is there in it too, on a sheet that can be read", async ({ page }) => {
+  // The last one here: what comes next in this browser must not wait for the planets.
+  await withoutCard(page);
   await galaxy(page, "dashboard");
   await signInAs(page, /مريم العبيدي/);
   await expect(page.locator(".nb-sheet")).toBeVisible();

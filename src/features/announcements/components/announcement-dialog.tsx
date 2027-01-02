@@ -7,8 +7,11 @@ import { announcementsApi } from "../api";
 import { ANNOUNCEMENT_LIMITS as L } from "../rules";
 import type { Announcement } from "../types";
 
-/** Post an announcement to the whole company. Everyone gets a notification; the new announcement opens after (`onCreated`: another way to open it). */
-export function NewAnnouncementDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: (a: Announcement) => void }) {
+/**
+ * Post an announcement to the whole company. Everyone gets a notification; the new announcement opens after (`onCreated`:
+ * another way to open it). With `edit` it changes one that is posted already (TSK-1616): nobody is told again.
+ */
+export function AnnouncementDialog({ open, onClose, onCreated, edit }: { open: boolean; onClose: () => void; onCreated?: (a: Announcement) => void; edit?: Announcement }) {
   const { tr } = useFmt();
   const toast = useToast();
   const router = useRouter();
@@ -19,25 +22,31 @@ export function NewAnnouncementDialog({ open, onClose, onCreated }: { open: bool
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  // Each time the window opens, it starts empty.
+  // Each time the window opens, it starts empty, or with what the announcement says now.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setTitle("");
-      setBody("");
-      setImportant(false);
+      setTitle(edit?.title ?? "");
+      setBody(edit?.body ?? "");
+      setImportant(edit?.important ?? false);
       setErrors({});
       setFormError(undefined);
     }
   }
 
-  const post = async () => {
+  const changed = !edit || title.trim() !== edit.title || body.trim() !== edit.body || important !== edit.important;
+  const save = async () => {
     if (!title.trim()) return setErrors({ title: tr("اكتب عنوان الإعلان.", "Enter the announcement's title.") });
     setBusy(true);
     setErrors({});
     setFormError(undefined);
     try {
+      if (edit) {
+        await announcementsApi.update(edit.id, { title, body, important });
+        toast(tr("حُفظ الإعلان.", "The announcement is saved."));
+        return onClose();
+      }
       const a = await announcementsApi.create({ title, body, important });
       toast(tr("نُشر الإعلان وأُبلغ الجميع.", "Posted. Everyone has been notified."));
       onClose();
@@ -55,14 +64,15 @@ export function NewAnnouncementDialog({ open, onClose, onCreated }: { open: bool
     <Dialog
       open={open}
       onClose={onClose}
-      title={tr("إعلان جديد", "New announcement")}
+      title={edit ? tr("تعديل الإعلان", "Edit the announcement") : tr("إعلان جديد", "New announcement")}
+      unsaved={!!edit && changed}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             {tr("إلغاء", "Cancel")}
           </Button>
-          <Button onClick={post} disabled={busy}>
-            {busy ? tr("جارٍ النشر…", "Posting…") : tr("انشر لكل الشركة", "Post to everyone")}
+          <Button onClick={save} disabled={busy || !changed}>
+            {edit ? (busy ? tr("جارٍ الحفظ…", "Saving…") : tr("احفظ التعديل", "Save")) : busy ? tr("جارٍ النشر…", "Posting…") : tr("انشر لكل الشركة", "Post to everyone")}
           </Button>
         </>
       }
@@ -72,7 +82,7 @@ export function NewAnnouncementDialog({ open, onClose, onCreated }: { open: bool
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          post();
+          if (changed) save();
         }}
       >
         <Field label={tr("العنوان", "Title")} htmlFor="announcement-title" error={errors.title}>

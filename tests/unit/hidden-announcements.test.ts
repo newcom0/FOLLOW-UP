@@ -2,7 +2,7 @@
 // each other is tested with the priorities (project-priorities.test.ts) and the requests (hidden-requests.test.ts).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Announcement } from "@/features/announcements";
-import { isOld } from "@/features/announcements/hidden";
+import { isHidden, isOld, withHidden } from "@/features/announcements/hidden";
 import { viewerMay } from "@/shared/lib/access";
 import { isOwnBookkeeping } from "@/shared/lib/site";
 
@@ -15,6 +15,13 @@ describe("old announcements", () => {
     expect(isOld(posted("2026-12-29T09:00:00Z"), now)).toBe(false);
     // Exactly a week is not more than a week.
     expect(isOld(posted("2026-12-26T09:00:00Z"), now)).toBe(false);
+  });
+
+  it("one that was changed this week is not old, and a hidden one comes back when it is changed", () => {
+    const old = { ...posted("2026-12-01T09:00:00Z"), edited_at: null }, changed = { ...old, edited_at: "2026-12-30T09:00:00Z" };
+    expect([isOld(old, now), isOld(changed, now)]).toEqual([true, false]);
+    const hidden = withHidden({}, [old]);
+    expect([isHidden(hidden, old), isHidden(hidden, changed), isHidden(withHidden(hidden, [changed]), changed)]).toEqual([true, false, true]);
   });
 
   it("never the ones I did not read, however long ago, and however important", () => {

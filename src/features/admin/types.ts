@@ -198,6 +198,7 @@ export type AuditAction =
   | "login_locked"
   | "project_created"
   | "project_pm_changed"
+  | "announcement_changed"
   | "announcement_deleted"
   | "criteria_changed"
   | "criteria_approved"
