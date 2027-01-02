@@ -20,7 +20,7 @@ export interface KeptApi {
   /** The project in exactly these folders of mine. */
   setFolders(projectId: number, folderIds: number[]): Promise<void>;
 
-  /** The projects I made a priority of mine. The real server answers 404 until it has this call (section 33.1). */
+  /** The projects I made a priority of mine (section 33.1). */
   priorities(): Promise<number[]>;
   savePriorities(projectIds: number[]): Promise<void>;
 }

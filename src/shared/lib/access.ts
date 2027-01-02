@@ -46,8 +46,9 @@ export function viewerMay(url: string) {
     /^\/project-folders(\/\d+)?$/.test(p) ||
     /^\/projects\/\d+\/folders$/.test(p) ||
     p === "/me/priority-projects" ||
-    // The requests they put out of sight (section 18.3).
-    p === "/me/hidden-requests"
+    // The requests and the announcements they put out of sight (sections 18.3 and 9.1).
+    p === "/me/hidden-requests" ||
+    p === "/me/hidden-announcements"
   );
 }
 

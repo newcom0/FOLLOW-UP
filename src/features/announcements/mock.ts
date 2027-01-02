@@ -5,6 +5,7 @@ import { commit, getDb } from "@/mock/db";
 import { currentUser, fail, invalid, nowIso, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import { requireAction, requireFeature } from "@/mock/site";
+import { MOST_HIDDEN } from "@/shared/lib/hidden-list";
 import type { AnnouncementsApi } from "./api";
 import { ANNOUNCEMENT_LIMITS as L, canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "./rules";
 import type { Announcement } from "./types";
@@ -95,5 +96,17 @@ export const announcementsMock: AnnouncementsApi = {
       .map(({ user_id, at }) => ({ user_id, at }))
       .sort((x, y) => x.at.localeCompare(y.at));
     return wait({ seen, not_seen: people.filter((p) => !seen.some((s) => s.user_id === p)) });
+  },
+
+  // A person's own bookkeeping: allowed in read-only mode and for the view-only employee.
+  async hidden() {
+    return wait({ ...getDb().hidden_announcements?.[currentUser().id] });
+  },
+  async saveHidden(hidden) {
+    const user = currentUser();
+    if (Object.keys(hidden).length > MOST_HIDDEN) invalid("hidden", `الحد الأعلى ${MOST_HIDDEN} إعلان.`, `At most ${MOST_HIDDEN} announcements.`);
+    (getDb().hidden_announcements ??= {})[user.id] = { ...hidden };
+    commit({ own: true });
+    return wait(undefined);
   },
 };
