@@ -440,6 +440,12 @@ function finish(k: Kind) {
     // "max-width" beside a width that has its own most: the smaller one.
     if (had !== undefined && (n === "maxWidth" || n === "maxHeight") && typeof had === "number" && typeof box[n] === "number") box[n] = Math.min(had, box[n] as number);
   }
+  // "height: 100%" in a place of a grid that says no height of its own: a browser makes it as high as its row, and at least as
+  // high as what is in it. The phone would take all the height that is left on the page: cards many screens high.
+  if (box.height === "100%" && !fixed && up?.cell && up.box.height === undefined && up.layout !== "row" && up.layout !== "grid") {
+    delete box.height;
+    box.flexGrow = 1;
+  }
   if (raw.aspectRatio && raw.aspectRatio !== "auto") {
     const [a, b = "1"] = raw.aspectRatio.replace("auto", "").split("/");
     const ratio = Number(a) / Number(b), wide = box.width, high = box.height;
