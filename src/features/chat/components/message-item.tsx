@@ -150,7 +150,7 @@ export function MessageItem({
         )}
         {m.edited_at && !m.deleted && <span title={dateTime(m.edited_at)}>{tr("عُدّلت", "edited")}</span>}
         <time dateTime={m.created_at}>{clockOf(m.created_at, lang)}</time>
-        {mine && !m.deleted && !post && <Ticks pending={m.id < 0} seen={seen} onOpen={() => setWhoSaw(true)} />}
+        {mine && !m.deleted && !post && waits !== "lost" && <Ticks pending={m.id < 0 || waits === "sending"} seen={seen} onOpen={() => setWhoSaw(true)} />}
       </span>
     </span>
   );

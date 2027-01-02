@@ -295,7 +295,9 @@ test("a file that didn't get through stays in the box: sending again puts it on 
   const messages = page.getByRole("list", { name: "الرسائل" });
   const send = page.getByRole("button", { name: "أرسل", exact: true });
   await expect(box).toBeEnabled();
-  const before = await messages.getByRole("listitem").count();
+  const all = messages.locator('li[id^="msg-"]');
+  await expect(all.first()).toBeVisible();
+  const before = await all.count();
 
   // Two files: the first one arrives, the second one doesn't.
   await page.evaluate(() => localStorage.setItem("p3.mock.no-files", "1"));
@@ -314,7 +316,7 @@ test("a file that didn't get through stays in the box: sending again puts it on 
   await expect(messages.getByText("الثاني.pdf")).toBeVisible();
   await expect(messages.getByText("الأول.pdf")).toBeVisible();
   await expect(page.getByText(/ما لم يصل باقٍ هنا/)).toHaveCount(0);
-  await expect(messages.getByRole("listitem")).toHaveCount(before + 1);
+  await expect(all).toHaveCount(before + 1);
 });
 
 test("a message whose file never came says so, and goes when its file is taken out of the box (TSK-1624)", async ({ page }) => {
