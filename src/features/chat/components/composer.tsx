@@ -153,13 +153,18 @@ export function Composer({
   const [holding, setHolding] = useState(false);
   const [drag, setDrag] = useState(0);
   const voiceState = rec.state;
+  /** Back to the box after something that wasn't written: a file, a GIF, a voice message. Not with a finger: the cursor there
+   *  opens the keyboard, over the chat that the person wants to see. */
+  const backToBox = () => {
+    if (!matchMedia("(pointer: coarse)").matches) box.current?.focus({ preventScroll: true });
+  };
   // Back to the text box after a voice message was sent or thrown away.
   const wasVoice = useRef(false);
   useEffect(() => {
     if (voiceState === "recording" || voiceState === "preview") wasVoice.current = true;
     else if (voiceState === "idle" && wasVoice.current) {
       wasVoice.current = false;
-      box.current?.focus({ preventScroll: true });
+      backToBox();
     }
   }, [voiceState]);
   // Ctrl+V anywhere in the chat (not only in the box): pictures and files join the message, text goes into the box.
@@ -394,7 +399,8 @@ export function Composer({
       setMentioned([]);
       onCancelReply();
     }
-    box.current?.focus({ preventScroll: true });
+    if (typed) box.current?.focus({ preventScroll: true });
+    else backToBox();
   };
 
   // A private chat: the other person can be nudged (nudge.ts). It shows in the chat at once, like a text.
@@ -444,7 +450,7 @@ export function Composer({
     const sent = await deliver(parts.gif, { body: "", reply_to: replyTo?.id }, [[(id) => chatApi.sendGif(id, gif.id)]]);
     setGifLeft(sent || !parts.gif.now ? null : gif);
     if (sent) onCancelReply();
-    box.current?.focus({ preventScroll: true });
+    backToBox();
   };
   // The CEO may switch GIF search off (advanced settings).
   const gifsOn = featureOn(live, "gifs", me.role);
