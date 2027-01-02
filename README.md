@@ -131,8 +131,9 @@ Between features: `bugs` uses `tasks`, `attachments`, `projects` and `auth`; `ta
   words that come up one by one, one round bar to sign in with, and ink moving behind them (`src/features/auth/ink`). The
   ink starts as the map, circles tied to the middle; they melt, and one node goes round the form and leaves ink behind it.
   It is a small fluid simulation in WebGL 2 with no library (the method is Pavel Dobryakov's, MIT, credited in
-  `fluid.ts`). It thins out where words are (`data-dry`), has a stop button, rests after two minutes without a touch, and
-  is a still picture with "reduce motion" or on a computer that cannot draw it well.
+  `fluid.ts`), and it runs in a worker (`beside.ts`), so the page never waits for the graphics card. It thins out where words
+  are (`data-dry`), has a stop button, rests after two minutes without a touch, and is a still picture with "reduce motion"
+  or on a computer that cannot draw it well.
 - **The dashboard** (`/dashboard`) opens with a section made for each job (`src/features/reports/components`): the CEO
   gets a night banner with the page's name, today's numbers and the way to the reports (`CeoHero`); the department manager gets a task calendar (the days around
   today) and a board of every task in their projects (`PmPlan`); the team leader gets a slide where a glass sphere

@@ -168,16 +168,22 @@ export interface Fluid {
   step(dt: number, hold?: boolean): void;
   /** `clear`: where words are. The ink thins out from `edge` pixels before them; `under` of it (0 to 1) is left there. */
   draw(node: (Point & { r: number }) | null, clear: Box[], edge: number, under: number): void;
+  /** Is the card through with all it was given? Asked again and again (never in one go: the answer comes between tasks). */
+  settled(): boolean;
   destroy(): void;
 }
+
+/** A canvas on the page, or one that was handed to a worker. */
+export type Sheet = HTMLCanvasElement | OffscreenCanvas;
 
 interface Begun {
   gl: WebGL2RenderingContext;
   made: Map<Name, { program: WebGLProgram; fragment: WebGLShader }>;
 }
-/** The card is asked for all the programs, and nothing about them: a question would stop the page until they are made. */
-function begin(canvas: HTMLCanvasElement): Begun | null {
-  const gl = canvas.getContext("webgl2", {
+/** The card is asked for all the programs first, and about them later: so it can make them side by side. */
+function begin(canvas: Sheet): Begun | null {
+  // (Both kinds of canvas take the same call; TypeScript cannot read it off the two at once.)
+  const gl = (canvas as HTMLCanvasElement).getContext("webgl2", {
     alpha: false,
     antialias: false,
     depth: false,
@@ -207,36 +213,16 @@ function begin(canvas: HTMLCanvasElement): Begun | null {
   return { gl, made };
 }
 
-/** The ink on this canvas; null when the browser or the computer cannot draw it well. The page waits for it (the app's way). */
-export function createFluid(canvas: HTMLCanvasElement, quality: Quality): Fluid | null {
+/**
+ * The ink on this canvas; null when the browser or the computer cannot draw it well. Whoever calls it waits for the
+ * graphics card, and a busy one takes its time: the site calls it in a worker (./beside.ts), never on the page.
+ */
+export function createFluid(canvas: Sheet, quality: Quality): Fluid | null {
   const begun = begin(canvas);
   return begun && finish(canvas, begun, quality);
 }
 
-/**
- * The same, made beside the page: a slow or busy card kept the whole sign-in page standing still until its programs were
- * made (31 December 2026). `gone`: nobody waits for it any more.
- */
-export async function fluidBeside(canvas: HTMLCanvasElement, quality: Quality, gone: () => boolean): Promise<Fluid | null> {
-  const begun = begin(canvas);
-  if (!begun) return null;
-  const { gl, made } = begun, side = gl.getExtension("KHR_parallel_shader_compile");
-  // This question alone is answered at once.
-  const waits = () => !!side && !gl.isContextLost() && [...made.values()].some(({ program }) => !gl.getProgramParameter(program, side.COMPLETION_STATUS_KHR));
-  const later = () => new Promise((r) => setTimeout(r, 30));
-  while (waits()) await later();
-  // Every other question waits for all the card was asked before it, so the last of that has to be done too.
-  const calm = side && gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-  gl.flush();
-  while (calm && !gl.isContextLost() && gl.getSyncParameter(calm, gl.SYNC_STATUS) !== gl.SIGNALED) await later();
-  gl.deleteSync(calm);
-  if (!gone() && !gl.isContextLost()) return finish(canvas, begun, quality);
-  letGo(gl);
-  return null;
-}
-const letGo = (gl: WebGL2RenderingContext) => gl.getExtension("WEBGL_lose_context")?.loseContext();
-
-function finish(canvas: HTMLCanvasElement, { gl, made }: Begun, quality: Quality): Fluid | null {
+function finish(canvas: Sheet, { gl, made }: Begun, quality: Quality): Fluid | null {
   const programs = {} as Record<Name, { program: WebGLProgram; at: Record<string, WebGLUniformLocation | null> }>;
   for (const [name, { program, fragment }] of made) {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -288,6 +274,7 @@ function finish(canvas: HTMLCanvasElement, { gl, made }: Begun, quality: Quality
   let spread: Picture | undefined;
   let current: { program: WebGLProgram; at: Record<string, WebGLUniformLocation | null> };
   let unit = 0;
+  let fence: WebGLSync | null = null;
 
   const pick = (name: Name) => {
     current = programs[name];
@@ -471,6 +458,15 @@ function finish(canvas: HTMLCanvasElement, { gl, made }: Begun, quality: Quality
       gl.uniform1i(current.at.boxCount, list.length);
       if (list.length) gl.uniform4fv(current.at.boxes, list.flatMap((b) => [b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2]));
       paint(null);
+    },
+    settled() {
+      if (gl.isContextLost()) return true;
+      fence ??= gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      if (fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+      gl.deleteSync(fence);
+      fence = null;
+      return true;
     },
     destroy() {
       free();

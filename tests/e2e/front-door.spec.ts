@@ -31,28 +31,45 @@ test("the ink is behind the page, never covers the form, and stands still with r
   await expect(page.getByRole("button", { name: "أوقف حركة الحبر" })).toHaveCount(0);
 });
 
-test("a slow graphics card does not hold the page: the ink waits for it by itself", async ({ page }) => {
-  // For three seconds the card says that its programs are not made yet. Any other question about them until then would
-  // stop the whole page until they are.
-  await page.addInitScript(() => {
-    const COMPLETION_STATUS = 0x91b1;
-    const own = WebGL2RenderingContext.prototype;
-    const answer = own.getProgramParameter;
-    const tooSoon: number[] = [];
-    Object.assign(window, { tooSoon });
-    own.getProgramParameter = function (program, what) {
-      const busy = performance.now() < 3000;
-      if (what === COMPLETION_STATUS) return !busy && answer.call(this, program, what);
-      if (busy) tooSoon.push(what);
-      return answer.call(this, program, what);
-    };
+// Whoever asks the graphics card for a drawing surface stands still until it answers, once 27 seconds (2 January 2027).
+// So the page never asks: a worker does, and what goes wrong there costs the picture, not the sign-in.
+for (const [name, ink, prepare] of [
+  ["the page itself never asks the graphics card", /moving|still/, () => {}],
+  [
+    "the ink's worker breaks: the still picture",
+    "still",
+    () => {
+      class Broken extends EventTarget {
+        onerror?: () => void;
+        postMessage() {
+          setTimeout(() => this.onerror?.(), 50);
+        }
+        terminate() {}
+      }
+      Object.assign(window, { Worker: Broken });
+    },
+  ],
+  ["the ink's worker never answers: no ink yet, and the page works", null, () => Object.assign(window, { Worker: class extends EventTarget { postMessage() {} terminate() {} } })],
+] as const) {
+  test(`a slow graphics card does not hold the page: ${name}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const ask = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, how?: unknown) => never;
+      Object.assign(window, { asked: 0 });
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, how?: unknown) {
+        if (kind.startsWith("webgl")) (window as unknown as { asked: number }).asked += 1;
+        return ask.call(this, kind, how);
+      } as never;
+    });
+    await page.addInitScript(prepare);
+    await page.goto("/login");
+    await expect(page.getByRole("button", { name: /سارة علي/ })).toBeVisible();
+    if (ink) await expect(page.locator(".door-ink")).toHaveAttribute("data-ink", ink);
+    await expect(page.locator(".door-ink canvas")).toHaveCount(ink ? 1 : 0);
+    expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(0);
+    await page.getByRole("button", { name: /سارة علي/ }).click();
+    await toThePage(page);
   });
-  await page.goto("/login");
-  await expect(page.getByRole("button", { name: /سارة علي/ })).toBeVisible();
-  await expect(page.locator(".door-ink")).toHaveAttribute("data-ink", /moving|still/);
-  await expect(page.locator("canvas")).toHaveCount(1);
-  expect(await page.evaluate(() => (window as unknown as { tooSoon: number[] }).tooSoon)).toEqual([]);
-});
+}
 
 test("what is missing or wrong is said under the bar, tied to its field", async ({ page }) => {
   await page.goto("/login");
