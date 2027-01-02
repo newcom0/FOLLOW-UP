@@ -51,7 +51,7 @@ export function AnnouncementDialog({ open, onClose, onCreated, edit, polls = edi
     if (!title.trim()) return setErrors({ title: tr("اكتب عنوان الإعلان.", "Enter the announcement's title.") });
     const wrong = asks && pollChanged && pollProblem(asks, tr, edit?.poll?.ends_on);
     if (wrong) return setErrors({ [wrong.field]: wrong.says });
-    if (files.failed) return setErrors({ media: tr("لم تُرفع بعض الملفات. حاول مجدداً، أو أزلها.", "Some files didn't go up. Try them again, or take them out.") });
+    if (files.failed) return setErrors({ unsent: tr("لم تُرفع بعض الملفات. حاول مجدداً، أو أزلها.", "Some files didn't go up. Try them again, or take them out.") });
     // Left out when it is as it was: a server without them never hears of it.
     const input = { title, body, important, ...(pollChanged ? { poll: asks } : {}), ...(mediaChanged ? { media: files.ids } : {}) };
     setBusy(true);
@@ -115,7 +115,8 @@ export function AnnouncementDialog({ open, onClose, onCreated, edit, polls = edi
             <span className="text-[13px] font-normal text-muted">{tr("يُثبَّت أعلى القائمة ويظهر في لوحة التحكم.", "Pinned at the top, and shown on the CEO dashboard.")}</span>
           </span>
         </label>
-        {media && <MediaFields draft={files} error={errors.media} />}
+        {/* What is said of files that failed goes as soon as they have gone up, or are taken out. */}
+        {media && <MediaFields draft={files} error={errors.media ?? (files.failed ? errors.unsent : undefined)} />}
         {polls && <PollFields draft={poll} onChange={setPoll} errors={errors} voters={edit?.poll?.voters} />}
         {formError && (
           <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">

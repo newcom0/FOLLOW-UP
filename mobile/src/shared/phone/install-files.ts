@@ -77,7 +77,7 @@ function anchor() {
 }
 const makes: Record<string, () => unknown> = {
   a: anchor,
-  video: () => (require("./video-length") as typeof import("./video-length")).videoStandIn(),
+  video: () => (require("./video-element") as typeof import("./video-element")).videoStandIn(),
 };
 
 let installed = false;
