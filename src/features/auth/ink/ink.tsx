@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { useLook } from "@/shared/lib/look";
-import type { Fluid, InkColors, Quality, Rgb } from "./fluid";
+import { fluidBeside, type FluidBeside } from "./beside";
+import type { InkColors, Quality, Rgb } from "./fluid";
 import { onRing, openingNodes, ringRound, turnFor, type Box, type Point } from "./layout";
 import { drawStill } from "./still";
 
@@ -97,7 +98,7 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
       };
     };
 
-    const flow = (el: HTMLCanvasElement, fluid: Fluid, small: boolean) => {
+    const flow = (el: HTMLCanvasElement, fluid: FluidBeside, small: boolean) => {
       let light = small;
       box.replaceChildren(el);
       box.dataset.ink = "moving";
@@ -176,7 +177,8 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
         raf = requestAnimationFrame(frame);
         const gap = now - last;
         // A screen faster than 90 pictures a second: every second one is enough.
-        if (last && gap < 11) return;
+        // And never more than the card can take: it is still at the last one.
+        if (last && (gap < 11 || fluid.busy())) return;
         last = now;
         const dt = Math.min(gap / 1000, 1 / 30);
         if (t < DRAWN) opening(dt);
@@ -274,12 +276,10 @@ export function Ink({ playing, onMoving }: { playing: boolean; onMoving: (moving
       const mine = ++turn;
       const over = () => gone || mine !== turn;
       if (still.matches) return standStill();
-      import("./fluid").then(async ({ fluidBeside }) => {
-        if (over()) return;
-        // Put on the page once it has something to show: until then it would be a black sheet.
-        const el = document.createElement("canvas");
-        const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-        const fluid = await fluidBeside(el, small ? LIGHT : FULL, over);
+      // Put on the page once it has something to show: until then it would be a black sheet.
+      const el = document.createElement("canvas");
+      const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+      fluidBeside(el, small ? LIGHT : FULL).then((fluid) => {
         if (over()) fluid?.destroy();
         else if (fluid) flow(el, fluid, small);
         else standStill();
