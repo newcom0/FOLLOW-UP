@@ -1,4 +1,4 @@
-import { Ban, Check, Eye, Forward, MoreHorizontal, Pin, Reply, SmilePlus } from "lucide-react";
+import { Ban, Check, Eye, FileX, Forward, MoreHorizontal, Paperclip, Pin, Reply, SmilePlus } from "lucide-react";
 import { useState } from "react";
 import { ImageViewer } from "@/features/attachments";
 import type { User } from "@/shared/api/types";
@@ -8,7 +8,7 @@ import { stableUrl } from "@/shared/lib/stable-url";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Dialog, PersonName, SpecialBadge } from "@/shared/ui";
 import { nudgeOf, nudgeWord, withoutMark } from "../nudge";
-import { onlyEmojiWith } from "../rules";
+import { type FileState, missingFile, onlyEmojiWith } from "../rules";
 import type { Message } from "../types";
 import { messageSummary } from "../voice";
 import { clockOf } from "../when";
@@ -56,6 +56,7 @@ export function MessageItem({
   names = false,
   post = false,
   flash,
+  file,
   seen,
   checked,
   onCheck,
@@ -79,6 +80,8 @@ export function MessageItem({
   post?: boolean;
   /** Lit for a moment after a jump to it. */
   flash?: boolean;
+  /** Its file is on its way from this box, or didn't get through. */
+  file?: FileState;
   /** A special member's own message: who of the chat has seen it, and who hasn't yet. */
   seen?: Seen;
   /** While messages are being chosen: whether this one is. Pressing anywhere on the row changes it. */
@@ -111,7 +114,9 @@ export function MessageItem({
   };
   const name = nameOf(m.author_id);
   const reacted = !!m.reactions?.length;
-  const words = m.deleted || (!!m.body && !big && !nudge);
+  // Nothing in it: its file is on its way, or never came. Who sends it from here knows which (`file`).
+  const waits = missingFile(m) && (file ?? missingFile(m));
+  const words = m.deleted || !!waits || (!!m.body && !big && !nudge);
   // Only a few emoji, large and with no bubble; only pictures, with the time written on them.
   const bare = big && !m.files.length && !m.reply_to && !m.forwarded && !post;
   const onlyPictures = pictures.length > 0 && pictures.length === m.files.length && !m.body && !reacted && !post;
@@ -283,6 +288,14 @@ export function MessageItem({
               <p>
                 <Ban size={14} aria-hidden="true" className="me-1.5 inline align-[-0.15em]" />
                 {tr("حُذفت هذه الرسالة", "This message was deleted")}
+              </p>
+              {inline && meta}
+            </div>
+          ) : waits ? (
+            <div className="cm-text is-waiting">
+              <p>
+                {waits === "lost" ? <FileX size={14} aria-hidden="true" className="me-1.5 inline align-[-0.15em]" /> : <Paperclip size={14} aria-hidden="true" className="me-1.5 inline align-[-0.15em]" />}
+                {waits === "lost" ? tr("لم يصل الملف", "The file did not arrive") : tr("يُرسل ملفاً…", "Sending a file…")}
               </p>
               {inline && meta}
             </div>

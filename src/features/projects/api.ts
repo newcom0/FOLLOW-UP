@@ -1,6 +1,6 @@
 // Projects and their setup. Pages call `projectsApi`; the .env switch decides if it is the real server
 // (`projectsHttp`) or the demo backend (./mock.ts). Both follow `ProjectsApi`, so switching changes no page.
-import { http, lazyApi } from "@/shared/api";
+import { http, lazyApi, sendFile } from "@/shared/api";
 import { fromServer } from "./from-server";
 import { remembering } from "./seen";
 import type {
@@ -72,7 +72,7 @@ export const projectsHttp: ProjectsApi = {
     const form = new FormData();
     form.append("file", file);
     form.append("duration", String(duration));
-    return data(http.put<ProjectVideo>(`/projects/${projectId}/video`, form, { onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0) }));
+    return sendFile<ProjectVideo>("put", `/projects/${projectId}/video`, form, onProgress);
   },
   removeVideo: (projectId) => data(http.delete<void>(`/projects/${projectId}/video`)),
 };

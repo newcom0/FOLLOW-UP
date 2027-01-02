@@ -6,7 +6,7 @@
 import { canManageProject } from "@/features/projects";
 import { chatMembers, chatPosters } from "@/mock/chat";
 import { commit, getDb } from "@/mock/db";
-import { currentUser, fail, invalid, nowIso, wait, toDataUrl } from "@/mock/helpers";
+import { currentUser, fail, filesGetThrough, invalid, nowIso, wait, toDataUrl } from "@/mock/helpers";
 import { requireFeature } from "@/mock/site";
 import type { User } from "@/shared/api/types";
 import { canAddNoteFiles, canSeeNote, canSeeProject, canTakePart } from "@/shared/lib/access";
@@ -94,6 +94,7 @@ export const attachmentsMock: AttachmentsApi = {
   },
 
   async upload(owner, file, _onProgress, voice) {
+    await filesGetThrough();
     const user = currentUser();
     if (!access(user, owner).canAdd) return fail(403, "FORBIDDEN", "لا يحق لك إرفاق ملفات هنا.", "You can't attach files here.");
     if (voice) return wait(await addVoice(user, owner, file, voice));

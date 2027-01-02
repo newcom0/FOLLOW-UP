@@ -3,6 +3,7 @@
 import { MAX_VOICE_SECONDS, VOICE_PEAKS, type Attachment } from "@/features/attachments";
 import type { Lang } from "@/shared/lib/format";
 import { nudgeOf, withoutMark } from "./nudge";
+import { missingFile } from "./rules";
 import type { Message } from "./types";
 
 /**
@@ -109,12 +110,12 @@ export const voiceOf = (m: Pick<Message, "files">): (Attachment & { voice: NonNu
   m.files.find((f): f is Attachment & { voice: NonNullable<Attachment["voice"]> } => !!f.voice);
 
 /** A short line for a message where its text would go (the chat list, a reply): its text, or what it carries. */
-export function messageSummary(m: Pick<Message, "body" | "files" | "deleted"> & Partial<Pick<Message, "chat" | "forwarded">>, tr: (ar: string, en: string) => string) {
+export function messageSummary(m: Pick<Message, "body" | "files" | "deleted"> & Partial<Pick<Message, "chat" | "forwarded" | "created_at" | "notice">>, tr: (ar: string, en: string) => string) {
   if (m.deleted) return tr("حُذفت هذه الرسالة", "This message was deleted");
   const nudge = nudgeOf(m);
   if (nudge) return `${tr("تنبيه", "Nudge")} ${nudge}`;
   if (m.body) return withoutMark(m.body);
   const voice = voiceOf(m);
   if (voice) return `${tr("رسالة صوتية", "Voice message")} (${clock(voice.voice.duration_s)})`;
-  return tr("ملف مرفق", "A file");
+  return missingFile(m) === "lost" ? tr("لم يصل الملف", "The file did not arrive") : tr("ملف مرفق", "A file");
 }

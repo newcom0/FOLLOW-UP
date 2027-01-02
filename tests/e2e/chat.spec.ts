@@ -287,6 +287,51 @@ test("a message that couldn't be sent goes away, and its text comes back in the 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const GIF = Buffer.from("R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", "base64");
 
+test("a file that didn't get through stays in the box: sending again puts it on the same message (TSK-1623)", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/p-1");
+  const box = page.getByLabel("اكتب رسالة");
+  const files = page.locator('input[type="file"]').first();
+  const messages = page.getByRole("list", { name: "الرسائل" });
+  const send = page.getByRole("button", { name: "أرسل", exact: true });
+  await expect(box).toBeEnabled();
+  const before = await messages.getByRole("listitem").count();
+
+  // Two files: the first one arrives, the second one doesn't.
+  await page.evaluate(() => localStorage.setItem("p3.mock.no-files", "1"));
+  await files.setInputFiles([
+    { name: "الأول.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1") },
+    { name: "الثاني.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-2") },
+  ]);
+  await send.click();
+  await expect(page.getByText(/ما لم يصل باقٍ هنا/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "أزل الثاني.pdf" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "أزل الأول.pdf" })).toHaveCount(0);
+
+  // The line is back: the rest goes to the same message, and nobody ever sees a second one.
+  await page.evaluate(() => localStorage.removeItem("p3.mock.no-files"));
+  await send.click();
+  await expect(messages.getByText("الثاني.pdf")).toBeVisible();
+  await expect(messages.getByText("الأول.pdf")).toBeVisible();
+  await expect(page.getByText(/ما لم يصل باقٍ هنا/)).toHaveCount(0);
+  await expect(messages.getByRole("listitem")).toHaveCount(before + 1);
+});
+
+test("a message whose file never came says so, and goes when its file is taken out of the box (TSK-1624)", async ({ page }) => {
+  await signInAs(page, /أحمد كريم/);
+  await page.goto("/chat/p-1");
+  const messages = page.getByRole("list", { name: "الرسائل" });
+  await expect(page.getByLabel("اكتب رسالة")).toBeEnabled();
+  await page.evaluate(() => localStorage.setItem("p3.mock.no-files", "0"));
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "التقرير.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1") });
+  await page.getByRole("button", { name: "أرسل", exact: true }).click();
+  await expect(messages.getByText("لم يصل الملف")).toBeVisible();
+
+  await page.getByRole("button", { name: "أزل التقرير.pdf" }).click();
+  await expect(messages.getByText("لم يصل الملف")).toHaveCount(0);
+  await expect(page.getByText(/ما لم يصل باقٍ هنا/)).toHaveCount(0);
+});
+
 test("a web address in a message is a link that opens in a new tab", async ({ page }) => {
   await signInAs(page, /سارة علي/);
   await page.goto("/chat/p-1");
