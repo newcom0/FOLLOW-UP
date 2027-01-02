@@ -9,6 +9,8 @@ export interface AnnouncementsApi {
   announcements(): Promise<Announcement[]>;
   announcement(id: number): Promise<Announcement>;
   create(input: AnnouncementInput): Promise<Announcement>;
+  /** Changes what it says, for everyone, and whether it is important. Who has seen it stays as it is. */
+  update(id: number, input: AnnouncementInput): Promise<Announcement>;
   remove(id: number): Promise<void>;
   /** The signed-in person has opened it. */
   markSeen(id: number): Promise<void>;
@@ -25,6 +27,7 @@ export const announcementsHttp: AnnouncementsApi = {
   announcements: () => data(http.get<Announcement[]>("/announcements")),
   announcement: (id) => data(http.get<Announcement>(`/announcements/${id}`)),
   create: (input) => data(http.post<Announcement>("/announcements", input)),
+  update: (id, input) => data(http.patch<Announcement>(`/announcements/${id}`, input)),
   remove: (id) => data(http.delete<void>(`/announcements/${id}`)),
   markSeen: (id) => data(http.post<void>(`/announcements/${id}/seen`)),
   reads: (id) => data(http.get<AnnouncementReads>(`/announcements/${id}/reads`)),

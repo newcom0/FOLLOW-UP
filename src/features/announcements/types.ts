@@ -8,6 +8,8 @@ export interface Announcement {
   important: boolean;
   author_id: number;
   created_at: string;
+  /** When it was last changed; null: never. Missing: the server can't change announcements yet (docs/backend.md section 9.2). */
+  edited_at?: string | null;
   /** Has the signed-in person seen it? (worked out by the server for each person) */
   seen: boolean;
   /** How many people have seen it, out of how many it is for. */

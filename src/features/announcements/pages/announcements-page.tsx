@@ -12,7 +12,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button, Empty, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, PageHead, usePaged } from "@/shared/ui";
 import { announcementsApi } from "../api";
 import { HideOldDialog } from "../components/hide-old-dialog";
-import { NewAnnouncementDialog } from "../components/new-announcement-dialog";
+import { AnnouncementDialog } from "../components/announcement-dialog";
 import { useHiddenAnnouncements } from "../hidden";
 import { canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "../rules";
 import type { Announcement } from "../types";
@@ -140,6 +140,7 @@ export function AnnouncementsPage() {
                     <span className="flex items-center gap-1">
                       <Megaphone size={12} aria-hidden="true" />
                       {author ? (lang === "en" && author.name_en ? author.name_en : author.name) : "-"} · {ago(a.created_at)}
+                      {a.edited_at && tr(" · عُدّل", " · edited")}
                     </span>
                     {canManageAnnouncement(user, a) && (
                       <span>{tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}</span>
@@ -153,7 +154,7 @@ export function AnnouncementsPage() {
           </>
         ))}
 
-      <NewAnnouncementDialog open={posting} onClose={() => setPosting(false)} />
+      <AnnouncementDialog open={posting} onClose={() => setPosting(false)} />
       <HideOldDialog open={asking} onClose={() => setAsking(false)} old={old} hide={hide} />
     </div>
   );

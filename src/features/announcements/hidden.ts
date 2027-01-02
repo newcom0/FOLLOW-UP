@@ -7,17 +7,16 @@ import { announcementsApi } from "./api";
 import type { Announcement } from "./types";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
-/** Old: I have read it, and it was posted more than a week ago. One that was not read is never put away with the others. */
-export const isOld = (a: Announcement, now = Date.now()) => a.seen && now - Date.parse(a.created_at) > WEEK;
+/** Old: I have read it, and it was posted (or last changed) more than a week ago. One that was not read is never put away with the others. */
+export const isOld = (a: Announcement, now = Date.now()) => a.seen && now - Date.parse(a.edited_at ?? a.created_at) > WEEK;
 
-const list = hiddenList<Announcement>({
+export const { isHidden, withHidden, bring: bringHidden, useHiddenList } = hiddenList<Announcement>({
   name: "hidden-announcements",
-  news: () => "",
+  // Changed since it was hidden: it comes back by itself, so an update is not missed.
+  news: (a) => a.edited_at ?? "",
   ask: () => announcementsApi.hidden(),
   send: (h) => announcementsApi.saveHidden(h),
 });
-export const bringHidden = list.bring;
-const useHiddenList = list.useHiddenList;
 
 /** The announcements in two: those in sight and those put away, with the old ones among the first, and the ways between. */
 export function useHiddenAnnouncements(all: Announcement[]) {

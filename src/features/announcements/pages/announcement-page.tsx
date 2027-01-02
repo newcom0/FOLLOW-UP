@@ -1,4 +1,4 @@
-import { Pin, Trash2 } from "lucide-react";
+import { Pencil, Pin, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,8 +12,9 @@ import { useRouteParam } from "@/shared/lib/route-param";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, usePaged, PersonName, WindowFoot } from "@/shared/ui";
 import { announcementsApi } from "../api";
+import { AnnouncementDialog } from "../components/announcement-dialog";
 import { HideAnnouncement } from "../components/hide-announcement";
-import { canManageAnnouncement } from "../rules";
+import { canEditAnnouncement, canManageAnnouncement } from "../rules";
 import type { Announcement } from "../types";
 
 /** One announcement. Opening it marks it seen. Its author and the management also see who has and hasn't seen it. */
@@ -42,10 +43,11 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
   const toast = useToast();
   const router = useRouter();
   const [removing, setRemoving] = useState(false);
+  const [editing, setEditing] = useState(false);
   usePageTitle(a.title);
   const people = new Map(users.map((u) => [u.id, u]));
   const author = people.get(a.author_id);
-  const mine = canManageAnnouncement(user, a);
+  const mine = canManageAnnouncement(user, a), editable = canEditAnnouncement(user, a);
   const seenLine = tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`);
 
   // Opening the announcement is "seeing" it (once; the server ignores a second time).
@@ -53,6 +55,12 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
     if (!a.seen) announcementsApi.markSeen(a.id);
   }, [a.id, a.seen]);
 
+  const edit = editable && (
+    <Button variant={inWindow ? undefined : "secondary"} size={inWindow ? undefined : "sm"} onClick={() => setEditing(true)}>
+      <Pencil size={14} aria-hidden="true" />
+      {tr("تعديل", "Edit")}
+    </Button>
+  );
   const remove = (
     <Button variant="secondary" size={inWindow ? undefined : "sm"} onClick={() => setRemoving(true)} className="text-danger">
       <Trash2 size={14} aria-hidden="true" />
@@ -104,6 +112,7 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
           <p className="flex items-center gap-2 text-sm text-muted">
             {author && <Avatar user={author} size="sm" />}
             {author ? <PersonName person={author} className="hover:text-text" /> : "-"} · <time dateTime={a.created_at}>{dateTime(a.created_at)}</time>
+            {a.edited_at && <span title={dateTime(a.edited_at)}>{tr("· عُدّل", "· edited")}</span>}
           </p>
         </div>
         {a.body && (
@@ -113,6 +122,7 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
         )}
         {inWindow ? (
           <WindowFoot>
+            {edit}
             <HideAnnouncement a={a} onDone={onGone} />
             {mine && remove}
             {mine && <span className="ms-auto text-[13px] text-muted">{seenLine}</span>}
@@ -125,6 +135,7 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
                 {seenLine}
               </a>
             )}
+            {edit}
             <HideAnnouncement a={a} small />
             {mine && remove}
           </div>
@@ -133,6 +144,7 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
 
       {mine && <Reads id={a.id} people={people} inWindow={inWindow} />}
 
+      {editable && <AnnouncementDialog open={editing} onClose={() => setEditing(false)} edit={a} />}
       <Dialog
         open={removing}
         onClose={() => setRemoving(false)}
@@ -161,7 +173,7 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
           </>
         }
       >
-        <p className="text-sm">{tr("يختفي الإعلان عند الجميع. لتصحيح خطأ، احذفه وانشر إعلاناً جديداً.", "It disappears for everyone. To fix a mistake, remove it and post a new one.")}</p>
+        <p className="text-sm">{editable ? tr("يختفي الإعلان عند الجميع. لتصحيح خطأ، اضغط «تعديل» بدلاً من ذلك.", "It disappears for everyone. To fix a mistake, press “Edit” instead.") : tr("يختفي الإعلان عند الجميع. لتصحيح خطأ، احذفه وانشر إعلاناً جديداً.", "It disappears for everyone. To fix a mistake, remove it and post a new one.")}</p>
       </Dialog>
     </div>
   );

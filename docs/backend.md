@@ -173,6 +173,7 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 9 | `GET` | `/announcements` | signed in | Announcements, important first |
 | 9 | `GET` | `/announcements/:id` | signed in | One announcement |
 | 9 | `POST` | `/announcements` | ceo, admin, monitor, and people with `can_post_announcements` | Post one (everyone is told) |
+| 9.2 | `PATCH` | `/announcements/:id` | its author, ceo, admin, monitor | Change one (not on the server yet) |
 | 9 | `DELETE` | `/announcements/:id` | its author, ceo, admin | Remove one |
 | 9 | `POST` | `/announcements/:id/seen` | signed in | I have seen it |
 | 9 | `GET` | `/announcements/:id/reads` | its author, ceo, admin | Who has and hasn't seen it |
@@ -616,6 +617,7 @@ Every change updates the task's `updated_at`.
 | `GET /announcements` | signed in | `Announcement[]`, important first, then newest |
 | `GET /announcements/:id` | signed in | `Announcement` |
 | `POST /announcements` | `ceo`, `admin` | `Announcement` |
+| `PATCH /announcements/:id` | whoever may remove it (section 9.2) | `Announcement` |
 | `DELETE /announcements/:id` | its author, `ceo`, `admin` | nothing |
 | `POST /announcements/:id/seen` | signed in | nothing |
 | `GET /announcements/:id/reads` | its author, `ceo`, `admin` | `{ seen: [{user_id, at}], not_seen: number[] }` |
@@ -954,8 +956,8 @@ person asking; `seen_count` / `audience_count` count active people only.
 - **Who has seen it** (`GET /announcements/:id/reads`): the author, `ceo`, `admin` (403 for others). `seen` in the order
   people opened it, `not_seen` = active people who haven't.
 - **Order:** important ones first, then newest first.
-- **No editing** (*assumption*): what people saw stays what it was. To fix a mistake: `DELETE /announcements/:id` (author,
-  `ceo`, `admin`) and post again. The audit log (a later part) must record the removal.
+- **Removing:** `DELETE /announcements/:id` (author, `ceo`, `admin`). The audit log records it.
+- **Changing** one that is posted: section 9.2.
 
 ### 9.1 Old announcements a person hid (2 January 2027): not on the server yet
 
@@ -970,6 +972,21 @@ for a `viewer` and in read-only mode), the same body both ways:
 
 - `PUT` replaces the whole list. The server only keeps it; the site compares.
 - Until the call is there (404) the list stays in the browser, and goes up once when it is.
+
+### 9.2 Changing an announcement (2 January 2027, TSK-1616): not on the server yet
+
+After it is posted an announcement could only be removed. Now its words can be put right or brought up to date, and it can
+stop being (or become) an important one.
+
+- `PATCH /announcements/:id` `{ title, body, important }`, for whoever may remove it (`CanManageAnnouncement`; 403 for
+  others, 404 when it is not there). The same checks as `POST`: `title` required, trimmed, ≤ 160; `body` ≤ 5000 (422 on the
+  field). The site always sends all three. The answer is the `Announcement`.
+- A new column `edited_at` (a time, empty at first), set when something really changed: saving the same words changes nothing.
+- **`edited_at` in every `Announcement`** the server sends (`GET /announcements`, `GET /announcements/:id`, and the answers to
+  `POST` and `PATCH`): the time, or `null`. The site shows "edited" beside the date, and **shows the "Edit" button only when
+  the field is there**, so nothing has to be released for it.
+- Nobody is told again, and who has seen it stays as it is. Like every change it goes out on the WebSocket.
+- Audit: `announcement_changed`, with the title it has now.
 
 ## 10. Bug tracker
 
@@ -1883,7 +1900,7 @@ on it, never `UPDATE` or `DELETE`, and the new columns are written once with the
 Written for:
 `user_created`, `user_changed` (with every changed field), `user_stopped`, `user_restarted`, `user_unlocked`,
 `team_created`, `team_changed`, `settings_changed`, `login_failed`, `login_locked`, `project_created`,
-`project_pm_changed`, `announcement_deleted`, `criteria_changed`,
+`project_pm_changed`, `announcement_changed` (section 9.2), `announcement_deleted`, `criteria_changed`,
 `criteria_approved`, `review_finalized`, `picture_removed` (someone else's picture, section 19), `rating_deleted` (every removed quick
 rating), `rating_changed` (the CEO changing someone else's; section 21), `session_ended`, `sessions_ended`, `users_imported` (14.1, 14.2). (Task, project and bug histories stay where they are, sections 4, 6, 10.)
 
