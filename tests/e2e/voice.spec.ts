@@ -82,7 +82,7 @@ test("Sara records a voice message, hears it, sends it; Ahmed sees its length an
   await expect(page.getByRole("navigation", { name: "قائمة المحادثات" }).locator('a[href="/chat/d-1"]')).toContainText(/رسالة صوتية \(0:0\d\)/);
 });
 
-test("hold to talk: letting go shows the preview, and deleting it sends nothing", async ({ page }) => {
+test("hold to talk: letting go shows the preview, and deleting it sends nothing", async ({ page, isMobile }) => {
   await openChatWithAhmed(page);
   const items = page.getByRole("list", { name: "الرسائل" }).getByRole("listitem");
   await expect(items.first()).toBeVisible();
@@ -96,7 +96,10 @@ test("hold to talk: letting go shows the preview, and deleting it sends nothing"
   await page.mouse.up();
   await expect(page.getByRole("button", { name: "أرسل الرسالة الصوتية" })).toBeVisible();
   await page.getByRole("button", { name: "احذف التسجيل" }).click();
-  await expect(page.getByLabel("اكتب رسالة")).toBeFocused();
+  // With a mouse the cursor is back in the box; with a finger it isn't, or the keyboard would open over the chat.
+  const line = page.getByLabel("اكتب رسالة");
+  await expect(line).toBeVisible();
+  await (isMobile ? expect(line).not.toBeFocused() : expect(line).toBeFocused());
   await expect(items).toHaveCount(count);
 });
 
