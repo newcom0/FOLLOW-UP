@@ -67,7 +67,7 @@ export function MediaFields({ draft, error }: { draft: MediaDraft; error?: strin
               {items.length}/{L.most}
             </span>
           </p>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:pointer-fine:grid-cols-6">
             {items.map((i) => (
               <Tile key={i.key} item={i} onRemove={() => draft.remove(i.key)} onAgain={() => draft.again(i.key)} />
             ))}
