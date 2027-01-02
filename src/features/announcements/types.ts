@@ -17,6 +17,23 @@ export interface Announcement {
   audience_count: number;
   /** The poll in it; null: none. Missing: the server has no polls yet (docs/backend.md section 9.3). */
   poll?: Poll | null;
+  /** Its pictures and videos, in the order they show. Missing: the server can't keep any yet (docs/backend.md section 9.4). */
+  media?: Media[];
+}
+
+/** A picture or a video in an announcement (section 9.4). */
+export interface Media {
+  id: number;
+  name: string;
+  /** In bytes. */
+  size: number;
+  /** "image/…" or "video/…". */
+  mime: string;
+  /** Where it is read from: a signed address, so that a picture or a player can open it. */
+  url: string;
+  /** In points, as the site measured it, so that its place is kept while it loads; missing or null: not known. */
+  width?: number | null;
+  height?: number | null;
 }
 
 /** A question everyone answers by choosing (section 9.3). */
@@ -60,7 +77,9 @@ export interface StoredPoll {
   /** Ended by hand. */
   ended_at?: string | null;
 }
-export type StoredAnnouncement = Omit<Announcement, "seen" | "seen_count" | "audience_count" | "poll"> & { poll?: StoredPoll | null };
+export type StoredAnnouncement = Omit<Announcement, "seen" | "seen_count" | "audience_count" | "poll" | "media"> & { poll?: StoredPoll | null; media?: number[] };
+/** `url` is empty for one that was too large to keep: this tab alone has it. */
+export type StoredMedia = Media & { by: number; at: string };
 export type StoredVote = PollVote & { announcement_id: number };
 
 export interface AnnouncementInput {
@@ -69,6 +88,8 @@ export interface AnnouncementInput {
   important: boolean;
   /** null: no poll (or take it out). Missing: what there is stays (a server without polls never hears of it). */
   poll?: PollInput | null;
+  /** The ids of its pictures and videos, in order: what is left out is taken out of it. Missing: they stay as they are. */
+  media?: number[];
 }
 
 /** Who has seen an announcement and who hasn't yet (the brief), for the people allowed to know. */

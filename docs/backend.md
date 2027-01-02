@@ -178,9 +178,10 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 9 | `POST` | `/announcements/:id/seen` | signed in | I have seen it |
 | 9 | `GET` | `/announcements/:id/reads` | its author, ceo, admin | Who has and hasn't seen it |
 | 9.1 | `GET`, `PUT` | `/me/hidden-announcements` | signed in | The old announcements I put out of my sight |
-| 9.3 | `PUT` | `/announcements/:id/vote` | signed in | My vote in its poll (not on the server yet) |
-| 9.3 | `POST` | `/announcements/:id/poll/end` | its author, ceo, admin, monitor | End its poll (not on the server yet) |
-| 9.3 | `GET` | `/announcements/:id/votes` | its author, ceo, admin, monitor | Who chose what (not on the server yet) |
+| 9.3 | `PUT` | `/announcements/:id/vote` | signed in | My vote in its poll |
+| 9.3 | `POST` | `/announcements/:id/poll/end` | its author, ceo, admin, monitor | End its poll |
+| 9.3 | `GET` | `/announcements/:id/votes` | its author, ceo, admin, monitor | Who chose what |
+| 9.4 | `POST` | `/announcements/media` | whoever may post, and who wrote one | Send one picture or video, before the announcement names it (not on the server yet) |
 | 10 | `GET` | `/bugs?project_id=&task_id=` | see §2 | Bugs of the projects I see; one project's or one task's with the filters |
 | 10 | `GET` | `/bugs/:id` | see §2 | One bug |
 | 10 | `POST` | `/projects/:projectId/bugs` | takes part | Report a bug |
@@ -991,7 +992,7 @@ stop being (or become) an important one.
 - Nobody is told again, and who has seen it stays as it is. Like every change it goes out on the WebSocket.
 - Audit: `announcement_changed`, with the title it has now.
 
-### 9.3 A poll in an announcement (2 January 2027, TSK-1655): not on the server yet
+### 9.3 A poll in an announcement (TSK-1655; on the server since 2 January 2027)
 
 Whoever writes an announcement can add a poll to it, and everyone it is for votes. Shapes: `Poll`, `PollInput`, `PollVote` in
 `src/features/announcements/types.ts`; rules: `src/features/announcements/poll.ts`; the demo backend shows every case.
@@ -1029,6 +1030,49 @@ nothing has to be released for it.
 - **Who chose what:** `GET /announcements/:id/votes` → `[{ user_id, options: number[], at }]` in the order they voted, for whoever may
   change the announcement (403 for others). The site tells people this before they vote.
 - Removing the announcement removes its votes.
+
+### 9.4 Pictures and videos in an announcement (2 January 2027, TSK-1659): not on the server yet
+
+Whoever writes an announcement can add up to 10 pictures and videos to it, and everyone sees them in it. Shapes: `Media`,
+`AnnouncementInput` in `src/features/announcements/types.ts`; rules: `src/features/announcements/media.ts`; the demo backend
+shows every case.
+
+**`media` in every `Announcement`** the server sends (the lists, one, and the answers to `POST`, `PATCH`, the vote and the
+poll's end): `[]` when there are none, otherwise in the order they were given
+
+```text
+[{ id: number, name: string,
+   size: number,                       // in bytes
+   mime: "image/…" | "video/…",
+   url: string,                        // a signed address, like the files of section 8
+   width: number | null, height: number | null }]   // in points, as the site sent them
+```
+
+**The site offers pictures and videos only when the field is there**, so nothing has to be released for it.
+
+- **Sending one:** `POST /announcements/media`, multipart: `file`, and `width` and `height` when the site knows them → 201 with its
+  `Media`. For whoever may post (`CanPostAnnouncements`), and for who wrote an announcement and changes it; 403 for others. The
+  files go up **first**, while the words are being written, and the announcement then names them: so nobody is told about an
+  announcement whose pictures are still on their way.
+- **What may be sent** (422 on `file`), known by the file's first bytes and not by its name: PNG, JPEG, GIF, WebP up to 50 MB; MP4,
+  WebM, MOV up to 95 MB (Cloudflare takes no request over 100 MB). No SVG: it can hold a script. There is no limit on a
+  video's length. An ordinary video can take minutes to arrive on a slow line, so this call needs the same long read limit as the
+  project's video (section 29).
+- **Naming them:** `POST` and `PATCH /announcements…` take `media: number[]`, the ids in the order they show. When it is left out,
+  `POST` has none and `PATCH` leaves them as they are; `[]` takes them all out. 422 on `media`: more than 10, the same one twice,
+  one that isn't there, one that somebody else sent, or one that is in another announcement. Those that were in the announcement
+  already may stay in it, whoever sent them.
+- What a `PATCH` leaves out is removed, the file too. A change to them is a change to the announcement (`edited_at`); the same ids
+  in the same order change nothing. Audit: `announcement_changed`, field `media`.
+- **The signed addresses** are read by an `<img>` and a `<video>`, so they need no `Authorization`. They answer `Range` requests
+  (`Accept-Ranges: bytes`; without it a video can't be moved forward, and an iPhone doesn't play it at all), and come with
+  `Content-Disposition: inline`, the file's true `Content-Type` and `X-Content-Type-Options: nosniff`: the phone app opens a video
+  in the phone's own player. Everyone signed in may read them, as they may read the announcement.
+- An address stays the same for an hour, as those of section 8 do (otherwise every reload of the page would download all of them
+  again), **and is good for at least one hour more**: one that ends at the next full hour would stop a video in the middle.
+  Pictures also carry the CORS header, like every other picture, so that they can be copied.
+- **Not used:** one that no announcement names after 24 hours is removed, the file too. Removing the announcement removes its
+  files.
 
 ## 10. Bug tracker
 

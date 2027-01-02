@@ -2,7 +2,7 @@
 // "due today" always looks current. Demo accounts exist only here, in the demo build.
 import type { AdvancedRules, SettingsChange } from "@/features/advanced";
 import type { CheckinSettings } from "@/shared/api/notification-kinds";
-import type { StoredAnnouncement, StoredVote } from "@/features/announcements";
+import type { StoredAnnouncement, StoredMedia, StoredVote } from "@/features/announcements";
 import type { Attachment } from "@/features/attachments";
 import type { ArchivedReport } from "@/features/reports";
 import type { Bug, BugEvent } from "@/features/bugs";
@@ -136,6 +136,8 @@ export interface MockDb {
   announcements: StoredAnnouncement[];
   /** What people chose in the polls (section 9.3). Optional: data saved before it has none. */
   announcement_votes?: StoredVote[];
+  /** The pictures and videos of the announcements (section 9.4). Optional: none in the seed. */
+  announcement_media?: StoredMedia[];
   bugs: Bug[];
   bug_events: BugEvent[];
   teams: Team[];

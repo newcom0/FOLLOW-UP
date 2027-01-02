@@ -119,6 +119,8 @@ export const FIELD_WORDS: Record<string, { ar: string; en: string }> = {
   custom_role: { ar: "الدور المخصص", en: "Custom role" },
   can_post_announcements: { ar: "نشر الإعلانات", en: "Posting announcements" },
   admin_rights: { ar: "صلاحيات مسؤول النظام المضافة", en: "Added system admin rights" },
+  poll: { ar: "التصويت", en: "Poll" },
+  media: { ar: "الصور والفيديو", en: "Pictures and videos" },
   team: { ar: "الفريق", en: "Team" },
   birth_date: { ar: "تاريخ الميلاد", en: "Birth date" },
   lead: { ar: "قائد الفريق", en: "Team leader" },

@@ -2,7 +2,7 @@ import { Film, Play, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { useUser } from "@/shared/lib/session";
-import { Button, Dialog, errorText, useToast } from "@/shared/ui";
+import { Button, Dialog, errorText, useToast, VideoPlayer } from "@/shared/ui";
 import { projectsApi } from "../api";
 import { canSetProjectVideo, VIDEO_LIMITS, videoProblem } from "../rules";
 import type { Project, ProjectVideo } from "../types";
@@ -102,9 +102,7 @@ export function ProjectVideoButton({ project }: { project: Project }) {
       <Dialog open={open} onClose={() => setOpen(false)} title={tr("فيديو المشروع", "Project video")} className="max-w-2xl">
         <div className="flex flex-col gap-4 p-5">
           {video ? (
-            // The project's own video: no captions exist for it.
-            // eslint-disable-next-line jsx-a11y/media-has-caption
-            <video key={video.url} src={video.url} controls playsInline preload="metadata" className="pv-player" />
+            <VideoPlayer key={video.uploaded_at} src={video.url} name={video.name} />
           ) : (
             <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
               {tr("لا فيديو بعد. أضف فيديو قصيراً (حتى دقيقة) يعرض المشروع.", "No video yet. Add a short one (up to a minute) that shows the project.")}

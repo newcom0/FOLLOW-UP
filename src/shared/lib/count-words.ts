@@ -39,6 +39,8 @@ export const W = {
   announcement: pair("إعلان واحد", "إعلانان", "إعلانات", "إعلاناً", ["announcement", "announcements"]),
   request: pair("طلب واحد", "طلبان", "طلبات", "طلباً", ["request", "requests"]),
   vote: pair("صوت واحد", "صوتان", "أصوات", "صوتاً", ["vote", "votes"]),
+  picture: pair("صورة واحدة", "صورتان", "صور", "صورة", ["picture", "pictures"]),
+  video: pair("فيديو واحد", "مقطعا فيديو", "مقاطع فيديو", "مقطع فيديو", ["video", "videos"]),
   line: pair("سطر واحد", "سطران", "أسطر", "سطراً", ["line", "lines"]),
 } as const;
 

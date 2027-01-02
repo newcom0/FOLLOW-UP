@@ -11,9 +11,11 @@ import { useLoad } from "@/shared/lib/use-load";
 import { cn } from "@/shared/lib/utils";
 import { Button, Empty, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, PageHead, usePaged } from "@/shared/ui";
 import { announcementsApi } from "../api";
+import { MediaCover } from "../components/media-gallery";
 import { HideOldDialog } from "../components/hide-old-dialog";
 import { AnnouncementDialog } from "../components/announcement-dialog";
 import { useHiddenAnnouncements } from "../hidden";
+import { canHaveMedia, mediaNote } from "../media";
 import { canHavePolls, pollNote, waitsForMyVote } from "../poll";
 import { canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "../rules";
 import type { Announcement } from "../types";
@@ -115,44 +117,48 @@ export function AnnouncementsPage() {
               return (
                 <li
                   key={a.id}
-                  className={cn("relative flex flex-col gap-2 rounded-xl border bg-card p-4 transition-colors hover:border-accent", a.important ? "border-accent/40" : "border-line")}
+                  className={cn("relative flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-accent", a.important ? "border-accent/40" : "border-line")}
                 >
-                  {/* The link covers the card (click anywhere opens the announcement); web addresses in its text sit above it. */}
-                  <Link href={`/announcements/${a.id}`} className="flex flex-wrap items-center gap-2 after:absolute after:inset-0 after:rounded-xl">
-                    {a.important && (
-                      <Pill tone="progress">
-                        <span className="flex items-center gap-1">
-                          <Pin size={12} aria-hidden="true" />
-                          {tr("مهم", "Important")}
-                        </span>
-                      </Pill>
-                    )}
-                    {!a.seen && <Pill tone="blocked">{tr("جديد", "New")}</Pill>}
-                    <span dir="auto" className={cn("text-base", a.seen ? "font-medium" : "font-semibold")}>
-                      {a.title}
-                    </span>
-                  </Link>
-                  {a.body && (
-                    <p dir="auto" className="line-clamp-2 text-sm text-muted">
-                      <LinkedText text={a.body} linkClassName="relative z-10" />
-                    </p>
-                  )}
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">
-                    <span className="flex items-center gap-1">
-                      <Megaphone size={12} aria-hidden="true" />
-                      {author ? (lang === "en" && author.name_en ? author.name_en : author.name) : "-"} · {ago(a.created_at)}
-                      {a.edited_at && tr(" · عُدّل", " · edited")}
-                    </span>
-                    {a.poll && (
-                      <span className={cn("flex items-center gap-1", waitsForMyVote(a) && "font-semibold text-text")}>
-                        <Vote size={12} aria-hidden="true" />
-                        {pollNote(a, tr)}
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    {/* The link covers the card (click anywhere opens the announcement); web addresses in its text sit above it. */}
+                    <Link href={`/announcements/${a.id}`} className="flex flex-wrap items-center gap-2 after:absolute after:inset-0 after:rounded-xl">
+                      {a.important && (
+                        <Pill tone="progress">
+                          <span className="flex items-center gap-1">
+                            <Pin size={12} aria-hidden="true" />
+                            {tr("مهم", "Important")}
+                          </span>
+                        </Pill>
+                      )}
+                      {!a.seen && <Pill tone="blocked">{tr("جديد", "New")}</Pill>}
+                      <span dir="auto" className={cn("text-base", a.seen ? "font-medium" : "font-semibold")}>
+                        {a.title}
                       </span>
+                    </Link>
+                    {a.body && (
+                      <p dir="auto" className="line-clamp-2 text-sm text-muted">
+                        <LinkedText text={a.body} linkClassName="relative z-10" />
+                      </p>
                     )}
-                    {canManageAnnouncement(user, a) && (
-                      <span>{tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}</span>
-                    )}
-                  </span>
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">
+                      <span className="flex items-center gap-1">
+                        <Megaphone size={12} aria-hidden="true" />
+                        {author ? (lang === "en" && author.name_en ? author.name_en : author.name) : "-"} · {ago(a.created_at)}
+                        {a.edited_at && tr(" · عُدّل", " · edited")}
+                      </span>
+                      {a.poll && (
+                        <span className={cn("flex items-center gap-1", waitsForMyVote(a) && "font-semibold text-text")}>
+                          <Vote size={12} aria-hidden="true" />
+                          {pollNote(a, tr)}
+                        </span>
+                      )}
+                      {canManageAnnouncement(user, a) && (
+                        <span>{tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}</span>
+                      )}
+                      {!!a.media?.length && <span className="sr-only">{mediaNote(a, tr)}</span>}
+                    </span>
+                  </div>
+                  {!!a.media?.length && <MediaCover media={a.media} />}
                 </li>
               );
             })}
@@ -161,7 +167,7 @@ export function AnnouncementsPage() {
           </>
         ))}
 
-      <AnnouncementDialog open={posting} onClose={() => setPosting(false)} polls={canHavePolls(load.data?.[0] ?? NONE)} />
+      <AnnouncementDialog open={posting} onClose={() => setPosting(false)} polls={canHavePolls(load.data?.[0] ?? NONE)} media={canHaveMedia(load.data?.[0] ?? NONE)} />
       <HideOldDialog open={asking} onClose={() => setAsking(false)} old={old} hide={hide} />
     </div>
   );

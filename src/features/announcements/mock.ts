@@ -2,15 +2,16 @@
 // Only the demo build loads it (see ./api.ts).
 import { audit } from "@/mock/audit";
 import { commit, getDb } from "@/mock/db";
-import { currentUser, fail, invalid, msg, nowIso, wait } from "@/mock/helpers";
+import { currentUser, fail, filesGetThrough, invalid, msg, nowIso, toDataUrl, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import { requireAction, requireFeature } from "@/mock/site";
 import { MOST_HIDDEN } from "@/shared/lib/hidden-list";
 import { today } from "@/shared/lib/utils";
 import type { AnnouncementsApi } from "./api";
+import { isVideo, MEDIA_LIMITS, mediaKind, mediaProblem } from "./media";
 import { cleanPoll, pollProblem, sameBallot } from "./poll";
 import { ANNOUNCEMENT_LIMITS as L, canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "./rules";
-import type { Announcement, AnnouncementInput, Poll, PollInput, StoredAnnouncement as Stored, StoredPoll } from "./types";
+import type { Announcement, AnnouncementInput, Media, Poll, PollInput, StoredAnnouncement as Stored, StoredMedia, StoredPoll } from "./types";
 
 /** An announcement is for every active person in the company (the brief: "لجميع موظفي الشركة"). */
 const audience = () => getDb().users.filter((u) => u.active).map((u) => u.id);
@@ -19,7 +20,43 @@ const audience = () => getDb().users.filter((u) => u.active).map((u) => u.id);
 function view(a: Stored, userId: number): Announcement {
   const people = new Set(audience());
   const reads = getDb().announcement_reads.filter((r) => r.announcement_id === a.id && people.has(r.user_id));
-  return { ...a, edited_at: a.edited_at ?? null, poll: a.poll ? pollView(a.id, a.poll, userId, people) : null, seen: reads.some((r) => r.user_id === userId), seen_count: reads.length, audience_count: people.size };
+  return { ...a, edited_at: a.edited_at ?? null, media: mediaOf(a.media), poll: a.poll ? pollView(a.id, a.poll, userId, people) : null, seen: reads.some((r) => r.user_id === userId), seen_count: reads.length, audience_count: people.size };
+}
+
+/**
+ * The browser's storage is small (about 5 MB for the whole demo, and the other files need some of it): a video, and a picture
+ * that is large or finds no room, is in this tab's memory only and gone after a reload. The real server keeps them all.
+ */
+const inTab = new Map<number, string>();
+const KEPT = { one: 700 * 1024, all: 1536 * 1024 };
+const uploads = () => (getDb().announcement_media ??= []);
+
+/** The pictures and videos with these ids, as they are sent: without what a reload has lost. */
+const mediaOf = (ids: number[] = []): Media[] =>
+  ids.flatMap((id) => {
+    const m = uploads().find((x) => x.id === id), url = m?.url || inTab.get(id);
+    return m && url ? [{ id, name: m.name, size: m.size, mime: m.mime, url, width: m.width ?? null, height: m.height ?? null }] : [];
+  });
+
+/** Which pictures and videos it will have: one's own that no announcement has yet, and those that are in it already. */
+function chooseMedia(ids: number[] | undefined, userId: number, a?: Stored): number[] {
+  const had = a?.media ?? [];
+  if (ids === undefined) return had;
+  if (ids.length > MEDIA_LIMITS.most) invalid("media", `الحد الأعلى ${MEDIA_LIMITS.most} صور ومقاطع.`, `At most ${MEDIA_LIMITS.most} pictures and videos.`);
+  const taken = new Set(getDb().announcements.flatMap((x) => x.media ?? []));
+  const mine = (id: number) => had.includes(id) || (!taken.has(id) && uploads().some((m) => m.id === id && m.by === userId));
+  if (new Set(ids).size !== ids.length || !ids.every(mine)) invalid("media", "لم يُعثر على إحدى الصور أو المقاطع. أضفها من جديد.", "One of the pictures or videos wasn't found. Add it again.");
+  return ids;
+}
+
+/** The files themselves go too. */
+function forget(ids: number[]) {
+  for (const id of ids) {
+    const url = inTab.get(id);
+    if (url) URL.revokeObjectURL(url);
+    inTab.delete(id);
+  }
+  getDb().announcement_media = uploads().filter((m) => !ids.includes(m.id));
 }
 
 /** The poll as one person sees it: how many chose each option (active people only), and what they chose themselves. */
@@ -92,9 +129,9 @@ export const announcementsMock: AnnouncementsApi = {
     requireFeature(user, "announcements");
     if (!canPostAnnouncements(user)) return fail(403, "FORBIDDEN", "ينشر الإعلانات المدير التنفيذي ومسؤول النظام ومسؤول المتابعة ومن أُعطي هذا الحق.", "Announcements are posted by the CEO, the system admin, the monitoring officer and people given this right.");
     if (!postsByOwnRight(user)) requireAction(user, "post_announcement");
-    const words = clean(input), poll = makePoll(input.poll);
+    const words = clean(input), poll = makePoll(input.poll), media = chooseMedia(input.media, user.id);
     const db = getDb();
-    const a: Stored = { id: ++db.seq.announcement, ...words, poll, author_id: user.id, created_at: nowIso() };
+    const a: Stored = { id: ++db.seq.announcement, ...words, poll, media, author_id: user.id, created_at: nowIso() };
     db.announcements.push(a);
     // The author has seen their own announcement.
     db.announcement_reads.push({ announcement_id: a.id, user_id: user.id, at: a.created_at });
@@ -108,10 +145,12 @@ export const announcementsMock: AnnouncementsApi = {
     const user = currentUser();
     const a = find(id);
     if (!canManageAnnouncement(user, a)) return fail(403, "FORBIDDEN", "لا يحق لك تعديل هذا الإعلان.", "You can't change this announcement.");
-    const words = clean(input), poll = changePoll(a, input.poll);
+    const words = clean(input), poll = changePoll(a, input.poll), media = chooseMedia(input.media, user.id, a);
+    const had = a.media ?? [], sameMedia = had.join() === media.join();
     // Saved as it was: nothing happened, and nobody reads "edited".
-    if (words.title === a.title && words.body === a.body && words.important === a.important && poll === (a.poll ?? null)) return wait(view(a, user.id));
-    Object.assign(a, words, { poll, edited_at: nowIso() });
+    if (words.title === a.title && words.body === a.body && words.important === a.important && poll === (a.poll ?? null) && sameMedia) return wait(view(a, user.id));
+    Object.assign(a, words, { poll, media, edited_at: nowIso() });
+    forget(had.filter((m) => !media.includes(m)));
     audit(user.id, "announcement_changed", { type: "announcement", id, label: a.title });
     commit();
     return wait(view(a, user.id));
@@ -126,8 +165,34 @@ export const announcementsMock: AnnouncementsApi = {
     audit(user.id, "announcement_deleted", { type: "announcement", id, label: a.title });
     db.announcement_reads = db.announcement_reads.filter((r) => r.announcement_id !== id);
     db.announcement_votes = db.announcement_votes?.filter((v) => v.announcement_id !== id);
+    forget(a.media ?? []);
     commit();
     return wait(undefined);
+  },
+
+  async upload({ file, width, height }, onProgress, stop) {
+    await filesGetThrough();
+    const user = currentUser();
+    const db = getDb();
+    // Who may post, and who wrote one and changes it.
+    if (!canPostAnnouncements(user) && !db.announcements.some((a) => a.author_id === user.id)) return fail(403, "FORBIDDEN", "لا يحق لك نشر الإعلانات.", "You can't post announcements.");
+    const problem = mediaProblem(file);
+    if (problem === "type") invalid("file", "أضف صوراً أو مقاطع فيديو فقط.", "Only pictures and videos can be added.");
+    if (problem === "empty") invalid("file", "الملف فارغ.", "The file is empty.");
+    if (problem === "big") invalid("file", "الملف أكبر من المسموح.", "The file is too big.");
+    const mime = mediaKind(file)!, id = ++db.seq.attachment;
+    const kept = uploads().reduce((n, m) => n + (m.url ? m.size : 0), 0);
+    const keep = !isVideo({ mime }) && file.size <= KEPT.one && kept + file.size <= KEPT.all;
+    const m: StoredMedia = { id, name: file.name.slice(0, 200), size: file.size, mime, url: keep ? await toDataUrl(file, mime) : "", width: width ?? null, height: height ?? null, by: user.id, at: nowIso() };
+    stop?.throwIfAborted();
+    if (!keep) inTab.set(id, URL.createObjectURL(file));
+    // What was sent and never posted is thrown away after a day.
+    const day = new Date(Date.now() - 864e5).toISOString(), used = new Set(db.announcements.flatMap((a) => a.media ?? []));
+    forget(uploads().filter((x) => !used.has(x.id) && x.at < day).map((x) => x.id));
+    uploads().push(m);
+    commit();
+    onProgress?.(1);
+    return wait(mediaOf([id])[0]);
   },
 
   async markSeen(id) {

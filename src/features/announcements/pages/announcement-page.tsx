@@ -14,6 +14,7 @@ import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skele
 import { announcementsApi } from "../api";
 import { AnnouncementDialog } from "../components/announcement-dialog";
 import { HideAnnouncement } from "../components/hide-announcement";
+import { MediaGallery } from "../components/media-gallery";
 import { PeopleBox } from "../components/people-box";
 import { PollBox } from "../components/poll-box";
 import { canEditAnnouncement, canManageAnnouncement } from "../rules";
@@ -126,6 +127,7 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
             <LinkedText text={a.body} />
           </p>
         )}
+        {!!a.media?.length && <MediaGallery media={a.media} />}
         {a.poll && <PollBox a={a} poll={a.poll} manages={mine} />}
         {inWindow ? (
           <WindowFoot>
