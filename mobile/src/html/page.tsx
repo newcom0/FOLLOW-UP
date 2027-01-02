@@ -12,16 +12,16 @@ interface Root {
   dir: "rtl" | "ltr";
   lang: string;
   /** Changes with everything that is written on it (shared/phone/browser.ts). */
-  now(): { attrs: Record<string, string>; classes: string[] };
+  now(): { attrs: Record<string, string>; classes: string[]; vars: Record<string, string> };
   watch(l: () => void): () => void;
 }
 const root = () => document.documentElement as unknown as Root;
 let last = "", page: Page | null = null;
 function read(): Page {
-  const r = root(), { attrs, classes } = r.now(), key = JSON.stringify([attrs, classes, r.dir, r.lang]);
+  const r = root(), { attrs, classes, vars } = r.now(), key = JSON.stringify([attrs, classes, vars, r.dir, r.lang]);
   if (key !== last || !page) {
     last = key;
-    page = { attrs, classes, dir: r.dir, lang: r.lang };
+    page = { attrs, classes, vars, dir: r.dir, lang: r.lang };
   }
   return page;
 }

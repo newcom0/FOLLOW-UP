@@ -40,6 +40,22 @@ test("a folder holds the projects put in it, and they leave the list", async ({ 
   await expect(page).not.toHaveURL(/folder=/);
 });
 
+test("folders and priorities belong to the account: they are there in a browser that has never seen them", async ({ page }) => {
+  await signInAs(page, /مريم العبيدي/);
+  await expect(cards(page).first()).toBeVisible();
+  await make(page, "الشركة", ["منصة الحجز الإلكتروني"]);
+  await expect(folder(page, "الشركة")).toContainText("مشروع واحد");
+  const star = cards(page).filter({ hasText: "PRJ-2" }).getByRole("button", { name: /أولوية/ });
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("p3.mock.db")!).db.priority_projects)).toEqual({ 1: [2] });
+  // The browser's own copies are gone; what the (demo) server keeps is not.
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => /folders|priorities|marked/.test(k)).forEach((k) => localStorage.removeItem(k)));
+  await page.reload();
+  await expect(folder(page, "الشركة")).toContainText("مشروع واحد");
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+});
+
 test("a project may be in several folders, and a priority stays on top of them", async ({ page }) => {
   await signInAs(page, /مريم العبيدي/);
   await expect(cards(page).first()).toBeVisible();
@@ -154,8 +170,12 @@ test.describe("on the map", () => {
     await expect(page).toHaveURL(/\/projects\/1$/);
     // The way back goes through the folder.
     await expect(page.locator('.nd-node[data-role="past"] > [data-node="f1"]')).toBeAttached();
-    // As a priority it stands on top too, and hangs there when it is opened from there.
-    await page.evaluate(() => localStorage.setItem("p3.marked-projects.1", "[1]"));
+    // As a priority it stands on top too, and hangs there when it is opened from there. (Made one on another device.)
+    await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem("p3.mock.db")!);
+      saved.db.priority_projects = { 1: [1] };
+      localStorage.setItem("p3.mock.db", JSON.stringify(saved));
+    });
     await page.goto("/");
     await expect(leaf(page, "f1")).toBeVisible();
     await leaf(page, "p1").click();

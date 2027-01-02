@@ -84,6 +84,8 @@ win.history = {
 function rootElement() {
   const attributes = new Map<string, string>();
   const classes = new Set<string>();
+  /** The chosen colour of the glowing dashboard (shared/lib/glow-colour.ts), as the website's styles read it from <html>. The rest that a page writes there is for a browser. */
+  const OWN = new Set(["--gh", "--gc", "--gk"]), vars = new Map<string, string>();
   // Who draws by it (src/html/page.tsx) hears once of everything that was written in one go.
   const watching = new Set<() => void>();
   let told = true, lang = "ar", dir = "rtl";
@@ -121,12 +123,21 @@ function rootElement() {
       if (to !== dir) changed();
       dir = to;
     },
-    now: () => ({ attrs: Object.fromEntries(attributes), classes: [...classes] }),
+    now: () => ({ attrs: Object.fromEntries(attributes), classes: [...classes], vars: Object.fromEntries(vars) }),
     watch(l: () => void) {
       watching.add(l);
       return () => void watching.delete(l);
     },
-    style: { setProperty() {}, removeProperty() {} },
+    style: {
+      setProperty(name: string, value: string) {
+        if (!OWN.has(name) || vars.get(name) === value) return;
+        vars.set(name, value);
+        changed();
+      },
+      removeProperty(name: string) {
+        if (vars.delete(name)) changed();
+      },
+    },
     // How much room the page has: what hangs from a button (a menu, the reminder of the themes) stays inside it.
     get clientWidth() {
       return Dimensions.get("window").width;

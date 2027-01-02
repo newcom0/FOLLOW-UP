@@ -2,8 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./helpers";
 
 // A fake microphone for this file only: Chrome makes up a beep instead of a real microphone and says yes to the question.
+// Beside the settings every browser starts with (playwright.config.ts), not in their place: without the graphics card
+// these browsers draw the scene with the processor, and four of them at once held up everything that ran beside them.
 test.use({
-  launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+  launchOptions: async ({ launchOptions }, give) => {
+    await give({ ...launchOptions, args: [...(launchOptions.args ?? []), "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+  },
   permissions: ["microphone"],
 });
 // The chat page with a fake microphone is slow to start on a busy machine (each test records for a second or two, one

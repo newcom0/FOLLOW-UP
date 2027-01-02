@@ -13,6 +13,8 @@ export const WORLDS: readonly string[] = ["babylon", "baghdad", "glow", "christm
 export const BOARDS: readonly string[] = ["glow"];
 /** The themes change by themselves: how, and what comes next and when (shared/lib/auto-look.ts). */
 export const AUTO_KEY = "p3.look-auto";
+/** The colour of the theme that is only a dashboard: its place on the wheel, and its three numbers (shared/lib/glow-colour.ts). */
+export const GLOW_KEY = "p3.glow-colour";
 /** "1": the person stopped what moves for its looks. */
 export const STILL_KEY = "p3.look-still";
 /** Each person's design, after this their id: "nodes" or "dashboard" (shared/lib/design.tsx). */
@@ -53,6 +55,9 @@ export const BOOT_SCRIPT = `(function () {
     if (lo && lo !== "ink" && all.test(lo)) d.setAttribute("data-look", lo);
     if (/^(${WORLDS.join("|")})$/.test(lo || "")) d.setAttribute("data-world", "");
     if (/^(${DARK_LOOKS.join("|")})$/.test(lo || "")) d.classList.add("dark");
+    // The colour somebody chose for the one that is only a dashboard.
+    var gl = localStorage.getItem("${GLOW_KEY}") || "";
+    if (/^[\\d.]+(,[\\d.]+){4}$/.test(gl)) { gl = gl.split(","); d.style.setProperty("--gh", gl[2]); d.style.setProperty("--gc", gl[3]); d.style.setProperty("--gk", gl[4]); }
     // The map or the dashboard, as the signed-in person chose. The HTML says "nodes", which is the sign-in page's too.
     if (signedIn) {
       try {

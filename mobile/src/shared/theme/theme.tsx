@@ -5,6 +5,7 @@
 // <Paper on="window"> is drawn with the window's colours; the parts of the app do that for you (Dialog, the pages).
 import { createContext, useContext, useMemo, type PropsWithChildren } from "react";
 import type { StatusTone } from "@/shared/api/types";
+import { glowColour, hexOf, tinted, useGlowColour } from "@/shared/lib/glow-colour";
 import { useLook, type Look } from "@/shared/lib/look";
 import looks from "./looks.json";
 
@@ -54,14 +55,25 @@ export interface Theme {
   frame: { width: number; color: string; radius: number };
 }
 
+/** The glowing dashboard's numbers are its green's: in another colour each is turned to it. What warns stays red, and the night behind it all stays the night. */
+const STAYS = new Set(["bg", "danger", "dangerSoft", "blocked"]);
+function inColour<T>(of: T): T {
+  if (typeof of === "string") return (/^#[0-9a-f]{6}$/.test(of) ? hexOf(tinted([1, 3, 5].map((i) => parseInt(of.slice(i, i + 2), 16) / 255) as unknown as Parameters<typeof tinted>[0])) : of) as T;
+  if (Array.isArray(of)) return of.map((v) => (typeof v === "object" ? pairIn(v) : v)) as T;
+  if (typeof of !== "object" || !of) return of;
+  return Object.fromEntries(Object.entries(of).map(([k, v]) => [k, STAYS.has(k) ? v : k === "st" ? Object.fromEntries(Object.entries(v as object).map(([s, p]) => [s, STAYS.has(s) ? p : pairIn(p)])) : inColour(v)])) as T;
+}
+const pairIn = (p: Pair): Pair => ({ bg: inColour(p.bg), ink: inColour(p.ink) });
+
 const made = new Map<string, Theme>();
 export function themeOf(look: Look, on: Theme["on"]): Theme {
-  const key = `${look}/${on}`;
+  const colour = look === "glow" ? glowColour() : null, key = `${look}/${on}/${colour ? `${colour.hue},${colour.strength}` : ""}`;
   let theme = made.get(key);
   if (!theme) {
     // One that the app has not (the planets) is the usual one.
     const l = (look in looks ? looks[look as keyof typeof looks] : looks.ink) as unknown as { dark: boolean; world: boolean; page: Colors; window: Colors; frame: Theme["frame"] };
-    made.set(key, (theme = { look, dark: l.dark, world: l.world, on, c: l[on], frame: l.frame }));
+    const { c, frame } = colour ? inColour({ c: l[on], frame: l.frame }) : { c: l[on], frame: l.frame };
+    made.set(key, (theme = { look, dark: l.dark, world: l.world, on, c, frame }));
   }
   return theme;
 }
@@ -72,7 +84,12 @@ export const Paper = ({ on, children }: PropsWithChildren<{ on: Theme["on"] }>) 
 
 /** The theme here, on the paper that this part stands on. The same object as long as nothing changed. */
 export function useTheme(): Theme {
-  const look = useLook(), on = useContext(PaperContext);
+  return useThemeOn(useContext(PaperContext));
+}
+/** The theme on one of its two papers, whatever this part stands on: drawn again with another theme, and with another colour of the glowing dashboard. */
+export function useThemeOn(on: Theme["on"]): Theme {
+  const look = useLook();
+  useGlowColour();
   return themeOf(look, on);
 }
 

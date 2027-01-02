@@ -148,6 +148,9 @@ describe("changing one's own", () => {
     as(9);
     expect((await api.updateMyAbout({ bio: "مرحبا" })).bio).toBe("مرحبا");
     expect(viewerMay("/me/profile")).toBe(true);
+    // Their own folders and priorities (section 33).
+    expect(["/project-folders", "/project-folders/3", "/projects/3/folders", "/me/priority-projects"].every(viewerMay)).toBe(true);
+    expect(viewerMay("/projects/3")).toBe(false);
   });
 });
 

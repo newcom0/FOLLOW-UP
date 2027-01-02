@@ -1,14 +1,17 @@
 import { Check, Lock } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { useFmt } from "@/shared/lib/i18n";
 import { autoNow, planned, saveAuto } from "@/shared/lib/auto-look";
 import { isWorld, LOOKS, setLook, setStill, useLook, useStill, type LookInfo } from "@/shared/lib/look";
 import { looksHere } from "@/shared/lib/looks-here";
+import { seeLook, useNewLooks } from "@/shared/lib/new-looks";
 import { cn } from "@/shared/lib/utils";
 import { MusicControl, pickedTheme, PressControl } from "@/shared/music";
 import { SkyWord } from "@/shared/weather/sky-word";
 import { AutoPanel } from "./auto-panel";
+import { GlowWheel } from "./glow-wheel";
 import { LookPicture } from "./look-picture";
+import { choseHere, useSamePlace } from "./look-place";
 
 const PARTS = [
   { key: "all", ar: "ثيمات الموقع", en: "The site's themes", of: (l: LookInfo) => !l.special && !l.event && !l.board },
@@ -29,10 +32,16 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
   const { tr } = useFmt();
   const look = useLook();
   const still = useStill();
+  const fresh = useNewLooks();
   const id = useId();
+  const list = useRef<HTMLDivElement>(null);
+  useSamePlace(list);
   const now = LOOKS.find((l) => l.key === look) ?? LOOKS[0];
   const pick = (key: LookInfo["key"], shut: boolean) => {
+    // Pressed, also by somebody it does not open for: they know of it.
+    seeLook(key);
     if (shut) return;
+    choseHere();
     setLook(key);
     pickedTheme(key);
     // It has its whole time from now on, and then they go on taking turns.
@@ -53,11 +62,16 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
         aria-checked={look === l.key}
         aria-disabled={shut || undefined}
         aria-labelledby={`${at}-name`}
-        aria-describedby={l.note && `${at}-note`}
+        aria-describedby={cn(fresh.includes(l.key) && `${at}-new`, l.note && `${at}-note`) || undefined}
         onClick={() => pick(l.key, shut)}
         className={cn("look-pick", world && "is-world", wide && "is-wide")}
       >
         <LookPicture look={l} />
+        {fresh.includes(l.key) && (
+          <span id={`${at}-new`} className="look-new">
+            {tr("جديد", "New")}
+          </span>
+        )}
         {/* On the corner of the picture, so that no name ever moves for it. */}
         {(shut || look === l.key) && (
           <span className="look-mark" aria-hidden="true">
@@ -81,7 +95,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
     );
   };
   return (
-    <div className="looks">
+    <div ref={list} className="looks">
       <AutoPanel member={member} />
       <div className="looks-in">
         <div className="look-parts">
@@ -98,6 +112,7 @@ export function LookList({ member, locked }: { member: boolean; locked: string }
                 <div role="radiogroup" aria-labelledby={`${id}-${part.key}`} className="look-row">
                   {/* Where the list is narrow, three in a row: the first of a row that is not all pictures has the whole width, and so has one that is left alone. */}
                   {worlds.map((l, i) => one(l, shut, (i === 0 && first > 0) || (i === worlds.length - 1 && (worlds.length - first) % 3 === 1)))}
+                  {part.key === "board" && <GlowWheel onWear={() => look !== "glow" && pick("glow", false)} />}
                   {colours.length > 0 && (
                     <div className="look-colours" style={{ "--many": colours.length } as React.CSSProperties}>
                       {colours.map((l) => one(l, shut))}

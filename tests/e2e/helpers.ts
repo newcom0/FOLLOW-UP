@@ -105,3 +105,13 @@ export async function openMenu(target: Locator, position?: { x: number; y: numbe
     await expect(target.page().getByRole("menu")).toBeVisible({ timeout: 700 });
   }).toPass({ timeout: 15_000 });
 }
+
+/** Zainab has no one-tap button (the login page shows one account per job), so she signs in with the form. */
+export async function signInAsZainab(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("البريد الإلكتروني").fill("zainab@demo.test");
+  await page.getByLabel("كلمة المرور").fill("123456");
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await toThePage(page);
+  await expect(page.getByRole("heading", { level: 1, name: "المشاريع" })).toBeVisible();
+}

@@ -1,7 +1,7 @@
 // The frame round every signed-in page, in the design the person chose, as on the website (app-frame.tsx there). What is
 // not here is what only a browser needs: downloading the page of an address, the link for the keyboard.
 import { usePathname } from "next/navigation";
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { NAV, navFor } from "@/shared/lib/access";
 import { type Design, useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { type LazyPart, lazyPart } from "@/shared/lib/lazy-part";
@@ -10,7 +10,8 @@ import { onMapPart } from "@/shared/lib/main-page";
 import { takeMapFirst } from "@/shared/lib/map-first";
 import { useUser } from "@/shared/lib/session";
 import { featureOn, hiddenNavKeys, useSiteLive } from "@/shared/lib/site";
-import { push, restart } from "@/shared/phone/address";
+import { bring, push, restart } from "@/shared/phone/address";
+import { closeLooks } from "@/shared/shell/themes-button";
 import type { FrameProps, NodesMapProps } from "@web/shared/shell/app-frame";
 import { DesignChoice } from "./design-choice";
 import { WelcomeSplash } from "./welcome-splash";
@@ -30,6 +31,7 @@ export const homeNow = () => first;
 export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   const user = useUser(), live = useSiteLive(), path = usePathname(), design = useDesign();
   useDesignOnPage(design);
+  useEffect(() => closeLooks, []);
   const board = useBoard();
   // The dashboard page, for those who have one; else the projects. A theme that is only a dashboard has one for everybody.
   const home = hiddenNavKeys(live, user).includes("dashboard") ? "/" : ((board ? NAV : navFor(user.role)).find((n) => n.key === "dashboard")?.href ?? "/");
@@ -53,7 +55,7 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap" | "home">) {
   if (arriving && path === home) setMapState(false);
   useLayoutEffect(() => {
     // A page that was asked for before signing in stays one step back.
-    if (arriving && path !== home) (path === "/" ? restart : push)(home);
+    if (arriving && path !== home) bring(path === "/" ? restart : push, home);
   }, [arriving, path, home]);
   // The map says hello in its big circle instead of the welcome.
   const splash = featureOn(live, "welcome", user.role) && design !== "nodes";

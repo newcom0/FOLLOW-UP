@@ -274,6 +274,14 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 30 | `PUT` | `/presence/me` | signed in | My status, for a while or until I change it |
 | 30 | `PUT` | `/presence/today` | who is given work | The projects I work on today |
 | 31 | `GET` | `/overview?from=` | ceo, monitor, admin | What was done since that day, every project's progress, and the tasks in progress |
+| 18.2 | `GET`, `PUT` | `/me/shortcuts` | signed in | My own keyboard shortcuts (not on the server yet) |
+| 18.3 | `GET`, `PUT` | `/me/hidden-requests` | signed in | The requests I put out of my sight |
+| 33 | `GET` | `/project-folders` | signed in | My folders of projects |
+| 33 | `POST` | `/project-folders` | signed in | Make a folder `{name, project_ids}` |
+| 33 | `PATCH` | `/project-folders/:id` | whose folder it is | Its name, or its projects |
+| 33 | `DELETE` | `/project-folders/:id` | whose folder it is | Remove it; its projects stay |
+| 33 | `PUT` | `/projects/:id/folders` | who may see the project | The project in exactly these folders of mine |
+| 33.1 | `GET`, `PUT` | `/me/priority-projects` | signed in | The projects I made a priority of mine (not on the server yet) |
 
 ### Who may do what (summary)
 
@@ -346,7 +354,8 @@ anything, only chat; things just for the CEO he can't see, and things for the sy
     (a chat picture, file or voice message);
   - his own bookkeeping: `/auth/logout`, reading notifications (`/notifications/:id/read`, `/notifications/read-all`),
     `/notifications/preferences`, `/me/avatar`, `/me/banner`, `/me/special`, `/me/push-subscriptions`,
-    `/me/password`, `POST /announcements/:id/seen`.
+    `/me/password`, `POST /announcements/:id/seen`, their folders (`/project-folders…`, `/projects/:id/folders`),
+    `/me/priority-projects`, `/me/hidden-requests`.
   - **not** in chat: making a group, a server or a broadcast channel (`POST /chats/groups`, `/servers`,
     `/broadcasts`). The server refuses these (597ddec) and the site shows no button for them (22 December 2026).
   One middleware after sign-in is enough (the method + the path). The site refuses the same calls before sending them
@@ -2272,7 +2281,8 @@ account menu of the CEO, the system admin and the monitor). Three things for the
      `ratings`: the ratings calls; `requests`: `/requests/…`; `performance`: `/reviews/…`.
    - Never for the CEO, and never a person's own bookkeeping (the same list as read-only mode: signing out, reading
      notifications, chats, announcements and notes, notification choices, their picture, banner, phone and profile
-     (`/me/profile`), their online status and projects today (`/presence/…`), following a project:
+     (`/me/profile`), their online status and projects today (`/presence/…`), following a project, their folders,
+     priorities and hidden requests (`/project-folders…`, `/projects/:id/folders`, `/me/priority-projects`, `/me/hidden-requests`):
      `isOwnBookkeepingRoute` in internal/advanced).
 3. **`PATCH /admin/users/:id` from the monitor** also takes `{ custom_role: <key> | null }` **alone**: putting a person
    in a role of their own job, or taking them out. A role of another job → **403** (changing jobs stays the admin's).
@@ -2330,18 +2340,20 @@ them on every device: `GET /me/shortcuts` and `PUT /me/shortcuts` (signed in, on
 
 The server only keeps it. The site does not call it yet: it will once it is there.
 
-### 18.3 Old requests a person hid (31 December 2026): not on the server yet
+### 18.3 Old requests a person hid (31 December 2026): on the server and used by the site since the same day
 
 On «طلباتي» each person may hide their own old requests and bring them back. Hiding changes nobody else's list, no count
-and no status: the request itself stays as it is. Today it is kept on the device, in the browser. To have it on every
-device: `GET /me/hidden-requests` and `PUT /me/hidden-requests` (signed in, one's own only), the same body both ways:
+and no status: the request itself stays as it is. It is the same on every device: `GET /me/hidden-requests` and
+`PUT /me/hidden-requests` (signed in, one's own only), the same body both ways:
 
 ```text
 { hidden: { [note_id: string]: string } }        // the time of the answer it had when it was hidden, "" when it had none: at most 500
 ```
 
-The server only keeps it: the site compares that time with the request's answer now, so one that gets a new answer comes
-back by itself. The site does not call it yet: it will once it is there.
+- The server only keeps it: the site compares that time with the request's answer now, so one that gets a new answer comes
+  back by itself.
+- `PUT` replaces the whole list. The site asks when the requests are opened (`features/monitoring/hidden.ts`), and sends a
+  moment after something was hidden or brought back. What a browser hid before goes up once, together with what is there.
 
 ## 19. Profile pictures
 
@@ -3035,12 +3047,14 @@ tested in `tests/unit/member-profile.test.ts`; the demo backend, the reference: 
   `birth_date` changed, never the date.
 - The email, the phone, the job and the team are not changed here: they stay with the admin.
 
-## 33. Folders of projects (29 December 2026) — not on the server yet
+## 33. Folders of projects (29 December 2026), on the server and used by the site since 31 December 2026
 
 Yasser: "Put folders here and in the dashboard, and I can put projects in them; and when creating a project they can choose
-a folder or create a new one". The site has them now, kept in the browser for each person apart
-(`features/projects/folders.ts`, tested in `tests/unit/project-folders.test.ts`): the server is not asked for anything,
-nobody else sees them, and they don't follow the person to another device. For that the server needs:
+a folder or create a new one", and on 31 December: "I need the folders and the highlights to transfer with my account
+everywhere I open it". Nobody else sees them. The site and the phone app ask for them when they open, when somebody comes
+back to them and every five minutes (`features/projects/folders.ts`, tested in `tests/unit/project-folders.test.ts`; the
+calls: `features/projects/kept-api.ts`; the demo backend: `features/projects/kept-mock.ts`). Folders that were made
+before, in one browser only, go up once from each browser: by name, so two of the same name become one.
 
 | Call | Who | Answer |
 |---|---|---|
@@ -3058,8 +3072,26 @@ nobody else sees them, and they don't follow the person to another device. For t
 - A project may be in several of a person's folders: putting it in one never takes it out of another.
 - `project_ids`: only projects this person may see (422 for another). One they can no longer see is left out of the answers.
 - A folder changes nothing for the project or for anyone else, so it is allowed in read-only mode and is not in the audit log.
+- A change of the name alone sends only `name`: projects in it that the person can't see now stay in it.
 - Open with Yasser: whether folders should be the same for everyone. Then a folder has no owner, and whoever may create a
   project may make and change folders.
+
+### 33.1 A person's priority projects (31 December 2026): not on the server yet
+
+The star on a project («أولوية», "Priority") puts it on top for the person who pressed it, and only for them. It is not the
+project's own level (`priority`: high, medium, low), which is the same for everyone. Today it is kept in the browser it was
+pressed in. To have it on every device: `GET /me/priority-projects` and `PUT /me/priority-projects` (signed in, one's own
+only), the same body both ways:
+
+```text
+{ project_ids: number[] }        // e.g. { "project_ids": [4, 7] }; [] for none; at most 500
+```
+
+- `PUT` replaces the whole list. A project the person can't see is left out, silently, there and in the answer to `GET`.
+- A person's own bookkeeping: allowed in read-only mode and for the `viewer`, not in the audit log, no notification
+  (`isOwnBookkeepingRoute`, as `/project-folders`).
+- **The site calls it already** (`features/projects/kept-sync.ts`): on a 404 it keeps the stars in the browser as before, and
+  the first visit after the call is there sends them up. Nothing has to be released for it.
 
 ## 34. Notifications for the Android app (29 December 2026) — not on the server yet
 

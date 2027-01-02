@@ -1787,21 +1787,21 @@
   "world": true,
   "page": {
    "bg": "#060d11",
-   "card": "#10231c",
-   "card2": "#0b1817",
-   "pop": "#10231c",
+   "card": "#122820",
+   "card2": "#0c1b19",
+   "pop": "#122820",
    "text": "#f4fbf5",
    "muted": "#c2d3c6",
    "faint": "#c4cbc7",
    "chip": "#141b1f",
-   "line": "#293634",
+   "line": "#283633",
    "lineStrong": "#606768",
    "accent": "#f0fdf2",
-   "onAccent": "#0b3a1b",
+   "onAccent": "#0a3a1b",
    "accentHover": "#d4e0d7",
    "accentSoft": "#192023",
    "accentInk": "#f2fcf4",
-   "onAccentSoft": "#396146",
+   "onAccentSoft": "#386146",
    "danger": "#ffc4b5",
    "dangerSoft": "#4d2620",
    "success": "#f4fbf5",
@@ -1867,12 +1867,12 @@
    ],
    "tones": [
     {
-     "bg": "#5ecb68",
-     "ink": "#03140a"
+     "bg": "#60cb67",
+     "ink": "#06200d"
     },
     {
      "bg": "#f0fdf2",
-     "ink": "#0b3a1b"
+     "ink": "#0a3a1b"
     },
     {
      "bg": "#a9e8a2",
@@ -1880,15 +1880,15 @@
     },
     {
      "bg": "#7fdfc0",
-     "ink": "#04190f"
+     "ink": "#06200d"
     },
     {
-     "bg": "#d5f29a",
-     "ink": "#141f04"
+     "bg": "#d4f29a",
+     "ink": "#06200d"
     },
     {
      "bg": "#8fd0f0",
-     "ink": "#041722"
+     "ink": "#06200d"
     }
    ],
    "radius": {
@@ -1901,9 +1901,9 @@
   },
   "window": {
    "bg": "#060d11",
-   "card": "#10231c",
-   "card2": "#0b1817",
-   "pop": "#10231c",
+   "card": "#122820",
+   "card2": "#0c1b19",
+   "pop": "#122820",
    "text": "#f4fbf5",
    "muted": "#b6bdba",
    "faint": "#a5acaa",
@@ -1911,11 +1911,11 @@
    "line": "#1e2528",
    "lineStrong": "#606768",
    "accent": "#f0fdf2",
-   "onAccent": "#0b3a1b",
+   "onAccent": "#0a3a1b",
    "accentHover": "#d4e0d7",
    "accentSoft": "#192023",
    "accentInk": "#f0fdf2",
-   "onAccentSoft": "#396146",
+   "onAccentSoft": "#386146",
    "danger": "#ffc4b5",
    "dangerSoft": "#4d2620",
    "success": "#f4fbf5",
@@ -1981,12 +1981,12 @@
    ],
    "tones": [
     {
-     "bg": "#5ecb68",
-     "ink": "#03140a"
+     "bg": "#60cb67",
+     "ink": "#06200d"
     },
     {
      "bg": "#f0fdf2",
-     "ink": "#0b3a1b"
+     "ink": "#0a3a1b"
     },
     {
      "bg": "#a9e8a2",
@@ -1994,15 +1994,15 @@
     },
     {
      "bg": "#7fdfc0",
-     "ink": "#04190f"
+     "ink": "#06200d"
     },
     {
-     "bg": "#d5f29a",
-     "ink": "#141f04"
+     "bg": "#d4f29a",
+     "ink": "#06200d"
     },
     {
      "bg": "#8fd0f0",
-     "ink": "#041722"
+     "ink": "#06200d"
     }
    ],
    "radius": {

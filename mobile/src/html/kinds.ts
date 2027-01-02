@@ -88,6 +88,8 @@ const BARE = new Set("opacity zIndex fontWeight lineHeight flex flexGrow flexShr
 export interface Page {
   attrs: Record<string, string>;
   classes: readonly string[];
+  /** What is written on <html> itself (`style.setProperty`). */
+  vars?: Record<string, string>;
   dir: "rtl" | "ltr";
   lang: string;
 }
@@ -97,7 +99,7 @@ export function bodyKind(page: Page, env: Env): Kind {
   const key = JSON.stringify([page, env]);
   let body = pages.get(key);
   if (body) return body;
-  const html = makeKind(null, env, { key: "html", tag: "html", classes: page.classes, attrs: page.attrs, states: [], dir: page.dir, lang: page.lang, at: 1, of: 1 });
+  const html = makeKind(null, env, { key: "html", tag: "html", classes: page.classes, attrs: page.attrs, states: [], inline: page.vars, dir: page.dir, lang: page.lang, at: 1, of: 1 });
   // The app's page is as tall as the screen and its parts share that; what scrolls is a part of it.
   body = makeKind(html, env, { key: "body", tag: "body", classes: ["flex", "flex-col", "antialiased"], attrs: null, states: [], at: 1, of: 1 });
   if (pages.size > 5) pages.delete(pages.keys().next().value!);

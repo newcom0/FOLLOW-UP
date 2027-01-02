@@ -97,6 +97,13 @@ export function restart(href: string) {
   at = 0;
   tell();
 }
+/** The main page that a theme brought, not the person: the window they chose it in stays open over it (shared/ui/sheet.tsx). */
+let brought = -1;
+export function bring(step: (href: string) => void, href: string) {
+  brought = count;
+  step(href);
+}
+export const wasBrought = (p: Place) => p.id === brought;
 /** The app starts again in a moment, with new code (../pwa/new-version.tsx): the person stays on the same page. */
 const AGAIN = "p3.app.again";
 export const startHereAgain = () => localStorage.setItem(AGAIN, JSON.stringify({ href: hrefOf(here()), at: Date.now() }));

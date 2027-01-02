@@ -144,7 +144,11 @@ export function isOwnBookkeeping(url: string) {
     (p.startsWith("/chats/") && p.endsWith("/read")) ||
     (p.startsWith("/announcements/") && p.endsWith("/seen")) ||
     (p.startsWith("/monitoring/notes/") && p.endsWith("/seen")) ||
-    (p.startsWith("/projects/") && p.endsWith("/watch"))
+    (p.startsWith("/projects/") && (p.endsWith("/watch") || p.endsWith("/folders"))) ||
+    p === "/project-folders" ||
+    p.startsWith("/project-folders/") ||
+    p === "/me/priority-projects" ||
+    p === "/me/hidden-requests"
   );
 }
 

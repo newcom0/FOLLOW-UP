@@ -186,15 +186,15 @@ html[data-look="iraq"] {
 }
 /* The green glow: the lit pill of the menu for the title; a thin dark one for each part, with a green light at its node. */
 html[data-look="glow"] {
-  --name: #f6fff7;
-  --name-ink: #0b3a1b;
+  --name: var(--g-lit);
+  --name-ink: var(--g-ink);
   --name-round: 999px;
   --name-room: 0.14rem 1rem 0.22rem;
-  --word: rgb(5 17 15 / 0.55);
-  --word-ink: #f3faf4;
-  --word-border: 1px solid rgb(206 255 214 / 0.34);
-  --word-node: #5ecb68;
-  --word-arm: rgb(206 255 214 / 0.5);
+  --word: color-mix(in srgb, var(--g-black) 55%, transparent);
+  --word-ink: var(--g-text);
+  --word-border: 1px solid color-mix(in srgb, var(--g-pale) 34%, transparent);
+  --word-node: var(--g-main);
+  --word-arm: color-mix(in srgb, var(--g-pale) 50%, transparent);
 }
 /* The galaxy: the light of a nebula, and for the parts a thin plate of ice; the node is a planet. */
 html[data-look="galaxy"] {

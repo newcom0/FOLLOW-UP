@@ -13,6 +13,7 @@ export { ChangeLeaderButton } from "./components/change-leader-button";
 export { ProjectNotes } from "./components/project-notes";
 export { ActiveMenu } from "./components/active-menu";
 export { FolderMenu } from "./components/folder-menu";
+export { KeptWithAccount } from "./components/kept-with-account";
 export { FolderWindow } from "./components/folder-windows";
 export { folderHref, foldersOf, putInFolder, useFolders, type ProjectFolder } from "./folders";
 export { TrialMark } from "./components/trial-mark";
