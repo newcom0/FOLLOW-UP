@@ -1,7 +1,7 @@
 import { arN, G, W } from "@/shared/lib/count-words";
 import { AlertTriangle, ChevronLeft, Inbox, Megaphone } from "lucide-react";
 import Link from "next/link";
-import { type Announcement, announcementsApi, pollNote, useHiddenAnnouncements } from "@/features/announcements";
+import { type Announcement, announcementsApi, mediaNote, pollNote, useHiddenAnnouncements } from "@/features/announcements";
 import { authApi } from "@/features/auth";
 import { monitoringApi } from "@/features/monitoring";
 import { PriorityProjects, PrioritySign, PROJECT_STATE } from "@/features/projects";
@@ -277,6 +277,7 @@ export function DashboardPage() {
                       {a.title}
                     </span>
                     {a.poll && <span className="text-xs text-muted">{pollNote(a, tr)}</span>}
+                    {!!a.media?.length && <span className="text-xs text-muted">{mediaNote(a, tr)}</span>}
                     <span className="text-xs text-muted">{tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `seen by ${a.seen_count} of ${a.audience_count}`)}</span>
                   </Link>
                 </li>

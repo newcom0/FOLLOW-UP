@@ -26,6 +26,7 @@ import { useCalm } from "@/shared/phone/calm";
 import { useKeyboard } from "@/shared/phone/keyboard";
 import { GROUND, topLayer } from "@/shared/phone/layers";
 import { CanvasHost } from "@/shared/phone/canvas/host";
+import { imageSource } from "@/shared/phone/files";
 import { FullWindow } from "@/shared/phone/full-window";
 import { Rolling } from "@/shared/ui/animate";
 import { EmojiText } from "@/shared/ui/emoji-text";
@@ -33,7 +34,6 @@ import { onCircleTouch } from "@/shared/ui/nodes/node-map";
 import { Stat } from "@/shared/ui/stat";
 import { installFiles } from "@/shared/phone/install-files";
 import { fieldPickers, Pickers } from "@/shared/phone/pickers";
-import { publicFile } from "@/shared/phone/public";
 import { Shaken } from "@/shared/phone/shake";
 import { touches } from "@/shared/phone/touches";
 import { WithBehind } from "@/shared/scenes/behind";
@@ -43,8 +43,9 @@ import { Safe } from "@/shared/shell/safe";
 
 void SplashScreen.preventAutoHideAsync();
 installFiles();
-// The website's own pictures are in the app; the others come from where their address says.
-givePictures((src) => (src.startsWith("/") ? publicFile(src) : { uri: src }));
+// The website's own pictures are in the app, one that was just chosen is a file on the phone; the others come from where
+// their address says.
+givePictures(imageSource);
 givePickers(fieldPickers);
 giveHost("dialog", FullWindow);
 giveHost("audio", (props) => <AudioElement {...props} />);

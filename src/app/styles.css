@@ -4110,11 +4110,12 @@ html[data-world] .ep-card-kicker {
   }
 }
 
-/* ── The project's short video (features/projects/components/project-video.tsx) ── */
-.pv-player {
+/* ── A video that plays where it stands: a project's, an announcement's (shared/ui/video-player.tsx) ── */
+.video-player {
+  display: block;
   inline-size: 100%;
   max-block-size: 60dvh;
-  border-radius: 0.9rem;
+  border-radius: var(--radius-xl, 0.9rem);
   background: #000;
 }
 /* ── The site's own right-click menu (shared/shell/site-menu.tsx): a small dark glass card at the pointer. ───────── */

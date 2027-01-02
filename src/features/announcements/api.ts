@@ -1,8 +1,15 @@
 // Company announcements. Pages call `announcementsApi`; the .env switch decides if it is the real server or the
 // demo backend (./mock.ts). Both follow `AnnouncementsApi`.
-import { http, lazyApi } from "@/shared/api";
+import { http, lazyApi, sendFile } from "@/shared/api";
 import type { Hidden } from "@/shared/lib/hidden-list";
-import type { Announcement, AnnouncementInput, AnnouncementReads, PollVote } from "./types";
+import type { Announcement, AnnouncementInput, AnnouncementReads, Media, PollVote } from "./types";
+
+/** A picture or a video that goes up, and how large it is in points, when that is known. */
+export interface MediaUpload {
+  file: File;
+  width?: number;
+  height?: number;
+}
 
 export interface AnnouncementsApi {
   /** Every announcement, important ones first, then newest first. */
@@ -15,6 +22,12 @@ export interface AnnouncementsApi {
   /** The signed-in person has opened it. */
   markSeen(id: number): Promise<void>;
   reads(id: number): Promise<AnnouncementReads>;
+
+  /**
+   * Sends one picture or video, before the announcement is posted: `create` and `update` then say which belong to it. So
+   * nobody is told about an announcement whose pictures are still on their way. `onProgress` gets 0–1; `stop` gives it up.
+   */
+  upload(media: MediaUpload, onProgress?: (ratio: number) => void, stop?: AbortSignal): Promise<Media>;
 
   /** My vote: the options I choose, all of them each time; none takes it back. */
   vote(id: number, options: number[]): Promise<Announcement>;
@@ -38,6 +51,15 @@ export const announcementsHttp: AnnouncementsApi = {
   remove: (id) => data(http.delete<void>(`/announcements/${id}`)),
   markSeen: (id) => data(http.post<void>(`/announcements/${id}/seen`)),
   reads: (id) => data(http.get<AnnouncementReads>(`/announcements/${id}/reads`)),
+  upload: ({ file, width, height }, onProgress, stop) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (width && height) {
+      form.append("width", String(width));
+      form.append("height", String(height));
+    }
+    return sendFile<Media>("post", "/announcements/media", form, onProgress, stop);
+  },
   vote: (id, options) => data(http.put<Announcement>(`/announcements/${id}/vote`, { options })),
   endPoll: (id) => data(http.post<Announcement>(`/announcements/${id}/poll/end`)),
   votes: (id) => data(http.get<PollVote[]>(`/announcements/${id}/votes`)),

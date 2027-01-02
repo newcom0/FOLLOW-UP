@@ -1,7 +1,8 @@
 import { FileText, Paperclip, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import { useFmt } from "@/shared/lib/i18n";
+import { useDropFiles } from "@/shared/lib/drop-files";
 import { usePasteFiles } from "@/shared/lib/paste-files";
 import { useLoad } from "@/shared/lib/use-load";
 import { copyOnKey, CopyPictureButton, PasteButton } from "@/shared/ui";
@@ -36,7 +37,6 @@ export function FilePicker({ files, onChange, disabled, max = MAX_NOTE_FILES }: 
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<string>();
-  const [over, setOver] = useState(false);
 
   const add = (list: FileList | File[] | null) => {
     setProblem(undefined);
@@ -65,54 +65,7 @@ export function FilePicker({ files, onChange, disabled, max = MAX_NOTE_FILES }: 
 
   usePasteFiles(box, (pasted) => add(pasted), !disabled);
 
-  // Dropping files on the form: the latest `add` is kept in a ref so the listeners, set once, never use old files.
-  const addRef = useRef(add);
-  useEffect(() => {
-    addRef.current = add;
-  });
-  useEffect(() => {
-    const form = box.current?.closest("form");
-    if (!form || disabled) return;
-    const holdsFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files");
-    let depth = 0; // dragenter/dragleave fire for every child: count them, so the ring doesn't flicker
-    const enter = (e: DragEvent) => {
-      if (!holdsFiles(e)) return;
-      depth++;
-      setOver(true);
-    };
-    const leave = (e: DragEvent) => {
-      if (!holdsFiles(e)) return;
-      depth = Math.max(0, depth - 1);
-      if (!depth) setOver(false);
-    };
-    const overIt = (e: DragEvent) => {
-      if (!holdsFiles(e)) return;
-      e.preventDefault(); // allows the drop
-      e.dataTransfer!.dropEffect = "copy";
-    };
-    const drop = (e: DragEvent) => {
-      if (!holdsFiles(e)) return;
-      e.preventDefault(); // the browser would open the file instead
-      depth = 0;
-      setOver(false);
-      addRef.current(e.dataTransfer!.files);
-    };
-    form.addEventListener("dragenter", enter);
-    form.addEventListener("dragleave", leave);
-    form.addEventListener("dragover", overIt);
-    form.addEventListener("drop", drop);
-    form.classList.add("file-drop");
-    return () => {
-      form.removeEventListener("dragenter", enter);
-      form.removeEventListener("dragleave", leave);
-      form.removeEventListener("dragover", overIt);
-      form.removeEventListener("drop", drop);
-      form.classList.remove("file-drop");
-    };
-  }, [disabled]);
-  useEffect(() => {
-    box.current?.closest("form")?.toggleAttribute("data-dropping", over);
-  }, [over]);
+  const over = useDropFiles(box, add, !disabled);
 
   return (
     <div ref={box} className={cn("flex flex-col gap-2 rounded-xl border border-dashed p-3 transition-colors", over ? "border-accent bg-accent-soft/40" : "border-line-strong")}>

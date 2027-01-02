@@ -41,6 +41,7 @@ export { MeHead } from "./me-head";
 export { PAGE_SIZE, usePaged } from "./use-paged";
 export { PasteButton } from "./paste-button";
 export { copyOnKey, CopyPictureButton } from "./copy-picture";
+export { VideoPlayer } from "./video-player";
 export { SwipeAway } from "./swipe-away";
 export { SelectMenus } from "./select-menu";
 export { Choices, PageHead, type Choice } from "./page-head";

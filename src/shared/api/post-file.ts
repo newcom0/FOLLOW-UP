@@ -16,12 +16,13 @@ export function quietClock() {
     clock = setTimeout(() => stop.abort(), QUIET_MS);
   };
   again();
-  return { signal: stop.signal, again, end };
+  return { signal: stop.signal, again, end, stop: () => stop.abort() };
 }
 
-/** Sends a form with a file in it. `onProgress` gets 0–1 while it goes up. */
-export async function sendFile<T>(method: "post" | "put", url: string, form: FormData, onProgress?: (ratio: number) => void): Promise<T> {
+/** Sends a form with a file in it. `onProgress` gets 0–1 while it goes up; `stop`: the person no longer wants it sent. */
+export async function sendFile<T>(method: "post" | "put", url: string, form: FormData, onProgress?: (ratio: number) => void, stop?: AbortSignal): Promise<T> {
   const clock = quietClock();
+  stop?.addEventListener("abort", clock.stop);
   try {
     const answer = await http[method]<T>(url, form, {
       timeout: 0,
@@ -33,6 +34,7 @@ export async function sendFile<T>(method: "post" | "put", url: string, form: For
     });
     return answer.data;
   } finally {
+    stop?.removeEventListener("abort", clock.stop);
     clock.end();
   }
 }

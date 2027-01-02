@@ -1,7 +1,7 @@
 // The tiles that are for more than one job: who is here, today's projects, the news, what waits, the birthdays.
 import { Cake, FolderCheck, Inbox, Megaphone, Radio } from "lucide-react";
 import Link from "next/link";
-import { type Announcement, pollNote, useHiddenAnnouncements } from "@/features/announcements";
+import { type Announcement, mediaNote, pollNote, useHiddenAnnouncements } from "@/features/announcements";
 import type { MonitorNote } from "@/features/monitoring";
 import { openToday } from "@/features/presence";
 import type { User } from "@/shared/api/types";
@@ -112,6 +112,7 @@ export function News({ news: all, wide }: { news: Announcement[]; wide: number }
                   {a.important && tr("مهم · ", "important · ")}
                   {ago(a.created_at)}
                   {a.poll && ` · ${pollNote(a, tr)}`}
+                  {!!a.media?.length && ` · ${mediaNote(a, tr)}`}
                 </span>
               </span>
             </Link>
