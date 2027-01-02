@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAs } from "./helpers";
+import { dayFromNow, signInAs } from "./helpers";
 
 // The project's task list and its quick tools (Yasser, 19 December 2026: "Yes, add them"): priority, due day and
 // person changed in the row, ticking many tasks for one change, and dragging a row onto another group. Each follows
@@ -21,9 +21,10 @@ test("a manager changes a task's priority from its dot in the list", async ({ pa
 
 test("a manager changes a task's due day from its date in the list", async ({ page }) => {
   await openList(page, /أحمد كريم/);
-  await row(page, "TSK-115").locator(".tl-date input").fill("2026-12-28");
+  const due = dayFromNow(20);
+  await row(page, "TSK-115").locator(".tl-date input").fill(due);
   await expect(page.getByText(/TSK-115: التسليم الآن/)).toBeVisible();
-  await expect(row(page, "TSK-115").locator(".tl-date input")).toHaveValue("2026-12-28");
+  await expect(row(page, "TSK-115").locator(".tl-date input")).toHaveValue(due);
 });
 
 test("a manager gives a task to someone else from its face in the list", async ({ page }) => {

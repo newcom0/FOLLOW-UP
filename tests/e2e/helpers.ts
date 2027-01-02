@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+/** A day so many days from today, as a date field takes it: a fixed one in a test is in the past one day, and then refused. */
+export function dayFromNow(days: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+}
+
 /** Signs in with a demo account's one-tap button (the demo build only) and opens the projects page. */
 export async function signInAs(page: Page, name: string | RegExp) {
   await page.goto("/login");
