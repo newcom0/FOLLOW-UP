@@ -111,8 +111,12 @@ export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: An
           )}
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted">
             {author && <Avatar user={author} size="sm" />}
-            {author ? <PersonName person={author} className="hover:text-text" /> : "-"} · <time dateTime={a.created_at}>{dateTime(a.created_at)}</time>
-            {a.edited_at && <span title={dateTime(a.edited_at)}>{tr("· عُدّل", "· edited")}</span>}
+            {author ? <PersonName person={author} className="hover:text-text" /> : "-"}
+            {/* Whole: on a narrow phone it goes to the next line, not half of it. */}
+            <span className="whitespace-nowrap">
+              <time dateTime={a.created_at}>{dateTime(a.created_at)}</time>
+              {a.edited_at && <span title={dateTime(a.edited_at)}>{tr(" · عُدّل", " · edited")}</span>}
+            </span>
           </p>
         </div>
         {a.body && (
