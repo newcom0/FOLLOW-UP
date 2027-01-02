@@ -1,0 +1,26 @@
+// Old announcements a person put out of their own sight (Yasser, 2 January 2027: "a button here to hide older ads, but
+// with a confirmation"). Each person's own, in this browser and in their account (docs/backend.md section 9.1): nothing is
+// removed, and everyone else still has them.
+import { useMemo } from "react";
+import { hiddenList } from "@/shared/lib/hidden-list";
+import { announcementsApi } from "./api";
+import type { Announcement } from "./types";
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+/** Old: I have read it, and it was posted more than a week ago. One that was not read is never put away with the others. */
+export const isOld = (a: Announcement, now = Date.now()) => a.seen && now - Date.parse(a.created_at) > WEEK;
+
+const list = hiddenList<Announcement>({
+  name: "hidden-announcements",
+  news: () => "",
+  ask: () => announcementsApi.hidden(),
+  send: (h) => announcementsApi.saveHidden(h),
+});
+export const bringHidden = list.bring;
+const useHiddenList = list.useHiddenList;
+
+/** The announcements in two: those in sight and those put away, with the old ones among the first, and the ways between. */
+export function useHiddenAnnouncements(all: Announcement[]) {
+  const parts = useHiddenList(all);
+  return useMemo(() => ({ ...parts, old: parts.seen.filter((a) => isOld(a)) }), [parts]);
+}

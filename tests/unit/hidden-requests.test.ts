@@ -1,7 +1,8 @@
 // Old requests put out of sight on «طلباتي»: a person's own list, on this device.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MonitorNote } from "@/features/monitoring";
-import { isHidden, readHidden, withHidden, withoutHidden } from "@/features/monitoring/hidden";
+import { isHidden, withHidden, withoutHidden } from "@/features/monitoring/hidden";
+import { readHidden } from "@/shared/lib/hidden-list";
 
 const request = (id: number, more: Partial<MonitorNote> = {}) => ({ id, kind: "request", title: `R${id}`, body: "", author_id: 5, about: { type: "general" }, created_at: "2026-12-01T08:00:00Z", triage: "pending", ...more }) as MonitorNote;
 const answered = request(1, { triage: "answered", monitor_reply: "Yes", triaged_at: "2026-12-02T08:00:00Z" });

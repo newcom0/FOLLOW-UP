@@ -1,6 +1,5 @@
 // A person's priorities, the same wherever they sign in: this browser's list (shared/lib/marked-projects.ts) and the
-// account's, kept equal (shared/lib/in-account.ts). The real server has no call for them yet (docs/backend.md section
-// 33.1). The folders do the same in ./folders.ts.
+// account's, kept equal (shared/lib/in-account.ts; docs/backend.md section 33.1). The folders do the same in ./folders.ts.
 import { inAccount } from "@/shared/lib/in-account";
 import { keepMarks, marksNow, onFlip } from "@/shared/lib/marked-projects";
 import { keptApi } from "./kept-api";

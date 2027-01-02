@@ -8,3 +8,6 @@ export type * from "./types";
 export { AnnouncementView } from "./pages/announcement-page";
 export { NewAnnouncementDialog } from "./components/new-announcement-dialog";
 export { canManageAnnouncement, postsByOwnRight } from "./rules";
+// The ones a person put out of their own sight: the map and the dashboards leave them out.
+export { useHiddenAnnouncements } from "./hidden";
+export { HideOldDialog } from "./components/hide-old-dialog";

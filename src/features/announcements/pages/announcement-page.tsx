@@ -12,6 +12,7 @@ import { useRouteParam } from "@/shared/lib/route-param";
 import { cn } from "@/shared/lib/utils";
 import { Avatar, Button, Dialog, ErrorBox, LinkedText, LoadingBlock, Pill, Skeleton, errorText, useToast, usePaged, PersonName, WindowFoot } from "@/shared/ui";
 import { announcementsApi } from "../api";
+import { HideAnnouncement } from "../components/hide-announcement";
 import { canManageAnnouncement } from "../rules";
 import type { Announcement } from "../types";
 
@@ -34,8 +35,8 @@ export function AnnouncementPage() {
   return <AnnouncementView a={a} users={users} />;
 }
 
-/** `inWindow`: in a window that already says its title (the Nodes map); `onRemoved`: where to go once it is removed. */
-export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a: Announcement; users: User[]; inWindow?: boolean; onRemoved?: () => void }) {
+/** `inWindow`: in a window that already says its title (the Nodes map); `onGone`: where to go once it is removed, hidden or back in sight. */
+export function AnnouncementView({ a, users, inWindow = false, onGone }: { a: Announcement; users: User[]; inWindow?: boolean; onGone?: () => void }) {
   const { tr, dateTime, num } = useFmt();
   const user = useUser();
   const toast = useToast();
@@ -44,6 +45,7 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
   usePageTitle(a.title);
   const people = new Map(users.map((u) => [u.id, u]));
   const author = people.get(a.author_id);
+  const mine = canManageAnnouncement(user, a);
   const seenLine = tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`);
 
   // Opening the announcement is "seeing" it (once; the server ignores a second time).
@@ -109,24 +111,27 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
             <LinkedText text={a.body} />
           </p>
         )}
-        {canManageAnnouncement(user, a) && !inWindow && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            {/* Opens the lists of who saw it and who didn't, below. */}
-            <a href="#reads" className="text-sm text-muted hover:text-text hover:underline">
-              {seenLine}
-            </a>
-            {remove}
-          </div>
-        )}
-        {canManageAnnouncement(user, a) && inWindow && (
+        {inWindow ? (
           <WindowFoot>
-            {remove}
-            <span className="ms-auto text-[13px] text-muted">{seenLine}</span>
+            <HideAnnouncement a={a} onDone={onGone} />
+            {mine && remove}
+            {mine && <span className="ms-auto text-[13px] text-muted">{seenLine}</span>}
           </WindowFoot>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+            {/* Opens the lists of who saw it and who didn't, below. */}
+            {mine && (
+              <a href="#reads" className="me-auto text-sm text-muted hover:text-text hover:underline">
+                {seenLine}
+              </a>
+            )}
+            <HideAnnouncement a={a} small />
+            {mine && remove}
+          </div>
         )}
       </article>
 
-      {canManageAnnouncement(user, a) && <Reads id={a.id} people={people} inWindow={inWindow} />}
+      {mine && <Reads id={a.id} people={people} inWindow={inWindow} />}
 
       <Dialog
         open={removing}
@@ -143,7 +148,7 @@ export function AnnouncementView({ a, users, inWindow = false, onRemoved }: { a:
                 try {
                   await announcementsApi.remove(a.id);
                   toast(tr("حُذف الإعلان.", "Announcement removed."));
-                  if (onRemoved) onRemoved();
+                  if (onGone) onGone();
                   else router.replace("/announcements");
                 } catch (e) {
                   toast(errorText(e, tr), "danger");
