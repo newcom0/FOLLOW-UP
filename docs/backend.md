@@ -173,11 +173,14 @@ document and the code disagree, the code is what the pages expect (and tell us, 
 | 9 | `GET` | `/announcements` | signed in | Announcements, important first |
 | 9 | `GET` | `/announcements/:id` | signed in | One announcement |
 | 9 | `POST` | `/announcements` | ceo, admin, monitor, and people with `can_post_announcements` | Post one (everyone is told) |
-| 9.2 | `PATCH` | `/announcements/:id` | its author, ceo, admin, monitor | Change one (not on the server yet) |
+| 9.2 | `PATCH` | `/announcements/:id` | its author, ceo, admin, monitor | Change one |
 | 9 | `DELETE` | `/announcements/:id` | its author, ceo, admin | Remove one |
 | 9 | `POST` | `/announcements/:id/seen` | signed in | I have seen it |
 | 9 | `GET` | `/announcements/:id/reads` | its author, ceo, admin | Who has and hasn't seen it |
-| 9.1 | `GET`, `PUT` | `/me/hidden-announcements` | signed in | The old announcements I put out of my sight (not on the server yet) |
+| 9.1 | `GET`, `PUT` | `/me/hidden-announcements` | signed in | The old announcements I put out of my sight |
+| 9.3 | `PUT` | `/announcements/:id/vote` | signed in | My vote in its poll (not on the server yet) |
+| 9.3 | `POST` | `/announcements/:id/poll/end` | its author, ceo, admin, monitor | End its poll (not on the server yet) |
+| 9.3 | `GET` | `/announcements/:id/votes` | its author, ceo, admin, monitor | Who chose what (not on the server yet) |
 | 10 | `GET` | `/bugs?project_id=&task_id=` | see §2 | Bugs of the projects I see; one project's or one task's with the filters |
 | 10 | `GET` | `/bugs/:id` | see §2 | One bug |
 | 10 | `POST` | `/projects/:projectId/bugs` | takes part | Report a bug |
@@ -356,7 +359,7 @@ anything, only chat; things just for the CEO he can't see, and things for the sy
     (a chat picture, file or voice message);
   - his own bookkeeping: `/auth/logout`, reading notifications (`/notifications/:id/read`, `/notifications/read-all`),
     `/notifications/preferences`, `/me/avatar`, `/me/banner`, `/me/special`, `/me/push-subscriptions`,
-    `/me/password`, `POST /announcements/:id/seen`, their folders (`/project-folders…`, `/projects/:id/folders`),
+    `/me/password`, `POST /announcements/:id/seen`, `PUT /announcements/:id/vote` (section 9.3), their folders (`/project-folders…`, `/projects/:id/folders`),
     `/me/priority-projects`, `/me/hidden-requests`, `/me/hidden-announcements`.
   - **not** in chat: making a group, a server or a broadcast channel (`POST /chats/groups`, `/servers`,
     `/broadcasts`). The server refuses these (597ddec) and the site shows no button for them (22 December 2026).
@@ -959,7 +962,7 @@ person asking; `seen_count` / `audience_count` count active people only.
 - **Removing:** `DELETE /announcements/:id` (author, `ceo`, `admin`). The audit log records it.
 - **Changing** one that is posted: section 9.2.
 
-### 9.1 Old announcements a person hid (2 January 2027): not on the server yet
+### 9.1 Old announcements a person hid (on the server since 2 January 2027)
 
 On «الإعلانات» each person may put old announcements out of their own sight, after a question, and bring them back. Nobody
 else's list changes and nothing is removed: `GET /announcements` stays as it is, with all of them. It works exactly like the
@@ -973,7 +976,7 @@ for a `viewer` and in read-only mode), the same body both ways:
 - `PUT` replaces the whole list. The server only keeps it; the site compares.
 - Until the call is there (404) the list stays in the browser, and goes up once when it is.
 
-### 9.2 Changing an announcement (2 January 2027, TSK-1616): not on the server yet
+### 9.2 Changing an announcement (TSK-1616; on the server since 2 January 2027)
 
 After it is posted an announcement could only be removed. Now its words can be put right or brought up to date, and it can
 stop being (or become) an important one.
@@ -987,6 +990,45 @@ stop being (or become) an important one.
   the field is there**, so nothing has to be released for it.
 - Nobody is told again, and who has seen it stays as it is. Like every change it goes out on the WebSocket.
 - Audit: `announcement_changed`, with the title it has now.
+
+### 9.3 A poll in an announcement (2 January 2027, TSK-1655): not on the server yet
+
+Whoever writes an announcement can add a poll to it, and everyone it is for votes. Shapes: `Poll`, `PollInput`, `PollVote` in
+`src/features/announcements/types.ts`; rules: `src/features/announcements/poll.ts`; the demo backend shows every case.
+
+**`poll` in every `Announcement`** the server sends (the lists, one, and the answers to `POST`, `PATCH` and the calls below):
+`null` when there is none, otherwise
+
+```text
+{ question: string,                                   // "" = the announcement's title is the question
+  options: [{ id: number, text: string, votes: number }],   // in the order they were written
+  multiple: boolean,                                  // more than one option may be chosen
+  ends_on: "YYYY-MM-DD" | null,                       // the last day one can vote, in the company's time zone
+  ended: boolean,                                     // that day is over, or it was ended by hand
+  voters: number,                                     // how many people have voted
+  mine: number[] }                                    // the options I chose
+```
+
+`votes` and `voters` count active people only, like `seen_count`. **The site offers a poll only when the field is there**, so
+nothing has to be released for it.
+
+- **Writing one:** `POST` and `PATCH /announcements…` take `poll`: `{ question, options: string[], multiple, ends_on }`, or `null`
+  for none. When it is left out, `POST` makes none and `PATCH` leaves the poll as it is. Trim the texts and drop empty options. 422
+  on `poll_question` (over 160 letters), `poll_options` (fewer than 2, more than 10, one over 100 letters, or two the same), and
+  `poll_ends_on` (a day before today, unless it is the day it had).
+- **Changing one:** while nobody has voted everything can change, and `null` takes it out. After the first vote only `ends_on`
+  can: another question, other options, another `multiple` or `null` answer 409 `BAD_STATE`, and the options keep their ids. A new
+  `ends_on` opens a poll again that was ended by hand. A change to the poll is a change to the announcement (`edited_at`).
+- **Voting:** `PUT /announcements/:id/vote` `{ options: number[] }`, everyone signed in, **also a `viewer` and in read-only mode**
+  (add it to `isOwnBookkeepingRoute`, beside `/seen`). It replaces this person's vote; an empty list takes it back. 404 without a
+  poll, 409 `BAD_STATE` when it has ended, 422 on `options` for an unknown option or for two when `multiple` is off. The answer is
+  the `Announcement`. **It never changes `edited_at`** (a hidden announcement would come back), and nobody is told; it goes out on
+  the WebSocket like `seen`.
+- **Ending it:** `POST /announcements/:id/poll/end`, for whoever may change the announcement (403 for others); the answer is the
+  `Announcement`. Already ended: nothing changes. Audit: `announcement_changed`.
+- **Who chose what:** `GET /announcements/:id/votes` → `[{ user_id, options: number[], at }]` in the order they voted, for whoever may
+  change the announcement (403 for others). The site tells people this before they vote.
+- Removing the announcement removes its votes.
 
 ## 10. Bug tracker
 

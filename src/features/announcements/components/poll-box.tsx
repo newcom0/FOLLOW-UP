@@ -76,22 +76,22 @@ export function PollBox({ a, poll: kept, manages }: { a: Announcement; poll: Pol
         </p>
       </div>
 
-      <ul className="flex flex-col gap-2">
+      <ul aria-busy={!!pressed} className="flex flex-col gap-2">
         {poll.options.map((o) => {
           const mine = poll.mine.includes(o.id), share = shareOf(o.votes, poll.voters);
           const row = (
             <>
               {/* How much of the people chose it: the row itself fills, from where one begins to read. */}
-              {shows && <span aria-hidden="true" className={cn("absolute inset-y-0 start-0 transition-[width] duration-500", mine ? "bg-accent-soft" : "bg-chip")} style={{ width: pct(share) }} />}
+              {shows && <span aria-hidden="true" className={cn("absolute inset-y-0 start-0 transition-[width] duration-500", mine ? "bg-accent/20" : "bg-text/10")} style={{ width: pct(share) }} />}
               <span aria-hidden="true" className={cn("relative flex size-5 shrink-0 items-center justify-center border", poll.multiple ? "rounded-[5px]" : "rounded-full", mine ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-card", !open && !mine && "invisible")}>
                 {mine && <Check size={13} strokeWidth={3} />}
               </span>
-              <span dir="auto" className={cn("relative min-w-0 flex-1 text-sm leading-snug [overflow-wrap:anywhere]", (mine || (!open && first.has(o.id))) && "font-semibold")}>
-                {o.text}
+              <span className={cn("relative min-w-0 flex-1 text-sm leading-snug [overflow-wrap:anywhere]", (mine || (!open && first.has(o.id))) && "font-semibold")}>
+                <bdi>{o.text}</bdi>
               </span>
               {shows && (
                 <span className="relative flex shrink-0 items-baseline gap-2 text-sm">
-                  <span className="text-xs text-muted">{tr(arN(o.votes, W.vote), enN(o.votes, W.vote))}</span>
+                  <span className="text-xs text-muted">{o.votes ? tr(arN(o.votes, W.vote), enN(o.votes, W.vote)) : tr("لا أصوات", "no votes")}</span>
                   <span className={cn("num min-w-10 text-end", first.has(o.id) && "font-semibold")}>{pct(share)}</span>
                 </span>
               )}

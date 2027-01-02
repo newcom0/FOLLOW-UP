@@ -33,8 +33,8 @@ export function PeopleBox({ title, param, rows, people, empty }: { title: string
                 <span className="flex min-w-0 flex-1 flex-col">
                   {u ? <PersonName person={u} cover /> : <span>{nameOf(u)}</span>}
                   {r.under && (
-                    <span dir="auto" className="text-[13px] text-muted">
-                      {r.under}
+                    <span className="text-[13px] text-muted">
+                      <bdi>{r.under}</bdi>
                     </span>
                   )}
                 </span>

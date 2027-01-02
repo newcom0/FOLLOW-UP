@@ -75,8 +75,8 @@ export function PollFields({ draft, onChange, errors, voters = 0 }: { draft: Pol
           </p>
           <ol className="flex flex-col gap-1.5 text-sm">
             {draft.options.map((o) => (
-              <li key={o.key} dir="auto" className="rounded-lg bg-chip px-3 py-2">
-                {o.text}
+              <li key={o.key} className="rounded-lg bg-chip px-3 py-2">
+                <bdi>{o.text}</bdi>
               </li>
             ))}
           </ol>
