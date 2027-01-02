@@ -46,9 +46,14 @@ export function Picture(props: Props) {
   if (here.cell?.w !== undefined && box.width === undefined) box.width = here.cell.w;
   if (box.width === undefined && box.height === undefined && props.width) box.width = Number(props.width);
   if (box.height === undefined && box.width === undefined && props.height) box.height = Number(props.height);
+  // Only the picture itself can say how high it is. One that is a file on the phone is read at the size of its box, so it would
+  // wait for a height that waits for the picture: such a one is read whole.
+  let whole = false;
   if ((box.width === undefined || box.height === undefined) && box.aspectRatio === undefined) {
     const own = typeof source === "number" ? Image.resolveAssetSource(source) : null;
-    const known = props.width && props.height ? Number(props.width) / Number(props.height) : own?.width && own.height ? own.width / own.height : ratio;
+    const said = props.width && props.height ? Number(props.width) / Number(props.height) : own?.width && own.height ? own.width / own.height : null;
+    const known = said ?? ratio;
+    whole = !said;
     if (known) box.aspectRatio = known;
     // At its greatest height a browser keeps the width it was given and cuts the picture; the phone would make it narrower.
     if (known && box.width !== undefined && box.maxHeight !== undefined) box.minWidth = box.width;
@@ -75,6 +80,7 @@ export function Picture(props: Props) {
       // (A picture out of the app itself is as large as its file wherever its style doesn't say.)
       style={{ width: "auto", height: "auto", ...box } as object}
       resizeMode={FIT[k.raw.objectFit ?? "fill"] ?? "cover"}
+      resizeMethod={whole ? "scale" : "auto"}
       fadeDuration={0}
       onLoad={(e) => {
         const { width, height } = e.nativeEvent.source ?? {};
