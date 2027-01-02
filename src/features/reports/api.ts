@@ -1,7 +1,7 @@
 // The dashboard and the reports. Pages call `reportsApi`; the .env switch decides if it is the real server or the
 // demo backend (./mock.ts). Both follow `ReportsApi`.
 import { projectFromServer } from "@/features/projects";
-import { http, lazyApi } from "@/shared/api";
+import { http, lazyApi, sendFile } from "@/shared/api";
 import { API_URL } from "@/shared/lib/config";
 import { fromServerReport, type ServerArchivedReport } from "./archive-shape";
 import { extensionOf } from "./rules";
@@ -39,7 +39,7 @@ export const reportsHttp: ReportsApi = {
     form.append("period_to", report_date);
     form.append("format", extensionOf(file.name));
     form.append("file", file);
-    return one(http.post<ServerArchivedReport>("/reports/archive", form, { onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0) }));
+    return sendFile<ServerArchivedReport>("post", "/reports/archive", form, onProgress).then((r) => fromServerReport(r, API_URL));
   },
   removeFromArchive: (id) => data(http.delete<void>(`/reports/archive/${id}`)),
   deletedReports: () => many(http.get<ServerArchivedReport[]>("/reports/archive/deleted")),

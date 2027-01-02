@@ -11,7 +11,7 @@ import { cn } from "@/shared/lib/utils";
 import { ErrorBox, errorText, LoadingBlock, Skeleton, useToast } from "@/shared/ui";
 import { chatApi } from "../api";
 import { nudgeOf } from "../nudge";
-import { canWriteInDirect, CHAT_LIMITS, firstUnread, sameRun, seenBy, startsDay } from "../rules";
+import { canWriteInDirect, CHAT_LIMITS, type FileState, firstUnread, sameRun, seenBy, startsDay } from "../rules";
 import type { ChatKey, Conversation, Message } from "../types";
 import { messageSummary } from "../voice";
 import { dayName } from "../when";
@@ -45,6 +45,8 @@ export interface Outbox {
   done(temp: number | null, real: Message): void;
   /** It wasn't sent: take it away (the box gets the text back, with the error); `reply` is what it answered. */
   drop(temp: number, reply?: Message): void;
+  /** A message's file is on its way from here, or didn't get through (null: neither). */
+  file(id: number, state: FileState | null): void;
 }
 
 /** Older pages and the newest one together, each message once, oldest first. */
@@ -134,6 +136,8 @@ export function Thread({
   // The first message not read yet when the chat was opened (null: none). Answering takes its line away.
   const [unreadAtOpen] = useState(unread);
   const [firstNew, setFirstNew] = useState<number | null>();
+  // What the box to write knows of a message's file (the others only see how long ago it was written, rules.ts).
+  const [fileStates, setFileStates] = useState<Record<number, FileState | null>>({});
   const outbox: Outbox = {
     add: (m) => {
       setPending((list) => [...list, m]);
@@ -148,6 +152,7 @@ export function Thread({
       setPending((list) => list.filter((m) => m.id !== temp));
       if (reply) setReplyTo(reply);
     },
+    file: (id, state) => setFileStates((all) => ({ ...all, [id]: state })),
   };
   // A message changed here (a reaction, deleted for everyone): shown at once, until the next refresh brings the server's
   // copy. `done`: the server has answered, so the next refresh has it.
@@ -554,6 +559,7 @@ export function Thread({
                         last={!joins(m, after)}
                         names={!chatKey.startsWith("d-")}
                         flash={flash === m.id}
+                        file={fileStates[m.id] ?? undefined}
                         seen={readers && m.author_id === me.id && m.id > 0 && !m.deleted ? seenBy(readers, m.id) : undefined}
                         checked={picked && m.id > 0 ? picked.includes(m.id) : undefined}
                         onCheck={() => setPicked((ids) => (ids?.includes(m.id) ? ids.filter((id) => id !== m.id) : [...(ids ?? []), m.id]))}

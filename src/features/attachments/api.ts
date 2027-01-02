@@ -1,6 +1,6 @@
 // File attachments of tasks and projects. Pages call `attachmentsApi`; the .env switch decides if it is the real server
 // or the demo backend (./mock.ts). Both follow `AttachmentsApi`.
-import { http, lazyApi } from "@/shared/api";
+import { http, lazyApi, sendFile } from "@/shared/api";
 import { readableName, withReadableName } from "@/shared/lib/file-name";
 import type { Attachment, AttachmentOwner, VoiceMeta } from "./types";
 
@@ -26,11 +26,7 @@ export const attachmentsHttp: AttachmentsApi = {
     form.append("file", file);
     // A voice message: its length and bars go beside the file, as one JSON text field.
     if (voice) form.append("voice", JSON.stringify(voice));
-    return data(
-      http.post<Attachment>(pathOf(owner), form, {
-        onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0),
-      }),
-    );
+    return sendFile<Attachment>("post", pathOf(owner), form, onProgress);
   },
   remove: (id) => data(http.delete<void>(`/attachments/${id}`)),
 };

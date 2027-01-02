@@ -15,11 +15,11 @@ Switching the site to the backend: `NEXT_PUBLIC_USE_MOCK=false` and `NEXT_PUBLIC
 
 **What the front end is:** a Next.js site built as plain files and hosted on **Cloudflare Pages**
 (`docs/deploy-cloudflare.md`). It runs entirely in the browser and talks to the backend only through the calls
-below, with a Bearer token. So the API must allow the site's addresses (CORS): `https://follow.ama8.uk` and the
+below, with a Bearer token. So the API must allow the site's addresses (CORS): `https://follow.newcom0.dev` and the
 Cloudflare Pages preview address.
 
-**The real server today** (compared with its OpenAPI, https://followapi.ama8.uk/docs, on 21 November 2026): the base
-`https://followapi.ama8.uk/api/v1`, Sanctum Bearer tokens, `Accept-Language`, the `{ success, data }` answer and the
+**The real server today** is `https://followapi.newcom0.dev` (since 1 January 2027; the site and the phone app both use it).
+Compared with its OpenAPI on 21 November 2026, when it was at `followapi.ama8.uk`: the base `/api/v1`, Sanctum Bearer tokens, `Accept-Language`, the `{ success, data }` answer and the
 error shape (`{ success: false, message, code, errors: { field: "message" } }`) all match the front end, and **73 of
 the front end's 127 calls** are there (the 5 request and sharing calls, the 9 rating calls, the 2 push calls and the 6 admin console calls of 22 November, and the 3 celebration calls of 24 November are new, and so are the 15 calls of 14 December 2026: Overwatch, the morning reminder, comment and message editing, broadcast channels, the ratings log and the roles' order (with the admin-only server rules of section 11c); the 9 trial team calls of 24 November were removed on 14 December 2026, section 24). Still to build on the server (each is in its section below; the demo backend in
 `src/features/<feature>/mock.ts` is the reference):
@@ -1077,6 +1077,18 @@ asking older pages the same way.
 
 - `body` trimmed, ≤ **4000** (422 on `body`). An empty `body` is allowed only because the site uploads the files right
   after (`POST /messages/:id/attachments`); the real server may prefer one `multipart` call with the files.
+- **When a file doesn't get through** (2 January 2027, TSK-1620, TSK-1623) the message is there without it. The site and
+  the phone app keep what is missing in the writing box, and sending again puts it on **the same message** (changed words
+  go with `PATCH /messages/:id`). It first asks what the server has of it (`GET …/messages?before=<id + 1>&limit=1`): a file
+  may have arrived though its answer didn't, and then it is not sent again. If the person takes it out of the box or leaves the chat, a message with no words and
+  no files is deleted (`DELETE /messages/:id`); one with words or other files stays.
+- Until its file is there, a message with `body: ""`, `files: []` and not `deleted` shows as "Sending a file…", and
+  after 5 minutes as "The file did not arrive" (`missingFile` in `src/features/chat/rules.ts`). Nobody sees an empty bubble.
+  Please **remove a deleted message completely** when it never had words or a file, instead of leaving "This message was
+  deleted" in its place, and clean away such messages older than about an hour (the app closed in the middle).
+- **Time:** an upload may take minutes. The site gives up only when nothing of the file has moved for 30 seconds
+  (`src/shared/api/post-file.ts`; also the project's video and the reports archive), so a proxy in front of the server should
+  not cut a request that is still moving.
 - `reply_to` must be a message **of the same chat** (422 on `reply_to`).
 - `mentions`: user ids. The server keeps only **members of the chat**, never the writer (nobody outside learns what was
   said). Each one gets `chat_mention` (section 7) with `chat_key` and `data.note` = the first 120 letters.
@@ -2806,7 +2818,7 @@ rules of section 7 stay: never the actor, one per person per event, kinds turned
 always go, `data` is a copy taken then.
 
 **Connecting.**
-- One address, for example `wss://followapi.ama8.uk/api/v1/ws`. Each open tab opens **one** socket; one person may have
+- One address, for example `wss://followapi.newcom0.dev/api/v1/ws`. Each open tab opens **one** socket; one person may have
   several tabs and phones open.
 - The site's **first message**: `{"type":"auth","token":"<the API's Bearer token>"}` (never in the address: addresses
   end up in logs). No auth within about 5 seconds → close.

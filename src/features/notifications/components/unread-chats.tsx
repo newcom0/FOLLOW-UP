@@ -50,7 +50,7 @@ export function UnreadChats({ convs, people, me, onOpen, headingId, go }: { conv
               {last && (
                 <span className="truncate text-[13px] text-muted">
                   {c.kind !== "direct" && senderName && <span className="font-medium text-text">{senderName}: </span>}
-                  <bdi>{last.body.trim() ? preview(messageSummary(last, tr), 80) : tr("ملف مرفق", "A file")}</bdi>
+                  <bdi>{preview(messageSummary(last, tr), 80)}</bdi>
                 </span>
               )}
               {last && (

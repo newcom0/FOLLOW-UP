@@ -19,6 +19,19 @@ export const longTextFile = (text: string) => new File([text], "message.txt", { 
 /** A text file shown as its first lines in a message (.md, .txt and, since TSK-1229, .csv): the whole opens in the reading window. */
 export const isTextFile = (name: string) => /\.(md|txt|csv)$/i.test(name);
 
+/** A message's file: on its way, or it never came. */
+export type FileState = "sending" | "lost";
+/** A file that isn't there after this long isn't coming (a big one on a slow line may take minutes). */
+export const FILE_WAIT_MS = 5 * 60_000;
+/**
+ * A message with no words and no files: the site writes the message first and puts its files on it after
+ * (docs/backend.md section 11), so its file is on its way, or didn't get through. null for every other message.
+ */
+export function missingFile(m: Pick<Message, "body" | "files" | "deleted"> & Partial<Pick<Message, "created_at" | "notice">>, now = Date.now()): FileState | null {
+  if (m.deleted || m.notice || m.body || m.files.length || !m.created_at) return null;
+  return now - Date.parse(m.created_at) < FILE_WAIT_MS ? "sending" : "lost";
+}
+
 const PREFIX: Record<ChatKind, string> = { project: "p", team: "t", direct: "d", group: "g", channel: "c", broadcast: "b" };
 
 /** "p-3", "t-1", "d-7", "g-2", "c-12", "b-4". */

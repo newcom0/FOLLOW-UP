@@ -3,7 +3,7 @@
 import { channelPeople, chatMembers, chatPosters } from "@/mock/chat";
 import { EDIT_WINDOW_MINUTES, withinEditWindow } from "@/shared/lib/edit-window";
 import { commit, getDb } from "@/mock/db";
-import { currentUser, fail, invalid, msg, nowIso, wait } from "@/mock/helpers";
+import { currentUser, fail, filesGetThrough, invalid, msg, nowIso, wait } from "@/mock/helpers";
 import { notify } from "@/mock/notify";
 import { specialOf } from "@/mock/special";
 import { requireAction, requireFeature } from "@/mock/site";
@@ -619,6 +619,7 @@ export const chatMock: ChatApi = {
   },
 
   async sendGif(messageId, gifId) {
+    await filesGetThrough();
     const user = currentUser();
     requireFeature(user, "gifs");
     const m = messageFor(user, messageId);

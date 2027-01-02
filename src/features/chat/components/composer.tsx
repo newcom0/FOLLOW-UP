@@ -14,7 +14,8 @@ import { startWait } from "../nudge-wait";
 import { CHAT_LIMITS as L, emojiChoices, emojiQuery, longTextFile, mentionQuery } from "../rules";
 import type { ServerEmoji } from "../types";
 import { CustomEmoji, useServerEmoji } from "./custom-emoji";
-import type { ChatKey, GifItem, Message } from "../types";
+import type { ChatKey, GifItem, Message, MessageInput } from "../types";
+import { unfinished, type Unfinished } from "../unfinished";
 import type { Outbox } from "./thread";
 import { messageSummary, spokenDuration } from "../voice";
 import { featureOn, useSiteLive } from "@/shared/lib/site";
@@ -91,7 +92,10 @@ export function Composer({
       setAside(null);
     }
   }
-  const waiting = editing ? (aside?.text ?? "") : text;
+  // The words of a message that is in the chat already, while its files still wait here: not a draft any more.
+  const [sentWords, setSentWords] = useState("");
+  const typing = editing ? (aside?.text ?? "") : text;
+  const waiting = typing.trim() === sentWords ? "" : typing;
   const waitingFor = editing ? aside?.mentioned : mentioned;
   useEffect(() => {
     keepDraft(me.id, chatKey, waiting.trim() ? { text: waiting, mentions: waitingFor ?? [] } : null);
@@ -256,6 +260,79 @@ export function Composer({
   // Messages go to the server one after the other, in the order they were written.
   const queue = useRef<Promise<void>>(Promise.resolve());
 
+  // A message that waits for its files, its recording or its GIF, after one of them didn't get through (unfinished.ts).
+  const [parts] = useState(() => ({ files: unfinished(chatApi), voice: unfinished(chatApi), gif: unfinished(chatApi) }));
+  const [gifLeft, setGifLeft] = useState<GifItem | null>(null);
+  const going = useRef<Unfinished | null>(null);
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+      // The chat is left, and what was missing with it: a message with nothing in it goes too. One still on its way goes on.
+      for (const one of Object.values(parts)) if (one !== going.current) void one.giveUp();
+    };
+  }, [parts]);
+
+  /**
+   * Sends a message whose files follow it. When one of them doesn't get through, sending again goes on where it stopped,
+   * on the same message. `arrived`: that one is there. True when everything is.
+   */
+  const deliver = async (one: Unfinished, input: MessageInput, files: Parameters<Unfinished["add"]>[], arrived?: (at: number) => void) => {
+    setBusy(true);
+    setError(undefined);
+    going.current = one;
+    try {
+      outbox?.file(await one.begin(chatKey, input), "sending");
+      setSentWords(input.body);
+      for (const [at, file] of files.entries()) {
+        await one.add(...file);
+        arrived?.(at);
+      }
+      // With its files: in the chat now, not at the next refresh.
+      const whole = one.end();
+      if (whole) {
+        outbox?.file(whole.id, null);
+        outbox?.done(null, whole);
+      }
+      setSentWords("");
+      return true;
+    } catch (e) {
+      const left = one.now;
+      if (!here.current) void one.giveUp();
+      else if (left) {
+        outbox?.file(left.id, "lost");
+        setError(`${errorText(e, tr)} ${tr("ما لم يصل باقٍ هنا: أرسله مرة أخرى أو أزله.", "What didn't arrive is still here: send it again, or remove it.")}`);
+      } else setError(errorText(e, tr));
+      return false;
+    } finally {
+      going.current = null;
+      setBusy(false);
+    }
+  };
+  /** What is missing isn't wanted any more. Gives back the message, when something of it is in the chat. */
+  const letGo = async (one: Unfinished) => {
+    const id = one.now?.id;
+    if (id === undefined) return null;
+    setError(undefined);
+    setSentWords("");
+    const left = await one.giveUp();
+    outbox?.file(id, null);
+    if (left) outbox?.done(null, left);
+    return left;
+  };
+  /** A file is taken out of the box. With the last one that was missing, its message is as finished as it will be. */
+  const takeOut = async (at: number) => {
+    const rest = attached.filter((_, i) => i !== at);
+    setFiles(rest);
+    if (rest.length) return;
+    const left = await letGo(parts.files);
+    if (!left) return;
+    // Its words are in the chat already.
+    setText((now) => (now.trim() === left.body ? "" : now));
+    onCancelReply();
+  };
+
   /** The changed text goes to the server; an empty one asks for words. */
   const saveEdit = async () => {
     if (busy) return;
@@ -287,7 +364,7 @@ export function Composer({
 
     // Text only: it shows in the chat at once, as sent, and the box is ready for the next one. The server's answer
     // takes its place quietly; if it fails, the message goes away and its text comes back here with the reason.
-    if (files.length === 0 && outbox) {
+    if (files.length === 0 && outbox && !parts.files.now) {
       const temp = --nextTemp;
       const reply = replyTo;
       const used = mentioned;
@@ -310,24 +387,14 @@ export function Composer({
       return;
     }
 
-    setBusy(true);
-    setError(undefined);
-    try {
-      const message = await chatApi.send(chatKey, { body, reply_to: replyTo?.id, mentions });
-      const sentFiles = [];
-      for (const f of files) sentFiles.push(await attachmentsApi.upload({ type: "message", id: message.id }, f));
-      // With its files: in the chat now, not at the next refresh.
-      outbox?.done(null, { ...message, files: sentFiles });
+    const puts = files.map((f): Parameters<Unfinished["add"]> => [(id) => attachmentsApi.upload({ type: "message", id }, f), (there) => there.size === f.size]);
+    // Each file leaves the box when it is there, so the box holds what is still missing.
+    if (await deliver(parts.files, { body, reply_to: replyTo?.id, mentions }, puts, (at) => setFiles((l) => l.filter((f) => f !== files[at])))) {
       setText("");
       setMentioned([]);
-      setFiles([]);
       onCancelReply();
-    } catch (e) {
-      setError(errorText(e, tr));
-    } finally {
-      setBusy(false);
-      box.current?.focus({ preventScroll: true });
     }
+    box.current?.focus({ preventScroll: true });
   };
 
   // A private chat: the other person can be nudged (nudge.ts). It shows in the chat at once, like a text.
@@ -360,37 +427,24 @@ export function Composer({
       setError(tr("لا يمكن إرسال هذا التسجيل: نوعه أو حجمه أو مدته غير مسموح.", "This recording can't be sent: its type, size or length isn't allowed."));
       return;
     }
-    setBusy(true);
-    setError(undefined);
-    try {
-      const message = await chatApi.send(chatKey, { body: "", reply_to: replyTo?.id });
-      const file = await attachmentsApi.upload({ type: "message", id: message.id }, take.file, undefined, voice);
-      outbox?.done(null, { ...message, files: [file] });
+    if (await deliver(parts.voice, { body: "", reply_to: replyTo?.id }, [[(id) => attachmentsApi.upload({ type: "message", id }, take.file, undefined, voice)]])) {
       rec.discard();
       onCancelReply();
-    } catch (e) {
-      setError(errorText(e, tr));
-    } finally {
-      setBusy(false);
     }
+  };
+  /** The recording is thrown away, and its empty message with it. */
+  const discardVoice = () => {
+    rec.discard();
+    void letGo(parts.voice);
   };
 
   /** A GIF from the search: sent at once, as a message of its own (with the reply, if any), like other chat apps. */
   const sendGif = async (gif: GifItem) => {
     if (busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      const message = await chatApi.send(chatKey, { body: "", reply_to: replyTo?.id });
-      const file = await chatApi.sendGif(message.id, gif.id);
-      outbox?.done(null, { ...message, files: [file] });
-      onCancelReply();
-    } catch (e) {
-      setError(errorText(e, tr));
-    } finally {
-      setBusy(false);
-      box.current?.focus({ preventScroll: true });
-    }
+    const sent = await deliver(parts.gif, { body: "", reply_to: replyTo?.id }, [[(id) => chatApi.sendGif(id, gif.id)]]);
+    setGifLeft(sent || !parts.gif.now ? null : gif);
+    if (sent) onCancelReply();
+    box.current?.focus({ preventScroll: true });
   };
   // The CEO may switch GIF search off (advanced settings).
   const gifsOn = featureOn(live, "gifs", me.role);
@@ -431,11 +485,32 @@ export function Composer({
           </IconButton>
         </div>
       )}
-      {attached.length > 0 && !editing && (
+      {(attached.length > 0 || gifLeft) && !editing && (
         <ul className="flex flex-wrap gap-1.5">
           {attached.map((f, i) => (
-            <FileChip key={`${f.name}-${f.size}-${i}`} file={f} onRemove={() => setFiles((l) => l.filter((_, j) => j !== i))} label={tr(`أزل ${f.name}`, `Remove ${f.name}`)} />
+            <FileChip key={`${f.name}-${f.size}-${i}`} file={f} busy={busy} onRemove={() => void takeOut(i)} label={tr(`أزل ${f.name}`, `Remove ${f.name}`)} />
           ))}
+          {gifLeft && (
+            <li className="flex items-center gap-1.5 rounded-full bg-chip py-1 ps-1 pe-1 text-xs">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={gifLeft.preview_url} alt="" className="size-8 rounded-full object-cover" />
+              <button type="button" onClick={() => void sendGif(gifLeft)} disabled={busy} className="font-medium underline disabled:opacity-50">
+                {tr("أرسل الصورة مرة أخرى", "Send the GIF again")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setGifLeft(null);
+                  void letGo(parts.gif);
+                }}
+                disabled={busy}
+                aria-label={tr("أزل الصورة المتحركة", "Remove the GIF")}
+                className="rounded-full p-0.5 hover:bg-card disabled:opacity-50"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </li>
+          )}
         </ul>
       )}
       {text.trim().length > L.asFile && !editing && (
@@ -494,7 +569,7 @@ export function Composer({
         {voiceState === "recording" ? (
           <RecordingBar rec={rec} holding={holding} drag={drag} />
         ) : voiceState === "preview" && rec.take ? (
-          <PreviewBar rec={rec} busy={busy} onSend={sendVoice} />
+          <PreviewBar rec={{ ...rec, discard: discardVoice }} busy={busy} onSend={sendVoice} />
         ) : (
           <>
             <input
@@ -626,7 +701,7 @@ export function Composer({
 }
 
 /** A file waiting to be sent: a small preview for a picture (a GIF moves), the name for other files, and a remove button. */
-function FileChip({ file, label, onRemove }: { file: File; label: string; onRemove: () => void }) {
+function FileChip({ file, label, busy, onRemove }: { file: File; label: string; busy: boolean; onRemove: () => void }) {
   const picture = isImage(file.type);
   // The preview is a short-lived link to the file on this computer, made when the picture shows and freed after.
   const show = (img: HTMLImageElement | null) => {
@@ -643,7 +718,7 @@ function FileChip({ file, label, onRemove }: { file: File; label: string; onRemo
       <span dir="auto" className="max-w-40 truncate">
         {file.name}
       </span>
-      <button type="button" onClick={onRemove} aria-label={label} className="rounded-full p-0.5 hover:bg-card">
+      <button type="button" onClick={onRemove} disabled={busy} aria-label={label} className="rounded-full p-0.5 hover:bg-card disabled:opacity-50">
         <X size={12} aria-hidden="true" />
       </button>
     </li>

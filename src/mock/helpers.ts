@@ -1,7 +1,7 @@
 // What every feature's fake backend (features/*/mock.ts) needs: a short wait like a real network, errors shaped
 // like the real server's, the signed-in person, and the project lookup that hides what someone may not see.
 // Only the demo build loads these files.
-import { ApiError, type ErrorCode } from "@/shared/api";
+import { ApiError, type ErrorCode, NETWORK_ERROR } from "@/shared/api";
 import type { User } from "@/shared/api/types";
 import { currentLocale } from "@/shared/lib/boot";
 import { canSeeProject } from "@/shared/lib/access";
@@ -22,6 +22,18 @@ export const fail = (status: number, code: ErrorCode, ar: string, en: string, er
 
 /** A form error: 422 with the message under the field. */
 export const invalid = (field: string, ar: string, en: string): never => fail(422, "VALIDATION", ar, en, { [field]: msg(ar, en) });
+
+/**
+ * "p3.mock.no-files" in the browser: words get through and files don't, as on a weak line, so a test can see what a
+ * message does without its file. Its number says how many files still get through first.
+ */
+export async function filesGetThrough() {
+  const first = globalThis.localStorage?.getItem("p3.mock.no-files");
+  if (!first) return;
+  if (Number(first) > 0) return localStorage.setItem("p3.mock.no-files", String(Number(first) - 1));
+  await wait(null);
+  throw new ApiError(NETWORK_ERROR, "", undefined, "NETWORK");
+}
 
 export const nowIso = () => new Date().toISOString();
 
