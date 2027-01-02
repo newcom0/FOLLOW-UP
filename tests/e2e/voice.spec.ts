@@ -27,6 +27,15 @@ async function openChatWithAhmed(page: Page) {
 }
 
 test("Sara records a voice message, hears it, sends it; Ahmed sees its length and plays it", async ({ page }) => {
+  // How much sound was recorded so far. On a busy machine the made-up microphone can begin seconds late, and what is
+  // recorded until then is empty: nothing in it could be played.
+  await page.addInitScript(() => {
+    const start = MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start = function (this: MediaRecorder, every?: number) {
+      this.addEventListener("dataavailable", (e) => void (document.documentElement.dataset.recorded = String(Number(document.documentElement.dataset.recorded ?? 0) + e.data.size)));
+      return start.call(this, every);
+    };
+  });
   await openChatWithAhmed(page);
   // The microphone shows while the box is empty; typing turns it into Send.
   const mic = page.getByRole("button", { name: "سجّل رسالة صوتية" });
@@ -38,6 +47,7 @@ test("Sara records a voice message, hears it, sends it; Ahmed sees its length an
   await mic.click();
   await expect(page.getByRole("timer")).toBeVisible();
   await expect(page.getByRole("timer")).toHaveText(/0:0[1-9]/);
+  await expect(page.locator("html[data-recorded]:not([data-recorded='0'])")).toBeAttached();
   await page.waitForTimeout(1500);
   await page.getByRole("button", { name: "أوقف التسجيل" }).click();
 
