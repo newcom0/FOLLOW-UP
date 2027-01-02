@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Megaphone, Pin, Plus } from "lucide-react";
+import { Eye, EyeOff, Megaphone, Pin, Plus, Vote } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { authApi } from "@/features/auth";
@@ -14,6 +14,7 @@ import { announcementsApi } from "../api";
 import { HideOldDialog } from "../components/hide-old-dialog";
 import { AnnouncementDialog } from "../components/announcement-dialog";
 import { useHiddenAnnouncements } from "../hidden";
+import { canHavePolls, pollNote, waitsForMyVote } from "../poll";
 import { canManageAnnouncement, canPostAnnouncements, postsByOwnRight } from "../rules";
 import type { Announcement } from "../types";
 
@@ -142,6 +143,12 @@ export function AnnouncementsPage() {
                       {author ? (lang === "en" && author.name_en ? author.name_en : author.name) : "-"} · {ago(a.created_at)}
                       {a.edited_at && tr(" · عُدّل", " · edited")}
                     </span>
+                    {a.poll && (
+                      <span className={cn("flex items-center gap-1", waitsForMyVote(a) && "font-semibold text-text")}>
+                        <Vote size={12} aria-hidden="true" />
+                        {pollNote(a, tr)}
+                      </span>
+                    )}
                     {canManageAnnouncement(user, a) && (
                       <span>{tr(`شاهده ${num(a.seen_count)} من ${num(a.audience_count)}`, `Seen by ${a.seen_count} of ${a.audience_count}`)}</span>
                     )}
@@ -154,7 +161,7 @@ export function AnnouncementsPage() {
           </>
         ))}
 
-      <AnnouncementDialog open={posting} onClose={() => setPosting(false)} />
+      <AnnouncementDialog open={posting} onClose={() => setPosting(false)} polls={canHavePolls(load.data?.[0] ?? NONE)} />
       <HideOldDialog open={asking} onClose={() => setAsking(false)} old={old} hide={hide} />
     </div>
   );

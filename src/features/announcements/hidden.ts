@@ -7,8 +7,11 @@ import { announcementsApi } from "./api";
 import type { Announcement } from "./types";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
-/** Old: I have read it, and it was posted (or last changed) more than a week ago. One that was not read is never put away with the others. */
-export const isOld = (a: Announcement, now = Date.now()) => a.seen && now - Date.parse(a.edited_at ?? a.created_at) > WEEK;
+/**
+ * Old: I have read it, and it was posted (or last changed) more than a week ago. One that was not read is never put away
+ * with the others, nor one where people still vote.
+ */
+export const isOld = (a: Announcement, now = Date.now()) => a.seen && !(a.poll && !a.poll.ended) && now - Date.parse(a.edited_at ?? a.created_at) > WEEK;
 
 export const { isHidden, withHidden, bring: bringHidden, useHiddenList } = hiddenList<Announcement>({
   name: "hidden-announcements",

@@ -15,12 +15,60 @@ export interface Announcement {
   /** How many people have seen it, out of how many it is for. */
   seen_count: number;
   audience_count: number;
+  /** The poll in it; null: none. Missing: the server has no polls yet (docs/backend.md section 9.3). */
+  poll?: Poll | null;
 }
+
+/** A question everyone answers by choosing (section 9.3). */
+export interface Poll {
+  /** Empty: the announcement's title is the question. */
+  question: string;
+  options: PollOption[];
+  /** More than one option may be chosen. */
+  multiple: boolean;
+  /** The last day one can vote (YYYY-MM-DD); null: until it is ended by hand. */
+  ends_on: string | null;
+  /** That day is over, or it was ended. */
+  ended: boolean;
+  /** How many people have voted. */
+  voters: number;
+  /** What I chose (the options' ids). */
+  mine: number[];
+}
+
+export interface PollOption {
+  id: number;
+  text: string;
+  votes: number;
+}
+
+export type PollInput = Pick<Poll, "question" | "multiple" | "ends_on"> & { options: string[] };
+
+/** What one person chose, for the author and the management. */
+export interface PollVote {
+  user_id: number;
+  options: number[];
+  at: string;
+}
+
+/** The poll and the votes as the demo backend keeps them. */
+export interface StoredPoll {
+  question: string;
+  options: Omit<PollOption, "votes">[];
+  multiple: boolean;
+  ends_on: string | null;
+  /** Ended by hand. */
+  ended_at?: string | null;
+}
+export type StoredAnnouncement = Omit<Announcement, "seen" | "seen_count" | "audience_count" | "poll"> & { poll?: StoredPoll | null };
+export type StoredVote = PollVote & { announcement_id: number };
 
 export interface AnnouncementInput {
   title: string;
   body: string;
   important: boolean;
+  /** null: no poll (or take it out). Missing: what there is stays (a server without polls never hears of it). */
+  poll?: PollInput | null;
 }
 
 /** Who has seen an announcement and who hasn't yet (the brief), for the people allowed to know. */

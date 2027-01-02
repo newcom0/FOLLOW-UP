@@ -2,7 +2,7 @@
 // "due today" always looks current. Demo accounts exist only here, in the demo build.
 import type { AdvancedRules, SettingsChange } from "@/features/advanced";
 import type { CheckinSettings } from "@/shared/api/notification-kinds";
-import type { Announcement } from "@/features/announcements";
+import type { StoredAnnouncement, StoredVote } from "@/features/announcements";
 import type { Attachment } from "@/features/attachments";
 import type { ArchivedReport } from "@/features/reports";
 import type { Bug, BugEvent } from "@/features/bugs";
@@ -133,7 +133,9 @@ export interface MockDb {
   report_archive?: ArchivedReport[];
   /** Files attached to tasks and projects (the demo keeps each file's bytes in `url`). */
   attachments: Attachment[];
-  announcements: Omit<Announcement, "seen" | "seen_count" | "audience_count">[];
+  announcements: StoredAnnouncement[];
+  /** What people chose in the polls (section 9.3). Optional: data saved before it has none. */
+  announcement_votes?: StoredVote[];
   bugs: Bug[];
   bug_events: BugEvent[];
   teams: Team[];
@@ -485,6 +487,7 @@ export function seed(now = new Date()): MockDb {
     {
       id: 1, title: "اجتماع عام يوم الخميس", important: true, author_id: 1, created_at: at(1, 9),
       body: "يُعقد اجتماع عام لكل الموظفين يوم الخميس في العاشرة صباحاً، لعرض خطة الربع القادم. الحضور مطلوب.",
+      poll: { question: "كيف ستحضر؟", options: [{ id: 1, text: "في القاعة" }, { id: 2, text: "عبر الإنترنت" }, { id: 3, text: "لا أستطيع الحضور" }], multiple: false, ends_on: null },
     },
     {
       id: 2, title: "صيانة الخوادم ليلة السبت", important: false, author_id: 8, created_at: at(4, 11),
@@ -496,6 +499,10 @@ export function seed(now = new Date()): MockDb {
     { announcement_id: 1, user_id: 2, at: at(1, 10) },
     { announcement_id: 1, user_id: 4, at: at(0, 9) },
     ...[8, 1, 2, 3, 4, 5].map((user_id, i) => ({ announcement_id: 2, user_id, at: at(4, 11 + i) })),
+  ];
+  const announcement_votes: MockDb["announcement_votes"] = [
+    { announcement_id: 1, user_id: 2, options: [1], at: at(1, 11) },
+    { announcement_id: 1, user_id: 4, options: [2], at: at(0, 9) },
   ];
   notifications.push(
     ...[3, 4, 5, 6, 7, 8].map((user_id) => ({
@@ -866,7 +873,7 @@ export function seed(now = new Date()): MockDb {
     report_archive,
     monitor_notes, ratings,
     users, about: structuredClone(ABOUT_PEOPLE), projects, tasks, epics, subtasks, comments, events, project_events, project_watchers: [{ project_id: 1, user_id: 3 }], project_notes, notifications, notification_prefs: {}, checkin_settings: {}, attachments,
-    announcements, announcement_reads, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
+    announcements, announcement_reads, announcement_votes, bugs, bug_events, teams, directs, groups, broadcasts, servers, server_categories, channels, server_roles, server_bans: [], server_requests, server_audit, server_emoji, messages, chat_reads, chat_hidden: [], chat_mutes: [], criteria, reviews, audit, settings: { due_soon_days: 1, lock_after: 5, lock_minutes: 15 }, logins, sessions,
     github, github_items,
     advanced: {}, advanced_log: [],
     seq: {
